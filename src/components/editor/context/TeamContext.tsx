@@ -2,6 +2,7 @@
 "use client";
 import { createContext, useContext, useState, useEffect } from "react";
 import { useUserAccount } from "./account";
+import { userPreferencesManager } from "@/utils/preferencesManager";
 
 interface Team {
   id: string;
@@ -21,7 +22,17 @@ const TeamContext = createContext<TeamContextType | undefined>(undefined);
 export function TeamProvider({ children }: { children: React.ReactNode }) {
   const { id: userId, teamMemberships } = useUserAccount();
   const [teams, setTeams] = useState<Team[]>([]);
-  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return userPreferencesManager.getSelectedTeam();
+  });
+
+  const setSelectedTeamIdWithStorage = (teamId: string | null) => {
+    setSelectedTeamId(teamId);
+    if (teamId && typeof window !== "undefined") {
+      userPreferencesManager.setSelectedTeam(teamId);
+    }
+  };
 
   // Transform teamMemberships to teams array
   useEffect(() => {
@@ -58,7 +69,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
       value={{
         teams,
         selectedTeamId,
-        setSelectedTeamId,
+        setSelectedTeamId: setSelectedTeamIdWithStorage,
         isTeamAdmin,
       }}
     >

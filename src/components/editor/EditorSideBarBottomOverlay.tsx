@@ -9,14 +9,20 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 
 export default function EditorSideBarBottomOverlay({
   isVisible,
 }: {
   isVisible: boolean;
 }) {
-  const [isExpanded, setIsExpanded] = useState(false);
-
+  const [isExpanded, setIsExpanded] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return collapsibleSectionManager.getSectionExpanded(
+      "sidebar-bottom-menu",
+      false
+    );
+  });
   return (
     <div
       className={`
@@ -28,7 +34,16 @@ export default function EditorSideBarBottomOverlay({
     >
       {/* Toggle button row - always visible when sidebar is shown */}
       <button
-        onClick={() => setIsExpanded(!isExpanded)}
+        onClick={() => {
+          const newExpandedState = !isExpanded;
+          setIsExpanded(newExpandedState);
+          if (typeof window !== "undefined") {
+            collapsibleSectionManager.setSectionExpanded(
+              "sidebar-bottom-menu",
+              newExpandedState
+            );
+          }
+        }}
         className={`
           w-full flex items-center justify-between py-3 px-6 
           border-b border-gray-800 text-gray-400 

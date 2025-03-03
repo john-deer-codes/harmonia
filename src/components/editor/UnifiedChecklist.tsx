@@ -6,12 +6,20 @@ import { useEditor } from "./context/Editor";
 import { tweetStorage } from "@/utils/localStorage";
 import { ChecklistItem } from "@/types/tweet";
 import { v4 as uuidv4 } from "uuid";
+import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 
 export const UnifiedChecklist: React.FC = () => {
   const { editorState, loadDraft, activeTab, refreshSidebar } = useEditor();
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [currentInput, setCurrentInput] = useState("");
-  const [isExpanded, setIsExpanded] = useState(false);
+  // Use collapsibleSectionManager to get the initial state and default to true if not found
+  const [isExpanded, setIsExpanded] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return collapsibleSectionManager.getSectionExpanded(
+      "metadata-checklist",
+      false
+    );
+  });
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Load checklist items from the current content
@@ -118,7 +126,15 @@ export const UnifiedChecklist: React.FC = () => {
   };
 
   const toggleExpand = () => {
-    setIsExpanded(!isExpanded);
+    const newExpandedState = !isExpanded;
+    setIsExpanded(newExpandedState);
+    // Save expanded state to localStorage
+    if (typeof window !== "undefined") {
+      collapsibleSectionManager.setSectionExpanded(
+        "metadata-checklist",
+        newExpandedState
+      );
+    }
   };
 
   // Count completed items

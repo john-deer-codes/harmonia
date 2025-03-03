@@ -2220,7 +2220,7 @@ export default function PlayGround({
           <button
             onClick={handleSaveAsDraft}
             className="flex items-center justify-center gap-1 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 
-      bg-blue-500 rounded-full hover:bg-blue-600 text-white text-sm sm:text-base w-full sm:w-auto"
+      bg-blue-500  rounded-full hover:bg-blue-600 text-white text-sm sm:text-base w-full sm:w-auto"
           >
             <Save size={16} className="sm:w-[18px] sm:h-[18px]" />
             <span>

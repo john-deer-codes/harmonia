@@ -7,6 +7,7 @@ import { Tag } from "@/types/tweet";
 import { useEditor } from "./context/Editor";
 import { tweetStorage } from "@/utils/localStorage";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 
 // Define our custom tag data structure
 interface CustomTagData extends Tagify.TagData {
@@ -177,7 +178,6 @@ const TagsInput: React.FC<TagsInputProps> = ({ tags, onChange }) => {
             }))
           );
         },
-       
       },
     });
 
@@ -313,7 +313,11 @@ const tagifyStyles = `
 const TagsSection: React.FC = () => {
   const { editorState, loadDraft, activeTab, refreshSidebar } = useEditor();
   const [contentTags, setContentTags] = React.useState<Tag[]>([]);
-  const [isExpanded, setIsExpanded] = useState(true);
+  // Use collapsibleSectionManager to get the initial state and default to true if not found
+  const [isExpanded, setIsExpanded] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return collapsibleSectionManager.getSectionExpanded("metadata-tags", true);
+  });
 
   // Load tags from the current content
   useEffect(() => {
@@ -420,11 +424,23 @@ const TagsSection: React.FC = () => {
     }
   };
 
+  const toggleExpanded = () => {
+    const newExpandedState = !isExpanded;
+    setIsExpanded(newExpandedState);
+    // Save expanded state to localStorage
+    if (typeof window !== "undefined") {
+      collapsibleSectionManager.setSectionExpanded(
+        "metadata-tags",
+        newExpandedState
+      );
+    }
+  };
+
   return (
     <div className="border-b border-gray-800">
       <div
         className="flex items-center justify-between p-4 cursor-pointer"
-        onClick={() => setIsExpanded(!isExpanded)}
+        onClick={toggleExpanded}
       >
         <h3 className="text-sm font-medium text-gray-400">Tags</h3>
         {isExpanded ? (

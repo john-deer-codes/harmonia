@@ -15,6 +15,7 @@ import { cn } from "@/utils/ts-merge";
 import TagsSection from "./TagsSection";
 import { useTeam } from "./context/TeamContext";
 import { useUserAccount } from "./context/account";
+import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 
 const formatTimeAgo = (date: Date): string => {
   const minutes = Math.floor((new Date().getTime() - date.getTime()) / 60000);
@@ -22,6 +23,7 @@ const formatTimeAgo = (date: Date): string => {
 };
 
 interface CollapsibleSectionProps {
+  id: string; // Unique identifier for the section
   title: string;
   defaultExpanded?: boolean;
   className?: string;
@@ -29,18 +31,32 @@ interface CollapsibleSectionProps {
 }
 
 const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
+  id,
   title,
   defaultExpanded = true,
   className,
   children,
 }) => {
-  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+  // Get initial expanded state from localStorage, fallback to defaultExpanded
+  const [isExpanded, setIsExpanded] = useState(() => {
+    if (typeof window === "undefined") return defaultExpanded;
+    return collapsibleSectionManager.getSectionExpanded(id, defaultExpanded);
+  });
+
+  // Update localStorage when expanded state changes
+  const toggleExpanded = () => {
+    const newExpandedState = !isExpanded;
+    setIsExpanded(newExpandedState);
+    if (typeof window !== "undefined") {
+      collapsibleSectionManager.setSectionExpanded(id, newExpandedState);
+    }
+  };
 
   return (
     <div className={cn("border-b border-gray-800", className)}>
       <div
         className="flex items-center justify-between p-4 cursor-pointer"
-        onClick={() => setIsExpanded(!isExpanded)}
+        onClick={toggleExpanded}
       >
         <h3 className="text-sm font-medium text-gray-400">{title}</h3>
         {isExpanded ? (
@@ -164,7 +180,11 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       )}
     >
       {/* Title Section */}
-      <CollapsibleSection title="Draft Details" defaultExpanded={true}>
+      <CollapsibleSection
+        id="metadata-details"
+        title="Draft Details"
+        defaultExpanded={true}
+      >
         <div className="flex justify-between w-full">
           <input
             type="text"
@@ -203,7 +223,11 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       </CollapsibleSection>
 
       {/* Stats Section */}
-      <CollapsibleSection title="Statistics" defaultExpanded={true}>
+      <CollapsibleSection
+        id="metadata-statistics"
+        title="Statistics"
+        defaultExpanded={true}
+      >
         <div className="space-y-2">
           <div className="flex justify-between items-center">
             <span className="text-sm text-gray-500">Words</span>
@@ -236,7 +260,11 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       <TagsSection />
 
       {/* Team Information Section */}
-      <CollapsibleSection title="Team" defaultExpanded={true}>
+      <CollapsibleSection
+        id="metadata-team"
+        title="Team"
+        defaultExpanded={true}
+      >
         <div className="space-y-2">
           <div className="flex justify-between items-center">
             <span className="text-sm text-gray-500">Selected Team</span>
@@ -264,7 +292,11 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
 
       {/* Submit Button Section - Only show for team content (not personal) */}
       {selectedTeamId && selectedTeamId !== userId && (
-        <CollapsibleSection title="Content Review" defaultExpanded={true}>
+        <CollapsibleSection
+          id="metadata-review"
+          title="Content Review"
+          defaultExpanded={true}
+        >
           {editorState.selectedItemStatus === "pending_approval" ? (
             <div className="p-3 bg-yellow-900/30 rounded-md">
               <div className="flex items-center gap-2">
@@ -317,7 +349,11 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       {/* Approval Actions - Only shown for team admins on pending content */}
       {isTeamAdmin(selectedTeamId!) &&
         editorState.selectedItemStatus === "pending_approval" && (
-          <CollapsibleSection title="Admin Actions" defaultExpanded={true}>
+          <CollapsibleSection
+            id="metadata-admin-actions"
+            title="Admin Actions"
+            defaultExpanded={true}
+          >
             <div className="flex gap-3">
               <button
                 className="px-3 py-2 bg-green-600 text-white rounded-full hover:bg-green-700 flex-1"
