@@ -3,7 +3,12 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useEditor } from "./context/Editor";
 import { tweetStorage } from "@/utils/localStorage";
-import { FileCheck, ChevronDown, ChevronRight } from "lucide-react";
+import {
+  FileCheck,
+  ChevronDown,
+  ChevronRight,
+  WandSparkles,
+} from "lucide-react";
 import { DraftMetadata, Tag } from "@/types/tweet";
 import { UnifiedChecklist } from "./UnifiedChecklist";
 import { cn } from "@/utils/ts-merge";
@@ -160,11 +165,31 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
     >
       {/* Title Section */}
       <CollapsibleSection title="Draft Details" defaultExpanded={true}>
-        <input
-          type="text"
-          placeholder={draftData.title}
-          className="text-xl font-medium bg-transparent border-0 outline-none w-full focus:outline-none focus:ring-0"
-        />
+        <div className="flex justify-between w-full">
+          <input
+            type="text"
+            placeholder={draftData.title}
+            className="text-xl font-medium bg-transparent border-0 outline-none w-full focus:outline-none focus:ring-0"
+          />
+
+          <button
+            onClick={async () => {
+              //
+              setDraftData((prev) => {
+                // set is loading
+                // await an ai work here;
+                return {
+                  ...prev,
+                  title: "Lol",
+                };
+                // set is not loading
+              });
+            }}
+          >
+            {/* TODO need to make this load on click */}
+            <WandSparkles className="w-4 h-4"></WandSparkles>
+          </button>
+        </div>
         <div className="flex flex-col space-y-1 text-sm text-gray-500 mt-1">
           <div className="flex justify-between w-full">
             <span>Created</span>

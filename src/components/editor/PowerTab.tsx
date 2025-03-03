@@ -11,6 +11,7 @@ import {
   MoreVertical,
   X,
 } from "lucide-react";
+import { useWritingPrompt } from "@/components/WritingPrompt/WritingPromptContext";
 
 interface ActionButtonProps {
   icon: React.ReactNode;
@@ -45,37 +46,65 @@ const ActionButton: React.FC<ActionButtonProps> = ({
   </button>
 );
 
-const actions = [
-  {
-    icon: <Sparkles className="w-5 h-5 text-purple-400" />,
-    tooltip: "AI Assist",
-    label: "AI Assist",
-  },
-  {
-    icon: <Lightbulb className="w-5 h-5" />,
-    tooltip: "Suggestions",
-    label: "Suggestions",
-  },
-  { icon: <SmilePlus className="w-5 h-5" />, tooltip: "Emoji", label: "Emoji" },
-  { icon: <Reply className="w-5 h-5" />, tooltip: "Reply", label: "Reply" },
-  {
-    icon: <Quote className="w-5 h-5 rotate-180" />,
-    tooltip: "Quote",
-    label: "Quote",
-  },
-  { icon: <Heart className="w-5 h-5" />, tooltip: "Like", label: "Like" },
-  { icon: <Eye className="w-5 h-5" />, tooltip: "Preview", label: "Preview" },
-  {
-    icon: <MoveDiagonal className="w-5 h-5" />,
-    tooltip: "Share",
-    label: "Share",
-  },
-];
-
 const ActionsMenu: React.FC = () => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const { toggleCategoriesModal } = useWritingPrompt();
 
   const toggleMenu = () => setIsExpanded(!isExpanded);
+
+  // Define actions with their handlers
+  const actions = [
+    {
+      icon: <Sparkles className="w-5 h-5 text-purple-400" />,
+      tooltip: "AI Assist",
+      label: "AI Assist",
+      onClick: () => console.log("AI Assist clicked"),
+    },
+    {
+      icon: <Lightbulb className="w-5 h-5" />,
+      tooltip: "Suggestions",
+      label: "Suggestions",
+      onClick: () => {
+        toggleCategoriesModal();
+      },
+    },
+    {
+      icon: <SmilePlus className="w-5 h-5" />,
+      tooltip: "Emoji",
+      label: "Emoji",
+      onClick: () => console.log("Emoji clicked"),
+    },
+    {
+      icon: <Reply className="w-5 h-5" />,
+      tooltip: "Reply",
+      label: "Reply",
+      onClick: () => console.log("Reply clicked"),
+    },
+    {
+      icon: <Quote className="w-5 h-5 rotate-180" />,
+      tooltip: "Quote",
+      label: "Quote",
+      onClick: () => console.log("Quote clicked"),
+    },
+    {
+      icon: <Heart className="w-5 h-5" />,
+      tooltip: "Like",
+      label: "Like",
+      onClick: () => console.log("Like clicked"),
+    },
+    {
+      icon: <Eye className="w-5 h-5" />,
+      tooltip: "Preview",
+      label: "Preview",
+      onClick: () => console.log("Preview clicked"),
+    },
+    {
+      icon: <MoveDiagonal className="w-5 h-5" />,
+      tooltip: "Share",
+      label: "Share",
+      onClick: () => console.log("Share clicked"),
+    },
+  ];
 
   return (
     <>
@@ -86,6 +115,7 @@ const ActionsMenu: React.FC = () => {
             key={index}
             icon={action.icon}
             tooltip={action.tooltip}
+            onClick={action.onClick}
           />
         ))}
       </div>
@@ -107,6 +137,7 @@ const ActionsMenu: React.FC = () => {
                 icon={action.icon}
                 label={action.label}
                 showLabel={true}
+                onClick={action.onClick}
               />
             ))}
           </div>

@@ -16,6 +16,13 @@ import ActionsMenu from "@/components/editor/PowerTab";
 import WelcomeScreen from "./WelcomeScreen";
 import EditorSidebar from "@/components/editor/EditorSideBar";
 import { cn } from "@/utils/ts-merge";
+import {
+  useWritingPrompt,
+  WritingPromptProvider,
+} from "@/components/WritingPrompt/WritingPromptContext";
+import { ModalPortal } from "@/components/WritingPrompt/ModalPortal";
+import { PromptCategoriesModal } from "@/components/WritingPrompt/PromptCategoriesModal";
+import { PromptExamplesModal } from "@/components/WritingPrompt/PromptExamplesModal";
 
 function TwitterEditorContent() {
   const {
@@ -26,6 +33,15 @@ function TwitterEditorContent() {
   } = useEditor();
   const { isLoading } = useUserAccount();
   const [isMobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const {
+    selectedPrompt,
+    isCategoriesModalOpen,
+    isExamplesModalOpen,
+    closeCategoriesModal,
+    closeExamplesModal,
+    selectPrompt,
+  } = useWritingPrompt();
+
   // Use editor context for metadata visibility
   const isMobileMetadataVisible = isSidebarVisible && isMetadataTabVisible;
 
@@ -126,6 +142,23 @@ function TwitterEditorContent() {
         )}
       </div>
 
+      {isCategoriesModalOpen && (
+        <PromptCategoriesModal
+          isOpen={isCategoriesModalOpen}
+          onClose={closeCategoriesModal}
+          onSelectPrompt={selectPrompt}
+        />
+      )}
+
+      {/* Examples Modal */}
+      {isExamplesModalOpen && (
+        <PromptExamplesModal
+          isOpen={isExamplesModalOpen}
+          onClose={closeExamplesModal}
+          selectedPrompt={selectedPrompt}
+        />
+      )}
+
       {/* Metadata Panel */}
       {isMetadataTabVisible && editorState.isVisible && (
         <>
@@ -184,7 +217,9 @@ function TwitterEditorContent() {
 export default function TwitterEditor() {
   return (
     <UserAccountProvider>
-      <TwitterEditorContent />
+      <WritingPromptProvider>
+        <TwitterEditorContent />
+      </WritingPromptProvider>
     </UserAccountProvider>
   );
 }

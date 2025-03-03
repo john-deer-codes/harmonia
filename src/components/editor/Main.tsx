@@ -42,6 +42,8 @@ import MentionInput from "./MentionInput";
 import SubmissionModal from "@/app/content/compose/twitter/SubmissionModal";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
 import { useTeam } from "./context/TeamContext";
+import { WritingPromptBase } from "../WritingPrompt/WritingPromptBase";
+import { useWritingPrompt } from "../WritingPrompt/WritingPromptContext";
 
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
 
@@ -188,10 +190,15 @@ export default function PlayGround({
   });
   const { selectedTeamId, isTeamAdmin } = useTeam();
 
-  const [mediaTaggedUsers, setMediaTaggedUsers] = useState<{
+  const [showBasePrompt, setShowBasePrompt] = useState(true);
+
+  const closeBasePromptModal = () => setShowBasePrompt(false);
+
+  const [_, setMediaTaggedUsers] = useState<{
     [mediaId: string]: TaggedUser[];
   }>({});
-  const [mediaDescriptions, setMediaDescriptions] = useState<{
+
+  const [__, setMediaDescriptions] = useState<{
     [mediaId: string]: string;
   }>({});
 
@@ -1105,6 +1112,10 @@ export default function PlayGround({
     ...tweet,
     id: tweet.id || `${uuidv4()}-${index}`, // Fallback ID includes index for uniqueness
   }));
+
+  const isContentEmpty = pageContent.tweets.every(
+    (tweet) => !tweet.content.trim()
+  );
 
   // Adjust text areas;
   useEffect(() => {
@@ -2263,6 +2274,14 @@ export default function PlayGround({
           )
         )}
       </div>
+
+      {isContentEmpty && activeTab === "drafts" && showBasePrompt && (
+        <div className="mt-6">
+          <WritingPromptBase onCloseClick={closeBasePromptModal} />
+        </div>
+      )}
+
+      {/* <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4"> */}
 
       {showPreview && (
         <ThreadPreview

@@ -10,11 +10,7 @@ import React, {
 import { Tweet, Thread, ThreadWithTweets, TweetStatus } from "@/types/tweet";
 import { v4 as uuidv4 } from "uuid";
 import { tweetStorage } from "@/utils/localStorage";
-import {
-  getMediaFile,
-  removeMediaFile,
-  storeMediaFile,
-} from "@/lib/storage/indexedDB";
+
 import { useTeam } from "./TeamContext";
 import { mapTabToTweetStatus, Tab } from "@/utils/tweetUtils";
 
