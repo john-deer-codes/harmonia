@@ -1,4 +1,4 @@
-// // app/content/compose/twitter/page.tsx
+// app/content/compose/twitter/page.tsx
 
 "use client";
 
@@ -20,7 +20,6 @@ import {
   useWritingPrompt,
   WritingPromptProvider,
 } from "@/components/WritingPrompt/WritingPromptContext";
-import { ModalPortal } from "@/components/WritingPrompt/ModalPortal";
 import { PromptCategoriesModal } from "@/components/WritingPrompt/PromptCategoriesModal";
 import { PromptExamplesModal } from "@/components/WritingPrompt/PromptExamplesModal";
 
@@ -77,11 +76,7 @@ function TwitterEditorContent() {
       <div
         className={`
         flex-1 transition-all duration-300 ease-in-out relative
-        ${
-          isMetadataTabVisible && editorState.isVisible
-            ? "md:w-[calc(100%-20rem)]"
-            : "w-full"
-        }
+        ${isMetadataTabVisible && editorState.isVisible ? "md:mr-80" : "w-full"}
       `}
       >
         {/* Mobile Header - Now with transforming menu button */}
@@ -117,10 +112,8 @@ function TwitterEditorContent() {
         )}
 
         {editorState.isVisible ? (
-          // <div className="flex flex-col h-[calc(100vh-4rem)] md:h-screen relative">
           <div className="flex flex-col h-full relative">
             {/* Scrollable content area */}
-            {/* <div className="flex-1 overflow-y-auto pb-24"> */}
             <div className="flex-1 overflow-y-auto">
               <div className="max-w-4xl mx-auto pt-5 p-4 pb-40">
                 <PlayGround
@@ -160,56 +153,48 @@ function TwitterEditorContent() {
       )}
 
       {/* Metadata Panel */}
-      {isMetadataTabVisible && editorState.isVisible && (
-        <>
-          {/* Mobile Metadata Panel */}
-          <div
-            className={`
-            fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden
-            transition-transform duration-300 ease-in-out bg-gray-900
-            ${isMetadataTabVisible ? "translate-x-0" : "translate-x-full"}
-          `}
-          >
-            <div className="flex items-center justify-between p-4 border-b border-gray-800">
-              <h2 className="text-lg font-medium">Metadata</h2>
-              <button
-                onClick={toggleMetadataTab}
-                className="p-2 hover:bg-gray-800 rounded-full"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-            <div className="h-[calc(100vh-4rem)] overflow-y-auto">
-              <MetadataTab />
-            </div>
-          </div>
+      {/* Desktop Metadata Panel */}
+      <div
+        className={`
+          hidden md:block fixed right-0 top-0 w-80 h-screen border-l border-gray-800 
+          transition-transform duration-300 ease-in-out
+          ${isMetadataTabVisible ? "translate-x-0" : "translate-x-full"}
+        `}
+      >
+        <MetadataTab />
+      </div>
 
-          {/* Desktop Metadata Panel */}
-          <div
-            className={`
-            hidden md:block w-80 right-0 top-0 h-screen
-            transition-all duration-300 ease-in-out border-l border-gray-800
-            ${isMetadataTabVisible ? "translate-x-0" : "translate-x-full"}
-          `}
-          >
-            <MetadataTab />
-          </div>
-
-          {/* Mobile Backdrop */}
-          <div
-            className={`
-              fixed inset-0 bg-black/50 backdrop-blur-sm z-40 md:hidden
-              transition-opacity duration-300
-              ${
-                isMetadataTabVisible
-                  ? "opacity-100"
-                  : "opacity-0 pointer-events-none"
-              }
-            `}
+      {/* Mobile Metadata Panel */}
+      <div
+        className={`
+          fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-gray-900
+          transition-transform duration-300 ease-in-out
+          ${isMetadataTabVisible ? "translate-x-0" : "translate-x-full"}
+        `}
+      >
+        <div className="flex items-center justify-between p-4 border-b border-gray-800">
+          <h2 className="text-lg font-medium">Metadata</h2>
+          <button
             onClick={toggleMetadataTab}
-          />
-        </>
-      )}
+            className="p-2 hover:bg-gray-800 rounded-full"
+          >
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+        <div className="h-[calc(100vh-4rem)] overflow-y-auto">
+          <MetadataTab />
+        </div>
+      </div>
+
+      {/* Mobile Backdrop */}
+      <div
+        className={`
+          fixed inset-0 bg-black/50 backdrop-blur-sm z-40 md:hidden
+          transition-opacity duration-300
+          ${isMetadataTabVisible ? "opacity-100" : "opacity-0 pointer-events-none"}
+        `}
+        onClick={toggleMetadataTab}
+      />
     </div>
   );
 }
