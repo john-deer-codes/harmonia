@@ -24,6 +24,7 @@ export class PrismaDraftTweetsService {
       tags: tweet.tags ? JSON.parse(tweet.tags) : [],
       userId: tweet.userId,
       teamId: tweet.teamId,
+      checklist: tweet.checklist ? JSON.parse(tweet.checklist) : undefined,
     };
   }
 
@@ -47,6 +48,7 @@ export class PrismaDraftTweetsService {
         approvedAt: tweet.approvedAt || null,
         rejectedAt: tweet.rejectedAt || null,
         rejectionReason: tweet.rejectionReason || null,
+        checklist: tweet.checklist ? JSON.stringify(tweet.checklist) : null,
       },
       create: {
         id: tweet.id,
@@ -65,6 +67,7 @@ export class PrismaDraftTweetsService {
         approvedAt: tweet.approvedAt || null,
         rejectedAt: tweet.rejectedAt || null,
         rejectionReason: tweet.rejectionReason || null,
+        checklist: tweet.checklist ? JSON.stringify(tweet.checklist) : null,
       },
     });
   }

@@ -1,5 +1,5 @@
 // /lib/db/schema.ts
-import { Tweet, Thread, TaggedUser } from "@/types/tweet";
+import { Tweet, Thread, TaggedUser, ChecklistItem } from "@/types/tweet";
 
 export interface SharedDraft {
   id: string;
@@ -47,6 +47,7 @@ export interface DraftTweet extends Omit<Tweet, "createdAt"> {
   approvedAt?: string;
   rejectedAt?: string;
   rejectionReason?: string;
+  checklist?: ChecklistItem[];
 }
 
 export interface DraftThread extends Omit<Thread, "createdAt"> {
@@ -59,6 +60,7 @@ export interface DraftThread extends Omit<Thread, "createdAt"> {
   approvedAt?: string;
   rejectedAt?: string;
   rejectionReason?: string;
+  checklist?: ChecklistItem[];
 }
 
 export interface UserTokens {

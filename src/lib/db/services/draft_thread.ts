@@ -20,6 +20,7 @@ export class PrismaDraftThreadsService {
       tags: thread.tags ? JSON.parse(thread.tags) : [],
       userId: thread.userId,
       teamId: thread.teamId,
+      checklist: thread.checklist ? JSON.parse(thread.checklist) : undefined,
     };
   }
 
@@ -71,6 +72,7 @@ export class PrismaDraftThreadsService {
           approvedAt: thread.approvedAt || null,
           rejectedAt: thread.rejectedAt || null,
           rejectionReason: thread.rejectionReason || null,
+          checklist: thread.checklist ? JSON.stringify(thread.checklist) : null,
         },
         create: {
           id: thread.id,
@@ -86,6 +88,7 @@ export class PrismaDraftThreadsService {
           approvedAt: thread.approvedAt || null,
           rejectedAt: thread.rejectedAt || null,
           rejectionReason: thread.rejectionReason || null,
+          checklist: thread.checklist ? JSON.stringify(thread.checklist) : null,
         },
       });
 

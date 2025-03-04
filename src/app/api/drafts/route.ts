@@ -31,13 +31,15 @@ export async function POST(req: NextRequest) {
     const { type, data } = body;
     const now = new Date().toISOString();
 
-    // console.dir(
-    //   {
-    //     type,
-    //     data,
-    //   },
-    //   { depth: null }
-    // );
+    console.dir(
+      {
+        type,
+        data,
+      },
+      { depth: null }
+    );
+
+    console.log(" data checklist", data.checklist);
 
     if (type === "tweet") {
       const tweet = {
@@ -48,6 +50,7 @@ export async function POST(req: NextRequest) {
         teamId: data.teamId || null,
         isSubmitted: data.isSubmitted || false,
         media: data.media || null,
+        checklist: data.checklist || null,
       };
 
       await draftTweetsService.saveDraftTweet(tweet);
@@ -62,6 +65,7 @@ export async function POST(req: NextRequest) {
         updatedAt: now,
         teamId: data.tweets[0].teamId || null,
         isSubmitted: data.isSubmitted || false,
+        checklist: data.checklist || null,
       };
 
       const tweets = data.tweets.map((tweet: any) => ({
@@ -72,7 +76,6 @@ export async function POST(req: NextRequest) {
         position: tweet.position,
         teamId: data.teamId || null,
         isSubmitted: data.isSubmitted || false,
-        // Only include media, no mediaIds
         media: tweet.media || null,
       }));
 

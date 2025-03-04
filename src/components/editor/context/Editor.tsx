@@ -13,6 +13,7 @@ import { tweetStorage } from "@/utils/localStorage";
 
 import { useTeam } from "./TeamContext";
 import { mapTabToTweetStatus, Tab } from "@/utils/tweetUtils";
+import { userPreferencesManager } from "@/utils/preferencesManager";
 
 type EditorState = {
   isVisible: boolean;
@@ -50,13 +51,19 @@ const EditorContext = createContext<EditorContextType | undefined>(undefined);
 export function EditorProvider({ children }: { children: React.ReactNode }) {
   const [activeTab, setActiveTab] = useState<Tab>("drafts");
   const [refreshCounter, setRefreshCounter] = useState(0);
-  const [isSidebarVisible, setIsSidebarVisible] = useState(true);
+  const [isSidebarVisible, setIsSidebarVisible] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return userPreferencesManager.getSidebarVisible();
+  });
   const [editorState, setEditorState] = useState<EditorState>({
     isVisible: false,
     selectedDraftId: null,
     selectedDraftType: null,
   });
-  const [isMetadataTabVisible, setIsMetadataTabVisible] = useState(false);
+  const [isMetadataTabVisible, setIsMetadataTabVisible] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return userPreferencesManager.getMetadataTabVisible();
+  });
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
   const {
     selectedTeamId,
@@ -64,13 +71,21 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     isTeamAdmin: checkIsTeamAdmin,
   } = useTeam();
 
-  const toggleSidebar = useCallback(() => {
-    setIsSidebarVisible((prev) => !prev);
-  }, []);
+  const toggleSidebar = () => {
+    const newValue = !isSidebarVisible;
+    setIsSidebarVisible(newValue);
+    if (typeof window !== "undefined") {
+      userPreferencesManager.setSidebarVisible(newValue);
+    }
+  };
 
-  const toggleMetadataTab = useCallback(() => {
-    setIsMetadataTabVisible((prev) => !prev);
-  }, []);
+  const toggleMetadataTab = () => {
+    const newValue = !isMetadataTabVisible;
+    setIsMetadataTabVisible(newValue);
+    if (typeof window !== "undefined") {
+      userPreferencesManager.setMetadataTabVisible(newValue);
+    }
+  };
 
   const showEditor = useCallback(
     (draftId?: string, type?: "tweet" | "thread") => {

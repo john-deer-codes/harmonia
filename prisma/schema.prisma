@@ -96,6 +96,7 @@ model draft_tweets {
   teamId          String? // Make nullable so existing records remain valid
   team            teams?         @relation(fields: [teamId], references: [id], onDelete: SetNull)
   isSubmitted     Boolean        @default(false) // New field to track submission status
+  checklist       String?
 
   @@index([teamId])
   @@index([threadId])
@@ -119,6 +120,7 @@ model draft_threads {
   teamId          String?
   team            teams?         @relation(fields: [teamId], references: [id], onDelete: SetNull)
   isSubmitted     Boolean        @default(false)
+  checklist       String?
 
   @@index([teamId])
   @@index([userId])
