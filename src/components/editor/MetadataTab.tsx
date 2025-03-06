@@ -23,7 +23,7 @@ const formatTimeAgo = (date: Date): string => {
 };
 
 interface CollapsibleSectionProps {
-  id: string; // Unique identifier for the section
+  id: string;
   title: string;
   defaultExpanded?: boolean;
   className?: string;

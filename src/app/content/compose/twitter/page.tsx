@@ -167,8 +167,8 @@ function TwitterEditorContent() {
       {/* Mobile Metadata Panel */}
       <div
         className={`
-          fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-gray-900
-          transition-transform duration-300 ease-in-out
+          fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-black
+          transition-transform duration-300 ease-in-out border-l border-gray-800
           ${isMetadataTabVisible ? "translate-x-0" : "translate-x-full"}
         `}
       >
