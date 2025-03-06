@@ -2219,8 +2219,8 @@ export default function PlayGround({
         {activeTab === "drafts" ? (
           <button
             onClick={handleSaveAsDraft}
-            className="flex items-center justify-center gap-1 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 
-      bg-blue-500  rounded-full hover:bg-blue-600 text-white text-sm sm:text-base w-full sm:w-auto"
+            className="flex btn-outline items-center justify-center gap-1 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-blue-400 
+hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
           >
             <Save size={16} className="sm:w-[18px] sm:h-[18px]" />
             <span>

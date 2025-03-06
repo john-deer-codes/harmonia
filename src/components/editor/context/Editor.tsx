@@ -301,6 +301,13 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("toggleSidebar", handleToggleSidebar);
   }, []);
 
+  // Hide Metadatatab if nothing is opened in editor
+  useEffect(() => {
+    if (!editorState.isVisible) {
+      setIsMetadataTabVisible(false);
+    }
+  }, [editorState.isVisible]);
+
   return (
     <EditorContext.Provider
       value={{
