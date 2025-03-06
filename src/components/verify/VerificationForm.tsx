@@ -1,8 +1,8 @@
-"use client";
-
 // /components/verify/VerificationForm.tsx
 
-import React, { useState } from "react";
+"use client";
+
+import { useState } from "react";
 import {
   Search,
   X,
@@ -12,11 +12,12 @@ import {
   Globe,
   Clock,
   Calendar,
+  Loader2,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-// import { Badge } from "@/components/ui/badge";
+import { cn } from "@/utils/ts-merge";
 
 interface VerificationResult {
   verified: boolean;
@@ -30,7 +31,12 @@ interface VerificationResult {
   };
 }
 
-const VerificationForm = () => {
+interface VerificationFormProps {
+  // Optional custom styling
+  className?: string;
+}
+
+const VerificationForm = ({ className }: VerificationFormProps = {}) => {
   const [url, setUrl] = useState("");
   const [isValidUrl, setIsValidUrl] = useState(true);
   const [status, setStatus] = useState<
@@ -81,21 +87,21 @@ const VerificationForm = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-900 to-gray-800 flex flex-col items-center p-4">
+    <div className={cn("flex flex-col items-center w-full p-8", className)}>
       {/* Banner */}
       <div className="w-full max-w-4xl mb-8 text-center">
-        <h1 className="text-4xl font-bold text-white mb-4">
+        <h1 className="text-3xl font-bold text-white mb-3">
           Tweet Verification Portal
         </h1>
-        <p className="text-gray-400 max-w-2xl mx-auto">
+        <p className="text-neutral-400 max-w-2xl mx-auto">
           Verify if a tweet was published through our platform. Simply paste the
           tweet URL below to get started.
         </p>
       </div>
 
-      <Card className="w-full max-w-2xl bg-gray-900/50 backdrop-blur-sm border-gray-700">
-        <CardHeader className="border-b border-gray-800">
-          <CardTitle className="flex items-center gap-2 text-xl font-semibold">
+      <Card className="w-full max-w-2xl rounded-xl border border-neutral-800 bg-black shadow-lg">
+        <CardHeader className="border-b border-neutral-800">
+          <CardTitle className="flex items-center gap-2 text-xl font-semibold text-white">
             <Twitter className="w-5 h-5 text-blue-400" />
             Tweet Verification
           </CardTitle>
@@ -107,17 +113,18 @@ const VerificationForm = () => {
               <div className="relative">
                 <Input
                   type="text"
-                  placeholder="https://twitter.com/username/status/123456789"
+                  placeholder="https://x.com/username/status/123456789"
                   value={url}
                   onChange={handleUrlChange}
-                  className={`pl-10 pr-4 py-3 bg-gray-800/50 border-gray-700 ${
-                    !isValidUrl ? "border-red-500 focus:border-red-500" : ""
-                  }`}
+                  className={cn(
+                    "pl-10 pr-4 py-3 bg-neutral-900 border-neutral-800 text-white rounded-full focus:border-blue-500 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black",
+                    !isValidUrl && "border-red-500 focus:border-red-500"
+                  )}
                 />
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400 w-4 h-4" />
               </div>
               {!isValidUrl && (
-                <p className="text-red-400 text-sm flex items-center gap-2">
+                <p className="text-red-400 text-sm flex items-center gap-2 pl-3">
                   <AlertCircle className="w-4 h-4" />
                   Please enter a valid Twitter URL
                 </p>
@@ -126,12 +133,12 @@ const VerificationForm = () => {
 
             <Button
               type="submit"
-              className="w-full"
+              className="w-full rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70"
               disabled={status === "loading" || !url || !isValidUrl}
             >
               {status === "loading" ? (
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                <div className="flex items-center justify-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
                   Verifying Tweet
                 </div>
               ) : (
@@ -142,13 +149,14 @@ const VerificationForm = () => {
             {/* Results Display */}
             {(status === "verified" || status === "unverified") && result && (
               <div
-                className={`mt-6 rounded-lg overflow-hidden border ${
+                className={cn(
+                  "mt-6 rounded-lg overflow-hidden border shadow-lg",
                   status === "verified"
-                    ? "border-green-500/20 bg-green-500/5"
-                    : "border-red-500/20 bg-red-500/5"
-                }`}
+                    ? "border-green-500/20 bg-neutral-900"
+                    : "border-red-500/20 bg-neutral-900"
+                )}
               >
-                <div className="p-4 border-b border-gray-800">
+                <div className="p-4 border-b border-neutral-800">
                   <div className="flex items-center gap-3">
                     {status === "verified" ? (
                       <div className="flex items-center gap-2">
@@ -176,17 +184,17 @@ const VerificationForm = () => {
                           <span className="font-medium text-white">
                             {result.tweetData.author}
                           </span>
-                          <span className="text-gray-400">
+                          <span className="text-neutral-400">
                             @{result.tweetData.handle}
                           </span>
                         </div>
-                        <p className="text-gray-300">
+                        <p className="text-neutral-300">
                           {result.tweetData.content}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4 text-sm text-gray-400">
+                    <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-400">
                       <div className="flex items-center gap-1">
                         <Clock className="w-4 h-4" />
                         <span>Posted through our platform</span>
@@ -203,11 +211,11 @@ const VerificationForm = () => {
 
                 {status === "unverified" && (
                   <div className="p-4">
-                    <p className="text-gray-300">
+                    <p className="text-neutral-300">
                       This tweet was not published through our platform. It
                       might have been:
                     </p>
-                    <ul className="mt-2 space-y-2 text-gray-400">
+                    <ul className="mt-2 space-y-2 text-neutral-400">
                       <li className="flex items-center gap-2">
                         <Globe className="w-4 h-4" />
                         Posted directly on Twitter
@@ -225,7 +233,7 @@ const VerificationForm = () => {
             {error && (
               <div className="mt-4 p-4 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center gap-3">
                 <AlertCircle className="w-5 h-5 text-red-500" />
-                <span className="text-red-500">{error}</span>
+                <span className="text-red-400">{error}</span>
               </div>
             )}
           </form>

@@ -21,7 +21,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Query your database to check if this tweet was published through your platform
+    // Query the db to check if this tweet
+    //  was published through Harmonia returns the
+    // transaction hash (ideally blockchain)
     // const tweet = await db.tweet.findFirst({
     //   where: {
     //     // This assumes your tweet table has these fields
