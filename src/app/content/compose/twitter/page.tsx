@@ -156,7 +156,7 @@ function TwitterEditorContent() {
       {/* Desktop Metadata Panel */}
       <div
         className={`
-          hidden md:block fixed right-0 top-0 w-80 h-screen border-l border-gray-800 
+          hidden md:block fixed right-0 top-0 w-80 h-screen border-l bg-black  border-gray-800 
           transition-transform duration-300 ease-in-out
           ${isMetadataTabVisible ? "translate-x-0" : "translate-x-full"}
         `}
