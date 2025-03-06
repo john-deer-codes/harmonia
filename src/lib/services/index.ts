@@ -36,6 +36,10 @@ import {
   createTeamInvitesService,
   PrismaTeamInvitesService,
 } from "../db/services/team_invite";
+import {
+  createPublishedContentService,
+  PrismaPublishedContentService,
+} from "../db/services/published_content";
 
 // Service instances
 let draftTweetsService: PrismaDraftTweetsService;
@@ -47,6 +51,7 @@ let sharedDraftsService: PrismaSharedDraftsService;
 let sharedDraftCommentsService: PrismaSharedDraftCommentsService;
 let contentApprovalsService: PrismaContentApprovalsService;
 let teamInvitesService: PrismaTeamInvitesService;
+let publishedContentService: PrismaPublishedContentService;
 
 // Initialize all services
 function initializeServices() {
@@ -77,6 +82,9 @@ function initializeServices() {
   if (!teamInvitesService) {
     teamInvitesService = createTeamInvitesService(prismaDb);
   }
+  if (!publishedContentService) {
+    publishedContentService = createPublishedContentService(prismaDb);
+  }
 }
 
 // Initialize services on module import
@@ -93,6 +101,7 @@ export {
   sharedDraftCommentsService,
   contentApprovalsService,
   teamInvitesService,
+  publishedContentService,
 };
 
 // Types export
@@ -106,6 +115,7 @@ export type {
   PrismaSharedDraftCommentsService,
   PrismaContentApprovalsService,
   PrismaTeamInvitesService,
+  PrismaPublishedContentService,
 };
 
 // Optional: Export a function to reinitialize services (useful for testing)
@@ -119,4 +129,5 @@ export function reinitializeServices() {
   sharedDraftCommentsService = createSharedDraftCommentsService(prismaDb);
   contentApprovalsService = createContentApprovalsService(prismaDb);
   teamInvitesService = createTeamInvitesService(prismaDb);
+  publishedContentService = createPublishedContentService(prismaDb);
 }

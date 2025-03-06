@@ -48,6 +48,7 @@ model user_tokens {
   teamMemberships     team_members[] // Teams user belongs to
   createdInvites      team_invites[]          @relation("inviteCreator") // Team invites created by user
   acceptedInvites     team_invites[]          @relation("inviteAcceptor") // Team invites accepted by user
+  published_content   published_content[]
 }
 
 //==============================================================================
@@ -271,6 +272,7 @@ model teams {
   draft_threads     draft_threads[] // Team's draft threads
   scheduled_tweets  scheduled_tweets[] // Team's scheduled tweets
   scheduled_threads scheduled_threads[] // Team's scheduled threads
+  published_content published_content[]
 }
 
 /// Stores team membership information
@@ -318,4 +320,29 @@ model team_invites {
   @@index([token]) // For retrieving invite by token
   @@index([status]) // For filtering by status
   @@index([createdBy]) // For retrieving invites created by user
+}
+
+// Add to the existing schema.prisma file
+
+/// Stores records of successfully published content to Twitter
+model published_content {
+  id              String  @id // Unique identifier
+  sourceId        String // Original draft tweet/thread ID
+  contentType     String // Type: "tweet" or "thread"
+  publishedAt     String // Publication timestamp (ISO format)
+  twitterIds      String // JSON array of Twitter post IDs
+  transactionHash String? // Blockchain verification hash (if available)
+  status          String // Status: success/partial/failed
+
+  // Relationships - ownership & team
+  userId String // Creator of the content
+  user   user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  teamId String? // Team ID (if posted as part of a team)
+  team   teams?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  // Indexes for query optimization
+  @@index([userId]) // For retrieving user's published content
+  @@index([sourceId]) // For lookups by original draft ID
+  @@index([teamId]) // For team content reports
+  @@index([transactionHash]) // For blockchain verification lookups
 }
