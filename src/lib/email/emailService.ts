@@ -21,7 +21,7 @@ const DEFAULT_REPLY_TO =
   process.env.EMAIL_REPLY_TO || "support@useharmonia.com";
 
 /**
- * Helper function to render React Email templates to HTML string
+ * Helper function to render React Email templates to HTML stringf 
  */
 async function renderEmail(template: React.ReactElement): Promise<string> {
   try {
