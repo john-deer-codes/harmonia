@@ -5,6 +5,7 @@ import { teamInvitesService } from "@/lib/services";
 import { getUserData } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { nanoid } from "nanoid";
+import { EmailService } from "@/lib/email/emailService";
 
 export async function POST(req: NextRequest) {
   try {
@@ -92,14 +93,14 @@ export async function POST(req: NextRequest) {
     console.log(" printing inviteurl", inviteUrl);
 
     // Send invite email
-    // await EmailService.sendTeamInvite({
-    //   email,
-    //   inviterName: userData.userData.name,
-    //   teamName: team.name,
-    //   role,
-    //   inviteUrl,
-    //   expiresIn: "48 hours",
-    // });
+    await EmailService.sendTeamInvite({
+      email,
+      inviterName: userData.userData.name,
+      teamName: team.name,
+      role,
+      inviteUrl,
+      expiresIn: "48 hours",
+    });
 
     return NextResponse.json({
       success: true,
