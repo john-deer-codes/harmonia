@@ -17,7 +17,7 @@ export const EmailContainer: React.FC<{ children: React.ReactNode }> = ({
 }) => <Container style={emailStyles.container}>{children}</Container>;
 
 export const EmailHeader: React.FC<{ appName?: string }> = ({
-  appName = "Your App",
+  appName = "Harmonia",
 }) => (
   <Section style={emailStyles.logoSection}>
     <Heading style={emailStyles.logoText}>{appName}</Heading>
@@ -36,7 +36,7 @@ export const EmailFooter: React.FC<{ year?: number }> = ({
   return (
     <Section style={emailStyles.footer}>
       <Text style={emailStyles.footerText}>
-        © {year} Your App. All rights reserved.
+        © {year} Harmonia. All rights reserved.
       </Text>
       <Text style={emailStyles.footerText}>
         <Link href={`${baseUrl}/privacy`} style={emailStyles.link}>

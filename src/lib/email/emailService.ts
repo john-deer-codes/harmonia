@@ -16,7 +16,7 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 // Default sender details
 const DEFAULT_FROM =
-  process.env.EMAIL_FROM || "Harmonia <no-reply@useharmonia.com>";
+  process.env.EMAIL_FROM || "Harmonia <no-reply@support.useharmonia.com>";
 const DEFAULT_REPLY_TO =
   process.env.EMAIL_REPLY_TO || "support@useharmonia.com";
 
@@ -70,7 +70,7 @@ export class EmailService {
       const { data, error } = await resend.emails.send({
         from: DEFAULT_FROM,
         to: email,
-        subject: `Join ${teamName} on our platform`,
+        subject: `Join ${teamName} on Harmonia`,
         html,
 
         replyTo: DEFAULT_REPLY_TO,

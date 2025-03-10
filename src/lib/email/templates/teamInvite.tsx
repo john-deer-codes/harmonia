@@ -33,7 +33,7 @@ export const TeamInviteEmail = ({
   return (
     <Html>
       <Head />
-      <Preview>Join {teamName} on our platform</Preview>
+      <Preview>Join {teamName} on Harmonia</Preview>
       <Body style={emailStyles.body}>
         <EmailContainer>
           <EmailHeader />
