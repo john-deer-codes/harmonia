@@ -16,8 +16,9 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 // Default sender details
 const DEFAULT_FROM =
-  process.env.EMAIL_FROM || "Your App <no-reply@yourdomain.com>";
-const DEFAULT_REPLY_TO = process.env.EMAIL_REPLY_TO || "support@yourdomain.com";
+  process.env.EMAIL_FROM || "Harmonia <no-reply@useharmonia.com>";
+const DEFAULT_REPLY_TO =
+  process.env.EMAIL_REPLY_TO || "support@useharmonia.com";
 
 /**
  * Helper function to render React Email templates to HTML string

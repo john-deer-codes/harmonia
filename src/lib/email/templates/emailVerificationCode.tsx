@@ -23,7 +23,7 @@ export const EmailVerificationCode = ({
   code,
   expiresInMinutes,
 }: EmailVerificationCodeProps) => {
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://yourdomain.com";
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://useharmonia.com";
 
   return (
     <Html>
@@ -32,7 +32,7 @@ export const EmailVerificationCode = ({
       <Body style={styles.body}>
         <Container style={styles.container}>
           <Section style={styles.logoSection}>
-            <Heading style={styles.logoText}>Your App</Heading>
+            <Heading style={styles.logoText}>Harmonia</Heading>
           </Section>
 
           <Section style={styles.section}>
@@ -61,15 +61,15 @@ export const EmailVerificationCode = ({
 
             <Text style={styles.footerText}>
               Need help? Contact our support team at{" "}
-              <Link href="mailto:support@yourdomain.com" style={styles.link}>
-                support@yourdomain.com
+              <Link href="mailto:support@useharmonia.com" style={styles.link}>
+                support@useharmonia.com
               </Link>
             </Text>
           </Section>
 
           <Section style={styles.footer}>
             <Text style={styles.footerText}>
-              © {new Date().getFullYear()} Your App. All rights reserved.
+              © {new Date().getFullYear()} Harmonia. All rights reserved.
             </Text>
             <Text style={styles.footerText}>
               <Link href={`${baseUrl}/privacy`} style={styles.link}>
