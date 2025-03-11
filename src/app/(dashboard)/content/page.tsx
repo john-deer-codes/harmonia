@@ -200,7 +200,6 @@ export default function ContentStudioPage() {
             variant="outline"
             className="flex items-center gap-2 text-xs md:text-sm flex-1 sm:flex-auto justify-center"
             onClick={() => router.push("/content/submissions")}
-
           >
             <Send className="w-3 h-3 md:w-4 md:h-4" />
             <span className="hidden xs:inline">My Submissions</span>
@@ -220,7 +219,7 @@ export default function ContentStudioPage() {
       {/* Quick Actions Grid */}
       <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
         {quickActions.map((action) => (
-          <Link href={action.href} key={action.title}>
+          <a href={action.href} key={action.title}>
             <Card
               variant="glass"
               className="transition-all duration-200 hover:scale-[1.02]"
@@ -241,7 +240,7 @@ export default function ContentStudioPage() {
                 </div>
               </CardContent>
             </Card>
-          </Link>
+          </a>
         ))}
       </div>
 

@@ -1,8 +1,10 @@
+// /app/onboarding/EmailVerification.tsx
 import React, { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2, ArrowRight, CheckCircle2, RefreshCcw } from "lucide-react";
 import { VerificationStatus } from "@/types/onboarding";
+import toast from "react-hot-toast";
 
 interface EmailVerificationProps {
   email: string;
@@ -19,14 +21,66 @@ const EmailVerification = ({
   const [status, setStatus] = useState<VerificationStatus>("idle");
   const [error, setError] = useState<string | null>(null);
 
+  const handleVerificationSuccess = () => {
+    setStatus("verified");
+    toast.success("Email verified successfully!");
+
+    // Force update the localStorage cache with the verified email status
+    const userId = localStorage.getItem("helm_app_current_user_id");
+    if (userId) {
+      const userDetailsKey = `helm_app_${userId}_user_details`;
+      const storedDetails = localStorage.getItem(userDetailsKey);
+
+      if (storedDetails) {
+        try {
+          const parsedDetails = JSON.parse(storedDetails);
+          parsedDetails.email = email;
+          parsedDetails.emailVerified = true;
+          parsedDetails.cachedAt = Date.now();
+
+          localStorage.setItem(userDetailsKey, JSON.stringify(parsedDetails));
+        } catch (e) {
+          console.error("Error updating local storage after verification:", e);
+        }
+      }
+    }
+
+    setTimeout(() => {
+      onVerified();
+    }, 1000);
+  };
+
   const sendVerificationCode = async () => {
     setStatus("sending");
     setError(null);
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      // Call the API to send verification code
+      const response = await fetch("/api/users/email/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      });
 
-    setStatus("sent");
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to send verification code");
+      }
+
+      setStatus("sent");
+      toast.success("Verification code sent to your email");
+    } catch (error) {
+      console.error("Error sending verification code:", error);
+      setStatus("error");
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Failed to send verification code. Please try again."
+      );
+      toast.error("Failed to send verification code");
+    }
   };
 
   const verifyCode = async () => {
@@ -38,17 +92,36 @@ const EmailVerification = ({
     setStatus("verifying");
     setError(null);
 
-    // Simulate API verification
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    try {
+      // Call the API to verify the code
+      const response = await fetch("/api/users/email/verify", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, code: verificationCode }),
+      });
 
-    if (verificationCode === "12345") {
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Invalid verification code");
+      }
+      handleVerificationSuccess();
+
       setStatus("verified");
+      toast.success("Email verified successfully!");
       setTimeout(() => {
         onVerified();
       }, 1000);
-    } else {
+    } catch (error) {
+      console.error("Error verifying code:", error);
       setStatus("error");
-      setError("Invalid verification code. Please try again.");
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Invalid verification code. Please try again."
+      );
+      toast.error("Verification failed");
     }
   };
 
@@ -82,7 +155,7 @@ const EmailVerification = ({
                 setVerificationCode(e.target.value)
               }
               className="bg-gray-800"
-              maxLength={5}
+              maxLength={6}
               disabled={status === "verifying"}
             />
             {error && <p className="text-sm text-red-500">{error}</p>}

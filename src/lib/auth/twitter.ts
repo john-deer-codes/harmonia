@@ -307,7 +307,8 @@ export async function handleOAuth2Callback(request: NextRequest) {
         name: userData.name,
         profileImageUrl: userData.profile_image_url || null,
         verified: userData.verified || false,
-        verifiedType: userData.verified_type || null
+        verifiedType: userData.verified_type || null,
+        createdAt: new Date().toISOString()
       },
     });
 

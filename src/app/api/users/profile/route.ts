@@ -15,6 +15,10 @@ export async function GET(req: NextRequest) {
     const { userData } = JSON.parse(twitterSession);
     const userId = userData.id;
 
+    // Check if force refresh is requested
+    const forceRefresh =
+      req.nextUrl.searchParams.get("forceRefresh") === "true";
+
     // Get user profile with team memberships and social account data
     const userProfile = await prismaDb.user_tokens.findUnique({
       where: { userId },
@@ -61,9 +65,15 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // console.log(userProfile)
+    // If force refresh is requested, clear cache by adding a dynamic timestamp
+    const response = NextResponse.json(userProfile);
+    if (forceRefresh) {
+      response.headers.set("Cache-Control", "no-store, max-age=0");
+      response.headers.set("Expires", "0");
+      response.headers.set("Pragma", "no-cache");
+    }
 
-    return NextResponse.json(userProfile);
+    return response;
   } catch (error) {
     console.error("Error fetching user profile:", error);
     return NextResponse.json(

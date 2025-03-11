@@ -23,22 +23,25 @@ import EmailVerification from "./EmailVerification";
 import PreferencesStep from "./PreferencesStep";
 
 // Helper function to create the user's team
+
 const createTeam = async (userInfo: TwitterUserData) => {
   try {
-    // Call the team members API to automatically set up the team
-    const response = await fetch("/api/team/members", {
-      method: "GET", // GET request initializes the team with the current user as admin
+    // Call the team initialization API
+    const response = await fetch("/api/team/initialize", {
+      method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
     });
 
     if (!response.ok) {
-      throw new Error("Failed to create team");
+      const errorData = await response.json();
+      throw new Error(errorData.error || "Failed to create team");
     }
 
-    console.log("Team created successfully");
-    return await response.json();
+    const data = await response.json();
+    console.log("Team created successfully:", data.message);
+    return data;
   } catch (error) {
     console.error("Error creating team:", error);
     // Don't throw error here - we want onboarding to complete even if team creation fails
@@ -173,6 +176,45 @@ const OnboardingFlow = ({ user }: { user: TwitterUserData }) => {
           },
           true // This explicitly marks onboarding as complete
         );
+
+        // NEW CODE: Force refresh user profile data in localStorage
+        try {
+          const response = await fetch("/api/users/profile?forceRefresh=true");
+          if (response.ok) {
+            const freshUserData = await response.json();
+
+            // Update localStorage with fresh data
+            if (typeof window !== "undefined") {
+              const userId = localStorage.getItem("helm_app_current_user_id");
+              if (userId) {
+                const userDetails = {
+                  id: freshUserData.userId,
+                  name: freshUserData.name,
+                  handle: freshUserData.username,
+                  profileImageUrl: freshUserData.profileImageUrl,
+                  verified: freshUserData.verified || false,
+                  verifiedType: freshUserData.verifiedType || null,
+                  email: freshUserData.email,
+                  emailVerified: freshUserData.emailVerified,
+                  walletAddress: freshUserData.walletAddress,
+                  timezone: freshUserData.timezone || "UTC",
+                  contentPreferences: freshUserData.contentPreferences,
+                  teamMemberships: freshUserData.teamMemberships,
+                  cachedAt: Date.now(),
+                };
+
+                // Use direct localStorage to ensure synchronous update
+                localStorage.setItem(
+                  `helm_app_${userId}_user_details`,
+                  JSON.stringify(userDetails)
+                );
+              }
+            }
+          }
+        } catch (error) {
+          console.error("Error refreshing user data after onboarding:", error);
+          // Continue with redirect despite error in refresh
+        }
 
         toast.success(`@${user.username} is now being protected by helm`);
         router.push("/dashboard");

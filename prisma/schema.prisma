@@ -27,6 +27,7 @@ model user_tokens {
   profileImageUrl String? // Profile picture URL
   verified        Boolean @default(false) // Twitter verification status
   verifiedType    String? // Verification type (blue, government, etc.)
+  createdAt       String?
 
   // User profile settings
   email               String? @unique // User email address
