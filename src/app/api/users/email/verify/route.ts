@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { EmailService } from "@/lib/email/emailService";
-import { nanoid } from "nanoid";
 
 // Store verification codes temporarily (in production, use Redis or similar)
 // Format: { email: { code: string, expiresAt: number, attempts: number } }
