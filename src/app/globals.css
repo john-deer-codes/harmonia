@@ -291,3 +291,27 @@ textarea {
 .activity-item {
   @apply flex items-start gap-3 md:gap-4 p-3 md:p-4 rounded-lg transition-colors hover:bg-neutral-900 border border-transparent hover:border-neutral-800;
 }
+
+/* react-day-picker styles */
+.rdp {
+  --rdp-cell-size: 40px; /* Size of the day cells */
+  --rdp-caption-font-size: 14px; /* Font size for the caption */
+  --rdp-accent-color: hsl(var(--primary)); /* Accent color for selected days */
+  --rdp-background-color: hsl(
+    var(--primary) / 0.2
+  ); /* Background for selected days */
+  --rdp-accent-color-dark: hsl(var(--primary)); /* Accent color for dark mode */
+  --rdp-background-color-dark: hsl(
+    var(--primary) / 0.2
+  ); /* Background for dark mode */
+  --rdp-outline: 2px solid var(--rdp-accent-color); /* Outline for focused elements */
+  --rdp-outline-selected: 2px solid var(--rdp-accent-color); /* Outline for focused _and_ selected elements */
+  --rdp-selected-color: hsl(
+    var(--primary-foreground)
+  ); /* Color for selected day text */
+}
+
+/* Optional: Add this if you're using a custom button component and want to style it differently */
+.rdp-button:hover:not([disabled]):not(.rdp-day_selected) {
+  background-color: hsl(var(--muted));
+}
