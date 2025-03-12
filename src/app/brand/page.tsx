@@ -7,8 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-// Note: Avatar component would need to be created
-// import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,15 +14,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  AlertCircle,
   ArrowUpRight,
   Check,
   CircleDollarSign,
+  LineChart,
   MoreHorizontal,
   Plus,
   RefreshCcw,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
+import { cn } from "@/utils/ts-merge";
 
 // Mock data - would come from API
 const campaigns = [
@@ -171,390 +173,504 @@ export default function BrandDashboard() {
   };
 
   return (
-    <div className="container mx-auto py-8">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Brand Dashboard</h1>
-        <Button onClick={handleCreateCampaign}>
-          <Plus className="mr-2 h-4 w-4" />
-          New Campaign
-        </Button>
-      </div>
+    <div className="min-h-screen bg-black text-white">
+      <div className="container mx-auto py-8 px-4 md:px-6">
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-3xl font-bold text-white">Brand Dashboard</h1>
+          <Button
+            onClick={handleCreateCampaign}
+            className="bg-blue-500 hover:bg-blue-600 text-white rounded-full"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            New Campaign
+          </Button>
+        </div>
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Active Campaigns
-                </p>
-                <p className="text-2xl font-bold">{activeCampaigns}</p>
+        {/* Summary cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-neutral-400 mb-1">
+                    Active Campaigns
+                  </p>
+                  <p className="text-2xl font-bold text-white">
+                    {activeCampaigns}
+                  </p>
+                </div>
+                <div className="bg-blue-500/10 p-3 rounded-full">
+                  <RefreshCcw className="h-5 w-5 text-blue-400" />
+                </div>
               </div>
-              <div className="bg-primary/10 p-2 rounded-full">
-                <RefreshCcw className="h-5 w-5 text-primary" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Budget</p>
-                <p className="text-2xl font-bold">
-                  ${totalBudget.toLocaleString()}
-                </p>
+          <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-neutral-400 mb-1">Total Budget</p>
+                  <p className="text-2xl font-bold text-white">
+                    ${totalBudget.toLocaleString()}
+                  </p>
+                </div>
+                <div className="bg-blue-500/10 p-3 rounded-full">
+                  <CircleDollarSign className="h-5 w-5 text-blue-400" />
+                </div>
               </div>
-              <div className="bg-primary/10 p-2 rounded-full">
-                <CircleDollarSign className="h-5 w-5 text-primary" />
+            </CardContent>
+          </Card>
+
+          <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-neutral-400 mb-1">Budget Spent</p>
+                  <p className="text-2xl font-bold text-white">
+                    ${totalSpent.toLocaleString()}
+                  </p>
+                </div>
+                <div className="bg-green-500/10 p-3 rounded-full">
+                  <CircleDollarSign className="h-5 w-5 text-green-400" />
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Budget Spent</p>
-                <p className="text-2xl font-bold">
-                  ${totalSpent.toLocaleString()}
-                </p>
+          <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-neutral-400 mb-1">
+                    Active Creators
+                  </p>
+                  <p className="text-2xl font-bold text-white">
+                    {totalCreators}
+                  </p>
+                </div>
+                <div className="bg-blue-500/10 p-3 rounded-full">
+                  <Users className="h-5 w-5 text-blue-400" />
+                </div>
               </div>
-              <div className="bg-green-100 p-2 rounded-full">
-                <CircleDollarSign className="h-5 w-5 text-green-500" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
 
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Active Creators</p>
-                <p className="text-2xl font-bold">{totalCreators}</p>
-              </div>
-              <div className="bg-primary/10 p-2 rounded-full">
-                <Users className="h-5 w-5 text-primary" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Main content tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="applications">
-            Applications
-            {pendingApplications.length > 0 && (
-              <Badge variant="destructive" className="ml-2">
-                {pendingApplications.length}
-              </Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="content">
-            Content Review
-            {pendingContent.length > 0 && (
-              <Badge variant="destructive" className="ml-2">
-                {pendingContent.length}
-              </Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-        </TabsList>
-
-        {/* Overview tab */}
-        <TabsContent value="overview" className="mt-6">
-          <h2 className="text-xl font-bold mb-4">Your Campaigns</h2>
-          <div className="grid gap-4">
-            {campaigns.map((campaign) => (
-              <Card key={campaign.id}>
-                <CardContent className="p-6">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-semibold">{campaign.name}</h3>
-                        <Badge
-                          variant={
-                            campaign.status === "active"
-                              ? "default"
-                              : "secondary"
-                          }
-                        >
-                          {campaign.status}
-                        </Badge>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        Created{" "}
-                        {new Date(campaign.createdAt).toLocaleDateString()}
-                      </p>
-                    </div>
-
-                    <div className="flex gap-4 md:gap-8">
-                      <div className="text-center">
-                        <p className="text-sm text-muted-foreground">Budget</p>
-                        <p className="font-medium">
-                          ${campaign.budget.toLocaleString()}
-                        </p>
-                      </div>
-                      <div className="text-center">
-                        <p className="text-sm text-muted-foreground">Spent</p>
-                        <p className="font-medium">
-                          ${campaign.spent.toLocaleString()}
-                        </p>
-                      </div>
-                      <div className="text-center">
-                        <p className="text-sm text-muted-foreground">
-                          Creators
-                        </p>
-                        <p className="font-medium">
-                          {campaign.approvedCreators}
-                        </p>
-                      </div>
-                      <div className="text-center">
-                        <p className="text-sm text-muted-foreground">Content</p>
-                        <p className="font-medium">
-                          {campaign.publishedContent}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        onClick={() => router.push(`/campaigns/${campaign.id}`)}
-                      >
-                        Details
-                      </Button>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem>Edit Campaign</DropdownMenuItem>
-                          <DropdownMenuItem>Pause Campaign</DropdownMenuItem>
-                          <DropdownMenuItem className="text-red-500">
-                            End Campaign
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
+        {/* Main content tabs */}
+        <div className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden mb-8">
+          <Tabs
+            value={activeTab}
+            onValueChange={setActiveTab}
+            className="w-full"
+          >
+            <div className="border-b border-neutral-800">
+              <TabsList className="flex w-full bg-neutral-900 p-0">
+                <TabsTrigger
+                  value="overview"
+                  className={cn(
+                    "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-neutral-400",
+                    activeTab === "overview" && "border-blue-500 text-white"
+                  )}
+                >
+                  Overview
+                </TabsTrigger>
+                <TabsTrigger
+                  value="applications"
+                  className={cn(
+                    "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-neutral-400",
+                    activeTab === "applications" && "border-blue-500 text-white"
+                  )}
+                >
+                  <div className="flex items-center">
+                    Applications
+                    {pendingApplications.length > 0 && (
+                      <Badge className="ml-2 bg-blue-500 text-white">
+                        {pendingApplications.length}
+                      </Badge>
+                    )}
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-
-        {/* Applications tab */}
-        <TabsContent value="applications" className="mt-6">
-          <h2 className="text-xl font-bold mb-4">Pending Applications</h2>
-
-          {pendingApplications.length === 0 ? (
-            <Card>
-              <CardContent className="flex flex-col items-center justify-center p-6">
-                <p className="text-muted-foreground mb-2">
-                  No pending applications
-                </p>
-                <p className="text-sm text-center max-w-md">
-                  When creators apply to your campaigns, they'll appear here for
-                  your review.
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid gap-4">
-              {pendingApplications.map((application) => (
-                <Card key={application.id}>
-                  <CardContent className="p-6">
-                    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                          <span className="font-semibold text-primary">
-                            {application.creatorName.charAt(0)}
-                          </span>
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-1">
-                            <h3 className="font-semibold">
-                              {application.creatorName}
-                            </h3>
-                            <span className="text-sm text-muted-foreground">
-                              {application.creatorHandle}
-                            </span>
-                          </div>
-                          <p className="text-sm">
-                            {application.followers.toLocaleString()} followers •
-                            Applied{" "}
-                            {new Date(
-                              application.appliedAt
-                            ).toLocaleDateString()}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="text-sm">
-                        <p>
-                          <span className="text-muted-foreground">
-                            Campaign:{" "}
-                          </span>
-                          {
-                            campaigns.find(
-                              (c) => c.id === application.campaignId
-                            )?.name
-                          }
-                        </p>
-                        <p>
-                          <span className="text-muted-foreground">
-                            Previous Work:{" "}
-                          </span>
-                          <a
-                            href={application.previousWork}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-500 hover:underline flex items-center gap-1"
-                          >
-                            View example <ArrowUpRight className="h-3 w-3" />
-                          </a>
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2 ml-auto">
-                        <Button
-                          variant="outline"
-                          onClick={() =>
-                            handleRejectApplication(application.id)
-                          }
-                        >
-                          <X className="mr-2 h-4 w-4" />
-                          Decline
-                        </Button>
-                        <Button
-                          onClick={() =>
-                            handleApproveApplication(application.id)
-                          }
-                        >
-                          <Check className="mr-2 h-4 w-4" />
-                          Approve
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                </TabsTrigger>
+                <TabsTrigger
+                  value="content"
+                  className={cn(
+                    "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-neutral-400",
+                    activeTab === "content" && "border-blue-500 text-white"
+                  )}
+                >
+                  <div className="flex items-center">
+                    Content Review
+                    {pendingContent.length > 0 && (
+                      <Badge className="ml-2 bg-blue-500 text-white">
+                        {pendingContent.length}
+                      </Badge>
+                    )}
+                  </div>
+                </TabsTrigger>
+                <TabsTrigger
+                  value="analytics"
+                  className={cn(
+                    "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-neutral-400",
+                    activeTab === "analytics" && "border-blue-500 text-white"
+                  )}
+                >
+                  Analytics
+                </TabsTrigger>
+              </TabsList>
             </div>
-          )}
-        </TabsContent>
 
-        {/* Content Review tab */}
-        <TabsContent value="content" className="mt-6">
-          <h2 className="text-xl font-bold mb-4">Content Awaiting Review</h2>
-
-          {pendingContent.length === 0 ? (
-            <Card>
-              <CardContent className="flex flex-col items-center justify-center p-6">
-                <p className="text-muted-foreground mb-2">
-                  No content waiting for review
-                </p>
-                <p className="text-sm text-center max-w-md">
-                  When creators submit content for your campaigns, it will
-                  appear here for your approval.
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid gap-4">
-              {pendingContent.map((content) => (
-                <Card key={content.id}>
-                  <CardContent className="p-6">
-                    <div className="flex flex-col gap-4">
-                      <div className="flex items-start gap-3">
-                        <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                          <span className="font-semibold text-primary">
-                            {content.creatorName.charAt(0)}
-                          </span>
-                        </div>
+            {/* Overview tab */}
+            <TabsContent value="overview" className="p-6">
+              <h2 className="text-xl font-bold mb-6 flex items-center">
+                <Sparkles className="mr-2 h-5 w-5 text-blue-400" />
+                Your Campaigns
+              </h2>
+              <div className="grid gap-4">
+                {campaigns.map((campaign) => (
+                  <Card
+                    key={campaign.id}
+                    className="bg-neutral-800 border border-neutral-700 rounded-xl overflow-hidden hover:border-neutral-600 transition-all"
+                  >
+                    <CardContent className="p-6">
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div className="flex-1">
-                          <div className="flex items-center gap-1">
-                            <h3 className="font-semibold">
-                              {content.creatorName}
+                          <div className="flex items-center gap-2 mb-2">
+                            <h3 className="font-semibold text-white">
+                              {campaign.name}
                             </h3>
-                            <span className="text-sm text-muted-foreground">
-                              {content.creatorHandle}
-                            </span>
+                            <Badge
+                              variant={
+                                campaign.status === "active"
+                                  ? "default"
+                                  : "secondary"
+                              }
+                              className={
+                                campaign.status === "active"
+                                  ? "bg-blue-500/20 text-blue-300 border border-blue-500/30"
+                                  : "bg-neutral-700 text-neutral-300"
+                              }
+                            >
+                              {campaign.status}
+                            </Badge>
                           </div>
-                          <p className="text-sm">
-                            <span className="text-muted-foreground">
-                              Campaign:{" "}
-                            </span>
-                            {
-                              campaigns.find((c) => c.id === content.campaignId)
-                                ?.name
-                            }
+                          <p className="text-sm text-neutral-400">
+                            Created{" "}
+                            {new Date(campaign.createdAt).toLocaleDateString()}
                           </p>
                         </div>
-                        <p className="text-sm text-muted-foreground">
-                          Submitted{" "}
-                          {new Date(content.submittedAt).toLocaleDateString()}
-                        </p>
-                      </div>
 
-                      <div className="border rounded-lg p-4 bg-muted/30">
-                        <p>{content.content}</p>
-                        {content.hasMedia && (
-                          <div className="mt-2 grid grid-cols-2 gap-2">
-                            <div className="aspect-video bg-muted rounded-md flex items-center justify-center">
-                              <p className="text-sm text-muted-foreground">
-                                Image Preview
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                          <div className="text-center">
+                            <p className="text-sm text-neutral-400 mb-1">
+                              Budget
+                            </p>
+                            <p className="font-medium text-white">
+                              ${campaign.budget.toLocaleString()}
+                            </p>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-sm text-neutral-400 mb-1">
+                              Spent
+                            </p>
+                            <p className="font-medium text-white">
+                              ${campaign.spent.toLocaleString()}
+                            </p>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-sm text-neutral-400 mb-1">
+                              Creators
+                            </p>
+                            <p className="font-medium text-white">
+                              {campaign.approvedCreators}
+                            </p>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-sm text-neutral-400 mb-1">
+                              Content
+                            </p>
+                            <p className="font-medium text-white">
+                              {campaign.publishedContent}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 ml-auto">
+                          <Button
+                            variant="outline"
+                            onClick={() =>
+                              router.push(`/campaigns/${campaign.id}`)
+                            }
+                            className="rounded-full border border-neutral-700 bg-transparent text-white hover:bg-neutral-700"
+                          >
+                            Details
+                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="rounded-full text-neutral-400 hover:text-white hover:bg-neutral-700"
+                              >
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                              align="end"
+                              className="bg-neutral-900 border border-neutral-800 text-white"
+                            >
+                              <DropdownMenuItem className="hover:bg-neutral-800 cursor-pointer">
+                                Edit Campaign
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="hover:bg-neutral-800 cursor-pointer">
+                                Pause Campaign
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="text-red-400 hover:bg-neutral-800 cursor-pointer">
+                                End Campaign
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </TabsContent>
+
+            {/* Applications tab */}
+            <TabsContent value="applications" className="p-6">
+              <h2 className="text-xl font-bold mb-6 flex items-center">
+                <Users className="mr-2 h-5 w-5 text-blue-400" />
+                Pending Applications
+              </h2>
+
+              {pendingApplications.length === 0 ? (
+                <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-8 text-center">
+                  <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-neutral-700 mb-4">
+                    <Users className="h-8 w-8 text-neutral-400" />
+                  </div>
+                  <p className="text-neutral-300 mb-2 font-medium">
+                    No pending applications
+                  </p>
+                  <p className="text-sm text-neutral-400 max-w-md mx-auto">
+                    When creators apply to your campaigns, they'll appear here
+                    for your review.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid gap-4">
+                  {pendingApplications.map((application) => (
+                    <Card
+                      key={application.id}
+                      className="bg-neutral-800 border border-neutral-700 rounded-xl overflow-hidden hover:border-neutral-600 transition-all"
+                    >
+                      <CardContent className="p-6">
+                        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                          <div className="flex items-center gap-3">
+                            <div className="h-12 w-12 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 font-bold">
+                              {application.creatorName.charAt(0)}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <h3 className="font-semibold text-white">
+                                  {application.creatorName}
+                                </h3>
+                                <span className="text-sm text-neutral-400">
+                                  {application.creatorHandle}
+                                </span>
+                              </div>
+                              <p className="text-sm text-neutral-300 mt-1">
+                                {application.followers.toLocaleString()}{" "}
+                                followers • Applied{" "}
+                                {new Date(
+                                  application.appliedAt
+                                ).toLocaleDateString()}
                               </p>
                             </div>
                           </div>
-                        )}
-                      </div>
 
-                      <div className="flex items-center justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          onClick={() => handleRejectContent(content.id)}
-                        >
-                          <X className="mr-2 h-4 w-4" />
-                          Reject
-                        </Button>
-                        <Button
-                          onClick={() => handleApproveContent(content.id)}
-                        >
-                          <Check className="mr-2 h-4 w-4" />
-                          Approve & Pay
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </TabsContent>
+                          <div className="text-sm bg-neutral-900 p-3 rounded-lg border border-neutral-700">
+                            <p className="mb-1">
+                              <span className="text-neutral-400">
+                                Campaign:{" "}
+                              </span>
+                              <span className="text-white">
+                                {
+                                  campaigns.find(
+                                    (c) => c.id === application.campaignId
+                                  )?.name
+                                }
+                              </span>
+                            </p>
+                            <p className="flex items-center">
+                              <span className="text-neutral-400 mr-1">
+                                Previous Work:{" "}
+                              </span>
+                              <a
+                                href={application.previousWork}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-blue-400 hover:text-blue-300 flex items-center gap-1"
+                              >
+                                View example{" "}
+                                <ArrowUpRight className="h-3 w-3" />
+                              </a>
+                            </p>
+                          </div>
 
-        {/* Analytics tab */}
-        <TabsContent value="analytics" className="mt-6">
-          <h2 className="text-xl font-bold mb-4">Campaign Performance</h2>
-          <Card>
-            <CardContent className="p-6">
-              <p className="text-center text-muted-foreground">
-                Analytics visualization would go here, showing engagement, ROI,
-                and other metrics
-              </p>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                          <div className="flex items-center gap-2 ml-auto">
+                            <Button
+                              variant="outline"
+                              onClick={() =>
+                                handleRejectApplication(application.id)
+                              }
+                              className="rounded-full border border-neutral-700 bg-transparent text-white hover:bg-neutral-700"
+                            >
+                              <X className="mr-2 h-4 w-4" />
+                              Decline
+                            </Button>
+                            <Button
+                              onClick={() =>
+                                handleApproveApplication(application.id)
+                              }
+                              className="rounded-full bg-blue-500 hover:bg-blue-600 text-white"
+                            >
+                              <Check className="mr-2 h-4 w-4" />
+                              Approve
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+
+            {/* Content Review tab */}
+            <TabsContent value="content" className="p-6">
+              <h2 className="text-xl font-bold mb-6 flex items-center">
+                <AlertCircle className="mr-2 h-5 w-5 text-blue-400" />
+                Content Awaiting Review
+              </h2>
+
+              {pendingContent.length === 0 ? (
+                <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-8 text-center">
+                  <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-neutral-700 mb-4">
+                    <AlertCircle className="h-8 w-8 text-neutral-400" />
+                  </div>
+                  <p className="text-neutral-300 mb-2 font-medium">
+                    No content waiting for review
+                  </p>
+                  <p className="text-sm text-neutral-400 max-w-md mx-auto">
+                    When creators submit content for your campaigns, it will
+                    appear here for your approval.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid gap-6">
+                  {pendingContent.map((content) => (
+                    <Card
+                      key={content.id}
+                      className="bg-neutral-800 border border-neutral-700 rounded-xl overflow-hidden hover:border-neutral-600 transition-all"
+                    >
+                      <CardContent className="p-6">
+                        <div className="flex flex-col gap-6">
+                          <div className="flex items-start gap-3">
+                            <div className="h-12 w-12 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 font-bold">
+                              {content.creatorName.charAt(0)}
+                            </div>
+                            <div className="flex-1">
+                              <div className="flex items-center flex-wrap gap-2">
+                                <h3 className="font-semibold text-white">
+                                  {content.creatorName}
+                                </h3>
+                                <span className="text-sm text-neutral-400">
+                                  {content.creatorHandle}
+                                </span>
+                                <Badge className="bg-blue-500/20 text-blue-300 border border-blue-500/30 ml-auto">
+                                  {
+                                    campaigns.find(
+                                      (c) => c.id === content.campaignId
+                                    )?.name
+                                  }
+                                </Badge>
+                              </div>
+                              <p className="text-sm text-neutral-400 mt-1">
+                                Submitted{" "}
+                                {new Date(
+                                  content.submittedAt
+                                ).toLocaleDateString()}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="border border-neutral-700 rounded-xl p-5 bg-neutral-900">
+                            <p className="text-white">{content.content}</p>
+                            {content.hasMedia && (
+                              <div className="mt-4 grid grid-cols-2 gap-3">
+                                <div className="aspect-video bg-neutral-800 rounded-lg flex items-center justify-center border border-neutral-700">
+                                  <p className="text-sm text-neutral-400">
+                                    Image Preview
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-end gap-3 mt-2">
+                            <Button
+                              variant="outline"
+                              onClick={() => handleRejectContent(content.id)}
+                              className="rounded-full border border-neutral-700 bg-transparent text-white hover:bg-neutral-700"
+                            >
+                              <X className="mr-2 h-4 w-4" />
+                              Reject
+                            </Button>
+                            <Button
+                              onClick={() => handleApproveContent(content.id)}
+                              className="rounded-full bg-blue-500 hover:bg-blue-600 text-white"
+                            >
+                              <Check className="mr-2 h-4 w-4" />
+                              Approve & Pay
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+
+            {/* Analytics tab */}
+            <TabsContent value="analytics" className="p-6">
+              <h2 className="text-xl font-bold mb-6 flex items-center">
+                <LineChart className="mr-2 h-5 w-5 text-blue-400" />
+                Campaign Performance
+              </h2>
+
+              <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-8">
+                <div className="h-64 flex items-center justify-center">
+                  <div className="text-center">
+                    <LineChart className="h-12 w-12 text-neutral-500 mx-auto mb-4" />
+                    <p className="text-neutral-300 mb-2 font-medium">
+                      Analytics Dashboard
+                    </p>
+                    <p className="text-sm text-neutral-400 max-w-md">
+                      Detailed metrics visualizations for engagement, ROI, and
+                      creator performance will appear here.
+                    </p>
+                    <Button className="mt-4 rounded-full bg-blue-500 hover:bg-blue-600 text-white">
+                      Set Up Analytics
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>
     </div>
   );
 }
