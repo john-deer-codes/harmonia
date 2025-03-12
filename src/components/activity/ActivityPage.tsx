@@ -1,7 +1,13 @@
 // src/components/activity/ActivityPage.tsx
 "use client";
 import React, { useState, useMemo, useEffect } from "react";
-import { ChevronLeft, ChevronRight, Calendar, Filter } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Calendar,
+  Filter,
+  BarChart3,
+} from "lucide-react";
 import { cn } from "@/utils/ts-merge";
 
 type ActivityType = "post" | "draft" | "none";
@@ -95,9 +101,7 @@ const getWATDateString = (date: Date): string => {
   return watDate.toISOString().split("T")[0];
 };
 
-/**
- * Improved mock data generator that respects the time range
- */
+// Mock data generator function unchanged
 const generateMockData = (
   timeRange: "month" | "3months" | "6months" | "year"
 ): ActivityData[] => {
@@ -254,39 +258,38 @@ const getCellColor = (
       const intensity = Math.min(Math.ceil((activity.count / maxCount) * 4), 4);
       switch (intensity) {
         case 1:
-          return "bg-green-100 dark:bg-green-900 ring-2 ring-blue-500";
+          return "bg-blue-900/30 ring-2 ring-blue-400";
         case 2:
-          return "bg-green-200 dark:bg-green-800 ring-2 ring-blue-500";
+          return "bg-blue-800/40 ring-2 ring-blue-400";
         case 3:
-          return "bg-green-300 dark:bg-green-700 ring-2 ring-blue-500";
+          return "bg-blue-700/50 ring-2 ring-blue-400";
         case 4:
-          return "bg-green-400 dark:bg-green-600 ring-2 ring-blue-500";
+          return "bg-blue-600/60 ring-2 ring-blue-400";
         default:
-          return "bg-gray-100 dark:bg-gray-800 ring-2 ring-blue-500";
+          return "bg-neutral-800 ring-2 ring-blue-400";
       }
     } else if (activity.type === "draft") {
       const intensity = Math.min(Math.ceil((activity.count / maxCount) * 4), 4);
       switch (intensity) {
         case 1:
-          return "bg-yellow-100 dark:bg-yellow-900 ring-2 ring-blue-500";
+          return "bg-purple-900/30 ring-2 ring-blue-400";
         case 2:
-          return "bg-yellow-200 dark:bg-yellow-800 ring-2 ring-blue-500";
+          return "bg-purple-800/40 ring-2 ring-blue-400";
         case 3:
-          return "bg-yellow-300 dark:bg-yellow-700 ring-2 ring-blue-500";
+          return "bg-purple-700/50 ring-2 ring-blue-400";
         case 4:
-          return "bg-yellow-400 dark:bg-yellow-600 ring-2 ring-blue-500";
+          return "bg-purple-600/60 ring-2 ring-blue-400";
         default:
-          return "bg-gray-100 dark:bg-gray-800 ring-2 ring-blue-500";
+          return "bg-neutral-800 ring-2 ring-blue-400";
       }
     } else {
-      // Today with no activity - use blue outline with gray bg
-      return "bg-gray-100 dark:bg-gray-800 ring-2 ring-blue-500";
+      // Today with no activity - use blue outline with dark bg
+      return "bg-neutral-800 ring-2 ring-blue-400";
     }
   }
 
   // Normal cells (not today)
-  if (activity.type === "none" || activity.count === 0)
-    return "bg-gray-100 dark:bg-gray-800";
+  if (activity.type === "none" || activity.count === 0) return "bg-neutral-800";
 
   // Make sure we don't divide by zero
   const safeMaxCount = maxCount === 0 ? 1 : maxCount;
@@ -295,29 +298,29 @@ const getCellColor = (
   if (activity.type === "post") {
     switch (intensity) {
       case 1:
-        return "bg-green-100 dark:bg-green-900";
+        return "bg-blue-900/30";
       case 2:
-        return "bg-green-200 dark:bg-green-800";
+        return "bg-blue-800/40";
       case 3:
-        return "bg-green-300 dark:bg-green-700";
+        return "bg-blue-700/50";
       case 4:
-        return "bg-green-400 dark:bg-green-600";
+        return "bg-blue-600/60";
       default:
-        return "bg-gray-100 dark:bg-gray-800";
+        return "bg-neutral-800";
     }
   } else {
     // draft
     switch (intensity) {
       case 1:
-        return "bg-yellow-100 dark:bg-yellow-900";
+        return "bg-purple-900/30";
       case 2:
-        return "bg-yellow-200 dark:bg-yellow-800";
+        return "bg-purple-800/40";
       case 3:
-        return "bg-yellow-300 dark:bg-yellow-700";
+        return "bg-purple-700/50";
       case 4:
-        return "bg-yellow-400 dark:bg-yellow-600";
+        return "bg-purple-600/60";
       default:
-        return "bg-gray-100 dark:bg-gray-800";
+        return "bg-neutral-800";
     }
   }
 };
@@ -545,12 +548,16 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
   return (
     <div className={cn("space-y-4", className)}>
       {/* Header section */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h1 className="text-2xl font-bold">Activity Calendar (WAT/GMT+1)</h1>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <h1 className="text-2xl font-bold text-white flex items-center">
+          <Calendar className="h-6 w-6 mr-2 text-blue-400" />
+          Activity Calendar{" "}
+          <span className="text-blue-400 ml-2">(WAT/GMT+1)</span>
+        </h1>
 
         <div className="flex flex-wrap gap-2">
           <select
-            className="px-3 py-2 border rounded-md"
+            className="px-3 py-2 rounded-full border border-neutral-700 bg-black text-neutral-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
             value={timeRange}
             onChange={(e) => {
               const newValue = e.target.value as
@@ -570,7 +577,7 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
           </select>
 
           <select
-            className="px-3 py-2 border rounded-md"
+            className="px-3 py-2 rounded-full border border-neutral-700 bg-black text-neutral-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
             value={activityFilter}
             onChange={(e) => setActivityFilter(e.target.value as any)}
           >
@@ -582,166 +589,189 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
       </div>
 
       {/* Stats cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-4 bg-white dark:bg-gray-800 rounded-lg shadow">
-          <h2 className="text-sm font-medium text-gray-500 dark:text-gray-400">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
+          <h2 className="text-sm font-medium text-neutral-400 mb-1">
             Total Posts
           </h2>
-          <p className="text-2xl font-bold">{totalPosts}</p>
+          <p className="text-2xl font-bold text-white flex items-center">
+            <span className="text-blue-400 mr-2">•</span>
+            {totalPosts}
+          </p>
         </div>
 
-        <div className="p-4 bg-white dark:bg-gray-800 rounded-lg shadow">
-          <h2 className="text-sm font-medium text-gray-500 dark:text-gray-400">
+        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
+          <h2 className="text-sm font-medium text-neutral-400 mb-1">
             Total Drafts
           </h2>
-          <p className="text-2xl font-bold">{totalDrafts}</p>
+          <p className="text-2xl font-bold text-white flex items-center">
+            <span className="text-purple-400 mr-2">•</span>
+            {totalDrafts}
+          </p>
         </div>
 
-        <div className="p-4 bg-white dark:bg-gray-800 rounded-lg shadow">
-          <h2 className="text-sm font-medium text-gray-500 dark:text-gray-400">
+        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
+          <h2 className="text-sm font-medium text-neutral-400 mb-1">
             Active Days
           </h2>
-          <p className="text-2xl font-bold">{activeDays}</p>
+          <p className="text-2xl font-bold text-white flex items-center">
+            <span className="text-green-400 mr-2">•</span>
+            {activeDays}
+          </p>
         </div>
 
-        <div className="p-4 bg-white dark:bg-gray-800 rounded-lg shadow">
-          <h2 className="text-sm font-medium text-gray-500 dark:text-gray-400">
+        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
+          <h2 className="text-sm font-medium text-neutral-400 mb-1">
             Current Streak
           </h2>
-          <p className="text-2xl font-bold">{currentStreak} days</p>
+          <p className="text-2xl font-bold text-white flex items-center">
+            <span className="text-orange-400 mr-2">•</span>
+            {currentStreak} days
+          </p>
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="flex items-center gap-2 text-sm flex-wrap">
-        <div className="flex items-center">
-          <span className="text-gray-500 mr-2">Less</span>
-          <div className="w-3 h-3 bg-gray-100 dark:bg-gray-800"></div>
-          <div className="w-3 h-3 bg-green-100 dark:bg-green-900"></div>
-          <div className="w-3 h-3 bg-green-200 dark:bg-green-800"></div>
-          <div className="w-3 h-3 bg-green-300 dark:bg-green-700"></div>
-          <div className="w-3 h-3 bg-green-400 dark:bg-green-600"></div>
-          <span className="text-gray-500 ml-2">More</span>
-        </div>
+      {/* Calendar container */}
+      <div className="bg-black border border-neutral-800 rounded-xl shadow-lg p-6">
+        {/* Legend */}
+        <div className="flex items-center gap-3 text-sm flex-wrap mb-4">
+          <div className="flex items-center">
+            <span className="text-neutral-400 mr-2">Less</span>
+            <div className="w-3 h-3 rounded-sm bg-neutral-800"></div>
+            <div className="w-3 h-3 rounded-sm bg-blue-900/30"></div>
+            <div className="w-3 h-3 rounded-sm bg-blue-800/40"></div>
+            <div className="w-3 h-3 rounded-sm bg-blue-700/50"></div>
+            <div className="w-3 h-3 rounded-sm bg-blue-600/60"></div>
+            <span className="text-neutral-400 ml-2">More</span>
+          </div>
 
-        <div className="ml-4 flex items-center">
-          <div className="w-3 h-3 bg-yellow-300 dark:bg-yellow-700 mr-1"></div>
-          <span className="text-gray-500">Drafts</span>
-        </div>
+          <div className="ml-4 flex items-center">
+            <div className="w-3 h-3 rounded-sm bg-purple-700/50 mr-1"></div>
+            <span className="text-neutral-400">Drafts</span>
+          </div>
 
-        <div className="ml-2 flex items-center">
-          <div className="w-3 h-3 bg-green-300 dark:bg-green-700 mr-1"></div>
-          <span className="text-gray-500">Posts</span>
-        </div>
+          <div className="ml-2 flex items-center">
+            <div className="w-3 h-3 rounded-sm bg-blue-700/50 mr-1"></div>
+            <span className="text-neutral-400">Posts</span>
+          </div>
 
-        <div className="ml-2 flex items-center">
-          <div className="w-3 h-3 bg-gray-100 dark:bg-gray-800 ring-2 ring-blue-500 mr-1"></div>
-          <span className="text-gray-500">Today</span>
-        </div>
-      </div>
-
-      {/* Calendar grid with month labels */}
-      <div className="relative overflow-x-auto mt-6">
-        <div className="flex mb-1">
-          {/* Empty cell for day labels alignment */}
-          <div className="w-8"></div>
-
-          {/* Month labels with grid-based positioning */}
-          <div className="flex-1 grid grid-cols-[repeat(auto-fill,16px)] gap-[2px] relative h-6">
-            {monthLabels.map((monthLabel, i) => (
-              <div
-                key={`month-${i}`}
-                className="text-xs text-gray-500 absolute whitespace-nowrap"
-                style={{
-                  gridColumnStart: monthLabel.startWeek + 1,
-                }}
-              >
-                {monthLabel.month}
-              </div>
-            ))}
+          <div className="ml-2 flex items-center">
+            <div className="w-3 h-3 rounded-sm bg-neutral-800 ring-2 ring-blue-400 mr-1"></div>
+            <span className="text-neutral-400">Today</span>
           </div>
         </div>
 
-        <div className="flex">
-          {/* Day labels (Sun-Sat) */}
-          <div className="w-8 flex flex-col">
-            {dayLabels.map((day, index) => (
-              <div
-                key={`day-${index}`}
-                className="h-4 text-xs text-gray-500 flex items-center"
-                style={{ marginBottom: "2px" }}
-              >
-                {day}
-              </div>
-            ))}
+        {/* Calendar grid with month labels */}
+        <div className="relative overflow-x-auto">
+          <div className="flex mb-1">
+            {/* Empty cell for day labels alignment */}
+            <div className="w-8"></div>
+
+            {/* Month labels with grid-based positioning */}
+            <div className="flex-1 grid grid-cols-[repeat(auto-fill,16px)] gap-[2px] relative h-6">
+              {monthLabels.map((monthLabel, i) => (
+                <div
+                  key={`month-${i}`}
+                  className="text-xs text-neutral-400 absolute whitespace-nowrap"
+                  style={{
+                    gridColumnStart: monthLabel.startWeek + 1,
+                  }}
+                >
+                  {monthLabel.month}
+                </div>
+              ))}
+            </div>
           </div>
 
-          {/* Calendar cells */}
-          <div className="flex flex-1 overflow-x-auto pb-2">
-            {calendarData.map((week, weekIndex) => (
-              <div
-                key={`week-${weekIndex}`}
-                className="flex flex-col mr-1"
-                style={{ minWidth: "14px" }}
-              >
-                {week.map((dayActivity, dayIndex) => {
-                  // Each day corresponds to a specific row (day of week)
-                  const dayOfWeek = dayIndex;
+          <div className="flex">
+            {/* Day labels (Sun-Sat) */}
+            <div className="w-8 flex flex-col">
+              {dayLabels.map((day, index) => (
+                <div
+                  key={`day-${index}`}
+                  className="h-4 text-xs text-neutral-400 flex items-center"
+                  style={{ marginBottom: "2px" }}
+                >
+                  {day}
+                </div>
+              ))}
+            </div>
 
-                  // Parse the date from the activity data
-                  const date = new Date(dayActivity.date + "T00:00:00Z");
+            {/* Calendar cells */}
+            <div className="flex flex-1 overflow-x-auto pb-2">
+              {calendarData.map((week, weekIndex) => (
+                <div
+                  key={`week-${weekIndex}`}
+                  className="flex flex-col mr-1"
+                  style={{ minWidth: "14px" }}
+                >
+                  {week.map((dayActivity, dayIndex) => {
+                    // Each day corresponds to a specific row (day of week)
+                    const dayOfWeek = dayIndex;
 
-                  // Format for tooltip
-                  const formattedDate = formatDateString(date);
+                    // Parse the date from the activity data
+                    const date = new Date(dayActivity.date + "T00:00:00Z");
 
-                  // Check if this date is selected
-                  const isSelected = selectedDate
-                    ? getWATDateString(selectedDate) === dayActivity.date
-                    : false;
+                    // Format for tooltip
+                    const formattedDate = formatDateString(date);
 
-                  return (
-                    <div
-                      key={`day-${weekIndex}-${dayIndex}`}
-                      className={cn(
-                        "w-4 h-4 rounded-sm cursor-pointer transition-all",
-                        getCellColor(dayActivity, maxCount),
-                        isSelected && "ring-2 ring-purple-500"
-                      )}
-                      onClick={() => setSelectedDate(date)}
-                      title={`${formattedDate} - ${dayActivity.count} ${
-                        dayActivity.type === "post"
-                          ? "posts"
-                          : dayActivity.type === "draft"
-                            ? "drafts"
-                            : "no activity"
-                      }`}
-                      style={{ marginBottom: "2px" }}
-                    />
-                  );
-                })}
-              </div>
-            ))}
+                    // Check if this date is selected
+                    const isSelected = selectedDate
+                      ? getWATDateString(selectedDate) === dayActivity.date
+                      : false;
+
+                    return (
+                      <div
+                        key={`day-${weekIndex}-${dayIndex}`}
+                        className={cn(
+                          "w-4 h-4 rounded-sm cursor-pointer transition-all",
+                          getCellColor(dayActivity, maxCount),
+                          isSelected && "ring-2 ring-white"
+                        )}
+                        onClick={() => setSelectedDate(date)}
+                        title={`${formattedDate} - ${dayActivity.count} ${
+                          dayActivity.type === "post"
+                            ? "posts"
+                            : dayActivity.type === "draft"
+                              ? "drafts"
+                              : "no activity"
+                        }`}
+                        style={{ marginBottom: "2px" }}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Selected day details */}
       {selectedDate && selectedActivity && (
-        <div className="mt-4 p-4 bg-white dark:bg-gray-800 rounded-lg shadow">
-          <h2 className="text-lg font-medium mb-2">
+        <div className="mt-4 p-5 bg-black border border-neutral-800 rounded-xl shadow-lg">
+          <h2 className="text-lg font-medium mb-3 text-white">
             {formatDateString(selectedDate)}
           </h2>
-
           {selectedActivity.type === "none" ? (
-            <p className="text-gray-500">No activity on this day</p>
+            <p className="text-neutral-400">No activity on this day</p>
           ) : (
-            <div className="space-y-2">
-              <p className="font-medium">
+            <div className="space-y-3">
+              <p className="font-medium text-white flex items-center">
+                <span
+                  className={
+                    selectedActivity.type === "post"
+                      ? "text-blue-400 mr-2"
+                      : "text-purple-400 mr-2"
+                  }
+                >
+                  •
+                </span>
                 {selectedActivity.count}{" "}
                 {selectedActivity.type === "post" ? "posts" : "drafts"}
               </p>
 
-              <div className="pl-4 border-l-2 border-gray-200 dark:border-gray-700">
+              <div className="pl-4 border-l-2 border-neutral-800">
                 {Array.from({
                   length: Math.min(selectedActivity.count, 10),
                 }).map((_, i) => {
@@ -754,17 +784,13 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
                   timestamp.setUTCHours(hour, minute);
 
                   return (
-                    <div key={i} className="text-sm py-1">
+                    <div key={i} className="text-sm py-1.5">
                       {selectedActivity.type === "post" ? (
-                        <span className="text-green-600 dark:text-green-400">
-                          Posted a tweet
-                        </span>
+                        <span className="text-blue-400">Posted a tweet</span>
                       ) : (
-                        <span className="text-yellow-600 dark:text-yellow-400">
-                          Edited a draft
-                        </span>
+                        <span className="text-purple-400">Edited a draft</span>
                       )}
-                      <span className="text-gray-500 ml-2">
+                      <span className="text-neutral-500 ml-2">
                         {timestamp.getUTCHours() % 12 || 12}:
                         {String(timestamp.getUTCMinutes()).padStart(2, "0")}
                         {timestamp.getUTCHours() >= 12 ? " PM" : " AM"} WAT
@@ -775,7 +801,7 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
 
                 {/* Show a "more" indicator if there are many activities */}
                 {selectedActivity.count > 10 && (
-                  <div className="text-sm py-1 text-gray-500">
+                  <div className="text-sm py-1.5 text-neutral-500">
                     + {selectedActivity.count - 10} more{" "}
                     {selectedActivity.type === "post" ? "posts" : "drafts"}
                   </div>
@@ -827,24 +853,33 @@ export const ActivityPage: React.FC = () => {
   }, [timeRange]);
 
   return (
-    <div className="container mx-auto max-w-6xl px-4 py-8">
-      {loading ? (
-        <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-        </div>
-      ) : error ? (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-          <p className="font-medium">Error loading activity data</p>
-          <p className="text-sm">{error}</p>
-          <p className="text-sm mt-2">Showing mock data instead.</p>
-        </div>
-      ) : (
-        <ActivityCalendar
-          activities={activities}
-          timeRange={timeRange}
-          onTimeRangeChange={(range) => setTimeRange(range)}
-        />
-      )}
+    <div className="min-h-screen bg-black text-white">
+      <div className="container mx-auto max-w-6xl px-4 py-8">
+        {loading ? (
+          <div className="flex justify-center items-center h-64">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+          </div>
+        ) : error ? (
+          <div className="bg-black border border-red-500 rounded-xl px-5 py-4 text-white">
+            <div className="flex items-center mb-2">
+              <div className="w-3 h-3 bg-red-500 rounded-full mr-2"></div>
+              <p className="font-medium text-red-400">
+                Error loading activity data
+              </p>
+            </div>
+            <p className="text-neutral-400 text-sm mb-1">{error}</p>
+            <p className="text-neutral-400 text-sm">
+              Showing mock data instead.
+            </p>
+          </div>
+        ) : (
+          <ActivityCalendar
+            activities={activities}
+            timeRange={timeRange}
+            onTimeRangeChange={(range) => setTimeRange(range)}
+          />
+        )}
+      </div>
     </div>
   );
 };
