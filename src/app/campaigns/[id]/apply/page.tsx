@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import {
   Card,
@@ -18,7 +17,19 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Check, ExternalLink, HelpCircle, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ExternalLink,
+  HelpCircle,
+  Loader2,
+  TrendingUp,
+  Users,
+  Clock,
+  DollarSign,
+  Sparkles,
+} from "lucide-react";
+import { cn } from "@/utils/ts-merge";
 
 // This would come from an API call based on the campaign ID
 const campaignDetails = {
@@ -51,6 +62,7 @@ export default function CampaignApplication({
 }) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [step, setStep] = useState(1); // For multi-step application
   const [formData, setFormData] = useState({
     pitch: "",
     previousExperience: "",
@@ -92,212 +104,334 @@ export default function CampaignApplication({
     }
   };
 
+  const nextStep = () => setStep((prev) => prev + 1);
+  const prevStep = () => setStep((prev) => prev - 1);
+
   return (
-    <div className="container mx-auto py-8 max-w-4xl">
-      <Button variant="ghost" className="mb-6" onClick={() => router.back()}>
-        <ArrowLeft className="mr-2 h-4 w-4" />
-        Back to campaigns
-      </Button>
+    <div className="min-h-screen bg-black text-white">
+      <div className="container mx-auto py-8 max-w-5xl px-4">
+        <Button
+          variant="ghost"
+          className="mb-6 text-neutral-300 hover:text-white hover:bg-neutral-800"
+          onClick={() => router.back()}
+        >
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back to campaigns
+        </Button>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Campaign summary sidebar */}
-        <div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Campaign Overview</CardTitle>
-              <CardDescription>Key details and requirements</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Campaign summary sidebar */}
+          <div>
+            <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md">
+              <CardHeader className="border-b border-neutral-800 bg-neutral-950 pb-4">
+                <div className="flex items-center gap-3">
                   {campaignDetails.brandLogo && (
-                    <img
-                      src={campaignDetails.brandLogo}
-                      alt={campaignDetails.brandName}
-                      className="h-8 w-8 rounded-full"
-                    />
+                    <div className="h-12 w-12 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold text-lg">
+                      {campaignDetails.brandName.charAt(0)}
+                    </div>
                   )}
-                  <h3 className="font-semibold">{campaignDetails.name}</h3>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {campaignDetails.description}
-                </p>
-              </div>
-
-              <Separator />
-
-              <div>
-                <h4 className="font-medium mb-2">Payment</h4>
-                <div className="grid grid-cols-2 gap-2 text-sm">
-                  <div>Base payment:</div>
-                  <div className="font-medium">${campaignDetails.baseFee}</div>
-                  <div>Performance bonus:</div>
-                  <div className="font-medium">
-                    Up to ${campaignDetails.bonusFee} (
-                    {campaignDetails.bonusMetric})
+                  <div>
+                    <div className="flex items-center gap-1">
+                      <CardTitle className="text-white">
+                        {campaignDetails.brandName}
+                      </CardTitle>
+                      {campaignDetails.brandVerified && (
+                        <Sparkles className="h-4 w-4 text-blue-400" />
+                      )}
+                    </div>
+                    <CardDescription className="text-neutral-400">
+                      Verified Brand
+                    </CardDescription>
                   </div>
                 </div>
-              </div>
+              </CardHeader>
 
-              <Separator />
-
-              <div>
-                <h4 className="font-medium mb-2">Requirements</h4>
-                <ul className="text-sm space-y-1">
-                  {campaignDetails.requirements.map((req, index) => (
-                    <li key={index} className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>{req}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <Separator />
-
-              <div>
-                <h4 className="font-medium mb-2">Content Guidelines</h4>
-                <p className="text-sm text-muted-foreground">
-                  {campaignDetails.guidelines}
-                </p>
-              </div>
-
-              <div className="mt-4 text-sm text-muted-foreground">
-                <p>{campaignDetails.applicants} creators have applied</p>
-                <p>
-                  {campaignDetails.slots - campaignDetails.applicants} slots
-                  remaining
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Application form */}
-        <div className="md:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Apply to this Campaign</CardTitle>
-              <CardDescription>
-                Submit your application to join this campaign
-              </CardDescription>
-            </CardHeader>
-            <form onSubmit={handleSubmit}>
-              <CardContent className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="pitch">
-                    Why are you a good fit for this campaign?
-                  </Label>
-                  <Textarea
-                    id="pitch"
-                    name="pitch"
-                    placeholder="Explain why you'd be a great creator for this campaign..."
-                    rows={4}
-                    value={formData.pitch}
-                    onChange={handleChange}
-                    required
-                  />
+              <CardContent className="p-0">
+                <div className="p-4 bg-blue-500/10 border-b border-neutral-800">
+                  <h3 className="font-semibold text-lg text-white">
+                    {campaignDetails.name}
+                  </h3>
+                  <p className="text-neutral-300 mt-1 text-sm">
+                    {campaignDetails.description}
+                  </p>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="previousExperience">
-                    Relevant experience with similar content
-                  </Label>
-                  <Textarea
-                    id="previousExperience"
-                    name="previousExperience"
-                    placeholder="Share links to similar content you've created..."
-                    rows={4}
-                    value={formData.previousExperience}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-4 border rounded-lg p-4 bg-muted/20">
-                  <div className="flex items-start space-x-2">
-                    <Checkbox
-                      id="followRequirements"
-                      checked={formData.followRequirements}
-                      onCheckedChange={(checked) =>
-                        handleCheckboxChange(
-                          "followRequirements",
-                          checked === true
-                        )
-                      }
-                    />
-                    <div className="grid gap-1.5 leading-none">
-                      <label
-                        htmlFor="followRequirements"
-                        className="text-sm font-medium leading-none"
-                      >
-                        I understand and will follow all campaign requirements
-                      </label>
-                      <p className="text-sm text-muted-foreground">
-                        Including content guidelines and deadlines
-                      </p>
+                <div className="p-4 space-y-1 bg-gradient-to-r from-blue-950/30 to-neutral-900 border-b border-neutral-800">
+                  <div className="flex items-center gap-2 text-blue-400">
+                    <DollarSign className="h-4 w-4" />
+                    <h4 className="font-medium">Payment</h4>
+                  </div>
+                  <div className="ml-6 grid grid-cols-2 gap-2 text-sm">
+                    <div className="text-neutral-400">Base payment:</div>
+                    <div className="font-medium text-white">
+                      ${campaignDetails.baseFee}
+                    </div>
+                    <div className="text-neutral-400">Performance bonus:</div>
+                    <div className="font-medium text-white">
+                      Up to ${campaignDetails.bonusFee} (
+                      {campaignDetails.bonusMetric})
                     </div>
                   </div>
+                </div>
 
-                  <div className="flex items-start space-x-2">
-                    <Checkbox
-                      id="acceptTerms"
-                      checked={formData.acceptTerms}
-                      onCheckedChange={(checked) =>
-                        handleCheckboxChange("acceptTerms", checked === true)
-                      }
-                      required
-                    />
-                    <div className="grid gap-1.5 leading-none">
-                      <label
-                        htmlFor="acceptTerms"
-                        className="text-sm font-medium leading-none"
-                      >
-                        I accept the campaign terms and conditions
-                      </label>
-                      <p className="text-sm text-muted-foreground">
-                        Including payment terms and content rights
-                        <Button
-                          variant="link"
-                          size="sm"
-                          className="h-auto p-0 ml-1"
-                        >
-                          View terms <ExternalLink className="h-3 w-3 ml-1" />
-                        </Button>
-                      </p>
-                    </div>
+                <div className="p-4 space-y-1 border-b border-neutral-800">
+                  <div className="flex items-center gap-2 text-blue-400">
+                    <Users className="h-4 w-4" />
+                    <h4 className="font-medium">Requirements</h4>
+                  </div>
+                  <ul className="ml-6 text-sm space-y-2 mt-2">
+                    {campaignDetails.requirements.map((req, index) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <div className="h-5 w-5 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                          <Check className="h-3 w-3 text-blue-400" />
+                        </div>
+                        <span className="text-neutral-300">{req}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="p-4 space-y-1 border-b border-neutral-800">
+                  <div className="flex items-center gap-2 text-blue-400">
+                    <HelpCircle className="h-4 w-4" />
+                    <h4 className="font-medium">Guidelines</h4>
+                  </div>
+                  <p className="ml-6 text-sm text-neutral-300 mt-1">
+                    {campaignDetails.guidelines}
+                  </p>
+                </div>
+
+                <div className="p-4 space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-neutral-400">
+                      Campaign status
+                    </span>
+                    <span className="text-xs px-2 py-1 rounded-full bg-blue-500/20 text-blue-400">
+                      Active
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-neutral-400">
+                      Applications
+                    </span>
+                    <span className="text-sm text-white">
+                      {campaignDetails.applicants} / {campaignDetails.slots}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-neutral-400">Deadline</span>
+                    <span className="text-sm text-white flex items-center gap-1">
+                      <Clock className="h-3 w-3 text-neutral-400" />
+                      {new Date(campaignDetails.deadline).toLocaleDateString()}
+                    </span>
                   </div>
                 </div>
               </CardContent>
+            </Card>
+          </div>
 
-              <CardFooter className="flex justify-between border-t p-6">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => router.back()}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isSubmitting || !formData.acceptTerms}
-                >
-                  {isSubmitting ? "Submitting..." : "Submit Application"}
-                </Button>
-              </CardFooter>
-            </form>
-          </Card>
+          {/* Application form */}
+          <div className="md:col-span-2">
+            <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md">
+              <CardHeader className="border-b border-neutral-800 bg-gradient-to-r from-blue-950/30 to-neutral-900">
+                <CardTitle className="text-xl font-semibold text-white">
+                  Apply to this Campaign
+                </CardTitle>
+                <CardDescription className="text-neutral-400">
+                  Submit your application to join this campaign
+                </CardDescription>
 
-          <div className="mt-4 flex items-start p-4 rounded-lg border bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800">
-            <HelpCircle className="h-5 w-5 mr-2 mt-0.5 text-amber-500" />
-            <div>
-              <p className="text-sm font-medium">What happens next?</p>
-              <p className="text-sm mt-1">
-                The brand will review your application and you'll be notified
-                within 48 hours. If approved, you can start creating content
-                right away!
-              </p>
-            </div>
+                {/* Step indicator */}
+                <div className="w-full mt-4 flex items-center">
+                  <div
+                    className={cn(
+                      "h-1 flex-1 rounded-l-full",
+                      step >= 1 ? "bg-blue-500" : "bg-neutral-700"
+                    )}
+                  />
+                  <div
+                    className={cn(
+                      "h-1 flex-1",
+                      step >= 2 ? "bg-blue-500" : "bg-neutral-700"
+                    )}
+                  />
+                </div>
+              </CardHeader>
+
+              <form onSubmit={handleSubmit}>
+                <CardContent className="p-6 space-y-6">
+                  {step === 1 ? (
+                    <>
+                      <div className="space-y-2">
+                        <Label htmlFor="pitch" className="text-white">
+                          Why are you a good fit for this campaign?
+                        </Label>
+                        <Textarea
+                          id="pitch"
+                          name="pitch"
+                          placeholder="Explain why you'd be a great creator for this campaign..."
+                          rows={4}
+                          value={formData.pitch}
+                          onChange={handleChange}
+                          required
+                          className="bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label
+                          htmlFor="previousExperience"
+                          className="text-white"
+                        >
+                          Relevant experience with similar content
+                        </Label>
+                        <Textarea
+                          id="previousExperience"
+                          name="previousExperience"
+                          placeholder="Share links to similar content you've created..."
+                          rows={4}
+                          value={formData.previousExperience}
+                          onChange={handleChange}
+                          required
+                          className="bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500"
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <div className="space-y-6 border rounded-xl p-5 bg-neutral-800/30 border-neutral-700">
+                      <div className="flex items-start space-x-3">
+                        <div className="h-6 w-6 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                          <Checkbox
+                            id="followRequirements"
+                            checked={formData.followRequirements}
+                            onCheckedChange={(checked) =>
+                              handleCheckboxChange(
+                                "followRequirements",
+                                checked === true
+                              )
+                            }
+                            className="h-3.5 w-3.5 data-[state=checked]:bg-blue-500 border-neutral-600"
+                          />
+                        </div>
+                        <div className="grid gap-1.5 leading-none">
+                          <label
+                            htmlFor="followRequirements"
+                            className="text-sm font-medium text-white leading-none"
+                          >
+                            I understand and will follow all campaign
+                            requirements
+                          </label>
+                          <p className="text-sm text-neutral-400">
+                            Including content guidelines and deadlines
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start space-x-3">
+                        <div className="h-6 w-6 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                          <Checkbox
+                            id="acceptTerms"
+                            checked={formData.acceptTerms}
+                            onCheckedChange={(checked) =>
+                              handleCheckboxChange(
+                                "acceptTerms",
+                                checked === true
+                              )
+                            }
+                            required
+                            className="h-3.5 w-3.5 data-[state=checked]:bg-blue-500 border-neutral-600"
+                          />
+                        </div>
+                        <div className="grid gap-1.5 leading-none">
+                          <label
+                            htmlFor="acceptTerms"
+                            className="text-sm font-medium text-white leading-none"
+                          >
+                            I accept the campaign terms and conditions
+                          </label>
+                          <div className="flex items-center text-sm text-neutral-400">
+                            <span>
+                              Including payment terms and content rights
+                            </span>
+                            <Button
+                              variant="link"
+                              size="sm"
+                              className="h-auto p-0 ml-1 text-blue-400"
+                            >
+                              View terms{" "}
+                              <ExternalLink className="h-3 w-3 ml-1" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 flex items-start">
+                        <TrendingUp className="h-5 w-5 mr-3 mt-0.5 text-blue-400 flex-shrink-0" />
+                        <div>
+                          <p className="text-sm font-medium text-white">
+                            What happens next?
+                          </p>
+                          <p className="text-sm mt-1 text-neutral-300">
+                            The brand will review your application and you'll be
+                            notified within 48 hours. If approved, you can start
+                            creating content right away!
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+
+                <CardFooter className="flex justify-between border-t border-neutral-800 p-6 bg-neutral-950">
+                  {step === 1 ? (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => router.back()}
+                        className="border-neutral-700 bg-transparent text-neutral-300 hover:bg-neutral-800 hover:text-white"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={nextStep}
+                        className="bg-blue-500 hover:bg-blue-600 text-white rounded-full"
+                      >
+                        Continue
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={prevStep}
+                        className="border-neutral-700 bg-transparent text-neutral-300 hover:bg-neutral-800 hover:text-white"
+                      >
+                        Back
+                      </Button>
+                      <Button
+                        type="submit"
+                        disabled={isSubmitting || !formData.acceptTerms}
+                        className="bg-blue-500 hover:bg-blue-600 text-white rounded-full disabled:opacity-50"
+                      >
+                        {isSubmitting ? (
+                          <div className="flex items-center">
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Submitting...
+                          </div>
+                        ) : (
+                          "Submit Application"
+                        )}
+                      </Button>
+                    </>
+                  )}
+                </CardFooter>
+              </form>
+            </Card>
           </div>
         </div>
       </div>
