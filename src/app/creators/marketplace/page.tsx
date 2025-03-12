@@ -15,7 +15,21 @@ import {
   Heart,
   MessageCircle,
   Repeat,
+  ChevronRight,
+  X,
+  SlidersHorizontal,
+  Info,
+  Star,
+  ArrowUpRight,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip } from "@/components/ui/tooltip";
 
 // Types
 interface Creator {
@@ -189,6 +203,8 @@ export default function CreatorMarketplace() {
   const [minFollowers, setMinFollowers] = useState(0);
   const [minEngagement, setMinEngagement] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
+  const [selectedCreator, setSelectedCreator] = useState<Creator | null>(null);
+  const [activeTab, setActiveTab] = useState("all");
 
   // Effect for filtering and sorting
   useEffect(() => {
@@ -201,6 +217,13 @@ export default function CreatorMarketplace() {
           creator.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           creator.handle.toLowerCase().includes(searchQuery.toLowerCase())
       );
+    }
+
+    // Apply tab filter
+    if (activeTab === "trending") {
+      result = result.filter((creator) => creator.growthRate > 2);
+    } else if (activeTab === "verified") {
+      result = result.filter((creator) => creator.verified);
     }
 
     // Apply category filter
@@ -236,6 +259,7 @@ export default function CreatorMarketplace() {
     sortConfig,
     minFollowers,
     minEngagement,
+    activeTab,
   ]);
 
   // Sort request handler
@@ -258,350 +282,578 @@ export default function CreatorMarketplace() {
     return num.toString();
   };
 
+  // View creator profile
+  const viewCreatorProfile = (creator: Creator) => {
+    setSelectedCreator(creator);
+  };
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-2">Creator Attention Marketplace</h1>
-      <p className="text-gray-600 mb-6">
-        Discover and invest in creator attention capital
-      </p>
-
-      {/* Search and filters */}
-      <div className="mb-8">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
-          <div className="relative w-full md:w-96">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-5 w-5 text-gray-400" />
-            </div>
-            <input
-              type="text"
-              className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-              placeholder="Search by name or handle"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className="flex items-center px-4 py-2 border border-gray-300 rounded-md  text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-          >
-            <Filter className="h-5 w-5 mr-2" />
-            {showFilters ? "Hide Filters" : "Show Filters"}
-          </button>
+    <div className="min-h-screen bg-black text-white">
+      <div className="container mx-auto px-4 py-6">
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold mb-2 text-white">
+            <span className="text-blue-400">Attention</span> Marketplace
+          </h1>
+          <p className="text-neutral-400">
+            Discover and invest in creator attention capital
+          </p>
         </div>
 
-        {/* Advanced filters */}
-        {showFilters && (
-          <div className="bg-gray-50 p-4 rounded-md mb-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Category
-                </label>
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                >
-                  {categories.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
+        {/* Main search and filter bar */}
+        <div className="bg-neutral-900 rounded-xl p-4 mb-6 border border-neutral-800">
+          <div className="flex flex-col md:flex-row gap-4">
+            <div className="relative w-full">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Search className="h-5 w-5 text-neutral-500" />
               </div>
+              <input
+                type="text"
+                className="block w-full pl-10 pr-3 py-2 bg-neutral-800 border-none rounded-full text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Search by name or handle"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Min Followers
-                </label>
-                <input
-                  type="range"
-                  min="0"
-                  max="300000"
-                  step="1000"
-                  value={minFollowers}
-                  onChange={(e) => setMinFollowers(Number(e.target.value))}
-                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                />
-                <div className="text-sm text-gray-500 mt-1">
-                  {formatNumber(minFollowers)}+ followers
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="inline-flex items-center justify-center rounded-full bg-neutral-800 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 transition-colors"
+            >
+              <SlidersHorizontal className="h-4 w-4 mr-2" />
+              {showFilters ? "Hide Filters" : "Filters"}
+            </button>
+          </div>
+
+          {/* Advanced filters */}
+          {showFilters && (
+            <div className="mt-4 pt-4 border-t border-neutral-800">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-neutral-400 mb-2">
+                    Category
+                  </label>
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="block w-full bg-neutral-800 border-none rounded-md py-2 px-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {categories.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Min Engagement Rate
-                </label>
-                <input
-                  type="range"
-                  min="0"
-                  max="10"
-                  step="0.1"
-                  value={minEngagement}
-                  onChange={(e) => setMinEngagement(Number(e.target.value))}
-                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                />
-                <div className="text-sm text-gray-500 mt-1">
-                  {minEngagement}%+ engagement
+                <div>
+                  <label className="block text-sm font-medium text-neutral-400 mb-2">
+                    Min Followers: {formatNumber(minFollowers)}+
+                  </label>
+                  <input
+                    type="range"
+                    min="0"
+                    max="300000"
+                    step="1000"
+                    value={minFollowers}
+                    onChange={(e) => setMinFollowers(Number(e.target.value))}
+                    className="w-full h-2 bg-neutral-700 rounded-lg appearance-none cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-neutral-400 mb-2">
+                    Min Engagement Rate: {minEngagement}%+
+                  </label>
+                  <input
+                    type="range"
+                    min="0"
+                    max="10"
+                    step="0.1"
+                    value={minEngagement}
+                    onChange={(e) => setMinEngagement(Number(e.target.value))}
+                    className="w-full h-2 bg-neutral-700 rounded-lg appearance-none cursor-pointer"
+                  />
                 </div>
               </div>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
 
-      {/* Creators listing */}
-      <div className="overflow-x-auto bg-white rounded-lg shadow">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th
-                scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Creator
-              </th>
-              <th
-                scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
-                onClick={() => requestSort("attentionScore")}
-              >
-                <div className="flex items-center">
-                  Attention Score
-                  {sortConfig.key === "attentionScore" &&
-                    (sortConfig.direction === "ascending" ? (
-                      <ChevronUp className="ml-1 h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="ml-1 h-4 w-4" />
-                    ))}
-                </div>
-              </th>
-              <th
-                scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
-                onClick={() => requestSort("engagementRate")}
-              >
-                <div className="flex items-center">
-                  Engagement Rate
-                  {sortConfig.key === "engagementRate" &&
-                    (sortConfig.direction === "ascending" ? (
-                      <ChevronUp className="ml-1 h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="ml-1 h-4 w-4" />
-                    ))}
-                </div>
-              </th>
-              <th
-                scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
-                onClick={() => requestSort("followers")}
-              >
-                <div className="flex items-center">
-                  Followers
-                  {sortConfig.key === "followers" &&
-                    (sortConfig.direction === "ascending" ? (
-                      <ChevronUp className="ml-1 h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="ml-1 h-4 w-4" />
-                    ))}
-                </div>
-              </th>
-              <th
-                scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
-                onClick={() => requestSort("growthRate")}
-              >
-                <div className="flex items-center">
-                  Growth Rate
-                  {sortConfig.key === "growthRate" &&
-                    (sortConfig.direction === "ascending" ? (
-                      <ChevronUp className="ml-1 h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="ml-1 h-4 w-4" />
-                    ))}
-                </div>
-              </th>
-              <th
-                scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
-                onClick={() => requestSort("tokenPrice")}
-              >
-                <div className="flex items-center">
-                  Token Price
-                  {sortConfig.key === "tokenPrice" &&
-                    (sortConfig.direction === "ascending" ? (
-                      <ChevronUp className="ml-1 h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="ml-1 h-4 w-4" />
-                    ))}
-                </div>
-              </th>
-              <th
-                scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
-                onClick={() => requestSort("volume24h")}
-              >
-                <div className="flex items-center">
-                  24h Volume
-                  {sortConfig.key === "volume24h" &&
-                    (sortConfig.direction === "ascending" ? (
-                      <ChevronUp className="ml-1 h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="ml-1 h-4 w-4" />
-                    ))}
-                </div>
-              </th>
-              <th
-                scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                Action
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {filteredCreators.map((creator) => (
-              <tr key={creator.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center">
-                    <div className="flex-shrink-0 h-10 w-10">
-                      <img
-                        className="h-10 w-10 rounded-full"
-                        src={creator.profileImageUrl}
-                        alt={creator.name}
-                      />
-                    </div>
-                    <div className="ml-4">
-                      <div className="flex items-center">
-                        <div className="text-sm font-medium text-gray-900">
-                          {creator.name}
+        {/* Creator tabs and listing */}
+        <div className="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden">
+          <Tabs
+            defaultValue="all"
+            value={activeTab}
+            onValueChange={setActiveTab}
+          >
+            <div className="px-4 pt-4">
+              <TabsList className="grid grid-cols-3 gap-4 bg-transparent">
+                <TabsTrigger
+                  value="all"
+                  className="data-[state=active]:bg-blue-500 data-[state=active]:text-white bg-neutral-800 text-neutral-400 py-2 rounded-md"
+                >
+                  All Creators
+                </TabsTrigger>
+                <TabsTrigger
+                  value="trending"
+                  className="data-[state=active]:bg-blue-500 data-[state=active]:text-white bg-neutral-800 text-neutral-400 py-2 rounded-md"
+                >
+                  <TrendingUp className="h-4 w-4 mr-2" />
+                  Trending
+                </TabsTrigger>
+                <TabsTrigger
+                  value="verified"
+                  className="data-[state=active]:bg-blue-500 data-[state=active]:text-white bg-neutral-800 text-neutral-400 py-2 rounded-md"
+                >
+                  <Star className="h-4 w-4 mr-2" />
+                  Verified
+                </TabsTrigger>
+              </TabsList>
+            </div>
+
+            <TabsContent value="all" className="mt-0">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="border-b border-neutral-800">
+                      <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
+                        Creator
+                      </th>
+                      <th
+                        className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider cursor-pointer"
+                        onClick={() => requestSort("attentionScore")}
+                      >
+                        <div className="flex items-center">
+                          Attention
+                          {sortConfig.key === "attentionScore" &&
+                            (sortConfig.direction === "ascending" ? (
+                              <ChevronUp className="ml-1 h-4 w-4" />
+                            ) : (
+                              <ChevronDown className="ml-1 h-4 w-4" />
+                            ))}
                         </div>
-                        {creator.verified && (
-                          <svg
-                            className="ml-1 h-5 w-5 text-blue-500"
-                            fill="currentColor"
-                            viewBox="0 0 20 20"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                        )}
-                      </div>
-                      <div className="text-sm text-gray-500">
-                        @{creator.handle}
-                      </div>
-                      <div className="flex flex-wrap gap-1 mt-1">
-                        {creator.categories.map((category) => (
-                          <span
-                            key={category}
-                            className="inline-block px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 rounded"
-                          >
-                            {category}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center">
-                    <div className="w-12 bg-gray-200 rounded-full h-2.5">
-                      <div
-                        className="bg-blue-600 h-2.5 rounded-full"
-                        style={{ width: `${creator.attentionScore}%` }}
-                      ></div>
-                    </div>
-                    <span className="ml-2 text-sm text-gray-900">
-                      {creator.attentionScore}
-                    </span>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-gray-900 flex items-center">
-                    <BarChart2 className="h-4 w-4 text-indigo-500 mr-1" />
-                    {creator.engagementRate}%
-                  </div>
-                  <div className="mt-1 flex items-center space-x-2 text-xs text-gray-500">
-                    <div className="flex items-center">
-                      <Heart className="h-3 w-3 text-red-400 mr-1" />
-                      {formatNumber(creator.avgLikes)}
-                    </div>
-                    <div className="flex items-center">
-                      <Repeat className="h-3 w-3 text-green-400 mr-1" />
-                      {formatNumber(creator.avgRetweets)}
-                    </div>
-                    <div className="flex items-center">
-                      <MessageCircle className="h-3 w-3 text-blue-400 mr-1" />
-                      {formatNumber(creator.avgReplies)}
-                    </div>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-gray-900 flex items-center">
-                    <Users className="h-4 w-4 text-blue-500 mr-1" />
-                    {formatNumber(creator.followers)}
-                  </div>
-                  <div className="mt-1 text-xs text-gray-500 flex items-center">
-                    <Clock className="h-3 w-3 mr-1" />
-                    {creator.postFrequency} posts/week
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div
-                    className={`flex items-center text-sm ${creator.growthRate >= 0 ? "text-green-600" : "text-red-600"}`}
-                  >
-                    {creator.growthRate >= 0 ? (
-                      <TrendingUp className="h-4 w-4 mr-1" />
+                      </th>
+                      <th
+                        className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider cursor-pointer hidden md:table-cell"
+                        onClick={() => requestSort("engagementRate")}
+                      >
+                        <div className="flex items-center">
+                          Engagement
+                          {sortConfig.key === "engagementRate" &&
+                            (sortConfig.direction === "ascending" ? (
+                              <ChevronUp className="ml-1 h-4 w-4" />
+                            ) : (
+                              <ChevronDown className="ml-1 h-4 w-4" />
+                            ))}
+                        </div>
+                      </th>
+                      <th
+                        className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider cursor-pointer hidden lg:table-cell"
+                        onClick={() => requestSort("followers")}
+                      >
+                        <div className="flex items-center">
+                          Followers
+                          {sortConfig.key === "followers" &&
+                            (sortConfig.direction === "ascending" ? (
+                              <ChevronUp className="ml-1 h-4 w-4" />
+                            ) : (
+                              <ChevronDown className="ml-1 h-4 w-4" />
+                            ))}
+                        </div>
+                      </th>
+                      <th
+                        className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider cursor-pointer"
+                        onClick={() => requestSort("growthRate")}
+                      >
+                        <div className="flex items-center">
+                          Growth
+                          {sortConfig.key === "growthRate" &&
+                            (sortConfig.direction === "ascending" ? (
+                              <ChevronUp className="ml-1 h-4 w-4" />
+                            ) : (
+                              <ChevronDown className="ml-1 h-4 w-4" />
+                            ))}
+                        </div>
+                      </th>
+                      <th
+                        className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider cursor-pointer"
+                        onClick={() => requestSort("tokenPrice")}
+                      >
+                        <div className="flex items-center">
+                          Token
+                          {sortConfig.key === "tokenPrice" &&
+                            (sortConfig.direction === "ascending" ? (
+                              <ChevronUp className="ml-1 h-4 w-4" />
+                            ) : (
+                              <ChevronDown className="ml-1 h-4 w-4" />
+                            ))}
+                        </div>
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
+                        Action
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredCreators.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          className="text-center py-8 text-neutral-400"
+                        >
+                          No creators match your filters. Try adjusting your
+                          search criteria.
+                        </td>
+                      </tr>
                     ) : (
-                      <ChevronDown className="h-4 w-4 mr-1" />
+                      filteredCreators.map((creator, index) => (
+                        <tr
+                          key={creator.id}
+                          className={`hover:bg-neutral-800 transition-colors cursor-pointer ${index !== filteredCreators.length - 1 ? "border-b border-neutral-800" : ""}`}
+                          onClick={() => viewCreatorProfile(creator)}
+                        >
+                          <td className="px-6 py-4">
+                            <div className="flex items-center">
+                              <div className="flex-shrink-0 h-10 w-10">
+                                <img
+                                  className="h-10 w-10 rounded-full object-cover border border-neutral-700"
+                                  src={creator.profileImageUrl}
+                                  alt={creator.name}
+                                />
+                              </div>
+                              <div className="ml-4">
+                                <div className="flex items-center">
+                                  <div className="font-medium text-white">
+                                    {creator.name}
+                                  </div>
+                                  {creator.verified && (
+                                    <svg
+                                      className="ml-1 h-4 w-4 text-blue-400"
+                                      fill="currentColor"
+                                      viewBox="0 0 20 20"
+                                    >
+                                      <path
+                                        fillRule="evenodd"
+                                        d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                                        clipRule="evenodd"
+                                      />
+                                    </svg>
+                                  )}
+                                </div>
+                                <div className="text-sm text-neutral-400">
+                                  @{creator.handle}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center">
+                              <div className="w-16 bg-neutral-700 rounded-full h-1.5">
+                                <div
+                                  className="bg-blue-500 h-1.5 rounded-full"
+                                  style={{
+                                    width: `${creator.attentionScore}%`,
+                                  }}
+                                ></div>
+                              </div>
+                              <span className="ml-2 text-sm font-medium text-white">
+                                {creator.attentionScore}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 hidden md:table-cell">
+                            <div className="text-sm text-white flex items-center">
+                              <BarChart2 className="h-4 w-4 text-blue-400 mr-1" />
+                              {creator.engagementRate}%
+                            </div>
+                            <div className="mt-1 flex items-center space-x-2 text-xs text-neutral-400">
+                              <div className="flex items-center">
+                                <Heart className="h-3 w-3 text-red-400 mr-1" />
+                                {formatNumber(creator.avgLikes)}
+                              </div>
+                              <div className="flex items-center">
+                                <Repeat className="h-3 w-3 text-green-400 mr-1" />
+                                {formatNumber(creator.avgRetweets)}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 hidden lg:table-cell">
+                            <div className="text-sm text-white flex items-center">
+                              <Users className="h-4 w-4 text-blue-400 mr-1" />
+                              {formatNumber(creator.followers)}
+                            </div>
+                            <div className="mt-1 text-xs text-neutral-400 flex items-center">
+                              <Clock className="h-3 w-3 mr-1" />
+                              {creator.postFrequency} posts/week
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div
+                              className={`flex items-center text-sm ${
+                                creator.growthRate >= 0
+                                  ? "text-green-500"
+                                  : "text-red-500"
+                              }`}
+                            >
+                              {creator.growthRate >= 0 ? (
+                                <TrendingUp className="h-4 w-4 mr-1" />
+                              ) : (
+                                <ChevronDown className="h-4 w-4 mr-1" />
+                              )}
+                              {Math.abs(creator.growthRate)}%
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="text-sm font-medium text-white flex items-center">
+                              <DollarSign className="h-4 w-4 text-blue-400 mr-1" />
+                              {creator.tokenPrice.toFixed(2)}
+                            </div>
+                            <div className="text-xs text-neutral-400 mt-1">
+                              MCap: ${formatNumber(creator.marketCap)}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-right">
+                            <button
+                              className="inline-flex items-center justify-center rounded-full bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 transition-all"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                viewCreatorProfile(creator);
+                              }}
+                            >
+                              Invest
+                            </button>
+                          </td>
+                        </tr>
+                      ))
                     )}
-                    {Math.abs(creator.growthRate)}%
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm font-medium text-gray-900 flex items-center">
-                    <DollarSign className="h-4 w-4 text-yellow-500 mr-1" />$
-                    {creator.tokenPrice.toFixed(2)}
-                  </div>
-                  <div className="text-xs text-gray-500 mt-1">
-                    MCap: ${formatNumber(creator.marketCap)}
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  ${formatNumber(creator.volume24h)}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button className="text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-md text-sm font-medium">
-                    Invest
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                  </tbody>
+                </table>
+              </div>
+            </TabsContent>
 
-      {/* Creator details modal could be implemented here */}
+            <TabsContent value="trending" className="mt-0">
+              <div className="overflow-x-auto">
+                {/* Same table structure as "all" but with filtered data */}
+                {/* This is automatically handled by the useEffect */}
+              </div>
+            </TabsContent>
 
-      {/* Market insights section */}
-      <div className="mt-12">
-        <h2 className="text-2xl font-bold mb-6">Attention Market Insights</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className=" p-6 rounded-lg shadow">
-            <h3 className="text-lg font-medium mb-4">
-              Top Categories by Growth
+            <TabsContent value="verified" className="mt-0">
+              <div className="overflow-x-auto">
+                {/* Same table structure as "all" but with filtered data */}
+                {/* This is automatically handled by the useEffect */}
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        {/* Creator details modal */}
+        {selectedCreator && (
+          <Dialog
+            open={!!selectedCreator}
+            onOpenChange={() => setSelectedCreator(null)}
+          >
+            <DialogContent className="sm:max-w-md rounded-xl border border-neutral-800 bg-black shadow-lg">
+              <DialogHeader className="relative pb-4 border-b border-neutral-800">
+                <button
+                  onClick={() => setSelectedCreator(null)}
+                  className="absolute right-0 top-0 p-2 rounded-full hover:bg-neutral-800"
+                >
+                  <X className="h-5 w-5 text-neutral-400" />
+                </button>
+                <div className="flex items-center">
+                  <img
+                    src={selectedCreator.profileImageUrl}
+                    alt={selectedCreator.name}
+                    className="h-16 w-16 rounded-full object-cover border border-neutral-700"
+                  />
+                  <div className="ml-4">
+                    <div className="flex items-center">
+                      <DialogTitle className="text-xl font-bold text-white">
+                        {selectedCreator.name}
+                      </DialogTitle>
+                      {selectedCreator.verified && (
+                        <svg
+                          className="ml-1 h-5 w-5 text-blue-400"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                        >
+                          <path
+                            fillRule="evenodd"
+                            d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                      )}
+                    </div>
+                    <div className="text-neutral-400">
+                      @{selectedCreator.handle}
+                    </div>
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      {selectedCreator.categories.map((category) => (
+                        <span
+                          key={category}
+                          className="inline-block px-2 py-1 text-xs font-medium bg-neutral-800 text-blue-400 rounded-full"
+                        >
+                          {category}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </DialogHeader>
+
+              <div className="py-4">
+                <div className="grid grid-cols-2 gap-4 mb-6">
+                  <div className="bg-neutral-900 rounded-lg p-4 border border-neutral-800">
+                    <div className="text-sm text-neutral-400 mb-1">
+                      Token Price
+                    </div>
+                    <div className="text-xl font-bold text-white flex items-center">
+                      <DollarSign className="h-5 w-5 text-blue-400 mr-1" />
+                      {selectedCreator.tokenPrice.toFixed(2)}
+                    </div>
+                    <div className="text-xs text-neutral-400 mt-1">
+                      Market Cap: ${formatNumber(selectedCreator.marketCap)}
+                    </div>
+                  </div>
+
+                  <div className="bg-neutral-900 rounded-lg p-4 border border-neutral-800">
+                    <div className="text-sm text-neutral-400 mb-1">
+                      Growth Rate
+                    </div>
+                    <div
+                      className={`text-xl font-bold flex items-center ${
+                        selectedCreator.growthRate >= 0
+                          ? "text-green-500"
+                          : "text-red-500"
+                      }`}
+                    >
+                      {selectedCreator.growthRate >= 0 ? (
+                        <TrendingUp className="h-5 w-5 mr-1" />
+                      ) : (
+                        <ChevronDown className="h-5 w-5 mr-1" />
+                      )}
+                      {Math.abs(selectedCreator.growthRate)}%
+                    </div>
+                    <div className="text-xs text-neutral-400 mt-1">
+                      Last 30 days
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                  <div className="bg-neutral-900 rounded-lg p-3 border border-neutral-800">
+                    <div className="text-xs text-neutral-400 mb-1">
+                      Attention Score
+                    </div>
+                    <div className="text-lg font-medium text-white">
+                      {selectedCreator.attentionScore}
+                    </div>
+                  </div>
+
+                  <div className="bg-neutral-900 rounded-lg p-3 border border-neutral-800">
+                    <div className="text-xs text-neutral-400 mb-1">
+                      Followers
+                    </div>
+                    <div className="text-lg font-medium text-white flex items-center">
+                      <Users className="h-4 w-4 text-blue-400 mr-1" />
+                      {formatNumber(selectedCreator.followers)}
+                    </div>
+                  </div>
+
+                  <div className="bg-neutral-900 rounded-lg p-3 border border-neutral-800">
+                    <div className="text-xs text-neutral-400 mb-1">
+                      Engagement
+                    </div>
+                    <div className="text-lg font-medium text-white">
+                      {selectedCreator.engagementRate}%
+                    </div>
+                  </div>
+
+                  <div className="bg-neutral-900 rounded-lg p-3 border border-neutral-800">
+                    <div className="text-xs text-neutral-400 mb-1">
+                      24h Volume
+                    </div>
+                    <div className="text-lg font-medium text-white">
+                      ${formatNumber(selectedCreator.volume24h)}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-neutral-900 rounded-lg p-4 border border-neutral-800 mb-6">
+                  <h3 className="text-sm font-medium text-neutral-400 mb-2">
+                    Engagement Metrics
+                  </h3>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <div className="flex items-center text-neutral-300">
+                        <Heart className="h-4 w-4 text-red-400 mr-1" />
+                        Likes
+                      </div>
+                      <div className="text-lg font-medium text-white mt-1">
+                        {formatNumber(selectedCreator.avgLikes)}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center text-neutral-300">
+                        <Repeat className="h-4 w-4 text-green-400 mr-1" />
+                        Retweets
+                      </div>
+                      <div className="text-lg font-medium text-white mt-1">
+                        {formatNumber(selectedCreator.avgRetweets)}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center text-neutral-300">
+                        <MessageCircle className="h-4 w-4 text-blue-400 mr-1" />
+                        Replies
+                      </div>
+                      <div className="text-lg font-medium text-white mt-1">
+                        {formatNumber(selectedCreator.avgReplies)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="relative my-2 overflow-hidden rounded-lg bg-neutral-800 p-4 border border-neutral-700">
+                  <div className="text-sm text-neutral-300">
+                    <Info className="h-4 w-4 inline-block mr-1 text-blue-400" />
+                    When you invest in @{selectedCreator.handle}, you earn from
+                    their growth in attention capital.
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-between">
+                <button className="inline-flex items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900">
+                  View Analytics
+                </button>
+                <button className="inline-flex items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600">
+                  Invest Now
+                  <ArrowUpRight className="ml-1 h-4 w-4" />
+                </button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
+
+        {/* Market insights section */}
+        <div className="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="bg-neutral-900 p-6 rounded-xl shadow border border-neutral-800">
+            <h3 className="text-lg font-bold mb-4 text-white flex items-center">
+              <TrendingUp className="mr-2 h-5 w-5 text-blue-400" />
+              Top Growing Categories
             </h3>
             <ul className="space-y-4">
               <li className="flex justify-between items-center">
                 <div className="flex items-center">
                   <div className="w-3 h-3 bg-blue-500 rounded-full mr-2"></div>
-                  <span>Web3</span>
+                  <span className="text-neutral-200">Web3</span>
                 </div>
-                <span className="text-green-600 flex items-center">
+                <span className="text-green-500 flex items-center">
                   <TrendingUp className="h-4 w-4 mr-1" />
                   14.2%
                 </span>
@@ -609,9 +861,9 @@ export default function CreatorMarketplace() {
               <li className="flex justify-between items-center">
                 <div className="flex items-center">
                   <div className="w-3 h-3 bg-purple-500 rounded-full mr-2"></div>
-                  <span>AI & ML</span>
+                  <span className="text-neutral-200">AI & ML</span>
                 </div>
-                <span className="text-green-600 flex items-center">
+                <span className="text-green-500 flex items-center">
                   <TrendingUp className="h-4 w-4 mr-1" />
                   11.8%
                 </span>
@@ -619,22 +871,35 @@ export default function CreatorMarketplace() {
               <li className="flex justify-between items-center">
                 <div className="flex items-center">
                   <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
-                  <span>Sustainability</span>
+                  <span className="text-neutral-200">Sustainability</span>
                 </div>
-                <span className="text-green-600 flex items-center">
+                <span className="text-green-500 flex items-center">
                   <TrendingUp className="h-4 w-4 mr-1" />
                   9.3%
+                </span>
+              </li>
+              <li className="flex justify-between items-center">
+                <div className="flex items-center">
+                  <div className="w-3 h-3 bg-yellow-500 rounded-full mr-2"></div>
+                  <span className="text-neutral-200">DeFi</span>
+                </div>
+                <span className="text-green-500 flex items-center">
+                  <TrendingUp className="h-4 w-4 mr-1" />
+                  7.1%
                 </span>
               </li>
             </ul>
           </div>
 
-          <div className=" p-6 rounded-lg shadow">
-            <h3 className="text-lg font-medium mb-4">Trending Creators</h3>
+          <div className="bg-neutral-900 p-6 rounded-xl shadow border border-neutral-800">
+            <h3 className="text-lg font-bold mb-4 text-white flex items-center">
+              <Star className="mr-2 h-5 w-5 text-blue-400" />
+              Trending Creators
+            </h3>
             <ul className="space-y-4">
               {filteredCreators
                 .sort((a, b) => b.growthRate - a.growthRate)
-                .slice(0, 3)
+                .slice(0, 4)
                 .map((creator) => (
                   <li
                     key={creator.id}
@@ -644,11 +909,31 @@ export default function CreatorMarketplace() {
                       <img
                         src={creator.profileImageUrl}
                         alt={creator.name}
-                        className="w-8 h-8 rounded-full mr-2"
+                        className="w-8 h-8 rounded-full mr-2 object-cover border border-neutral-700"
                       />
-                      <span>@{creator.handle}</span>
+                      <div>
+                        <div className="flex items-center">
+                          <span className="text-white">@{creator.handle}</span>
+                          {creator.verified && (
+                            <svg
+                              className="ml-1 h-3 w-3 text-blue-400"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          )}
+                        </div>
+                        <div className="text-xs text-neutral-400">
+                          ${creator.tokenPrice.toFixed(2)}
+                        </div>
+                      </div>
                     </div>
-                    <span className="text-green-600 flex items-center">
+                    <span className="text-green-500 flex items-center">
                       <TrendingUp className="h-4 w-4 mr-1" />
                       {creator.growthRate}%
                     </span>
@@ -657,24 +942,27 @@ export default function CreatorMarketplace() {
             </ul>
           </div>
 
-          <div className=" p-6 rounded-lg shadow">
-            <h3 className="text-lg font-medium mb-4">Market Activity</h3>
+          <div className="bg-neutral-900 p-6 rounded-xl shadow border border-neutral-800">
+            <h3 className="text-lg font-bold mb-4 text-white flex items-center">
+              <BarChart2 className="mr-2 h-5 w-5 text-blue-400" />
+              Market Activity
+            </h3>
             <div className="space-y-4">
-              <div className="flex justify-between">
-                <span className="text-gray-600">24h Volume</span>
-                <span className="font-medium">$1.45M</span>
+              <div className="flex justify-between items-center p-3 bg-neutral-800 rounded-lg">
+                <span className="text-neutral-300">24h Volume</span>
+                <span className="font-medium text-white">$1.45M</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Active Creators</span>
-                <span className="font-medium">382</span>
+              <div className="flex justify-between items-center p-3 bg-neutral-800 rounded-lg">
+                <span className="text-neutral-300">Active Creators</span>
+                <span className="font-medium text-white">382</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">New Listings (24h)</span>
-                <span className="font-medium">24</span>
+              <div className="flex justify-between items-center p-3 bg-neutral-800 rounded-lg">
+                <span className="text-neutral-300">New Listings (24h)</span>
+                <span className="font-medium text-white">24</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Avg. Token Performance</span>
-                <span className="text-green-600 flex items-center">
+              <div className="flex justify-between items-center p-3 bg-neutral-800 rounded-lg">
+                <span className="text-neutral-300">Avg. Token Performance</span>
+                <span className="text-green-500 flex items-center">
                   <TrendingUp className="h-4 w-4 mr-1" />
                   4.2%
                 </span>

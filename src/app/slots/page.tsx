@@ -10,13 +10,35 @@ import {
   Users,
 } from "lucide-react";
 
-const PremiumSlotMarketplace = () => {
-  const [selectedTab, setSelectedTab] = useState("all");
-  const [showBidModal, setShowBidModal] = useState(false);
-  const [selectedAuction, setSelectedAuction] = useState(null);
+// Define types for our domain model
+type AuctionStatus = "active" | "ending-soon";
+type AuctionCategory = "tech" | "crypto" | "food" | "fashion";
+
+interface Auction {
+  id: number;
+  creator: string;
+  creatorImg: string;
+  title: string;
+  description: string;
+  basePrice: number;
+  currentBid: number;
+  bidCount: number;
+  endsIn: string;
+  followers: string;
+  engagement: string;
+  category: AuctionCategory;
+  status: AuctionStatus;
+}
+
+type TabType = "all" | "ending-soon" | AuctionCategory;
+
+const PremiumSlotMarketplace: React.FC = () => {
+  const [selectedTab, setSelectedTab] = useState<TabType>("all");
+  const [showBidModal, setShowBidModal] = useState<boolean>(false);
+  const [selectedAuction, setSelectedAuction] = useState<Auction | null>(null);
 
   // Mock auction data
-  const auctions = [
+  const auctions: Auction[] = [
     {
       id: 1,
       creator: "AliceTweets",
@@ -103,7 +125,7 @@ const PremiumSlotMarketplace = () => {
     return auction.category === selectedTab;
   });
 
-  const openBidModal = (auction) => {
+  const openBidModal = (auction: Auction): void => {
     setSelectedAuction(auction);
     setShowBidModal(true);
   };
