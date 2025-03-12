@@ -4,12 +4,10 @@ import {
   ArrowLeft,
   Users,
   Clock,
-  Award,
-  ChevronUp,
   DollarSign,
-  ChevronDown,
   Bell,
   Info,
+  Flame,
 } from "lucide-react";
 
 const AuctionDetails = () => {
@@ -49,17 +47,15 @@ const AuctionDetails = () => {
   };
 
   return (
-    <div className="bg-gray-50 min-h-screen">
+    <div className="bg-black min-h-screen text-neutral-300">
       {/* Header */}
-      <header className="bg-white shadow">
+      <header className="bg-black border-b border-neutral-800">
         <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
           <div className="flex items-center">
-            <button className="mr-4 text-gray-500 hover:text-gray-700">
+            <button className="mr-4 text-neutral-400 hover:text-blue-400 transition-colors">
               <ArrowLeft className="h-6 w-6" />
             </button>
-            <h1 className="text-2xl font-bold text-gray-900">
-              Auction Details
-            </h1>
+            <h1 className="text-2xl font-bold text-white">Auction Details</h1>
           </div>
         </div>
       </header>
@@ -69,10 +65,11 @@ const AuctionDetails = () => {
         <div className="lg:grid lg:grid-cols-3 lg:gap-8">
           {/* Left Column - Auction Details */}
           <div className="lg:col-span-2">
-            <div className="bg-white shadow rounded-lg overflow-hidden mb-6">
+            <div className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden mb-6 shadow-lg">
               {/* Status Badge */}
               {auction.status === "ending-soon" && (
-                <div className="bg-red-500 text-white px-3 py-1 text-xs font-medium text-center">
+                <div className="bg-gradient-to-r from-red-500 to-red-600 text-white px-4 py-2 text-sm font-medium flex items-center justify-center">
+                  <Flame className="h-4 w-4 mr-2" />
                   Ending Soon - {auction.endsIn} left
                 </div>
               )}
@@ -84,14 +81,14 @@ const AuctionDetails = () => {
                   <img
                     src={auction.creatorImg}
                     alt={auction.creator}
-                    className="h-16 w-16 rounded-full"
+                    className="h-16 w-16 rounded-full border-2 border-blue-500"
                   />
                   <div className="ml-4">
-                    <h3 className="text-lg font-bold text-gray-900">
+                    <h3 className="text-lg font-bold text-white">
                       {auction.creator}
                     </h3>
-                    <div className="flex items-center text-sm text-gray-500 mt-1">
-                      <Users className="h-4 w-4 mr-1" />
+                    <div className="flex items-center text-sm text-neutral-400 mt-1">
+                      <Users className="h-4 w-4 mr-1 text-blue-400" />
                       <span>{auction.followers} followers</span>
                       <span className="mx-2">•</span>
                       <span>{auction.engagement} engagement</span>
@@ -100,36 +97,44 @@ const AuctionDetails = () => {
                 </div>
 
                 {/* Auction Details */}
-                <h2 className="text-2xl font-bold text-gray-900 mb-3">
+                <h2 className="text-2xl font-bold text-white mb-3">
                   {auction.title}
                 </h2>
-                <p className="text-gray-700 mb-6">{auction.description}</p>
+                <p className="text-neutral-300 mb-6">{auction.description}</p>
 
                 {/* Key Details */}
-                <div className="border-t border-gray-200 pt-6 pb-2">
-                  <h3 className="text-lg font-semibold mb-4">Key Details</h3>
+                <div className="border-t border-neutral-800 pt-6 pb-2">
+                  <h3 className="text-lg font-semibold mb-4 text-white">
+                    Key Details
+                  </h3>
                   <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div>
-                      <div className="text-sm text-gray-500">Base Price</div>
-                      <div className="text-lg font-bold">
+                    <div className="bg-neutral-800 p-4 rounded-xl">
+                      <div className="text-sm text-neutral-400">Base Price</div>
+                      <div className="text-lg font-bold text-white">
                         ${auction.basePrice}
                       </div>
                     </div>
-                    <div>
-                      <div className="text-sm text-gray-500">Current Bid</div>
-                      <div className="text-lg font-bold text-green-600">
+                    <div className="bg-neutral-800 p-4 rounded-xl">
+                      <div className="text-sm text-neutral-400">
+                        Current Bid
+                      </div>
+                      <div className="text-lg font-bold text-blue-400">
                         ${auction.currentBid}
                       </div>
                     </div>
-                    <div>
-                      <div className="text-sm text-gray-500">Bidding Ends</div>
-                      <div className="text-lg font-bold">
+                    <div className="bg-neutral-800 p-4 rounded-xl">
+                      <div className="text-sm text-neutral-400">
+                        Bidding Ends
+                      </div>
+                      <div className="text-lg font-bold text-white">
                         {auction.auctionEnds}
                       </div>
                     </div>
-                    <div>
-                      <div className="text-sm text-gray-500">Content Date</div>
-                      <div className="text-lg font-bold">
+                    <div className="bg-neutral-800 p-4 rounded-xl">
+                      <div className="text-sm text-neutral-400">
+                        Content Date
+                      </div>
+                      <div className="text-lg font-bold text-white">
                         {auction.contentDate}
                       </div>
                     </div>
@@ -137,34 +142,47 @@ const AuctionDetails = () => {
                 </div>
 
                 {/* Requirements */}
-                <div className="border-t border-gray-200 pt-6 pb-2">
-                  <h3 className="text-lg font-semibold mb-3">Requirements</h3>
-                  <p className="text-gray-700">{auction.requirements}</p>
+                <div className="border-t border-neutral-800 pt-6 pb-2">
+                  <h3 className="text-lg font-semibold mb-3 text-white">
+                    Requirements
+                  </h3>
+                  <div className="bg-neutral-800 p-4 rounded-xl">
+                    <p className="text-neutral-300">{auction.requirements}</p>
+                  </div>
                 </div>
 
                 {/* Terms and Conditions */}
-                <div className="border-t border-gray-200 pt-6">
-                  <h3 className="text-lg font-semibold mb-3">
+                <div className="border-t border-neutral-800 pt-6">
+                  <h3 className="text-lg font-semibold mb-3 text-white">
                     Terms and Conditions
                   </h3>
-                  <ul className="list-disc pl-5 text-gray-700 space-y-2">
-                    <li>
-                      Winning bidder will be notified immediately when the
-                      auction ends
-                    </li>
-                    <li>
-                      Payment must be completed within 24 hours of auction end
-                    </li>
-                    <li>
-                      Content must comply with platform guidelines and creator's
-                      standards
-                    </li>
-                    <li>
-                      Creator reserves the right to request revisions or refuse
-                      inappropriate content
-                    </li>
-                    <li>All times are in UTC</li>
-                  </ul>
+                  <div className="bg-neutral-800 p-4 rounded-xl">
+                    <ul className="space-y-2 text-neutral-300">
+                      <li className="flex items-start">
+                        <span className="inline-block h-2 w-2 rounded-full bg-blue-400 mt-2 mr-2"></span>
+                        Winning bidder will be notified immediately when the
+                        auction ends
+                      </li>
+                      <li className="flex items-start">
+                        <span className="inline-block h-2 w-2 rounded-full bg-blue-400 mt-2 mr-2"></span>
+                        Payment must be completed within 24 hours of auction end
+                      </li>
+                      <li className="flex items-start">
+                        <span className="inline-block h-2 w-2 rounded-full bg-blue-400 mt-2 mr-2"></span>
+                        Content must comply with platform guidelines and
+                        creator's standards
+                      </li>
+                      <li className="flex items-start">
+                        <span className="inline-block h-2 w-2 rounded-full bg-blue-400 mt-2 mr-2"></span>
+                        Creator reserves the right to request revisions or
+                        refuse inappropriate content
+                      </li>
+                      <li className="flex items-start">
+                        <span className="inline-block h-2 w-2 rounded-full bg-blue-400 mt-2 mr-2"></span>
+                        All times are in UTC
+                      </li>
+                    </ul>
+                  </div>
                 </div>
               </div>
             </div>
@@ -173,27 +191,31 @@ const AuctionDetails = () => {
           {/* Right Column - Bidding and History */}
           <div>
             {/* Bid Now Card */}
-            <div className="bg-white shadow rounded-lg overflow-hidden mb-6">
+            <div className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden mb-6 shadow-lg">
               <div className="p-6">
                 <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-bold">Place a Bid</h3>
-                  <div className="flex items-center text-sm text-red-600">
+                  <h3 className="text-lg font-bold text-white">Place a Bid</h3>
+                  <div className="flex items-center text-sm text-red-400">
                     <Clock className="h-4 w-4 mr-1" />
                     <span>{auction.endsIn} left</span>
                   </div>
                 </div>
 
-                <div className="bg-blue-50 rounded-md p-4 mb-4">
+                <div className="bg-neutral-800 rounded-xl p-4 mb-4 border border-neutral-700">
                   <div className="flex justify-between">
                     <div>
-                      <div className="text-sm text-gray-600">Current Bid</div>
-                      <div className="text-xl font-bold">
+                      <div className="text-sm text-neutral-400">
+                        Current Bid
+                      </div>
+                      <div className="text-xl font-bold text-white">
                         ${auction.currentBid}
                       </div>
                     </div>
                     <div>
-                      <div className="text-sm text-gray-600">Next Min. Bid</div>
-                      <div className="text-xl font-bold">
+                      <div className="text-sm text-neutral-400">
+                        Next Min. Bid
+                      </div>
+                      <div className="text-xl font-bold text-blue-400">
                         ${Math.ceil(auction.currentBid * 1.05)}
                       </div>
                     </div>
@@ -202,30 +224,30 @@ const AuctionDetails = () => {
 
                 <button
                   onClick={() => setShowBidForm(!showBidForm)}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-md font-medium flex items-center justify-center mb-4"
+                  className="w-full bg-blue-500 hover:bg-blue-600 text-white py-3 px-4 rounded-full font-medium flex items-center justify-center mb-4 transition-colors"
                 >
                   <DollarSign className="mr-1 h-5 w-5" />
                   Place Bid
                 </button>
 
                 {showBidForm && (
-                  <div className="border-t border-gray-200 pt-4">
+                  <div className="border-t border-neutral-800 pt-4">
                     <div className="mb-4">
                       <label
                         htmlFor="bid-amount"
-                        className="block text-sm font-medium text-gray-700 mb-1"
+                        className="block text-sm font-medium text-neutral-300 mb-1"
                       >
                         Your Bid Amount ($)
                       </label>
                       <div className="relative rounded-md">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                          <span className="text-gray-500 sm:text-sm">$</span>
+                          <span className="text-neutral-500 sm:text-sm">$</span>
                         </div>
                         <input
                           type="number"
                           name="bid-amount"
                           id="bid-amount"
-                          className="focus:ring-blue-500 focus:border-blue-500 block w-full pl-7 pr-12 sm:text-sm border-gray-300 rounded-md"
+                          className="bg-neutral-800 border-neutral-700 focus:ring-blue-500 focus:border-blue-500 block w-full pl-7 pr-12 sm:text-sm rounded-md text-white"
                           placeholder="0.00"
                           defaultValue={Math.ceil(auction.currentBid * 1.05)}
                           min={Math.ceil(auction.currentBid * 1.05)}
@@ -239,7 +261,7 @@ const AuctionDetails = () => {
                           alert("Bid placed successfully!");
                           setShowBidForm(false);
                         }}
-                        className="bg-blue-600 hover:bg-blue-700 py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white"
+                        className="bg-blue-500 hover:bg-blue-600 py-2 px-4 border border-transparent rounded-full shadow-sm text-sm font-medium text-white transition-colors"
                       >
                         Confirm Bid
                       </button>
@@ -247,33 +269,39 @@ const AuctionDetails = () => {
                   </div>
                 )}
 
-                <div className="flex items-center text-sm text-gray-500 mt-2">
-                  <Bell className="h-4 w-4 mr-1" />
+                <div className="flex items-center text-sm text-neutral-400 mt-2">
+                  <Bell className="h-4 w-4 mr-1 text-blue-400" />
                   <span>You'll be notified when you're outbid</span>
                 </div>
               </div>
             </div>
 
             {/* Bid History */}
-            <div className="bg-white shadow rounded-lg overflow-hidden">
-              <div className="px-6 py-4 border-b border-gray-200">
-                <h3 className="text-lg font-bold">Bid History</h3>
+            <div className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-lg">
+              <div className="px-6 py-4 border-b border-neutral-800">
+                <h3 className="text-lg font-bold text-white">Bid History</h3>
               </div>
               <div className="px-6 py-2">
-                <div className="text-sm text-gray-500 mb-2">
+                <div className="text-sm text-neutral-400 mb-2">
                   {auction.bidCount} bids so far
                 </div>
-                <ul className="divide-y divide-gray-200">
+                <ul className="divide-y divide-neutral-800">
                   {auction.bids.map((bid) => (
                     <li
                       key={bid.id}
                       className="py-3 flex justify-between items-center"
                     >
                       <div>
-                        <div className="font-medium">{bid.bidder}</div>
-                        <div className="text-sm text-gray-500">{bid.time}</div>
+                        <div className="font-medium text-white">
+                          {bid.bidder}
+                        </div>
+                        <div className="text-sm text-neutral-500">
+                          {bid.time}
+                        </div>
                       </div>
-                      <div className="font-bold">${bid.amount}</div>
+                      <div className="font-bold text-blue-400">
+                        ${bid.amount}
+                      </div>
                     </li>
                   ))}
                 </ul>
