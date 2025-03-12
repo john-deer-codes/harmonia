@@ -11,8 +11,19 @@ import { ContentRejectedEmail } from "./templates/contentRejected";
 import { render } from "@react-email/render";
 import { logError } from "../../utils/logger";
 
-// Initialize Resend with API key
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Singleton pattern - create a single instance when needed
+let resendInstance: Resend | null = null;
+
+// Get or initialize the Resend client
+const getResendClient = (): Resend => {
+  if (!resendInstance) {
+    if (!process.env.RESEND_API_KEY) {
+      throw new Error("RESEND_API_KEY environment variable is not set");
+    }
+    resendInstance = new Resend(process.env.RESEND_API_KEY);
+  }
+  return resendInstance;
+};
 
 // Default sender details
 const DEFAULT_FROM =
@@ -21,7 +32,7 @@ const DEFAULT_REPLY_TO =
   process.env.EMAIL_REPLY_TO || "support@useharmonia.com";
 
 /**
- * Helper function to render React Email templates to HTML stringf 
+ * Helper function to render React Email templates to HTML string
  */
 async function renderEmail(template: React.ReactElement): Promise<string> {
   try {
@@ -66,13 +77,12 @@ export class EmailService {
         })
       );
 
-      // Send email
-      const { data, error } = await resend.emails.send({
+      // Send email using the singleton pattern
+      const { data, error } = await getResendClient().emails.send({
         from: DEFAULT_FROM,
         to: email,
         subject: `Join ${teamName} on Harmonia`,
         html,
-
         replyTo: DEFAULT_REPLY_TO,
       });
 
@@ -107,7 +117,7 @@ export class EmailService {
         })
       );
 
-      const { data, error } = await resend.emails.send({
+      const { data, error } = await getResendClient().emails.send({
         from: DEFAULT_FROM,
         to: email,
         subject: "Welcome to our platform!",
@@ -149,7 +159,7 @@ export class EmailService {
         })
       );
 
-      const { data, error } = await resend.emails.send({
+      const { data, error } = await getResendClient().emails.send({
         from: DEFAULT_FROM,
         to: email,
         subject: "Verify your email address",
@@ -191,7 +201,7 @@ export class EmailService {
         })
       );
 
-      const { data, error } = await resend.emails.send({
+      const { data, error } = await getResendClient().emails.send({
         from: DEFAULT_FROM,
         to: email,
         subject: "Reset your password",
@@ -239,7 +249,7 @@ export class EmailService {
         })
       );
 
-      const { data, error } = await resend.emails.send({
+      const { data, error } = await getResendClient().emails.send({
         from: DEFAULT_FROM,
         to: email,
         subject: `Your ${
@@ -292,7 +302,7 @@ export class EmailService {
         })
       );
 
-      const { data, error } = await resend.emails.send({
+      const { data, error } = await getResendClient().emails.send({
         from: DEFAULT_FROM,
         to: email,
         subject: `Content approval request for ${teamName}`,
@@ -343,7 +353,7 @@ export class EmailService {
         })
       );
 
-      const { data, error } = await resend.emails.send({
+      const { data, error } = await getResendClient().emails.send({
         from: DEFAULT_FROM,
         to: email,
         subject: `Your ${
@@ -399,7 +409,7 @@ export class EmailService {
         })
       );
 
-      const { data, error } = await resend.emails.send({
+      const { data, error } = await getResendClient().emails.send({
         from: DEFAULT_FROM,
         to: email,
         subject: `Your ${
@@ -437,13 +447,15 @@ export class EmailService {
     try {
       const html = await renderEmail(template);
 
-      const { data: responseData, error } = await resend.emails.send({
-        from: DEFAULT_FROM,
-        to: email,
-        subject,
-        html,
-        replyTo: DEFAULT_REPLY_TO,
-      });
+      const { data: responseData, error } = await getResendClient().emails.send(
+        {
+          from: DEFAULT_FROM,
+          to: email,
+          subject,
+          html,
+          replyTo: DEFAULT_REPLY_TO,
+        }
+      );
 
       if (error) {
         throw error;
