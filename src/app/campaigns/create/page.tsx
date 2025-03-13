@@ -1252,7 +1252,7 @@ export default function CreateCampaignPage() {
                   </div>
                   <TooltipProvider>
                     <Tooltip>
-                      <TooltipTrigger asChild>
+                      <TooltipTrigger>
                         <Switch
                           checked={requireProof}
                           onCheckedChange={setRequireProof}

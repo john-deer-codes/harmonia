@@ -46,6 +46,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import Link from "next/link";
 
 // Mock data - would come from API
 const campaigns = [
@@ -885,7 +886,7 @@ export default function CampaignMarketplace() {
 
         {/* Campaign cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {currentCampaigns.map((campaign) => (
+          {currentCampaigns.map((campaign, index) => (
             <Card
               key={campaign.id}
               className="overflow-hidden border-neutral-800 bg-neutral-900 shadow-md hover:shadow-lg transition-shadow"
@@ -941,63 +942,64 @@ export default function CampaignMarketplace() {
                   </Badge>
                 </div>
               </div>
+              <Link href={`/campaigns/${index}`}>
+                <CardContent className="p-4">
+                  <p className="text-sm mb-4 text-neutral-300 line-clamp-2">
+                    {campaign.description}
+                  </p>
 
-              <CardContent className="p-4">
-                <p className="text-sm mb-4 text-neutral-300 line-clamp-2">
-                  {campaign.description}
-                </p>
+                  <div className="flex flex-wrap gap-1 mb-3">
+                    {campaign.tags.map((tag) => (
+                      <Badge
+                        key={tag}
+                        variant="outline"
+                        className="text-xs border-neutral-700 text-neutral-300 hover:text-blue-400"
+                      >
+                        #{tag}
+                      </Badge>
+                    ))}
+                  </div>
 
-                <div className="flex flex-wrap gap-1 mb-3">
-                  {campaign.tags.map((tag) => (
-                    <Badge
-                      key={tag}
-                      variant="outline"
-                      className="text-xs border-neutral-700 text-neutral-300 hover:text-blue-400"
-                    >
-                      #{tag}
-                    </Badge>
-                  ))}
-                </div>
+                  <div className="grid grid-cols-2 gap-2 text-sm mb-4">
+                    <div className="flex items-center gap-1 text-neutral-300">
+                      <Coins className="h-4 w-4 text-blue-400" />
+                      <span>${campaign.baseFee} base</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-neutral-300">
+                      <TrendingUp className="h-4 w-4 text-green-500" />
+                      <span>+${campaign.bonusFee} bonus</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-neutral-300">
+                      <Clock className="h-4 w-4 text-neutral-400" />
+                      <span>
+                        Due {new Date(campaign.deadline).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1 text-neutral-300">
+                      <Briefcase className="h-4 w-4 text-neutral-400" />
+                      <span>
+                        {campaign.slots - campaign.applicants}/{campaign.slots}{" "}
+                        open
+                      </span>
+                    </div>
+                  </div>
 
-                <div className="grid grid-cols-2 gap-2 text-sm mb-4">
-                  <div className="flex items-center gap-1 text-neutral-300">
-                    <Coins className="h-4 w-4 text-blue-400" />
-                    <span>${campaign.baseFee} base</span>
+                  <div className="flex flex-wrap gap-2">
+                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                      <Calendar className="h-3 w-3 mr-1 text-blue-400" />
+                      {campaign.estimatedTime} min
+                    </div>
+                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                      <BarChart className="h-3 w-3 mr-1 text-blue-400" />
+                      {campaign.difficulty}
+                    </div>
+                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                      <Tag className="h-3 w-3 mr-1 text-blue-400" />
+                      {campaign.contentTypes.join(", ")}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1 text-neutral-300">
-                    <TrendingUp className="h-4 w-4 text-green-500" />
-                    <span>+${campaign.bonusFee} bonus</span>
-                  </div>
-                  <div className="flex items-center gap-1 text-neutral-300">
-                    <Clock className="h-4 w-4 text-neutral-400" />
-                    <span>
-                      Due {new Date(campaign.deadline).toLocaleDateString()}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 text-neutral-300">
-                    <Briefcase className="h-4 w-4 text-neutral-400" />
-                    <span>
-                      {campaign.slots - campaign.applicants}/{campaign.slots}{" "}
-                      open
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
-                    <Calendar className="h-3 w-3 mr-1 text-blue-400" />
-                    {campaign.estimatedTime} min
-                  </div>
-                  <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
-                    <BarChart className="h-3 w-3 mr-1 text-blue-400" />
-                    {campaign.difficulty}
-                  </div>
-                  <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
-                    <Tag className="h-3 w-3 mr-1 text-blue-400" />
-                    {campaign.contentTypes.join(", ")}
-                  </div>
-                </div>
-              </CardContent>
+                </CardContent>
+              </Link>
 
               <CardFooter className="p-4 border-t border-neutral-800 bg-neutral-950">
                 <Button

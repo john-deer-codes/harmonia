@@ -10,6 +10,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import Link from "next/link";
 
 // Define types for our domain model
 type AuctionStatus = "active" | "ending-soon";
@@ -216,90 +217,95 @@ const PremiumSlotMarketplace: React.FC = () => {
 
         {/* Auction Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredAuctions.map((auction) => (
-            <div
-              key={auction.id}
-              className="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden shadow-md hover:border-neutral-700 transition-all"
-            >
-              {/* Status Badge */}
-              {auction.status === "ending-soon" && (
-                <div className="bg-red-500 text-white px-3 py-1 text-xs font-medium text-center">
-                  Ending Soon
-                </div>
-              )}
-
-              {/* Card Content */}
-              <div className="p-6">
-                {/* Creator Info */}
-                <div className="flex items-center mb-4">
-                  <img
-                    src={auction.creatorImg}
-                    alt={auction.creator}
-                    className="h-10 w-10 rounded-full border border-neutral-700"
-                  />
-                  <div className="ml-3">
-                    <h3 className="text-sm font-medium text-white">
-                      {auction.creator}
-                    </h3>
-                    <div className="flex items-center text-xs text-neutral-400">
-                      <Users className="h-3 w-3 mr-1" />
-                      <span>{auction.followers} followers</span>
-                      <span className="mx-1">•</span>
-                      <span>{auction.engagement} engagement</span>
-                    </div>
+          {filteredAuctions.map((auction, index) => (
+            <Link href={`/slots/${index}`}>
+              <div
+                key={auction.id}
+                className="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden shadow-md hover:border-neutral-700 transition-all"
+              >
+                {/* Status Badge */}
+                {auction.status === "ending-soon" && (
+                  <div className="bg-red-500 text-white px-3 py-1 text-xs font-medium text-center">
+                    Ending Soon
                   </div>
-                </div>
+                )}
 
-                {/* Auction Details */}
-                <h2 className="text-xl font-bold text-white mb-2">
-                  {auction.title}
-                </h2>
-                <p className="text-neutral-400 text-sm mb-4">
-                  {auction.description}
-                </p>
+                {/* Card Content */}
 
-                {/* Stats */}
-                <div className="bg-neutral-800 rounded-lg p-4 mb-4">
-                  <div className="grid grid-cols-3 gap-4">
-                    <div>
-                      <div className="text-xs text-neutral-400">Base Price</div>
-                      <div className="text-lg font-bold text-white">
-                        ${auction.basePrice}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-neutral-400">
-                        Current Bid
-                      </div>
-                      <div className="text-lg font-bold text-blue-400">
-                        ${auction.currentBid}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-neutral-400">Bids</div>
-                      <div className="text-lg font-bold text-white">
-                        {auction.bidCount}
+                <div className="p-6">
+                  {/* Creator Info */}
+                  <div className="flex items-center mb-4">
+                    <img
+                      src={auction.creatorImg}
+                      alt={auction.creator}
+                      className="h-10 w-10 rounded-full border border-neutral-700"
+                    />
+                    <div className="ml-3">
+                      <h3 className="text-sm font-medium text-white">
+                        {auction.creator}
+                      </h3>
+                      <div className="flex items-center text-xs text-neutral-400">
+                        <Users className="h-3 w-3 mr-1" />
+                        <span>{auction.followers} followers</span>
+                        <span className="mx-1">•</span>
+                        <span>{auction.engagement} engagement</span>
                       </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Timer */}
-                <div className="flex items-center text-sm text-neutral-400 mb-5">
-                  <Clock className="h-4 w-4 mr-1" />
-                  <span>Ends in {auction.endsIn}</span>
-                </div>
+                  {/* Auction Details */}
+                  <h2 className="text-xl font-bold text-white mb-2">
+                    {auction.title}
+                  </h2>
+                  <p className="text-neutral-400 text-sm mb-4">
+                    {auction.description}
+                  </p>
 
-                {/* Action Button */}
-                <button
-                  onClick={() => openBidModal(auction)}
-                  className="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded-full font-medium flex items-center justify-center transition-colors"
-                >
-                  <DollarSign className="mr-1 h-5 w-5" />
-                  Place Bid
-                </button>
+                  {/* Stats */}
+                  <div className="bg-neutral-800 rounded-lg p-4 mb-4">
+                    <div className="grid grid-cols-3 gap-4">
+                      <div>
+                        <div className="text-xs text-neutral-400">
+                          Base Price
+                        </div>
+                        <div className="text-lg font-bold text-white">
+                          ${auction.basePrice}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-neutral-400">
+                          Current Bid
+                        </div>
+                        <div className="text-lg font-bold text-blue-400">
+                          ${auction.currentBid}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-neutral-400">Bids</div>
+                        <div className="text-lg font-bold text-white">
+                          {auction.bidCount}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Timer */}
+                  <div className="flex items-center text-sm text-neutral-400 mb-5">
+                    <Clock className="h-4 w-4 mr-1" />
+                    <span>Ends in {auction.endsIn}</span>
+                  </div>
+
+                  {/* Action Button */}
+                  <button
+                    onClick={() => openBidModal(auction)}
+                    className="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded-full font-medium flex items-center justify-center transition-colors"
+                  >
+                    <DollarSign className="mr-1 h-5 w-5" />
+                    Place Bid
+                  </button>
+                </div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </main>
