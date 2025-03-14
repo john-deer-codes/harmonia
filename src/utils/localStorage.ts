@@ -225,7 +225,7 @@ export class TweetStorageService {
     } finally {
       // Always release the lock
       this.releaseLock(lockKey);
-      console.log(" hey, finally release this lock");
+      // console.log(" hey, finally release this lock");
     }
   }
 
@@ -251,14 +251,39 @@ export class TweetStorageService {
       const threads = this.getThreads();
       const threadIndex = threads.findIndex((t) => t.id === thread.id);
 
+      // Ensure consistent teamId across thread and tweets
+      const determineTeamId = () => {
+        // First check if thread has a teamId
+        if (thread.teamId) return thread.teamId;
+
+        // Then check if existing thread has a teamId
+        if (threadIndex >= 0 && threads[threadIndex].teamId)
+          return threads[threadIndex].teamId;
+
+        // Then check if any tweets have a teamId
+        const tweetsWithTeamId = tweets.filter((t) => t.teamId);
+        if (tweetsWithTeamId.length > 0) return tweetsWithTeamId[0].teamId;
+
+        // No teamId found anywhere
+        return undefined;
+      };
+
+      // Get consistent teamId
+      const consistentTeamId = determineTeamId();
+
+      // Update thread with consistent teamId
+      const updatedThread = {
+        ...thread,
+        teamId: consistentTeamId,
+      };
+
       if (threadIndex >= 0) {
         threads[threadIndex] = {
           ...threads[threadIndex],
-          ...thread,
-          teamId: thread.teamId || threads[threadIndex].teamId,
+          ...updatedThread,
         };
       } else {
-        threads.push(thread);
+        threads.push(updatedThread);
       }
 
       // Save thread to localStorage with namespace
@@ -268,9 +293,17 @@ export class TweetStorageService {
       );
       this.lastSave = Date.now();
 
+      // Create tweets with consistent teamId
+      const updatedTweets = tweets.map((tweet) => ({
+        ...tweet,
+        threadId: thread.id,
+        status: tweet.status,
+        teamId: consistentTeamId,
+      }));
+
       // Save associated tweets to localStorage,
       // preserving media metadata
-      const savePromises = tweets.map(async (tweet) => {
+      const savePromises = updatedTweets.map(async (tweet) => {
         // Get existing tweet to preserve any media metadata
         const existingTweets = this.getTweets();
         const existingTweet = existingTweets.find((t) => t.id === tweet.id);
@@ -278,15 +311,11 @@ export class TweetStorageService {
         return this.saveTweet(
           {
             ...tweet,
-            threadId: thread.id,
-            status: tweet.status,
-            teamId: thread.teamId,
             media: tweet.media || existingTweet?.media,
           },
           false // Don't force immediate sync for individual tweets
         );
       });
-
       await Promise.all(savePromises);
 
       // Queue thread for backend sync if needed

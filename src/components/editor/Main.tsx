@@ -64,11 +64,17 @@ const repurposeThread = (
   tweets: Tweet[]
 ): [Thread, Tweet[]] => {
   const newThreadId = `thread-${uuidv4()}`;
+
+  // Preserve teamId from original thread or from tweets
+  const threadTeamId =
+    thread.teamId || tweets.find((t) => t.teamId)?.teamId || undefined;
+
   const newThread: Thread = {
     id: newThreadId,
     tweetIds: [],
     createdAt: new Date(),
     status: "draft",
+    teamId: threadTeamId,
   };
 
   const newTweets = tweets.map((tweet, index) => ({
@@ -79,6 +85,7 @@ const repurposeThread = (
     createdAt: new Date(),
     status: "draft" as const,
     threadId: newThreadId,
+    teamId: threadTeamId,
   }));
 
   newThread.tweetIds = newTweets.map((t) => t.id);
@@ -288,14 +295,24 @@ export default function PlayGround({
     }
 
     if (pageContent.isThread && pageContent.threadId) {
+      // Determine a consistent teamId for the entire thread
+      const threadTeamId =
+        selectedTeamId || newTweets.find((t) => t.teamId)?.teamId || undefined;
+
+      // Apply to all tweets
+      const updatedThreadTweets = newTweets.map((tweet) => ({
+        ...tweet,
+        teamId: threadTeamId,
+      }));
+
       const thread: Thread = {
         id: pageContent.threadId,
-        tweetIds: newTweets.map((t) => t.id),
+        tweetIds: updatedThreadTweets.map((t) => t.id),
         createdAt: new Date(),
         status: "draft",
-        teamId: selectedTeamId || undefined,
+        teamId: threadTeamId,
       };
-      tweetStorage.saveThread(thread, newTweets, false);
+      tweetStorage.saveThread(thread, updatedThreadTweets, false);
     } else {
       tweetStorage.saveTweet(newTweets[0], false);
     }
@@ -703,6 +720,8 @@ export default function PlayGround({
   const addTweetToThread = (index: number) => {
     if (activeTab !== "drafts") return;
 
+    console.log(" the selected team is: ", selectedTeamId);
+
     // Check if thread is submitted
     if (pageContent.isThread && pageContent.threadId) {
       const thread = tweetStorage
@@ -721,12 +740,15 @@ export default function PlayGround({
         // Generate a new threadId when converting to a thread
         const newThreadId = `thread-${uuidv4()}`;
 
+        // Use consistent teamId throughout the thread
+        const threadTeamId = selectedTeamId || pageContent.tweets[0].teamId;
+
         // Create initial thread structure with first tweet properly threaded
         const updatedFirstTweet = {
           ...pageContent.tweets[0],
           threadId: newThreadId,
           position: 0,
-          teamId: selectedTeamId || pageContent.tweets[0].teamId,
+          teamId: threadTeamId,
         };
 
         // Create new tweet
@@ -740,7 +762,7 @@ export default function PlayGround({
           status: "draft" as const,
           threadId: newThreadId,
           position: 1,
-          teamId: selectedTeamId || undefined,
+          teamId: threadTeamId,
         };
 
         // Update state with both tweets
@@ -756,10 +778,17 @@ export default function PlayGround({
           tweetIds: [updatedFirstTweet.id, newTweet.id],
           createdAt: new Date(),
           status: "draft",
-          teamId: selectedTeamId || undefined,
+          teamId: threadTeamId,
         };
         tweetStorage.saveThread(thread, [updatedFirstTweet, newTweet], true);
       } else {
+        // For existing threads, add new tweet and reindex positions
+        // Get consistent teamId from existing thread
+        const threadTeamId =
+          selectedTeamId ||
+          pageContent.tweets.find((t) => t.teamId)?.teamId ||
+          undefined;
+
         // For existing threads, add new tweet and reindex positions
         const newTweet = {
           id: `tweet-${uuidv4()}`,
@@ -769,7 +798,7 @@ export default function PlayGround({
           status: "draft" as const,
           threadId: pageContent.threadId,
           position: index + 1,
-          teamId: selectedTeamId || undefined,
+          teamId: threadTeamId,
         };
 
         const newTweets = [...pageContent.tweets];
@@ -781,7 +810,7 @@ export default function PlayGround({
         const reindexedTweets = newTweets.map((tweet, idx) => ({
           ...tweet,
           position: idx,
-          teamId: tweet.teamId || selectedTeamId || undefined,
+          teamId: threadTeamId, // Use the consistent teamId
         }));
 
         // Update state with reindexed tweets
@@ -797,8 +826,9 @@ export default function PlayGround({
           tweetIds: reindexedTweets.map((t) => t.id),
           createdAt: new Date(),
           status: "draft",
-          teamId: selectedTeamId || undefined,
+          teamId: threadTeamId,
         };
+
         tweetStorage.saveThread(thread, reindexedTweets, true);
       }
 
@@ -870,6 +900,7 @@ export default function PlayGround({
             ...t,
             status: "scheduled" as const,
             scheduledFor: scheduledDate,
+            teamId: selectedTeamId || t.teamId || undefined,
           })),
           true
         );
@@ -1212,15 +1243,30 @@ export default function PlayGround({
       try {
         if (pageContent.isThread && pageContent.threadId) {
           const firstTweet = pageContent.tweets[0];
+
+          // Determine consistent teamId
+          const threadTeamId =
+            selectedTeamId ||
+            pageContent.tweets.find((t) => t.teamId)?.teamId ||
+            undefined;
+
+          // Apply consistent teamId to all tweets
+          const updatedTweets = pageContent.tweets.map((tweet) => ({
+            ...tweet,
+            teamId: threadTeamId,
+          }));
+
           const thread: Thread = {
             id: pageContent.threadId,
-            tweetIds: pageContent.tweets.map((t) => t.id),
+            tweetIds: updatedTweets.map((t) => t.id),
             createdAt: firstTweet.createdAt,
             status: firstTweet.status,
             scheduledFor: firstTweet.scheduledFor,
+            teamId: threadTeamId,
           };
+
           // Save to localStorage and queue for backend sync
-          tweetStorage.saveThread(thread, pageContent.tweets);
+          tweetStorage.saveThread(thread, updatedTweets);
         } else {
           // Save to localStorage and queue for backend sync
           tweetStorage.saveTweet(pageContent.tweets[0]);
@@ -1567,23 +1613,36 @@ export default function PlayGround({
     }
 
     // Handle thread state updates
+    // Handle thread state updates
     if (pageContent.isThread && pageContent.threadId) {
+      // Get consistent teamId for the entire thread
+      const threadTeamId =
+        selectedTeamId ||
+        pageContent.tweets.find((t) => t.teamId)?.teamId ||
+        undefined;
+
+      // Make sure all tweets in the thread have the same teamId
+      const updatedTweets = newTweets.map((tweet) => ({
+        ...tweet,
+        teamId: threadTeamId,
+      }));
+
       // Update existing thread
       const thread: Thread = {
         id: pageContent.threadId,
-        tweetIds: newTweets.map((t) => t.id),
+        tweetIds: updatedTweets.map((t) => t.id),
         createdAt: new Date(),
         status: "draft",
-        teamId: selectedTeamId || undefined,
+        teamId: threadTeamId,
       };
 
       setPageContent({
         isThread: true,
         threadId: pageContent.threadId,
-        tweets: newTweets,
+        tweets: updatedTweets,
       });
 
-      tweetStorage.saveThread(thread, newTweets, true);
+      tweetStorage.saveThread(thread, updatedTweets, true);
     } else {
       // Convert single tweet to thread
       const newThreadId = `thread-${uuidv4()}`;
@@ -1594,6 +1653,7 @@ export default function PlayGround({
           ...newTweets[i],
           threadId: newThreadId,
           position: i,
+          teamId: selectedTeamId || undefined,
         };
       }
 

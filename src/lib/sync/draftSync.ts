@@ -255,7 +255,7 @@ class DraftSyncService {
     if (type === "tweet") {
       const tweet = tweetStorage.getTweets().find((t) => t.id === id);
       if (tweet && (tweet.status === "pending_approval" || tweet.isSubmitted)) {
-        console.log("Skipping sync for submitted/pending tweet:", id);
+        // console.log("Skipping sync for submitted/pending tweet:", id);
         return;
       }
     } else if (type === "thread") {

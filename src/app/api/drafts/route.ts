@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
         userId: userData.userId,
         createdAt: data.createdAt || now,
         updatedAt: now,
-        teamId: data.tweets[0].teamId || null,
+        teamId: data.teamId || data.tweets[0]?.teamId || null,
         isSubmitted: data.isSubmitted || false,
         checklist: data.checklist || null,
       };
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
         createdAt: tweet.createdAt || now,
         updatedAt: now,
         position: tweet.position,
-        teamId: data.teamId || null,
+        teamId: tweet.teamId || data.teamId || thread.teamId || null,
         isSubmitted: data.isSubmitted || false,
         media: tweet.media || null,
       }));
