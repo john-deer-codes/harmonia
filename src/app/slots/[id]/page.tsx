@@ -1,3 +1,5 @@
+// /app/slots/[id]/page.tsx
+
 "use client";
 import React, { useState } from "react";
 import {
