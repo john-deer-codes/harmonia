@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { getUserData } from "@/lib/session";
+export const dynamic = "force-dynamic";
+
 
 export async function GET(req: NextRequest) {
   try {
