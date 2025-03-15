@@ -14,6 +14,31 @@ export type Helm = {
   },
   "instructions": [
     {
+      "name": "activateAuction",
+      "discriminator": [
+        212,
+        24,
+        210,
+        7,
+        183,
+        147,
+        66,
+        109
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "auction",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "addAdmin",
       "discriminator": [
         177,
@@ -191,6 +216,143 @@ export type Helm = {
       ]
     },
     {
+      "name": "addCreatorToBrandCampaign",
+      "discriminator": [
+        138,
+        12,
+        66,
+        56,
+        210,
+        148,
+        102,
+        62
+      ],
+      "accounts": [
+        {
+          "name": "brandWallet",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "creatorWallet",
+          "writable": true
+        },
+        {
+          "name": "campaign",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "campaignEscrow",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creatorPayment",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  114,
+                  101,
+                  97,
+                  116,
+                  111,
+                  114,
+                  95,
+                  112,
+                  97,
+                  121,
+                  109,
+                  101,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              },
+              {
+                "kind": "arg",
+                "path": "creatorId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "campaignId",
+          "type": "string"
+        },
+        {
+          "name": "creatorId",
+          "type": "string"
+        },
+        {
+          "name": "basePayment",
+          "type": "u64"
+        },
+        {
+          "name": "maxBonus",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "approveContent",
       "discriminator": [
         226,
@@ -305,6 +467,35 @@ export type Helm = {
       "args": []
     },
     {
+      "name": "cancelAuction",
+      "discriminator": [
+        156,
+        43,
+        197,
+        110,
+        218,
+        105,
+        143,
+        182
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "auction",
+          "writable": true
+        },
+        {
+          "name": "slot",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "cancelContent",
       "discriminator": [
         168,
@@ -414,6 +605,1729 @@ export type Helm = {
         {
           "name": "authority",
           "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "completeRevision",
+      "discriminator": [
+        172,
+        96,
+        64,
+        166,
+        24,
+        144,
+        96,
+        40
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "auction"
+        },
+        {
+          "name": "revisionRequest",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "confirmDelivery",
+      "discriminator": [
+        11,
+        109,
+        227,
+        53,
+        179,
+        190,
+        88,
+        155
+      ],
+      "accounts": [
+        {
+          "name": "winner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "auction"
+        },
+        {
+          "name": "slot",
+          "writable": true
+        },
+        {
+          "name": "contentDelivery",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "action",
+          "type": {
+            "defined": {
+              "name": "deliveryAction"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "createAuction",
+      "discriminator": [
+        234,
+        6,
+        201,
+        246,
+        47,
+        219,
+        176,
+        107
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "slot",
+          "writable": true
+        },
+        {
+          "name": "auction",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  108,
+                  111,
+                  116,
+                  45,
+                  97,
+                  117,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "slot"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrow",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "usdcMint"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "rent",
+          "address": "SysvarRent111111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "type": "string"
+        },
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "basePrice",
+          "type": "u64"
+        },
+        {
+          "name": "startsAt",
+          "type": "i64"
+        },
+        {
+          "name": "durationSeconds",
+          "type": "i64"
+        },
+        {
+          "name": "nftRequired",
+          "type": "bool"
+        },
+        {
+          "name": "nftCollection",
+          "type": {
+            "option": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "createBrandCampaign",
+      "docs": [
+        "",
+        "CODE FOR BRAND CAMPAIGN REGISTRY FUNCTION",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "discriminator": [
+        131,
+        44,
+        131,
+        191,
+        223,
+        222,
+        154,
+        77
+      ],
+      "accounts": [
+        {
+          "name": "brandWallet",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "campaign",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "campaignId",
+          "type": "string"
+        },
+        {
+          "name": "configHash",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "createSlot",
+      "discriminator": [
+        176,
+        223,
+        119,
+        65,
+        9,
+        168,
+        136,
+        59
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "slot",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  116,
+                  101,
+                  110,
+                  116,
+                  45,
+                  115,
+                  108,
+                  111,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "arg",
+                "path": "slotDate"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "slotDate",
+          "type": "i64"
+        },
+        {
+          "name": "slotTime",
+          "type": "string"
+        },
+        {
+          "name": "expectedEngagement",
+          "type": "u16"
+        },
+        {
+          "name": "maxRevisions",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "deliverContent",
+      "discriminator": [
+        189,
+        164,
+        130,
+        126,
+        12,
+        241,
+        191,
+        45
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "auction"
+        },
+        {
+          "name": "contentDelivery",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  116,
+                  101,
+                  110,
+                  116,
+                  45,
+                  100,
+                  101,
+                  108,
+                  105,
+                  118,
+                  101,
+                  114,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "auction"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "contentUri",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "endAuction",
+      "discriminator": [
+        252,
+        110,
+        101,
+        234,
+        66,
+        104,
+        28,
+        87
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "auction",
+          "writable": true
+        },
+        {
+          "name": "slot",
+          "writable": true
+        },
+        {
+          "name": "escrow",
+          "writable": true
+        },
+        {
+          "name": "creatorUsdcAccount",
+          "writable": true
+        },
+        {
+          "name": "usdcMint"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "fileBrandDispute",
+      "discriminator": [
+        132,
+        106,
+        57,
+        2,
+        90,
+        247,
+        61,
+        139
+      ],
+      "accounts": [
+        {
+          "name": "brandWallet",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "creatorWallet",
+          "writable": true
+        },
+        {
+          "name": "campaign",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "campaignEscrow",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creatorPayment",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  114,
+                  101,
+                  97,
+                  116,
+                  111,
+                  114,
+                  95,
+                  112,
+                  97,
+                  121,
+                  109,
+                  101,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              },
+              {
+                "kind": "arg",
+                "path": "creatorId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "dispute",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  105,
+                  115,
+                  112,
+                  117,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              },
+              {
+                "kind": "arg",
+                "path": "creatorId"
+              },
+              {
+                "kind": "arg",
+                "path": "disputeId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "campaignId",
+          "type": "string"
+        },
+        {
+          "name": "creatorId",
+          "type": "string"
+        },
+        {
+          "name": "disputeId",
+          "type": "string"
+        },
+        {
+          "name": "disputeReason",
+          "type": "string"
+        },
+        {
+          "name": "evidence",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "fileCreatorDispute",
+      "discriminator": [
+        179,
+        56,
+        101,
+        237,
+        18,
+        201,
+        186,
+        231
+      ],
+      "accounts": [
+        {
+          "name": "creatorWallet",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "brandWallet"
+        },
+        {
+          "name": "campaign",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creatorPayment",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  114,
+                  101,
+                  97,
+                  116,
+                  111,
+                  114,
+                  95,
+                  112,
+                  97,
+                  121,
+                  109,
+                  101,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              },
+              {
+                "kind": "arg",
+                "path": "creatorId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "dispute",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  105,
+                  115,
+                  112,
+                  117,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              },
+              {
+                "kind": "arg",
+                "path": "creatorId"
+              },
+              {
+                "kind": "arg",
+                "path": "disputeId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "campaignId",
+          "type": "string"
+        },
+        {
+          "name": "creatorId",
+          "type": "string"
+        },
+        {
+          "name": "disputeId",
+          "type": "string"
+        },
+        {
+          "name": "disputeReason",
+          "type": "string"
+        },
+        {
+          "name": "evidence",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "initializeCampaignEscrow",
+      "discriminator": [
+        32,
+        170,
+        94,
+        203,
+        255,
+        96,
+        51,
+        123
+      ],
+      "accounts": [
+        {
+          "name": "brandWallet",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "campaign",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "campaignEscrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "brandTokenAccount",
+          "writable": true
+        },
+        {
+          "name": "escrowTokenAccount",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  116,
+                  111,
+                  107,
+                  101,
+                  110,
+                  95,
+                  97,
+                  99,
+                  99,
+                  111,
+                  117,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdcMint"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "rent",
+          "address": "SysvarRent111111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "campaignId",
+          "type": "string"
+        },
+        {
+          "name": "totalBudget",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "initializeCreatorSlotAuctionPlatform",
+      "docs": [
+        "",
+        "CODE FOR CREATOR SLOT AUCTION",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "discriminator": [
+        98,
+        213,
+        12,
+        175,
+        241,
+        140,
+        39,
+        124
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "platformConfig",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  45,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "feeVault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  45,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "platformConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "feeVaultTokenAccount",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "usdcMint"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "rent",
+          "address": "SysvarRent111111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "feeBasisPoints",
+          "type": "u16"
+        },
+        {
+          "name": "authorizedFeeRecipients",
+          "type": {
+            "vec": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "manageFeeRecipients",
+      "discriminator": [
+        109,
+        149,
+        184,
+        10,
+        146,
+        250,
+        116,
+        111
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "platformConfig",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  45,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "recipient",
+          "docs": [
+            "for now //TODO later",
+            "The recipient to add or remove"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "action",
+          "type": {
+            "defined": {
+              "name": "recipientAction"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "payBasePayment",
+      "discriminator": [
+        184,
+        183,
+        200,
+        185,
+        212,
+        0,
+        177,
+        158
+      ],
+      "accounts": [
+        {
+          "name": "platformAuthority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "campaign",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "campaignEscrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creatorPayment",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  114,
+                  101,
+                  97,
+                  116,
+                  111,
+                  114,
+                  95,
+                  112,
+                  97,
+                  121,
+                  109,
+                  101,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              },
+              {
+                "kind": "arg",
+                "path": "creatorId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrowTokenAccount",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  116,
+                  111,
+                  107,
+                  101,
+                  110,
+                  95,
+                  97,
+                  99,
+                  99,
+                  111,
+                  117,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creatorTokenAccount",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "campaignId",
+          "type": "string"
+        },
+        {
+          "name": "creatorId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "payBonus",
+      "discriminator": [
+        215,
+        123,
+        203,
+        32,
+        15,
+        150,
+        81,
+        148
+      ],
+      "accounts": [
+        {
+          "name": "platformAuthority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "campaign",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "campaignEscrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creatorPayment",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  114,
+                  101,
+                  97,
+                  116,
+                  111,
+                  114,
+                  95,
+                  112,
+                  97,
+                  121,
+                  109,
+                  101,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              },
+              {
+                "kind": "arg",
+                "path": "creatorId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrowTokenAccount",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  116,
+                  111,
+                  107,
+                  101,
+                  110,
+                  95,
+                  97,
+                  99,
+                  99,
+                  111,
+                  117,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creatorTokenAccount",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "campaignId",
+          "type": "string"
+        },
+        {
+          "name": "creatorId",
+          "type": "string"
+        },
+        {
+          "name": "bonusAmount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "placeBid",
+      "discriminator": [
+        238,
+        77,
+        148,
+        91,
+        200,
+        151,
+        92,
+        146
+      ],
+      "accounts": [
+        {
+          "name": "bidder",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "auction",
+          "writable": true
+        },
+        {
+          "name": "escrow",
+          "writable": true
+        },
+        {
+          "name": "bidderUsdcAccount",
+          "writable": true
+        },
+        {
+          "name": "bid",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  105,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "auction"
+              },
+              {
+                "kind": "account",
+                "path": "bidder"
+              }
+            ]
+          }
+        },
+        {
+          "name": "platformConfig",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  45,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "feeVault",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  45,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "platformConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "feeVaultTokenAccount",
+          "writable": true
+        },
+        {
+          "name": "previousHighestBid",
+          "docs": [
+            "Optional reference to the previous highest bid account",
+            "This is needed for client compatibility"
+          ],
+          "optional": true
+        },
+        {
+          "name": "nftMetadata",
+          "optional": true
+        },
+        {
+          "name": "nftTokenAccount",
+          "optional": true
+        },
+        {
+          "name": "usdcMint"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "rent",
+          "address": "SysvarRent111111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "reclaimRemainingFunds",
+      "discriminator": [
+        149,
+        199,
+        54,
+        122,
+        207,
+        44,
+        3,
+        32
+      ],
+      "accounts": [
+        {
+          "name": "brandWallet",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "campaign",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "campaignEscrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrowTokenAccount",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  116,
+                  111,
+                  107,
+                  101,
+                  110,
+                  95,
+                  97,
+                  99,
+                  99,
+                  111,
+                  117,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "brandTokenAccount",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "campaignId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "refundBid",
+      "discriminator": [
+        171,
+        145,
+        79,
+        190,
+        16,
+        50,
+        10,
+        24
+      ],
+      "accounts": [
+        {
+          "name": "bidder",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "bid",
+          "writable": true
+        },
+        {
+          "name": "auction",
+          "writable": true
+        },
+        {
+          "name": "escrow",
+          "writable": true
+        },
+        {
+          "name": "bidderUsdcAccount",
+          "writable": true
+        },
+        {
+          "name": "usdcMint"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
         }
       ],
       "args": []
@@ -837,6 +2751,395 @@ export type Helm = {
       ]
     },
     {
+      "name": "requestRevision",
+      "discriminator": [
+        205,
+        195,
+        75,
+        171,
+        242,
+        149,
+        90,
+        14
+      ],
+      "accounts": [
+        {
+          "name": "requester",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "auction"
+        },
+        {
+          "name": "slot",
+          "writable": true
+        },
+        {
+          "name": "revisionCounter",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  118,
+                  105,
+                  115,
+                  105,
+                  111,
+                  110,
+                  45,
+                  99,
+                  111,
+                  117,
+                  110,
+                  116,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "auction"
+              }
+            ]
+          }
+        },
+        {
+          "name": "revisionRequest",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  118,
+                  105,
+                  115,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "auction"
+              },
+              {
+                "kind": "account",
+                "path": "revision_counter.count",
+                "account": "revisionCounter"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "description",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "resolveDispute",
+      "discriminator": [
+        231,
+        6,
+        202,
+        6,
+        96,
+        103,
+        12,
+        230
+      ],
+      "accounts": [
+        {
+          "name": "platformAuthority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "refundRecipient",
+          "writable": true
+        },
+        {
+          "name": "campaign",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "campaignEscrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creatorPayment",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  114,
+                  101,
+                  97,
+                  116,
+                  111,
+                  114,
+                  95,
+                  112,
+                  97,
+                  121,
+                  109,
+                  101,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              },
+              {
+                "kind": "arg",
+                "path": "creatorId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "dispute",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  105,
+                  115,
+                  112,
+                  117,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              },
+              {
+                "kind": "arg",
+                "path": "creatorId"
+              },
+              {
+                "kind": "arg",
+                "path": "disputeId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrowTokenAccount",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  116,
+                  111,
+                  107,
+                  101,
+                  110,
+                  95,
+                  97,
+                  99,
+                  99,
+                  111,
+                  117,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "recipientTokenAccount",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "campaignId",
+          "type": "string"
+        },
+        {
+          "name": "creatorId",
+          "type": "string"
+        },
+        {
+          "name": "disputeId",
+          "type": "string"
+        },
+        {
+          "name": "resolution",
+          "type": "u8"
+        },
+        {
+          "name": "refundAmount",
+          "type": "u64"
+        },
+        {
+          "name": "resolutionNotes",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "respondToDispute",
+      "discriminator": [
+        212,
+        2,
+        194,
+        244,
+        37,
+        73,
+        173,
+        201
+      ],
+      "accounts": [
+        {
+          "name": "responder",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "dispute",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  105,
+                  115,
+                  112,
+                  117,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "campaignId"
+              },
+              {
+                "kind": "arg",
+                "path": "creatorId"
+              },
+              {
+                "kind": "arg",
+                "path": "disputeId"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "campaignId",
+          "type": "string"
+        },
+        {
+          "name": "creatorId",
+          "type": "string"
+        },
+        {
+          "name": "disputeId",
+          "type": "string"
+        },
+        {
+          "name": "response",
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "submitForApproval",
       "discriminator": [
         91,
@@ -977,6 +3280,103 @@ export type Helm = {
       ]
     },
     {
+      "name": "updateBrandCampaignStatus",
+      "discriminator": [
+        46,
+        44,
+        32,
+        174,
+        181,
+        105,
+        225,
+        202
+      ],
+      "accounts": [
+        {
+          "name": "campaign",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "campaign.campaign_id",
+                "account": "campaign"
+              }
+            ]
+          }
+        },
+        {
+          "name": "brandWallet",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "newStatus",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "verifyBrandCampaign",
+      "discriminator": [
+        29,
+        32,
+        170,
+        109,
+        242,
+        126,
+        86,
+        26
+      ],
+      "accounts": [
+        {
+          "name": "campaign",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "campaign.campaign_id",
+                "account": "campaign"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "configHashToVerify",
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "verifyTwitterAccount",
       "discriminator": [
         172,
@@ -1028,6 +3428,107 @@ export type Helm = {
         }
       ],
       "args": []
+    },
+    {
+      "name": "withdrawFees",
+      "discriminator": [
+        198,
+        212,
+        171,
+        109,
+        144,
+        215,
+        174,
+        89
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "platformConfig",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  45,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "feeVault",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  45,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "platformConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "feeVaultTokenAccount",
+          "writable": true
+        },
+        {
+          "name": "recipientTokenAccount",
+          "writable": true
+        },
+        {
+          "name": "recipient",
+          "docs": [
+            "TODO later",
+            "The wallet that will receive the withdrawn fees",
+            "Must be one of the authorized fee recipients in the platform config"
+          ]
+        },
+        {
+          "name": "usdcMint"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
     }
   ],
   "accounts": [
@@ -1045,6 +3546,45 @@ export type Helm = {
       ]
     },
     {
+      "name": "bid",
+      "discriminator": [
+        143,
+        246,
+        48,
+        245,
+        42,
+        145,
+        180,
+        88
+      ]
+    },
+    {
+      "name": "campaign",
+      "discriminator": [
+        50,
+        40,
+        49,
+        11,
+        157,
+        220,
+        229,
+        192
+      ]
+    },
+    {
+      "name": "campaignEscrow",
+      "discriminator": [
+        192,
+        220,
+        203,
+        27,
+        197,
+        195,
+        229,
+        70
+      ]
+    },
+    {
       "name": "content",
       "discriminator": [
         3,
@@ -1055,6 +3595,32 @@ export type Helm = {
         198,
         52,
         206
+      ]
+    },
+    {
+      "name": "contentDelivery",
+      "discriminator": [
+        47,
+        37,
+        92,
+        96,
+        195,
+        8,
+        251,
+        70
+      ]
+    },
+    {
+      "name": "contentSlot",
+      "discriminator": [
+        240,
+        203,
+        111,
+        236,
+        139,
+        17,
+        195,
+        185
       ]
     },
     {
@@ -1071,6 +3637,97 @@ export type Helm = {
       ]
     },
     {
+      "name": "creatorPayment",
+      "discriminator": [
+        215,
+        34,
+        139,
+        225,
+        21,
+        135,
+        162,
+        121
+      ]
+    },
+    {
+      "name": "dispute",
+      "discriminator": [
+        36,
+        49,
+        241,
+        67,
+        40,
+        36,
+        241,
+        74
+      ]
+    },
+    {
+      "name": "feeVault",
+      "discriminator": [
+        192,
+        178,
+        69,
+        232,
+        58,
+        149,
+        157,
+        132
+      ]
+    },
+    {
+      "name": "platformConfig",
+      "discriminator": [
+        160,
+        78,
+        128,
+        0,
+        248,
+        83,
+        230,
+        160
+      ]
+    },
+    {
+      "name": "revisionCounter",
+      "discriminator": [
+        89,
+        7,
+        108,
+        57,
+        139,
+        214,
+        24,
+        240
+      ]
+    },
+    {
+      "name": "revisionRequest",
+      "discriminator": [
+        88,
+        134,
+        135,
+        210,
+        22,
+        155,
+        148,
+        164
+      ]
+    },
+    {
+      "name": "slotAuction",
+      "discriminator": [
+        12,
+        233,
+        62,
+        145,
+        92,
+        186,
+        156,
+        17
+      ]
+    },
+    {
       "name": "twitterAccount",
       "discriminator": [
         37,
@@ -1084,146 +3741,89 @@ export type Helm = {
       ]
     }
   ],
+  "events": [
+    {
+      "name": "disputeEvent",
+      "discriminator": [
+        126,
+        38,
+        84,
+        69,
+        224,
+        122,
+        151,
+        67
+      ]
+    },
+    {
+      "name": "disputeResolutionEvent",
+      "discriminator": [
+        5,
+        163,
+        55,
+        56,
+        126,
+        120,
+        247,
+        66
+      ]
+    }
+  ],
   "errors": [
     {
       "code": 6000,
-      "name": "twitterAccountNotVerified",
-      "msg": "Twitter account not verified"
+      "name": "insufficientFunds",
+      "msg": "Insufficient funds in escrow"
     },
     {
       "code": 6001,
-      "name": "alreadyVerified",
-      "msg": "Twitter account already verified"
+      "name": "unauthorized",
+      "msg": "Unauthorized access"
     },
     {
       "code": 6002,
-      "name": "invalidTwitterHandle",
-      "msg": "Invalid Twitter handle format"
+      "name": "paymentAlreadyProcessed",
+      "msg": "Payment already processed"
     },
     {
       "code": 6003,
-      "name": "invalidTwitterId",
-      "msg": "Invalid Twitter ID format"
+      "name": "basePaymentNotProcessed",
+      "msg": "Base payment not processed yet"
     },
     {
       "code": 6004,
-      "name": "invalidContentStatus",
-      "msg": "Invalid content status for operation"
+      "name": "invalidCreatorTokenAccount",
+      "msg": "Invalid creator token account"
     },
     {
       "code": 6005,
-      "name": "contentInTerminalState",
-      "msg": "Content is in terminal state"
+      "name": "invalidBrandTokenAccount",
+      "msg": "Invalid brand token account"
     },
     {
       "code": 6006,
-      "name": "contentNotActive",
-      "msg": "Content not active"
+      "name": "campaignNotActive",
+      "msg": "Campaign is not active"
     },
     {
       "code": 6007,
-      "name": "invalidStateTransition",
-      "msg": "Invalid state transition"
+      "name": "campaignNotCompleted",
+      "msg": "Campaign is not completed"
     },
     {
       "code": 6008,
-      "name": "alreadySubmitted",
-      "msg": "Content already submitted for approval"
+      "name": "bonusExceedsMaximum",
+      "msg": "Bonus amount exceeds maximum"
     },
     {
       "code": 6009,
-      "name": "alreadyApproved",
-      "msg": "Content already approved by this admin"
+      "name": "noFundsToReclaim",
+      "msg": "No funds to reclaim"
     },
     {
       "code": 6010,
-      "name": "insufficientApprovals",
-      "msg": "Insufficient approvals"
-    },
-    {
-      "code": 6011,
-      "name": "invalidRequiredApprovals",
-      "msg": "Invalid minimum required approvals"
-    },
-    {
-      "code": 6012,
-      "name": "adminAlreadyExists",
-      "msg": "Admin already exists"
-    },
-    {
-      "code": 6013,
-      "name": "adminDoesNotExist",
-      "msg": "Admin does not exist"
-    },
-    {
-      "code": 6014,
-      "name": "cannotRemoveLastAdmin",
-      "msg": "Cannot remove last admin"
-    },
-    {
-      "code": 6015,
-      "name": "maxAdminsReached",
-      "msg": "Maximum number of admins reached"
-    },
-    {
-      "code": 6016,
-      "name": "creatorAlreadyExists",
-      "msg": "Creator already exists"
-    },
-    {
-      "code": 6017,
-      "name": "creatorDoesNotExist",
-      "msg": "Creator does not exist"
-    },
-    {
-      "code": 6018,
-      "name": "maxCreatorsReached",
-      "msg": "Maximum number of creators reached"
-    },
-    {
-      "code": 6019,
-      "name": "invalidScheduleTime",
-      "msg": "Invalid scheduling time"
-    },
-    {
-      "code": 6020,
-      "name": "scheduleTimeRequired",
-      "msg": "Schedule time required"
-    },
-    {
-      "code": 6021,
-      "name": "scheduleTimeInPast",
-      "msg": "Schedule time in past"
-    },
-    {
-      "code": 6022,
-      "name": "unauthorized",
-      "msg": "Not authorized"
-    },
-    {
-      "code": 6023,
-      "name": "invalidTwitterAccount",
-      "msg": "Invalid Twitter account"
-    },
-    {
-      "code": 6024,
-      "name": "invalidContentHash",
-      "msg": "Invalid content hash"
-    },
-    {
-      "code": 6025,
-      "name": "contentTooLong",
-      "msg": "Content too long"
-    },
-    {
-      "code": 6026,
-      "name": "threadTooLong",
-      "msg": "Thread too long"
-    },
-    {
-      "code": 6027,
-      "name": "tooManyRequests",
-      "msg": "Too many requests"
+      "name": "calculationError",
+      "msg": "Calculation error"
     }
   ],
   "types": [
@@ -1260,6 +3860,152 @@ export type Helm = {
             "docs": [
               "Bump for PDA derivation"
             ],
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "auctionStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "created"
+          },
+          {
+            "name": "active"
+          },
+          {
+            "name": "ended"
+          },
+          {
+            "name": "completed"
+          },
+          {
+            "name": "cancelled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bid",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "auction",
+            "type": "pubkey"
+          },
+          {
+            "name": "bidder",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "bidStatus"
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bidStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "active"
+          },
+          {
+            "name": "outbid"
+          },
+          {
+            "name": "won"
+          },
+          {
+            "name": "refunded"
+          },
+          {
+            "name": "cancelled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "campaign",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaignId",
+            "type": "string"
+          },
+          {
+            "name": "configHash",
+            "type": "string"
+          },
+          {
+            "name": "brandWallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "creationTimestamp",
+            "type": "i64"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "campaignEscrow",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaignId",
+            "type": "string"
+          },
+          {
+            "name": "totalFunds",
+            "type": "u64"
+          },
+          {
+            "name": "brandWallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "remainingFunds",
+            "type": "u64"
+          },
+          {
+            "name": "creationTimestamp",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
             "type": "u8"
           }
         ]
@@ -1379,6 +4125,94 @@ export type Helm = {
       }
     },
     {
+      "name": "contentDelivery",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "auction",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "winner",
+            "type": "pubkey"
+          },
+          {
+            "name": "contentUri",
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "deliveryStatus"
+              }
+            }
+          },
+          {
+            "name": "submittedAt",
+            "type": {
+              "option": "i64"
+            }
+          },
+          {
+            "name": "resolvedAt",
+            "type": {
+              "option": "i64"
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "contentSlot",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "slotDate",
+            "type": "i64"
+          },
+          {
+            "name": "slotTime",
+            "type": "string"
+          },
+          {
+            "name": "expectedEngagement",
+            "type": "u16"
+          },
+          {
+            "name": "maxRevisions",
+            "type": "u8"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "slotStatus"
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
       "name": "contentStatus",
       "type": {
         "kind": "enum",
@@ -1461,6 +4295,453 @@ export type Helm = {
               "Bump for PDA derivation"
             ],
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "creatorPayment",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaignId",
+            "type": "string"
+          },
+          {
+            "name": "creatorId",
+            "type": "string"
+          },
+          {
+            "name": "creatorWallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "basePaymentAmount",
+            "type": "u64"
+          },
+          {
+            "name": "basePaymentPaid",
+            "type": "bool"
+          },
+          {
+            "name": "maxBonusAmount",
+            "type": "u64"
+          },
+          {
+            "name": "bonusPaidAmount",
+            "type": "u64"
+          },
+          {
+            "name": "paymentStatus",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "deliveryAction",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "accept"
+          },
+          {
+            "name": "reject"
+          }
+        ]
+      }
+    },
+    {
+      "name": "deliveryStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "notSubmitted"
+          },
+          {
+            "name": "submitted"
+          },
+          {
+            "name": "accepted"
+          },
+          {
+            "name": "rejected"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dispute",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaignId",
+            "type": "string"
+          },
+          {
+            "name": "creatorId",
+            "type": "string"
+          },
+          {
+            "name": "disputeId",
+            "type": "string"
+          },
+          {
+            "name": "brandWallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "creatorWallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "initiatedBy",
+            "type": "u8"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "brandEvidence",
+            "type": "string"
+          },
+          {
+            "name": "creatorEvidence",
+            "type": "string"
+          },
+          {
+            "name": "creationTimestamp",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "disputeEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaignId",
+            "type": "string"
+          },
+          {
+            "name": "creatorId",
+            "type": "string"
+          },
+          {
+            "name": "disputeId",
+            "type": "string"
+          },
+          {
+            "name": "action",
+            "type": "string"
+          },
+          {
+            "name": "initiatedBy",
+            "type": "string"
+          },
+          {
+            "name": "reason",
+            "type": "string"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "disputeResolutionEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaignId",
+            "type": "string"
+          },
+          {
+            "name": "creatorId",
+            "type": "string"
+          },
+          {
+            "name": "disputeId",
+            "type": "string"
+          },
+          {
+            "name": "resolutionType",
+            "type": "string"
+          },
+          {
+            "name": "refundAmount",
+            "type": "u64"
+          },
+          {
+            "name": "notes",
+            "type": "string"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "feeVault",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "platformConfig",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "platformConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "feeBasisPoints",
+            "type": "u16"
+          },
+          {
+            "name": "usdcMint",
+            "type": "pubkey"
+          },
+          {
+            "name": "authorizedFeeRecipients",
+            "type": {
+              "vec": "pubkey"
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recipientAction",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "add"
+          },
+          {
+            "name": "remove"
+          }
+        ]
+      }
+    },
+    {
+      "name": "revisionCounter",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "auction",
+            "type": "pubkey"
+          },
+          {
+            "name": "count",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "revisionRequest",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "auction",
+            "type": "pubkey"
+          },
+          {
+            "name": "requester",
+            "type": "pubkey"
+          },
+          {
+            "name": "description",
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "revisionStatus"
+              }
+            }
+          },
+          {
+            "name": "requestedAt",
+            "type": "i64"
+          },
+          {
+            "name": "completedAt",
+            "type": {
+              "option": "i64"
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "revisionStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "pending"
+          },
+          {
+            "name": "inProgress"
+          },
+          {
+            "name": "completed"
+          },
+          {
+            "name": "rejected"
+          }
+        ]
+      }
+    },
+    {
+      "name": "slotAuction",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "title",
+            "type": "string"
+          },
+          {
+            "name": "description",
+            "type": "string"
+          },
+          {
+            "name": "category",
+            "type": "string"
+          },
+          {
+            "name": "basePrice",
+            "type": "u64"
+          },
+          {
+            "name": "highestBid",
+            "type": "u64"
+          },
+          {
+            "name": "highestBidder",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "bidCount",
+            "type": "u32"
+          },
+          {
+            "name": "startsAt",
+            "type": "i64"
+          },
+          {
+            "name": "endsAt",
+            "type": "i64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "auctionStatus"
+              }
+            }
+          },
+          {
+            "name": "escrow",
+            "type": "pubkey"
+          },
+          {
+            "name": "nftRequired",
+            "type": "bool"
+          },
+          {
+            "name": "nftCollection",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "slotStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "available"
+          },
+          {
+            "name": "auctioning"
+          },
+          {
+            "name": "sold"
+          },
+          {
+            "name": "completed"
+          },
+          {
+            "name": "cancelled"
           }
         ]
       }

@@ -57,9 +57,8 @@ describe("helm", () => {
       .rpc();
 
     // Fetch the created account
-    const twitterAccount = await program.account.twitterAccount.fetch(
-      twitterAccountPda
-    );
+    const twitterAccount =
+      await program.account.twitterAccount.fetch(twitterAccountPda);
 
     // Verify the account data
     expect(twitterAccount.owner.toString()).toBe(
@@ -79,46 +78,6 @@ describe("helm", () => {
     expect(adminList.authority.toString()).toBe(
       provider.wallet.publicKey.toString()
     );
-    // try {
-    //   // Register the twitter account
-    //   const tx = await program.methods
-    //     .registerTwitterAccount(twitterId, twitterHandle)
-    //     .accountsPartial({
-    //       twitterAccount: twitterAccountPda,
-    //       adminList: adminListPda,
-    //       creatorList: creatorListPda,
-    //       owner: provider.wallet.publicKey,
-    //       systemProgram: SystemProgram.programId,
-    //     })
-    //     .rpc();
-
-    //   // Fetch the created account
-    //   const twitterAccount = await program.account.twitterAccount.fetch(
-    //     twitterAccountPda
-    //   );
-
-    //   // Verify the account data
-    //   expect(twitterAccount.owner.toString()).toBe(
-    //     provider.wallet.publicKey.toString()
-    //   );
-    //   expect(twitterAccount.twitterId).toBe(twitterId);
-    //   expect(twitterAccount.twitterHandle).toBe(twitterHandle);
-    //   expect(twitterAccount.isVerified).toBe(false);
-    //   expect(twitterAccount.requiredApprovals).toBe(3); // Default value
-
-    //   // Fetch and verify admin list
-    //   const adminList = await program.account.adminList.fetch(adminListPda);
-    //   expect(adminList.admins).toHaveLength(1);
-    //   expect(adminList.admins[0].toString()).toBe(
-    //     provider.wallet.publicKey.toString()
-    //   );
-    //   expect(adminList.authority.toString()).toBe(
-    //     provider.wallet.publicKey.toString()
-    //   );
-    // } catch (error) {
-    //   console.error("Error:", error);
-    //   throw error;
-    // }
   });
 
   it("Fails with invalid twitter handle", async () => {
