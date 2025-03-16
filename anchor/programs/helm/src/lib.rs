@@ -1,11 +1,11 @@
 // File: src/lib.rs
 
 use anchor_lang::prelude::*;
-use crate::contexts::*;
+// use crate::contexts::*;
 use crate::enums::ContentType;
 
 pub mod state;
-pub mod contexts;
+// pub mod contexts;
 pub mod instructions;
 pub mod errors;
 pub mod constants;
@@ -24,7 +24,7 @@ pub mod helm {
         twitter_id: String,
         twitter_handle: String
     ) -> Result<()> {
-        instructions::twitter::register(ctx, twitter_id, twitter_handle)
+        instructions::collaboration::register(ctx, twitter_id, twitter_handle)
     }
 
     pub fn add_admin(ctx: Context<ManageAdmin>, admin: Pubkey) -> Result<()> {

@@ -3766,58 +3766,143 @@
   "errors": [
     {
       "code": 6000,
-      "name": "InsufficientFunds",
-      "msg": "Insufficient funds in escrow"
+      "name": "TwitterAccountNotVerified",
+      "msg": "Twitter account not verified"
     },
     {
       "code": 6001,
-      "name": "Unauthorized",
-      "msg": "Unauthorized access"
+      "name": "AlreadyVerified",
+      "msg": "Twitter account already verified"
     },
     {
       "code": 6002,
-      "name": "PaymentAlreadyProcessed",
-      "msg": "Payment already processed"
+      "name": "InvalidTwitterHandle",
+      "msg": "Invalid Twitter handle format"
     },
     {
       "code": 6003,
-      "name": "BasePaymentNotProcessed",
-      "msg": "Base payment not processed yet"
+      "name": "InvalidTwitterId",
+      "msg": "Invalid Twitter ID format"
     },
     {
       "code": 6004,
-      "name": "InvalidCreatorTokenAccount",
-      "msg": "Invalid creator token account"
+      "name": "InvalidContentStatus",
+      "msg": "Invalid content status for operation"
     },
     {
       "code": 6005,
-      "name": "InvalidBrandTokenAccount",
-      "msg": "Invalid brand token account"
+      "name": "ContentInTerminalState",
+      "msg": "Content is in terminal state"
     },
     {
       "code": 6006,
-      "name": "CampaignNotActive",
-      "msg": "Campaign is not active"
+      "name": "ContentNotActive",
+      "msg": "Content not active"
     },
     {
       "code": 6007,
-      "name": "CampaignNotCompleted",
-      "msg": "Campaign is not completed"
+      "name": "InvalidStateTransition",
+      "msg": "Invalid state transition"
     },
     {
       "code": 6008,
-      "name": "BonusExceedsMaximum",
-      "msg": "Bonus amount exceeds maximum"
+      "name": "AlreadySubmitted",
+      "msg": "Content already submitted for approval"
     },
     {
       "code": 6009,
-      "name": "NoFundsToReclaim",
-      "msg": "No funds to reclaim"
+      "name": "AlreadyApproved",
+      "msg": "Content already approved by this admin"
     },
     {
       "code": 6010,
-      "name": "CalculationError",
-      "msg": "Calculation error"
+      "name": "InsufficientApprovals",
+      "msg": "Insufficient approvals"
+    },
+    {
+      "code": 6011,
+      "name": "InvalidRequiredApprovals",
+      "msg": "Invalid minimum required approvals"
+    },
+    {
+      "code": 6012,
+      "name": "AdminAlreadyExists",
+      "msg": "Admin already exists"
+    },
+    {
+      "code": 6013,
+      "name": "AdminDoesNotExist",
+      "msg": "Admin does not exist"
+    },
+    {
+      "code": 6014,
+      "name": "CannotRemoveLastAdmin",
+      "msg": "Cannot remove last admin"
+    },
+    {
+      "code": 6015,
+      "name": "MaxAdminsReached",
+      "msg": "Maximum number of admins reached"
+    },
+    {
+      "code": 6016,
+      "name": "CreatorAlreadyExists",
+      "msg": "Creator already exists"
+    },
+    {
+      "code": 6017,
+      "name": "CreatorDoesNotExist",
+      "msg": "Creator does not exist"
+    },
+    {
+      "code": 6018,
+      "name": "MaxCreatorsReached",
+      "msg": "Maximum number of creators reached"
+    },
+    {
+      "code": 6019,
+      "name": "InvalidScheduleTime",
+      "msg": "Invalid scheduling time"
+    },
+    {
+      "code": 6020,
+      "name": "ScheduleTimeRequired",
+      "msg": "Schedule time required"
+    },
+    {
+      "code": 6021,
+      "name": "ScheduleTimeInPast",
+      "msg": "Schedule time in past"
+    },
+    {
+      "code": 6022,
+      "name": "Unauthorized",
+      "msg": "Not authorized"
+    },
+    {
+      "code": 6023,
+      "name": "InvalidTwitterAccount",
+      "msg": "Invalid Twitter account"
+    },
+    {
+      "code": 6024,
+      "name": "InvalidContentHash",
+      "msg": "Invalid content hash"
+    },
+    {
+      "code": 6025,
+      "name": "ContentTooLong",
+      "msg": "Content too long"
+    },
+    {
+      "code": 6026,
+      "name": "ThreadTooLong",
+      "msg": "Thread too long"
+    },
+    {
+      "code": 6027,
+      "name": "TooManyRequests",
+      "msg": "Too many requests"
     }
   ],
   "types": [

@@ -2,7 +2,7 @@
 
 use anchor_lang::prelude::*;
 
-use crate::state::{ campaign_status, Campaign };
+use crate::{ errors::BrandCampaignOperationError, state::{ campaign_status, Campaign } };
 
 // Context for the create_campaign instruction
 #[derive(Accounts)]
@@ -30,7 +30,7 @@ pub struct UpdateCampaignStatus<'info> {
         mut,
         seeds = [b"campaign", campaign.campaign_id.as_bytes()],
         bump = campaign.bump,
-        constraint = brand_wallet.key() == campaign.brand_wallet @ ErrorCode::Unauthorized
+        constraint = brand_wallet.key() == campaign.brand_wallet @ BrandCampaignOperationError::Unauthorized
     )]
     pub campaign: Account<'info, Campaign>,
 
@@ -74,7 +74,7 @@ pub fn update_campaign_status(ctx: Context<UpdateCampaignStatus>, new_status: u8
         new_status != campaign_status::PAUSED &&
         new_status != campaign_status::COMPLETED
     {
-        return Err(ErrorCode::InvalidCampaignStatus.into());
+        return Err(BrandCampaignOperationError::InvalidCampaignStatus.into());
     }
 
     campaign.status = new_status;
@@ -91,19 +91,6 @@ pub fn verify_campaign(ctx: Context<VerifyCampaign>, config_hash_to_verify: Stri
         Ok(())
     } else {
         msg!("Hash mismatch. Expected: {}, Found: {}", config_hash_to_verify, campaign.config_hash);
-        Err(ErrorCode::HashMismatch.into())
+        Err(BrandCampaignOperationError::HashMismatch.into())
     }
-}
-
-// Error codes specific to campaign operations
-#[error_code]
-pub enum ErrorCode {
-    #[msg("Campaign already exists")]
-    CampaignAlreadyExists,
-    #[msg("Unauthorized access")]
-    Unauthorized,
-    #[msg("Invalid campaign status")]
-    InvalidCampaignStatus,
-    #[msg("Campaign hash mismatch")]
-    HashMismatch,
 }

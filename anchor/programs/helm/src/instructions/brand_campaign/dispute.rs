@@ -2,13 +2,9 @@
 
 use anchor_lang::prelude::*;
 use anchor_spl::token::{ self, Token, TokenAccount, Transfer };
-use crate::state::{
-    Campaign,
-    CampaignEscrow,
-    CreatorPayment,
-    Dispute,
-    campaign_status,
-    dispute_status,
+use crate::{
+    errors::BrandCampaignDisputeError,
+    state::{ campaign_status, dispute_status, Campaign, CampaignEscrow, CreatorPayment, Dispute },
 };
 
 // Context for filing a dispute by a brand
@@ -25,22 +21,22 @@ pub struct FileBrandDispute<'info> {
     #[account(
         seeds = [b"campaign", campaign_id.as_bytes()],
         bump,
-        constraint = campaign.brand_wallet == brand_wallet.key() @ ErrorCode::Unauthorized,
-        constraint = campaign.status == campaign_status::ACTIVE @ ErrorCode::CampaignNotActive
+        constraint = campaign.brand_wallet == brand_wallet.key() @ BrandCampaignDisputeError::Unauthorized,
+        constraint = campaign.status == campaign_status::ACTIVE @ BrandCampaignDisputeError::CampaignNotActive
     )]
     pub campaign: Account<'info, Campaign>,
 
     #[account(
         seeds = [b"campaign_escrow", campaign_id.as_bytes()],
         bump,
-        constraint = campaign_escrow.brand_wallet == brand_wallet.key() @ ErrorCode::Unauthorized
+        constraint = campaign_escrow.brand_wallet == brand_wallet.key() @ BrandCampaignDisputeError::Unauthorized
     )]
     pub campaign_escrow: Account<'info, CampaignEscrow>,
 
     #[account(
         seeds = [b"creator_payment", campaign_id.as_bytes(), creator_id.as_bytes()],
         bump,
-        constraint = creator_payment.creator_wallet == creator_wallet.key() @ ErrorCode::InvalidCreatorWallet
+        constraint = creator_payment.creator_wallet == creator_wallet.key() @ BrandCampaignDisputeError::InvalidCreatorWallet
     )]
     pub creator_payment: Account<'info, CreatorPayment>,
 
@@ -83,15 +79,15 @@ pub struct FileCreatorDispute<'info> {
     #[account(
         seeds = [b"campaign", campaign_id.as_bytes()],
         bump,
-        constraint = campaign.brand_wallet == brand_wallet.key() @ ErrorCode::InvalidBrandWallet,
-        constraint = campaign.status == campaign_status::ACTIVE @ ErrorCode::CampaignNotActive
+        constraint = campaign.brand_wallet == brand_wallet.key() @ BrandCampaignDisputeError::InvalidBrandWallet,
+        constraint = campaign.status == campaign_status::ACTIVE @ BrandCampaignDisputeError::CampaignNotActive
     )]
     pub campaign: Account<'info, Campaign>,
 
     #[account(
         seeds = [b"creator_payment", campaign_id.as_bytes(), creator_id.as_bytes()],
         bump,
-        constraint = creator_payment.creator_wallet == creator_wallet.key() @ ErrorCode::Unauthorized
+        constraint = creator_payment.creator_wallet == creator_wallet.key() @ BrandCampaignDisputeError::Unauthorized
     )]
     pub creator_payment: Account<'info, CreatorPayment>,
 
@@ -132,8 +128,8 @@ pub struct RespondToDispute<'info> {
         mut,
         seeds = [b"dispute", campaign_id.as_bytes(), creator_id.as_bytes(), dispute_id.as_bytes()],
         bump = dispute.bump,
-        constraint = (dispute.brand_wallet == responder.key() || dispute.creator_wallet == responder.key()) @ ErrorCode::Unauthorized,
-        constraint = dispute.status == dispute_status::FILED @ ErrorCode::DisputeNotInFiledState
+        constraint = (dispute.brand_wallet == responder.key() || dispute.creator_wallet == responder.key()) @ BrandCampaignDisputeError::Unauthorized,
+        constraint = dispute.status == dispute_status::FILED @ BrandCampaignDisputeError::DisputeNotInFiledState
     )]
     pub dispute: Account<'info, Dispute>,
 }
@@ -170,7 +166,7 @@ pub struct ResolveDispute<'info> {
         mut,
         seeds = [b"dispute", campaign_id.as_bytes(), creator_id.as_bytes(), dispute_id.as_bytes()],
         bump = dispute.bump,
-        constraint = dispute.status == dispute_status::UNDER_REVIEW @ ErrorCode::DisputeNotUnderReview
+        constraint = dispute.status == dispute_status::UNDER_REVIEW @ BrandCampaignDisputeError::DisputeNotUnderReview
     )]
     pub dispute: Account<'info, Dispute>,
 
@@ -322,7 +318,7 @@ pub fn resolve_dispute(
         resolution != dispute_status::RESOLVED_CREATOR_FAVOR &&
         resolution != dispute_status::RESOLVED_SPLIT
     {
-        return Err(ErrorCode::InvalidResolution.into());
+        return Err(BrandCampaignDisputeError::InvalidResolution.into());
     }
 
     // Check if there's a refund to process
@@ -333,7 +329,7 @@ pub fn resolve_dispute(
                 resolution == dispute_status::RESOLVED_SPLIT) &&
             campaign_escrow.remaining_funds < refund_amount
         {
-            return Err(ErrorCode::InsufficientFunds.into());
+            return Err(BrandCampaignDisputeError::InsufficientFunds.into());
         }
 
         // Handle token transfer if needed
@@ -361,7 +357,7 @@ pub fn resolve_dispute(
         {
             campaign_escrow.remaining_funds = campaign_escrow.remaining_funds
                 .checked_sub(refund_amount)
-                .ok_or(ErrorCode::CalculationError)?;
+                .ok_or(BrandCampaignDisputeError::CalculationError)?;
         }
     }
 
@@ -408,27 +404,4 @@ pub struct DisputeResolutionEvent {
     pub refund_amount: u64,
     pub notes: String,
     pub timestamp: i64,
-}
-
-// Error codes for dispute operations
-#[error_code]
-pub enum ErrorCode {
-    #[msg("Unauthorized access")]
-    Unauthorized,
-    #[msg("Invalid brand wallet")]
-    InvalidBrandWallet,
-    #[msg("Invalid creator wallet")]
-    InvalidCreatorWallet,
-    #[msg("Campaign is not active")]
-    CampaignNotActive,
-    #[msg("Dispute is not in FILED state")]
-    DisputeNotInFiledState,
-    #[msg("Dispute is not under review")]
-    DisputeNotUnderReview,
-    #[msg("Invalid resolution type")]
-    InvalidResolution,
-    #[msg("Insufficient funds for refund")]
-    InsufficientFunds,
-    #[msg("Calculation error")]
-    CalculationError,
 }
