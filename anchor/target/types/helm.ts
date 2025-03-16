@@ -2334,6 +2334,10 @@ export type Helm = {
     },
     {
       "name": "registerTwitterAccount",
+      "docs": [
+        "",
+        "Code for collaboration and solo workers"
+      ],
       "discriminator": [
         4,
         47,
@@ -3772,118 +3776,118 @@ export type Helm = {
   "errors": [
     {
       "code": 6000,
+      "name": "insufficientFunds",
+      "msg": "Insufficient funds in escrow"
+    },
+    {
+      "code": 6001,
+      "name": "paymentAlreadyProcessed",
+      "msg": "Payment already processed"
+    },
+    {
+      "code": 6002,
+      "name": "basePaymentNotProcessed",
+      "msg": "Base payment not processed yet"
+    },
+    {
+      "code": 6003,
+      "name": "invalidCreatorTokenAccount",
+      "msg": "Invalid creator token account"
+    },
+    {
+      "code": 6004,
+      "name": "invalidBrandTokenAccount",
+      "msg": "Invalid brand token account"
+    },
+    {
+      "code": 6005,
+      "name": "bonusExceedsMaximum",
+      "msg": "Bonus amount exceeds maximum"
+    },
+    {
+      "code": 6006,
+      "name": "noFundsToReclaim",
+      "msg": "No funds to reclaim"
+    },
+    {
+      "code": 6007,
+      "name": "calculationError",
+      "msg": "Calculation error"
+    },
+    {
+      "code": 6008,
+      "name": "insufficientFundsForRefund",
+      "msg": "Insufficient funds for refund"
+    },
+    {
+      "code": 6009,
+      "name": "campaignAlreadyExists",
+      "msg": "Campaign already exists"
+    },
+    {
+      "code": 6010,
+      "name": "campaignNotActive",
+      "msg": "Campaign is not active"
+    },
+    {
+      "code": 6011,
+      "name": "campaignNotCompleted",
+      "msg": "Campaign is not completed"
+    },
+    {
+      "code": 6012,
+      "name": "campaignHashMismatch",
+      "msg": "Campaign hash mismatch"
+    },
+    {
+      "code": 6013,
+      "name": "invalidCampaignStatus",
+      "msg": "Invalid campaign status"
+    },
+    {
+      "code": 6014,
+      "name": "disputeNotInFiledState",
+      "msg": "Dispute is not in FILED state"
+    },
+    {
+      "code": 6015,
+      "name": "disputeNotUnderReview",
+      "msg": "Dispute is not under review"
+    },
+    {
+      "code": 6016,
+      "name": "invalidResolution",
+      "msg": "Invalid resolution type"
+    },
+    {
+      "code": 6017,
+      "name": "invalidBrandWallet",
+      "msg": "Invalid brand wallet"
+    },
+    {
+      "code": 6018,
+      "name": "invalidCreatorWallet",
+      "msg": "Invalid creator wallet"
+    },
+    {
+      "code": 6019,
       "name": "twitterAccountNotVerified",
       "msg": "Twitter account not verified"
     },
     {
-      "code": 6001,
+      "code": 6020,
       "name": "alreadyVerified",
       "msg": "Twitter account already verified"
     },
     {
-      "code": 6002,
+      "code": 6021,
       "name": "invalidTwitterHandle",
       "msg": "Invalid Twitter handle format"
     },
     {
-      "code": 6003,
+      "code": 6022,
       "name": "invalidTwitterId",
       "msg": "Invalid Twitter ID format"
-    },
-    {
-      "code": 6004,
-      "name": "invalidContentStatus",
-      "msg": "Invalid content status for operation"
-    },
-    {
-      "code": 6005,
-      "name": "contentInTerminalState",
-      "msg": "Content is in terminal state"
-    },
-    {
-      "code": 6006,
-      "name": "contentNotActive",
-      "msg": "Content not active"
-    },
-    {
-      "code": 6007,
-      "name": "invalidStateTransition",
-      "msg": "Invalid state transition"
-    },
-    {
-      "code": 6008,
-      "name": "alreadySubmitted",
-      "msg": "Content already submitted for approval"
-    },
-    {
-      "code": 6009,
-      "name": "alreadyApproved",
-      "msg": "Content already approved by this admin"
-    },
-    {
-      "code": 6010,
-      "name": "insufficientApprovals",
-      "msg": "Insufficient approvals"
-    },
-    {
-      "code": 6011,
-      "name": "invalidRequiredApprovals",
-      "msg": "Invalid minimum required approvals"
-    },
-    {
-      "code": 6012,
-      "name": "adminAlreadyExists",
-      "msg": "Admin already exists"
-    },
-    {
-      "code": 6013,
-      "name": "adminDoesNotExist",
-      "msg": "Admin does not exist"
-    },
-    {
-      "code": 6014,
-      "name": "cannotRemoveLastAdmin",
-      "msg": "Cannot remove last admin"
-    },
-    {
-      "code": 6015,
-      "name": "maxAdminsReached",
-      "msg": "Maximum number of admins reached"
-    },
-    {
-      "code": 6016,
-      "name": "creatorAlreadyExists",
-      "msg": "Creator already exists"
-    },
-    {
-      "code": 6017,
-      "name": "creatorDoesNotExist",
-      "msg": "Creator does not exist"
-    },
-    {
-      "code": 6018,
-      "name": "maxCreatorsReached",
-      "msg": "Maximum number of creators reached"
-    },
-    {
-      "code": 6019,
-      "name": "invalidScheduleTime",
-      "msg": "Invalid scheduling time"
-    },
-    {
-      "code": 6020,
-      "name": "scheduleTimeRequired",
-      "msg": "Schedule time required"
-    },
-    {
-      "code": 6021,
-      "name": "scheduleTimeInPast",
-      "msg": "Schedule time in past"
-    },
-    {
-      "code": 6022,
-      "name": "unauthorized",
-      "msg": "Not authorized"
     },
     {
       "code": 6023,
@@ -3892,23 +3896,203 @@ export type Helm = {
     },
     {
       "code": 6024,
+      "name": "invalidContentStatus",
+      "msg": "Invalid content status for operation"
+    },
+    {
+      "code": 6025,
+      "name": "contentInTerminalState",
+      "msg": "Content is in terminal state"
+    },
+    {
+      "code": 6026,
+      "name": "contentNotActive",
+      "msg": "Content not active"
+    },
+    {
+      "code": 6027,
+      "name": "invalidStateTransition",
+      "msg": "Invalid state transition"
+    },
+    {
+      "code": 6028,
+      "name": "alreadySubmitted",
+      "msg": "Content already submitted for approval"
+    },
+    {
+      "code": 6029,
+      "name": "alreadyApproved",
+      "msg": "Content already approved by this admin"
+    },
+    {
+      "code": 6030,
+      "name": "insufficientApprovals",
+      "msg": "Insufficient approvals"
+    },
+    {
+      "code": 6031,
+      "name": "invalidRequiredApprovals",
+      "msg": "Invalid minimum required approvals"
+    },
+    {
+      "code": 6032,
+      "name": "adminAlreadyExists",
+      "msg": "Admin already exists"
+    },
+    {
+      "code": 6033,
+      "name": "adminDoesNotExist",
+      "msg": "Admin does not exist"
+    },
+    {
+      "code": 6034,
+      "name": "cannotRemoveLastAdmin",
+      "msg": "Cannot remove last admin"
+    },
+    {
+      "code": 6035,
+      "name": "maxAdminsReached",
+      "msg": "Maximum number of admins reached"
+    },
+    {
+      "code": 6036,
+      "name": "creatorAlreadyExists",
+      "msg": "Creator already exists"
+    },
+    {
+      "code": 6037,
+      "name": "creatorDoesNotExist",
+      "msg": "Creator does not exist"
+    },
+    {
+      "code": 6038,
+      "name": "maxCreatorsReached",
+      "msg": "Maximum number of creators reached"
+    },
+    {
+      "code": 6039,
+      "name": "invalidScheduleTime",
+      "msg": "Invalid scheduling time"
+    },
+    {
+      "code": 6040,
+      "name": "scheduleTimeRequired",
+      "msg": "Schedule time required"
+    },
+    {
+      "code": 6041,
+      "name": "scheduleTimeInPast",
+      "msg": "Schedule time in past"
+    },
+    {
+      "code": 6042,
+      "name": "unauthorized",
+      "msg": "Not authorized"
+    },
+    {
+      "code": 6043,
       "name": "invalidContentHash",
       "msg": "Invalid content hash"
     },
     {
-      "code": 6025,
+      "code": 6044,
       "name": "contentTooLong",
       "msg": "Content too long"
     },
     {
-      "code": 6026,
+      "code": 6045,
       "name": "threadTooLong",
       "msg": "Thread too long"
     },
     {
-      "code": 6027,
+      "code": 6046,
       "name": "tooManyRequests",
       "msg": "Too many requests"
+    },
+    {
+      "code": 6047,
+      "name": "auctionNotStarted",
+      "msg": "Auction has not started yet"
+    },
+    {
+      "code": 6048,
+      "name": "auctionEnded",
+      "msg": "Auction has already ended"
+    },
+    {
+      "code": 6049,
+      "name": "auctionNotActive",
+      "msg": "Auction is not active"
+    },
+    {
+      "code": 6050,
+      "name": "auctionNotEnded",
+      "msg": "Auction has not ended yet"
+    },
+    {
+      "code": 6051,
+      "name": "bidTooLow",
+      "msg": "Bid is too low"
+    },
+    {
+      "code": 6052,
+      "name": "maxRevisionsReached",
+      "msg": "Maximum number of revisions already used"
+    },
+    {
+      "code": 6053,
+      "name": "nftRequirementNotMet",
+      "msg": "Required NFT not owned by bidder"
+    },
+    {
+      "code": 6054,
+      "name": "slotNotAvailable",
+      "msg": "Slot is not available"
+    },
+    {
+      "code": 6055,
+      "name": "invalidTimeframe",
+      "msg": "Invalid auction timeframe"
+    },
+    {
+      "code": 6056,
+      "name": "cannotCancelWithBids",
+      "msg": "Cannot cancel auction with active bids"
+    },
+    {
+      "code": 6057,
+      "name": "invalidFeeBasisPoints",
+      "msg": "Invalid fee basis points"
+    },
+    {
+      "code": 6058,
+      "name": "insufficientBalance",
+      "msg": "Insufficient token balance"
+    },
+    {
+      "code": 6059,
+      "name": "invalidTokenAccount",
+      "msg": "Invalid token account"
+    },
+    {
+      "code": 6060,
+      "name": "revisionNotPending",
+      "msg": "Revision not pending"
+    },
+    {
+      "code": 6061,
+      "name": "bidAlreadyRefunded",
+      "msg": "Bid already refunded"
+    },
+    {
+      "code": 6062,
+      "name": "unauthorizedRecipient",
+      "msg": "Recipient not authorized to receive fees"
+    },
+    {
+      "code": 6063,
+      "name": "noAuthorizedRecipients",
+      "msg": "No authorized fee recipients provided"
     }
   ],
   "types": [

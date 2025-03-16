@@ -18,7 +18,8 @@ declare_id!("D9nBEe6FjDwub19rBUPUsThMqgBYF4aGCNaYBVcGr2zf");
 pub mod helm {
     use super::*;
 
-    // Keep existing functions...
+    ///
+    /// Code for collaboration and solo workers
     pub fn register_twitter_account(
         ctx: Context<RegisterTwitterAccount>,
         twitter_id: String,

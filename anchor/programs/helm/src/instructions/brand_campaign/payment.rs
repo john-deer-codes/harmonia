@@ -2,7 +2,7 @@
 
 use anchor_lang::prelude::*;
 use anchor_spl::token::{ self, Token, TokenAccount, Transfer };
-use crate::errors::BrandCampaignPaymentError;
+use crate::errors::HelmError;
 use crate::state::{ Campaign, CampaignEscrow, CreatorPayment, campaign_status, payment_status };
 
 // Context for initializing campaign escrow
@@ -15,8 +15,8 @@ pub struct InitializeCampaignEscrow<'info> {
     #[account(
         seeds = [b"campaign", campaign_id.as_bytes()],
         bump,
-        constraint = campaign.brand_wallet == brand_wallet.key() @ BrandCampaignPaymentError::Unauthorized,
-        constraint = campaign.status == campaign_status::ACTIVE @ BrandCampaignPaymentError::CampaignNotActive,
+        constraint = campaign.brand_wallet == brand_wallet.key() @ HelmError::Unauthorized,
+        constraint = campaign.status == campaign_status::ACTIVE @ HelmError::CampaignNotActive,
     )]
     pub campaign: Account<'info, Campaign>,
 
@@ -63,15 +63,15 @@ pub struct AddCreator<'info> {
     #[account(
         seeds = [b"campaign", campaign_id.as_bytes()],
         bump,
-        constraint = campaign.brand_wallet == brand_wallet.key() @ BrandCampaignPaymentError::Unauthorized,
-        constraint = campaign.status == campaign_status::ACTIVE @ BrandCampaignPaymentError::CampaignNotActive
+        constraint = campaign.brand_wallet == brand_wallet.key() @ HelmError::Unauthorized,
+        constraint = campaign.status == campaign_status::ACTIVE @ HelmError::CampaignNotActive
     )]
     pub campaign: Account<'info, Campaign>,
 
     #[account(
         seeds = [b"campaign_escrow", campaign_id.as_bytes()],
         bump,
-        constraint = campaign_escrow.brand_wallet == brand_wallet.key() @ BrandCampaignPaymentError::Unauthorized
+        constraint = campaign_escrow.brand_wallet == brand_wallet.key() @ HelmError::Unauthorized
     )]
     pub campaign_escrow: Account<'info, CampaignEscrow>,
 
@@ -97,7 +97,7 @@ pub struct PayBasePayment<'info> {
     #[account(
         seeds = [b"campaign", campaign_id.as_bytes()],
         bump,
-        constraint = campaign.status == campaign_status::ACTIVE @ BrandCampaignPaymentError::CampaignNotActive
+        constraint = campaign.status == campaign_status::ACTIVE @ HelmError::CampaignNotActive
     )]
     pub campaign: Account<'info, Campaign>,
 
@@ -112,7 +112,7 @@ pub struct PayBasePayment<'info> {
         mut,
         seeds = [b"creator_payment", campaign_id.as_bytes(), creator_id.as_bytes()],
         bump = creator_payment.bump,
-        constraint = creator_payment.payment_status == payment_status::PENDING @ BrandCampaignPaymentError::PaymentAlreadyProcessed
+        constraint = creator_payment.payment_status == payment_status::PENDING @ HelmError::PaymentAlreadyProcessed
     )]
     pub creator_payment: Account<'info, CreatorPayment>,
 
@@ -125,7 +125,7 @@ pub struct PayBasePayment<'info> {
 
     #[account(
         mut,
-        constraint = creator_token_account.owner == creator_payment.creator_wallet @ BrandCampaignPaymentError::InvalidCreatorTokenAccount
+        constraint = creator_token_account.owner == creator_payment.creator_wallet @ HelmError::InvalidCreatorTokenAccount
     )]
     pub creator_token_account: Account<'info, TokenAccount>,
 
@@ -142,7 +142,7 @@ pub struct PayBonus<'info> {
     #[account(
         seeds = [b"campaign", campaign_id.as_bytes()],
         bump,
-        constraint = campaign.status == campaign_status::ACTIVE @ BrandCampaignPaymentError::CampaignNotActive
+        constraint = campaign.status == campaign_status::ACTIVE @ HelmError::CampaignNotActive
     )]
     pub campaign: Account<'info, Campaign>,
 
@@ -157,7 +157,7 @@ pub struct PayBonus<'info> {
         mut,
         seeds = [b"creator_payment", campaign_id.as_bytes(), creator_id.as_bytes()],
         bump = creator_payment.bump,
-        constraint = creator_payment.payment_status == payment_status::BASE_PAID @ BrandCampaignPaymentError::BasePaymentNotProcessed
+        constraint = creator_payment.payment_status == payment_status::BASE_PAID @ HelmError::BasePaymentNotProcessed
     )]
     pub creator_payment: Account<'info, CreatorPayment>,
 
@@ -170,7 +170,7 @@ pub struct PayBonus<'info> {
 
     #[account(
         mut,
-        constraint = creator_token_account.owner == creator_payment.creator_wallet @ BrandCampaignPaymentError::InvalidCreatorTokenAccount
+        constraint = creator_token_account.owner == creator_payment.creator_wallet @ HelmError::InvalidCreatorTokenAccount
     )]
     pub creator_token_account: Account<'info, TokenAccount>,
 
@@ -187,8 +187,8 @@ pub struct ReclaimRemainingFunds<'info> {
     #[account(
         seeds = [b"campaign", campaign_id.as_bytes()],
         bump,
-        constraint = campaign.brand_wallet == brand_wallet.key() @ BrandCampaignPaymentError::Unauthorized,
-        constraint = campaign.status == campaign_status::COMPLETED @ BrandCampaignPaymentError::CampaignNotCompleted
+        constraint = campaign.brand_wallet == brand_wallet.key() @ HelmError::Unauthorized,
+        constraint = campaign.status == campaign_status::COMPLETED @ HelmError::CampaignNotCompleted
     )]
     pub campaign: Account<'info, Campaign>,
 
@@ -196,7 +196,7 @@ pub struct ReclaimRemainingFunds<'info> {
         mut,
         seeds = [b"campaign_escrow", campaign_id.as_bytes()],
         bump = campaign_escrow.bump,
-        constraint = campaign_escrow.brand_wallet == brand_wallet.key() @ BrandCampaignPaymentError::Unauthorized
+        constraint = campaign_escrow.brand_wallet == brand_wallet.key() @ HelmError::Unauthorized
     )]
     pub campaign_escrow: Account<'info, CampaignEscrow>,
 
@@ -209,7 +209,7 @@ pub struct ReclaimRemainingFunds<'info> {
 
     #[account(
         mut,
-        constraint = brand_token_account.owner == brand_wallet.key() @ BrandCampaignPaymentError::InvalidBrandTokenAccount
+        constraint = brand_token_account.owner == brand_wallet.key() @ HelmError::InvalidBrandTokenAccount
     )]
     pub brand_token_account: Account<'info, TokenAccount>,
 
@@ -262,7 +262,7 @@ pub fn add_creator(
     // Make sure we have enough funds in escrow for at least the base payment
     let remaining_funds = ctx.accounts.campaign_escrow.remaining_funds;
     if remaining_funds < base_payment {
-        return Err(BrandCampaignPaymentError::InsufficientFunds.into());
+        return Err(HelmError::InsufficientFunds.into());
     }
 
     creator_payment.campaign_id = campaign_id;
@@ -290,7 +290,7 @@ pub fn pay_base_payment(
     // Check that we have enough funds
     let base_payment = creator_payment.base_payment_amount;
     if campaign_escrow.remaining_funds < base_payment {
-        return Err(BrandCampaignPaymentError::InsufficientFunds.into());
+        return Err(HelmError::InsufficientFunds.into());
     }
 
     // Fix: Correct seed derivation with proper campaign_id
@@ -314,7 +314,7 @@ pub fn pay_base_payment(
     // Update state
     campaign_escrow.remaining_funds = campaign_escrow.remaining_funds
         .checked_sub(base_payment)
-        .ok_or(BrandCampaignPaymentError::CalculationError)?;
+        .ok_or(HelmError::CalculationError)?;
 
     creator_payment.base_payment_paid = true;
     creator_payment.payment_status = payment_status::BASE_PAID;
@@ -335,15 +335,15 @@ pub fn pay_bonus(
     // Check that bonus amount doesn't exceed max
     let available_bonus = creator_payment.max_bonus_amount
         .checked_sub(creator_payment.bonus_paid_amount)
-        .ok_or(BrandCampaignPaymentError::CalculationError)?;
+        .ok_or(HelmError::CalculationError)?;
 
     if bonus_amount > available_bonus {
-        return Err(BrandCampaignPaymentError::BonusExceedsMaximum.into());
+        return Err(HelmError::BonusExceedsMaximum.into());
     }
 
     // Check that we have enough funds
     if campaign_escrow.remaining_funds < bonus_amount {
-        return Err(BrandCampaignPaymentError::InsufficientFunds.into());
+        return Err(HelmError::InsufficientFunds.into());
     }
 
     // Transfer bonus to creator
@@ -367,11 +367,11 @@ pub fn pay_bonus(
     // Update state
     campaign_escrow.remaining_funds = campaign_escrow.remaining_funds
         .checked_sub(bonus_amount)
-        .ok_or(BrandCampaignPaymentError::CalculationError)?;
+        .ok_or(HelmError::CalculationError)?;
 
     creator_payment.bonus_paid_amount = creator_payment.bonus_paid_amount
         .checked_add(bonus_amount)
-        .ok_or(BrandCampaignPaymentError::CalculationError)?;
+        .ok_or(HelmError::CalculationError)?;
 
     if creator_payment.bonus_paid_amount >= creator_payment.max_bonus_amount {
         creator_payment.payment_status = payment_status::COMPLETED;
@@ -393,7 +393,7 @@ pub fn reclaim_remaining_funds(
     let amount_to_reclaim = campaign_escrow.remaining_funds;
 
     if amount_to_reclaim == 0 {
-        return Err(BrandCampaignPaymentError::NoFundsToReclaim.into());
+        return Err(HelmError::NoFundsToReclaim.into());
     }
 
     // Transfer remaining funds back to brand

@@ -9,15 +9,15 @@ pub struct CompleteRevision<'info> {
     pub creator: Signer<'info>,
 
     #[account(
-        constraint = auction.creator == creator.key() @ SlotMarketplaceError::Unauthorized,
-        constraint = auction.status == AuctionStatus::Completed @ SlotMarketplaceError::AuctionNotActive
+        constraint = auction.creator == creator.key() @ HelmError::Unauthorized,
+        constraint = auction.status == AuctionStatus::Completed @ HelmError::AuctionNotActive
     )]
     pub auction: Account<'info, SlotAuction>,
 
     #[account(
         mut,
         constraint = revision_request.auction == auction.key(),
-        constraint = revision_request.status == RevisionStatus::Pending @ SlotMarketplaceError::RevisionNotPending
+        constraint = revision_request.status == RevisionStatus::Pending @ HelmError::RevisionNotPending
     )]
     pub revision_request: Account<'info, RevisionRequest>,
 }

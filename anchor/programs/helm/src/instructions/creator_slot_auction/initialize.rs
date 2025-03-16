@@ -48,12 +48,12 @@ pub fn initialize_platform(
 ) -> Result<()> {
     // Validate fee basis points (maximum 10%)
     if fee_basis_points > 1000 {
-        return Err(SlotMarketplaceError::InvalidFeeBasisPoints.into());
+        return Err(HelmError::InvalidFeeBasisPoints.into());
     }
 
     // Ensure at least one authorized fee recipient
     if authorized_fee_recipients.is_empty() {
-        return Err(error!(SlotMarketplaceError::NoAuthorizedRecipients));
+        return Err(error!(HelmError::NoAuthorizedRecipients));
     }
 
     let platform_config = &mut ctx.accounts.platform_config;

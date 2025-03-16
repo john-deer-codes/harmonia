@@ -10,9 +10,9 @@ pub struct DeliverContent<'info> {
     pub creator: Signer<'info>,
 
     #[account(
-        constraint = auction.creator == creator.key() @ SlotMarketplaceError::Unauthorized,
-        constraint = auction.status == AuctionStatus::Completed @ SlotMarketplaceError::AuctionNotActive,
-        constraint = auction.highest_bidder.is_some() @ SlotMarketplaceError::AuctionNotActive
+        constraint = auction.creator == creator.key() @ HelmError::Unauthorized,
+        constraint = auction.status == AuctionStatus::Completed @ HelmError::AuctionNotActive,
+        constraint = auction.highest_bidder.is_some() @ HelmError::AuctionNotActive
     )]
     pub auction: Account<'info, SlotAuction>,
 

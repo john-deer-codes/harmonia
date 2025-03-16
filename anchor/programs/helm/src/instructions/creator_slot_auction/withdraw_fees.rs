@@ -8,7 +8,7 @@ use crate::errors::*;
 pub struct WithdrawFees<'info> {
     #[account(
         mut,
-        constraint = authority.key() == platform_config.authority @ SlotMarketplaceError::Unauthorized
+        constraint = authority.key() == platform_config.authority @ HelmError::Unauthorized
     )]
     pub authority: Signer<'info>,
 
@@ -45,7 +45,7 @@ pub struct WithdrawFees<'info> {
 pub fn withdraw_fees(ctx: Context<WithdrawFees>, amount: u64) -> Result<()> {
     // Check if there are enough tokens to withdraw
     if ctx.accounts.fee_vault_token_account.amount < amount {
-        return Err(error!(SlotMarketplaceError::InsufficientBalance));
+        return Err(error!(HelmError::InsufficientBalance));
     }
 
     // Check if recipient is authorized
@@ -55,7 +55,7 @@ pub fn withdraw_fees(ctx: Context<WithdrawFees>, amount: u64) -> Result<()> {
         .any(|&authorized_recipient| authorized_recipient == recipient_key);
 
     if !is_authorized {
-        return Err(error!(SlotMarketplaceError::UnauthorizedRecipient));
+        return Err(error!(HelmError::UnauthorizedRecipient));
     }
 
     // Create PDA seeds for signing

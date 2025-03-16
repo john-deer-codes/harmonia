@@ -10,19 +10,19 @@ pub struct CancelAuction<'info> {
 
     #[account(
         mut,
-        constraint = auction.creator == creator.key() @ SlotMarketplaceError::Unauthorized,
+        constraint = auction.creator == creator.key() @ HelmError::Unauthorized,
         constraint = (
             // Can cancel if Created status (not yet activated)
             auction.status == AuctionStatus::Created ||
             // OR if Active with no bids
             (auction.status == AuctionStatus::Active && auction.bid_count == 0)
-        ) @ SlotMarketplaceError::CannotCancelWithBids
+        ) @ HelmError::CannotCancelWithBids
     )]
     pub auction: Account<'info, SlotAuction>,
 
     #[account(
         mut,
-        constraint = slot.key() == auction.slot @ SlotMarketplaceError::SlotNotAvailable
+        constraint = slot.key() == auction.slot @ HelmError::SlotNotAvailable
     )]
     pub slot: Account<'info, ContentSlot>,
 }

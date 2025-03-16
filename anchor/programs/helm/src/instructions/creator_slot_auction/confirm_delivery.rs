@@ -15,22 +15,22 @@ pub struct ConfirmDelivery<'info> {
     pub winner: Signer<'info>,
 
     #[account(
-        constraint = auction.highest_bidder.unwrap() == winner.key() @ SlotMarketplaceError::Unauthorized,
-        constraint = auction.status == AuctionStatus::Completed @ SlotMarketplaceError::AuctionNotActive
+        constraint = auction.highest_bidder.unwrap() == winner.key() @ HelmError::Unauthorized,
+        constraint = auction.status == AuctionStatus::Completed @ HelmError::AuctionNotActive
     )]
     pub auction: Account<'info, SlotAuction>,
 
     #[account(
         mut,
-        constraint = slot.key() == auction.slot @ SlotMarketplaceError::SlotNotAvailable
+        constraint = slot.key() == auction.slot @ HelmError::SlotNotAvailable
     )]
     pub slot: Account<'info, ContentSlot>,
 
     #[account(
         mut,
-        constraint = content_delivery.auction == auction.key() @ SlotMarketplaceError::InvalidTokenAccount,
-        constraint = content_delivery.winner == winner.key() @ SlotMarketplaceError::Unauthorized,
-        constraint = content_delivery.status == DeliveryStatus::Submitted @ SlotMarketplaceError::InvalidTokenAccount
+        constraint = content_delivery.auction == auction.key() @ HelmError::InvalidTokenAccount,
+        constraint = content_delivery.winner == winner.key() @ HelmError::Unauthorized,
+        constraint = content_delivery.status == DeliveryStatus::Submitted @ HelmError::InvalidTokenAccount
     )]
     pub content_delivery: Account<'info, ContentDelivery>,
 }

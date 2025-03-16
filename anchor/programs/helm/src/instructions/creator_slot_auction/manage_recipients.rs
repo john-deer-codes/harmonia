@@ -13,7 +13,7 @@ pub enum RecipientAction {
 pub struct ManageFeeRecipients<'info> {
     #[account(
         mut,
-        constraint = authority.key() == platform_config.authority @ SlotMarketplaceError::Unauthorized
+        constraint = authority.key() == platform_config.authority @ HelmError::Unauthorized
     )]
     pub authority: Signer<'info>,
 
@@ -64,7 +64,7 @@ pub fn manage_fee_recipients(
 
             // Ensure there's always at least one recipient
             if platform_config.authorized_fee_recipients.is_empty() {
-                return Err(error!(SlotMarketplaceError::NoAuthorizedRecipients));
+                return Err(error!(HelmError::NoAuthorizedRecipients));
             }
         }
     }

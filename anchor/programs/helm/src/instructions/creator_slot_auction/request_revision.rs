@@ -10,14 +10,14 @@ pub struct RequestRevision<'info> {
     pub requester: Signer<'info>,
 
     #[account(
-        constraint = auction.status == AuctionStatus::Completed @ SlotMarketplaceError::AuctionNotActive,
-        constraint = auction.highest_bidder.unwrap() == requester.key() @ SlotMarketplaceError::Unauthorized
+        constraint = auction.status == AuctionStatus::Completed @ HelmError::AuctionNotActive,
+        constraint = auction.highest_bidder.unwrap() == requester.key() @ HelmError::Unauthorized
     )]
     pub auction: Account<'info, SlotAuction>,
 
     #[account(
         mut,
-        constraint = slot.key() == auction.slot @ SlotMarketplaceError::SlotNotAvailable
+        constraint = slot.key() == auction.slot @ HelmError::SlotNotAvailable
     )]
     pub slot: Account<'info, ContentSlot>,
 
@@ -56,7 +56,7 @@ pub fn request_revision(ctx: Context<RequestRevision>, description: String) -> R
 
     // Check if we've reached maximum revisions
     if revision_counter.count >= slot.max_revisions {
-        return Err(error!(SlotMarketplaceError::MaxRevisionsReached));
+        return Err(error!(HelmError::MaxRevisionsReached));
     }
 
     // Initialize revision request
@@ -71,7 +71,7 @@ pub fn request_revision(ctx: Context<RequestRevision>, description: String) -> R
     // Increment the revision counter
     revision_counter.count = revision_counter.count
         .checked_add(1)
-        .ok_or(error!(SlotMarketplaceError::MaxRevisionsReached))?;
+        .ok_or(error!(HelmError::MaxRevisionsReached))?;
 
     msg!(
         "Revision request created successfully. Current count: {}/{}",

@@ -10,8 +10,8 @@ pub struct ActivateAuction<'info> {
 
     #[account(
         mut,
-        constraint = auction.creator == creator.key() @ SlotMarketplaceError::Unauthorized,
-        constraint = auction.status == AuctionStatus::Created @ SlotMarketplaceError::AuctionNotActive
+        constraint = auction.creator == creator.key() @ HelmError::Unauthorized,
+        constraint = auction.status == AuctionStatus::Created @ HelmError::AuctionNotActive
     )]
     pub auction: Account<'info, SlotAuction>,
 }
@@ -22,7 +22,7 @@ pub fn activate_auction(ctx: Context<ActivateAuction>) -> Result<()> {
 
     // Check if auction start time is valid
     if auction.starts_at <= current_time {
-        return Err(error!(SlotMarketplaceError::InvalidTimeframe));
+        return Err(error!(HelmError::InvalidTimeframe));
     }
 
     // Update auction status

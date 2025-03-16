@@ -12,15 +12,15 @@ pub struct EndAuction<'info> {
 
     #[account(
         mut,
-        constraint = auction.creator == creator.key() @ SlotMarketplaceError::Unauthorized,
-        constraint = auction.status == AuctionStatus::Active @ SlotMarketplaceError::AuctionNotActive,
-        constraint = Clock::get().unwrap().unix_timestamp >= auction.ends_at @ SlotMarketplaceError::AuctionNotEnded
+        constraint = auction.creator == creator.key() @ HelmError::Unauthorized,
+        constraint = auction.status == AuctionStatus::Active @ HelmError::AuctionNotActive,
+        constraint = Clock::get().unwrap().unix_timestamp >= auction.ends_at @ HelmError::AuctionNotEnded
     )]
     pub auction: Account<'info, SlotAuction>,
 
     #[account(
         mut,
-        constraint = slot.key() == auction.slot @ SlotMarketplaceError::SlotNotAvailable
+        constraint = slot.key() == auction.slot @ HelmError::SlotNotAvailable
     )]
     pub slot: Account<'info, ContentSlot>,
 

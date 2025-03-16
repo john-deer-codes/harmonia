@@ -12,15 +12,15 @@ pub struct RefundBid<'info> {
 
     #[account(
         mut,
-        constraint = bid.bidder == bidder.key() @ SlotMarketplaceError::Unauthorized,
-        constraint = bid.status == BidStatus::Outbid || bid.status == BidStatus::Active @ SlotMarketplaceError::BidAlreadyRefunded
+        constraint = bid.bidder == bidder.key() @ HelmError::Unauthorized,
+        constraint = bid.status == BidStatus::Outbid || bid.status == BidStatus::Active @ HelmError::BidAlreadyRefunded
     )]
     pub bid: Account<'info, Bid>,
 
     #[account(
         mut,
-        constraint = auction.key() == bid.auction @ SlotMarketplaceError::InvalidTokenAccount,
-        constraint = auction.escrow == escrow.key() @ SlotMarketplaceError::InvalidTokenAccount
+        constraint = auction.key() == bid.auction @ HelmError::InvalidTokenAccount,
+        constraint = auction.escrow == escrow.key() @ HelmError::InvalidTokenAccount
     )]
     pub auction: Account<'info, SlotAuction>,
 
@@ -52,7 +52,7 @@ pub fn refund_bid(ctx: Context<RefundBid>) -> Result<()> {
         auction.highest_bidder.unwrap() == bid.bidder &&
         auction.status == AuctionStatus::Active
     {
-        return Err(error!(SlotMarketplaceError::Unauthorized));
+        return Err(error!(HelmError::Unauthorized));
     }
 
     // Get the amount to refund

@@ -13,9 +13,9 @@ pub struct PlaceBid<'info> {
 
     #[account(
         mut,
-        constraint = auction.status == AuctionStatus::Active @ SlotMarketplaceError::AuctionNotActive,
-        constraint = Clock::get().unwrap().unix_timestamp >= auction.starts_at @ SlotMarketplaceError::AuctionNotStarted,
-        constraint = Clock::get().unwrap().unix_timestamp < auction.ends_at @ SlotMarketplaceError::AuctionEnded
+        constraint = auction.status == AuctionStatus::Active @ HelmError::AuctionNotActive,
+        constraint = Clock::get().unwrap().unix_timestamp >= auction.starts_at @ HelmError::AuctionNotStarted,
+        constraint = Clock::get().unwrap().unix_timestamp < auction.ends_at @ HelmError::AuctionEnded
     )]
     pub auction: Account<'info, SlotAuction>,
 
@@ -84,15 +84,15 @@ pub fn place_bid(ctx: Context<PlaceBid>, amount: u64) -> Result<()> {
         // Must be at least 1% higher than previous bid
         auction.highest_bid
             .checked_mul(101)
-            .ok_or(error!(SlotMarketplaceError::BidTooLow))?
+            .ok_or(error!(HelmError::BidTooLow))?
             .checked_div(100)
-            .ok_or(error!(SlotMarketplaceError::BidTooLow))?
+            .ok_or(error!(HelmError::BidTooLow))?
     } else {
         auction.base_price
     };
 
     if amount < min_bid_amount {
-        return Err(error!(SlotMarketplaceError::BidTooLow));
+        return Err(error!(HelmError::BidTooLow));
     }
 
     // Check NFT requirement if needed
@@ -100,11 +100,11 @@ pub fn place_bid(ctx: Context<PlaceBid>, amount: u64) -> Result<()> {
         // Verify NFT token account and metadata are provided
         let nft_token_account = ctx.accounts.nft_token_account
             .as_ref()
-            .ok_or(error!(SlotMarketplaceError::NftRequirementNotMet))?;
+            .ok_or(error!(HelmError::NftRequirementNotMet))?;
 
         let nft_metadata = ctx.accounts.nft_metadata
             .as_ref()
-            .ok_or(error!(SlotMarketplaceError::NftRequirementNotMet))?;
+            .ok_or(error!(HelmError::NftRequirementNotMet))?;
 
         // Verify token account belongs to bidder
         let token_account_data = TokenAccount::try_deserialize(
@@ -112,12 +112,12 @@ pub fn place_bid(ctx: Context<PlaceBid>, amount: u64) -> Result<()> {
         )?;
 
         if token_account_data.owner != ctx.accounts.bidder.key() {
-            return Err(error!(SlotMarketplaceError::NftRequirementNotMet));
+            return Err(error!(HelmError::NftRequirementNotMet));
         }
 
         // Verify token balance is at least 1
         if token_account_data.amount < 1 {
-            return Err(error!(SlotMarketplaceError::NftRequirementNotMet));
+            return Err(error!(HelmError::NftRequirementNotMet));
         }
 
         // If a specific collection is required
@@ -131,7 +131,7 @@ pub fn place_bid(ctx: Context<PlaceBid>, amount: u64) -> Result<()> {
                 .map_or(false, |c| c.key == collection && c.verified);
 
             if !belongs_to_collection {
-                return Err(error!(SlotMarketplaceError::NftRequirementNotMet));
+                return Err(error!(HelmError::NftRequirementNotMet));
             }
         }
     }
@@ -139,17 +139,17 @@ pub fn place_bid(ctx: Context<PlaceBid>, amount: u64) -> Result<()> {
     // Calculate platform fee (fee_basis_points / 10000 * amount)
     let fee_amount = amount
         .checked_mul(ctx.accounts.platform_config.fee_basis_points as u64)
-        .ok_or(error!(SlotMarketplaceError::InvalidFeeBasisPoints))?
+        .ok_or(error!(HelmError::InvalidFeeBasisPoints))?
         .checked_div(10000)
-        .ok_or(error!(SlotMarketplaceError::InvalidFeeBasisPoints))?;
+        .ok_or(error!(HelmError::InvalidFeeBasisPoints))?;
 
     let total_amount = amount
         .checked_add(fee_amount)
-        .ok_or(error!(SlotMarketplaceError::InvalidFeeBasisPoints))?;
+        .ok_or(error!(HelmError::InvalidFeeBasisPoints))?;
 
     // Check if bidder has enough funds
     if ctx.accounts.bidder_usdc_account.amount < total_amount {
-        return Err(error!(SlotMarketplaceError::InsufficientBalance));
+        return Err(error!(HelmError::InsufficientBalance));
     }
 
     // If this bidder already has an active bid, update it

@@ -12,8 +12,8 @@ pub struct CreateAuction<'info> {
 
     #[account(
         mut,
-        constraint = slot.creator == creator.key() @ SlotMarketplaceError::Unauthorized,
-        constraint = slot.status == SlotStatus::Available @ SlotMarketplaceError::SlotNotAvailable
+        constraint = slot.creator == creator.key() @ HelmError::Unauthorized,
+        constraint = slot.status == SlotStatus::Available @ HelmError::SlotNotAvailable
     )]
     pub slot: Account<'info, ContentSlot>,
 
@@ -53,17 +53,17 @@ pub fn create_auction(
     let current_time = Clock::get()?.unix_timestamp;
     let ends_at = starts_at
         .checked_add(duration_seconds)
-        .ok_or(error!(SlotMarketplaceError::InvalidTimeframe))?;
+        .ok_or(error!(HelmError::InvalidTimeframe))?;
 
     // Validate timeframe
     if starts_at <= current_time {
-        return Err(error!(SlotMarketplaceError::InvalidTimeframe));
+        return Err(error!(HelmError::InvalidTimeframe));
     }
 
     if duration_seconds < 59 {
         // if duration_seconds < 300 {
         // Minimum 5 mins auction
-        return Err(error!(SlotMarketplaceError::InvalidTimeframe));
+        return Err(error!(HelmError::InvalidTimeframe));
     }
 
     let auction = &mut ctx.accounts.auction;
