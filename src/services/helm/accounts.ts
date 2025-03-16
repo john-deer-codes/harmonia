@@ -3,6 +3,7 @@
 import { PublicKey } from "@solana/web3.js";
 import { Buffer } from "buffer";
 import { HELM_PROGRAM_ID } from "./program";
+import * as anchor from "@coral-xyz/anchor";
 
 /**
  * Find Twitter Account PDA
@@ -71,4 +72,190 @@ export function findContentPDA(
 export function createContentHash(content: string): Buffer {
   const { keccak_256 } = require("js-sha3");
   return Buffer.from(keccak_256(content), "hex");
+}
+
+// ================ NEW FUNCTIONS ================
+
+/**
+ * Find Platform Config PDA
+ * @returns [PublicKey, number] - PDA and bump
+ */
+export function findPlatformConfigPDA(): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("platform-config")],
+    HELM_PROGRAM_ID
+  );
+}
+
+/**
+ * Find Fee Vault PDA
+ * @param platformConfig - Platform config public key
+ * @returns [PublicKey, number] - PDA and bump
+ */
+export function findFeeVaultPDA(
+  platformConfig: PublicKey
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("fee-vault"), platformConfig.toBuffer()],
+    HELM_PROGRAM_ID
+  );
+}
+
+/**
+ * Find Content Slot PDA
+ * @param creator - Creator's public key
+ * @param slotDate - Slot date as BN
+ * @returns [PublicKey, number] - PDA and bump
+ */
+export function findContentSlotPDA(
+  creator: PublicKey,
+  slotDate: anchor.BN
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [
+      Buffer.from("content-slot"),
+      creator.toBuffer(),
+      slotDate.toArrayLike(Buffer, "le", 8),
+    ],
+    HELM_PROGRAM_ID
+  );
+}
+
+/**
+ * Find Slot Auction PDA
+ * @param slotPDA - Content slot PDA
+ * @returns [PublicKey, number] - PDA and bump
+ */
+export function findSlotAuctionPDA(slotPDA: PublicKey): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("slot-auction"), slotPDA.toBuffer()],
+    HELM_PROGRAM_ID
+  );
+}
+
+/**
+ * Find Bid PDA
+ * @param auctionPDA - Auction PDA
+ * @param bidder - Bidder's public key
+ * @returns [PublicKey, number] - PDA and bump
+ */
+export function findBidPDA(
+  auctionPDA: PublicKey,
+  bidder: PublicKey
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("bid"), auctionPDA.toBuffer(), bidder.toBuffer()],
+    HELM_PROGRAM_ID
+  );
+}
+
+/**
+ * Find Content Delivery PDA
+ * @param auctionPDA - Auction PDA
+ * @returns [PublicKey, number] - PDA and bump
+ */
+export function findContentDeliveryPDA(
+  auctionPDA: PublicKey
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("content-delivery"), auctionPDA.toBuffer()],
+    HELM_PROGRAM_ID
+  );
+}
+
+/**
+ * Find Revision Counter PDA
+ * @param auctionPDA - Auction PDA
+ * @returns [PublicKey, number] - PDA and bump
+ */
+export function findRevisionCounterPDA(
+  auctionPDA: PublicKey
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("revision-counter"), auctionPDA.toBuffer()],
+    HELM_PROGRAM_ID
+  );
+}
+
+/**
+ * Find Revision Request PDA
+ * @param auctionPDA - Auction PDA
+ * @param revisionNumber - Revision number (count) as number or BN
+ * @returns [PublicKey, number] - PDA and bump
+ */
+export function findRevisionRequestPDA(
+  auctionPDA: PublicKey,
+  revisionNumber: number | anchor.BN
+): [PublicKey, number] {
+  const revisionNumberBN =
+    revisionNumber instanceof anchor.BN
+      ? revisionNumber
+      : new anchor.BN(revisionNumber);
+
+  return PublicKey.findProgramAddressSync(
+    [
+      Buffer.from("revision"),
+      auctionPDA.toBuffer(),
+      revisionNumberBN.toArrayLike(Buffer, "le", 1),
+    ],
+    HELM_PROGRAM_ID
+  );
+}
+
+/**
+ * Find Campaign PDA
+ * @param campaignId - Campaign ID string
+ * @returns [PublicKey, number] - PDA and bump
+ */
+export function findCampaignPDA(campaignId: string): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("campaign"), Buffer.from(campaignId)],
+    HELM_PROGRAM_ID
+  );
+}
+
+/**
+ * Find Campaign Escrow PDA
+ * @param campaignId - Campaign ID string
+ * @returns [PublicKey, number] - PDA and bump
+ */
+export function findCampaignEscrowPDA(campaignId: string): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("campaign_escrow"), Buffer.from(campaignId)],
+    HELM_PROGRAM_ID
+  );
+}
+
+/**
+ * Find Escrow Token Account PDA
+ * @param campaignId - Campaign ID string
+ * @returns [PublicKey, number] - PDA and bump
+ */
+export function findEscrowTokenAccountPDA(
+  campaignId: string
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("escrow_token_account"), Buffer.from(campaignId)],
+    HELM_PROGRAM_ID
+  );
+}
+
+/**
+ * Find Creator Payment PDA
+ * @param campaignId - Campaign ID string
+ * @param creatorId - Creator ID string
+ * @returns [PublicKey, number] - PDA and bump
+ */
+export function findCreatorPaymentPDA(
+  campaignId: string,
+  creatorId: string
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [
+      Buffer.from("creator_payment"),
+      Buffer.from(campaignId),
+      Buffer.from(creatorId),
+    ],
+    HELM_PROGRAM_ID
+  );
 }
