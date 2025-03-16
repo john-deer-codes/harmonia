@@ -5,7 +5,6 @@ import { Program } from "@coral-xyz/anchor";
 import { Helm } from "../target/types/helm";
 import { PublicKey, SystemProgram, Keypair } from "@solana/web3.js";
 import { describe, it, expect, jest } from "@jest/globals";
-// import { expect } from "jest";
 
 // Helper function to generate unique twitter IDs
 const generateUniqueTwitterId = () => {
@@ -28,7 +27,7 @@ describe("helm", () => {
 
   it("Can register a twitter account", async () => {
     // Test data
-    const twitterId = "123456789";
+    const twitterId = "1234567899898";
     const twitterHandle = "test_handle";
 
     // Derive PDA for twitter account

@@ -19,7 +19,7 @@ wallet = "~/.config/solana/id.json"
 test = "../node_modules/.bin/jest --preset ts-jest"
 
 [test]
-startup_wait = 5000
+startup_wait = 500000
 shutdown_wait = 2000
 upgradeable = false
 

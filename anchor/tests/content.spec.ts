@@ -4,7 +4,6 @@ import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
 import { Helm } from "../target/types/helm";
 import { PublicKey, SystemProgram, Keypair } from "@solana/web3.js";
-// import { expect } from "chai";
 import { setupVerifiedAccount } from "./helm.spec";
 import { keccak_256 } from "js-sha3";
 import { describe, it, expect, jest } from "@jest/globals";
