@@ -3,32 +3,33 @@
 import { motion } from "framer-motion";
 import {
   ArrowRight,
-  Bot,
   Twitter,
   MessagesSquare,
-  ShieldCheck,
-  Zap,
   Users,
   Clock,
-  Brain,
-  Database,
-  Shield,
-  Sparkles,
-  ArrowDown,
-  MessageCircle,
-  Code,
-  Upload,
+  Calendar,
+  Edit,
+  Share2,
+  PenTool,
+  BarChart,
+  FileEdit,
   CheckCircle,
+  Link,
+  FileText,
+  Zap,
+  Shield,
+  Globe,
+  Database,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import Link from "next/link";
 import { useState } from "react";
 import {
   FeatureCardProps,
   IntegrationCardProps,
   StatCardProps,
   StepCardProps,
+  FeatureHighlight,
 } from "@/types/landing";
 import { useRouter } from "next/navigation";
 import { cn } from "@/utils/ts-merge";
@@ -161,11 +162,12 @@ export default function LandingPage() {
               transition={{ duration: 0.5 }}
               className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white"
             >
-              AI-Powered Community
+              Elevate Your
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-blue-600">
                 {" "}
-                Management
-              </span>
+                Twitter
+              </span>{" "}
+              Presence
             </motion.h1>
 
             {/* Subheading */}
@@ -175,8 +177,8 @@ export default function LandingPage() {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="max-w-2xl mx-auto text-lg sm:text-xl text-neutral-400"
             >
-              Streamline your community engagement with AI-driven solutions for
-              Telegram and Twitter management
+              Harmonia is the specialized content management and collaboration platform
+              built for Twitter creators in the crypto community
             </motion.p>
 
             {/* CTA Buttons */}
@@ -212,10 +214,10 @@ export default function LandingPage() {
               className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto mt-16"
             >
               {[
-                { icon: Bot, text: "Knowledge Bot" },
-                { icon: MessagesSquare, text: "Member Finder" },
-                { icon: Twitter, text: "Twitter Management" },
-                { icon: ShieldCheck, text: "Local LLM Security" },
+                { icon: Edit, text: "Content Creation" },
+                { icon: Calendar, text: "Post Scheduling" },
+                { icon: Share2, text: "Collaboration" },
+                { icon: Twitter, text: "Twitter Optimized" },
               ].map((feature, index) => (
                 <div
                   key={index}
@@ -237,13 +239,13 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             <StatCard
-              value={50000}
-              label="Messages Processed"
-              icon={MessagesSquare}
+              value={25000}
+              label="Tweets Created"
+              icon={Twitter}
             />
-            <StatCard value={1000} label="Community Members" icon={Users} />
-            <StatCard value={5000} label="Hours Saved" icon={Clock} />
-            <StatCard value={10000} label="AI Responses" icon={Brain} />
+            <StatCard value={1500} label="Crypto Creators" icon={Users} />
+            <StatCard value={8000} label="Hours Saved" icon={Clock} />
+            <StatCard value={12000} label="Scheduled Posts" icon={Calendar} />
           </div>
         </div>
       </section>
@@ -258,49 +260,48 @@ export default function LandingPage() {
             className="text-center mb-16"
           >
             <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-              Powerful Features for Community Management
+              Powerful Features for Twitter Creators
             </h2>
             <p className="text-lg text-neutral-400 max-w-2xl mx-auto">
-              Streamline your workflow with AI-powered tools designed for modern
-              community engagement
+              Streamline your workflow with tools designed specifically for the crypto community
             </p>
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <FeatureCard
-              title="Knowledge Bot"
-              description="AI-powered bot that understands and responds to community queries instantly"
-              icon={Bot}
+              title="Better Tweet Editor"
+              description="Intuitive interface designed specifically for Twitter's format with automatic draft saving"
+              icon={PenTool}
               gradient="bg-gradient-to-r from-blue-600/20 to-blue-400/20"
             />
             <FeatureCard
-              title="Member Matching"
-              description="Intelligent system for connecting community members based on skills and interests"
+              title="Cross-Device Compatibility"
+              description="Work on any device with an internet browser, no installations required"
+              icon={Globe}
+              gradient="bg-gradient-to-r from-blue-500/20 to-blue-700/20"
+            />
+            <FeatureCard
+              title="Seamless Collaboration"
+              description="Share drafts with team members and clients for feedback, just like Google Docs"
               icon={Users}
-              gradient="bg-gradient-to-r from-blue-500/20 to-blue-700/20"
-            />
-            <FeatureCard
-              title="Twitter Management"
-              description="Streamlined content creation and management for your Twitter presence"
-              icon={Twitter}
               gradient="bg-gradient-to-r from-blue-600/20 to-blue-400/20"
             />
             <FeatureCard
-              title="Local LLM Security"
-              description="Enhanced privacy with local language model deployment"
+              title="Smart Scheduling"
+              description="Schedule posts for optimal timing to maintain your online presence"
+              icon={Calendar}
+              gradient="bg-gradient-to-r from-blue-500/20 to-blue-700/20"
+            />
+            <FeatureCard
+              title="Progress Tracking"
+              description="GitHub-like activity tracking for content creators to visualize consistency"
+              icon={BarChart}
+              gradient="bg-gradient-to-r from-blue-600/20 to-blue-400/20"
+            />
+            <FeatureCard
+              title="Creator Trust Infrastructure"
+              description="Blockchain technology ensuring fair compensation and reliable delivery"
               icon={Shield}
-              gradient="bg-gradient-to-r from-blue-500/20 to-blue-700/20"
-            />
-            <FeatureCard
-              title="Data Analytics"
-              description="Comprehensive insights into community engagement and activity"
-              icon={Database}
-              gradient="bg-gradient-to-r from-blue-600/20 to-blue-400/20"
-            />
-            <FeatureCard
-              title="Smart Automation"
-              description="Automated workflows for routine community management tasks"
-              icon={Sparkles}
               gradient="bg-gradient-to-r from-blue-500/20 to-blue-700/20"
             />
           </div>
@@ -318,37 +319,37 @@ export default function LandingPage() {
             className="text-center mb-16"
           >
             <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-              How It Works
+              How Harmonia Works
             </h2>
             <p className="text-lg text-neutral-400 max-w-2xl mx-auto">
-              Simple steps to transform your community management
+              Three simple steps to transform your Twitter content strategy
             </p>
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
             <StepCard
               number="1"
-              title="Upload Knowledge Base"
-              description="Import your community guidelines, FAQs, and documentation"
-              icon={Upload}
+              title="Create & Collaborate"
+              description="Write tweets and threads with an interface designed for Twitter's format"
+              icon={FileEdit}
             />
             <StepCard
               number="2"
-              title="Configure Integrations"
-              description="Connect your Telegram and Twitter accounts seamlessly"
-              icon={Code}
+              title="Schedule & Optimize"
+              description="Schedule posts for peak engagement times to maximize reach"
+              icon={Calendar}
             />
             <StepCard
               number="3"
-              title="Go Live"
-              description="Launch your AI-powered community management system"
-              icon={CheckCircle}
+              title="Track & Improve"
+              description="Monitor your progress and engagement to refine your strategy"
+              icon={BarChart}
             />
           </div>
         </div>
       </section>
 
-      {/* Integration Showcase */}
+      {/* The Harmonia Suite */}
       <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-neutral-950 to-black">
         <div className="max-w-7xl mx-auto">
           <motion.div
@@ -358,39 +359,140 @@ export default function LandingPage() {
             className="text-center mb-16"
           >
             <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-              Platform Integrations
+              The Harmonia Suite
             </h2>
             <p className="text-lg text-neutral-400 max-w-2xl mx-auto">
-              Seamlessly connected with your favorite platforms
+              A comprehensive platform powering creator-brand relationships
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <IntegrationCard
-              platform="Telegram"
-              icon={Twitter}
-              metrics={[
-                { value: "24/7", label: "Availability" },
-                { value: "< 1s", label: "Response Time" },
-                { value: "99.9%", label: "Accuracy" },
-                { value: "50k+", label: "Messages" },
-              ]}
-            />
-            <IntegrationCard
-              platform="Twitter"
-              icon={Twitter}
-              metrics={[
-                { value: "100+", label: "Daily Posts" },
-                { value: "5k+", label: "Engagements" },
-                { value: "98%", label: "Auto-Moderation" },
-                { value: "2x", label: "Reach Growth" },
-              ]}
-            />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="bg-neutral-900 rounded-xl p-6 shadow-lg border border-neutral-800"
+            >
+              <FileText className="h-10 w-10 text-blue-400 mb-4" />
+              <h3 className="text-xl font-semibold text-white mb-2">Content Management</h3>
+              <p className="text-neutral-400">
+                Powerful tools for creating, editing, scheduling, and publishing Twitter content
+              </p>
+              <ul className="mt-4 space-y-2">
+                <li className="flex items-center text-neutral-300">
+                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
+                  Draft saving protection
+                </li>
+                <li className="flex items-center text-neutral-300">
+                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
+                  Thread creation
+                </li>
+                <li className="flex items-center text-neutral-300">
+                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
+                  Optimized scheduling
+                </li>
+              </ul>
+            </motion.div>
+            
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="bg-neutral-900 rounded-xl p-6 shadow-lg border border-neutral-800"
+            >
+              <Users className="h-10 w-10 text-blue-400 mb-4" />
+              <h3 className="text-xl font-semibold text-white mb-2">Collaboration Platform</h3>
+              <p className="text-neutral-400">
+                Work with team members and clients without sharing logins
+              </p>
+              <ul className="mt-4 space-y-2">
+                <li className="flex items-center text-neutral-300">
+                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
+                  Real-time feedback
+                </li>
+                <li className="flex items-center text-neutral-300">
+                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
+                  Permission controls
+                </li>
+                <li className="flex items-center text-neutral-300">
+                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
+                  Version history
+                </li>
+              </ul>
+            </motion.div>
+            
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="bg-neutral-900 rounded-xl p-6 shadow-lg border border-neutral-800"
+            >
+              <Link className="h-10 w-10 text-blue-400 mb-4" />
+              <h3 className="text-xl font-semibold text-white mb-2">Trust Infrastructure</h3>
+              <p className="text-neutral-400">
+                Blockchain technology ensuring fair compensation and reliable delivery
+              </p>
+              <ul className="mt-4 space-y-2">
+                <li className="flex items-center text-neutral-300">
+                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
+                  Performance verification
+                </li>
+                <li className="flex items-center text-neutral-300">
+                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
+                  Automated payments
+                </li>
+                <li className="flex items-center text-neutral-300">
+                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
+                  Transparent agreements
+                </li>
+              </ul>
+            </motion.div>
           </div>
         </div>
       </section>
 
-      {/* Privacy Banner */}
+      {/* Future Vision */}
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-black to-neutral-950"
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
+              The Future of Creator Economy
+            </h2>
+            <p className="text-lg text-neutral-400 max-w-2xl mx-auto">
+              Building the infrastructure layer for creator-brand relationships
+            </p>
+          </div>
+          
+          <div className="bg-gradient-to-r from-blue-900/30 to-blue-700/30 rounded-2xl p-8 shadow-lg border border-blue-800/50">
+            <div className="flex flex-col md:flex-row items-center gap-8">
+              <div className="w-full md:w-2/3">
+                <h3 className="text-2xl font-semibold text-white mb-4">
+                  Tokenizing Attention as Capital
+                </h3>
+                <p className="text-neutral-300 mb-4">
+                  We're evolving from a content planning platform into the comprehensive infrastructure 
+                  powering the creator economy on Twitter, with a focus on the crypto community's unique needs.
+                </p>
+                <p className="text-neutral-300">
+                  By bridging the trust gap between creators and brands without unnecessary intermediaries,
+                  Harmonia is positioning itself at the center of a more efficient, transparent, and
+                  rewarding ecosystem for all participants.
+                </p>
+              </div>
+              <div className="w-full md:w-1/3 flex justify-center">
+                <Zap className="h-32 w-32 text-blue-400" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.section>
+
+      {/* Final CTA */}
       <motion.section
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -399,16 +501,17 @@ export default function LandingPage() {
       >
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="text-white">
-            <h2 className="text-2xl font-bold mb-2">Secure Local Deployment</h2>
+            <h2 className="text-2xl font-bold mb-2">Ready to Transform Your Twitter Strategy?</h2>
             <p className="text-blue-100">
-              Your data never leaves your infrastructure
+              Join the growing community of crypto creators using Harmonia
             </p>
           </div>
           <Button
             size="lg"
             className="bg-black text-white border border-blue-400 hover:bg-neutral-900 rounded-full"
+            onClick={() => router.push("/register")}
           >
-            Learn More About Security
+            Get Started Now
             <ArrowRight className="ml-2 h-5 w-5" />
           </Button>
         </div>
