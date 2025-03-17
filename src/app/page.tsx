@@ -177,8 +177,8 @@ export default function LandingPage() {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="max-w-2xl mx-auto text-lg sm:text-xl text-neutral-400"
             >
-              Harmonia is the specialized content management and collaboration platform
-              built for Twitter creators in the crypto community
+              Harmonia is the specialized content management and collaboration
+              platform built for Twitter creators in the crypto community
             </motion.p>
 
             {/* CTA Buttons */}
@@ -200,7 +200,13 @@ export default function LandingPage() {
                 size="lg"
                 variant="outline"
                 className="border-2 border-neutral-700 hover:border-blue-800 px-8 py-6 rounded-full text-lg font-semibold"
-                onClick={() => router.push("/content/compose/twitter")}
+                onClick={() =>
+                  window.open(
+                    "https://x.com/ChainedSolana/status/1901622907412836706",
+                    "_blank",
+                    "noopener noreferrer"
+                  )
+                }
               >
                 View Demo
               </Button>
@@ -238,11 +244,7 @@ export default function LandingPage() {
       <section className="py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            <StatCard
-              value={25000}
-              label="Tweets Created"
-              icon={Twitter}
-            />
+            <StatCard value={25000} label="Tweets Created" icon={Twitter} />
             <StatCard value={1500} label="Crypto Creators" icon={Users} />
             <StatCard value={8000} label="Hours Saved" icon={Clock} />
             <StatCard value={12000} label="Scheduled Posts" icon={Calendar} />
@@ -263,7 +265,8 @@ export default function LandingPage() {
               Powerful Features for Twitter Creators
             </h2>
             <p className="text-lg text-neutral-400 max-w-2xl mx-auto">
-              Streamline your workflow with tools designed specifically for the crypto community
+              Streamline your workflow with tools designed specifically for the
+              crypto community
             </p>
           </motion.div>
 
@@ -374,9 +377,12 @@ export default function LandingPage() {
               className="bg-neutral-900 rounded-xl p-6 shadow-lg border border-neutral-800"
             >
               <FileText className="h-10 w-10 text-blue-400 mb-4" />
-              <h3 className="text-xl font-semibold text-white mb-2">Content Management</h3>
+              <h3 className="text-xl font-semibold text-white mb-2">
+                Content Management
+              </h3>
               <p className="text-neutral-400">
-                Powerful tools for creating, editing, scheduling, and publishing Twitter content
+                Powerful tools for creating, editing, scheduling, and publishing
+                Twitter content
               </p>
               <ul className="mt-4 space-y-2">
                 <li className="flex items-center text-neutral-300">
@@ -393,7 +399,7 @@ export default function LandingPage() {
                 </li>
               </ul>
             </motion.div>
-            
+
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -401,7 +407,9 @@ export default function LandingPage() {
               className="bg-neutral-900 rounded-xl p-6 shadow-lg border border-neutral-800"
             >
               <Users className="h-10 w-10 text-blue-400 mb-4" />
-              <h3 className="text-xl font-semibold text-white mb-2">Collaboration Platform</h3>
+              <h3 className="text-xl font-semibold text-white mb-2">
+                Collaboration Platform
+              </h3>
               <p className="text-neutral-400">
                 Work with team members and clients without sharing logins
               </p>
@@ -420,7 +428,7 @@ export default function LandingPage() {
                 </li>
               </ul>
             </motion.div>
-            
+
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -428,9 +436,12 @@ export default function LandingPage() {
               className="bg-neutral-900 rounded-xl p-6 shadow-lg border border-neutral-800"
             >
               <Link className="h-10 w-10 text-blue-400 mb-4" />
-              <h3 className="text-xl font-semibold text-white mb-2">Trust Infrastructure</h3>
+              <h3 className="text-xl font-semibold text-white mb-2">
+                Trust Infrastructure
+              </h3>
               <p className="text-neutral-400">
-                Blockchain technology ensuring fair compensation and reliable delivery
+                Blockchain technology ensuring fair compensation and reliable
+                delivery
               </p>
               <ul className="mt-4 space-y-2">
                 <li className="flex items-center text-neutral-300">
@@ -467,7 +478,7 @@ export default function LandingPage() {
               Building the infrastructure layer for creator-brand relationships
             </p>
           </div>
-          
+
           <div className="bg-gradient-to-r from-blue-900/30 to-blue-700/30 rounded-2xl p-8 shadow-lg border border-blue-800/50">
             <div className="flex flex-col md:flex-row items-center gap-8">
               <div className="w-full md:w-2/3">
@@ -475,13 +486,15 @@ export default function LandingPage() {
                   Tokenizing Attention as Capital
                 </h3>
                 <p className="text-neutral-300 mb-4">
-                  We're evolving from a content planning platform into the comprehensive infrastructure 
-                  powering the creator economy on Twitter, with a focus on the crypto community's unique needs.
+                  We're evolving from a content planning platform into the
+                  comprehensive infrastructure powering the creator economy on
+                  Twitter, with a focus on the crypto community's unique needs.
                 </p>
                 <p className="text-neutral-300">
-                  By bridging the trust gap between creators and brands without unnecessary intermediaries,
-                  Harmonia is positioning itself at the center of a more efficient, transparent, and
-                  rewarding ecosystem for all participants.
+                  By bridging the trust gap between creators and brands without
+                  unnecessary intermediaries, Harmonia is positioning itself at
+                  the center of a more efficient, transparent, and rewarding
+                  ecosystem for all participants.
                 </p>
               </div>
               <div className="w-full md:w-1/3 flex justify-center">
@@ -501,7 +514,9 @@ export default function LandingPage() {
       >
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="text-white">
-            <h2 className="text-2xl font-bold mb-2">Ready to Transform Your Twitter Strategy?</h2>
+            <h2 className="text-2xl font-bold mb-2">
+              Ready to Transform Your Twitter Strategy?
+            </h2>
             <p className="text-blue-100">
               Join the growing community of crypto creators using Harmonia
             </p>
