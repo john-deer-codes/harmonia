@@ -26,6 +26,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey, Keypair } from "@solana/web3.js";
 import { BN } from "@coral-xyz/anchor";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
+import { TwitterAccount } from "@/services/helm/types";
 
 interface EmptySlot {
   id: string;
@@ -35,6 +36,10 @@ interface EmptySlot {
   maxRevisions: number;
   publicKey: PublicKey;
   solSlot: any; // The actual slot data from blockchain
+}
+
+interface TwitterAccountWithFollowers extends TwitterAccount {
+  followers: number;
 }
 
 const CreatePremiumSlotAuction = () => {
@@ -135,7 +140,14 @@ const CreatePremiumSlotAuction = () => {
 
         // Determine suggested price based on user's followers count
         // In a real app, this would use actual metrics and algorithm
-        const followerCount = twitterAccount?.followerCount || 0;
+
+        /// Fetch followers from the db;
+        //
+        /// const followerCount = twitterAccount?.followerCount || 0;
+
+        const followerCount = 0;
+
+        //
         if (followerCount > 100000) {
           setSuggestedPrice(500);
         } else if (followerCount > 50000) {

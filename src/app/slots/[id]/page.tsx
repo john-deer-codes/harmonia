@@ -140,7 +140,7 @@ const AuctionDetails = () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
 
     // Generate auction details based on the blockchain data
-    const auctionId = auctionData.publicKey.toString();
+    const auctionId: string = auctionData.publicKey.toString();
     const hashNum =
       auctionId.split("").reduce((a, b) => a + b.charCodeAt(0), 0) % 100;
 

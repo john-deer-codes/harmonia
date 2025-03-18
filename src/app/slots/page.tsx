@@ -165,7 +165,7 @@ const PremiumSlotMarketplace: React.FC = () => {
     // This is a simulation of what we'd get back from the database
 
     // Extract the auction ID from the auctionData
-    const auctionId = auctionData.publicKey.toString();
+    const auctionId: string = auctionData.publicKey.toString();
 
     // Calculate time remaining
     const now = Math.floor(Date.now() / 1000);
