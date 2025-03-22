@@ -28,6 +28,7 @@ model user_tokens {
   verified        Boolean @default(false) // Twitter verification status
   verifiedType    String? // Verification type (blue, government, etc.)
   createdAt       String?
+  slotConfig      String? // JSON string of slot configuration settings
 
   // User profile settings
   email               String? @unique // User email address
@@ -50,6 +51,8 @@ model user_tokens {
   createdInvites      team_invites[]          @relation("inviteCreator") // Team invites created by user
   acceptedInvites     team_invites[]          @relation("inviteAcceptor") // Team invites accepted by user
   published_content   published_content[]
+  user_slots          user_slots[]
+  user_tags           user_tags[]
 }
 
 //==============================================================================
@@ -346,4 +349,46 @@ model published_content {
   @@index([sourceId]) // For lookups by original draft ID
   @@index([teamId]) // For team content reports
   @@index([transactionHash]) // For blockchain verification lookups
+}
+
+// 
+
+// Slots
+//
+
+/// Stores user slot information for scheduling
+model user_slots {
+  id           String  @id // Unique identifier
+  userId       String // User who owns this slot
+  day          String // Day of week: Sunday, Monday, etc.
+  startTime    String // Time in 24h format: "09:00", "14:30", etc.
+  tag          String? // Tag ID if assigned
+  isRecurring  Boolean @default(true) // Whether slot repeats weekly
+  specificDate String? // ISO date string for one-off slots
+  createdAt    String // Creation timestamp
+  updatedAt    String // Last update timestamp
+
+  // Relationships
+  user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  // Indexes for query optimization
+  @@index([userId])
+  @@index([day])
+  @@index([isRecurring])
+}
+
+/// Stores user-defined tags for categorizing slots
+model user_tags {
+  id        String @id // Unique identifier
+  userId    String // User who owns this tag
+  name      String // Display name for tag
+  color     String // Color code (hex) for tag
+  createdAt String // Creation timestamp
+  updatedAt String // Last update timestamp
+
+  // Relationships
+  user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  // Indexes for query optimization
+  @@index([userId])
 }
