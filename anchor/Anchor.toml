@@ -12,7 +12,8 @@ basic = "6z68wfurCMYkZG51s1Et9BJEd9nJGUusjHXNt4dGbNNF"
 url = "https://api.apr.dev"
 
 [provider]
-cluster = "https://api.testnet.sonic.game"
+# cluster = "https://api.testnet.sonic.game"
+cluster = "Localnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]

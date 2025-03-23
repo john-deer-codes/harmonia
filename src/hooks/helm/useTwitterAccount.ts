@@ -6,13 +6,22 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { findTwitterAccountPDA } from "../../services/helm";
 import { TwitterAccount } from "../../services/helm";
 
-
-export function useTwitterAccount(twitterId: string | undefined) {
+export function useTwitterAccount() {
   const { instructions, handleTransaction, getTwitterAccount } = useHelm();
   const { publicKey } = useWallet();
   const [cachedRegistrationStatus, setCachedRegistrationStatus] = useState<
     boolean | null
   >(null);
+  const [twitterId, setTwitterId] = useState<string | undefined>(undefined);
+
+  // fetch the user id from local storage
+  useEffect(() => {
+    const userId = localStorage.getItem("helm_app_current_user_id");
+    if (userId) {
+      // console.log(" fetched user id: ", userId);
+      setTwitterId(userId);
+    }
+  });
 
   const registerAccount = useCallback(
     async (twitterId: string, twitterHandle: string) => {
@@ -52,7 +61,7 @@ export function useTwitterAccount(twitterId: string | undefined) {
         throw err;
       }
     },
-    [instructions, publicKey, handleTransaction, getTwitterAccount]
+    [instructions, publicKey, handleTransaction, getTwitterAccount, twitterId]
   );
 
   const verifyAccount = useCallback(
@@ -83,7 +92,7 @@ export function useTwitterAccount(twitterId: string | undefined) {
         return err;
       }
     },
-    [instructions, publicKey, handleTransaction, getTwitterAccount]
+    [instructions, publicKey, handleTransaction, getTwitterAccount, twitterId]
   );
 
   const fetchAccount = useCallback(async () => {

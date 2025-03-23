@@ -18,6 +18,10 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import LogoutModal from "@/components/auth/LogoutModal";
+import {
+  IconBrandCampaignmonitor,
+  IconNotification,
+} from "@tabler/icons-react";
 
 const navigationItems = [
   {
@@ -26,14 +30,9 @@ const navigationItems = [
     href: "/overview",
   },
   // {
-  //   title: "Members Management",
-  //   icon: LineChart,
-  //   href: "/members",
-  // },
-  // {
-  //   title: "Knowledge Base",
-  //   icon: BookOpen,
-  //   href: "/knowledge",
+  //   title: "Notifications",
+  //   icon: IconNotification,
+  //   href: "/notifications",
   // },
   {
     title: "Content Studio",
@@ -41,9 +40,9 @@ const navigationItems = [
     href: "/content",
   },
   // {
-  //   title: "System Config",
-  //   icon: Target,
-  //   href: "/system-config",
+  //   title: "Campaign",
+  //   icon: IconBrandCampaignmonitor,
+  //   href: "/campaigns",
   // },
 ];
 
@@ -85,8 +84,8 @@ const Sidebar = ({ className, onClose }: SidebarProps) => {
         href={href}
         className={cn(
           "flex items-center gap-3 rounded-lg px-3 py-2 text-neutral-300 transition-colors",
-          isActive 
-            ? "bg-blue-500/20 text-blue-400 border-l-2 border-blue-500" 
+          isActive
+            ? "bg-blue-500/20 text-blue-400 border-l-2 border-blue-500"
             : "hover:bg-neutral-900 hover:text-white"
         )}
         onClick={() => {
@@ -105,7 +104,7 @@ const Sidebar = ({ className, onClose }: SidebarProps) => {
   return (
     <div
       className={cn(
-        "flex min-h-screen w-64 flex-col bg-black border-r border-neutral-800 p-4", 
+        "flex min-h-screen w-64 flex-col bg-black border-r border-neutral-800 p-4",
         className
       )}
     >

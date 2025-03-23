@@ -45,14 +45,17 @@ model user_tokens {
   scheduledTweets  scheduled_tweets[] // User's scheduled tweets
 
   // Relationships - collaboration & sharing
-  sharedDraftComments shared_draft_comments[] // Comments created by user
-  sharedDrafts        shared_drafts[] // Drafts shared by user
-  teamMemberships     team_members[] // Teams user belongs to
-  createdInvites      team_invites[]          @relation("inviteCreator") // Team invites created by user
-  acceptedInvites     team_invites[]          @relation("inviteAcceptor") // Team invites accepted by user
-  published_content   published_content[]
-  user_slots          user_slots[]
-  user_tags           user_tags[]
+  sharedDraftComments   shared_draft_comments[] // Comments created by user
+  sharedDrafts          shared_drafts[] // Drafts shared by user
+  teamMemberships       team_members[] // Teams user belongs to
+  createdInvites        team_invites[]          @relation("inviteCreator") // Team invites created by user
+  acceptedInvites       team_invites[]          @relation("inviteAcceptor") // Team invites accepted by user
+  published_content     published_content[]
+  user_slots            user_slots[]
+  user_tags             user_tags[]
+  auctions              auctions[]
+  bids                  bids[]
+  auction_notifications auction_notifications[]
 }
 
 //==============================================================================
@@ -358,23 +361,30 @@ model published_content {
 
 /// Stores user slot information for scheduling
 model user_slots {
-  id           String  @id // Unique identifier
-  userId       String // User who owns this slot
-  day          String // Day of week: Sunday, Monday, etc.
-  startTime    String // Time in 24h format: "09:00", "14:30", etc.
-  tag          String? // Tag ID if assigned
-  isRecurring  Boolean @default(true) // Whether slot repeats weekly
-  specificDate String? // ISO date string for one-off slots
-  createdAt    String // Creation timestamp
-  updatedAt    String // Last update timestamp
+  id                 String  @id // Unique identifier
+  userId             String // User who owns this slot
+  day                String // Day of week: Sunday, Monday, etc.
+  startTime          String // Time in 24h format: "09:00", "14:30", etc.
+  tag                String? // Tag ID if assigned
+  isRecurring        Boolean @default(true) // Whether slot repeats weekly
+  specificDate       String? // ISO date string for one-off slots
+  status             String  @default("available") // Status: available, auctioned, filled, completed
+  auctionId          String? // Blockchain auction ID when applicable
+  blockchainSlotId   String? // Reference to blockchain content slot if created
+  expectedEngagement Float? // Expected engagement rate for this slot
+  maxRevisions       Int     @default(3) // Maximum number of revisions allowed
+  createdAt          String // Creation timestamp
+  updatedAt          String // Last update timestamp
 
   // Relationships
-  user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  user     user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  auctions auctions[]
 
   // Indexes for query optimization
   @@index([userId])
   @@index([day])
   @@index([isRecurring])
+  @@index([status])
 }
 
 /// Stores user-defined tags for categorizing slots
@@ -391,4 +401,82 @@ model user_tags {
 
   // Indexes for query optimization
   @@index([userId])
+}
+
+// Auctions model for content slot auctions
+model auctions {
+  id              String  @id // Blockchain auction ID
+  userId          String // Creator who owns this auction
+  slotId          String // Reference to the slot being auctioned
+  title           String // Auction title
+  description     String // Auction description
+  category        String // Content category
+  basePrice       Float // Base price in USD
+  startsAt        String // ISO date string for auction start
+  duration        Int // Duration in hours
+  visibility      String // public or invite
+  nftRequired     Boolean @default(false) // Whether NFT is required to bid
+  nftCollectionId String? // Blockchain NFT collection ID if required
+  maxRevisions    Int // Maximum number of content revisions
+  highestBid      Float? // Current highest bid amount
+  highestBidderId String? // User ID of highest bidder
+  status          String // Status: active, ended, cancelled, completed
+  blockchainTxId  String? // Blockchain transaction ID for this auction
+  escrowAccount   String? // Escrow account for handling payments
+  createdAt       String // Creation timestamp
+  updatedAt       String // Last update timestamp
+
+  // Relationships
+  user                  user_tokens             @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  slot                  user_slots              @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  bids                  bids[]
+  auction_notifications auction_notifications[]
+
+  // Indexes for query optimization
+  @@index([userId])
+  @@index([slotId])
+  @@index([status])
+}
+
+// Bids model to track auction bids
+model bids {
+  id             String  @id // Blockchain bid ID
+  auctionId      String // Reference to the auction
+  userId         String // User who placed the bid
+  amount         Float // Bid amount in USD
+  blockchainTxId String? // Blockchain transaction ID for this bid
+  status         String // Status: active, outbid, refunded, won
+  createdAt      String // Creation timestamp
+  updatedAt      String // Last update timestamp
+
+  // Relationships 
+  user    user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  auction auctions    @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+
+  // Indexes for query optimization
+  @@index([userId])
+  @@index([auctionId])
+  @@index([status])
+}
+
+// Auction notifications model for user notifications about auction events
+model auction_notifications {
+  id        String  @id @default(cuid())
+  userId    String // User to notify
+  auctionId String // Reference to the auction
+  type      String // Notification type: bid_placed, outbid, auction_ended, auction_won, etc.
+  message   String // Notification message
+  isRead    Boolean @default(false) // Whether notification has been read
+  metadata  String? // Additional JSON metadata
+  createdAt String // Creation timestamp
+
+  // Relationships
+  user    user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  auction auctions    @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+
+  // Indexes for query optimization
+  @@index([userId])
+  @@index([auctionId])
+  @@index([isRead])
+  @@index([type])
 }

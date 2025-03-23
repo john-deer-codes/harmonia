@@ -1,4 +1,4 @@
-// app/calendar/slot/page.tsx
+// app/content/calendar/slot/page.tsx
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -562,7 +562,6 @@ const SchedulingPage: React.FC = () => {
   };
 
   // Get selected timezone display
-  // Continuation of app/calendar/slot/page.tsx
 
   // Get selected timezone display
   const getSelectedTimezone = (): string => {
@@ -1309,7 +1308,6 @@ const SchedulingPage: React.FC = () => {
                   <div className="min-w-[640px]">
                     {/* Days header */}
                     <div className="grid grid-cols-7 gap-1 mb-2">
-                      // Continuation of app/calendar/slot/page.tsx
                       {["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map(
                         (day) => (
                           <div
