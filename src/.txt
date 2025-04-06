@@ -1,1 +1,1 @@
-GIT_COMMITTER_DATE="$(date -v-2d +"%Y-%m-%d %H:%M:%S")" git commit --date="$(date -v-2d +"%Y-%m-%d %H:%M:%S")" -m "replaced old helm program with newly integrated one"
+GIT_COMMITTER_DATE="$(date -v-1d +"%Y-%m-%d %H:%M:%S")" git commit --date="$(date -v-1d +"%Y-%m-%d %H:%M:%S")" -m "switched to using tanstack for querying and mutation"

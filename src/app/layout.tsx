@@ -3,7 +3,6 @@ import { ClusterProvider } from "@/components/cluster/cluster-data-access";
 import { SolanaProvider } from "@/components/solana/solana-provider";
 import { UiLayout } from "@/components/ui/ui-layout";
 import { ReactQueryProvider } from "./react-query-provider";
-import { HelmProvider } from "@/contexts/helm/HelmContext";
 import { UserAccountProvider } from "@/components/editor/context/account";
 import { TeamProvider } from "@/components/editor/context/TeamContext";
 import { initializeAppWideServices } from "@/lib/init";
@@ -32,13 +31,13 @@ export default function RootLayout({
         <ReactQueryProvider>
           <ClusterProvider>
             <SolanaProvider>
-              <HelmProvider>
-                <UserAccountProvider>
-                  <TeamProvider>
-                    <UiLayout links={links}>{children}</UiLayout>
-                  </TeamProvider>
-                </UserAccountProvider>
-              </HelmProvider>
+              {/* <HelmProvider> */}
+              <UserAccountProvider>
+                <TeamProvider>
+                  <UiLayout links={links}>{children}</UiLayout>
+                </TeamProvider>
+              </UserAccountProvider>
+              {/* </HelmProvider> */}
             </SolanaProvider>
           </ClusterProvider>
         </ReactQueryProvider>

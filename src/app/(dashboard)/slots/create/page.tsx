@@ -1,6 +1,6 @@
-// /app/slots/create/page.tsx
-
+// File: app/slots/create/page.tsx
 "use client";
+
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -19,14 +19,18 @@ import {
   Loader,
   Plus,
 } from "lucide-react";
-import { useSlot } from "@/hooks/helm/useSlot";
-import { useAuction } from "@/hooks/helm/useAuction";
-import { useTwitterAccount } from "@/hooks/helm/useTwitterAccount";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey, Keypair } from "@solana/web3.js";
 import { BN } from "@coral-xyz/anchor";
-import { SlotService, SlotWithMeta } from "@/services/slotService";
-import { findContentSlotPDA } from "@/services/helm";
+import {
+  useCreateSlot,
+  useCreateAuction,
+} from "@/hooks/helm/slot-auction-data-access";
+import {
+  useRegisterTwitterAccount,
+  useTwitterAccount,
+} from "@/hooks/helm/helm-data-access";
+import { useTransactionToast } from "@/components/ui/ui-layout";
 
 interface CreateSlotModalProps {
   isOpen: boolean;
@@ -305,18 +309,47 @@ const RegisterAccountModal: React.FC<RegisterAccountModalProps> = ({
   );
 };
 
+// Helper for working with slot dates and times
+class SlotService {
+  static dateTimeToBlockchainFormat(date: string, time: string): number {
+    const [hours, minutes] = time.split(":").map(Number);
+    const dateObj = new Date(date);
+    dateObj.setHours(hours, minutes, 0, 0);
+    return Math.floor(dateObj.getTime() / 1000); // Unix timestamp in seconds
+  }
+}
+
+interface SlotWithMeta {
+  id: string;
+  date: string;
+  time: string;
+  expectedEngagement: number;
+  maxRevisions: number;
+  blockchainSlotId?: string;
+}
+
 const CreatePremiumSlotAuction = () => {
   const router = useRouter();
   const { publicKey, connected } = useWallet();
-  const { createSlot, getSlotStatusString } = useSlot();
-  const { createAuction } = useAuction();
+  const transactionToast = useTransactionToast();
+
+  // Use the hooks from your data access layers
+  const { mutateAsync: createSlotMutation, isPending: isCreatingSlot } =
+    useCreateSlot();
+  const { mutateAsync: createAuctionMutation, isPending: isCreatingAuction } =
+    useCreateAuction();
   const {
-    registerAccount,
-    verifyAccount,
-    fetchAccount,
-    isRegistered,
-    isRegisteredValue,
-  } = useTwitterAccount();
+    data: twitterAccount,
+    isLoading: isFetchingAccount,
+    refetch: refetchAccount,
+  } = useTwitterAccount({
+    twitterId: localStorage.getItem("helm_app_current_user_id") || "",
+  });
+  const {
+    mutateAsync: registerAccountMutation,
+    isPending: isRegisteringAccount,
+  } = useRegisterTwitterAccount();
+
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [createSlotModalOpen, setCreateSlotModalOpen] = useState(false);
@@ -394,17 +427,16 @@ const CreatePremiumSlotAuction = () => {
         setLoading(true);
         setError(null);
 
-        // Fetch user's Twitter account data
-        // In a real app, this would use the authenticated user's Twitter ID
-        // const twitterAccount = await fetchAccount();
-        // setUserTwitterAccount(twitterAccount);
+        // Set Twitter account data from our hook
+        if (twitterAccount) {
+          setUserTwitterAccount(twitterAccount);
+        }
 
         // Fetch available slots from API
         await fetchAvailableSlots();
 
         // Determine suggested price based on user's followers count
-        // const followerCount = twitterAccount?.followerCount || 0;
-        const followerCount = 0;
+        const followerCount = twitterAccount?.followerCount || 0;
 
         if (followerCount > 100000) {
           setSuggestedPrice(500);
@@ -424,7 +456,40 @@ const CreatePremiumSlotAuction = () => {
     };
 
     loadUserData();
-  }, [connected, publicKey, fetchAccount]);
+  }, [connected, publicKey, twitterAccount]);
+
+  // Check if user is registered when connected
+  useEffect(() => {
+    const checkRegistration = async () => {
+      if (connected && publicKey) {
+        try {
+          // Use the refetched account to check registration
+          await refetchAccount();
+
+          // If no twitter account found, show registration modal
+          if (!twitterAccount) {
+            setRegisterAccountModalOpen(true);
+
+            // Prevent closing the modal if not registered
+            const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+              if (!twitterAccount) {
+                e.preventDefault();
+                e.returnValue = "";
+              }
+            };
+
+            window.addEventListener("beforeunload", handleBeforeUnload);
+            return () =>
+              window.removeEventListener("beforeunload", handleBeforeUnload);
+          }
+        } catch (err) {
+          console.error("Error checking registration:", err);
+        }
+      }
+    };
+
+    checkRegistration();
+  }, [connected, publicKey, twitterAccount, refetchAccount]);
 
   // Fetch available slots from the API
   const fetchAvailableSlots = async () => {
@@ -434,8 +499,6 @@ const CreatePremiumSlotAuction = () => {
         throw new Error("Failed to fetch available slots");
       }
 
-      console.log(" available slots:");
-      console.dir(response, { depth: null });
       const data = await response.json();
       setAvailableSlots(data.slots || []);
     } catch (err) {
@@ -451,8 +514,8 @@ const CreatePremiumSlotAuction = () => {
     expectedEngagement: number;
     maxRevisions: number;
   }) => {
-    if (!connected || !publicKey) {
-      setError("Please connect your wallet first");
+    if (!connected || !publicKey || !twitterAccount) {
+      setError("Please connect your wallet and register your account first");
       return;
     }
 
@@ -481,19 +544,30 @@ const CreatePremiumSlotAuction = () => {
 
       const { slotId } = await response.json();
 
-      // 2. Create slot on blockchain
-      const slotDate = SlotService.dateTimeToBlockchainFormat(
+      // 2. Create slot on blockchain using the mutation from slot-auction-data-access
+      const slotTime = SlotService.dateTimeToBlockchainFormat(
         slotData.date,
         slotData.time
       );
 
-      // Create a blockchain slot
-      const result = await createSlot(
-        slotDate,
-        slotData.time,
-        Math.floor(slotData.expectedEngagement * 10), // Convert to expected format
-        slotData.maxRevisions
-      );
+      // Derive Twitter account PDA - the hook will need this
+      const twitterId = localStorage.getItem("helm_app_current_user_id") || "";
+      if (!twitterId) {
+        throw new Error("Twitter ID not found");
+      }
+
+      // Create blockchain slot
+      const result = await createSlotMutation({
+        twitterAccountPDA: twitterAccount.publicKey,
+        slotTime,
+        expectedEngagement: Math.floor(slotData.expectedEngagement * 10), // Convert to expected format
+        maxRevisions: slotData.maxRevisions,
+        historicalEngagement: null, // Optional
+      });
+
+      if (result && result.signature) {
+        transactionToast(result.signature);
+      }
 
       // Close the modal and refresh available slots
       setCreateSlotModalOpen(false);
@@ -506,6 +580,7 @@ const CreatePremiumSlotAuction = () => {
     }
   };
 
+  // Use effect to provide pricing feedback
   useEffect(() => {
     // Check and provide feedback on pricing
     const price = Number(formData.basePrice);
@@ -530,37 +605,7 @@ const CreatePremiumSlotAuction = () => {
     }
   }, [formData.basePrice, suggestedPrice]);
 
-  // Check if user is registered when connected
-  useEffect(() => {
-    const checkRegistration = async () => {
-      if (connected && publicKey) {
-        try {
-          const registered = await isRegistered();
-
-          if (!registered) {
-            setRegisterAccountModalOpen(true);
-            // Prevent closing the modal if not registered
-            const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-              if (!isRegisteredValue) {
-                e.preventDefault();
-                e.returnValue = "";
-              }
-            };
-
-            window.addEventListener("beforeunload", handleBeforeUnload);
-            return () =>
-              window.removeEventListener("beforeunload", handleBeforeUnload);
-          }
-        } catch (err) {
-          console.error("Error checking registration:", err);
-        }
-      }
-    };
-
-    checkRegistration();
-  }, [connected, publicKey, isRegistered]);
-
-  // Function to simulate fetching Solana NFT collection data
+  // Function to validate Solana address
   const validateSolanaAddress = async (address: string) => {
     // Reset validation state
     setNftValidation({
@@ -715,8 +760,8 @@ const CreatePremiumSlotAuction = () => {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!connected || !publicKey) {
-      setError("Please connect your wallet first");
+    if (!connected || !publicKey || !twitterAccount) {
+      setError("Please connect your wallet and register your account first");
       return;
     }
 
@@ -751,26 +796,30 @@ const CreatePremiumSlotAuction = () => {
       let blockchainSlotId = selectedSlot.blockchainSlotId;
       if (!blockchainSlotId) {
         // Convert date/time to blockchain format
-        const slotDate = SlotService.dateTimeToBlockchainFormat(
+        const slotTime = SlotService.dateTimeToBlockchainFormat(
           selectedSlot.date,
           selectedSlot.time
         );
 
-        // Create the slot on blockchain
-        const slotResult = await createSlot(
-          slotDate,
-          selectedSlot.time,
-          Math.floor(selectedSlot.expectedEngagement * 10), // Convert to expected format
-          selectedSlot.maxRevisions
-        );
+        // Create the slot on blockchain using our hook
+        const slotResult = await createSlotMutation({
+          twitterAccountPDA: twitterAccount.publicKey,
+          slotTime,
+          expectedEngagement: Math.floor(selectedSlot.expectedEngagement * 10),
+          maxRevisions: selectedSlot.maxRevisions,
+          historicalEngagement: null,
+        });
 
         if (!slotResult) {
           throw new Error("Failed to create blockchain slot");
         }
 
+        if (slotResult.signature) {
+          transactionToast(slotResult.signature);
+        }
+
         // Get the blockchain slot ID
-        const [slotPda] = findContentSlotPDA(publicKey, slotDate);
-        blockchainSlotId = slotPda.toString();
+        blockchainSlotId = slotResult.slotPDA.toString();
 
         // Update the slot in the database with the blockchain ID via API
         const updateResponse = await fetch(
@@ -795,14 +844,14 @@ const CreatePremiumSlotAuction = () => {
       // Create auction parameters
       const basePrice = new BN(
         Math.floor(parseFloat(formData.basePrice) * 1_000_000)
-      ); // Convert to lamports
+      ); // Convert to USDC format (6 decimals)
 
       // Calculate auction start time
       const startDate = new Date(formData.auctionStartDate);
-      const startsAt = new BN(Math.floor(startDate.getTime() / 1000));
+      const startsAt = Math.floor(startDate.getTime() / 1000); // Unix timestamp in seconds
 
-      // Calculate auction duration in seconds
-      const durationSeconds = new BN(parseInt(formData.duration) * 3600); // Convert hours to seconds
+      // Calculate auction end time (start time + duration)
+      const endsAt = startsAt + parseInt(formData.duration) * 3600; // Add hours in seconds
 
       // Determine if NFT is required and which collection
       const nftRequired = formData.visibility === "invite";
@@ -823,29 +872,28 @@ const CreatePremiumSlotAuction = () => {
         }
       }
 
-      // Create a new keypair for the escrow account
-      const escrowKeypair = Keypair.generate();
-
       // USDC mint address on Solana
       const usdcMint = new PublicKey(
         "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
       );
 
-      const auctionResult = await createAuction(
-        formData.title,
-        formData.description,
-        formData.category,
+      // Create the auction using our hook
+      const result = await createAuctionMutation({
+        slotPDA: slotPublicKey,
+        title: formData.title,
+        description: formData.description,
+        category: formData.category,
         basePrice,
-        startsAt,
-        durationSeconds,
+        startsAt: new BN(startsAt),
+        endsAt: new BN(endsAt),
         nftRequired,
         nftCollection,
-        slotPublicKey,
-        escrowKeypair.publicKey,
-        usdcMint
-      );
+        usdcMint,
+      });
 
-      if (auctionResult) {
+      if (result && result.signature) {
+        transactionToast(result.signature);
+
         // Mark the slot as auctioned in the database via API
         const markAuctionedResponse = await fetch(
           `/api/slots/${selectedSlot.id}/auction`,
@@ -855,7 +903,7 @@ const CreatePremiumSlotAuction = () => {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              auctionId: auctionResult.toString(),
+              auctionId: result.auctionPDA.toString(),
               blockchainSlotId,
             }),
           }
@@ -875,7 +923,7 @@ const CreatePremiumSlotAuction = () => {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            auctionId: auctionResult.toString(),
+            auctionId: result.auctionPDA.toString(),
             slotId: selectedSlot.id,
             title: formData.title,
             description: formData.description,
@@ -916,10 +964,18 @@ const CreatePremiumSlotAuction = () => {
       setSubmitting(true);
       setError(null);
 
-      const result = await registerAccount(twitterId, twitterHandle);
+      // Use our registration mutation
+      const result = await registerAccountMutation({
+        twitterId,
+        twitterHandle,
+        requiredApprovals: 1, // Default value
+      });
 
-      if (result) {
-        await fetchAccount();
+      if (result && result.signature) {
+        transactionToast(result.signature);
+
+        // Update local state with the new account
+        await refetchAccount();
         setRegisterAccountModalOpen(false);
       }
     } catch (err) {
@@ -969,15 +1025,14 @@ const CreatePremiumSlotAuction = () => {
           isOpen={createSlotModalOpen}
           onClose={() => setCreateSlotModalOpen(false)}
           onCreateSlot={handleCreateSlot}
-          isSubmitting={submitting}
+          isSubmitting={submitting || isCreatingSlot}
         />
       </div>
     );
   }
 
-  // At the end of the file, right before the last return statement
-  // This is the "no slots available" condition
-  if (connected && publicKey && isRegisteredValue === false) {
+  // Show registration required state
+  if (connected && publicKey && !twitterAccount && !isFetchingAccount) {
     return (
       <div className="bg-black min-h-screen text-neutral-200">
         <header className="border-b border-neutral-800">
@@ -1013,7 +1068,7 @@ const CreatePremiumSlotAuction = () => {
           isOpen={registerAccountModalOpen}
           onClose={() => setRegisterAccountModalOpen(false)}
           onRegister={handleRegisterAccount}
-          isSubmitting={submitting}
+          isSubmitting={submitting || isRegisteringAccount}
           required={true}
         />
       </div>
@@ -1036,7 +1091,7 @@ const CreatePremiumSlotAuction = () => {
       {/* Main Content */}
       <main className="max-w-3xl mx-auto px-4 py-6">
         {/* Loading State */}
-        {loading && (
+        {(loading || isFetchingAccount) && (
           <div className="flex flex-col items-center justify-center py-12">
             <Loader className="h-8 w-8 text-blue-500 animate-spin mb-4" />
             <p className="text-neutral-400">Loading your account data...</p>
@@ -1050,7 +1105,7 @@ const CreatePremiumSlotAuction = () => {
           </div>
         )}
 
-        {!loading && (
+        {!loading && !isFetchingAccount && (
           <div className="rounded-xl overflow-hidden border border-neutral-800 bg-neutral-900">
             {/* Your Account Info */}
             <div className="bg-neutral-950 p-4 border-b border-neutral-800">
@@ -1069,12 +1124,11 @@ const CreatePremiumSlotAuction = () => {
                   <div className="flex items-center text-sm text-neutral-400 mt-1">
                     <Users className="h-4 w-4 mr-1 text-blue-400" />
                     <span>
-                      {userTwitterAccount?.followerCount || "0"} followers
+                      {twitterAccount?.followerCount || "0"} followers
                     </span>
                     <span className="mx-2">•</span>
                     <span>
-                      {userTwitterAccount?.engagementRate || "0%"} engagement
-                      rate
+                      {twitterAccount?.engagementRate || "0%"} engagement rate
                     </span>
                   </div>
                 </div>
@@ -1580,14 +1634,22 @@ const CreatePremiumSlotAuction = () => {
               <div className="pt-4">
                 <button
                   type="submit"
-                  disabled={submitting || !connected}
+                  disabled={
+                    submitting ||
+                    isCreatingAuction ||
+                    isCreatingSlot ||
+                    !connected
+                  }
                   className={`w-full flex justify-center py-3 px-4 border border-transparent rounded-full shadow-sm text-sm font-medium text-white ${
-                    submitting || !connected
+                    submitting ||
+                    isCreatingAuction ||
+                    isCreatingSlot ||
+                    !connected
                       ? "bg-blue-700 cursor-not-allowed opacity-70"
                       : "bg-blue-500 hover:bg-blue-600"
                   } transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 focus:ring-offset-black`}
                 >
-                  {submitting ? (
+                  {submitting || isCreatingAuction || isCreatingSlot ? (
                     <>
                       <Loader className="animate-spin h-4 w-4 mr-2" />
                       Creating Auction...
@@ -1630,7 +1692,7 @@ const CreatePremiumSlotAuction = () => {
         isOpen={createSlotModalOpen}
         onClose={() => setCreateSlotModalOpen(false)}
         onCreateSlot={handleCreateSlot}
-        isSubmitting={submitting}
+        isSubmitting={submitting || isCreatingSlot}
       />
 
       {/* Register Account Modal */}
@@ -1638,8 +1700,8 @@ const CreatePremiumSlotAuction = () => {
         isOpen={registerAccountModalOpen}
         onClose={() => setRegisterAccountModalOpen(false)}
         onRegister={handleRegisterAccount}
-        isSubmitting={submitting}
-        // required={true}
+        isSubmitting={submitting || isRegisteringAccount}
+        required={true}
       />
     </div>
   );

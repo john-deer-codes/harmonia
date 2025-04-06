@@ -55,8 +55,59 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/utils/ts-merge";
 import { useRouter } from "next/navigation";
 
+type NotificationIconType =
+  | "content"
+  | "submit"
+  | "approve"
+  | "reject"
+  | "publish"
+  | "metrics"
+  | "cancel"
+  | "account"
+  | "verify"
+  | "admin"
+  | "creator"
+  | "campaign"
+  | "update"
+  | "payment"
+  | "bonus"
+  | "funds"
+  | "dispute"
+  | "resolution"
+  | "slot"
+  | "auction"
+  | "activate"
+  | "bid"
+  | "outbid"
+  | "ended"
+  | "won"
+  | "deliver"
+  | "confirm"
+  | "revision"
+  | "complete"
+  | "default";
+
+interface Notification {
+  id: number;
+  type: string;
+  isRead: boolean;
+  isPinned: boolean;
+  isImportant: boolean;
+  user?: {
+    name: string;
+    username: string;
+    avatar: string;
+    isVerified: boolean;
+  };
+  content: string;
+  target?: string;
+  time: string;
+  engagement: number;
+  iconType: NotificationIconType; // Use our defined type here
+}
+
 // Mock notification data reflecting the features in your app
-const mockNotifications = [
+const mockNotifications: Notification[] = [
   {
     id: 1,
     type: "campaign_created",
@@ -321,7 +372,7 @@ const NotificationsPage = () => {
 
     // Time is stored as strings like "2m", "1h", etc.
     // Convert to approximate minutes for sorting
-    const getTimeInMinutes = (timeStr) => {
+    const getTimeInMinutes = (timeStr: string) => {
       if (timeStr.includes("m")) return parseInt(timeStr);
       if (timeStr.includes("h")) return parseInt(timeStr) * 60;
       if (timeStr.includes("d")) return parseInt(timeStr) * 60 * 24;
@@ -347,7 +398,7 @@ const NotificationsPage = () => {
     );
   };
 
-  const toggleNotificationRead = (id) => {
+  const toggleNotificationRead = (id: number) => {
     setNotifications(
       notifications.map((notification) =>
         notification.id === id
@@ -357,7 +408,7 @@ const NotificationsPage = () => {
     );
   };
 
-  const toggleNotificationPin = (id) => {
+  const toggleNotificationPin = (id: number) => {
     setNotifications(
       notifications.map((notification) =>
         notification.id === id
@@ -367,7 +418,7 @@ const NotificationsPage = () => {
     );
   };
 
-  const toggleNotificationImportant = (id) => {
+  const toggleNotificationImportant = (id: number) => {
     setNotifications(
       notifications.map((notification) =>
         notification.id === id
@@ -377,16 +428,16 @@ const NotificationsPage = () => {
     );
   };
 
-  const deleteNotification = (id) => {
+  const deleteNotification = (id: number) => {
     setNotifications(
       notifications.filter((notification) => notification.id !== id)
     );
   };
 
   // Get notification icon based on type
-  const getNotificationIcon = (type) => {
+  const getNotificationIcon = (type: NotificationIconType) => {
     // Mapping iconType to Lucide icons
-    const iconMap = {
+    const iconMap: Record<NotificationIconType, React.ReactNode> = {
       // Content related
       content: <FileText className="h-5 w-5 text-blue-500" />,
       submit: <Send className="h-5 w-5 text-teal-500" />,
@@ -395,13 +446,11 @@ const NotificationsPage = () => {
       publish: <Share2 className="h-5 w-5 text-blue-400" />,
       metrics: <TrendingUp className="h-5 w-5 text-purple-500" />,
       cancel: <X className="h-5 w-5 text-red-500" />,
-
       // Account related
       account: <Twitter className="h-5 w-5 text-blue-400" />,
       verify: <CheckCircle className="h-5 w-5 text-green-500" />,
       admin: <Shield className="h-5 w-5 text-purple-500" />,
       creator: <Users className="h-5 w-5 text-blue-500" />,
-
       // Campaign related
       campaign: <Briefcase className="h-5 w-5 text-indigo-500" />,
       update: <RefreshCw className="h-5 w-5 text-blue-500" />,
@@ -410,7 +459,6 @@ const NotificationsPage = () => {
       funds: <PieChart className="h-5 w-5 text-blue-400" />,
       dispute: <Gavel className="h-5 w-5 text-red-500" />,
       resolution: <Bookmark className="h-5 w-5 text-green-500" />,
-
       // Auction related
       slot: <Calendar className="h-5 w-5 text-blue-500" />,
       auction: <ShoppingBag className="h-5 w-5 text-purple-500" />,
@@ -423,7 +471,6 @@ const NotificationsPage = () => {
       confirm: <ThumbsUp className="h-5 w-5 text-green-500" />,
       revision: <GitPullRequest className="h-5 w-5 text-purple-500" />,
       complete: <CheckCircle className="h-5 w-5 text-green-500" />,
-
       // Default
       default: <Bell className="h-5 w-5 text-blue-400" />,
     };
@@ -821,7 +868,7 @@ const NotificationsPage = () => {
 };
 
 // Chart icon component for engagement metrics
-const Chart = ({ className }) => (
+const Chart = ({ className }: { className?: string }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
