@@ -28,12 +28,6 @@ pub struct SlotAuction {
     pub creator: Pubkey,
     #[max_len(64)]
     config_hash: String,
-    /// Auction title
-    // pub title: String,
-    /// Auction description
-    // pub description: String,
-    /// Content category
-    // pub category: String,
     /// Minimum bid price in USDC (lamports)
     pub base_price: u64,
     /// Current highest bid amount

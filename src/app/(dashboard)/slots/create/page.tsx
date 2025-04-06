@@ -422,7 +422,6 @@ const CreatePremiumSlotAuction = () => {
   useEffect(() => {
     const loadUserData = async () => {
       if (!connected || !publicKey) return;
-
       try {
         setLoading(true);
         setError(null);
@@ -430,22 +429,28 @@ const CreatePremiumSlotAuction = () => {
         // Set Twitter account data from our hook
         if (twitterAccount) {
           setUserTwitterAccount(twitterAccount);
-        }
 
-        // Fetch available slots from API
-        await fetchAvailableSlots();
+          // Only fetch slots once after we have the account
+          // This prevents refetching on every twitterAccount change
+          if (!availableSlots.length) {
+            await fetchAvailableSlots();
+          }
 
-        // Determine suggested price based on user's followers count
-        const followerCount = twitterAccount?.followerCount || 0;
+          // Determine suggested price based on user's followers count
+          // need to fetch users followers from the db; 
+          // TODO: do up
 
-        if (followerCount > 100000) {
-          setSuggestedPrice(500);
-        } else if (followerCount > 50000) {
-          setSuggestedPrice(250);
-        } else if (followerCount > 10000) {
-          setSuggestedPrice(100);
-        } else {
-          setSuggestedPrice(50);
+          const followerCount = twitterAccount?.followerCount || 0;
+
+          if (followerCount > 100000) {
+            setSuggestedPrice(500);
+          } else if (followerCount > 50000) {
+            setSuggestedPrice(250);
+          } else if (followerCount > 10000) {
+            setSuggestedPrice(100);
+          } else {
+            setSuggestedPrice(50);
+          }
         }
       } catch (err) {
         console.error("Error loading user data:", err);
@@ -454,42 +459,43 @@ const CreatePremiumSlotAuction = () => {
         setLoading(false);
       }
     };
-
     loadUserData();
-  }, [connected, publicKey, twitterAccount]);
+  }, [connected, publicKey, twitterAccount, availableSlots.length]);
 
   // Check if user is registered when connected
   useEffect(() => {
     const checkRegistration = async () => {
-      if (connected && publicKey) {
+      if (connected && publicKey && !userTwitterAccount && !isFetchingAccount) {
         try {
-          // Use the refetched account to check registration
+          // Only refetch when needed
           await refetchAccount();
 
           // If no twitter account found, show registration modal
           if (!twitterAccount) {
             setRegisterAccountModalOpen(true);
-
-            // Prevent closing the modal if not registered
-            const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-              if (!twitterAccount) {
-                e.preventDefault();
-                e.returnValue = "";
-              }
-            };
-
-            window.addEventListener("beforeunload", handleBeforeUnload);
-            return () =>
-              window.removeEventListener("beforeunload", handleBeforeUnload);
+            // Rest of the code...
           }
         } catch (err) {
           console.error("Error checking registration:", err);
         }
       }
     };
-
     checkRegistration();
-  }, [connected, publicKey, twitterAccount, refetchAccount]);
+  }, [
+    connected,
+    publicKey,
+    twitterAccount,
+    refetchAccount,
+    userTwitterAccount,
+    isFetchingAccount,
+  ]);
+
+  // Initial fetch of available slots
+  useEffect(() => {
+    if (connected && publicKey) {
+      fetchAvailableSlots();
+    }
+  }, [connected, publicKey]); // Only run when wallet connection changes
 
   // Fetch available slots from the API
   const fetchAvailableSlots = async () => {
@@ -884,8 +890,8 @@ const CreatePremiumSlotAuction = () => {
         description: formData.description,
         category: formData.category,
         basePrice,
-        startsAt: new BN(startsAt),
-        endsAt: new BN(endsAt),
+        startsAt: startsAt,
+        endsAt: endsAt,
         nftRequired,
         nftCollection,
         usdcMint,
