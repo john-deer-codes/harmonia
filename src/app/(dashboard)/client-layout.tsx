@@ -1,3 +1,5 @@
+// /app/(dashboard)/client-layout.tsx
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -12,10 +14,19 @@ import { syncAllDraftsFromServer } from "@/utils/sync";
 function ApplicationContainer({ children }: { children: React.ReactNode }) {
   const userAccount = useUserAccount();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     syncAllDraftsFromServer();
   });
+
+  // Load sidebar collapsed state from localStorage
+  useEffect(() => {
+    const savedCollapsed = localStorage.getItem("sidebarCollapsed");
+    if (savedCollapsed !== null) {
+      setSidebarCollapsed(JSON.parse(savedCollapsed));
+    }
+  }, []);
 
   // Close sidebar on larger screen changes
   useEffect(() => {
@@ -45,12 +56,18 @@ function ApplicationContainer({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Desktop Sidebar - Always visible on lg screens */}
-      <div className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:z-50 overflow-y-auto">
-        <Sidebar />
+      <div className="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:z-50 overflow-y-auto z-[9999]">
+        <Sidebar
+          onCollapseChange={(collapsed) => setSidebarCollapsed(collapsed)}
+        />
       </div>
 
       {/* Main Content Area */}
-      <div className="flex flex-col flex-1 lg:pl-64">
+      <div
+        className={`flex flex-col flex-1 transition-all duration-300 ${
+          sidebarCollapsed ? "lg:pl-16" : "lg:pl-64"
+        }`}
+      >
         {/* Header */}
         <Header
           userName={userAccount.name}

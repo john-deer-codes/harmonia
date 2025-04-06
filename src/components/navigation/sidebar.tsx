@@ -1,20 +1,22 @@
-// File: /components/navigation/sidebar.tsx
+// // File: /components/navigation/sidebar.tsx
+
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/utils/ts-merge";
 import {
   LayoutGrid,
-  LineChart,
-  BookOpen,
-  Trophy,
-  Target,
-  User,
   Settings,
   HelpCircle,
   LogOut,
   X,
+  Bell,
+  PenLine,
+  User,
+  ChevronLeft,
+  ChevronRight,
+  BetweenHorizonalStartIcon,
 } from "lucide-react";
 import Image from "next/image";
 import LogoutModal from "@/components/auth/LogoutModal";
@@ -29,21 +31,26 @@ const navigationItems = [
     icon: LayoutGrid,
     href: "/overview",
   },
-  // {
-  //   title: "Notifications",
-  //   icon: IconNotification,
-  //   href: "/notifications",
-  // },
+  {
+    title: "Notifications",
+    icon: Bell,
+    href: "/notifications",
+  },
   {
     title: "Content Studio",
-    icon: Trophy,
+    icon: PenLine,
     href: "/content",
   },
-  // {
-  //   title: "Campaign",
-  //   icon: IconBrandCampaignmonitor,
-  //   href: "/campaigns",
-  // },
+  {
+    title: "Slots Management",
+    icon: BetweenHorizonalStartIcon,
+    href: "/slots",
+  },
+  {
+    title: "Campaigns",
+    icon: IconBrandCampaignmonitor,
+    href: "/campaigns",
+  },
 ];
 
 const bottomNavigationItems = [
@@ -62,11 +69,54 @@ const bottomNavigationItems = [
 interface SidebarProps {
   className?: string;
   onClose?: () => void;
+  onCollapseChange?: (collapsed: boolean) => void;
 }
 
-const Sidebar = ({ className, onClose }: SidebarProps) => {
+// Simple tooltip component
+const TooltipContent = ({ text }: { text: string }) => (
+  <div className="fixed py-1 px-2 bg-neutral-800 text-white text-sm rounded whitespace-nowrap shadow-md z-[9999] pointer-events-none">
+    {text}
+  </div>
+);
+
+const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
   const pathname = usePathname();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  // Create a key for forcing re-render on window resize
+  const [tooltipKey, setTooltipKey] = useState(0);
+
+  // Handle window resize
+  useEffect(() => {
+    const handleResize = () => {
+      setTooltipKey((prev) => prev + 1);
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // Load collapsed state from localStorage on component mount
+  useEffect(() => {
+    const savedCollapsed = localStorage.getItem("sidebarCollapsed");
+    if (savedCollapsed !== null) {
+      setCollapsed(JSON.parse(savedCollapsed));
+    }
+  }, []);
+
+  // Save collapsed state to localStorage when it changes
+  useEffect(() => {
+    localStorage.setItem("sidebarCollapsed", JSON.stringify(collapsed));
+    // Notify parent component about collapse state change
+    if (onCollapseChange) {
+      onCollapseChange(collapsed);
+    }
+  }, [collapsed, onCollapseChange]);
+
+  const toggleSidebar = () => {
+    setCollapsed(!collapsed);
+  };
 
   const NavItem = ({
     href,
@@ -78,15 +128,30 @@ const Sidebar = ({ className, onClose }: SidebarProps) => {
     title: string;
   }) => {
     const isActive = pathname === href;
+    const [isHovering, setIsHovering] = useState(false);
+    const itemRef = useRef<HTMLAnchorElement>(null);
+
+    // Memoize tooltip position to avoid unnecessary re-renders
+    const tooltipStyle = React.useMemo(() => {
+      if (!itemRef.current) return {};
+
+      const rect = itemRef.current.getBoundingClientRect();
+      return {
+        left: `${rect.right + 8}px`,
+        top: `${rect.top + rect.height / 2 - 12}px`,
+      };
+    }, [itemRef.current, tooltipKey, isHovering]);
 
     return (
       <Link
         href={href}
+        ref={itemRef}
         className={cn(
-          "flex items-center gap-3 rounded-lg px-3 py-2 text-neutral-300 transition-colors",
+          "flex items-center gap-3 rounded-lg px-4 py-2 text-neutral-300 transition-colors relative group",
           isActive
             ? "bg-blue-500/20 text-blue-400 border-l-2 border-blue-500"
-            : "hover:bg-neutral-900 hover:text-white"
+            : "hover:bg-neutral-900 hover:text-white",
+          collapsed ? "justify-center " : ""
         )}
         onClick={() => {
           // Close sidebar on mobile when an item is clicked
@@ -94,34 +159,92 @@ const Sidebar = ({ className, onClose }: SidebarProps) => {
             onClose();
           }
         }}
+        onMouseEnter={() => setIsHovering(true)}
+        onMouseLeave={() => setIsHovering(false)}
       >
-        <Icon className={cn("h-5 w-5", isActive ? "text-blue-400" : "")} />
-        <span>{title}</span>
+        <div className={cn("flex", collapsed ? "justify-center w-10 " : "")}>
+          <Icon className={cn("h-5 w-5", isActive ? "text-blue-400" : "")} />
+        </div>
+        {!collapsed && <span>{title}</span>}
+
+        {/* Tooltip for collapsed state */}
+        {collapsed && isHovering && itemRef.current && (
+          <div
+            className="fixed py-1 px-2 bg-neutral-800 text-white text-sm rounded whitespace-nowrap shadow-md z-[9999] pointer-events-none"
+            style={tooltipStyle}
+          >
+            {title}
+          </div>
+        )}
       </Link>
     );
   };
 
+  // DOM-based tooltip helper
+  const handleTooltip = (show: boolean, text: string, element: HTMLElement) => {
+    if (show) {
+      const rect = element.getBoundingClientRect();
+      const tooltip = document.createElement("div");
+      tooltip.className =
+        "fixed py-1 px-2 bg-neutral-800 text-white text-sm rounded whitespace-nowrap shadow-md z-[9999] pointer-events-none";
+      tooltip.style.left = `${rect.right + 8}px`;
+      tooltip.style.top = `${rect.top + rect.height / 2 - 12}px`;
+      tooltip.innerText = text;
+      tooltip.id = `tooltip-${text.toLowerCase().replace(/\s+/g, "-")}`;
+      document.body.appendChild(tooltip);
+    } else {
+      const tooltipId = `tooltip-${text.toLowerCase().replace(/\s+/g, "-")}`;
+      const tooltip = document.getElementById(tooltipId);
+      if (tooltip && tooltip.parentNode) {
+        tooltip.parentNode.removeChild(tooltip);
+      }
+    }
+  };
+
+  const teamButtonRef = useRef<HTMLDivElement>(null);
+  const logoutButtonRef = useRef<HTMLDivElement>(null);
+
   return (
     <div
       className={cn(
-        "flex min-h-screen w-64 flex-col bg-black border-r border-neutral-800 p-4",
+        "flex min-h-screen flex-col bg-black border-r border-neutral-800 p-4 transition-all duration-300",
+        collapsed ? "w-16" : "w-64",
         className
       )}
     >
-      <div className="mb-8 flex justify-between items-center">
-        <Link href="/" className="flex items-center gap-2">
-          <Image
-            src="/icons/app-icon.svg"
-            alt="Harmonia"
-            className="h-6 w-6"
-            width={8}
-            height={8}
-          />
-          <span className="text-white font-semibold">Harmonia</span>
-        </Link>
+      <div
+        className={cn(
+          "mb-8 flex items-center",
+          collapsed ? "justify-center" : "justify-between"
+        )}
+      >
+        {!collapsed && (
+          <Link href="/" className="flex items-center gap-2">
+            <Image
+              src="/icons/app-icon.svg"
+              alt="Harmonia"
+              className="h-6 w-6"
+              width={8}
+              height={8}
+            />
+            <span className="text-white font-semibold">Harmonia</span>
+          </Link>
+        )}
+
+        {collapsed && (
+          <Link href="/" className="flex justify-center">
+            <Image
+              src="/icons/app-icon.svg"
+              alt="Harmonia"
+              className="h-6 w-6"
+              width={8}
+              height={8}
+            />
+          </Link>
+        )}
 
         {/* Close button for mobile */}
-        {onClose && (
+        {onClose && !collapsed && (
           <button
             onClick={onClose}
             className="lg:hidden rounded-full p-1 text-neutral-400 hover:bg-neutral-800 hover:text-white"
@@ -131,6 +254,19 @@ const Sidebar = ({ className, onClose }: SidebarProps) => {
           </button>
         )}
       </div>
+
+      {/* Toggle button - visible only on lg screens */}
+      <button
+        onClick={toggleSidebar}
+        className="hidden lg:flex absolute -right-3 top-10 h-6 w-6 bg-blue-500 rounded-full text-white items-center justify-center shadow-md hover:bg-blue-600 transition-colors z-10"
+        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+      >
+        {collapsed ? (
+          <ChevronRight className="h-4 w-4" />
+        ) : (
+          <ChevronLeft className="h-4 w-4" />
+        )}
+      </button>
 
       <div className="mb-6 px-3">
         <div className="h-px w-full bg-neutral-800" />
@@ -147,23 +283,47 @@ const Sidebar = ({ className, onClose }: SidebarProps) => {
         ))}
       </nav>
 
-      <Link
-        href="/team"
-        className={cn(
-          "mt-6 flex items-center gap-2 rounded-full px-4 py-2 outline-0",
-          "border border-blue-500 bg-transparent text-blue-400 hover:bg-blue-500 hover:text-white",
-          "transition-colors duration-200",
-          pathname === "/team" && "bg-blue-500 text-white"
-        )}
-        onClick={() => {
-          if (onClose && window.innerWidth < 1024) {
-            onClose();
-          }
-        }}
+      <div
+        ref={teamButtonRef}
+        className={cn("mt-6 relative", collapsed && "flex justify-center")}
       >
-        <User className="h-5 w-5" />
-        <span>Manage Team</span>
-      </Link>
+        <Link
+          href="/team"
+          className={cn(
+            "flex items-center gap-2 rounded-full outline-0 transition-colors duration-200",
+            collapsed ? "px-2 py-2" : "px-4 py-2",
+            "border border-blue-500 bg-transparent text-blue-400 hover:bg-blue-500 hover:text-white",
+            pathname === "/team" && "bg-blue-500 text-white"
+          )}
+          onClick={() => {
+            if (onClose && window.innerWidth < 1024) {
+              onClose();
+            }
+          }}
+        >
+          <User className="h-5 w-5" />
+          {!collapsed && <span>Manage Team</span>}
+        </Link>
+
+        {/* Overlay for tooltip trigger */}
+        {collapsed && (
+          <div
+            className="absolute inset-0 cursor-pointer"
+            onMouseEnter={() => {
+              if (teamButtonRef.current) {
+                handleTooltip(true, "Manage Team", teamButtonRef.current);
+              }
+            }}
+            onMouseLeave={() => {
+              handleTooltip(
+                false,
+                "Manage Team",
+                teamButtonRef.current as HTMLDivElement
+              );
+            }}
+          />
+        )}
+      </div>
 
       <div className="mt-auto space-y-1">
         <div className="mb-4 px-3">
@@ -179,13 +339,40 @@ const Sidebar = ({ className, onClose }: SidebarProps) => {
           />
         ))}
 
-        <button
-          onClick={() => setShowLogoutModal(true)}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-neutral-300 transition-colors hover:bg-neutral-900 hover:text-white"
-        >
-          <LogOut className="h-5 w-5 text-neutral-400" />
-          <span>Logout</span>
-        </button>
+        <div ref={logoutButtonRef} className="relative">
+          <button
+            onClick={() => setShowLogoutModal(true)}
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-neutral-300 transition-colors hover:bg-neutral-900 hover:text-white w-full",
+              collapsed && "justify-center",
+              collapsed ? "justify-center " : ""
+            )}
+          >
+            <div className="">
+              <LogOut className="h-5 w-5 text-neutral-400" />
+            </div>
+            {!collapsed && <span>Logout</span>}
+          </button>
+
+          {/* Overlay for tooltip trigger */}
+          {collapsed && (
+            <div
+              className="absolute inset-0 cursor-pointer"
+              onMouseEnter={() => {
+                if (logoutButtonRef.current) {
+                  handleTooltip(true, "Logout", logoutButtonRef.current);
+                }
+              }}
+              onMouseLeave={() => {
+                handleTooltip(
+                  false,
+                  "Logout",
+                  logoutButtonRef.current as HTMLDivElement
+                );
+              }}
+            />
+          )}
+        </div>
       </div>
 
       <LogoutModal
