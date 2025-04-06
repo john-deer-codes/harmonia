@@ -68,7 +68,7 @@ export function DisconnectTwitter({
         )}
         <div>
           <p className="font-semibold text-white">{name}</p>
-          <p className="text-neutral-400">@{handle}</p>
+          <p className="text-neutral-400">{handle}</p>
         </div>
       </div>
 

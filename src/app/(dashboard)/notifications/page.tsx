@@ -565,15 +565,15 @@ const NotificationsPage = () => {
           )}
 
           {/* Tabs */}
-          <div className="flex border-b border-neutral-800">
+          <div className="flex border-b border-neutral-800 ">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "flex-1 py-3 text-sm font-medium hover:bg-neutral-900/50 flex items-center justify-center gap-2 transition-all",
+                  "flex-1 py-3 text-sm font-medium hover:bg-neutral-900/50 flex items-center justify-center gap-2 transition-all ",
                   activeTab === tab.id
-                    ? "border-b-2 border-blue-500 text-white"
+                    ? "border-b-2 border-blue-500 text-white rounded-none"
                     : "text-neutral-400"
                 )}
               >
