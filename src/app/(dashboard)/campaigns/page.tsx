@@ -495,7 +495,7 @@ export default function CampaignMarketplace() {
             <h3 className="text-xl font-medium text-white mb-2">Error</h3>
             <p className="text-neutral-400 mb-6">
               {error || "Failed to load campaigns. Please try again."}
-              {error}
+              {campaignsError?.message}
             </p>
             <Button
               onClick={() => window.location.reload()}

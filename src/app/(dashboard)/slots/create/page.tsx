@@ -31,6 +31,7 @@ import {
   useTwitterAccount,
 } from "@/hooks/helm/helm-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
+import { useLocalStorageState } from "@/hooks/useLocalStorageState";
 
 interface CreateSlotModalProps {
   isOpen: boolean;
@@ -338,13 +339,15 @@ const CreatePremiumSlotAuction = () => {
     useCreateSlot();
   const { mutateAsync: createAuctionMutation, isPending: isCreatingAuction } =
     useCreateAuction();
+  const [twitterId, setTwitterId] = useState("");
   const {
     data: twitterAccount,
     isLoading: isFetchingAccount,
     refetch: refetchAccount,
   } = useTwitterAccount({
-    twitterId: localStorage.getItem("helm_app_current_user_id") || "",
+    twitterId: twitterId,
   });
+
   const {
     mutateAsync: registerAccountMutation,
     isPending: isRegisteringAccount,
@@ -399,6 +402,8 @@ const CreatePremiumSlotAuction = () => {
   // Load user details from localStorage
   useEffect(() => {
     const userId = localStorage.getItem("helm_app_current_user_id");
+    setTwitterId(userId || "");
+
     if (userId) {
       try {
         const userDetailsStr = localStorage.getItem(
@@ -437,10 +442,11 @@ const CreatePremiumSlotAuction = () => {
           }
 
           // Determine suggested price based on user's followers count
-          // need to fetch users followers from the db; 
+          // need to fetch users followers from the db;
           // TODO: do up
 
-          const followerCount = twitterAccount?.followerCount || 0;
+          // const followerCount = twitterAccount?.followerCount || 0;
+          const followerCount = 0;
 
           if (followerCount > 100000) {
             setSuggestedPrice(500);
@@ -1130,11 +1136,13 @@ const CreatePremiumSlotAuction = () => {
                   <div className="flex items-center text-sm text-neutral-400 mt-1">
                     <Users className="h-4 w-4 mr-1 text-blue-400" />
                     <span>
-                      {twitterAccount?.followerCount || "0"} followers
+                      {/* TODO */}
+                      {/* {twitterAccount?.followerCount || "0"} followers */}
                     </span>
                     <span className="mx-2">•</span>
                     <span>
-                      {twitterAccount?.engagementRate || "0%"} engagement rate
+                      {/* TODO */}
+                      {/* {twitterAccount?.engagementRate || "0%"} engagement rate */}
                     </span>
                   </div>
                 </div>

@@ -139,12 +139,12 @@ export default function CampaignApplication({
             "Previous crypto content experience",
             "Ability to simplify complex topics",
           ],
-          baseFee: campaign
-            ? campaign.basePayment?.toNumber() / 1_000_000 || 500
-            : 500,
-          bonusFee: campaign
-            ? campaign.maxBonus?.toNumber() / 1_000_000 || 250
-            : 250,
+          // baseFee: campaign
+          //   ? campaign.basePayment?.toNumber() / 1_000_000 || 500
+          //   : 500,
+          // bonusFee: campaign
+          //   ? campaign.maxBonus?.toNumber() / 1_000_000 || 250
+          //   : 250,
           bonusMetric: "clicks",
           bonusThreshold: 100,
           deadline: campaign
@@ -153,7 +153,7 @@ export default function CampaignApplication({
                 .split("T")[0]
             : "2025-07-30",
           applicants: 23,
-          slots: campaign ? campaign.maxCreators?.toNumber() || 5 : 5,
+          // slots: campaign ? campaign.maxCreators?.toNumber() || 5 : 5,
           configHash: configHash,
         };
 
@@ -205,8 +205,8 @@ export default function CampaignApplication({
       const creatorId = publicKey.toString().slice(0, 10);
 
       // Base payment and max bonus from the campaign (in USDC format with 6 decimals)
-      const basePayment = campaign.basePayment?.toNumber() || 500_000_000; // 500 USDC
-      const maxBonus = campaign.maxBonus?.toNumber() || 250_000_000; // 250 USDC
+      // const basePayment = campaign.basePayment?.toNumber() || 500_000_000; // 500 USDC
+      // const maxBonus = campaign.maxBonus?.toNumber() || 250_000_000; // 250 USDC
 
       // Use the mutation to add the creator to the campaign
       // In this demo, we'll just simulate it with a delay

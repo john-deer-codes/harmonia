@@ -29,6 +29,7 @@ import { useAuction, usePlaceBid } from "@/hooks/helm/slot-auction-data-access";
 import { useSlot } from "@/hooks/helm/slot-auction-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { usePlatformConfig } from "@/hooks/helm/slot-auction-data-access";
+import { HELM_PROGRAM_ID } from "@/services/helm";
 
 // Interface for a bid in our UI
 interface BidInfo {
@@ -51,19 +52,19 @@ const AuctionDetails = () => {
     isLoading: auctionLoading,
     error: auctionError,
   } = useAuction({
-    auctionPDA: auctionId ? new PublicKey(auctionId) : undefined,
+    auctionPDA: new PublicKey(auctionId),
   });
 
   // Load slot data once we have auction data
   const { data: slotData, isLoading: slotLoading } = useSlot({
-    slotPDA: auctionData?.account?.slot,
+    slotPDA: auctionData?.slot!,
   });
 
   // Get platform config for fee calculation
   const { data: platformConfig } = usePlatformConfig();
 
   // Bid placement mutation
-  const { mutateAsync: placeBid, isLoading: isBidding } = usePlaceBid();
+  const { mutateAsync: placeBid, isPending: isBidding } = usePlaceBid();
 
   // UI States
   const [submitting, setSubmitting] = useState(false);
@@ -88,8 +89,8 @@ const AuctionDetails = () => {
       setBids(mockBids);
 
       // Check if user owns required NFT (if auction is NFT-gated)
-      if (details.visibility === "nft-gated" && connected && publicKey) {
-        checkNFTOwnership(publicKey, details.nftCollectionAddress);
+      if (details?.visibility === "nft-gated" && connected && publicKey) {
+        checkNFTOwnership(publicKey, details?.nftCollectionAddress);
       }
     }
   }, [auctionData, slotData, auctionLoading, connected, publicKey]);
@@ -98,7 +99,7 @@ const AuctionDetails = () => {
   const processAuctionData = (auctionData: any, slotData: any) => {
     if (!auctionData) return null;
 
-    const auctionId = auctionData.publicKey.toString();
+    const auctionId: string = auctionData.publicKey.toString();
     const hashNum =
       auctionId.split("").reduce((a, b) => a + b.charCodeAt(0), 0) % 100;
 
@@ -274,15 +275,15 @@ const AuctionDetails = () => {
 
       // Get previous highest bid if any
       let previousHighestBidPDA = null;
-      if (auctionData.account.highestBidder) {
+      if (auctionData.highestBidder) {
         // Find the previous highest bid PDA
         const [prevBidPda] = PublicKey.findProgramAddressSync(
           [
             Buffer.from("bid"),
             auctionPDA.toBuffer(),
-            auctionData.account.highestBidder.toBuffer(),
+            auctionData.highestBidder.toBuffer(),
           ],
-          auctionData.programId
+          HELM_PROGRAM_ID
         );
         previousHighestBidPDA = prevBidPda;
       }
@@ -297,12 +298,16 @@ const AuctionDetails = () => {
       const bidderTokenAccount = publicKey;
 
       // Get escrow account from auction data
-      const escrowPDA = auctionData.account.escrow;
+      const escrowPDA = auctionData.escrow;
 
       // Get platform config and fee vault token account
-      const platformConfigPDA = platformConfig?.publicKey;
-      const feeVaultTokenAccount =
-        platformConfig?.account?.feeVaultTokenAccount;
+      const platformConfigPDA = platformConfig?.publicKey!;
+
+      // Derive fee vault token account PDA
+      let [feeVaultTokenAccount] = PublicKey.findProgramAddressSync(
+        [Buffer.from("fee-vault")],
+        HELM_PROGRAM_ID
+      );
 
       // Get NFT token account if required
       const nftTokenAccount =

@@ -30,6 +30,7 @@ import {
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { useTwitterAccount } from "@/hooks/helm/helm-data-access";
 import { usePlatformConfig } from "@/hooks/helm/slot-auction-data-access";
+import { HELM_PROGRAM_ID } from "@project/anchor";
 
 // Define types for our domain model
 type AuctionStatus = "active" | "ending-soon" | "ended";
@@ -94,7 +95,7 @@ const PremiumSlotMarketplace: React.FC = () => {
   // Use the hooks from slot-auction-data-access.tsx
   const { data: allAuctions, isLoading: isLoadingAuctions } = useAuctions();
   const { data: platformConfig } = usePlatformConfig();
-  const { mutateAsync: placeBidMutation, isLoading: isPlacingBid } =
+  const { mutateAsync: placeBidMutation, isPending: isPlacingBid } =
     usePlaceBid();
 
   // For demonstration, we're setting a default Twitter ID
@@ -167,8 +168,12 @@ const PremiumSlotMarketplace: React.FC = () => {
                 id: auctionPDA.toString(),
                 creator: `@${twitterId}`,
                 creatorImg: "/api/placeholder/50/50",
-                title: auctionData.title,
-                description: auctionData.description,
+                // TODO: lol
+                // title: auctionData.title,
+                title: "auctionData.title",
+                // TODO: lol
+                // description: auctionData.description,
+                description: "auctionData.description",
                 basePrice: auctionData.basePrice.toNumber() / 1_000_000, // USDC has 6 decimals
                 currentBid: auctionData.highestBid.toNumber() / 1_000_000,
                 bidCount: auctionData.bidCount,
@@ -311,8 +316,12 @@ const PremiumSlotMarketplace: React.FC = () => {
       const bidderTokenAccount = wallet.publicKey;
 
       // Get fee vault from platform config
-      const feeVaultTokenAccount =
-        platformConfig?.feeVaultTokenAccount || wallet.publicKey;
+      // Derive fee vault token account PDA
+      // TODO: to be abstracted out; don't be stupid
+      let [feeVaultTokenAccount] = PublicKey.findProgramAddressSync(
+        [Buffer.from("fee-vault")],
+        HELM_PROGRAM_ID
+      );
 
       // NFT token account if required
       const nftTokenAccount =
