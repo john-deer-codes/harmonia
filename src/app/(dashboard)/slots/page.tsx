@@ -6,74 +6,27 @@ import {
   Bell,
   Clock,
   Zap,
-  Award,
-  ChevronUp,
   DollarSign,
   Users,
   X,
   Calendar,
-  ListChecks,
   ShieldCheck,
   Loader,
 } from "lucide-react";
 import Link from "next/link";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { PublicKey } from "@solana/web3.js";
 import { BN } from "@coral-xyz/anchor";
 import {
-  useSlots,
-  useSlot,
-  useAuction,
+  Auction,
+  AuctionCategory,
+  calculateTimeRemaining,
   useAuctions,
   usePlaceBid,
 } from "@/hooks/helm/slot-auction-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
-import { useTwitterAccount } from "@/hooks/helm/helm-data-access";
 import { usePlatformConfig } from "@/hooks/helm/slot-auction-data-access";
-import { HELM_PROGRAM_ID } from "@project/anchor";
-
-// Define types for our domain model
-type AuctionStatus = "active" | "ending-soon" | "ended";
-type AuctionCategory =
-  | "tech"
-  | "crypto"
-  | "food"
-  | "fashion"
-  | "fitness"
-  | "travel"
-  | "business"
-  | "entertainment"
-  | "other";
-type AuctionVisibility = "public" | "nft-gated";
-type RevisionOption = "1" | "2" | "3" | "5" | "7" | "unlimited";
-
-interface Auction {
-  id: string;
-  creator: string;
-  creatorImg: string;
-  title: string;
-  description: string;
-  basePrice: number;
-  currentBid: number;
-  bidCount: number;
-  endsIn: string;
-  followers: string;
-  engagement: string;
-  category: AuctionCategory;
-  status: AuctionStatus;
-  slotDate: string;
-  slotTime: string;
-  expectedEngagement: string;
-  maxRevisions: RevisionOption;
-  visibility: AuctionVisibility;
-  nftCollection?: string;
-  nftCollectionAddress?: string;
-  slotPDA: PublicKey;
-  auctionPDA: PublicKey;
-  escrowPDA: PublicKey;
-  highestBidder?: PublicKey;
-  endsAt: number;
-}
+import { useFakeFundWalletWithUSDC } from "@/hooks/helm/helm-program-data-access";
+import { formatDate } from "@/utils/dataTransformers";
 
 type TabType = "all" | "ending-soon" | AuctionCategory | "nft-gated";
 
@@ -87,9 +40,10 @@ const PremiumSlotMarketplace: React.FC = () => {
   const [bidAmount, setBidAmount] = useState<string>("");
   const [bidError, setBidError] = useState<string | null>(null);
   const [twitterId, setTwitterId] = useState<string>(""); // This would come from user context in a real app
+  const { mutateAsync: fakeFundAWalletWithUSDC } = useFakeFundWalletWithUSDC();
 
   // Blockchain hooks
-  const wallet = useWallet();
+  const { connected, publicKey } = useWallet();
   const transactionToast = useTransactionToast();
 
   // Use the hooks from slot-auction-data-access.tsx
@@ -98,16 +52,48 @@ const PremiumSlotMarketplace: React.FC = () => {
   const { mutateAsync: placeBidMutation, isPending: isPlacingBid } =
     usePlaceBid();
 
-  // For demonstration, we're setting a default Twitter ID
-  // In a real app, this would come from authentication or user selection
+  // Load user details from localStorage
   useEffect(() => {
-    if (wallet.publicKey) {
-      const walletSlice = wallet.publicKey.toString().slice(0, 8);
-      setTwitterId(`twitter-${walletSlice}`);
-    } else {
-      setTwitterId("demo-twitter-id");
-    }
-  }, [wallet.publicKey]);
+    const loadUserData = async () => {
+      setLoading(true);
+
+      const userId = localStorage.getItem("helm_app_current_user_id");
+      setTwitterId(userId || "");
+
+      // if (userId) {
+      //   try {
+      // const userDetailsStr = localStorage.getItem(
+      //   `helm_app_${userId}_user_details`
+      // );
+
+      // TODO:
+      // // Check if the user's Twitter account is registered
+      // if (connected && publicKey) {
+      //   setIsCheckingAccount(true);
+      //   try {
+      //     const result = await refetchAccount();
+      //     if (result.data) {
+      //       setAccountRegistered(true);
+      //     } else {
+      //       setAccountRegistered(false);
+      //     }
+      //   } catch (err) {
+      //     console.error("Error checking Twitter account:", err);
+      //     setAccountRegistered(false);
+      //   } finally {
+      //     setIsCheckingAccount(false);
+      //   }
+      // }
+      // } catch (e) {
+      //   console.error("Error loading user data:", e);
+      // }
+      // }
+
+      setLoading(false);
+    };
+
+    loadUserData();
+  }, [connected, publicKey]);
 
   // Load auctions
   useEffect(() => {
@@ -123,81 +109,39 @@ const PremiumSlotMarketplace: React.FC = () => {
 
         // Process the auctions from the blockchain data
         const processed = await Promise.all(
-          allAuctions.map(async (auction) => {
+          allAuctions.map(async (auction: Auction) => {
             try {
-              // Get the auction and slot account data
-              const auctionData = auction.account;
-              const auctionPDA = auction.publicKey;
-
-              // We need to get slot data - in a real implementation
-              // you would fetch this from your slot query, using the slot from the auction
-              const slotPDA = auctionData.slot;
-
-              // Calculate time remaining
-              const now = Math.floor(Date.now() / 1000);
-              const endsAt = auctionData.endsAt.toNumber();
-              const timeRemaining = endsAt - now;
-
-              let hours = Math.floor(timeRemaining / 3600);
-              let minutes = Math.floor((timeRemaining % 3600) / 60);
-
-              const endsIn =
-                timeRemaining <= 0 ? "Ended" : `${hours}h ${minutes}m`;
-
-              const status: AuctionStatus =
-                timeRemaining <= 0
-                  ? "ended"
-                  : timeRemaining < 43200
-                    ? "ending-soon"
-                    : "active";
-
-              // Add dummy/placeholder data for the UI where needed
-              // In a real app, you would get this from your database/indexer
-              const category = getDummyCategory(auctionPDA.toString());
-              const engagement = getDummyEngagement(auctionPDA.toString());
-              const followers = getDummyFollowers(auctionPDA.toString());
-              const slotDate = new Date(auctionData.startsAt.toNumber() * 1000)
-                .toISOString()
-                .split("T")[0];
-              const slotTime = "9:00 AM"; // Would come from slot data in real implementation
-
               // Is the auction NFT gated?
-              const isNftGated = auctionData.nftRequired;
+              const isNftGated = auction.nftCollection;
 
               return {
-                id: auctionPDA.toString(),
-                creator: `@${twitterId}`,
-                creatorImg: "/api/placeholder/50/50",
-                // TODO: lol
-                // title: auctionData.title,
-                title: "auctionData.title",
-                // TODO: lol
-                // description: auctionData.description,
-                description: "auctionData.description",
-                basePrice: auctionData.basePrice.toNumber() / 1_000_000, // USDC has 6 decimals
-                currentBid: auctionData.highestBid.toNumber() / 1_000_000,
-                bidCount: auctionData.bidCount,
-                endsIn,
-                followers,
-                engagement,
-                category,
-                status,
-                slotDate,
-                slotTime,
-                expectedEngagement: engagement,
-                maxRevisions: "2", // This would come from the slot data in a real app
+                id: auction.id,
+                creator: auction.creator,
+                creatorImg: auction.creatorImg,
+                title: auction.title,
+                description: auction.description,
+                basePrice: auction.basePrice / 1_000_000, // USDC has 6 decimals
+                currentBid: auction.currentBid / 1_000_000,
+                bidCount: auction.bidCount,
+                endsIn: auction.endsIn,
+                followers: auction.followers,
+                creatorEngagement: auction.creatorEngagement,
+                category: auction.category,
+                status: auction.status,
+                slotDateTime: auction.slotDateTime,
+                expectedEngagement: auction.expectedEngagement,
+                maxRevisions: auction.maxRevisions,
                 visibility: isNftGated ? "nft-gated" : "public",
                 nftCollection: isNftGated
                   ? "Premium Members Collection"
                   : undefined,
-                nftCollectionAddress: isNftGated
-                  ? auctionData.nftCollection?.toString()
-                  : undefined,
-                slotPDA: slotPDA,
-                auctionPDA: auctionPDA,
-                escrowPDA: auctionData.escrow,
-                highestBidder: auctionData.highestBidder,
-                endsAt: endsAt,
+                nftCollectionAddress: auction.nftCollection,
+                slotPDA: auction.slotPDA,
+                auctionPDA: auction.auctionPDA,
+                escrowPDA: auction.escrowPDA,
+                highestBidder: auction.highestBidder,
+                endsAt: auction.endsAt,
+                startsAt: auction.startsAt,
               } as Auction;
             } catch (err) {
               console.error("Error processing auction:", err);
@@ -271,7 +215,7 @@ const PremiumSlotMarketplace: React.FC = () => {
   };
 
   const handlePlaceBid = async () => {
-    if (!selectedAuction || !wallet.publicKey) {
+    if (!selectedAuction || !publicKey) {
       setBidError("Please connect your wallet first");
       return;
     }
@@ -291,53 +235,34 @@ const PremiumSlotMarketplace: React.FC = () => {
       const bidAmountUSDC = new BN(Math.floor(bidAmountNum * 1_000_000));
 
       // Get previous highest bid PDA if it exists
-      let previousHighestBidPDA = null;
+      let previousHighestBid = null;
       if (selectedAuction.highestBidder) {
+        // TODO:
         // In a real implementation, we would fetch this from the blockchain
         // For now, this is a placeholder
-        const [prevBidPda] = PublicKey.findProgramAddressSync(
-          [
-            Buffer.from("bid"),
-            selectedAuction.auctionPDA.toBuffer(),
-            selectedAuction.highestBidder.toBuffer(),
-          ],
-          new PublicKey("Your_Program_ID_Here") // Replace with your actual program ID
-        );
-        previousHighestBidPDA = prevBidPda;
       }
 
+      // TODO: remove later
       // USDC mint address
-      const usdcMint = new PublicKey(
-        "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
-      );
-
       // In a real app, you'd get the user's USDC token account
       // For now, we'll just use the wallet's public key as a placeholder
-      const bidderTokenAccount = wallet.publicKey;
 
-      // Get fee vault from platform config
-      // Derive fee vault token account PDA
-      // TODO: to be abstracted out; don't be stupid
-      let [feeVaultTokenAccount] = PublicKey.findProgramAddressSync(
-        [Buffer.from("fee-vault")],
-        HELM_PROGRAM_ID
-      );
+      const bidderTokenAccount = await fakeFundAWalletWithUSDC(publicKey);
 
       // NFT token account if required
       const nftTokenAccount =
-        selectedAuction.visibility === "nft-gated" ? wallet.publicKey : null;
+        selectedAuction.visibility === "nft-gated" ? publicKey : null;
 
       // Place bid using the hook
       const result = await placeBidMutation({
+        auctionId: selectedAuction.id,
         auctionPDA: selectedAuction.auctionPDA,
         bidAmount: bidAmountUSDC,
         bidderTokenAccount,
-        previousHighestBidPDA,
+        previousHighestBid,
         nftTokenAccount,
-        usdcMint,
         escrowPDA: selectedAuction.escrowPDA,
         platformConfigPDA: platformConfig?.publicKey!,
-        feeVaultTokenAccount,
       });
 
       if (result.signature) {
@@ -347,7 +272,7 @@ const PremiumSlotMarketplace: React.FC = () => {
         // Close modal
         setShowBidModal(false);
 
-        // Update the auction in our local state
+        // // Update the auction in our local state
         // setAuctions((prevAuctions) =>
         //   prevAuctions.map((a) =>
         //     a.id === selectedAuction.id
@@ -355,7 +280,7 @@ const PremiumSlotMarketplace: React.FC = () => {
         //           ...a,
         //           currentBid: bidAmountNum,
         //           bidCount: a.bidCount + 1,
-        //           highestBidder: wallet.publicKey,
+        //           highestBidder: publicKey,
         //         }
         //       : a
         //   )
@@ -365,15 +290,6 @@ const PremiumSlotMarketplace: React.FC = () => {
       console.error("Error placing bid:", err);
       setBidError("Failed to place bid. Please try again.");
     }
-  };
-
-  // Format date for display
-  const formatDate = (dateString: string): string => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    });
   };
 
   return (
@@ -546,7 +462,7 @@ const PremiumSlotMarketplace: React.FC = () => {
                           <Users className="h-3 w-3 mr-1" />
                           <span>{auction.followers} followers</span>
                           <span className="mx-1">•</span>
-                          <span>{auction.engagement} engagement</span>
+                          <span>{auction.creatorEngagement} engagement</span>
                         </div>
                       </div>
                     </div>
@@ -571,13 +487,22 @@ const PremiumSlotMarketplace: React.FC = () => {
                         <div>
                           <span className="text-neutral-500">Date: </span>
                           <span className="text-neutral-300">
-                            {formatDate(auction.slotDate)}
+                            {/* {formatDate(auction.slotDateTime.toDateString())} */}
+                            {new Date(
+                              auction.slotDateTime
+                            ).toLocaleDateString()}
                           </span>
                         </div>
+
                         <div>
                           <span className="text-neutral-500">Time: </span>
                           <span className="text-neutral-300">
-                            {auction.slotTime}
+                            {auction.slotDateTime.toLocaleTimeString("en-US", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              second: "numeric",
+                              hour12: true,
+                            })}
                           </span>
                         </div>
                         <div>
@@ -643,10 +568,27 @@ const PremiumSlotMarketplace: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Timer */}
-                    <div className="flex items-center text-sm text-neutral-400 mb-5">
-                      <Clock className="h-4 w-4 mr-1" />
-                      <span>Ends in {auction.endsIn}</span>
+                    <div className="flex justify-between">
+                      {/* Timer */}
+                      {calculateTimeRemaining(
+                        new Date(auction.startsAt * 1000)
+                      ) != "Ended" && (
+                        <div className="flex items-center text-sm text-neutral-400 mb-5">
+                          <Clock className="h-4 w-4 mr-1" />
+                          <span>
+                            Starts in{" "}
+                            {calculateTimeRemaining(
+                              new Date(auction.startsAt * 1000)
+                            )}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Timer */}
+                      <div className="flex items-center text-sm text-neutral-400 mb-5">
+                        <Clock className="h-4 w-4 mr-1" />
+                        <span>Ends in {auction.endsIn}</span>
+                      </div>
                     </div>
 
                     {/* Action Button */}
@@ -714,13 +656,13 @@ const PremiumSlotMarketplace: React.FC = () => {
                   <div>
                     <span className="text-neutral-500">Date: </span>
                     <span className="text-neutral-300">
-                      {formatDate(selectedAuction.slotDate)}
+                      {formatDate(selectedAuction.slotDateTime.toDateString())}
                     </span>
                   </div>
                   <div>
                     <span className="text-neutral-500">Time: </span>
                     <span className="text-neutral-300">
-                      {selectedAuction.slotTime}
+                      {selectedAuction.slotDateTime.toLocaleTimeString()}
                     </span>
                   </div>
                   <div>
@@ -805,7 +747,7 @@ const PremiumSlotMarketplace: React.FC = () => {
               </div>
 
               {/* Wallet Status */}
-              {!wallet.connected && (
+              {!connected && (
                 <div className="bg-neutral-900 p-4 rounded-lg mb-6 border border-neutral-800">
                   <p className="text-sm text-neutral-400 flex items-center">
                     <Bell className="h-4 w-4 text-yellow-500 mr-2 flex-shrink-0" />
@@ -839,10 +781,10 @@ const PremiumSlotMarketplace: React.FC = () => {
                   Cancel
                 </button>
                 <button
-                  disabled={isPlacingBid || !wallet.connected}
+                  disabled={isPlacingBid || !connected}
                   onClick={handlePlaceBid}
                   className={`inline-flex items-center justify-center rounded-full ${
-                    isPlacingBid || !wallet.connected
+                    isPlacingBid || !connected
                       ? "bg-blue-700 cursor-not-allowed opacity-70"
                       : "bg-blue-500 hover:bg-blue-600"
                   } px-4 py-2.5 text-sm font-medium text-white transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black`}

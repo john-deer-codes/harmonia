@@ -6,6 +6,7 @@ import { Bell, Menu } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import Link from "next/link";
+import NotificationBell from "../notification/NotificationCount";
 
 interface HeaderProps {
   userName: string;
@@ -46,12 +47,8 @@ const Header = ({
       </div>
 
       <div className="flex items-center gap-3 md:gap-4">
-        <button
-          className="rounded-full p-2 text-neutral-300 hover:bg-neutral-900 hover:text-white transition-colors"
-          aria-label="Notifications"
-        >
-          <Bell className="h-5 w-5" />
-        </button>
+        
+        <NotificationBell />
 
         <Link
           href="/settings"

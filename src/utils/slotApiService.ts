@@ -88,6 +88,202 @@ export class SlotApiService {
       return false;
     }
   }
+
+  // Fetch a single slot
+  async fetchSlot(slotId: string): Promise<Slot | null> {
+    try {
+      const response = await fetch(`${this.API_BASE_URL}/${slotId}`);
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch slot: ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error(`Error fetching slot ${slotId}:`, error);
+      return null;
+    }
+  }
+
+  // Update a single slot
+  async updateSlot(slotId: string, slotData: Partial<Slot>): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.API_BASE_URL}/${slotId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(slotData),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update slot: ${response.statusText}`);
+      }
+
+      return true;
+    } catch (error) {
+      console.error(`Error updating slot ${slotId}:`, error);
+      return false;
+    }
+  }
+
+  // Delete a single slot
+  async deleteSlot(slotId: string): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.API_BASE_URL}/${slotId}`, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to delete slot: ${response.statusText}`);
+      }
+
+      return true;
+    } catch (error) {
+      console.error(`Error deleting slot ${slotId}:`, error);
+      return false;
+    }
+  }
+
+  // Create a new slot
+  async createSlot(
+    slotData: Omit<Slot, "id" | "createdAt" | "updatedAt">
+  ): Promise<Slot | null> {
+    try {
+      const response = await fetch(`${this.API_BASE_URL}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          slots: [slotData],
+          tags: [],
+          config: {},
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to create slot: ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      return result.slots?.[0] || null;
+    } catch (error) {
+      console.error(`Error creating slot:`, error);
+      return null;
+    }
+  }
+
+  // Similar methods for tags
+  async fetchTag(tagId: string): Promise<Tag | null> {
+    try {
+      const response = await fetch(
+        `${this.API_BASE_URL.replace("slots", "tags")}/${tagId}`
+      );
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch tag: ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error(`Error fetching tag ${tagId}:`, error);
+      return null;
+    }
+  }
+
+  // Create a new tag
+  async createTag(
+    tagData: Omit<Tag, "id" | "createdAt" | "updatedAt">
+  ): Promise<Tag | null> {
+    try {
+      const response = await fetch(
+        `${this.API_BASE_URL.replace("slots", "tags")}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(tagData),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Failed to create tag: ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error(`Error creating tag:`, error);
+      return null;
+    }
+  }
+
+  async updateTag(tagId: string, tagData: Partial<Tag>): Promise<boolean> {
+    try {
+      const response = await fetch(
+        `${this.API_BASE_URL.replace("slots", "tags")}/${tagId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(tagData),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Failed to update tag: ${response.statusText}`);
+      }
+
+      return true;
+    } catch (error) {
+      console.error(`Error updating tag ${tagId}:`, error);
+      return false;
+    }
+  }
+
+  async deleteTag(tagId: string): Promise<boolean> {
+    try {
+      const response = await fetch(
+        `${this.API_BASE_URL.replace("slots", "tags")}/${tagId}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Failed to delete tag: ${response.statusText}`);
+      }
+
+      return true;
+    } catch (error) {
+      console.error(`Error deleting tag ${tagId}:`, error);
+      return false;
+    }
+  }
+
+  // Save configuration only
+  async saveConfig(config: SlotManagerConfig): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.API_BASE_URL}/config`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(config),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to save config: ${response.statusText}`);
+      }
+
+      return true;
+    } catch (error) {
+      console.error("Error saving config:", error);
+      return false;
+    }
+  }
 }
 
 // Export a singleton instance

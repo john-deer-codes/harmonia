@@ -5,6 +5,18 @@ import {
   ScheduledThread,
 } from "@/components/purgatory/Columns";
 
+export const formatDate = (dateString: string) => {
+  return new Date(dateString).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Africa/Lagos",
+  });
+};
+
 // Estimate reading time based on content length
 export function estimateReadingTime(content: string): string {
   const wordsPerMinute = 200;

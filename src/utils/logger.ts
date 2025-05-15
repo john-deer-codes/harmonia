@@ -43,7 +43,7 @@ export function logToFile(message: string) {
   const logEntry = `[${timestamp}] ${message}\n`;
 
   // Always log to console
-  console.log(logEntry.trim());
+  // console.log(logEntry.trim());
 
   // Only write to file if we're in a writable environment
   if (LOG_FILE) {

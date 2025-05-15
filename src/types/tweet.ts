@@ -36,6 +36,7 @@ export interface Tweet {
   isSubmitted?: boolean;
   media?: TweetMedia;
   checklist?: ChecklistItem[];
+  slotId?: string;
 }
 
 export interface Thread {
@@ -49,6 +50,7 @@ export interface Thread {
   teamId?: string;
   isSubmitted?: boolean;
   checklist?: ChecklistItem[];
+  slotId?: string;
 }
 
 export interface ChecklistItem {

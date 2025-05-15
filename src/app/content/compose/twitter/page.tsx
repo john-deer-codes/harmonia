@@ -22,6 +22,12 @@ import {
 } from "@/components/WritingPrompt/WritingPromptContext";
 import { PromptCategoriesModal } from "@/components/WritingPrompt/PromptCategoriesModal";
 import { PromptExamplesModal } from "@/components/WritingPrompt/PromptExamplesModal";
+import { useSearchParams } from "next/navigation";
+import {
+  importSharedTweet,
+  importSharedThread,
+} from "@/utils/sharedDraftImporter";
+import SharedDraftLoaded from "@/components/notification/SharedDraftLoaded";
 
 function TwitterEditorContent() {
   const {
@@ -29,6 +35,7 @@ function TwitterEditorContent() {
     isMetadataTabVisible,
     isSidebarVisible,
     toggleMetadataTab,
+    showEditor,
   } = useEditor();
   const { isLoading } = useUserAccount();
   const [isMobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -40,9 +47,57 @@ function TwitterEditorContent() {
     closeExamplesModal,
     selectPrompt,
   } = useWritingPrompt();
+  const searchParams = useSearchParams();
+  const [sharedDraftLoaded, setSharedDraftLoaded] = useState(false);
 
   // Use editor context for metadata visibility
   const isMobileMetadataVisible = isSidebarVisible && isMetadataTabVisible;
+
+  // Check for content token in URL parameters
+  useEffect(() => {
+    const contentToken = searchParams.get("content");
+    if (contentToken) {
+      // Call the function to load shared draft
+      loadSharedDraft(contentToken);
+    }
+  }, [searchParams]);
+
+  // Function to load a shared draft from token
+  const loadSharedDraft = async (token: string) => {
+    try {
+      // Fetch the shared draft data from API
+      const response = await fetch(`/api/shared-draft/${token}`);
+
+      if (!response.ok) {
+        throw new Error("Failed to load shared draft");
+      }
+
+      const data = await response.json();
+      const { draft } = data;
+
+      // Import draft to localStorage and get the new ID
+      let newDraftId: string;
+      let draftType: "tweet" | "thread";
+
+      if ("tweets" in draft) {
+        // It's a thread
+        newDraftId = await importSharedThread(draft);
+        draftType = "thread";
+      } else {
+        // It's a single tweet
+        newDraftId = await importSharedTweet(draft);
+        draftType = "tweet";
+      }
+
+      // Show the editor with the imported draft
+      showEditor(newDraftId, draftType);
+      // After successfully loading the draft
+      setSharedDraftLoaded(true);
+    } catch (error) {
+      console.error("Error loading shared draft:", error);
+      // Optionally show an error message to the user
+    }
+  };
 
   if (isLoading) {
     return <LoadingState />;
@@ -194,6 +249,12 @@ function TwitterEditorContent() {
           ${isMetadataTabVisible ? "opacity-100" : "opacity-0 pointer-events-none"}
         `}
         onClick={toggleMetadataTab}
+      />
+
+      {/* Add the notification component */}
+      <SharedDraftLoaded
+        isVisible={sharedDraftLoaded}
+        onDismiss={() => setSharedDraftLoaded(false)}
       />
     </div>
   );

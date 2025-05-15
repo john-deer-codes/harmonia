@@ -45,17 +45,21 @@ model user_tokens {
   scheduledTweets  scheduled_tweets[] // User's scheduled tweets
 
   // Relationships - collaboration & sharing
-  sharedDraftComments   shared_draft_comments[] // Comments created by user
-  sharedDrafts          shared_drafts[] // Drafts shared by user
-  teamMemberships       team_members[] // Teams user belongs to
-  createdInvites        team_invites[]          @relation("inviteCreator") // Team invites created by user
-  acceptedInvites       team_invites[]          @relation("inviteAcceptor") // Team invites accepted by user
-  published_content     published_content[]
-  user_slots            user_slots[]
-  user_tags             user_tags[]
-  auctions              auctions[]
-  bids                  bids[]
-  auction_notifications auction_notifications[]
+  sharedDraftComments      shared_draft_comments[] // Comments created by user
+  sharedDrafts             shared_drafts[] // Drafts shared by user
+  teamMemberships          team_members[] // Teams user belongs to
+  createdInvites           team_invites[]             @relation("inviteCreator") // Team invites created by user
+  acceptedInvites          team_invites[]             @relation("inviteAcceptor") // Team invites accepted by user
+  published_content        published_content[]
+  user_slots               user_slots[]
+  user_tags                user_tags[]
+  auctions                 auctions[]
+  bids                     bids[]
+  notification_preferences notification_preferences[]
+  notifications            notifications[]
+
+  createdSlots won_bids[] @relation("slotCreator")
+  boughtSlots  won_bids[] @relation("slotBuyer")
 }
 
 //==============================================================================
@@ -74,6 +78,7 @@ model draft_tweets {
   position      Int? // Position in thread (0-based)
   tags          String? // JSON array of content tags/categories
   checklist     String? // JSON array of checklist items
+  slotId        String? // Optional reference to a user_slot
 
   // Relationships - ownership & thread
   userId String // Owner of this draft
@@ -91,10 +96,17 @@ model draft_tweets {
   rejectedAt      String? // Rejection timestamp
   rejectionReason String? // Reason for rejection
 
+  // Slot relationship
+  slot user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+
+  // New relationship field
+  scheduledTweets scheduled_tweets[] @relation("DraftToScheduled")
+
   // Indexes for query optimization
   @@index([teamId]) // For retrieving team's drafts
   @@index([threadId]) // For retrieving thread's tweets
   @@index([userId]) // For retrieving user's drafts
+  @@index([slotId]) // For retrieving drafts associated with a slot
 }
 
 /// Stores draft threads (multiple connected tweets) with metadata
@@ -106,6 +118,7 @@ model draft_threads {
   status    String // Status: draft/pending_approval/approved/rejected
   tags      String? // JSON array of content tags/categories
   checklist String? // JSON array of checklist items
+  slotId    String? // Optional reference to a user_slot
 
   // Relationships - ownership & child tweets
   userId String // Owner of this thread
@@ -123,9 +136,16 @@ model draft_threads {
   rejectedAt      String? // Rejection timestamp
   rejectionReason String? // Reason for rejection
 
+  // Slot relationship
+  slot user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+
+  // New relationship field
+  scheduledThreads scheduled_threads[] @relation("DraftThreadToScheduled")
+
   // Indexes for query optimization
   @@index([teamId]) // For retrieving team's thread drafts
   @@index([userId]) // For retrieving user's threads
+  @@index([slotId]) // For retrieving threads associated with a slot
 }
 
 /// Stores scheduled tweets for future publication
@@ -139,6 +159,7 @@ model scheduled_tweets {
   status        String // Status: scheduled/published/failed
   createdAt     String // Creation timestamp
   error         String? // Error message if publication failed
+  slotId        String? // Optional reference to a user_slot
 
   // Relationships - ownership & thread
   userId String // Owner of this scheduled tweet
@@ -149,10 +170,18 @@ model scheduled_tweets {
   teamId String? // Team that created this scheduled tweet
   team   teams?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
 
+  // New field to link to the original draft tweet
+  sourceDraftId String?
+  sourceDraft   draft_tweets? @relation("DraftToScheduled", fields: [sourceDraftId], references: [id], onDelete: SetNull)
+
+  // Slot relationship
+  slot user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+
   // Indexes for query optimization
   @@index([userId]) // For retrieving user's scheduled tweets
   @@index([scheduledFor]) // For finding tweets to publish
   @@index([teamId]) // For team views
+  @@index([slotId]) // For retrieving tweets associated with a slot
 }
 
 /// Stores scheduled threads for future publication
@@ -163,6 +192,7 @@ model scheduled_threads {
   status       String // Status: scheduled/published/failed
   createdAt    String // Creation timestamp
   error        String? // Error message if publication failed
+  slotId       String? // Optional reference to a user_slot
 
   // Relationships - ownership & child tweets
   userId String // Owner of this scheduled thread
@@ -173,10 +203,18 @@ model scheduled_threads {
   teamId String? // Team that created this scheduled thread
   team   teams?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
 
+  // New field to link to the original draft thread
+  sourceDraftId String?
+  sourceDraft   draft_threads? @relation("DraftThreadToScheduled", fields: [sourceDraftId], references: [id], onDelete: SetNull)
+
+  // Slot relationship
+  slot user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+
   // Indexes for query optimization
   @@index([userId]) // For retrieving user's scheduled threads
   @@index([scheduledFor]) // For finding threads to publish
   @@index([teamId]) // For team views
+  @@index([slotId]) // For retrieving threads associated with a slot
 }
 
 //==============================================================================
@@ -205,6 +243,7 @@ model shared_drafts {
   // Relationships
   comments shared_draft_comments[] // Comments on this shared draft
   creator  user_tokens             @relation(fields: [creatorId], references: [userId], onDelete: Cascade)
+  won_bids won_bids?
 
   // Indexes for query optimization
   @@index([draftId]) // For retrieving shared draft info
@@ -280,6 +319,8 @@ model teams {
   scheduled_tweets  scheduled_tweets[] // Team's scheduled tweets
   scheduled_threads scheduled_threads[] // Team's scheduled threads
   published_content published_content[]
+  campaigns         campaigns[]
+  notifications     notifications[]
 }
 
 /// Stores team membership information
@@ -329,8 +370,6 @@ model team_invites {
   @@index([createdBy]) // For retrieving invites created by user
 }
 
-// Add to the existing schema.prisma file
-
 /// Stores records of successfully published content to Twitter
 model published_content {
   id              String  @id // Unique identifier
@@ -340,6 +379,7 @@ model published_content {
   twitterIds      String // JSON array of Twitter post IDs
   transactionHash String? // Blockchain verification hash (if available)
   status          String // Status: success/partial/failed
+  slotId          String? // Optional reference to a user_slot
 
   // Relationships - ownership & team
   userId String // Creator of the content
@@ -347,17 +387,16 @@ model published_content {
   teamId String? // Team ID (if posted as part of a team)
   team   teams?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
 
+  // Slot relationship
+  slot user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+
   // Indexes for query optimization
   @@index([userId]) // For retrieving user's published content
   @@index([sourceId]) // For lookups by original draft ID
   @@index([teamId]) // For team content reports
   @@index([transactionHash]) // For blockchain verification lookups
+  @@index([slotId]) // For retrieving content associated with a slot
 }
-
-// 
-
-// Slots
-//
 
 /// Stores user slot information for scheduling
 model user_slots {
@@ -370,15 +409,21 @@ model user_slots {
   specificDate       String? // ISO date string for one-off slots
   status             String  @default("available") // Status: available, auctioned, filled, completed
   auctionId          String? // Blockchain auction ID when applicable
-  blockchainSlotId   String? // Reference to blockchain content slot if created
+  blockchainSlotId   String? @unique // Reference to blockchain content slot if created
   expectedEngagement Float? // Expected engagement rate for this slot
   maxRevisions       Int     @default(3) // Maximum number of revisions allowed
   createdAt          String // Creation timestamp
   updatedAt          String // Last update timestamp
 
   // Relationships
-  user     user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  auctions auctions[]
+  user              user_tokens         @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  auctions          auctions[]
+  won_bids          won_bids[]
+  draft_tweets      draft_tweets[] // New relationship to drafts
+  draft_threads     draft_threads[] // New relationship to threads
+  scheduled_tweets  scheduled_tweets[] // Updated relationship to include scheduled tweets
+  scheduled_threads scheduled_threads[] // Updated relationship to include scheduled threads
+  published_content published_content[]
 
   // Indexes for query optimization
   @@index([userId])
@@ -413,24 +458,26 @@ model auctions {
   category        String // Content category
   basePrice       Float // Base price in USD
   startsAt        String // ISO date string for auction start
-  duration        Int // Duration in hours
+  endsAt          String? // ISO date string for auction end
+  duration        Float // Duration in hours
   visibility      String // public or invite
   nftRequired     Boolean @default(false) // Whether NFT is required to bid
   nftCollectionId String? // Blockchain NFT collection ID if required
   maxRevisions    Int // Maximum number of content revisions
   highestBid      Float? // Current highest bid amount
   highestBidderId String? // User ID of highest bidder
-  status          String // Status: active, ended, cancelled, completed
+  status          String  @default("inactive") // Status: inactive, active, ended, cancelled, completed
   blockchainTxId  String? // Blockchain transaction ID for this auction
   escrowAccount   String? // Escrow account for handling payments
   createdAt       String // Creation timestamp
   updatedAt       String // Last update timestamp
 
   // Relationships
-  user                  user_tokens             @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  slot                  user_slots              @relation(fields: [slotId], references: [id], onDelete: Cascade)
-  bids                  bids[]
-  auction_notifications auction_notifications[]
+  user          user_tokens     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  slot          user_slots      @relation(fields: [slotId], references: [blockchainSlotId], onDelete: Cascade)
+  bids          bids[]
+  notifications notifications[]
+  won_bids      won_bids[]
 
   // Indexes for query optimization
   @@index([userId])
@@ -450,8 +497,10 @@ model bids {
   updatedAt      String // Last update timestamp
 
   // Relationships 
-  user    user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  auction auctions    @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  user          user_tokens     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  auction       auctions        @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  notifications notifications[]
+  won_bids      won_bids?
 
   // Indexes for query optimization
   @@index([userId])
@@ -459,24 +508,231 @@ model bids {
   @@index([status])
 }
 
-// Auction notifications model for user notifications about auction events
-model auction_notifications {
-  id        String  @id @default(cuid())
-  userId    String // User to notify
-  auctionId String // Reference to the auction
-  type      String // Notification type: bid_placed, outbid, auction_ended, auction_won, etc.
-  message   String // Notification message
-  isRead    Boolean @default(false) // Whether notification has been read
-  metadata  String? // Additional JSON metadata
+/// Stores campaign information for creator collaborations
+model campaigns {
+  id                     String  @id // Unique identifier (matches campaignId used on-chain)
+  twitterId              String // Twitter ID of the brand/campaign creator
+  name                   String // Campaign name
+  description            String // Campaign description
+  contentGuidelines      String? // Additional content guidelines
+  budget                 Float // Total campaign budget in USDC
+  startDate              String // Start date in ISO format
+  endDate                String // End date in ISO format
+  tags                   String? // JSON array of campaign tags
+  campaignType           String // "open" or "approval"
+  maxCreators            Int // Maximum number of creators allowed
+  baseFee                Float // Base payment per creator
+  enablePerformanceBonus Boolean @default(false) // Whether performance bonuses are enabled
+  engagementMetrics      String? // JSON string of engagement metrics configuration
+
+  // Targeting criteria
+  minFollowers      Int // Minimum follower count required
+  audienceType      String? // Target audience type
+  preferredTimezone String? // Preferred creator timezone
+  creatorCategories String? // JSON array of creator categories
+  verifiedOnly      Boolean @default(false) // Whether only verified creators can apply
+
+  // Terms and conditions
+  exclusivity          Boolean @default(false) // Whether exclusivity period is required
+  exclusivityDays      Int? // Exclusivity period in days
+  contentApproval      Boolean @default(true) // Whether content requires pre-approval
+  maxRevisions         Int     @default(3) // Maximum number of revisions allowed
+  requireProof         Boolean @default(true) // Whether performance proof is required
+  restrictContentTypes Boolean @default(false) // Whether content types are restricted
+  allowedContentTypes  String? // JSON array of allowed content types
+
+  // Blockchain data
+  blockchainCampaignId String? // On-chain campaign identifier
+  configHash           String // Hash of campaign configuration stored on-chain
+
+  // Status and timestamps
+  status    String @default("active") // Status: active, paused, completed, cancelled
   createdAt String // Creation timestamp
+  updatedAt String // Last update timestamp
+
+  // Relationships - owner & applicants/content
+  applications     campaign_applications[] // Applications to this campaign
+  approvedCreators campaign_creators[] // Approved creators for this campaign
+  content          campaign_content[] // Content created for this campaign
+
+  // Relationships - team (optional)
+  teamId        String?
+  team          teams?          @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  notifications notifications[]
+
+  @@index([twitterId])
+  @@index([status])
+  @@index([teamId])
+  @@index([blockchainCampaignId])
+}
+
+/// Stores creator applications to campaigns
+model campaign_applications {
+  id              String  @id
+  campaignId      String
+  creatorId       String // Twitter ID of the creator
+  status          String // Status: pending, approved, rejected
+  pitch           String? // Creator's pitch for the campaign
+  mediaLinks      String? // JSON array of portfolio links
+  engagementStats String? // JSON string of engagement statistics
+  createdAt       String
+  updatedAt       String
+  reviewedAt      String?
+  reviewedBy      String? // Twitter ID of the reviewer
 
   // Relationships
-  user    user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  auction auctions    @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  campaign campaigns @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@index([creatorId])
+  @@index([status])
+}
+
+/// Stores approved creators for campaigns
+model campaign_creators {
+  id              String  @id
+  campaignId      String
+  creatorId       String // Twitter ID of the creator
+  status          String // Status: active, completed, removed
+  agreedBaseFee   Float // Agreed base fee (may differ from campaign default)
+  contractAddress String? // On-chain creator contract address if applicable
+  paymentStatus   String  @default("pending") // Status: pending, partial, completed
+  createdAt       String
+  updatedAt       String
+
+  // Relationships
+  campaign campaigns          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  content  campaign_content[]
+
+  @@index([campaignId])
+  @@index([creatorId])
+  @@index([status])
+}
+
+/// Stores content created for campaigns
+model campaign_content {
+  id                String  @id
+  campaignId        String
+  creatorId         String // Twitter ID of the creator
+  type              String // Content type: text, image, video, thread, etc.
+  status            String // Status: draft, pending_approval, approved, published, rejected
+  content           String? // JSON string of content (draft)
+  mediaMetadata     String? // JSON string of media info
+  tweetIds          String? // JSON array of published Tweet IDs
+  transactionHash   String? // Blockchain transaction hash if applicable
+  engagementMetrics String? // JSON string of verified engagement metrics
+  paymentAmount     Float? // Final payment amount
+  paymentTxHash     String? // Payment transaction hash
+  createdAt         String
+  updatedAt         String
+  publishedAt       String?
+
+  // Relationships
+  campaign campaigns         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  creator  campaign_creators @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@index([creatorId])
+  @@index([status])
+}
+
+/// Stores all user notifications with metadata and relationships
+model notifications {
+  id          String  @id @default(cuid())
+  userId      String // User who receives this notification
+  type        String // Notification type
+  title       String // Short title/summary of notification
+  content     String // Detailed notification content
+  sourceId    String? // ID of related content
+  sourceType  String? // Type of related content
+  metadata    String? // Additional data as JSON string
+  isRead      Boolean @default(false)
+  isPinned    Boolean @default(false)
+  isImportant Boolean @default(false)
+  createdAt   String // ISO date string
+  expiresAt   String? // Optional expiration timestamp
+
+  // Actor data (stored directly to avoid extra joins)
+  actorId         String?
+  actorName       String?
+  actorUsername   String?
+  actorProfileUrl String?
+  actorIsVerified Boolean? @default(false)
+
+  // Relationships
+  user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  // Optional team context
+  teamId      String?
+  team        teams?     @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  auctions    auctions?  @relation(fields: [auctionsId], references: [id])
+  auctionsId  String?
+  bids        bids?      @relation(fields: [bidsId], references: [id])
+  bidsId      String?
+  campaigns   campaigns? @relation(fields: [campaignsId], references: [id])
+  campaignsId String?
+
+  // Indexes for efficient queries
+  @@index([userId])
+  @@index([type])
+  @@index([isRead])
+  @@index([isPinned])
+  @@index([isImportant])
+  @@index([createdAt])
+  @@index([sourceType, sourceId])
+  @@index([actorId])
+  @@index([teamId])
+}
+
+/// Stores notification preferences for users
+model notification_preferences {
+  userId             String  @id
+  emailNotifications Boolean @default(true)
+  inAppNotifications Boolean @default(true)
+
+  // Category preferences
+  contentNotifications  Boolean @default(true)
+  campaignNotifications Boolean @default(true)
+  auctionNotifications  Boolean @default(true)
+  teamNotifications     Boolean @default(true)
+
+  // Additional preferences
+  quietHoursEnabled Boolean @default(false)
+  quietHoursStart   String? // Time in 24h format (e.g., "22:00")
+  quietHoursEnd     String? // Time in 24h format (e.g., "07:00")
+
+  // Relationship
+  user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+}
+
+// First, the won_bids model
+model won_bids {
+  id            String  @id // Unique identifier for won bid
+  bidId         String  @unique // Reference to the original bid
+  auctionId     String // Reference to the auction
+  slotId        String // Reference to the slot
+  creatorId     String // Creator who owns the slot
+  buyerId       String // User who won the bid
+  slotDate      String // Date of the slot (ISO format)
+  slotTime      String // Time of the slot
+  maxRevisions  Int // Maximum number of revisions allowed
+  revisionsUsed Int     @default(0) // Number of revisions already used
+  sharedDraftId String? @unique // Reference to shared draft for collaboration
+  createdAt     String // Creation timestamp
+  updatedAt     String // Last update timestamp
+
+  // Relationships
+  bid         bids           @relation(fields: [bidId], references: [id], onDelete: Cascade)
+  auction     auctions       @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  slot        user_slots     @relation(fields: [slotId], references: [blockchainSlotId], onDelete: Cascade)
+  creator     user_tokens    @relation("slotCreator", fields: [creatorId], references: [userId], onDelete: Cascade)
+  buyer       user_tokens    @relation("slotBuyer", fields: [buyerId], references: [userId], onDelete: Cascade)
+  sharedDraft shared_drafts? @relation(fields: [sharedDraftId], references: [id])
 
   // Indexes for query optimization
-  @@index([userId])
+  @@index([bidId])
   @@index([auctionId])
-  @@index([isRead])
-  @@index([type])
+  @@index([slotId])
+  @@index([creatorId])
+  @@index([buyerId])
 }

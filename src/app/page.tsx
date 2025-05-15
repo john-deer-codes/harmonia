@@ -20,6 +20,18 @@ import {
   Shield,
   Globe,
   Database,
+  Briefcase,
+  Award,
+  DollarSign,
+  Anchor,
+  Shuffle,
+  TrendingUp,
+  Gavel,
+  Sparkles,
+  Settings,
+  ShieldCheck,
+  Key,
+  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -165,7 +177,7 @@ export default function LandingPage() {
               Elevate Your
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-blue-600">
                 {" "}
-                Twitter
+                Social
               </span>{" "}
               Presence
             </motion.h1>
@@ -177,8 +189,9 @@ export default function LandingPage() {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="max-w-2xl mx-auto text-lg sm:text-xl text-neutral-400"
             >
-              Harmonia is the specialized content management and collaboration
-              platform built for Twitter creators in the crypto community
+              Harmonia is a comprehensive content management and collaboration
+              platform designed to transform how creators and brands work
+              together on Twitter
             </motion.p>
 
             {/* CTA Buttons */}
@@ -223,7 +236,7 @@ export default function LandingPage() {
                 { icon: Edit, text: "Content Creation" },
                 { icon: Calendar, text: "Post Scheduling" },
                 { icon: Share2, text: "Collaboration" },
-                { icon: Twitter, text: "Twitter Optimized" },
+                { icon: Briefcase, text: "Brand Campaigns" },
               ].map((feature, index) => (
                 <div
                   key={index}
@@ -245,7 +258,7 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             <StatCard value={25000} label="Tweets Created" icon={Twitter} />
-            <StatCard value={1500} label="Crypto Creators" icon={Users} />
+            <StatCard value={3500} label="Active Creators" icon={Users} />
             <StatCard value={8000} label="Hours Saved" icon={Clock} />
             <StatCard value={12000} label="Scheduled Posts" icon={Calendar} />
           </div>
@@ -262,49 +275,49 @@ export default function LandingPage() {
             className="text-center mb-16"
           >
             <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-              Powerful Features for Twitter Creators
+              Powerful Features for Content Creators
             </h2>
             <p className="text-lg text-neutral-400 max-w-2xl mx-auto">
-              Streamline your workflow with tools designed specifically for the
-              crypto community
+              Streamline your workflow with tools designed for the modern
+              creator economy
             </p>
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <FeatureCard
-              title="Better Tweet Editor"
-              description="Intuitive interface designed specifically for Twitter's format with automatic draft saving"
+              title="Advanced Content Studio"
+              description="Intuitive interface designed specifically for Twitter with draft saving, thread creation, and media management"
               icon={PenTool}
               gradient="bg-gradient-to-r from-blue-600/20 to-blue-400/20"
             />
             <FeatureCard
-              title="Cross-Device Compatibility"
-              description="Work on any device with an internet browser, no installations required"
-              icon={Globe}
-              gradient="bg-gradient-to-r from-blue-500/20 to-blue-700/20"
-            />
-            <FeatureCard
-              title="Seamless Collaboration"
-              description="Share drafts with team members and clients for feedback, just like Google Docs"
+              title="Team Collaboration"
+              description="Share drafts with team members and clients for feedback with granular permission controls"
               icon={Users}
-              gradient="bg-gradient-to-r from-blue-600/20 to-blue-400/20"
-            />
-            <FeatureCard
-              title="Smart Scheduling"
-              description="Schedule posts for optimal timing to maintain your online presence"
-              icon={Calendar}
               gradient="bg-gradient-to-r from-blue-500/20 to-blue-700/20"
             />
             <FeatureCard
-              title="Progress Tracking"
-              description="GitHub-like activity tracking for content creators to visualize consistency"
-              icon={BarChart}
+              title="Smart Calendar"
+              description="Schedule posts for optimal engagement times with visual content planning across your team"
+              icon={Calendar}
               gradient="bg-gradient-to-r from-blue-600/20 to-blue-400/20"
             />
             <FeatureCard
-              title="Creator Trust Infrastructure"
-              description="Blockchain technology ensuring fair compensation and reliable delivery"
-              icon={Shield}
+              title="Campaign Marketplace"
+              description="Connect with brands looking for creators, apply to campaigns, and track deliverables all in one place"
+              icon={Briefcase}
+              gradient="bg-gradient-to-r from-blue-500/20 to-blue-700/20"
+            />
+            <FeatureCard
+              title="Premium Slot Auctions"
+              description="Monetize your content schedule by auctioning premium posting slots to brands and sponsors"
+              icon={Gavel}
+              gradient="bg-gradient-to-r from-blue-600/20 to-blue-400/20"
+            />
+            <FeatureCard
+              title="Analytics Dashboard"
+              description="Track engagement metrics, audience growth, and content performance to optimize your strategy"
+              icon={BarChart}
               gradient="bg-gradient-to-r from-blue-500/20 to-blue-700/20"
             />
           </div>
@@ -325,7 +338,7 @@ export default function LandingPage() {
               How Harmonia Works
             </h2>
             <p className="text-lg text-neutral-400 max-w-2xl mx-auto">
-              Three simple steps to transform your Twitter content strategy
+              Three simple steps to transform your content strategy
             </p>
           </motion.div>
 
@@ -333,20 +346,20 @@ export default function LandingPage() {
             <StepCard
               number="1"
               title="Create & Collaborate"
-              description="Write tweets and threads with an interface designed for Twitter's format"
+              description="Craft exceptional content with teammates using our specialized Twitter editor and collaboration tools"
               icon={FileEdit}
             />
             <StepCard
               number="2"
-              title="Schedule & Optimize"
-              description="Schedule posts for peak engagement times to maximize reach"
-              icon={Calendar}
+              title="Connect & Monetize"
+              description="Join campaigns, auction premium content slots, and build relationships with brands"
+              icon={DollarSign}
             />
             <StepCard
               number="3"
-              title="Track & Improve"
-              description="Monitor your progress and engagement to refine your strategy"
-              icon={BarChart}
+              title="Analyze & Optimize"
+              description="Track performance metrics and audience growth to continuously improve your strategy"
+              icon={TrendingUp}
             />
           </div>
         </div>
@@ -378,16 +391,16 @@ export default function LandingPage() {
             >
               <FileText className="h-10 w-10 text-blue-400 mb-4" />
               <h3 className="text-xl font-semibold text-white mb-2">
-                Content Management
+                Creator Tools
               </h3>
               <p className="text-neutral-400">
-                Powerful tools for creating, editing, scheduling, and publishing
-                Twitter content
+                Everything you need to create and manage exceptional Twitter
+                content
               </p>
               <ul className="mt-4 space-y-2">
                 <li className="flex items-center text-neutral-300">
                   <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
-                  Draft saving protection
+                  Advanced tweet composer
                 </li>
                 <li className="flex items-center text-neutral-300">
                   <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
@@ -395,7 +408,11 @@ export default function LandingPage() {
                 </li>
                 <li className="flex items-center text-neutral-300">
                   <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
-                  Optimized scheduling
+                  Smart content calendar
+                </li>
+                <li className="flex items-center text-neutral-300">
+                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
+                  Analytics dashboard
                 </li>
               </ul>
             </motion.div>
@@ -406,25 +423,29 @@ export default function LandingPage() {
               viewport={{ once: true }}
               className="bg-neutral-900 rounded-xl p-6 shadow-lg border border-neutral-800"
             >
-              <Users className="h-10 w-10 text-blue-400 mb-4" />
+              <Briefcase className="h-10 w-10 text-blue-400 mb-4" />
               <h3 className="text-xl font-semibold text-white mb-2">
-                Collaboration Platform
+                Brand Collaboration
               </h3>
               <p className="text-neutral-400">
-                Work with team members and clients without sharing logins
+                Connect with brands and monetize your influence
               </p>
               <ul className="mt-4 space-y-2">
                 <li className="flex items-center text-neutral-300">
                   <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
-                  Real-time feedback
+                  Campaign marketplace
                 </li>
                 <li className="flex items-center text-neutral-300">
                   <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
-                  Permission controls
+                  Premium slot auctions
                 </li>
                 <li className="flex items-center text-neutral-300">
                   <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
-                  Version history
+                  Performance-based rewards
+                </li>
+                <li className="flex items-center text-neutral-300">
+                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
+                  Secure payment system
                 </li>
               </ul>
             </motion.div>
@@ -435,26 +456,29 @@ export default function LandingPage() {
               viewport={{ once: true }}
               className="bg-neutral-900 rounded-xl p-6 shadow-lg border border-neutral-800"
             >
-              <Link className="h-10 w-10 text-blue-400 mb-4" />
+              <ShieldCheck className="h-10 w-10 text-blue-400 mb-4" />
               <h3 className="text-xl font-semibold text-white mb-2">
-                Trust Infrastructure
+                Trust & Security
               </h3>
               <p className="text-neutral-400">
-                Blockchain technology ensuring fair compensation and reliable
-                delivery
+                Advanced security features and transparent processes
               </p>
               <ul className="mt-4 space-y-2">
                 <li className="flex items-center text-neutral-300">
                   <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
-                  Performance verification
-                </li>
-                <li className="flex items-center text-neutral-300">
-                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
-                  Automated payments
+                  Secure account access
                 </li>
                 <li className="flex items-center text-neutral-300">
                   <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
                   Transparent agreements
+                </li>
+                <li className="flex items-center text-neutral-300">
+                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
+                  Dispute resolution
+                </li>
+                <li className="flex items-center text-neutral-300">
+                  <CheckCircle className="h-5 w-5 text-blue-400 mr-2" />
+                  Blockchain-verified delivery
                 </li>
               </ul>
             </motion.div>
@@ -462,12 +486,95 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Future Vision */}
+      {/* Premium Slot Section */}
       <motion.section
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-black to-neutral-950"
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
+              Premium Slot Marketplace
+            </h2>
+            <p className="text-lg text-neutral-400 max-w-2xl mx-auto">
+              A revolutionary way to monetize your Twitter influence
+            </p>
+          </div>
+
+          <div className="bg-gradient-to-r from-blue-900/30 to-blue-700/30 rounded-2xl p-8 shadow-lg border border-blue-800/50">
+            <div className="flex flex-col md:flex-row items-center gap-8">
+              <div className="w-full md:w-2/3">
+                <h3 className="text-2xl font-semibold text-white mb-4">
+                  Auction Your Content Slots
+                </h3>
+                <p className="text-neutral-300 mb-4">
+                  Turn your posting schedule into a valuable asset. Create and
+                  auction premium time slots on your Twitter account to brands
+                  seeking your audience.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+                  <div className="flex items-start">
+                    <Gavel className="h-5 w-5 text-blue-400 mr-2 mt-1" />
+                    <div>
+                      <h4 className="font-medium text-white">
+                        Transparent Bidding
+                      </h4>
+                      <p className="text-sm text-neutral-400">
+                        Competitive auction system ensures fair market pricing
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-start">
+                    <Calendar className="h-5 w-5 text-blue-400 mr-2 mt-1" />
+                    <div>
+                      <h4 className="font-medium text-white">
+                        Flexible Scheduling
+                      </h4>
+                      <p className="text-sm text-neutral-400">
+                        Create slots that fit your content strategy
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-start">
+                    <Lock className="h-5 w-5 text-blue-400 mr-2 mt-1" />
+                    <div>
+                      <h4 className="font-medium text-white">
+                        Secure Payments
+                      </h4>
+                      <p className="text-sm text-neutral-400">
+                        Funds held in escrow until content is delivered
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-start">
+                    <Award className="h-5 w-5 text-blue-400 mr-2 mt-1" />
+                    <div>
+                      <h4 className="font-medium text-white">
+                        Performance Metrics
+                      </h4>
+                      <p className="text-sm text-neutral-400">
+                        Track engagement to increase future slot value
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="w-full md:w-1/3 flex justify-center">
+                <Sparkles className="h-32 w-32 text-blue-400" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.section>
+
+      {/* Future Vision */}
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-neutral-950 to-black"
       >
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-12">
@@ -483,12 +590,12 @@ export default function LandingPage() {
             <div className="flex flex-col md:flex-row items-center gap-8">
               <div className="w-full md:w-2/3">
                 <h3 className="text-2xl font-semibold text-white mb-4">
-                  Tokenizing Attention as Capital
+                  Transforming Social Media Collaboration
                 </h3>
                 <p className="text-neutral-300 mb-4">
-                  We're evolving from a content planning platform into the
+                  Harmonia is evolving from a content planning platform into
                   comprehensive infrastructure powering the creator economy on
-                  Twitter, with a focus on the crypto community's unique needs.
+                  Twitter, with features designed for creators of all sizes.
                 </p>
                 <p className="text-neutral-300">
                   By bridging the trust gap between creators and brands without
@@ -515,10 +622,10 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="text-white">
             <h2 className="text-2xl font-bold mb-2">
-              Ready to Transform Your Twitter Strategy?
+              Ready to Transform Your Content Strategy?
             </h2>
             <p className="text-blue-100">
-              Join the growing community of crypto creators using Harmonia
+              Join thousands of creators already using Harmonia
             </p>
           </div>
           <Button

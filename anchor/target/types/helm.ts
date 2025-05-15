@@ -3148,6 +3148,10 @@ export type Helm = {
               {
                 "kind": "account",
                 "path": "bidder"
+              },
+              {
+                "kind": "arg",
+                "path": "bidTimestamp"
               }
             ]
           }
@@ -3296,6 +3300,47 @@ export type Helm = {
         {
           "name": "amount",
           "type": "u64"
+        },
+        {
+          "name": "bidTimestamp",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "processUndelegation",
+      "discriminator": [
+        196,
+        28,
+        41,
+        206,
+        48,
+        37,
+        51,
+        167
+      ],
+      "accounts": [
+        {
+          "name": "baseAccount",
+          "writable": true
+        },
+        {
+          "name": "buffer"
+        },
+        {
+          "name": "payer",
+          "writable": true
+        },
+        {
+          "name": "systemProgram"
+        }
+      ],
+      "args": [
+        {
+          "name": "accountSeeds",
+          "type": {
+            "vec": "bytes"
+          }
         }
       ]
     },
@@ -6984,6 +7029,13 @@ export type Helm = {
         "kind": "struct",
         "fields": [
           {
+            "name": "twitterAccount",
+            "docs": [
+              "Twitter account this campaign belongs to"
+            ],
+            "type": "pubkey"
+          },
+          {
             "name": "campaignId",
             "docs": [
               "Unique campaign identifier (matches off-chain database ID)"
@@ -6996,13 +7048,6 @@ export type Helm = {
               "SHA-256 hash of campaign configuration"
             ],
             "type": "string"
-          },
-          {
-            "name": "twitterAccount",
-            "docs": [
-              "Twitter account this campaign belongs to"
-            ],
-            "type": "pubkey"
           },
           {
             "name": "creationTimestamp",
@@ -9142,9 +9187,6 @@ export type Helm = {
           {
             "name": "basePrice",
             "docs": [
-              "Auction title",
-              "Auction description",
-              "Content category",
               "Minimum bid price in USDC (lamports)"
             ],
             "type": "u64"

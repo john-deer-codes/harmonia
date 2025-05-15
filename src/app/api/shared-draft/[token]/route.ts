@@ -61,7 +61,7 @@ export async function GET(
             authorProfileUrl: authorTokens.profileImageUrl,
             media: {
               ...draft.media,
-              mediaIds: mediaUrls, // Replace mediaIds with signed URLs
+              mediaIds: mediaUrls,
             },
           };
         } else {

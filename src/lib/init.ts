@@ -1,9 +1,11 @@
 // /lib/init.ts
-import { startScheduler } from "./cron/scheduler";
+import { startAuctionScheduler } from "./cron/auctionScheduler";
+import { startScheduler as startScheduledDraftScheduler } from "./cron/scheduler";
 
 export function initializeAppWideServices() {
   // Start the scheduler
-  startScheduler();
+  startScheduledDraftScheduler();
+  startAuctionScheduler();
 
   console.log("📅 Tweet scheduler started");
 }

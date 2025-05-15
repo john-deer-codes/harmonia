@@ -2,7 +2,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
-import { SlotService } from "@/services/slotService";
+import { slotService } from "@/lib/services";
 
 export async function POST(
   req: NextRequest,
@@ -23,7 +23,7 @@ export async function POST(
     }
 
     // Update the slot with the blockchain ID
-    await SlotService.linkSlotToBlockchain(params.id, blockchainSlotId);
+    await slotService.linkSlotToBlockchain(params.id, blockchainSlotId);
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -1,7 +1,7 @@
 // app/api/slots/auction-eligible/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
-import { SlotService } from "@/services/slotService";
+import { slotService } from "@/lib/services";
 
 export async function GET(req: NextRequest) {
   try {
@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Get only slots that are eligible for auction (available, non-recurring)
-    const availableSlots = await SlotService.getAvailableSlotsForAuction(
+    const availableSlots = await slotService.getAvailableSlotsForAuction(
       userData.userId
     );
 
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Create the slot
-    const slotId = await SlotService.createSlot(userData.userId, {
+    const slotId = await slotService.createSlot(userData.userId, {
       date: slotData.date,
       time: slotData.time,
       isRecurring: slotData.isRecurring || false,

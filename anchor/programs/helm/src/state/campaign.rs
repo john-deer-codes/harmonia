@@ -20,14 +20,14 @@ pub enum CampaignStatus {
 #[account]
 #[derive(InitSpace)]
 pub struct Campaign {
+    /// Twitter account this campaign belongs to
+    pub twitter_account: Pubkey,
     /// Unique campaign identifier (matches off-chain database ID)
     #[max_len(64)]
     pub campaign_id: String,
     /// SHA-256 hash of campaign configuration
     #[max_len(64)]
     pub config_hash: String,
-    /// Twitter account this campaign belongs to
-    pub twitter_account: Pubkey,
     /// Campaign creation timestamp
     pub creation_timestamp: i64,
     /// Campaign start date

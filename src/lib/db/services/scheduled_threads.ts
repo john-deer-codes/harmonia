@@ -31,6 +31,7 @@ export class PrismaScheduledThreadsService {
   }
 
   // Save a scheduled thread
+
   async saveScheduledThread(thread: ScheduledThread): Promise<void> {
     await this.prisma.scheduled_threads.upsert({
       where: { id: thread.id },
@@ -42,6 +43,7 @@ export class PrismaScheduledThreadsService {
         error: thread.error || null,
         userId: thread.userId,
         teamId: thread.teamId || null,
+        sourceDraftId: thread.id || null,
       },
       create: {
         id: thread.id,
@@ -52,6 +54,7 @@ export class PrismaScheduledThreadsService {
         error: thread.error || null,
         userId: thread.userId,
         teamId: thread.teamId || null,
+        sourceDraftId: thread.id || null,
       },
     });
   }

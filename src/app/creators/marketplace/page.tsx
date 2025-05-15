@@ -745,7 +745,7 @@ export default function CreatorMarketplace() {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                   <div className="bg-neutral-900 rounded-lg p-3 border border-neutral-800">
                     <div className="text-xs text-neutral-400 mb-1">
-                      Attention Score
+                      Influence Score
                     </div>
                     <div className="text-lg font-medium text-white">
                       {selectedCreator.attentionScore}

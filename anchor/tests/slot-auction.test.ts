@@ -6,7 +6,6 @@ import { PublicKey, SystemProgram, Keypair } from "@solana/web3.js";
 import { describe, it, beforeEach, beforeAll, expect } from "@jest/globals";
 import * as path from "path";
 import { readFileSync } from "fs";
-import { homedir } from "os";
 import {
   createAssociatedTokenAccount,
   getAssociatedTokenAddress,

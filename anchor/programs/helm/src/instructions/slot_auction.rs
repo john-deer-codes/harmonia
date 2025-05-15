@@ -1,8 +1,7 @@
 // src/instructions/slot_auction.rs
-use anchor_lang::{ prelude::*, system_program };
-use anchor_spl::associated_token::AssociatedToken;
+use anchor_lang::prelude::*;
 use anchor_spl::token_2022::TransferChecked;
-use anchor_spl::token_interface::{ self, Mint, TokenAccount, TokenInterface, Transfer };
+use anchor_spl::token_interface::{ self, Mint, TokenAccount, TokenInterface };
 use mpl_core::types::{ Creator, Plugin, PluginAuthorityPair, RuleSet };
 use mpl_core::{ instructions::CreateV2CpiBuilder, types::Royalties };
 use mpl_core::ID as MPL_CORE_PROGRAM_ID;
@@ -148,9 +147,10 @@ pub fn create_auction(
     nft_required: bool,
     nft_collection: Option<Pubkey>
 ) -> Result<()> {
-    msg!(" i'm inside the create auction fn");
     let auction = &mut ctx.accounts.auction;
     let slot = &mut ctx.accounts.slot;
+
+    msg!(" {}", base_price);
 
     // Initialize auction
     auction.initialize(
@@ -220,10 +220,20 @@ pub fn activate_auction(ctx: Context<ActivateAuction>) -> Result<()> {
 }
 
 /// Places a bid on an auction
-pub fn place_bid(ctx: Context<PlaceBid>, amount: u64) -> Result<()> {
+pub fn place_bid(ctx: Context<PlaceBid>, amount: u64, bid_timestamp: i64) -> Result<()> {
     let auction = &mut ctx.accounts.auction;
+
+    if Clock::get()?.unix_timestamp >= auction.starts_at / 1000 && !auction.is_active() {
+        auction.activate()?;
+    }
+
     let bid = &mut ctx.accounts.bid;
     let current_time = Clock::get()?.unix_timestamp;
+
+    // Verify the timestamp is recent and valid
+    if bid_timestamp > current_time || current_time - bid_timestamp > 60 {
+        return Err(HelmError::InvalidTimeframe.into());
+    }
 
     // Calculate platform fee
     let fee_amount = auction.calculate_fee(amount)?;
@@ -458,7 +468,6 @@ pub fn refund_bid(ctx: Context<RefundBid>) -> Result<()> {
 }
 
 /// Requests a revision for delivered content
-/// Requests a revision for delivered content
 pub fn request_revision(
     ctx: Context<RequestRevision>,
     description: String,
@@ -506,44 +515,6 @@ pub fn request_revision(
 
     Ok(())
 }
-// pub fn request_revision(ctx: Context<RequestRevision>, description: String) -> Result<()> {
-//     let revision_request = &mut ctx.accounts.revision_request;
-//     let revision_counter = &mut ctx.accounts.revision_counter;
-
-//     // Initialize counter if it's new
-//     if revision_counter.slot != ctx.accounts.slot.key() {
-//         revision_counter.initialize(ctx.accounts.slot.key(), ctx.bumps.revision_counter)?;
-//     }
-
-//     // Check and increment revision counter
-//     revision_counter.increment(ctx.accounts.slot.max_revisions)?;
-
-//     // Initialize revision request
-//     revision_request.initialize(
-//         ctx.accounts.slot.key(),
-//         ctx.accounts.auction.key(),
-//         ctx.accounts.requester.key(),
-//         description,
-//         ctx.accounts.content.key(),
-//         ctx.bumps.revision_request
-//     )?;
-
-//     let current_timestamp = Clock::get()?.unix_timestamp;
-
-//     // Emit event
-//     emit!(RevisionRequested {
-//         revision: revision_request.key(),
-//         slot: ctx.accounts.slot.key(),
-//         auction: ctx.accounts.auction.key(),
-//         requester: ctx.accounts.requester.key(),
-//         content: ctx.accounts.content.key(),
-//         revision_count: revision_counter.count,
-//         max_revisions: ctx.accounts.slot.max_revisions,
-//         timestamp: current_timestamp,
-//     });
-
-//     Ok(())
-// }
 
 /// Completes a revision request
 pub fn complete_revision(ctx: Context<CompleteRevision>) -> Result<()> {
@@ -773,12 +744,12 @@ pub struct ActivateAuction<'info> {
 
 /// Account validation context for placing a bid
 #[derive(Accounts)]
+#[instruction(amount: u64, bid_timestamp: i64)]
 pub struct PlaceBid<'info> {
     #[account(
             mut,
             seeds = [SLOT_AUCTION_SEED, auction.slot.as_ref()],
             bump = auction.bump,
-            constraint = auction.status == AuctionStatus::Active @ HelmError::AuctionNotActive
         )]
     pub auction: Box<Account<'info, SlotAuction>>,
 
@@ -786,7 +757,14 @@ pub struct PlaceBid<'info> {
         init_if_needed,
         payer = bidder,
         space = 8 + Bid::INIT_SPACE,
-        seeds = [BID_SEED, auction.key().as_ref(), bidder.key().as_ref()],
+        // seeds = [BID_SEED, auction.key().as_ref(), bidder.key().as_ref()],
+        seeds = [
+            BID_SEED,
+            auction.key().as_ref(),
+            bidder.key().as_ref(),
+            &bid_timestamp.to_le_bytes(),
+        ],
+
         bump
     )]
     pub bid: Box<Account<'info, Bid>>,
@@ -1046,71 +1024,6 @@ pub struct RequestRevision<'info> {
 
     pub system_program: Program<'info, System>,
 }
-
-// #[derive(Accounts)]
-// #[instruction(description: String)]
-// pub struct RequestRevision<'info> {
-//     #[account(
-//                 seeds = [
-//                     CONTENT_SLOT_SEED,
-//                     slot.twitter_account.as_ref(),
-//                     &slot.slot_time.to_le_bytes()
-//                 ],
-//                 bump = slot.bump,
-//                 constraint = slot.status == SlotStatus::Sold @ HelmError::SlotNotSold
-//             )]
-//     pub slot: Account<'info, ContentSlot>,
-
-//     #[account(
-//                 seeds = [SLOT_AUCTION_SEED, auction.slot.as_ref()],
-//                 bump = auction.bump,
-//                 constraint = auction.slot == slot.key() @ HelmError::InvalidTokenAccount,
-//                 constraint = auction.status == AuctionStatus::Completed @ HelmError::AuctionNotActive,
-//                 constraint = auction.highest_bidder.is_some() @ HelmError::AuctionNotActive,
-//                 constraint = auction.highest_bidder.unwrap() == requester.key() @ HelmError::Unauthorized
-//             )]
-//     pub auction: Account<'info, SlotAuction>,
-
-//     #[account(
-//         init_if_needed,
-//         payer = requester,
-//         space = 8 + RevisionRequest::INIT_SPACE,
-//         seeds = [
-//             REVISION_SEED,
-//             auction.key().as_ref(),
-//             // Use a fixed value for now, to be updated in the instruction logic
-//             &[1],
-//         ],
-//         bump
-//     )]
-//     pub revision_request: Account<'info, RevisionRequest>,
-
-//     #[account(
-//         init_if_needed,
-//         payer = requester,
-//         space = 8 + RevisionCounter::INIT_SPACE,
-//         seeds = [REVISION_COUNTER_SEED, slot.key().as_ref()],
-//         bump
-//     )]
-//     pub revision_counter: Account<'info, RevisionCounter>,
-
-//     #[account(
-//                 seeds = [
-//                     CONTENT_SEED,
-//                     content.twitter_account.as_ref(),
-//                     content.author.as_ref(),
-//                     content.content_hash.as_ref()
-//                 ],
-//                 bump = content.bump,
-//                 constraint = content.slot.is_some() && content.slot.unwrap() == slot.key() @ HelmError::InvalidTokenAccount
-//             )]
-//     pub content: Account<'info, Content>,
-
-//     #[account(mut)]
-//     pub requester: Signer<'info>,
-
-//     pub system_program: Program<'info, System>,
-// }
 
 /// Account validation context for completing a revision
 #[derive(Accounts)]

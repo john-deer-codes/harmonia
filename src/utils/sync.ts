@@ -11,7 +11,7 @@ export async function syncAllDraftsFromServer() {
 
     const data = await response.json();
 
-    console.dir(data, { depth: null });
+    // console.dir(data, { depth: null });
     // Process tweets
     if (data.tweets && Array.isArray(data.tweets)) {
       data.tweets.forEach((tweet: Tweet) => {

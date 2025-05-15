@@ -121,9 +121,9 @@ export async function handleOAuth1Callback(request: NextRequest) {
 
     const stateData = safeJSONParse(stateCookie.value);
 
-    console.log(" about to log stuff for issues");
-    console.dir(stateData, { depth: null });
-    console.dir(oauth_token, { depth: null });
+    // console.log(" about to log stuff for issues");
+    // console.dir(stateData, { depth: null });
+    // console.dir(oauth_token, { depth: null });
 
     if (!stateData || stateData.oauth1Token !== oauth_token) {
       throw new Error("Invalid state or OAuth1 token mismatch");
@@ -196,8 +196,8 @@ export async function handleOAuth1Callback(request: NextRequest) {
 
 export async function handleOAuth2Callback(request: NextRequest) {
   try {
-    console.log("🔍 Callback Route Hit");
-    console.log("Full URL:", request.url);
+    // console.log("🔍 Callback Route Hit");
+    // console.log("Full URL:", request.url);
 
     const searchParams = request.nextUrl.searchParams;
     const state = searchParams.get("state");

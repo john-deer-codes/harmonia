@@ -231,11 +231,11 @@ export function findCampaignEscrowPDA(campaignId: string): [PublicKey, number] {
  * @param campaignId - Campaign ID string
  * @returns [PublicKey, number] - PDA and bump
  */
-export function findEscrowTokenAccountPDA(
-  campaignId: string
+export function findAuctionEscrowTokenAccountPDA(
+  auctionPDA: PublicKey
 ): [PublicKey, number] {
   return PublicKey.findProgramAddressSync(
-    [Buffer.from("escrow_token_account"), Buffer.from(campaignId)],
+    [Buffer.from("escrow-token-account"), auctionPDA.toBuffer()],
     HELM_PROGRAM_ID
   );
 }

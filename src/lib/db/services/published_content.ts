@@ -15,7 +15,8 @@ export class PrismaPublishedContentService {
     userId: string,
     twitterId: string,
     teamId?: string,
-    transactionHash?: string
+    transactionHash?: string,
+    slotId?: string
   ): Promise<void> {
     await this.prisma.published_content.create({
       data: {
@@ -28,6 +29,7 @@ export class PrismaPublishedContentService {
         twitterIds: JSON.stringify([twitterId]), // Store as JSON array even for single tweets
         transactionHash: transactionHash || null,
         status: "success",
+        slotId: slotId || null, // Store the slotId if provided
       },
     });
   }
@@ -39,7 +41,8 @@ export class PrismaPublishedContentService {
     twitterIds: string[],
     expectedCount: number,
     teamId?: string,
-    transactionHash?: string
+    transactionHash?: string,
+    slotId?: string
   ): Promise<void> {
     // Determine status based on number of successfully published tweets
     const status =
@@ -60,6 +63,7 @@ export class PrismaPublishedContentService {
         twitterIds: JSON.stringify(twitterIds),
         transactionHash: transactionHash || null,
         status,
+        slotId: slotId || null,
       },
     });
   }

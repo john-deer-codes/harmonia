@@ -133,7 +133,7 @@ export function UserAccountProvider({
 
         const profileData = await response.json();
 
-        console.log("profile data received:", profileData);
+        // console.log("profile data received:", profileData);
 
         const userDetails = {
           id: profileData.userId,

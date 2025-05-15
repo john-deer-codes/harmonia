@@ -32,11 +32,13 @@ import {
   TrendingUp,
   Loader2,
 } from "lucide-react";
-import { PublicKey } from "@solana/web3.js";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { BN } from "@coral-xyz/anchor";
 import { useHelmProgram } from "@/hooks/helm/helm-program-data-access";
-import { useCampaign } from "@/hooks/helm/campaign-management-data-access";
+import {
+  Campaign,
+  useCampaign,
+} from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 
 // User type definition
@@ -60,10 +62,11 @@ export default function CampaignDetailPage({
   });
 
   const [activeTab, setActiveTab] = useState("overview");
-  const [campaign, setCampaign] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [campaignDetails, setCampaignDetails] = useState<any>(null);
+  const [campaignDetails, setCampaignDetails] = useState<
+    Campaign | undefined
+  >();
   const [campaignCreators, setCampaignCreators] = useState<any[]>([]);
   const [contentSubmissions, setContentSubmissions] = useState<any[]>([]);
 
@@ -71,15 +74,58 @@ export default function CampaignDetailPage({
   // In a real app, this would come from a user context or profile data
   const [userType, setUserType] = useState<UserType>("brand");
 
+  // Load user details from localStorage
+  useEffect(() => {
+    const loadUserData = async () => {
+      setLoading(true);
+
+      const userId = localStorage.getItem("helm_app_current_user_id");
+      setTwitterId(userId || "");
+
+      if (userId) {
+        try {
+          const userDetailsStr = localStorage.getItem(
+            `helm_app_${userId}_user_details`
+          );
+
+          // TODO:
+          // // Check if the user's Twitter account is registered
+          // if (connected && publicKey) {
+          //   setIsCheckingAccount(true);
+          //   try {
+          //     const result = await refetchAccount();
+          //     if (result.data) {
+          //       setAccountRegistered(true);
+          //     } else {
+          //       setAccountRegistered(false);
+          //     }
+          //   } catch (err) {
+          //     console.error("Error checking Twitter account:", err);
+          //     setAccountRegistered(false);
+          //   } finally {
+          //     setIsCheckingAccount(false);
+          //   }
+          // }
+        } catch (e) {
+          console.error("Error loading user data:", e);
+        }
+      }
+
+      setLoading(false);
+    };
+
+    loadUserData();
+  }, [connected, publicKey]);
+
   // Process campaign data from blockchain
   useEffect(() => {
     if (campaignData && !isLoadingCampaign) {
       try {
         // Set the campaign data from blockchain
-        setCampaign(campaignData);
+        setCampaignDetails(campaignData);
 
         // Fetch extended campaign details
-        fetchCampaignDetailsFromDB(params.id, campaignData.configHash || "");
+        // fetchCampaignDetailsFromDB(params.id, campaignData.configHash || "");
       } catch (err) {
         console.error("Error processing campaign data:", err);
         setError("Failed to process campaign data");
@@ -87,244 +133,244 @@ export default function CampaignDetailPage({
     }
   }, [campaignData, isLoadingCampaign, params.id]);
 
-  // This function would be replaced with an actual API call to your backend
-  const fetchCampaignDetailsFromDB = async (
-    campaignId: string,
-    configHash: string
-  ) => {
-    // In a real implementation, this would be an API call to fetch campaign details
-    // using the campaignId and verifying against the configHash
-    setLoading(true);
+  // // This function would be replaced with an actual API call to your backend
+  // const fetchCampaignDetailsFromDB = async (
+  //   campaignId: string,
+  //   configHash: string
+  // ) => {
+  //   // In a real implementation, this would be an API call to fetch campaign details
+  //   // using the campaignId and verifying against the configHash
+  //   setLoading(true);
 
-    // MOCK DATA - Replace with actual API call
-    const mockFetch = () => {
-      return new Promise<any>((resolve) => {
-        setTimeout(() => {
-          // This is mock data that would normally come from your database
-          const mockCampaignDetails = {
-            id: campaignId,
-            name: "Summer Product Launch",
-            description:
-              "Promote our new summer collection with lifestyle content.",
-            brandName: "Fashion Brand",
-            brandLogo: "/brands/fashion-brand.png",
-            brandVerified: true,
-            status: "active", // draft, active, paused, completed
-            type: "open", // open or approval
-            createdAt: "2025-06-01",
-            deadline: "2025-07-15",
-            budget: {
-              total: 2000,
-              spent: 600,
-              remaining: 1400,
-            },
-            payments: {
-              baseFee: 200,
-              bonusFee: 100,
-              bonusMetric: "engagement",
-              bonusThreshold: 500,
-            },
-            guidelines:
-              "Show our products in outdoor summer settings. Include product link in your bio. Use hashtags #SummerStyle #FashionBrand.",
-            requirements: [
-              "Minimum 5,000 followers",
-              "Previous fashion content",
-              "High-quality images",
-            ],
-            stats: {
-              applicants: 15,
-              approvedCreators: 4,
-              pendingContent: 2,
-              publishedContent: 3,
-              averageEngagement: 320,
-              clicks: 87,
-            },
-            contentExamples: [
-              {
-                id: "example1",
-                content:
-                  "Just got my hands on the new summer collection from @FashionBrand and I'm obsessed! The fabrics are perfect for hot days and the designs are 🔥 #SummerStyle #FashionBrand",
-                hasMedia: true,
-              },
-              {
-                id: "example2",
-                content:
-                  "Beach day essentials from @FashionBrand's summer collection! Their new linen shirts are perfect for staying cool while looking hot 😎 #SummerStyle #FashionBrand",
-                hasMedia: true,
-              },
-            ],
-            terms: {
-              exclusivity: true,
-              exclusivityDays: 7,
-              contentApproval: true,
-              revisions: 2,
-            },
-            // Verify the config hash matches what's on the blockchain
-            configHash: configHash,
-          };
+  //   // MOCK DATA - Replace with actual API call
+  //   const mockFetch = () => {
+  //     return new Promise<any>((resolve) => {
+  //       setTimeout(() => {
+  //         // This is mock data that would normally come from your database
+  //         const mockCampaignDetails = {
+  //           id: campaignId,
+  //           name: "Summer Product Launch",
+  //           description:
+  //             "Promote our new summer collection with lifestyle content.",
+  //           brandName: "Fashion Brand",
+  //           brandLogo: "/brands/fashion-brand.png",
+  //           brandVerified: true,
+  //           status: "active", // draft, active, paused, completed
+  //           type: "open", // open or approval
+  //           createdAt: "2025-06-01",
+  //           deadline: "2025-07-15",
+  //           budget: {
+  //             total: 2000,
+  //             spent: 600,
+  //             remaining: 1400,
+  //           },
+  //           payments: {
+  //             baseFee: 200,
+  //             bonusFee: 100,
+  //             bonusMetric: "engagement",
+  //             bonusThreshold: 500,
+  //           },
+  //           guidelines:
+  //             "Show our products in outdoor summer settings. Include product link in your bio. Use hashtags #SummerStyle #FashionBrand.",
+  //           requirements: [
+  //             "Minimum 5,000 followers",
+  //             "Previous fashion content",
+  //             "High-quality images",
+  //           ],
+  //           stats: {
+  //             applicants: 15,
+  //             approvedCreators: 4,
+  //             pendingContent: 2,
+  //             publishedContent: 3,
+  //             averageEngagement: 320,
+  //             clicks: 87,
+  //           },
+  //           contentExamples: [
+  //             {
+  //               id: "example1",
+  //               content:
+  //                 "Just got my hands on the new summer collection from @FashionBrand and I'm obsessed! The fabrics are perfect for hot days and the designs are 🔥 #SummerStyle #FashionBrand",
+  //               hasMedia: true,
+  //             },
+  //             {
+  //               id: "example2",
+  //               content:
+  //                 "Beach day essentials from @FashionBrand's summer collection! Their new linen shirts are perfect for staying cool while looking hot 😎 #SummerStyle #FashionBrand",
+  //               hasMedia: true,
+  //             },
+  //           ],
+  //           terms: {
+  //             exclusivity: true,
+  //             exclusivityDays: 7,
+  //             contentApproval: true,
+  //             revisions: 2,
+  //           },
+  //           // Verify the config hash matches what's on the blockchain
+  //           configHash: configHash,
+  //         };
 
-          // Mock campaign creators data
-          const mockCreators = [
-            {
-              id: "creator1",
-              name: "Alex Style",
-              handle: "@alexstyle",
-              avatar: "/creators/alex.jpg",
-              followers: 15000,
-              status: "active", // active, pending, rejected
-              contentCount: 2,
-              totalEngagement: 450,
-              earnings: 300,
-            },
-            {
-              id: "creator2",
-              name: "Fashion Forward",
-              handle: "@fashionforward",
-              avatar: "/creators/fashion.jpg",
-              followers: 22000,
-              status: "active",
-              contentCount: 1,
-              totalEngagement: 380,
-              earnings: 200,
-            },
-            {
-              id: "creator3",
-              name: "Style Guru",
-              handle: "@styleguru",
-              avatar: "/creators/style.jpg",
-              followers: 10500,
-              status: "pending",
-              contentCount: 0,
-              totalEngagement: 0,
-              earnings: 0,
-            },
-          ];
+  //         // Mock campaign creators data
+  //         const mockCreators = [
+  //           {
+  //             id: "creator1",
+  //             name: "Alex Style",
+  //             handle: "@alexstyle",
+  //             avatar: "/creators/alex.jpg",
+  //             followers: 15000,
+  //             status: "active", // active, pending, rejected
+  //             contentCount: 2,
+  //             totalEngagement: 450,
+  //             earnings: 300,
+  //           },
+  //           {
+  //             id: "creator2",
+  //             name: "Fashion Forward",
+  //             handle: "@fashionforward",
+  //             avatar: "/creators/fashion.jpg",
+  //             followers: 22000,
+  //             status: "active",
+  //             contentCount: 1,
+  //             totalEngagement: 380,
+  //             earnings: 200,
+  //           },
+  //           {
+  //             id: "creator3",
+  //             name: "Style Guru",
+  //             handle: "@styleguru",
+  //             avatar: "/creators/style.jpg",
+  //             followers: 10500,
+  //             status: "pending",
+  //             contentCount: 0,
+  //             totalEngagement: 0,
+  //             earnings: 0,
+  //           },
+  //         ];
 
-          // Mock content submissions data
-          const mockSubmissions = [
-            {
-              id: "submission1",
-              creatorId: "creator1",
-              creatorName: "Alex Style",
-              creatorHandle: "@alexstyle",
-              creatorAvatar: "/creators/alex.jpg",
-              content:
-                "Just got my hands on the new summer collection from @FashionBrand and I'm obsessed! The fabrics are perfect for hot days and the designs are 🔥 #SummerStyle #FashionBrand",
-              submittedAt: "2025-06-12",
-              status: "published", // draft, pending, approved, published, rejected
-              publishedAt: "2025-06-13",
-              hasMedia: true,
-              tweetUrl: "https://twitter.com/alexstyle/status/1234567890",
-              stats: {
-                likes: 348,
-                retweets: 52,
-                replies: 24,
-                engagement: 424,
-              },
-              payments: {
-                basePaid: true,
-                bonusPaid: false,
-                bonusProgress: 85, // percentage towards bonus goal
-                totalPaid: 200,
-              },
-            },
-            {
-              id: "submission2",
-              creatorId: "creator1",
-              creatorName: "Alex Style",
-              creatorHandle: "@alexstyle",
-              creatorAvatar: "/creators/alex.jpg",
-              content:
-                "Beach vibes with @FashionBrand's new summer line! These shorts are so comfortable and the material is perfect for hot summer days. #SummerStyle #FashionBrand",
-              submittedAt: "2025-06-16",
-              status: "published",
-              publishedAt: "2025-06-17",
-              hasMedia: true,
-              tweetUrl: "https://twitter.com/alexstyle/status/1234567891",
-              stats: {
-                likes: 201,
-                retweets: 28,
-                replies: 18,
-                engagement: 247,
-              },
-              payments: {
-                basePaid: true,
-                bonusPaid: false,
-                bonusProgress: 49,
-                totalPaid: 100,
-              },
-            },
-            {
-              id: "submission3",
-              creatorId: "creator2",
-              creatorName: "Fashion Forward",
-              creatorHandle: "@fashionforward",
-              creatorAvatar: "/creators/fashion.jpg",
-              content:
-                "Lounging by the pool in this amazing new swimwear from @FashionBrand. Perfect fit and so many compliments! #SummerStyle #FashionBrand",
-              submittedAt: "2025-06-18",
-              status: "published",
-              publishedAt: "2025-06-19",
-              hasMedia: true,
-              tweetUrl: "https://twitter.com/fashionforward/status/9876543210",
-              stats: {
-                likes: 380,
-                retweets: 41,
-                replies: 32,
-                engagement: 453,
-              },
-              payments: {
-                basePaid: true,
-                bonusPaid: true,
-                bonusProgress: 100,
-                totalPaid: 300,
-              },
-            },
-            {
-              id: "submission4",
-              creatorId: "creator1",
-              creatorName: "Alex Style",
-              creatorHandle: "@alexstyle",
-              creatorAvatar: "/creators/alex.jpg",
-              content:
-                "Evening outfit inspiration with @FashionBrand's summer collection! This dress is a must-have for summer nights out. #SummerStyle #FashionBrand",
-              submittedAt: "2025-06-20",
-              status: "pending",
-              hasMedia: true,
-            },
-          ];
+  //         // Mock content submissions data
+  //         const mockSubmissions = [
+  //           {
+  //             id: "submission1",
+  //             creatorId: "creator1",
+  //             creatorName: "Alex Style",
+  //             creatorHandle: "@alexstyle",
+  //             creatorAvatar: "/creators/alex.jpg",
+  //             content:
+  //               "Just got my hands on the new summer collection from @FashionBrand and I'm obsessed! The fabrics are perfect for hot days and the designs are 🔥 #SummerStyle #FashionBrand",
+  //             submittedAt: "2025-06-12",
+  //             status: "published", // draft, pending, approved, published, rejected
+  //             publishedAt: "2025-06-13",
+  //             hasMedia: true,
+  //             tweetUrl: "https://twitter.com/alexstyle/status/1234567890",
+  //             stats: {
+  //               likes: 348,
+  //               retweets: 52,
+  //               replies: 24,
+  //               engagement: 424,
+  //             },
+  //             payments: {
+  //               basePaid: true,
+  //               bonusPaid: false,
+  //               bonusProgress: 85, // percentage towards bonus goal
+  //               totalPaid: 200,
+  //             },
+  //           },
+  //           {
+  //             id: "submission2",
+  //             creatorId: "creator1",
+  //             creatorName: "Alex Style",
+  //             creatorHandle: "@alexstyle",
+  //             creatorAvatar: "/creators/alex.jpg",
+  //             content:
+  //               "Beach vibes with @FashionBrand's new summer line! These shorts are so comfortable and the material is perfect for hot summer days. #SummerStyle #FashionBrand",
+  //             submittedAt: "2025-06-16",
+  //             status: "published",
+  //             publishedAt: "2025-06-17",
+  //             hasMedia: true,
+  //             tweetUrl: "https://twitter.com/alexstyle/status/1234567891",
+  //             stats: {
+  //               likes: 201,
+  //               retweets: 28,
+  //               replies: 18,
+  //               engagement: 247,
+  //             },
+  //             payments: {
+  //               basePaid: true,
+  //               bonusPaid: false,
+  //               bonusProgress: 49,
+  //               totalPaid: 100,
+  //             },
+  //           },
+  //           {
+  //             id: "submission3",
+  //             creatorId: "creator2",
+  //             creatorName: "Fashion Forward",
+  //             creatorHandle: "@fashionforward",
+  //             creatorAvatar: "/creators/fashion.jpg",
+  //             content:
+  //               "Lounging by the pool in this amazing new swimwear from @FashionBrand. Perfect fit and so many compliments! #SummerStyle #FashionBrand",
+  //             submittedAt: "2025-06-18",
+  //             status: "published",
+  //             publishedAt: "2025-06-19",
+  //             hasMedia: true,
+  //             tweetUrl: "https://twitter.com/fashionforward/status/9876543210",
+  //             stats: {
+  //               likes: 380,
+  //               retweets: 41,
+  //               replies: 32,
+  //               engagement: 453,
+  //             },
+  //             payments: {
+  //               basePaid: true,
+  //               bonusPaid: true,
+  //               bonusProgress: 100,
+  //               totalPaid: 300,
+  //             },
+  //           },
+  //           {
+  //             id: "submission4",
+  //             creatorId: "creator1",
+  //             creatorName: "Alex Style",
+  //             creatorHandle: "@alexstyle",
+  //             creatorAvatar: "/creators/alex.jpg",
+  //             content:
+  //               "Evening outfit inspiration with @FashionBrand's summer collection! This dress is a must-have for summer nights out. #SummerStyle #FashionBrand",
+  //             submittedAt: "2025-06-20",
+  //             status: "pending",
+  //             hasMedia: true,
+  //           },
+  //         ];
 
-          resolve({
-            campaignDetails: mockCampaignDetails,
-            creators: mockCreators,
-            submissions: mockSubmissions,
-          });
-        }, 1000); // Simulate network delay
-      });
-    };
+  //         resolve({
+  //           campaignDetails: mockCampaignDetails,
+  //           creators: mockCreators,
+  //           submissions: mockSubmissions,
+  //         });
+  //       }, 1000); // Simulate network delay
+  //     });
+  //   };
 
-    try {
-      // Simulate API call
-      const data = await mockFetch();
+  //   try {
+  //     // Simulate API call
+  //     const data = await mockFetch();
 
-      // If we have blockchain data but the configHash doesn't match, we might want to handle that
-      // For now, we'll continue but in a real implementation you should verify this matches
-      if (configHash && data.campaignDetails.configHash !== configHash) {
-        console.warn(
-          "Campaign data verification warning: Config hash mismatch"
-        );
-      }
+  //     // If we have blockchain data but the configHash doesn't match, we might want to handle that
+  //     // For now, we'll continue but in a real implementation you should verify this matches
+  //     if (configHash && data.campaignDetails.configHash !== configHash) {
+  //       console.warn(
+  //         "Campaign data verification warning: Config hash mismatch"
+  //       );
+  //     }
 
-      setCampaignDetails(data.campaignDetails);
-      setCampaignCreators(data.creators);
-      setContentSubmissions(data.submissions);
-    } catch (error) {
-      console.error("Error fetching campaign details from database:", error);
-      setError("Failed to verify campaign details");
-    } finally {
-      setLoading(false);
-    }
-  };
+  //     setCampaignDetails(data.campaignDetails);
+  //     setCampaignCreators(data.creators);
+  //     setContentSubmissions(data.submissions);
+  //   } catch (error) {
+  //     console.error("Error fetching campaign details from database:", error);
+  //     setError("Failed to verify campaign details");
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
 
   // Handle edit campaign
   const handleEditCampaign = () => {
@@ -392,7 +438,7 @@ export default function CampaignDetailPage({
   }
 
   // Error state
-  if (error || !campaignDetails || !campaign) {
+  if (error || !campaignDetails) {
     return (
       <div className="min-h-screen bg-black text-white">
         <div className="container mx-auto py-6 px-4 md:px-6">
@@ -425,11 +471,13 @@ export default function CampaignDetailPage({
     );
   }
 
-  // Determine if the current user is the campaign owner
-  const isOwner =
-    publicKey && campaign.publicKey && campaign.brandWallet
-      ? campaign.brandWallet.toString() === publicKey.toString()
-      : false;
+  // // Determine if the current user is the campaign owner
+  // const isOwner =
+  //   publicKey && campaign.publicKey && campaign.brandWallet
+  //     ? campaign.brandWallet.toString() === publicKey.toString()
+  //     : false;
+
+  const isOwner = twitterId == campaignDetails.twitterId;
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -591,7 +639,7 @@ export default function CampaignDetailPage({
                         Content Guidelines
                       </h3>
                       <p className="mb-4 text-neutral-300">
-                        {campaignDetails.guidelines}
+                        {campaignDetails.contentGuidelines}
                       </p>
 
                       <div className="bg-neutral-950 rounded-lg border border-neutral-800 p-4">
@@ -599,7 +647,7 @@ export default function CampaignDetailPage({
                           Requirements:
                         </h4>
                         <ul className="space-y-2">
-                          {campaignDetails.requirements.map(
+                          {campaignDetails.requirements?.map(
                             (req: string, index: number) => (
                               <li
                                 key={index}
@@ -622,25 +670,27 @@ export default function CampaignDetailPage({
                         Content Examples
                       </h3>
                       <div className="space-y-4">
-                        {campaignDetails.contentExamples.map((example: any) => (
-                          <div
-                            key={example.id}
-                            className="p-4 rounded-lg border border-neutral-800 bg-neutral-950"
-                          >
-                            <p className="text-neutral-300">
-                              {example.content}
-                            </p>
-                            {example.hasMedia && (
-                              <div className="mt-3 grid grid-cols-2 gap-2">
-                                <div className="aspect-video bg-neutral-800 rounded-md flex items-center justify-center">
-                                  <p className="text-sm text-neutral-500">
-                                    Example Image
-                                  </p>
+                        {campaignDetails.contentExamples?.map(
+                          (example: any) => (
+                            <div
+                              key={example.id}
+                              className="p-4 rounded-lg border border-neutral-800 bg-neutral-950"
+                            >
+                              <p className="text-neutral-300">
+                                {example.content}
+                              </p>
+                              {example.hasMedia && (
+                                <div className="mt-3 grid grid-cols-2 gap-2">
+                                  <div className="aspect-video bg-neutral-800 rounded-md flex items-center justify-center">
+                                    <p className="text-sm text-neutral-500">
+                                      Example Image
+                                    </p>
+                                  </div>
                                 </div>
-                              </div>
-                            )}
-                          </div>
-                        ))}
+                              )}
+                            </div>
+                          )
+                        )}
                       </div>
                     </div>
 
@@ -658,8 +708,8 @@ export default function CampaignDetailPage({
                             Exclusivity Period
                           </h4>
                           <p className="text-neutral-300">
-                            {campaignDetails.terms.exclusivity
-                              ? `${campaignDetails.terms.exclusivityDays} days`
+                            {campaignDetails.exclusivity
+                              ? `${campaignDetails.exclusivityDays} days`
                               : "None"}
                           </p>
                         </div>
@@ -669,8 +719,8 @@ export default function CampaignDetailPage({
                             Content Approval
                           </h4>
                           <p className="text-neutral-300">
-                            {campaignDetails.terms.contentApproval
-                              ? `Required (up to ${campaignDetails.terms.revisions} revisions)`
+                            {campaignDetails.contentApproval
+                              ? `Required (up to ${campaignDetails.maxRevisions} revisions)`
                               : "Not required"}
                           </p>
                         </div>
@@ -692,7 +742,7 @@ export default function CampaignDetailPage({
                           </h4>
                           <p className="text-neutral-300">
                             {new Date(
-                              campaignDetails.deadline
+                              parseInt(campaignDetails.endDate)
                             ).toLocaleDateString()}
                           </p>
                         </div>
@@ -716,7 +766,7 @@ export default function CampaignDetailPage({
                       <div className="flex justify-between items-center">
                         <span className="text-neutral-300">Base payment:</span>
                         <span className="font-medium text-white">
-                          ${campaignDetails.payments.baseFee}
+                          ${campaignDetails.baseFee}
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
@@ -724,7 +774,7 @@ export default function CampaignDetailPage({
                           Performance bonus:
                         </span>
                         <span className="font-medium text-white">
-                          ${campaignDetails.payments.bonusFee}
+                          ${campaignDetails.bonusFee}
                         </span>
                       </div>
                       <div className="flex justify-between items-center border-t border-neutral-800 pt-3 mt-3">
@@ -733,8 +783,8 @@ export default function CampaignDetailPage({
                         </span>
                         <span className="font-bold text-blue-500">
                           $
-                          {campaignDetails.payments.baseFee +
-                            campaignDetails.payments.bonusFee}
+                          {campaignDetails.baseFee +
+                            (campaignDetails.bonusFee ?? 0)}
                         </span>
                       </div>
                     </div>
@@ -747,10 +797,19 @@ export default function CampaignDetailPage({
                             Bonus Requirements:
                           </p>
                           <p className="text-neutral-300">
-                            Achieve {campaignDetails.payments.bonusThreshold}+{" "}
+                            Achieve
+                            {/* {campaignDetails.bonusThreshold}+{" "} */}
+                            {/* {campaignDetails.payments.bonusMetric} */}
+                            to unlock your bonus payment
+                          </p>
+
+                          {/* TODO */}
+                          {/* <p className="text-neutral-300">
+                            Achieve 
+                            {campaignDetails.bonusThreshold}+{" "}
                             {campaignDetails.payments.bonusMetric} to unlock
                             your bonus payment
-                          </p>
+                          </p> */}
                         </div>
                       </div>
                     </div>
@@ -772,21 +831,23 @@ export default function CampaignDetailPage({
                             Total budget:
                           </span>
                           <span className="font-medium text-white">
-                            ${campaignDetails.budget.total}
+                            ${campaignDetails.budget}
                           </span>
                         </div>
                         <div className="flex justify-between items-center">
-                          <span className="text-neutral-300">Spent:</span>
+                          <span className="text-neutral-300">
+                            Spent: //TODO
+                          </span>
                           <span className="font-medium text-amber-500">
-                            ${campaignDetails.budget.spent}
+                            ${campaignDetails.budget}
                           </span>
                         </div>
                         <div className="flex justify-between items-center border-t border-neutral-800 pt-3 mt-3">
                           <span className="font-medium text-white">
-                            Remaining:
+                            Remaining: //TODO
                           </span>
                           <span className="font-bold text-green-500">
-                            ${campaignDetails.budget.remaining}
+                            ${campaignDetails.budget}
                           </span>
                         </div>
                       </div>
@@ -795,22 +856,42 @@ export default function CampaignDetailPage({
                         <div className="flex justify-between text-xs mb-1">
                           <span className="text-neutral-400">
                             {Math.round(
-                              (campaignDetails.budget.spent /
-                                campaignDetails.budget.total) *
+                              // TODO: fix this math issue
+                              (campaignDetails.budget /
+                                // .spent
+                                campaignDetails.budget) *
+                                // .total
                                 100
                             )}
                             %
                           </span>
+
                           <span className="text-neutral-400">
-                            ${campaignDetails.budget.spent} of $
-                            {campaignDetails.budget.total}
+                            $
+                            {
+                              // TODO:
+                              campaignDetails.budget
+                              // .spent
+                            }{" "}
+                            of $
+                            {
+                              campaignDetails.budget
+                              // .total
+                            }
                           </span>
                         </div>
                         <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
                           <div
                             className="h-full bg-blue-500"
                             style={{
-                              width: `${(campaignDetails.budget.spent / campaignDetails.budget.total) * 100}%`,
+                              // TODO: fix the math lol
+                              width: `${
+                                (campaignDetails.budget /
+                                  // .spent
+                                  campaignDetails.budget) *
+                                // .total
+                                100
+                              }%`,
                             }}
                           ></div>
                         </div>
@@ -832,7 +913,7 @@ export default function CampaignDetailPage({
                         <div className="flex flex-col items-center">
                           <Users className="h-5 w-5 text-blue-500 mb-2" />
                           <p className="text-2xl font-bold text-white">
-                            {campaignDetails.stats.approvedCreators}
+                            {campaignDetails.approvedCreatorCount}
                           </p>
                           <p className="text-xs text-neutral-400 mt-1">
                             Creators
@@ -843,7 +924,9 @@ export default function CampaignDetailPage({
                         <div className="flex flex-col items-center">
                           <FileText className="h-5 w-5 text-blue-500 mb-2" />
                           <p className="text-2xl font-bold text-white">
-                            {campaignDetails.stats.publishedContent}
+                            {/* TODO:  */}
+                            10
+                            {/* {campaignDetails.publishedContent} */}
                           </p>
                           <p className="text-xs text-neutral-400 mt-1">Posts</p>
                         </div>
@@ -852,7 +935,9 @@ export default function CampaignDetailPage({
                         <div className="flex flex-col items-center">
                           <MessageSquare className="h-5 w-5 text-blue-500 mb-2" />
                           <p className="text-2xl font-bold text-white">
-                            {campaignDetails.stats.averageEngagement}
+                            {/* TODO:  */}
+                            10
+                            {/* {campaignDetails.stats.averageEngagement} */}
                           </p>
                           <p className="text-xs text-neutral-400 mt-1">
                             Avg. Engagement
@@ -863,7 +948,9 @@ export default function CampaignDetailPage({
                         <div className="flex flex-col items-center">
                           <ExternalLink className="h-5 w-5 text-blue-500 mb-2" />
                           <p className="text-2xl font-bold text-white">
-                            {campaignDetails.stats.clicks}
+                            {/* TODO:  */}
+                            10
+                            {/* {campaignDetails.stats.clicks} */}
                           </p>
                           <p className="text-xs text-neutral-400 mt-1">
                             Link Clicks

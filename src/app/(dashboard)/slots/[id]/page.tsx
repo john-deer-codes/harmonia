@@ -25,11 +25,16 @@ import { PublicKey } from "@solana/web3.js";
 import { BN } from "@coral-xyz/anchor";
 
 // Import hooks from your data access layer
-import { useAuction, usePlaceBid } from "@/hooks/helm/slot-auction-data-access";
-import { useSlot } from "@/hooks/helm/slot-auction-data-access";
+import {
+  Auction,
+  useAuction,
+  useAuctionBids,
+  usePlaceBid,
+} from "@/hooks/helm/slot-auction-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { usePlatformConfig } from "@/hooks/helm/slot-auction-data-access";
-import { HELM_PROGRAM_ID } from "@/services/helm";
+import { useFakeFundWalletWithUSDC } from "@/hooks/helm/helm-program-data-access";
+import { formatDate } from "@/utils/dataTransformers";
 
 // Interface for a bid in our UI
 interface BidInfo {
@@ -39,6 +44,8 @@ interface BidInfo {
   time: string;
   publicKey?: PublicKey;
 }
+
+
 
 const AuctionDetails = () => {
   const params = useParams();
@@ -52,13 +59,15 @@ const AuctionDetails = () => {
     isLoading: auctionLoading,
     error: auctionError,
   } = useAuction({
-    auctionPDA: new PublicKey(auctionId),
+    auctionId,
   });
 
-  // Load slot data once we have auction data
-  const { data: slotData, isLoading: slotLoading } = useSlot({
-    slotPDA: auctionData?.slot!,
-  });
+  // Fetch auction data
+  const {
+    data: bidData,
+    isLoading: bidLoading,
+    error: bidError,
+  } = useAuctionBids({ auctionId });
 
   // Get platform config for fee calculation
   const { data: platformConfig } = usePlatformConfig();
@@ -77,36 +86,36 @@ const AuctionDetails = () => {
   // NFT Gating
   const [hasRequiredNFT, setHasRequiredNFT] = useState(true);
 
+  const { mutateAsync: fakeFundAWalletWithUSDC } = useFakeFundWalletWithUSDC();
+
   // Process auction data and slot data to create UI-friendly auction details
   useEffect(() => {
     if (auctionData && !auctionLoading) {
       // Create auction details object from blockchain data
-      const details = processAuctionData(auctionData, slotData);
+      const details = processAuctionData(auctionData);
       setAuctionDetails(details);
 
       // Generate mock bid history (in a real app, this would come from an indexer or API)
-      const mockBids = generateBidHistory(auctionData);
-      setBids(mockBids);
+      // const mockBids = generateBidHistory(auctionData);
+      // setBids(mockBids);
+      setBids(bidData);
 
       // Check if user owns required NFT (if auction is NFT-gated)
       if (details?.visibility === "nft-gated" && connected && publicKey) {
         checkNFTOwnership(publicKey, details?.nftCollectionAddress);
       }
     }
-  }, [auctionData, slotData, auctionLoading, connected, publicKey]);
+  }, [auctionData, auctionLoading, connected, publicKey]);
 
   // Process auction data into UI-friendly format
-  const processAuctionData = (auctionData: any, slotData: any) => {
+  const processAuctionData = (auctionData: Auction) => {
     if (!auctionData) return null;
-
-    const auctionId: string = auctionData.publicKey.toString();
-    const hashNum =
-      auctionId.split("").reduce((a, b) => a + b.charCodeAt(0), 0) % 100;
 
     // Calculate auction end time
     const now = Math.floor(Date.now() / 1000);
-    const endsAt = auctionData.account.endsAt.toNumber();
-    const timeRemaining = Math.max(0, endsAt - now);
+    const endsAt = auctionData.endsAt;
+    // Calculate time remaining
+    const timeRemaining = endsAt - now;
 
     let hours = Math.floor(timeRemaining / 3600);
     let minutes = Math.floor((timeRemaining % 3600) / 60);
@@ -115,98 +124,45 @@ const AuctionDetails = () => {
       hours <= 0 && minutes <= 0 ? "Ended" : `${hours}h ${minutes}m`;
 
     // Mock auction details
-    const isNftGated = auctionData.account.nftRequired || false;
-    const startDate = new Date(auctionData.account.startsAt.toNumber() * 1000);
-    const endDate = new Date(endsAt * 1000);
-    const contentDate = slotData
-      ? new Date(slotData.account.slotTime.toNumber() * 1000)
-      : new Date();
+    const isNftGated = auctionData.nftCollection || false;
 
     // USDC has 6 decimals
-    const basePrice = auctionData.account.basePrice.toNumber() / 1_000_000;
-    const currentBid =
-      auctionData.account.highestBid?.toNumber() / 1_000_000 || basePrice;
-
-    const followers = ((hashNum + 30) * 1000).toLocaleString();
-    const engagement = (3 + (hashNum % 7)).toFixed(1) + "%";
+    const basePrice = auctionData.basePrice / 1_000_000;
+    const currentBid = auctionData.currentBid / 1_000_000 || basePrice;
 
     return {
       id: auctionId,
-      creator: `Creator${hashNum}`,
-      creatorImg: "/api/placeholder/80/80",
-      title: auctionData.account.title,
-      description: auctionData.account.description,
-      basePrice: basePrice,
-      currentBid: currentBid,
-      bidCount: auctionData.account.bidCount || 0,
+      creator: auctionData.creator,
+      creatorImg: auctionData.creatorImg,
+      title: auctionData.title,
+      description: auctionData.description,
+      basePrice,
+      currentBid,
+      bidCount: auctionData.bidCount || 0,
       endsIn,
-      followers,
-      engagement,
-      category: auctionData.account.category || "tech",
-      status: timeRemaining < 43200 ? "ending-soon" : "active",
-      startDate: startDate.toISOString().split("T")[0],
-      auctionEnds: endDate.toISOString().split("T")[0],
-      contentDate: contentDate.toISOString().split("T")[0],
-      contentTime: "12:00", // This would come from slotData in a real implementation
-      expectedEngagement: slotData
-        ? slotData.account.expectedEngagement + "%"
-        : (parseFloat(engagement) + 0.5).toFixed(1) + "%",
-      maxRevisions: slotData ? slotData.account.maxRevisions.toString() : "3",
-      requirements:
-        "Please provide your project details, key messaging points, and any graphics you want included at least 24 hours before the scheduled post time.",
+      category: auctionData.category,
+      status:
+        timeRemaining <= 0
+          ? "ended"
+          : timeRemaining < 43200
+            ? "ending-soon"
+            : "active",
+      startsAt: auctionData.startsAt * 1000,
+      endsAt: endsAt * 1000,
+      slotDateTime: auctionData.slotDateTime,
+      expectedEngagement: auctionData.expectedEngagement,
+      highestBidder: auctionData.highestBidder,
+      maxRevisions: auctionData.maxRevisions,
       visibility: isNftGated ? "nft-gated" : "public",
       nftCollection: isNftGated ? "Premium Members Collection" : undefined,
-      nftCollectionSymbol: isNftGated ? "PMC" : undefined,
-      nftCollectionSize: isNftGated ? 2500 : undefined,
-      nftCollectionAddress: isNftGated
-        ? auctionData.account.nftCollection?.toString()
-        : undefined,
-    };
-  };
-
-  // Generate mock bid history
-  const generateBidHistory = (auctionData: any): BidInfo[] => {
-    if (!auctionData) return [];
-
-    const mockBidders = [
-      "CoinLaunch",
-      "BlockMatrix",
-      "TokenVentures",
-      "CryptoFund",
-      "ChainInnovate",
-      "DecentralFuture",
-      "CoinTracker",
-      "BlockSphere",
-    ];
-
-    const bidCount = auctionData.account.bidCount || 0;
-
-    // If there are no bids, return empty array
-    if (bidCount === 0) {
-      return [];
-    }
-
-    // Get current highest bid from auction data (USDC has 6 decimals)
-    const highestBid = auctionData.account.highestBid.toNumber() / 1_000_000;
-
-    // Generate mock bid history
-    let bids: BidInfo[] = [];
-    let currentBid = highestBid;
-
-    // Generate some realistic bid amounts that decrease by ~5-15% per bid
-    for (let i = 0; i < Math.min(bidCount, mockBidders.length); i++) {
-      bids.push({
-        id: i + 1,
-        bidder: mockBidders[i],
-        amount: currentBid,
-        time: `${i * 2 + 1} hours ago`,
-      });
-
-      // Decrease bid amount for next bid (going backward in time)
-      currentBid = currentBid / (1 + (Math.random() * 0.1 + 0.05));
-    }
-
-    return bids;
+      nftCollectionAddress: isNftGated ? auctionData.nftCollection : undefined,
+      auctionPDA: auctionData.auctionPDA,
+      escrowPDA: auctionData.escrowPDA,
+      slotPDA: auctionData.slotPDA,
+      requirements: [
+        "Please provide your project details, key messaging points, and any graphics you want included at least 24 hours before the scheduled post time.",
+      ],
+    } as Auction;
   };
 
   // Check if user owns an NFT from the collection (mock implementation)
@@ -232,16 +188,6 @@ const AuctionDetails = () => {
     setHasRequiredNFT(hashSum % 4 !== 0);
   };
 
-  // Format date for display
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
-
   // Handle placing a bid
   const handlePlaceBid = async () => {
     if (!auctionData || !connected || !publicKey) {
@@ -256,7 +202,7 @@ const AuctionDetails = () => {
     }
 
     const bidAmountNum = parseFloat(bidAmount);
-    const minBid = Math.ceil(auctionDetails.currentBid * 1.05);
+    const minBid = Math.ceil(auctionDetails.currentBid * 1.001);
 
     if (isNaN(bidAmountNum) || bidAmountNum < minBid) {
       setError(`Minimum bid amount is $${minBid}`);
@@ -271,43 +217,24 @@ const AuctionDetails = () => {
       const bidAmountLamports = new BN(Math.floor(bidAmountNum * 1_000_000));
 
       // Get auction public key
-      const auctionPDA = new PublicKey(auctionId);
+      const auctionPDA = new PublicKey(auctionData.auctionPDA);
+
+      // TODO: fix this logic later
 
       // Get previous highest bid if any
-      let previousHighestBidPDA = null;
-      if (auctionData.highestBidder) {
-        // Find the previous highest bid PDA
-        const [prevBidPda] = PublicKey.findProgramAddressSync(
-          [
-            Buffer.from("bid"),
-            auctionPDA.toBuffer(),
-            auctionData.highestBidder.toBuffer(),
-          ],
-          HELM_PROGRAM_ID
-        );
-        previousHighestBidPDA = prevBidPda;
-      }
+      let previousHighestBid = auctionData.highestBidder ?? null;
 
       // Get the USDC mint address (mainnet USDC address)
-      const usdcMint = new PublicKey(
-        "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
-      );
 
       // In a real app, we would get the user's USDC token account
       // For this example, we'll use the public key as a placeholder
-      const bidderTokenAccount = publicKey;
+      const bidderTokenAccount = await fakeFundAWalletWithUSDC(publicKey);
 
       // Get escrow account from auction data
-      const escrowPDA = auctionData.escrow;
+      const escrowPDA = auctionData.escrowPDA;
 
       // Get platform config and fee vault token account
       const platformConfigPDA = platformConfig?.publicKey!;
-
-      // Derive fee vault token account PDA
-      let [feeVaultTokenAccount] = PublicKey.findProgramAddressSync(
-        [Buffer.from("fee-vault")],
-        HELM_PROGRAM_ID
-      );
 
       // Get NFT token account if required
       const nftTokenAccount =
@@ -315,15 +242,14 @@ const AuctionDetails = () => {
 
       // Place the bid using your hook
       const result = await placeBid({
+        auctionId,
         auctionPDA,
         bidAmount: bidAmountLamports,
         bidderTokenAccount,
-        previousHighestBidPDA,
+        previousHighestBid,
         nftTokenAccount,
-        usdcMint,
         escrowPDA,
         platformConfigPDA,
-        feeVaultTokenAccount,
       });
 
       if (result) {
@@ -363,7 +289,7 @@ const AuctionDetails = () => {
   };
 
   // Combined loading state
-  const isLoading = auctionLoading || slotLoading;
+  const isLoading = auctionLoading;
 
   // Loading state
   if (isLoading) {
@@ -513,13 +439,13 @@ const AuctionDetails = () => {
                     <div className="bg-neutral-900 p-3 rounded-lg">
                       <div className="text-sm text-neutral-400">Slot Date</div>
                       <div className="text-base font-semibold text-white">
-                        {formatDate(auctionDetails.contentDate)}
+                        {formatDate(auctionDetails.slotDateTime)}
                       </div>
                     </div>
                     <div className="bg-neutral-900 p-3 rounded-lg">
                       <div className="text-sm text-neutral-400">Slot Time</div>
                       <div className="text-base font-semibold text-white">
-                        {auctionDetails.contentTime} UTC
+                        {auctionDetails.slotDateTime.toLocaleTimeString()}
                       </div>
                     </div>
                     <div className="bg-neutral-900 p-3 rounded-lg">
@@ -625,7 +551,7 @@ const AuctionDetails = () => {
                         Auction Started
                       </div>
                       <div className="text-lg font-bold text-white">
-                        {formatDate(auctionDetails.startDate)}
+                        {formatDate(auctionDetails.startsAt)}
                       </div>
                     </div>
                     <div className="bg-neutral-800 p-4 rounded-xl">
@@ -633,7 +559,7 @@ const AuctionDetails = () => {
                         Auction Ends
                       </div>
                       <div className="text-lg font-bold text-white">
-                        {formatDate(auctionDetails.auctionEnds)}
+                        {formatDate(auctionDetails.endsAt)}
                       </div>
                     </div>
                   </div>
@@ -707,7 +633,11 @@ const AuctionDetails = () => {
                   <h3 className="text-lg font-bold text-white">Place a Bid</h3>
                   <div className="flex items-center text-sm text-red-400">
                     <Clock className="h-4 w-4 mr-1" />
-                    <span>{auctionDetails.endsIn} left</span>
+                    <span>
+                      {auctionDetails.endsIn == "Ended"
+                        ? "Ended"
+                        : `${auctionDetails.endsIn} left`}
+                    </span>
                   </div>
                 </div>
 
@@ -726,7 +656,8 @@ const AuctionDetails = () => {
                         Next Min. Bid
                       </div>
                       <div className="text-xl font-bold text-blue-400">
-                        ${Math.ceil(auctionDetails.currentBid * 1.05)}
+                        {/* TODO: */}$
+                        {Math.ceil(auctionDetails.currentBid * 1.001)}
                       </div>
                     </div>
                   </div>
@@ -796,7 +727,7 @@ const AuctionDetails = () => {
                               placeholder="0.00"
                               value={bidAmount}
                               onChange={(e) => setBidAmount(e.target.value)}
-                              min={Math.ceil(auctionDetails.currentBid * 1.05)}
+                              min={Math.ceil(auctionDetails.currentBid * 1.001)}
                               step="0.01"
                             />
                           </div>
@@ -848,8 +779,7 @@ const AuctionDetails = () => {
                         Content Date
                       </div>
                       <div className="text-xs text-neutral-400">
-                        {formatDate(auctionDetails.contentDate)} at{" "}
-                        {auctionDetails.contentTime}
+                        {formatDate(auctionDetails.slotDateTime)}
                       </div>
                     </div>
                   </li>

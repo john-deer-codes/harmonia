@@ -48,6 +48,7 @@ export interface DraftTweet extends Omit<Tweet, "createdAt"> {
   rejectedAt?: string;
   rejectionReason?: string;
   checklist?: ChecklistItem[];
+  slotId?: string;
 }
 
 export interface DraftThread extends Omit<Thread, "createdAt"> {
@@ -61,6 +62,7 @@ export interface DraftThread extends Omit<Thread, "createdAt"> {
   rejectedAt?: string;
   rejectionReason?: string;
   checklist?: ChecklistItem[];
+  slotId?: string;
 }
 
 export interface UserTokens {
@@ -97,7 +99,8 @@ export interface ScheduledTweet {
   error?: string;
   userId: string;
   teamId?: string;
-  userTokens?: TokenData; // Added for joined data from database
+  userTokens?: TokenData;
+  slotId?: string;
 }
 
 export interface ScheduledThread {
@@ -110,6 +113,7 @@ export interface ScheduledThread {
   userId: string;
   teamId?: string;
   userTokens?: TokenData; // Added for joined data from database
+  slotId?: string;
 }
 
 export interface SharedDraftInfo {

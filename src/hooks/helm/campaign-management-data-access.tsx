@@ -15,6 +15,187 @@ import toast from "react-hot-toast";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { useCluster } from "@/components/cluster/cluster-data-access";
 import { useHelmProgram } from "./helm-program-data-access";
+import { CreateCampaignData } from "@/lib/db/services/campaign_service";
+// import { CreateCampaignData } from "@/services/campaignService";
+
+type CampaignDifficulty = "easy" | "medium" | "hard";
+type CampaignType = "open" | "approval";
+type CampaignStatus = "active" | " paused" | " completed" | " cancelled";
+
+// Types
+export type Campaign = {
+  twitterId: string;
+  id: string;
+  name: string;
+  description: string;
+  contentGuidelines?: string;
+  budget: number;
+  startDate: string;
+  endDate: string;
+  tags: string[];
+  type: CampaignType;
+  estimatedTime: number;
+  maxCreators: number;
+  baseFee: number;
+  enablePerformanceBonus: boolean;
+  engagementMetrics?: any[];
+  minFollowers: number;
+  audienceType?: string;
+  preferredTimezone?: string;
+  creatorCategories?: string[];
+  verifiedOnly: boolean;
+  exclusivity: boolean;
+  exclusivityDays?: number;
+  contentApproval: boolean;
+  maxRevisions: number;
+  requireProof: boolean;
+  restrictContentTypes: boolean;
+  allowedContentTypes?: string[];
+  configHash: string;
+  teamId?: string;
+  status: CampaignStatus;
+  brandName: string;
+  brandLogo: string;
+  brandVerified: boolean;
+  createdAt: string;
+  updatedAt: string;
+  featured?: boolean;
+  bonusFee?: number;
+  region: string;
+  slots: number;
+  applicants: number;
+  difficulty: CampaignDifficulty;
+  blockchainCampaignId?: string;
+  applicationCount?: number;
+  approvedCreatorCount?: number;
+  contentCount?: number;
+  requirements?: string[];
+  contentExamples?: string[];
+};
+
+// Process blockchain campaigns into our UI format
+export const processBlockchainCampaigns = async (
+  blockchainData: Campaign[]
+) => {
+  try {
+    return blockchainData.map((campaign) => {
+      // Format the data for our UI
+
+      return {
+        id: campaign.id,
+        name: campaign.name,
+        teamId: campaign.twitterId,
+        description: campaign.description || "No description available",
+        brandName: campaign.brandName || "Unknown Brand",
+        brandLogo: "/brands/default.png",
+        brandVerified: campaign.brandVerified,
+        type: campaign.type,
+        creatorCategories: campaign.creatorCategories, // Default category until we store this in metadata
+        tags: campaign.tags,
+        baseFee: campaign.baseFee || 0, // Convert from lamports to USDC
+        bonusFee: campaign.bonusFee ?? 0,
+        contentApproval: campaign.contentApproval,
+        contentGuidelines: campaign.contentGuidelines,
+        exclusivity: campaign.exclusivity,
+        exclusivityDays: campaign.exclusivityDays,
+        maxCreators: campaign.maxCreators,
+        maxRevisions: campaign.maxRevisions,
+        updatedAt: campaign.updatedAt,
+        engagementMetrics: campaign.engagementMetrics,
+
+        // bonusMetric: "engagement",
+        // bonusThreshold: 500,
+        audienceType: campaign.audienceType,
+        approvedCreatorCount: campaign.approvedCreatorCount,
+        applicationCount: campaign.applicationCount,
+        restrictContentTypes: campaign.restrictContentTypes,
+        contentCount: campaign.contentCount, //TODO: this will be content field on db
+        requireProof: campaign.requireProof,
+        configHash: campaign.configHash,
+        blockchainCampaignId: campaign.blockchainCampaignId,
+        enablePerformanceBonus: campaign.enablePerformanceBonus,
+        applicants: campaign.applicationCount,
+        slots: campaign.maxCreators || Number.MAX_VALUE,
+        createdAt: new Date(parseInt(campaign.createdAt))
+          .toISOString()
+          .split("T")[0],
+        startDate: new Date(parseInt(campaign.createdAt))
+          .toISOString()
+          .split("T")[0],
+        endDate: new Date(parseInt(campaign.endDate))
+          .toISOString()
+          .split("T")[0],
+        verifiedOnly: campaign.verifiedOnly,
+        minFollowers: campaign.minFollowers,
+        status: campaign.status,
+        featured: campaign.featured, //TODO: people pay to be featured
+        difficulty: campaign.difficulty, //TODO Be calculated based on Current User;
+        estimatedTime: campaign.estimatedTime ?? 0, // minutes //TODO To be calculated
+        allowedContentTypes: campaign.allowedContentTypes,
+        preferredTimezone: campaign.preferredTimezone, //TODO: to be looked int0
+        region: campaign.region, //TODO DB and form
+      } as Campaign;
+    });
+  } catch (error) {
+    console.error("Error processing blockchain campaigns:", error);
+    return [];
+  }
+};
+
+// Generate a hash for campaign config verification
+const generateConfigHash = async (
+  campaignData: CreateCampaignData
+): Promise<string> => {
+  try {
+    // Create a string representation of the campaign configuration
+    const campaignConfig = JSON.stringify({
+      name: campaignData.name,
+      description: campaignData.description,
+      budget: campaignData.budget,
+      startDate: campaignData.startDate,
+      endDate: campaignData.endDate,
+      campaignType: campaignData.campaignType,
+      baseFee: campaignData.baseFee,
+      // maxBonus,
+      engagementMetrics: campaignData.engagementMetrics?.filter(
+        (m) => m.enabled
+      ),
+      tags: campaignData.tags,
+      minFollowers: campaignData.minFollowers,
+      audienceType: campaignData.audienceType,
+      categories: campaignData.creatorCategories,
+      verifiedOnly: campaignData.verifiedOnly,
+      exclusivity: campaignData.exclusivity,
+      exclusivityDays: campaignData.exclusivityDays,
+      contentApproval: campaignData.contentApproval,
+      maxRevisions: campaignData.maxRevisions,
+      requireProof: campaignData.requireProof,
+      allowedContentTypes: campaignData.restrictContentTypes
+        ? campaignData.allowedContentTypes
+        : null,
+    });
+
+    // Create a hash using the crypto API
+    const encoder = new TextEncoder();
+    const data = encoder.encode(campaignConfig);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+
+    // Convert hash to hex string
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const hashHex = hashArray
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+
+    return hashHex;
+  } catch (error) {
+    console.error("Error generating config hash:", error);
+    // Fallback to a random string (only for demo purposes)
+    return (
+      Math.random().toString(36).substring(2, 15) +
+      Math.random().toString(36).substring(2, 15)
+    );
+  }
+};
 
 // Helper function to derive campaign PDAs
 function deriveCampaignPDAs(
@@ -57,23 +238,20 @@ export function useCampaigns({ twitterId }: { twitterId: string }) {
     queryKey: ["helm", "campaigns", { cluster, twitterId }],
     queryFn: async () => {
       try {
-        // This assumes your program has a way to filter campaigns by twitterId
-        // If not, you might need to fetch all campaigns and filter client-side
-        const campaigns = await program.account.campaign.all([
-          {
-            memcmp: {
-              offset: 8, // Adjust this based on your account structure
-              bytes: twitterId,
-            },
-          },
-        ]);
-        return campaigns;
+        if (!twitterId) return [];
+
+        const response = await fetch(`/api/campaigns`);
+        if (!response.ok) {
+          throw new Error("Failed to fetch campaigns");
+        }
+        const data = await response.json();
+        return data as Campaign[];
       } catch (error) {
         console.error("Failed to fetch campaigns:", error);
         throw error;
       }
     },
-    enabled: !!twitterId,
+    enabled: !!twitterId, // Only run if twitterId is provided
   });
 }
 
@@ -86,23 +264,24 @@ export function useCampaign({
   campaignId: string;
 }) {
   const { cluster } = useCluster();
-  const { program, programId } = useHelmProgram();
 
   return useQuery({
     queryKey: ["helm", "campaign", { cluster, twitterId, campaignId }],
     queryFn: async () => {
       try {
-        const { campaignPDA } = deriveCampaignPDAs(
-          programId,
-          twitterId,
-          campaignId
-        );
-
-        const campaign = await program.account.campaign.fetch(campaignPDA);
+        if (!campaignId) return null;
+        const response = await fetch(`/api/campaigns/${campaignId}`);
+        if (!response.ok) {
+          throw new Error("Failed to fetch campaign");
+        }
+        const data = await response.json();
+        console.log(" data retrieved for campaign", campaignId);
+        console.log(data);
         return {
-          publicKey: campaignPDA,
-          ...campaign,
-        };
+          ...data,
+          brandName: "Brandname To Be fixed",
+          budget: (data.budget) / 1_000_000
+        } as Campaign;
       } catch (error) {
         console.error(`Failed to fetch campaign ${campaignId}:`, error);
         throw error;
@@ -113,7 +292,7 @@ export function useCampaign({
 }
 
 // Fetch campaign escrow
-export function useCampaignEscrow({
+export function useCampaignEscroww({
   twitterId,
   campaignId,
 }: {
@@ -163,49 +342,46 @@ export function useCreateCampaignWithEscrow() {
     mutationKey: ["helm", "create-campaign-with-escrow", { cluster }],
     mutationFn: async ({
       twitterId,
-      campaignId,
-      configHash,
-      startDate,
-      endDate,
-      totalBudget,
+      campaignData,
       usdcMint,
       brandTokenAccount,
     }: {
       twitterId: string;
-      campaignId: string;
-      configHash: string;
-      startDate: number;
-      endDate: number;
-      totalBudget: number;
+      campaignData: CreateCampaignData;
       usdcMint: PublicKey;
       brandTokenAccount: PublicKey;
     }) => {
-      if (!wallet) throw new Error("Wallet not connected");
+      /// First, we hash the campaign config
+      /// Then we store on the blockchain for verifiability
+      /// If and only if that is successful, do we store it on the db;
 
+      // 1. Hashing the values but still keeping them
+      // Generate config hash from campaign details
+      const configHash = await generateConfigHash(campaignData);
+
+      console.dir(campaignData, { depth: null });
+
+      // 2. Store the config on the blockchain
+      if (!wallet) throw new Error("Wallet not connected");
       try {
         // Derive PDAs
+        console.log(" twitter id ", twitterId);
         const [twitterAccountPDA] = PublicKey.findProgramAddressSync(
           [Buffer.from("twitter-account"), Buffer.from(twitterId)],
           programId
         );
 
         const { campaignPDA, campaignEscrowPDA, escrowTokenAccount } =
-          deriveCampaignPDAs(programId, twitterId, campaignId);
-
-        // Find platform configuration PDA (adjust as needed)
-        const [platformConfigPDA] = PublicKey.findProgramAddressSync(
-          [Buffer.from("platform-config")],
-          programId
-        );
+          deriveCampaignPDAs(programId, twitterId, campaignData.campaignId);
 
         // Create campaign with escrow
         const signature = await program.methods
           .createCampaignWithEscrow(
-            campaignId,
+            campaignData.campaignId,
             configHash,
-            new BN(startDate),
-            new BN(endDate),
-            new BN(totalBudget)
+            new BN(parseInt(campaignData.startDate)),
+            new BN(parseInt(campaignData.endDate)),
+            new BN(campaignData.budget)
           )
           .accountsPartial({
             campaign: campaignPDA,
@@ -219,8 +395,31 @@ export function useCreateCampaignWithEscrow() {
             tokenProgram: TOKEN_PROGRAM_ID,
             rent: SYSVAR_RENT_PUBKEY,
           })
-          .rpc();
+          .rpc({ skipPreflight: false });
 
+        // TODO:
+        // 3. Save to database
+        const dbResponse = await fetch("/api/campaigns", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            campaignData: {
+              //  spread and add it to campaign data
+              ...campaignData,
+              configHash,
+              blockchainCampaignId: campaignPDA.toString(),
+            } as CreateCampaignData,
+          }),
+        });
+
+        if (!dbResponse.ok) {
+          throw new Error("Failed to save campaign to database");
+        }
+
+        // TODO:
+        // 4. Return the final thing created
         return {
           signature,
           campaignPDA,
@@ -233,7 +432,7 @@ export function useCreateCampaignWithEscrow() {
       }
     },
     onSuccess: (result, variables) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate relevant queries
       queryClient.invalidateQueries({
         queryKey: ["helm", "campaigns", { twitterId: variables.twitterId }],
@@ -290,7 +489,7 @@ export function useUpdateCampaignStatus() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate specific campaign query
       queryClient.invalidateQueries({
         queryKey: [
@@ -351,7 +550,7 @@ export function useVerifyCampaign() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate specific campaign query
       queryClient.invalidateQueries({
         queryKey: [
@@ -435,7 +634,7 @@ export function useAddCreatorToCampaign() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate campaign query
       queryClient.invalidateQueries({
         queryKey: [
@@ -523,7 +722,7 @@ export function usePayBasePayment() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate relevant queries
       queryClient.invalidateQueries({
         queryKey: [
@@ -606,7 +805,7 @@ export function usePayBonus() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate relevant queries
       queryClient.invalidateQueries({
         queryKey: [
@@ -679,7 +878,7 @@ export function useReclaimRemainingFunds() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate relevant queries
       queryClient.invalidateQueries({
         queryKey: [
@@ -750,7 +949,7 @@ export function useFileBrandDispute() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       toast.success("Dispute filed successfully!");
       return result;
     },
@@ -816,7 +1015,7 @@ export function useFileCreatorDispute() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       toast.success("Dispute filed successfully!");
       return result;
     },
@@ -868,7 +1067,7 @@ export function useRespondToDispute() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       toast.success("Response to dispute submitted successfully!");
       return result;
     },
@@ -947,7 +1146,7 @@ export function useResolveDispute() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate campaign escrow query
       queryClient.invalidateQueries({
         queryKey: [
@@ -961,6 +1160,298 @@ export function useResolveDispute() {
     },
     onError: (error: Error) => {
       toast.error(`Failed to resolve dispute: ${error.message}`);
+    },
+  });
+}
+
+// // // // //
+
+// Fetch user's campaigns
+export function useMyCampaigns() {
+  return useQuery({
+    queryKey: ["campaigns", "my"],
+    queryFn: async () => {
+      const response = await fetch("/api/campaigns");
+      if (!response.ok) {
+        throw new Error("Failed to fetch campaigns");
+      }
+      const data = await response.json();
+      return data as Campaign[];
+    },
+  });
+}
+
+// Fetch available campaigns
+export function useAvailableCampaigns(filters?: {
+  minPayment?: number;
+  categories?: string[];
+  contentTypes?: string[];
+  audienceType?: string;
+}) {
+  return useQuery({
+    queryKey: ["campaigns", "available", filters],
+    queryFn: async () => {
+      // Build query params
+      const params = new URLSearchParams();
+      params.append("type", "available");
+
+      if (filters?.minPayment) {
+        params.append("minPayment", filters.minPayment.toString());
+      }
+
+      if (filters?.categories && filters.categories.length > 0) {
+        params.append("categories", filters.categories.join(","));
+      }
+
+      if (filters?.contentTypes && filters.contentTypes.length > 0) {
+        params.append("contentTypes", filters.contentTypes.join(","));
+      }
+
+      if (filters?.audienceType) {
+        params.append("audienceType", filters.audienceType);
+      }
+
+      const response = await fetch(`/api/campaigns?${params.toString()}`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch available campaigns");
+      }
+      const data = await response.json();
+      return data as Campaign[];
+    },
+  });
+}
+
+// Apply to a campaign
+export function useApplyToCampaign() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      campaignId,
+      pitch,
+      mediaLinks,
+      engagementStats,
+    }: {
+      campaignId: string;
+      pitch?: string;
+      mediaLinks?: string[];
+      engagementStats?: any;
+    }) => {
+      const response = await fetch(
+        `/api/campaigns/${campaignId}/applications`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            pitch,
+            mediaLinks,
+            engagementStats,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to apply to campaign");
+      }
+
+      return await response.json();
+    },
+    onSuccess: (data, variables) => {
+      // Invalidate relevant queries
+      queryClient.invalidateQueries({
+        queryKey: ["campaigns", variables.campaignId],
+      });
+      queryClient.invalidateQueries({ queryKey: ["applications"] });
+    },
+  });
+}
+
+// Get campaign applications
+export function useCampaignApplications(campaignId: string) {
+  return useQuery({
+    queryKey: ["applications", campaignId],
+    queryFn: async () => {
+      if (!campaignId) return [];
+
+      const response = await fetch(`/api/campaigns/${campaignId}/applications`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch applications");
+      }
+
+      return await response.json();
+    },
+    enabled: !!campaignId,
+  });
+}
+
+// Review a campaign application
+export function useReviewApplication() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      applicationId,
+      status,
+      agreedBaseFee,
+    }: {
+      applicationId: string;
+      status: "approved" | "rejected";
+      agreedBaseFee?: number;
+    }) => {
+      const response = await fetch(
+        `/api/campaigns/applications/${applicationId}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            status,
+            agreedBaseFee,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to review application");
+      }
+
+      return await response.json();
+    },
+    onSuccess: () => {
+      // Invalidate relevant queries
+      queryClient.invalidateQueries({ queryKey: ["applications"] });
+      queryClient.invalidateQueries({ queryKey: ["campaigns"] });
+    },
+  });
+}
+
+// Submit content for a campaign
+export function useSubmitContent() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      campaignId,
+      type,
+      content,
+      mediaMetadata,
+    }: {
+      campaignId: string;
+      type: string;
+      content?: any;
+      mediaMetadata?: any;
+    }) => {
+      const response = await fetch(`/api/campaigns/${campaignId}/content`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          type,
+          content,
+          mediaMetadata,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to submit content");
+      }
+
+      return await response.json();
+    },
+    onSuccess: (data, variables) => {
+      // Invalidate relevant queries
+      queryClient.invalidateQueries({
+        queryKey: ["content", variables.campaignId],
+      });
+    },
+  });
+}
+
+// Get campaign content
+export function useCampaignContent(
+  campaignId: string,
+  filters?: {
+    status?: string;
+    creatorId?: string;
+  }
+) {
+  return useQuery({
+    queryKey: ["content", campaignId, filters],
+    queryFn: async () => {
+      if (!campaignId) return [];
+
+      // Build query params
+      const params = new URLSearchParams();
+
+      if (filters?.status) {
+        params.append("status", filters.status);
+      }
+
+      if (filters?.creatorId) {
+        params.append("creatorId", filters.creatorId);
+      }
+
+      const response = await fetch(
+        `/api/campaigns/${campaignId}/content?${params.toString()}`
+      );
+      if (!response.ok) {
+        throw new Error("Failed to fetch content");
+      }
+
+      return await response.json();
+    },
+    enabled: !!campaignId,
+  });
+}
+
+// Update content status
+export function useUpdateContentStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      contentId,
+      status,
+      metadata,
+    }: {
+      contentId: string;
+      status: "approved" | "rejected" | "published" | "draft";
+      metadata?: {
+        tweetIds?: string[];
+        transactionHash?: string;
+        engagementMetrics?: any;
+        paymentAmount?: number;
+        paymentTxHash?: string;
+      };
+    }) => {
+      const response = await fetch(`/api/campaigns/content/${contentId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          status,
+          ...metadata,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to update content status");
+      }
+
+      return await response.json();
+    },
+    onSuccess: () => {
+      // Invalidate relevant queries
+      queryClient.invalidateQueries({ queryKey: ["content"] });
     },
   });
 }

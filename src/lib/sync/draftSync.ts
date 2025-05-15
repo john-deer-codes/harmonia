@@ -84,7 +84,7 @@ class DraftSyncService {
               ) {
                 // Only sync if the thread isn't submitted or pending approval
                 await this.syncThreadToBackend(thread);
-                console.log("finished syncing thread to backend 1");
+                // console.log("finished syncing thread to backend 1");
               }
             }
           } else {
@@ -103,7 +103,7 @@ class DraftSyncService {
               );
               if (threadWithTweets) {
                 await this.syncThreadToBackend(threadWithTweets);
-                console.log("finished syncing thread to backend 2");
+                // console.log("finished syncing thread to backend 2");
               }
             }
           }

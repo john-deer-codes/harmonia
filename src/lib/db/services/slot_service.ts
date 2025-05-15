@@ -1,0 +1,438 @@
+// src/services/slotService.ts
+import { PrismaClient } from "@prisma/client";
+import { v4 as uuidv4 } from "uuid";
+import { PublicKey } from "@solana/web3.js";
+import { BN } from "@coral-xyz/anchor";
+import { sharedDraftsService } from "@/lib/services";
+
+export interface SlotWithMeta {
+  id: string;
+  date: string;
+  time: string;
+  expectedEngagement: number;
+  maxRevisions: number;
+  publicKey?: PublicKey;
+  blockchainSlotId?: string;
+  tag?: string;
+}
+
+export interface SoldSlotWithMetadata {
+  id: string;
+  slotDate: string;
+  slotTime: string;
+  expectedEngagement: number;
+  maxRevisions: number;
+  revisionsLeft: number;
+  description: string;
+  blockchainSlotId?: string;
+  buyerId: string;
+  creatorId: string;
+  creatorName: string;
+  creatorImgUrl: string;
+  sharedDraftId?: string;
+}
+
+export class PrismaSlotService {
+  private prisma: PrismaClient;
+
+  constructor(prismaClient: PrismaClient) {
+    this.prisma = prismaClient;
+  }
+
+  /**
+   * Fetch available slots for a user that can be auctioned
+   * Only returns non-recurring slots with "available" status
+   */
+  async getAvailableSlotsForAuction(userId: string): Promise<SlotWithMeta[]> {
+    try {
+      const availableSlots = await this.prisma.user_slots.findMany({
+        where: {
+          userId,
+          isRecurring: false,
+          status: "available",
+          // Only get future slots
+          specificDate: {
+            gte: new Date().toISOString().split("T")[0],
+          },
+        },
+        orderBy: {
+          specificDate: "asc",
+        },
+        include: {
+          // Include tag data if needed
+        },
+      });
+
+      // Transform to the expected format
+      return availableSlots.map((slot) => ({
+        id: slot.id,
+        date: slot.specificDate ?? "",
+        time: slot.startTime,
+        expectedEngagement: slot.expectedEngagement ?? 4.5,
+        maxRevisions: slot.maxRevisions,
+        blockchainSlotId: slot.blockchainSlotId ?? undefined,
+        tag: slot.tag ?? undefined,
+      }));
+    } catch (error) {
+      console.error("Error fetching available slots:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Create a new slot in the database
+   */
+  async createSlot(
+    userId: string,
+    slotData: {
+      date: string;
+      time: string;
+      isRecurring: boolean;
+      tag?: string;
+      expectedEngagement?: number;
+      maxRevisions?: number;
+      day?: string;
+    }
+  ): Promise<string> {
+    try {
+      const now = new Date().toISOString();
+
+      // For non-recurring slots, calculate day of week
+      let day = slotData.day;
+      if (!slotData.isRecurring && slotData.date && !day) {
+        const date = new Date(slotData.date);
+        day = [
+          "Sunday",
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+        ][date.getDay()];
+      }
+
+      // Create the slot in the database
+      const slot = await this.prisma.user_slots.create({
+        data: {
+          id: uuidv4(),
+          userId,
+          day: day || "Monday",
+          startTime: slotData.time,
+          tag: slotData.tag,
+          isRecurring: slotData.isRecurring,
+          specificDate: slotData.isRecurring ? null : slotData.date,
+          status: "available",
+          expectedEngagement: slotData.expectedEngagement ?? 4.5,
+          maxRevisions: slotData.maxRevisions ?? 3,
+          createdAt: now,
+          updatedAt: now,
+        },
+      });
+
+      return slot.id;
+    } catch (error) {
+      console.error("Error creating slot:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Mark a slot as being auctioned
+   */
+  async markSlotAsAuctioned(
+    slotId: string,
+    auctionId: string,
+    blockchainSlotId?: string
+  ): Promise<void> {
+    try {
+      await this.prisma.user_slots.update({
+        where: { id: slotId },
+        data: {
+          status: "auctioned",
+          auctionId,
+          blockchainSlotId,
+          updatedAt: new Date().toISOString(),
+        },
+      });
+    } catch (error) {
+      console.error("Error marking slot as auctioned:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Create a slot on blockchain and link it to database slot
+   */
+  async linkSlotToBlockchain(
+    slotId: string,
+    blockchainSlotId: string
+  ): Promise<void> {
+    try {
+      await this.prisma.user_slots.update({
+        where: { id: slotId },
+        data: {
+          blockchainSlotId,
+          updatedAt: new Date().toISOString(),
+        },
+      });
+    } catch (error) {
+      console.error("Error linking slot to blockchain:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get slots won by a specific user with option to include expired slots
+   * @param userId The user ID to get won slots for
+   * @param includeExpired Whether to include slots with dates in the past
+   * @returns Array of won slots with metadata
+   */
+  async getWonSlotsByUser(
+    userId: string,
+    includeExpired: boolean = false
+  ): Promise<Array<SoldSlotWithMetadata>> {
+    try {
+      // Get the current date at the start of the day for comparison
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayIsoDate = today.toISOString().split("T")[0];
+
+      // Build the query conditions
+      const whereConditions: any = {
+        buyerId: userId,
+      };
+
+      // Only add the date filter if we don't want expired slots
+      if (!includeExpired) {
+        whereConditions.slotDate = {
+          gte: todayIsoDate,
+        };
+      }
+
+      // console.dir(whereConditions, { depth: null });
+
+      // Find won bids for this user with slot information
+      const wonSlots = await this.prisma.won_bids.findMany({
+        where: whereConditions,
+        include: {
+          slot: true,
+          auction: {
+            select: {
+              title: true,
+              description: true,
+            },
+          },
+          creator: {
+            select: {
+              name: true,
+              username: true,
+              profileImageUrl: true,
+            },
+          },
+          sharedDraft: true,
+        },
+        orderBy: {
+          slotDate: "asc",
+        },
+      });
+
+      // Transform to the expected format
+      return wonSlots.map((wonSlot) => ({
+        id: wonSlot.id,
+        slotDate: wonSlot.slotDate,
+        slotTime: wonSlot.slotTime,
+        expectedEngagement: wonSlot.slot.expectedEngagement ?? 4.5,
+        maxRevisions: wonSlot.maxRevisions,
+        revisionsLeft: wonSlot.maxRevisions - wonSlot.revisionsUsed,
+        description: wonSlot.auction.description || "No description provided",
+        blockchainSlotId: wonSlot.slot.blockchainSlotId || undefined,
+        buyerId: wonSlot.buyerId,
+        creatorId: wonSlot.creatorId,
+        creatorName:
+          wonSlot.creator.name || wonSlot.creator.username || "Unknown Creator",
+        creatorImgUrl:
+          wonSlot.creator.profileImageUrl ||
+          "https://avatar.iran.liara.run/public",
+        sharedDraftId: wonSlot.sharedDraftId || undefined,
+      }));
+    } catch (error) {
+      console.error("Error fetching won slots for user:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Link a shared draft to a won bid slot for collaboration
+   * @param wonBidId The id of the won bid
+   * @param sharedDraftId The id of the shared draft to link
+   */
+  async linkSharedDraftToWonBid(
+    wonBidId: string,
+    sharedDraftId: string
+  ): Promise<void> {
+    try {
+      await this.prisma.won_bids.update({
+        where: { id: wonBidId },
+        data: {
+          sharedDraftId,
+          updatedAt: new Date().toISOString(),
+        },
+      });
+    } catch (error) {
+      console.error("Error linking shared draft to won bid:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Increment the revision count for a won bid
+   * @param wonBidId The id of the won bid
+   * @returns The updated won bid with new revision count
+   * @throws Error if maximum revisions have been exceeded
+   */
+  async incrementRevisionCount(wonBidId: string): Promise<{
+    revisionsUsed: number;
+    maxRevisions: number;
+  }> {
+    try {
+      // First, get the current won bid to check revisions
+      const currentWonBid = await this.prisma.won_bids.findUnique({
+        where: { id: wonBidId },
+        select: { revisionsUsed: true, maxRevisions: true },
+      });
+
+      if (!currentWonBid) {
+        throw new Error(`Won bid with ID ${wonBidId} not found`);
+      }
+
+      // Check if max revisions would be exceeded
+      if (currentWonBid.revisionsUsed >= currentWonBid.maxRevisions) {
+        throw new Error(
+          `Maximum number of revisions (${currentWonBid.maxRevisions}) has been reached`
+        );
+      }
+
+      // Increment the revision count
+      const updatedWonBid = await this.prisma.won_bids.update({
+        where: { id: wonBidId },
+        data: {
+          revisionsUsed: {
+            increment: 1,
+          },
+          updatedAt: new Date().toISOString(),
+        },
+        select: {
+          revisionsUsed: true,
+          maxRevisions: true,
+        },
+      });
+
+      return updatedWonBid;
+    } catch (error) {
+      console.error("Error incrementing revision count:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get detailed information about a specific won bid
+   * @param wonBidId The id of the won bid
+   * @returns Detailed won bid information with related entities
+   */
+  async getWonBidDetails(wonBidId: string): Promise<any> {
+    try {
+      const wonBid = await this.prisma.won_bids.findUnique({
+        where: { id: wonBidId },
+        include: {
+          slot: true,
+          auction: true,
+          creator: {
+            select: {
+              userId: true,
+              username: true,
+              name: true,
+              profileImageUrl: true,
+              verified: true,
+            },
+          },
+          buyer: {
+            select: {
+              userId: true,
+              username: true,
+              name: true,
+              profileImageUrl: true,
+            },
+          },
+          sharedDraft: true,
+        },
+      });
+
+      if (!wonBid) {
+        throw new Error(`Won bid with ID ${wonBidId} not found`);
+      }
+
+      return wonBid;
+    } catch (error) {
+      console.error("Error getting won bid details:", error);
+      throw error;
+    }
+  }
+
+  async createSharedDraftForWonSlotBid(
+    wonBidId: string,
+    draftId: string
+  ): Promise<string | null> {
+    try {
+      // Get the won bid with related data
+      const wonBid = await this.prisma.won_bids.findUnique({
+        where: { id: wonBidId },
+        include: {
+          slot: true,
+        },
+      });
+
+      if (!wonBid) {
+        throw new Error(`Won bid with ID ${wonBidId} not found`);
+      }
+
+      // Create the shared draft
+      const sharedDraft = await sharedDraftsService.createSharedDraftForWonBid(
+        draftId,
+        wonBid.creatorId,
+        wonBid.buyerId,
+        wonBid.slotId
+      );
+
+      // Link the shared draft to the won bid
+      await this.linkSharedDraftToWonBid(wonBidId, sharedDraft.id);
+
+      return sharedDraft.accessToken;
+    } catch (error) {
+      console.error("Error creating shared draft for won bid:", error);
+      return null;
+    }
+  }
+
+  /**
+   * Mark a won bid as completed (content has been finalized)
+   * @param wonBidId The id of the won bid
+   * @returns void
+   */
+}
+
+/**
+ * Convert date and time to blockchain slot date format (seconds since epoch)
+ */
+export function dateTimeToBlockchainFormat(date: string, time: string): BN {
+  const [hours, minutes] = time.split(":").map(Number);
+  const dateObj = new Date(date);
+  dateObj.setHours(hours, minutes, 0, 0);
+  return new BN(Math.floor(dateObj.getTime() / 1000));
+}
+
+// Helper function to create the service with a singleton-like approach
+export function createSlotService(prismaClient?: PrismaClient) {
+  const client = prismaClient || new PrismaClient();
+  return new PrismaSlotService(client);
+}

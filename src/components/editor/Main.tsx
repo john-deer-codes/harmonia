@@ -43,7 +43,6 @@ import SubmissionModal from "@/app/content/compose/twitter/SubmissionModal";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
 import { useTeam } from "./context/TeamContext";
 import { WritingPromptBase } from "../WritingPrompt/WritingPromptBase";
-import { useWritingPrompt } from "../WritingPrompt/WritingPromptContext";
 
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
 

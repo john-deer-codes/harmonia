@@ -182,16 +182,10 @@ impl SlotAuction {
 
     /// Activate the auction to start accepting bids
     pub fn activate(&mut self) -> Result<()> {
-        if self.status != AuctionStatus::Created {
+        if self.status != AuctionStatus::Created && self.status != AuctionStatus::Active {
             return Err(HelmError::InvalidAuctionStatus.into());
         }
 
-        let current_time = Clock::get()?.unix_timestamp;
-
-        // Ensure auction hasn't already started
-        if current_time >= self.starts_at {
-            return Err(HelmError::AuctionAlreadyStarted.into());
-        }
 
         self.status = AuctionStatus::Active;
 
@@ -254,7 +248,7 @@ impl SlotAuction {
         let current_time = Clock::get()?.unix_timestamp;
 
         // Ensure auction has started
-        if current_time < self.starts_at {
+        if current_time < self.starts_at / 1000 {
             return Err(HelmError::AuctionNotStarted.into());
         }
 
@@ -274,6 +268,8 @@ impl SlotAuction {
         } else {
             self.base_price
         };
+
+        msg!(" amount {} , min bid amount {}", amount, min_bid);
 
         // Verify bid is high enough
         if amount < min_bid {
@@ -376,6 +372,7 @@ impl Bid {
     pub fn is_auction_cancelled(&self) -> bool {
         // This would need to check the auction account in practice
         // For method demonstration only
+        // TODO:
         false
     }
 }

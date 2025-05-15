@@ -3142,6 +3142,10 @@
               {
                 "kind": "account",
                 "path": "bidder"
+              },
+              {
+                "kind": "arg",
+                "path": "bid_timestamp"
               }
             ]
           }
@@ -3290,6 +3294,47 @@
         {
           "name": "amount",
           "type": "u64"
+        },
+        {
+          "name": "bid_timestamp",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "process_undelegation",
+      "discriminator": [
+        196,
+        28,
+        41,
+        206,
+        48,
+        37,
+        51,
+        167
+      ],
+      "accounts": [
+        {
+          "name": "base_account",
+          "writable": true
+        },
+        {
+          "name": "buffer"
+        },
+        {
+          "name": "payer",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "account_seeds",
+          "type": {
+            "vec": "bytes"
+          }
         }
       ]
     },
@@ -6978,6 +7023,13 @@
         "kind": "struct",
         "fields": [
           {
+            "name": "twitter_account",
+            "docs": [
+              "Twitter account this campaign belongs to"
+            ],
+            "type": "pubkey"
+          },
+          {
             "name": "campaign_id",
             "docs": [
               "Unique campaign identifier (matches off-chain database ID)"
@@ -6990,13 +7042,6 @@
               "SHA-256 hash of campaign configuration"
             ],
             "type": "string"
-          },
-          {
-            "name": "twitter_account",
-            "docs": [
-              "Twitter account this campaign belongs to"
-            ],
-            "type": "pubkey"
           },
           {
             "name": "creation_timestamp",
@@ -9136,9 +9181,6 @@
           {
             "name": "base_price",
             "docs": [
-              "Auction title",
-              "Auction description",
-              "Content category",
               "Minimum bid price in USDC (lamports)"
             ],
             "type": "u64"

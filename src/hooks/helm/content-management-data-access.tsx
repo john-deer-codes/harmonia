@@ -182,7 +182,7 @@ export function useCreateContent() {
       }
     },
     onSuccess: (result, variables) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate contents query for this Twitter account
       queryClient.invalidateQueries({
         queryKey: [
@@ -243,7 +243,7 @@ export function useSubmitContentForApproval() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate content query
       queryClient.invalidateQueries({
         queryKey: [
@@ -304,7 +304,7 @@ export function useApproveContent() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate content query
       queryClient.invalidateQueries({
         queryKey: [
@@ -367,7 +367,7 @@ export function useRejectContent() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate content query
       queryClient.invalidateQueries({
         queryKey: [
@@ -434,7 +434,7 @@ export function usePublishContent() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate content query
       queryClient.invalidateQueries({
         queryKey: [
@@ -511,7 +511,7 @@ export function useUpdateContentMetrics() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate metrics query
       queryClient.invalidateQueries({
         queryKey: [
@@ -572,7 +572,7 @@ export function useCancelContent() {
       }
     },
     onSuccess: (result) => {
-      transactionToast(result.signature);
+      // transactionToast(result.signature);
       // Invalidate content query
       queryClient.invalidateQueries({
         queryKey: [

@@ -1,4 +1,3 @@
-// /lib/services/index.ts
 import { prismaDb } from "../db/prisma_service";
 import {
   createDraftTweetsService,
@@ -40,6 +39,26 @@ import {
   createPublishedContentService,
   PrismaPublishedContentService,
 } from "../db/services/published_content";
+// import {
+//   PrismaCampaignService,
+//   createCampaignService,
+// } from "../db/services/campaign";
+import {
+  createNotificationService,
+  PrismaNotificationService,
+} from "../db/services/notification_service";
+import {
+  createAuctionService,
+  PrismaAuctionService,
+} from "../db/services/auction_service";
+import {
+  createSlotService,
+  PrismaSlotService,
+} from "../db/services/slot_service";
+import {
+  createCampaignService,
+  PrismaCampaignService,
+} from "../db/services/campaign_service";
 
 // Service instances
 let draftTweetsService: PrismaDraftTweetsService;
@@ -52,6 +71,10 @@ let sharedDraftCommentsService: PrismaSharedDraftCommentsService;
 let contentApprovalsService: PrismaContentApprovalsService;
 let teamInvitesService: PrismaTeamInvitesService;
 let publishedContentService: PrismaPublishedContentService;
+let campaignService: PrismaCampaignService;
+let notificationService: PrismaNotificationService;
+let auctionService: PrismaAuctionService;
+let slotService: PrismaSlotService;
 
 // Initialize all services
 function initializeServices() {
@@ -85,6 +108,18 @@ function initializeServices() {
   if (!publishedContentService) {
     publishedContentService = createPublishedContentService(prismaDb);
   }
+  if (!campaignService) {
+    campaignService = createCampaignService(prismaDb);
+  }
+  if (!notificationService) {
+    notificationService = createNotificationService(prismaDb);
+  }
+  if (!auctionService) {
+    auctionService = createAuctionService(prismaDb);
+  }
+  if (!slotService) {
+    slotService = createSlotService(prismaDb);
+  }
 }
 
 // Initialize services on module import
@@ -102,6 +137,10 @@ export {
   contentApprovalsService,
   teamInvitesService,
   publishedContentService,
+  campaignService,
+  notificationService,
+  auctionService,
+  slotService,
 };
 
 // Types export
@@ -116,18 +155,8 @@ export type {
   PrismaContentApprovalsService,
   PrismaTeamInvitesService,
   PrismaPublishedContentService,
+  PrismaCampaignService,
+  PrismaNotificationService,
+  PrismaAuctionService,
+  PrismaSlotService,
 };
-
-// Optional: Export a function to reinitialize services (useful for testing)
-export function reinitializeServices() {
-  draftTweetsService = createDraftTweetsService(prismaDb);
-  draftThreadsService = createDraftThreadsService(prismaDb);
-  userTokensService = createUserTokensService(prismaDb);
-  scheduledTweetsService = createScheduledTweetsService(prismaDb);
-  scheduledThreadsService = createScheduledThreadsService(prismaDb);
-  sharedDraftsService = createSharedDraftsService(prismaDb);
-  sharedDraftCommentsService = createSharedDraftCommentsService(prismaDb);
-  contentApprovalsService = createContentApprovalsService(prismaDb);
-  teamInvitesService = createTeamInvitesService(prismaDb);
-  publishedContentService = createPublishedContentService(prismaDb);
-}

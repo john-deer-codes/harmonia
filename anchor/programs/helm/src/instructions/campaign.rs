@@ -1,6 +1,5 @@
 // src/instructions/campaign.rs
 use anchor_lang::prelude::*;
-// use anchor_spl::token::{ self, Mint, Token, TokenAccount, Transfer };
 use anchor_spl::token_interface::{ self, Mint, TokenInterface, TokenAccount, TransferChecked };
 use crate::{
     constants::{

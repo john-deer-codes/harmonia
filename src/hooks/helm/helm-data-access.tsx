@@ -3,7 +3,7 @@
 "use client";
 
 import { useWallet } from "@solana/wallet-adapter-react";
-import { PublicKey, SystemProgram, Keypair} from "@solana/web3.js";
+import { PublicKey, SystemProgram, Keypair } from "@solana/web3.js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useTransactionToast } from "@/components/ui/ui-layout";
@@ -202,23 +202,28 @@ export function useVerifyTwitterAccount() {
   return useMutation({
     mutationKey: ["helm", "verify-twitter-account", { cluster }],
     mutationFn: async ({
-      twitterAccountPDA,
+      twitterId,
       verificationAuthority,
     }: {
-      twitterAccountPDA: PublicKey;
-      verificationAuthority: Keypair; // This would need to be handled carefully on the frontend
+      twitterId: string;
+      verificationAuthority: PublicKey;
     }) => {
       if (!wallet) throw new Error("Wallet not connected");
 
       try {
+        // Derive the Twitter account PDA
+        const [twitterAccountPDA] = PublicKey.findProgramAddressSync(
+          [Buffer.from("twitter-account"), Buffer.from(twitterId)],
+          program.programId
+        );
+
         // Verify the Twitter account
         const signature = await program.methods
           .verifyTwitterAccount()
           .accountsPartial({
             twitterAccount: twitterAccountPDA,
-            authority: verificationAuthority.publicKey,
+            authority: verificationAuthority,
           })
-          .signers([verificationAuthority])
           .rpc();
 
         return { signature, twitterAccountPDA };
@@ -239,6 +244,7 @@ export function useVerifyTwitterAccount() {
     onError: (error: Error) => {
       toast.error(`Failed to verify Twitter account: ${error.message}`);
     },
+    
   });
 }
 

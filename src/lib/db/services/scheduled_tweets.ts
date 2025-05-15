@@ -47,7 +47,8 @@ export class PrismaScheduledTweetsService {
         createdAt: tweet.createdAt,
         error: tweet.error || null,
         userId: tweet.userId,
-        teamId: tweet.teamId || undefined,
+        teamId: tweet.teamId || null,
+        sourceDraftId: tweet.id || null,
       },
       create: {
         id: tweet.id,
@@ -60,7 +61,8 @@ export class PrismaScheduledTweetsService {
         createdAt: tweet.createdAt,
         error: tweet.error || null,
         userId: tweet.userId,
-        teamId: tweet.teamId || undefined,
+        teamId: tweet.teamId || null,
+        sourceDraftId: tweet.id || null,
       },
     });
   }

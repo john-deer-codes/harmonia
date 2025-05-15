@@ -31,15 +31,15 @@ export async function POST(req: NextRequest) {
     const { type, data } = body;
     const now = new Date().toISOString();
 
-    console.dir(
-      {
-        type,
-        data,
-      },
-      { depth: null }
-    );
+    // console.dir(
+    //   {
+    //     type,
+    //     data,
+    //   },
+    //   { depth: null }
+    // );
 
-    console.log(" data checklist", data.checklist);
+    // console.log(" data checklist", data.checklist);
 
     if (type === "tweet") {
       const tweet = {

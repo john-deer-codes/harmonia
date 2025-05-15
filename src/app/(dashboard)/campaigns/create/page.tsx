@@ -69,12 +69,16 @@ import {
 import { cn } from "@/utils/ts-merge";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { useCreateCampaignWithEscrow } from "@/hooks/helm/campaign-management-data-access";
-import { PublicKey } from "@solana/web3.js";
+import { USDCMINT } from "@/utils/helm";
+import { useFakeFundWalletWithUSDC } from "@/hooks/helm/helm-program-data-access";
+import { CreateCampaignData } from "@/lib/db/services/campaign_service";
+// import { CreateCampaignData } from "@/services/campaignService";
 
 export default function CreateCampaignPage() {
   const { publicKey, connected } = useWallet();
   const router = useRouter();
   const transactionToast = useTransactionToast();
+  const { mutateAsync: fakeFundAWalletWithUSDC } = useFakeFundWalletWithUSDC();
 
   // Use the campaign creation hook from your data access layer
   const {
@@ -180,8 +184,8 @@ export default function CreateCampaignPage() {
       const walletSlice = publicKey.toString().slice(0, 8);
       setCampaignId(`${timestamp}-${walletSlice}`);
 
-      // Set a default twitter ID (in a real app, this would come from user data)
-      setTwitterId(`twitter-${walletSlice}`);
+      const userId = localStorage.getItem("helm_app_current_user_id");
+      setTwitterId(userId || "");
     }
   }, [publicKey]);
 
@@ -303,40 +307,64 @@ export default function CreateCampaignPage() {
     setIsSubmitting(true);
 
     try {
-      // Generate config hash from campaign details
-      const configHash = await generateConfigHash();
-
-      // Get start and end dates in Unix timestamp (seconds)
       const startUnixTime = startDate
-        ? Math.floor(startDate.getTime() / 1000)
-        : Math.floor(Date.now() / 1000);
+        ? Math.floor(startDate.getTime())
+        : Math.floor(Date.now());
       const endUnixTime = endDate
-        ? Math.floor(endDate.getTime() / 1000)
-        : Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60; // Default 30 days
+        ? Math.floor(endDate.getTime())
+        : Math.floor(Date.now()) + 30 * 24 * 60 * 60; // Default 30 days
 
       // Get USDC mint (on mainnet it's this address, but for testing you might use a different one)
-      const usdcMint = new PublicKey(
-        "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
-      );
 
       // In a real app, you'd fetch the user's USDC token account
       // For now, we'll simulate it with the wallet's public key
       // You would use getAssociatedTokenAddress in a real implementation
-      const brandTokenAccount = publicKey;
+
+      // TODO: remove this section later
+      const brandTokenAccount = await fakeFundAWalletWithUSDC(publicKey);
 
       // Convert budget to USDC format (6 decimals)
       const totalBudget = campaignBudget * 1_000_000; // USDC has 6 decimals
 
-      // Create campaign with escrow using the hook from campaign-management-data-access
+      // Create campaign with escrow using the hook
+      // from campaign-management-data-access
       const result = await createCampaignWithEscrow({
         twitterId,
-        campaignId,
-        configHash,
-        startDate: startUnixTime,
-        endDate: endUnixTime,
-        totalBudget,
-        usdcMint,
-        brandTokenAccount,
+        campaignData: {
+          twitterId,
+          campaignId,
+          name: campaignName,
+          description: campaignDescription,
+          contentGuidelines,
+          budget: totalBudget,
+          startDate: startUnixTime.toString(),
+          endDate: endUnixTime.toString(),
+          tags: campaignTags,
+          campaignType,
+          maxCreators,
+          baseFee,
+          enablePerformanceBonus,
+          engagementMetrics: engagementMetrics.filter((m) => m.enabled),
+          minFollowers,
+          audienceType,
+          preferredTimezone,
+          creatorCategories,
+          verifiedOnly,
+          exclusivity,
+          exclusivityDays,
+          contentApproval,
+          maxRevisions,
+          requireProof,
+          restrictContentTypes,
+          allowedContentTypes: restrictContentTypes
+            ? allowedContentTypes
+            : undefined,
+          // configHash: string;
+          // blockchainCampaignId?: string;
+          // teamId?: string;
+        } as CreateCampaignData,
+        usdcMint: USDCMINT,
+        brandTokenAccount: brandTokenAccount,
       });
 
       if (result.signature) {
@@ -352,65 +380,10 @@ export default function CreateCampaignPage() {
       }
     } catch (error) {
       console.error("Error creating campaign:", error);
-      alert("Failed to create campaign. Please try again.");
+      // alert("Failed to create campaign. Please try again.");
     } finally {
       setIsSubmitting(false);
       setShowConfirmDialog(false);
-    }
-  };
-
-  // Generate a hash for campaign config verification
-  const generateConfigHash = async (): Promise<string> => {
-    try {
-      // Create a string representation of the campaign configuration
-      const campaignConfig = JSON.stringify({
-        name: campaignName,
-        description: campaignDescription,
-        budget: campaignBudget,
-        startDate: startDate?.toISOString(),
-        endDate: endDate?.toISOString(),
-        campaignType,
-        baseFee,
-        maxBonus,
-        engagementMetrics: engagementMetrics.filter((m) => m.enabled),
-        tags: campaignTags,
-        targetingCriteria: {
-          minFollowers,
-          audienceType,
-          categories: creatorCategories,
-          verifiedOnly,
-        },
-        terms: {
-          exclusivity,
-          exclusivityDays,
-          contentApproval,
-          maxRevisions,
-          requireProof,
-          allowedContentTypes: restrictContentTypes
-            ? allowedContentTypes
-            : null,
-        },
-      });
-
-      // Create a hash using the crypto API
-      const encoder = new TextEncoder();
-      const data = encoder.encode(campaignConfig);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-
-      // Convert hash to hex string
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      const hashHex = hashArray
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("");
-
-      return hashHex;
-    } catch (error) {
-      console.error("Error generating config hash:", error);
-      // Fallback to a random string (only for demo purposes)
-      return (
-        Math.random().toString(36).substring(2, 15) +
-        Math.random().toString(36).substring(2, 15)
-      );
     }
   };
 

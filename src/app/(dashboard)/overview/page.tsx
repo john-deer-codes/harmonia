@@ -1,5 +1,6 @@
 // File: app/dashboard/creator/page.tsx
 "use client";
+import dynamic from "next/dynamic";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -44,7 +45,7 @@ const appliedCampaigns = [
     campaignId: "1",
     campaignName: "Summer Product Launch",
     brandName: "Fashion Brand",
-    brandLogo: "/brands/fashion-brand.png",
+    brandLogo: "https://avatar.iran.liara.run/public",
     appliedAt: "2025-06-10",
     status: "approved", // applied, approved, rejected
     baseFee: 200,
@@ -55,7 +56,7 @@ const appliedCampaigns = [
     campaignId: "2",
     campaignName: "Crypto Education Series",
     brandName: "BlockChain Inc",
-    brandLogo: "/brands/blockchain-inc.png",
+    brandLogo: "https://avatar.iran.liara.run/public",
     appliedAt: "2025-06-11",
     status: "applied", // applied, approved, rejected
     baseFee: 500,
@@ -66,7 +67,7 @@ const appliedCampaigns = [
     campaignId: "3",
     campaignName: "Fitness Challenge",
     brandName: "FitLife",
-    brandLogo: "/brands/fitlife.png",
+    brandLogo: "https://avatar.iran.liara.run/public",
     appliedAt: "2025-06-05",
     status: "rejected", // applied, approved, rejected
     baseFee: 300,
@@ -81,7 +82,7 @@ const createdContent = [
     campaignId: "1",
     campaignName: "Summer Product Launch",
     brandName: "Fashion Brand",
-    brandLogo: "/brands/fashion-brand.png",
+    brandLogo: "https://avatar.iran.liara.run/public",
     content:
       "Just got my hands on the new summer collection from @FashionBrand and I'm obsessed! The fabrics are perfect for hot days and the designs are 🔥 #SummerStyle #FashionBrand",
     submittedAt: "2025-06-12",
@@ -105,7 +106,7 @@ const createdContent = [
     campaignId: "1",
     campaignName: "Summer Product Launch",
     brandName: "Fashion Brand",
-    brandLogo: "/brands/fashion-brand.png",
+    brandLogo: "https://avatar.iran.liara.run/public",
     content:
       "Beach day essentials from @FashionBrand's summer collection! Their new linen shirts are perfect for staying cool while looking hot 😎 #SummerStyle #FashionBrand",
     submittedAt: "2025-06-18",
@@ -378,7 +379,10 @@ export default function CreatorDashboard() {
                                   </Badge>
                                 </div>
                                 <div className="mt-3 flex justify-between items-center">
-                                  <div className="text-sm">
+                                  <div
+                                    className="text-sm"
+                                    suppressHydrationWarning
+                                  >
                                     <span className="text-neutral-400">
                                       <Calendar className="inline-block mr-1 h-3 w-3" />
                                       Applied:

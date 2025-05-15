@@ -18,7 +18,7 @@ const links: { label: string; path: string }[] = [
 ];
 
 // // the Scheduler
-// initializeAppWideServices();
+initializeAppWideServices();
 
 export default function RootLayout({
   children,

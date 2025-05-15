@@ -21,6 +21,7 @@ export class PrismaDraftThreadsService {
       userId: thread.userId,
       teamId: thread.teamId,
       checklist: thread.checklist ? JSON.parse(thread.checklist) : undefined,
+      slotId: thread.slotId || undefined,
     };
   }
 
@@ -38,6 +39,7 @@ export class PrismaDraftThreadsService {
       tags: tweet.tags ? JSON.parse(tweet.tags) : [],
       userId: tweet.userId,
       teamId: tweet.teamId,
+      slotId: tweet.slotId || undefined,
     };
   }
 
@@ -73,6 +75,7 @@ export class PrismaDraftThreadsService {
           rejectedAt: thread.rejectedAt || null,
           rejectionReason: thread.rejectionReason || null,
           checklist: thread.checklist ? JSON.stringify(thread.checklist) : null,
+          slotId: thread.slotId || null, // Update slotId
         },
         create: {
           id: thread.id,
@@ -89,6 +92,7 @@ export class PrismaDraftThreadsService {
           rejectedAt: thread.rejectedAt || null,
           rejectionReason: thread.rejectionReason || null,
           checklist: thread.checklist ? JSON.stringify(thread.checklist) : null,
+          slotId: thread.slotId || null, // Create with slotId
         },
       });
 
@@ -108,6 +112,7 @@ export class PrismaDraftThreadsService {
             userId: tweet.userId,
             teamId: thread.teamId || null, // Use thread's teamId
             isSubmitted: thread.isSubmitted || false, // Use thread's submission status
+            slotId: thread.slotId || null, // Use thread's slotId for consistency
           },
           create: {
             id: tweet.id,
@@ -122,6 +127,7 @@ export class PrismaDraftThreadsService {
             userId: tweet.userId,
             teamId: thread.teamId || null, // Use thread's teamId
             isSubmitted: thread.isSubmitted || false, // Use thread's submission status
+            slotId: thread.slotId || null, // Use thread's slotId for consistency
           },
         });
       }

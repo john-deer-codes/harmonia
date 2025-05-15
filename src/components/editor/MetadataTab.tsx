@@ -1,4 +1,4 @@
-// // src/components/editor/MetadataTab.tsx
+// src/components/editor/MetadataTab.tsx
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useEditor } from "./context/Editor";
@@ -16,6 +16,7 @@ import TagsSection from "./TagsSection";
 import { useTeam } from "./context/TeamContext";
 import { useUserAccount } from "./context/account";
 import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
+import CreatorSlots from "./CreatorSlots";
 
 const formatTimeAgo = (date: Date): string => {
   const minutes = Math.floor((new Date().getTime() - date.getTime()) / 60000);
@@ -174,7 +175,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
   return (
     <div
       className={cn(
-        "w-full bg-transparent",
+        "w-full bg-transparent overflow-y-auto max-h-screen",
         "md:border-l md:border-gray-800",
         className
       )}
@@ -454,6 +455,15 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
             </div>
           </CollapsibleSection>
         )}
+
+      {/* Creator Slots Section */}
+      <CollapsibleSection
+        id="metadata-creator-slots"
+        title="Creator Slots"
+        defaultExpanded={true}
+      >
+        <CreatorSlots />
+      </CollapsibleSection>
     </div>
   );
 };

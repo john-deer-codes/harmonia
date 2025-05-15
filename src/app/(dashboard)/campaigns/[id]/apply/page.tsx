@@ -148,9 +148,7 @@ export default function CampaignApplication({
           bonusMetric: "clicks",
           bonusThreshold: 100,
           deadline: campaign
-            ? new Date(campaign.endDate?.toNumber() * 1000)
-                .toISOString()
-                .split("T")[0]
+            ? new Date(campaign.endDate ?? 0 * 1000).toISOString().split("T")[0]
             : "2025-07-30",
           applicants: 23,
           // slots: campaign ? campaign.maxCreators?.toNumber() || 5 : 5,
@@ -195,14 +193,14 @@ export default function CampaignApplication({
 
       // Extract necessary PDAs and account information
       const twitterAccountPDA = new PublicKey("demo-twitter-account-pda"); // This would be derived properly in a real app
-      const campaignPDA = campaign.publicKey;
-      const campaignEscrowPDA = await deriveCampaignEscrowPDA(
-        twitterAccountPDA,
-        params.id
-      );
+      // const campaignPDA = campaign.publicKey;
+      // const campaignEscrowPDA = await deriveCampaignEscrowPDA(
+      //   twitterAccountPDA,
+      //   params.id
+      // );
 
       // Create a unique creatorId - in a real app, this might be a Twitter handle or other identifier
-      const creatorId = publicKey.toString().slice(0, 10);
+      // const creatorId = publicKey.toString().slice(0, 10);
 
       // Base payment and max bonus from the campaign (in USDC format with 6 decimals)
       // const basePayment = campaign.basePayment?.toNumber() || 500_000_000; // 500 USDC

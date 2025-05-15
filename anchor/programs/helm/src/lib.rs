@@ -1,5 +1,6 @@
 // src/lib.rs
 use anchor_lang::prelude::*;
+use ephemeral_rollups_sdk::anchor::ephemeral;
 
 pub mod state;
 pub mod errors;
@@ -12,6 +13,7 @@ use crate::instructions::*;
 
 declare_id!("D9nBEe6FjDwub19rBUPUsThMqgBYF4aGCNaYBVcGr2zf");
 
+#[ephemeral]
 #[program]
 pub mod helm {
     use super::*;
@@ -206,8 +208,8 @@ pub mod helm {
     }
 
     /// Places a bid on an auction
-    pub fn place_bid(ctx: Context<PlaceBid>, amount: u64) -> Result<()> {
-        instructions::slot_auction::place_bid(ctx, amount)
+    pub fn place_bid(ctx: Context<PlaceBid>, amount: u64, bid_timestamp: i64) -> Result<()> {
+        instructions::slot_auction::place_bid(ctx, amount, bid_timestamp)
     }
 
     /// Ends an auction
@@ -233,9 +235,6 @@ pub mod helm {
     ) -> Result<()> {
         instructions::slot_auction::request_revision(ctx, description, revision_number)
     }
-    // pub fn request_revision(ctx: Context<RequestRevision>, description: String) -> Result<()> {
-    //     instructions::slot_auction::request_revision(ctx, description)
-    // }
 
     /// Completes a revision request
     pub fn complete_revision(ctx: Context<CompleteRevision>) -> Result<()> {

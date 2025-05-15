@@ -111,7 +111,6 @@ pub struct ContentPublished {
     pub timestamp: i64,
 }
 
-
 #[event]
 pub struct SlotCreated {
     pub slot: Pubkey,

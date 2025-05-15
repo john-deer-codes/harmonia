@@ -1,7 +1,7 @@
 // app/content/calendar/slot/page.tsx
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   ChevronDown,
   X,
@@ -22,6 +22,7 @@ import {
 import { timeZones } from "./timezone-data";
 import { slotStorage, Slot, Tag, SlotManagerConfig } from "@/utils/slotStorage";
 import { slotApiService } from "@/utils/slotApiService";
+import debounce from "lodash/debounce";
 
 const SchedulingPage: React.FC = () => {
   // State
@@ -95,6 +96,70 @@ const SchedulingPage: React.FC = () => {
       timeOptions.push(`${formattedHour}:${formattedMinute}`);
     }
   }
+
+  // Auto-save debounced functions
+  const debouncedSaveSlot = useCallback(
+    debounce(async (slot: Slot) => {
+      setSaveStatus("idle");
+      try {
+        const success = await slotApiService.updateSlot(slot.id, slot);
+        if (success) {
+          setSaveStatus("success");
+          setTimeout(() => setSaveStatus("idle"), 3000);
+        } else {
+          setSaveStatus("error");
+          setTimeout(() => setSaveStatus("idle"), 3000);
+        }
+      } catch (error) {
+        console.error("Error saving slot:", error);
+        setSaveStatus("error");
+        setTimeout(() => setSaveStatus("idle"), 3000);
+      }
+    }, 2000),
+    []
+  );
+
+  const debouncedSaveTag = useCallback(
+    debounce(async (tag: Tag) => {
+      setSaveStatus("idle");
+      try {
+        const success = await slotApiService.updateTag(tag.id, tag);
+        if (success) {
+          setSaveStatus("success");
+          setTimeout(() => setSaveStatus("idle"), 3000);
+        } else {
+          setSaveStatus("error");
+          setTimeout(() => setSaveStatus("idle"), 3000);
+        }
+      } catch (error) {
+        console.error("Error saving tag:", error);
+        setSaveStatus("error");
+        setTimeout(() => setSaveStatus("idle"), 3000);
+      }
+    }, 2000),
+    []
+  );
+
+  const debouncedSaveConfig = useCallback(
+    debounce(async (config: SlotManagerConfig) => {
+      setSaveStatus("idle");
+      try {
+        const success = await slotApiService.saveConfig(config);
+        if (success) {
+          setSaveStatus("success");
+          setTimeout(() => setSaveStatus("idle"), 3000);
+        } else {
+          setSaveStatus("error");
+          setTimeout(() => setSaveStatus("idle"), 3000);
+        }
+      } catch (error) {
+        console.error("Error saving config:", error);
+        setSaveStatus("error");
+        setTimeout(() => setSaveStatus("idle"), 3000);
+      }
+    }, 2000),
+    []
+  );
 
   // Initialize the page with data from localStorage and then try to fetch from server
   useEffect(() => {
@@ -200,7 +265,33 @@ const SchedulingPage: React.FC = () => {
     }
   }, [slots, tags, timezone, naturalPosting, isLoading]);
 
-  // Auto-detect timezone
+  // // Auto-detect timezone
+  // const detectTimezone = () => {
+  //   setDetectingTimezone(true);
+
+  //   // Use browser API to detect timezone
+  //   setTimeout(() => {
+  //     const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  //     // Find the closest match in our timeZones array
+  //     const timezoneMatch = timeZones.find(
+  //       (tz) =>
+  //         detectedTimezone.includes(tz.city) ||
+  //         detectedTimezone.includes(tz.region)
+  //     );
+
+  //     if (timezoneMatch) {
+  //       setTimezone(`${timezoneMatch.region} > ${timezoneMatch.city}`);
+  //     } else {
+  //       // Fallback to a default
+  //       setTimezone("America > New York");
+  //     }
+
+  //     setDetectingTimezone(false);
+  //     setIsDirty(true);
+  //   }, 1000);
+  // };
+  // Update the detectTimezone function
   const detectTimezone = () => {
     setDetectingTimezone(true);
 
@@ -215,17 +306,41 @@ const SchedulingPage: React.FC = () => {
           detectedTimezone.includes(tz.region)
       );
 
-      if (timezoneMatch) {
-        setTimezone(`${timezoneMatch.region} > ${timezoneMatch.city}`);
-      } else {
-        // Fallback to a default
-        setTimezone("America > New York");
-      }
+      const newTimezone = timezoneMatch
+        ? `${timezoneMatch.region} > ${timezoneMatch.city}`
+        : "America > New York";
 
+      setTimezone(newTimezone);
       setDetectingTimezone(false);
       setIsDirty(true);
+
+      // Auto-save config
+      debouncedSaveConfig({
+        timezone: newTimezone,
+        naturalPosting,
+      });
     }, 1000);
   };
+
+  // Then create effect for timezone changes
+  useEffect(() => {
+    if (!isLoading && timezone) {
+      debouncedSaveConfig({
+        timezone,
+        naturalPosting,
+      });
+    }
+  }, [timezone]);
+
+  // And effect for naturalPosting changes
+  useEffect(() => {
+    if (!isLoading) {
+      debouncedSaveConfig({
+        timezone,
+        naturalPosting,
+      });
+    }
+  }, [naturalPosting]);
 
   // Filter timezones based on search
   const filteredTimeZones = timezoneSearch
@@ -316,11 +431,103 @@ const SchedulingPage: React.FC = () => {
       day: day as Slot["day"],
       startTime: time,
       isRecurring: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
 
+    // Add to state first
     setSlots([...slots, newSlot]);
+
+    // Auto-save this slot
+    slotApiService
+      .saveSlotData({
+        slots: [newSlot],
+        tags: [],
+        config: { timezone, naturalPosting },
+      })
+      .then((success) => {
+        if (success) {
+          setSaveStatus("success");
+          setTimeout(() => setSaveStatus("idle"), 3000);
+        } else {
+          setSaveStatus("error");
+          setTimeout(() => setSaveStatus("idle"), 3000);
+        }
+      });
+
+    // Show saving indicator
+    setSaveStatus("idle");
+    setIsDirty(true);
   };
 
+  // // Add a new recurring slot
+  // const addSlot = (day: string) => {
+  //   // Find a time that isn't already used for this day
+  //   let time = "09:00";
+  //   let timeIndex = 0;
+
+  //   while (
+  //     timeSlotExists(day, time, true) &&
+  //     timeIndex < timeOptions.length - 1
+  //   ) {
+  //     timeIndex++;
+  //     time = timeOptions[timeIndex];
+  //   }
+
+  //   // If all times are taken, alert the user
+  //   if (timeSlotExists(day, time, true)) {
+  //     alert(`All available time slots for ${day} are already scheduled.`);
+  //     return;
+  //   }
+
+  //   const newSlot: Slot = {
+  //     id: Date.now().toString(),
+  //     day: day as Slot["day"],
+  //     startTime: time,
+  //     isRecurring: true,
+  //   };
+
+  //   setSlots([...slots, newSlot]);
+  // };
+
+  // // Add a new one-off slot
+  // const addOneOffSlot = () => {
+  //   if (!newOneOffDate) {
+  //     alert("Please select a date for the one-off slot.");
+  //     return;
+  //   }
+
+  //   const date = new Date(newOneOffDate);
+  //   const day = days[date.getDay()];
+
+  //   let time = "09:00";
+  //   let timeIndex = 0;
+
+  //   while (
+  //     timeSlotExists(day, time, false, newOneOffDate) &&
+  //     timeIndex < timeOptions.length - 1
+  //   ) {
+  //     timeIndex++;
+  //     time = timeOptions[timeIndex];
+  //   }
+
+  //   if (timeSlotExists(day, time, false, newOneOffDate)) {
+  //     alert(`All available time slots for this date are already scheduled.`);
+  //     return;
+  //   }
+
+  //   const newSlot: Slot = {
+  //     id: Date.now().toString(),
+  //     day: day as Slot["day"],
+  //     startTime: time,
+  //     isRecurring: false,
+  //     specificDate: newOneOffDate,
+  //   };
+
+  //   setSlots([...slots, newSlot]);
+  //   setShowOneOffForm(false);
+  //   setNewOneOffDate("");
+  // };
   // Add a new one-off slot
   const addOneOffSlot = () => {
     if (!newOneOffDate) {
@@ -353,11 +560,35 @@ const SchedulingPage: React.FC = () => {
       startTime: time,
       isRecurring: false,
       specificDate: newOneOffDate,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
 
+    // Add to state
     setSlots([...slots, newSlot]);
     setShowOneOffForm(false);
     setNewOneOffDate("");
+
+    // Auto-save this slot
+    slotApiService
+      .saveSlotData({
+        slots: [newSlot],
+        tags: [],
+        config: { timezone, naturalPosting },
+      })
+      .then((success) => {
+        if (success) {
+          setSaveStatus("success");
+          setTimeout(() => setSaveStatus("idle"), 3000);
+        } else {
+          setSaveStatus("error");
+          setTimeout(() => setSaveStatus("idle"), 3000);
+        }
+      });
+
+    // Show saving indicator
+    setSaveStatus("idle");
+    setIsDirty(true);
   };
 
   // Toggle slot recurring status
@@ -408,9 +639,31 @@ const SchedulingPage: React.FC = () => {
     }
   };
 
-  // Delete a slot
-  const deleteSlot = (slotId: string) => {
-    setSlots(slots.filter((slot) => slot.id !== slotId));
+  // // Delete a slot
+  // const deleteSlot = (slotId: string) => {
+  //   setSlots(slots.filter((slot) => slot.id !== slotId));
+  // };
+
+  // Delete a slot with API call
+  const deleteSlot = async (slotId: string) => {
+    try {
+      // Delete via API first
+      const success = await slotApiService.deleteSlot(slotId);
+
+      if (success) {
+        // Then update UI
+        setSlots(slots.filter((slot) => slot.id !== slotId));
+        setSaveStatus("success");
+        setTimeout(() => setSaveStatus("idle"), 3000);
+      } else {
+        setSaveStatus("error");
+        setTimeout(() => setSaveStatus("idle"), 3000);
+      }
+    } catch (error) {
+      console.error("Error deleting slot:", error);
+      setSaveStatus("error");
+      setTimeout(() => setSaveStatus("idle"), 3000);
+    }
   };
 
   // Open delete tag modal
@@ -419,27 +672,94 @@ const SchedulingPage: React.FC = () => {
     setShowTagDeleteModal(true);
   };
 
-  // Confirm delete tag
-  const confirmDeleteTag = () => {
+  // // Confirm delete tag
+  // const confirmDeleteTag = () => {
+  //   if (!tagToDelete) return;
+
+  //   // Remove tag from all slots that use it
+  //   setSlots(
+  //     slots.map((slot) =>
+  //       slot.tag === tagToDelete.id ? { ...slot, tag: undefined } : slot
+  //     )
+  //   );
+
+  //   // Delete the tag
+  //   setTags(tags.filter((t) => t.id !== tagToDelete.id));
+
+  //   // Close modal
+  //   setShowTagDeleteModal(false);
+  //   setTagToDelete(null);
+  // };
+  // Confirm delete tag with API call
+  const confirmDeleteTag = async () => {
     if (!tagToDelete) return;
 
-    // Remove tag from all slots that use it
-    setSlots(
-      slots.map((slot) =>
-        slot.tag === tagToDelete.id ? { ...slot, tag: undefined } : slot
-      )
-    );
+    try {
+      // Delete via API first
+      const success = await slotApiService.deleteTag(tagToDelete.id);
 
-    // Delete the tag
-    setTags(tags.filter((t) => t.id !== tagToDelete.id));
+      if (success) {
+        // Remove tag from all slots that use it
+        const updatedSlots = slots.map((slot) =>
+          slot.tag === tagToDelete.id ? { ...slot, tag: undefined } : slot
+        );
+
+        // Update slots that referenced this tag
+        updatedSlots.forEach((slot) => {
+          if (slot.tag === tagToDelete.id) {
+            debouncedSaveSlot({ ...slot, tag: undefined });
+          }
+        });
+
+        // Update state
+        setSlots(updatedSlots);
+        setTags(tags.filter((t) => t.id !== tagToDelete.id));
+
+        setSaveStatus("success");
+        setTimeout(() => setSaveStatus("idle"), 3000);
+      } else {
+        setSaveStatus("error");
+        setTimeout(() => setSaveStatus("idle"), 3000);
+      }
+    } catch (error) {
+      console.error("Error deleting tag:", error);
+      setSaveStatus("error");
+      setTimeout(() => setSaveStatus("idle"), 3000);
+    }
 
     // Close modal
     setShowTagDeleteModal(false);
     setTagToDelete(null);
   };
 
-  // Add a new tag
-  const addTag = () => {
+  // // Add a new tag
+  // const addTag = () => {
+  //   if (tags.length >= 10) {
+  //     alert("You can only create up to 10 tags.");
+  //     return;
+  //   }
+
+  //   if (!newTagName.trim()) {
+  //     alert("Please enter a tag name.");
+  //     return;
+  //   }
+
+  //   const newTag: Tag = {
+  //     id: Date.now().toString(),
+  //     name: newTagName,
+  //     color: newTagColor,
+  //   };
+
+  //   setTags([...tags, newTag]);
+  //   setNewTagName("");
+  //   // Set a new random color for the next tag
+  //   setNewTagColor(
+  //     tagColorPalette[Math.floor(Math.random() * tagColorPalette.length)]
+  //   );
+  //   setShowTagForm(false);
+  // };
+  // Add a new tag with API call
+  const addTag = async () => {
     if (tags.length >= 10) {
       alert("You can only create up to 10 tags.");
       return;
@@ -454,8 +774,11 @@ const SchedulingPage: React.FC = () => {
       id: Date.now().toString(),
       name: newTagName,
       color: newTagColor,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
 
+    // Add to state first (optimistic update)
     setTags([...tags, newTag]);
     setNewTagName("");
     // Set a new random color for the next tag
@@ -463,13 +786,57 @@ const SchedulingPage: React.FC = () => {
       tagColorPalette[Math.floor(Math.random() * tagColorPalette.length)]
     );
     setShowTagForm(false);
+
+    // Then create on server
+    try {
+      // Since there's no specific createTag method, we can use the bulk API for now
+      const success = await slotApiService.saveSlotData({
+        slots: [], // No slots to update
+        tags: [newTag], // Just the new tag
+        config: { timezone, naturalPosting },
+      });
+
+      if (success) {
+        setSaveStatus("success");
+        setTimeout(() => setSaveStatus("idle"), 3000);
+      } else {
+        setSaveStatus("error");
+        setTimeout(() => setSaveStatus("idle"), 3000);
+      }
+    } catch (error) {
+      console.error("Error creating tag:", error);
+      setSaveStatus("error");
+      setTimeout(() => setSaveStatus("idle"), 3000);
+    }
   };
 
-  // Assign a tag to a slot
+  // // Assign a tag to a slot
+  // const assignTag = (slotId: string, tagId: string) => {
+  //   setSlots(
+  //     slots.map((slot) => (slot.id === slotId ? { ...slot, tag: tagId } : slot))
+  //   );
+  // };
+  // Assign a tag to a slot with auto-save
   const assignTag = (slotId: string, tagId: string) => {
-    setSlots(
-      slots.map((slot) => (slot.id === slotId ? { ...slot, tag: tagId } : slot))
-    );
+    const slotToUpdate = slots.find((slot) => slot.id === slotId);
+
+    if (slotToUpdate) {
+      const updatedSlot = {
+        ...slotToUpdate,
+        tag: tagId || undefined,
+        updatedAt: new Date().toISOString(),
+      };
+
+      // Update in state
+      setSlots(slots.map((slot) => (slot.id === slotId ? updatedSlot : slot)));
+
+      // Auto-save this slot
+      debouncedSaveSlot(updatedSlot);
+
+      // Show saving indicator
+      setSaveStatus("idle");
+      setIsDirty(true);
+    }
   };
 
   // Open copy time modal
@@ -487,24 +854,71 @@ const SchedulingPage: React.FC = () => {
     setShowTimeCopyModal(true);
   };
 
+  // // Copy slot to selected days
+  // const copySlotToDays = () => {
+  //   if (!slotToCopy) return;
+
+  //   const newSlots = [...slots];
+  //   let addedSlots = 0;
+
+  //   Object.entries(copyDays).forEach(([day, selected]) => {
+  //     if (selected && day !== slotToCopy.day) {
+  //       // Check if this time slot already exists for the day
+  //       if (!timeSlotExists(day, slotToCopy.startTime, true)) {
+  //         newSlots.push({
+  //           id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+  //           day: day as Slot["day"],
+  //           startTime: slotToCopy.startTime,
+  //           tag: slotToCopy.tag,
+  //           isRecurring: true,
+  //         });
+  //         addedSlots++;
+  //       }
+  //     }
+  //   });
+
+  //   if (addedSlots === 0) {
+  //     alert(
+  //       "No new slots were added as the selected times already exist for those days."
+  //     );
+  //   }
+
+  //   setSlots(newSlots);
+  //   setShowTimeCopyModal(false);
+  //   setSlotToCopy(null);
+  // };
   // Copy slot to selected days
   const copySlotToDays = () => {
     if (!slotToCopy) return;
 
-    const newSlots = [...slots];
     let addedSlots = 0;
+    const newSlots = [...slots];
 
     Object.entries(copyDays).forEach(([day, selected]) => {
       if (selected && day !== slotToCopy.day) {
         // Check if this time slot already exists for the day
         if (!timeSlotExists(day, slotToCopy.startTime, true)) {
-          newSlots.push({
+          const newSlot = {
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
             day: day as Slot["day"],
             startTime: slotToCopy.startTime,
             tag: slotToCopy.tag,
             isRecurring: true,
-          });
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          };
+
+          newSlots.push(newSlot);
+
+          // Auto-save this new slot after state update
+          setTimeout(() => {
+            slotApiService.saveSlotData({
+              slots: [newSlot],
+              tags: [],
+              config: { timezone, naturalPosting },
+            });
+          }, 100);
+
           addedSlots++;
         }
       }
@@ -514,14 +928,57 @@ const SchedulingPage: React.FC = () => {
       alert(
         "No new slots were added as the selected times already exist for those days."
       );
+    } else {
+      // Update state and show saving indicator
+      setSlots(newSlots);
+      setSaveStatus("idle");
+      setIsDirty(true);
+
+      // Show success after a delay to simulate saving completion
+      setTimeout(() => {
+        setSaveStatus("success");
+        setTimeout(() => setSaveStatus("idle"), 3000);
+      }, 1500);
     }
 
-    setSlots(newSlots);
     setShowTimeCopyModal(false);
     setSlotToCopy(null);
   };
 
   // Update slot time
+  // const updateSlotTime = (slotId: string, newTime: string) => {
+  //   const slotToUpdate = slots.find((slot) => slot.id === slotId);
+
+  //   if (slotToUpdate) {
+  //     const isOneOff = !slotToUpdate.isRecurring;
+
+  //     if (isOneOff && slotToUpdate.specificDate) {
+  //       if (
+  //         timeSlotExists(
+  //           slotToUpdate.day,
+  //           newTime,
+  //           false,
+  //           slotToUpdate.specificDate
+  //         )
+  //       ) {
+  //         alert(`A slot at ${newTime} already exists for this date.`);
+  //         return;
+  //       }
+  //     } else {
+  //       if (timeSlotExists(slotToUpdate.day, newTime, true)) {
+  //         alert(`A slot at ${newTime} already exists for ${slotToUpdate.day}.`);
+  //         return;
+  //       }
+  //     }
+
+  //     setSlots(
+  //       slots.map((slot) =>
+  //         slot.id === slotId ? { ...slot, startTime: newTime } : slot
+  //       )
+  //     );
+  //   }
+  // };
+  // Update slot time with auto-save
   const updateSlotTime = (slotId: string, newTime: string) => {
     const slotToUpdate = slots.find((slot) => slot.id === slotId);
 
@@ -547,11 +1004,21 @@ const SchedulingPage: React.FC = () => {
         }
       }
 
-      setSlots(
-        slots.map((slot) =>
-          slot.id === slotId ? { ...slot, startTime: newTime } : slot
-        )
-      );
+      const updatedSlot = {
+        ...slotToUpdate,
+        startTime: newTime,
+        updatedAt: new Date().toISOString(),
+      };
+
+      // Update in state
+      setSlots(slots.map((slot) => (slot.id === slotId ? updatedSlot : slot)));
+
+      // Auto-save this slot
+      debouncedSaveSlot(updatedSlot);
+
+      // Show saving indicator
+      setSaveStatus("idle");
+      setIsDirty(true);
     }
   };
 
@@ -978,8 +1445,9 @@ const SchedulingPage: React.FC = () => {
 
           {/* Slot Management */}
           <div className="p-4 bg-neutral-900 rounded-xl border border-neutral-800">
-            <div className="flex justify-between items-center mb-3">
-              <h2 className="text-lg font-semibold">Slot Management</h2>
+            {/* Slot Management */}
+            <div className="flex justify-between items-center mb-6">
+              <h1 className="text-2xl font-bold">Slot Management</h1>
               <div className="flex space-x-2">
                 <button
                   className="bg-neutral-800 hover:bg-neutral-700 text-white py-1.5 px-3 rounded-full text-sm flex items-center transition-colors"
@@ -993,7 +1461,7 @@ const SchedulingPage: React.FC = () => {
 
             {/* One-off Slot Form */}
             {showOneOffForm && (
-              <div className="mb-4 p-3 bg-neutral-800 rounded-lg border border-neutral-700">
+              <div className="mb-6 p-4 bg-neutral-800 rounded-xl border border-neutral-700">
                 <h3 className="text-sm font-medium mb-3">
                   Create One-off Slot
                 </h3>
@@ -1031,10 +1499,11 @@ const SchedulingPage: React.FC = () => {
 
             {/* Display One-off Slots */}
             {getOneOffSlots().length > 0 && (
-              <div className="mb-6">
-                <h3 className="text-sm font-medium mb-3 text-neutral-300">
-                  One-off Slots
-                </h3>
+              <div className="p-4 bg-neutral-900 rounded-xl border border-neutral-800 mb-6">
+                <div className="flex justify-between items-center mb-3">
+                  <h2 className="text-lg font-semibold">One-off Slots</h2>
+                </div>
+
                 <div className="space-y-2">
                   {getOneOffSlots().map((slot) => (
                     <div
@@ -1140,146 +1609,152 @@ const SchedulingPage: React.FC = () => {
             )}
 
             {/* Weekly Recurring Schedule */}
-            <h3 className="text-sm font-medium mb-3 text-neutral-300">
-              Weekly Recurring Schedule
-            </h3>
-            <div className="space-y-4">
-              {days.map((day) => (
-                <div
-                  key={day}
-                  className="border-b border-neutral-800 pb-4 last:border-b-0 last:pb-0"
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center">
-                      <div className="w-7 h-7 bg-blue-500 rounded-full flex items-center justify-center text-white font-medium text-xs">
-                        {day.charAt(0)}
-                      </div>
-                      <h3 className="ml-2 font-medium text-sm">{day}</h3>
-                    </div>
+            <div className="p-4 bg-neutral-900 rounded-xl border border-neutral-800">
+              <div className="flex justify-between items-center mb-3">
+                <h2 className="text-lg font-semibold">
+                  Weekly Recurring Schedule
+                </h2>
+              </div>
 
-                    <button
-                      className="text-blue-400 hover:text-blue-300 text-xs font-medium flex items-center transition-colors"
-                      onClick={() => addSlot(day)}
-                    >
-                      <Plus className="h-3.5 w-3.5 mr-1" />
-                      Add Slot
-                    </button>
-                  </div>
-
-                  {getSlotsByDay(day).length > 0 ? (
-                    <div className="space-y-2">
-                      {getSlotsByDay(day).map((slot) => (
-                        <div
-                          key={slot.id}
-                          className="flex flex-wrap items-center bg-black p-2.5 rounded-lg border border-neutral-800"
-                        >
-                          {/* Time Selector */}
-                          <div className="flex items-center mr-3 mb-0">
-                            <Clock className="h-3.5 w-3.5 text-neutral-400 mr-1.5" />
-                            <select
-                              className="bg-neutral-900 border border-neutral-700 rounded-md p-1.5 text-sm w-24 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                              value={slot.startTime}
-                              onChange={(e) =>
-                                updateSlotTime(slot.id, e.target.value)
-                              }
-                            >
-                              {timeOptions.map((time) => (
-                                <option key={time} value={time}>
-                                  {time}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          {/* Tag Selector */}
-                          <div className="flex-grow mr-3 mb-0">
-                            <select
-                              className="bg-neutral-900 border border-neutral-700 rounded-md p-1.5 text-sm w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
-                              value={slot.tag || ""}
-                              onChange={(e) =>
-                                assignTag(slot.id, e.target.value)
-                              }
-                            >
-                              <option value="">No Tag</option>
-                              {tags.map((tag) => (
-                                <option key={tag.id} value={tag.id}>
-                                  {tag.name}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          {/* Tag Display */}
-                          {slot.tag && getTagById(slot.tag) && (
-                            <div
-                              className="mr-3 px-2 py-0.5 rounded-full text-xs inline-flex items-center"
-                              style={{
-                                backgroundColor: `${getTagById(slot.tag)?.color}40`,
-                                color: getTagById(slot.tag)?.color,
-                              }}
-                            >
-                              <span
-                                className="w-1.5 h-1.5 rounded-full inline-block mr-1"
-                                style={{
-                                  backgroundColor: getTagById(slot.tag)?.color,
-                                }}
-                              ></span>
-                              {getTagById(slot.tag)?.name}
-                            </div>
-                          )}
-
-                          {/* Recurring Toggle */}
-                          <button
-                            className={`p-1.5 mr-1 rounded-md transition-colors flex items-center ${
-                              slot.isRecurring
-                                ? "text-blue-400 bg-blue-500/10"
-                                : "text-neutral-400 bg-neutral-800"
-                            }`}
-                            onClick={() => toggleSlotRecurring(slot.id)}
-                            title={
-                              slot.isRecurring
-                                ? "Change to one-off"
-                                : "Change to recurring"
-                            }
-                          >
-                            <Repeat className="h-4 w-4" />
-                          </button>
-
-                          {/* Actions */}
-                          <div className="flex ml-auto space-x-1">
-                            <button
-                              className="p-1.5 text-neutral-400 hover:text-blue-400 hover:bg-blue-500/10 rounded-md transition-colors"
-                              onClick={() => openCopyTimeModal(slot)}
-                              title="Copy to other days"
-                            >
-                              <Copy className="h-4 w-4" />
-                            </button>
-                            <button
-                              className="p-1.5 text-neutral-400 hover:text-red-400 hover:bg-red-500/10 rounded-md transition-colors"
-                              onClick={() => deleteSlot(slot.id)}
-                              title="Delete slot"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
+              <div className="space-y-4">
+                {days.map((day) => (
+                  <div
+                    key={day}
+                    className="border-b border-neutral-800 pb-4 last:border-b-0 last:pb-0"
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center">
+                        <div className="w-7 h-7 bg-blue-500 rounded-full flex items-center justify-center text-white font-medium text-xs">
+                          {day.charAt(0)}
                         </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="bg-black p-3 rounded-lg border border-neutral-800 text-center">
-                      <p className="text-neutral-500 text-sm">
-                        No slots scheduled
-                      </p>
+                        <h3 className="ml-2 font-medium text-sm">{day}</h3>
+                      </div>
+
                       <button
-                        className="mt-1 text-blue-400 hover:text-blue-300 text-xs font-medium transition-colors"
+                        className="text-blue-400 hover:text-blue-300 text-xs font-medium flex items-center transition-colors"
                         onClick={() => addSlot(day)}
                       >
-                        + Add a slot
+                        <Plus className="h-3.5 w-3.5 mr-1" />
+                        Add Slot
                       </button>
                     </div>
-                  )}
-                </div>
-              ))}
+
+                    {getSlotsByDay(day).length > 0 ? (
+                      <div className="space-y-2">
+                        {getSlotsByDay(day).map((slot) => (
+                          <div
+                            key={slot.id}
+                            className="flex flex-wrap items-center bg-black p-2.5 rounded-lg border border-neutral-800"
+                          >
+                            {/* Time Selector */}
+                            <div className="flex items-center mr-3 mb-0">
+                              <Clock className="h-3.5 w-3.5 text-neutral-400 mr-1.5" />
+                              <select
+                                className="bg-neutral-900 border border-neutral-700 rounded-md p-1.5 text-sm w-24 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                value={slot.startTime}
+                                onChange={(e) =>
+                                  updateSlotTime(slot.id, e.target.value)
+                                }
+                              >
+                                {timeOptions.map((time) => (
+                                  <option key={time} value={time}>
+                                    {time}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            {/* Tag Selector */}
+                            <div className="flex-grow mr-3 mb-0">
+                              <select
+                                className="bg-neutral-900 border border-neutral-700 rounded-md p-1.5 text-sm w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                value={slot.tag || ""}
+                                onChange={(e) =>
+                                  assignTag(slot.id, e.target.value)
+                                }
+                              >
+                                <option value="">No Tag</option>
+                                {tags.map((tag) => (
+                                  <option key={tag.id} value={tag.id}>
+                                    {tag.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            {/* Tag Display */}
+                            {slot.tag && getTagById(slot.tag) && (
+                              <div
+                                className="mr-3 px-2 py-0.5 rounded-full text-xs inline-flex items-center"
+                                style={{
+                                  backgroundColor: `${getTagById(slot.tag)?.color}40`,
+                                  color: getTagById(slot.tag)?.color,
+                                }}
+                              >
+                                <span
+                                  className="w-1.5 h-1.5 rounded-full inline-block mr-1"
+                                  style={{
+                                    backgroundColor: getTagById(slot.tag)
+                                      ?.color,
+                                  }}
+                                ></span>
+                                {getTagById(slot.tag)?.name}
+                              </div>
+                            )}
+
+                            {/* Recurring Toggle */}
+                            <button
+                              className={`p-1.5 mr-1 rounded-md transition-colors flex items-center ${
+                                slot.isRecurring
+                                  ? "text-blue-400 bg-blue-500/10"
+                                  : "text-neutral-400 bg-neutral-800"
+                              }`}
+                              onClick={() => toggleSlotRecurring(slot.id)}
+                              title={
+                                slot.isRecurring
+                                  ? "Change to one-off"
+                                  : "Change to recurring"
+                              }
+                            >
+                              <Repeat className="h-4 w-4" />
+                            </button>
+
+                            {/* Actions */}
+                            <div className="flex ml-auto space-x-1">
+                              <button
+                                className="p-1.5 text-neutral-400 hover:text-blue-400 hover:bg-blue-500/10 rounded-md transition-colors"
+                                onClick={() => openCopyTimeModal(slot)}
+                                title="Copy to other days"
+                              >
+                                <Copy className="h-4 w-4" />
+                              </button>
+                              <button
+                                className="p-1.5 text-neutral-400 hover:text-red-400 hover:bg-red-500/10 rounded-md transition-colors"
+                                onClick={() => deleteSlot(slot.id)}
+                                title="Delete slot"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="bg-black p-3 rounded-lg border border-neutral-800 text-center">
+                        <p className="text-neutral-500 text-sm">
+                          No slots scheduled
+                        </p>
+                        <button
+                          className="mt-1 text-blue-400 hover:text-blue-300 text-xs font-medium transition-colors"
+                          onClick={() => addSlot(day)}
+                        >
+                          + Add a slot
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -1440,31 +1915,31 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
           </div>
 
           {/* Save Button */}
-          <div className="flex justify-end mt-6">
-            {/* Save Status Message */}
-            {saveStatus === "success" && (
+          {/* <div className="flex justify-end mt-6"> */}
+          {/* Save Status Message */}
+          {/* {saveStatus === "success" && (
               <div className="mr-4 flex items-center text-green-400">
                 <CheckCircle2 className="h-5 w-5 mr-1" />
                 <span>Saved successfully</span>
               </div>
-            )}
+            )} */}
 
-            {saveStatus === "error" && (
+          {/* {saveStatus === "error" && (
               <div className="mr-4 flex items-center text-red-400">
                 <AlertCircle className="h-5 w-5 mr-1" />
                 <span>Error saving changes</span>
               </div>
-            )}
+            )} */}
 
-            {/* Unsaved Changes Indicator */}
-            {isDirty && saveStatus !== "success" && (
+          {/* Unsaved Changes Indicator */}
+          {/* {isDirty && saveStatus !== "success" && (
               <div className="mr-4 text-amber-400 text-sm flex items-center">
                 <span className="inline-block w-2 h-2 rounded-full bg-amber-400 mr-2"></span>
                 Unsaved changes
               </div>
-            )}
+            )} */}
 
-            <button
+          {/* <button
               className={`py-2 px-6 rounded-full flex items-center transition-colors ${
                 isSaving || !isDirty
                   ? "bg-neutral-700 text-neutral-300 cursor-not-allowed"
@@ -1503,7 +1978,31 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
                   Save Changes
                 </span>
               )}
-            </button>
+            </button> */}
+
+          {/* </div> */}
+          {/* Save Status Indicator */}
+          <div className="flex justify-end mt-6">
+            {saveStatus === "success" && (
+              <div className="flex items-center text-green-400 transition-opacity">
+                <CheckCircle2 className="h-5 w-5 mr-1" />
+                <span>Saved successfully</span>
+              </div>
+            )}
+
+            {saveStatus === "error" && (
+              <div className="flex items-center text-red-400 transition-opacity">
+                <AlertCircle className="h-5 w-5 mr-1" />
+                <span>Error saving changes</span>
+              </div>
+            )}
+
+            {isDirty && saveStatus === "idle" && (
+              <div className="text-amber-400 text-sm flex items-center transition-opacity">
+                <span className="inline-block w-2 h-2 rounded-full bg-amber-400 mr-2"></span>
+                <span>Saving changes...</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

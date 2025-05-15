@@ -1,4 +1,6 @@
 import { PrismaClient } from "@prisma/client";
+import { createHash } from "crypto";
+import { v4 as uuidv4 } from "uuid";
 import {
   SharedDraft,
   SharedDraftComment,
@@ -210,6 +212,81 @@ export class PrismaSharedDraftsService {
       where: { id },
       data: { shareState: "revoked" },
     });
+  }
+
+  // Add this new method to PrismaSharedDraftsService class
+  async createSharedDraftForWonBid(
+    draftId: string,
+    creatorId: string,
+    buyerId: string,
+    blockchainSlotId: string,
+    expirationDays: number = 30
+  ): Promise<SharedDraft> {
+    try {
+      // Generate a unique access token based on the three IDs
+      const accessToken = this.generateUniqueToken(
+        creatorId,
+        buyerId,
+        blockchainSlotId
+      );
+
+      // Get user information for the creator
+      const creator = await this.prisma.user_tokens.findUnique({
+        where: { userId: creatorId },
+        select: {
+          name: true,
+          username: true,
+          profileImageUrl: true,
+        },
+      });
+
+      if (!creator) {
+        throw new Error("Creator not found");
+      }
+
+      // Calculate expiration date (30 days from now by default)
+      const now = new Date();
+      const expiresAt = new Date(now);
+      expiresAt.setDate(expiresAt.getDate() + expirationDays);
+
+      // Create shared draft object
+      const sharedDraft: SharedDraft = {
+        id: uuidv4(),
+        draftId,
+        draftType: "thread", // Default to thread, can be updated if needed
+        createdAt: now.toISOString(),
+        expiresAt: expiresAt.toISOString(),
+        canComment: true, // Enable comments by default
+        creatorId,
+        accessToken,
+        authorName: creator.name || creator.username || "Creator",
+        authorHandle: creator.username || "creator",
+        authorProfileUrl: creator.profileImageUrl ?? undefined,
+        shareState: "active",
+      };
+
+      // Create the shared draft in the database
+      await this.createSharedDraft(sharedDraft);
+
+      return sharedDraft;
+    } catch (error) {
+      console.error("Error creating shared draft for won bid:", error);
+      throw error;
+    }
+  }
+
+  // Helper method to generate a unique token based on the three IDs
+  private generateUniqueToken(
+    creatorId: string,
+    buyerId: string,
+    blockchainSlotId: string
+  ): string {
+    // Create a deterministic hash from the three IDs
+    // This ensures the same IDs always produce the same token
+    const input = `${creatorId}_${buyerId}_${blockchainSlotId}_${process.env.TOKEN_SECRET || "secret"}`;
+
+    // Create a SHA-256 hash and return it as a hex string
+    return createHash("sha256").update(input).digest("hex");
   }
 }
 

@@ -48,12 +48,15 @@ import {
   ChevronRight,
   Loader2,
   AlertCircle,
+  Zap,
 } from "lucide-react";
 import Link from "next/link";
-import { cn } from "@/utils/ts-merge";
 import { useHelmProgram } from "@/hooks/helm/helm-program-data-access";
-import { useCampaigns } from "@/hooks/helm/campaign-management-data-access";
-import { PublicKey } from "@solana/web3.js";
+import {
+  Campaign,
+  processBlockchainCampaigns,
+  useCampaigns,
+} from "@/hooks/helm/campaign-management-data-access";
 
 // Categories for filtering
 const categories = [
@@ -95,7 +98,6 @@ const regions = [
 export default function CampaignMarketplace() {
   const router = useRouter();
   const { connected, publicKey } = useWallet();
-  const { program } = useHelmProgram();
 
   // Main filters
   const [campaignType, setCampaignType] = useState<string>("all");
@@ -125,13 +127,11 @@ export default function CampaignMarketplace() {
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [campaigns, setCampaigns] = useState<any[]>([]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
 
   // For demonstration, we'll use a fixed twitterId
   // In a real app, this would come from user data or context
-  const [currentTwitterId, setCurrentTwitterId] = useState<string>(
-    "demo-twitter-account"
-  );
+  const [twitterId, setTwitterId] = useState<string>("");
 
   // Use the campaigns hook from campaign-management-data-access
   const {
@@ -139,10 +139,53 @@ export default function CampaignMarketplace() {
     isLoading: isLoadingCampaigns,
     error: campaignsError,
   } = useCampaigns({
-    twitterId: currentTwitterId,
+    twitterId: twitterId,
   });
 
   const campaignsPerPage = 6;
+
+  // Load user details from localStorage
+  useEffect(() => {
+    const loadUserData = async () => {
+      setLoading(true);
+
+      const userId = localStorage.getItem("helm_app_current_user_id");
+      setTwitterId(userId || "");
+
+      if (userId) {
+        try {
+          const userDetailsStr = localStorage.getItem(
+            `helm_app_${userId}_user_details`
+          );
+
+          // TODO:
+          // // Check if the user's Twitter account is registered
+          // if (connected && publicKey) {
+          //   setIsCheckingAccount(true);
+          //   try {
+          //     const result = await refetchAccount();
+          //     if (result.data) {
+          //       setAccountRegistered(true);
+          //     } else {
+          //       setAccountRegistered(false);
+          //     }
+          //   } catch (err) {
+          //     console.error("Error checking Twitter account:", err);
+          //     setAccountRegistered(false);
+          //   } finally {
+          //     setIsCheckingAccount(false);
+          //   }
+          // }
+        } catch (e) {
+          console.error("Error loading user data:", e);
+        }
+      }
+
+      setLoading(false);
+    };
+
+    loadUserData();
+  }, [connected, publicKey]);
 
   // Fetch campaigns
   useEffect(() => {
@@ -152,24 +195,15 @@ export default function CampaignMarketplace() {
 
         // First check if we have blockchain campaigns
         if (blockchainCampaigns) {
-          console.log("Blockchain campaigns:", blockchainCampaigns);
-
           // Process the blockchain campaigns into our format
           const processedCampaigns =
             await processBlockchainCampaigns(blockchainCampaigns);
 
-          // If we have blockchain data but need additional info, merge with mock data
-          // In a real implementation, you would fetch additional metadata from your database
-          const enrichedCampaigns = [
-            ...processedCampaigns,
-            ...(await fetchMockCampaigns()),
-          ];
+          setCampaigns([...processedCampaigns]);
 
-          setCampaigns(enrichedCampaigns);
+          console.log("printing campaign data", ...campaigns);
         } else {
-          // Fallback to mock data if no blockchain data is available
-          const mockCampaigns = await fetchMockCampaigns();
-          setCampaigns(mockCampaigns);
+          setCampaigns([]);
         }
       } catch (err) {
         console.error("Error fetching campaigns:", err);
@@ -181,121 +215,6 @@ export default function CampaignMarketplace() {
 
     fetchCampaigns();
   }, [blockchainCampaigns]);
-
-  // Process blockchain campaigns into our UI format
-  const processBlockchainCampaigns = async (blockchainData: any[]) => {
-    // In a real implementation, this would transform blockchain data to UI format
-    // and merge with additional metadata from your database
-    try {
-      return blockchainData.map((campaign) => {
-        // Extract the account data
-        const accountData = campaign.account;
-
-        // Format the data for our UI
-        return {
-          id: campaign.publicKey.toString(),
-          name:
-            accountData.name ||
-            `Campaign ${campaign.publicKey.toString().substring(0, 8)}`,
-          description: accountData.description || "No description available",
-          brandName: accountData.brandName || "Unknown Brand",
-          brandLogo: "/brands/default.png",
-          brandVerified: true,
-          type: accountData.status?.active ? "open" : "approval",
-          category: "tech", // Default category until we store this in metadata
-          tags: ["blockchain", "web3"],
-          baseFee: accountData.basePayment?.toNumber() / 1_000_000 || 100, // Convert from lamports to USDC
-          bonusFee: accountData.maxBonus?.toNumber() / 1_000_000 || 50,
-          bonusMetric: "engagement",
-          bonusThreshold: 500,
-          deadline: new Date(accountData.endDate?.toNumber() * 1000)
-            .toISOString()
-            .split("T")[0],
-          applicants: 0,
-          slots: accountData.maxCreators?.toNumber() || 10,
-          createdAt: new Date(accountData.startDate?.toNumber() * 1000)
-            .toISOString()
-            .split("T")[0],
-          minFollowers: 5000,
-          featured: false,
-          difficulty: "medium",
-          estimatedTime: 60, // minutes
-          contentTypes: ["image", "text"],
-          region: "global",
-        };
-      });
-    } catch (error) {
-      console.error("Error processing blockchain campaigns:", error);
-      return [];
-    }
-  };
-
-  // Mock implementation for fetching campaign data
-  const fetchMockCampaigns = async () => {
-    // MOCK IMPLEMENTATION - Replace with actual blockchain and API calls
-    return new Promise<any[]>((resolve) => {
-      setTimeout(() => {
-        // This is mock data that would normally come from your blockchain and database
-        const mockCampaigns = [
-          {
-            id: "1",
-            name: "Summer Product Launch",
-            description:
-              "Promote our new summer collection with lifestyle content.",
-            brandName: "Fashion Brand",
-            brandLogo: "/brands/fashion-brand.png",
-            brandVerified: true,
-            type: "open", // open or approval
-            category: "fashion",
-            tags: ["summer", "lifestyle", "clothing"],
-            baseFee: 200,
-            bonusFee: 100,
-            bonusMetric: "engagement",
-            bonusThreshold: 500,
-            deadline: "2025-07-15",
-            applicants: 12,
-            slots: 20,
-            createdAt: "2025-06-01",
-            minFollowers: 5000,
-            featured: true,
-            difficulty: "easy",
-            estimatedTime: 30, // minutes
-            contentTypes: ["image", "video"],
-            region: "global",
-          },
-          {
-            id: "2",
-            name: "Crypto Education Series",
-            description:
-              "Create educational content about our new DeFi platform.",
-            brandName: "BlockChain Inc",
-            brandLogo: "/brands/blockchain-inc.png",
-            brandVerified: true,
-            type: "approval", // open or approval
-            category: "crypto",
-            tags: ["defi", "education", "crypto", "blockchain"],
-            baseFee: 500,
-            bonusFee: 250,
-            bonusMetric: "clicks",
-            bonusThreshold: 100,
-            deadline: "2025-07-30",
-            applicants: 23,
-            slots: 5,
-            createdAt: "2025-06-05",
-            minFollowers: 10000,
-            featured: false,
-            difficulty: "medium",
-            estimatedTime: 60, // minutes
-            contentTypes: ["text", "thread"],
-            region: "global",
-          },
-          // Include the other mock campaigns from your original code
-          // ...
-        ];
-        resolve(mockCampaigns);
-      }, 1000); // Simulate network delay
-    });
-  };
 
   // Calculate active filters count
   useEffect(() => {
@@ -386,14 +305,17 @@ export default function CampaignMarketplace() {
         campaign.brandName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         campaign.description.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesCategory =
-        selectedCategory === "all" || campaign.category === selectedCategory;
+        selectedCategory === "all" ||
+        campaign.creatorCategories?.map(
+          (value, index) => value === selectedCategory
+        );
       const matchesFeatured = !showFeaturedOnly || campaign.featured;
 
       // Advanced filters
       const matchesTags =
         filterTags.length === 0 ||
         filterTags.some((tag) => campaign.tags.includes(tag));
-      const totalPayment = campaign.baseFee + campaign.bonusFee;
+      const totalPayment = campaign.baseFee + (campaign.bonusFee ?? 0);
       const matchesPayment =
         totalPayment >= paymentRange[0] && totalPayment <= paymentRange[1];
       const matchesFollowers =
@@ -402,7 +324,7 @@ export default function CampaignMarketplace() {
       const matchesContentTypes =
         selectedContentTypes.length === 0 ||
         selectedContentTypes.some((type) =>
-          campaign.contentTypes.includes(type)
+          campaign.allowedContentTypes?.includes(type)
         );
       const matchesRegion =
         selectedRegions.length === 0 ||
@@ -430,10 +352,11 @@ export default function CampaignMarketplace() {
         comparison =
           new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       } else if (sortBy === "payment") {
-        comparison = a.baseFee + a.bonusFee - (b.baseFee + b.bonusFee);
+        comparison =
+          a.baseFee + (a.bonusFee ?? 0) - (b.baseFee + (b.bonusFee ?? 0));
       } else if (sortBy === "deadline") {
         comparison =
-          new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
+          new Date(a.endDate).getTime() - new Date(b.endDate).getTime();
       } else if (sortBy === "slots") {
         comparison = a.slots - a.applicants - (b.slots - b.applicants);
       }
@@ -513,12 +436,20 @@ export default function CampaignMarketplace() {
   return (
     <div className="min-h-screen bg-black text-white pb-16">
       {/* Header section with gradient */}
-      <div className="bg-gradient-to-b from-blue-950 to-black pt-8 pb-6 px-4 md:px-8">
-        <div className="container mx-auto max-w-6xl">
+      <div className="flex flex-col md:flex-row justify-between bg-gradient-to-b from-blue-950 to-black pt-8 pb-6 px-4 md:px-8">
+        <div className="container mx-auto md:mx-0 max-w-6xl">
           <h1 className="text-3xl font-bold mb-2">Campaign Marketplace</h1>
-          <p className="text-neutral-400">
+          <p className="text-neutral-400 py-2">
             Find and collaborate on branded campaigns that match your audience
           </p>
+        </div>
+        <div className="w-full md:w-auto mt-4 md:mt-0 flex justify-center md:justify-end">
+          <Link href="/campaigns/create">
+            <button className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-full font-medium flex items-center transition-colors whitespace-nowrap">
+              <Zap className="mr-2 h-5 w-5" />
+              Create Campaign
+            </button>
+          </Link>
         </div>
       </div>
       <div className="container mx-auto max-w-6xl px-4 -mt-6">
@@ -552,7 +483,7 @@ export default function CampaignMarketplace() {
                 onClick={toggleSortOrder}
                 className="border-neutral-800 text-white hover:bg-neutral-800"
               >
-                <ArrowUpDown className="h-4 w-4" />
+                <ArrowUpDown className="h-4 w-4 mx-2" />
               </Button>
               <Sheet
                 open={isFilterDrawerOpen}
@@ -580,7 +511,7 @@ export default function CampaignMarketplace() {
                   </Button>
                 </SheetTrigger>
                 <SheetContent
-                  className="bg-neutral-900 border-l border-neutral-800 text-white w-full sm:max-w-md"
+                  className="bg-neutral-900 border-l border-neutral-800 text-white w-full sm:max-w-md overflow-auto"
                   side="right"
                 >
                   <SheetHeader className="mb-4">
@@ -908,74 +839,77 @@ export default function CampaignMarketplace() {
                       </div>
                     </div>
                   </div>
-                  <Badge
-                    variant={campaign.type === "open" ? "secondary" : "outline"}
-                    className={
-                      campaign.type === "open"
-                        ? "bg-green-700 hover:bg-green-800 text-white"
-                        : "border-blue-800 text-blue-400"
-                    }
-                  >
-                    {campaign.type === "open" ? "Open Now" : "Apply"}
-                  </Badge>
+                  <Link href={`/campaigns/${campaign.id}`}>
+                    <Badge
+                      variant={
+                        campaign.type === "open" ? "secondary" : "outline"
+                      }
+                      className={
+                        campaign.type === "open"
+                          ? "bg-green-700 hover:bg-green-800 text-white"
+                          : "border-blue-800 text-blue-400"
+                      }
+                    >
+                      {/* TODO: fix later */}
+                      {/* {campaign.type === "open" ? "Open Now" : "Apply"} */}
+                      See more info
+                    </Badge>
+                  </Link>
                 </div>
               </div>
-              <Link href={`/campaigns/${campaign.id}`}>
-                <CardContent className="p-4">
-                  <p className="text-sm mb-4 text-neutral-300 line-clamp-2">
-                    {campaign.description}
-                  </p>
-                  <div className="flex flex-wrap gap-1 mb-3">
-                    {campaign.tags.map((tag: string) => (
-                      <Badge
-                        key={tag}
-                        variant="outline"
-                        className="text-xs border-neutral-700 text-neutral-300 hover:text-blue-400"
-                      >
-                        #{tag}
-                      </Badge>
-                    ))}
+              <CardContent className="p-4">
+                <p className="text-sm mb-4 text-neutral-300 line-clamp-2">
+                  {campaign.description}
+                </p>
+                <div className="flex flex-wrap gap-1 mb-3">
+                  {campaign.tags.map((tag: string) => (
+                    <Badge
+                      key={tag}
+                      variant="outline"
+                      className="text-xs border-neutral-700 text-neutral-300 hover:text-blue-400"
+                    >
+                      #{tag}
+                    </Badge>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-sm mb-4">
+                  <div className="flex items-center gap-1 text-neutral-300">
+                    <Coins className="h-4 w-4 text-blue-400" />
+                    <span>${campaign.baseFee} base</span>
                   </div>
-                  // Continuing from previous section...
-                  <div className="grid grid-cols-2 gap-2 text-sm mb-4">
-                    <div className="flex items-center gap-1 text-neutral-300">
-                      <Coins className="h-4 w-4 text-blue-400" />
-                      <span>${campaign.baseFee} base</span>
-                    </div>
-                    <div className="flex items-center gap-1 text-neutral-300">
-                      <TrendingUp className="h-4 w-4 text-green-500" />
-                      <span>+${campaign.bonusFee} bonus</span>
-                    </div>
-                    <div className="flex items-center gap-1 text-neutral-300">
-                      <Clock className="h-4 w-4 text-neutral-400" />
-                      <span>
-                        Due {new Date(campaign.deadline).toLocaleDateString()}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1 text-neutral-300">
-                      <Briefcase className="h-4 w-4 text-neutral-400" />
-                      <span>
-                        {campaign.slots - campaign.applicants}/{campaign.slots}{" "}
-                        open
-                      </span>
-                    </div>
+                  <div className="flex items-center gap-1 text-neutral-300">
+                    <TrendingUp className="h-4 w-4 text-green-500" />
+                    <span>+${campaign.bonusFee} bonus</span>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
-                      <Calendar className="h-3 w-3 mr-1 text-blue-400" />
-                      {campaign.estimatedTime} min
-                    </div>
-                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
-                      <BarChart className="h-3 w-3 mr-1 text-blue-400" />
-                      {campaign.difficulty}
-                    </div>
-                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
-                      <Tag className="h-3 w-3 mr-1 text-blue-400" />
-                      {campaign.contentTypes.join(", ")}
-                    </div>
+                  <div className="flex items-center gap-1 text-neutral-300">
+                    <Clock className="h-4 w-4 text-neutral-400" />
+                    <span>
+                      Due {new Date(campaign.endDate).toLocaleDateString()}
+                    </span>
                   </div>
-                </CardContent>
-              </Link>
+                  <div className="flex items-center gap-1 text-neutral-300">
+                    <Briefcase className="h-4 w-4 text-neutral-400" />
+                    <span>
+                      {campaign.slots - campaign.applicants}/{campaign.slots}{" "}
+                      open
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                    <Calendar className="h-3 w-3 mr-1 text-blue-400" />
+                    {campaign.estimatedTime} min
+                  </div>
+                  <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                    <BarChart className="h-3 w-3 mr-1 text-blue-400" />
+                    {campaign.difficulty}
+                  </div>
+                  <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                    <Tag className="h-3 w-3 mr-1 text-blue-400" />
+                    {campaign.allowedContentTypes?.join(", ")}
+                  </div>
+                </div>
+              </CardContent>
               <CardFooter className="p-4 border-t border-neutral-800 bg-neutral-950">
                 <Button
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white"
