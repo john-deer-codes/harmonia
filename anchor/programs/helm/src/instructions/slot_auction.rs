@@ -223,6 +223,11 @@ pub fn activate_auction(ctx: Context<ActivateAuction>) -> Result<()> {
 pub fn place_bid(ctx: Context<PlaceBid>, amount: u64, bid_timestamp: i64) -> Result<()> {
     let auction = &mut ctx.accounts.auction;
 
+    msg!(
+        " chain timestamp now: {},  auction statrs at{}",
+        Clock::get()?.unix_timestamp,
+        auction.starts_at
+    );
     if Clock::get()?.unix_timestamp >= auction.starts_at / 1000 && !auction.is_active() {
         auction.activate()?;
     }
