@@ -11,15 +11,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey, SystemProgram } from "@solana/web3.js";
 import { toast } from "react-hot-toast";
-import {
-  createMint,
-  getOrCreateAssociatedTokenAccount,
-  mintTo,
-  TOKEN_PROGRAM_ID,
-} from "@solana/spl-token";
+import { createMint, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { AnchorProvider } from "@coral-xyz/anchor";
-import { USDCMINT } from "@/utils/helm";
 
 // Helper function to load verification authority keypair
 export function loadVerificationAuthority() {
@@ -35,37 +29,6 @@ export function loadVerificationAuthority() {
     console.warn("Could not load verification authority, generating a new one");
     return Keypair.generate();
   }
-}
-
-export function useFakeFundWalletWithUSDC() {
-  const { program } = useHelmProgram();
-
-  return useMutation({
-    mutationFn: async (wallet: PublicKey) => {
-      const verificationAuthority = loadVerificationAuthority();
-      const provider = program.provider as AnchorProvider;
-
-      const brandTokenAccount = await getOrCreateAssociatedTokenAccount(
-        provider.connection,
-        verificationAuthority,
-        USDCMINT,
-        wallet,
-        true
-      );
-
-      // Mint some tokens to accounts
-      await mintTo(
-        provider.connection,
-        verificationAuthority,
-        USDCMINT,
-        brandTokenAccount.address,
-        verificationAuthority,
-        10_000_000_000 // 10,000 USDC with 6 decimals
-      );
-
-      return brandTokenAccount.address;
-    },
-  });
 }
 
 export function useHelmProgram() {
@@ -123,12 +86,12 @@ export function useInitializePlatform() {
 
         console.log(" still got here ");
 
-        const airdropSignature = await provider.connection.requestAirdrop(
-          usdcMintingPayer.publicKey,
-          10 * LAMPORTS_PER_SOL
-        );
+        // const airdropSignature = await provider.connection.requestAirdrop(
+        //   usdcMintingPayer.publicKey,
+        //   10 * LAMPORTS_PER_SOL
+        // );
 
-        await provider.connection.confirmTransaction(airdropSignature);
+        // await provider.connection.confirmTransaction(airdropSignature);
 
         console.log(" got here ");
 

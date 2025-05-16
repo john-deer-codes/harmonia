@@ -92,11 +92,9 @@ export function findPlatformConfigPDA(): [PublicKey, number] {
  * @param platformConfig - Platform config public key
  * @returns [PublicKey, number] - PDA and bump
  */
-export function findFeeVaultPDA(
-  platformConfig: PublicKey
-): [PublicKey, number] {
+export function findFeeVaultPDA(): [PublicKey, number] {
   return PublicKey.findProgramAddressSync(
-    [Buffer.from("fee-vault"), platformConfig.toBuffer()],
+    [Buffer.from("fee-vault")],
     HELM_PROGRAM_ID
   );
 }

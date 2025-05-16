@@ -25,8 +25,9 @@ import {
 } from "@/hooks/helm/slot-auction-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { usePlatformConfig } from "@/hooks/helm/slot-auction-data-access";
-import { useFakeFundWalletWithUSDC } from "@/hooks/helm/helm-program-data-access";
 import { formatDate } from "@/utils/dataTransformers";
+import { USDCMINT } from "@/utils/helm";
+import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 
 type TabType = "all" | "ending-soon" | AuctionCategory | "nft-gated";
 
@@ -40,7 +41,6 @@ const PremiumSlotMarketplace: React.FC = () => {
   const [bidAmount, setBidAmount] = useState<string>("");
   const [bidError, setBidError] = useState<string | null>(null);
   const [twitterId, setTwitterId] = useState<string>(""); // This would come from user context in a real app
-  const { mutateAsync: fakeFundAWalletWithUSDC } = useFakeFundWalletWithUSDC();
 
   // Blockchain hooks
   const { connected, publicKey } = useWallet();
@@ -59,35 +59,6 @@ const PremiumSlotMarketplace: React.FC = () => {
 
       const userId = localStorage.getItem("helm_app_current_user_id");
       setTwitterId(userId || "");
-
-      // if (userId) {
-      //   try {
-      // const userDetailsStr = localStorage.getItem(
-      //   `helm_app_${userId}_user_details`
-      // );
-
-      // TODO:
-      // // Check if the user's Twitter account is registered
-      // if (connected && publicKey) {
-      //   setIsCheckingAccount(true);
-      //   try {
-      //     const result = await refetchAccount();
-      //     if (result.data) {
-      //       setAccountRegistered(true);
-      //     } else {
-      //       setAccountRegistered(false);
-      //     }
-      //   } catch (err) {
-      //     console.error("Error checking Twitter account:", err);
-      //     setAccountRegistered(false);
-      //   } finally {
-      //     setIsCheckingAccount(false);
-      //   }
-      // }
-      // } catch (e) {
-      //   console.error("Error loading user data:", e);
-      // }
-      // }
 
       setLoading(false);
     };
@@ -247,7 +218,11 @@ const PremiumSlotMarketplace: React.FC = () => {
       // In a real app, you'd get the user's USDC token account
       // For now, we'll just use the wallet's public key as a placeholder
 
-      const bidderTokenAccount = await fakeFundAWalletWithUSDC(publicKey);
+      const bidderTokenAccount = getAssociatedTokenAddressSync(
+        USDCMINT,
+        publicKey,
+        true
+      );
 
       // NFT token account if required
       const nftTokenAccount =

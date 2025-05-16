@@ -446,7 +446,7 @@ export class PrismaCampaignService {
         data: {
           id: uuidv4(),
           campaignId: data.campaignId,
-          creatorId: data.creatorId,
+          applicantId: data.creatorId,
           status: "pending",
           pitch: data.pitch,
           mediaLinks: mediaLinksJson,
@@ -481,7 +481,6 @@ export class PrismaCampaignService {
         data: {
           status: data.status,
           reviewedAt: now,
-          reviewedBy: data.reviewedBy,
           updatedAt: now,
         },
       });
@@ -500,7 +499,7 @@ export class PrismaCampaignService {
           data: {
             id: uuidv4(),
             campaignId: application.campaignId,
-            creatorId: application.creatorId,
+            creatorId: application.applicantId,
             status: "active",
             agreedBaseFee: data.agreedBaseFee || campaign.baseFee,
             createdAt: now,

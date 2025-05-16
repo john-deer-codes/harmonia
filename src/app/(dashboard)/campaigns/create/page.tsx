@@ -70,15 +70,14 @@ import { cn } from "@/utils/ts-merge";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { useCreateCampaignWithEscrow } from "@/hooks/helm/campaign-management-data-access";
 import { USDCMINT } from "@/utils/helm";
-import { useFakeFundWalletWithUSDC } from "@/hooks/helm/helm-program-data-access";
 import { CreateCampaignData } from "@/lib/db/services/campaign_service";
+import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 // import { CreateCampaignData } from "@/services/campaignService";
 
 export default function CreateCampaignPage() {
   const { publicKey, connected } = useWallet();
   const router = useRouter();
   const transactionToast = useTransactionToast();
-  const { mutateAsync: fakeFundAWalletWithUSDC } = useFakeFundWalletWithUSDC();
 
   // Use the campaign creation hook from your data access layer
   const {
@@ -321,7 +320,12 @@ export default function CreateCampaignPage() {
       // You would use getAssociatedTokenAddress in a real implementation
 
       // TODO: remove this section later
-      const brandTokenAccount = await fakeFundAWalletWithUSDC(publicKey);
+
+      const brandTokenAccount = getAssociatedTokenAddressSync(
+        USDCMINT,
+        publicKey,
+        true
+      );
 
       // Convert budget to USDC format (6 decimals)
       const totalBudget = campaignBudget * 1_000_000; // USDC has 6 decimals

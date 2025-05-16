@@ -33,8 +33,9 @@ import {
 } from "@/hooks/helm/slot-auction-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { usePlatformConfig } from "@/hooks/helm/slot-auction-data-access";
-import { useFakeFundWalletWithUSDC } from "@/hooks/helm/helm-program-data-access";
 import { formatDate } from "@/utils/dataTransformers";
+import { USDCMINT } from "@/utils/helm";
+import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 
 // Interface for a bid in our UI
 interface BidInfo {
@@ -44,8 +45,6 @@ interface BidInfo {
   time: string;
   publicKey?: PublicKey;
 }
-
-
 
 const AuctionDetails = () => {
   const params = useParams();
@@ -85,8 +84,6 @@ const AuctionDetails = () => {
 
   // NFT Gating
   const [hasRequiredNFT, setHasRequiredNFT] = useState(true);
-
-  const { mutateAsync: fakeFundAWalletWithUSDC } = useFakeFundWalletWithUSDC();
 
   // Process auction data and slot data to create UI-friendly auction details
   useEffect(() => {
@@ -228,7 +225,12 @@ const AuctionDetails = () => {
 
       // In a real app, we would get the user's USDC token account
       // For this example, we'll use the public key as a placeholder
-      const bidderTokenAccount = await fakeFundAWalletWithUSDC(publicKey);
+
+      const bidderTokenAccount = getAssociatedTokenAddressSync(
+        USDCMINT,
+        publicKey,
+        true
+      );
 
       // Get escrow account from auction data
       const escrowPDA = auctionData.escrowPDA;

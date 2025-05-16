@@ -9,5 +9,10 @@ import { PublicKey } from "@solana/web3.js";
 
 // DEMO USDC ACCOUNT
 export const USDCMINT = new PublicKey(
-  "CH23MDbZsnaf3vs2Stc4zbAs9QD1YChzHULVqe6HXTbD"
+  "AjfdfsTe57eQ6ti98gZwG1oC3hxVLkYFboEvxuHpBopp"
 );
+
+//// Devnet own
+// export const USDCMINT = new PublicKey(
+//   "AjfdfsTe57eQ6ti98gZwG1oC3hxVLkYFboEvxuHpBopp"
+// );

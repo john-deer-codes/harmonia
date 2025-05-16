@@ -27,7 +27,7 @@ export function getHelmProgramId(cluster: Cluster) {
     case "devnet":
     case "testnet":
       // This is the program ID for the Helm program on devnet and testnet.
-      return new PublicKey("coUnmi3oBUtwtd9fjeAvSsJssXh5A5xyPbhpewyzRVF");
+      return new PublicKey("D9nBEe6FjDwub19rBUPUsThMqgBYF4aGCNaYBVcGr2zf");
     case "mainnet-beta":
     default:
       return HELM_PROGRAM_ID;
