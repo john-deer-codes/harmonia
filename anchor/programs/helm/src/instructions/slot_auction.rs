@@ -223,13 +223,22 @@ pub fn activate_auction(ctx: Context<ActivateAuction>) -> Result<()> {
 pub fn place_bid(ctx: Context<PlaceBid>, amount: u64, bid_timestamp: i64) -> Result<()> {
     let auction = &mut ctx.accounts.auction;
 
-    msg!(
-        " chain timestamp now: {},  auction statrs at{}",
-        Clock::get()?.unix_timestamp,
-        auction.starts_at
-    );
-    if Clock::get()?.unix_timestamp >= auction.starts_at / 1000 && !auction.is_active() {
+    // msg!(
+    //     " chain timestamp now: {},  auction statrs at{}, auction active at {}, auction can start? {} ",
+    //     Clock::get()?.unix_timestamp,
+    //     auction.starts_at,
+    //     auction.is_active(),
+    //     Clock::get()?.unix_timestamp >= auction.starts_at
+    // );
+
+    // First check if auction needs to be activated
+    if Clock::get()?.unix_timestamp >= auction.starts_at && !auction.is_active() {
         auction.activate()?;
+    }
+
+    // Then check if auction is active before allowing bid
+    if !auction.is_active() {
+        return Err(HelmError::AuctionNotActive.into());
     }
 
     let bid = &mut ctx.accounts.bid;
