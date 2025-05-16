@@ -147,7 +147,7 @@ export class PrismaDraftThreadsService {
       },
     });
 
-    console.log(" details from the thread in drafts ::", thread);
+    // console.log(" details from the thread in drafts ::", thread);
 
     if (!thread) return null;
 

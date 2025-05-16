@@ -772,7 +772,8 @@ export function usePlaceBid() {
             tokenProgram: TOKEN_PROGRAM_ID,
             rent: SYSVAR_RENT_PUBKEY,
           })
-          .rpc({ skipPreflight: true });
+          .rpc({ skipPreflight: false });
+        // .rpc({ skipPreflight: true });
 
         // 5. Save bid to database
         console.log(" auction id ", auctionId);
@@ -814,10 +815,10 @@ export function usePlaceBid() {
 
       // Invalidate specific queries
       queryClient.invalidateQueries({
-        queryKey: ["auction", variables.auctionId],
+        queryKey: ["helm", "auction", variables.auctionId],
       });
       queryClient.invalidateQueries({
-        queryKey: ["auction-bids", variables.auctionId],
+        queryKey: ["helm", "auction-bids", variables.auctionId],
       });
       toast.success("Bid placed successfully!");
       return result;

@@ -14,7 +14,7 @@ class DraftSyncService {
   private static instance: DraftSyncService;
   private pendingSyncs: Map<string, PendingSync> = new Map();
   private syncInterval: NodeJS.Timeout | null = null;
-  private SYNC_INTERVAL = 30 * 1000; // 15 secs in milliseconds
+  private SYNC_INTERVAL = 30 * 1000; // 30 secs in milliseconds
   private isSyncing = false;
   private syncQueue: Array<string> = []; // Queue of operation IDs
 

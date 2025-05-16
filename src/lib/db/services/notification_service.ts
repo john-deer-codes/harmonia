@@ -308,7 +308,7 @@ export class PrismaNotificationService {
       userId: userId,
       type: "bid_placed",
       title: `New Bid Received`,
-      content: `New bid of $${amount / 1_000_000} on your auction "${auctionTitle}"`,
+      content: `New bid of $${amount / 1_000_000} on your auction  <a href='/slots/${auctionId}'>${auctionTitle}</a>`,
       sourceId: auctionId,
       sourceType: "auction",
       isRead: false,
@@ -327,7 +327,7 @@ export class PrismaNotificationService {
       userId: userId,
       type: "outbid",
       title: `You've Been Outbid`,
-      content: `Someone has placed a higher bid of $${newBidAmount} on "${auction.title}".`,
+      content: `Someone has placed a higher bid of $${newBidAmount / 1_000_000} on <a href='/slots/${auction.id}'>${auction.title}</a>.`,
       sourceId: auction.id,
       sourceType: "auction",
       isRead: false,
@@ -346,8 +346,8 @@ export class PrismaNotificationService {
       ? `Auction Ended with Winner`
       : `Auction Ended with No Bids`;
     const content = hasWinner
-      ? `Your auction "${auction.title}" has ended with a winning bid of $${auction.currentPrice / 1_000_000}.`
-      : `Your auction "${auction.title}" has ended with no bids.`;
+      ? `Your auction  <a href='/slots/${auction.id}'>${auction.title}</a> has ended with a winning bid of $${auction.currentPrice / 1_000_000}.`
+      : `Your auction  <a href='/slots/${auction.id}'>${auction.title}</a>  has ended with no bids.`;
 
     await this.createNotification({
       userId: auction.creatorId,
@@ -371,11 +371,11 @@ export class PrismaNotificationService {
     // Construct base URL for shared links
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
 
-    let content = `Congratulations! You won the auction "${auction.title}" with your bid of $${auction.currentPrice / 1_000_000}.`;
+    let content = `Congratulations! You won the auction <a href='/slots/${auction.id}'>${auction.title}</a> with your bid of $${auction.currentPrice / 1_000_000}.`;
 
     // Add link to draft content if available
     if (draftAccessToken) {
-      content += ` You can start collaborating on content here: ${baseUrl}/content/compose/twitter/?content=${draftAccessToken}`;
+      content += ` You can start collaborating with this <a href='/content/compose/twitter/?content=${draftAccessToken}'> draft content </a>`;
     }
 
     await this.createNotification({
@@ -399,7 +399,7 @@ export class PrismaNotificationService {
       userId: auction.creatorId,
       type: "auction_created",
       title: `Auction Created`,
-      content: `Your auction "${auction.title}" has been successfully created.`,
+      content: `Your auction <a href='/slots/${auction.id}'>${auction.title}</a> has been successfully created.`,
       sourceId: auction.id,
       sourceType: "auction",
       isRead: false,
@@ -416,7 +416,7 @@ export class PrismaNotificationService {
       userId: auction.creatorId,
       type: "auction_activated",
       title: `Auction Activated`,
-      content: `Your auction "${auction.title}" is now live and accepting bids.`,
+      content: `Your auction  <a href='/slots/${auction.id}'>${auction.title}</a> is now live and accepting bids.`,
       sourceId: auction.id,
       sourceType: "auction",
       isRead: false,
@@ -434,7 +434,7 @@ export class PrismaNotificationService {
       userId: userId,
       type: "auction_canceled",
       title: `Auction Cancelled`,
-      content: `The auction "${auction.title}" has been cancelled by the creator.`,
+      content: `The auction <a href='/slots/${auction.id}'>${auction.title}</a> has been cancelled by the creator.`,
       sourceId: auction.id,
       sourceType: "auction",
       isRead: false,
