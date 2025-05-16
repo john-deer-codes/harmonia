@@ -72,6 +72,20 @@ export interface UpdateAuctionInput {
   blockchainTxId?: string;
 }
 
+function combineToISOString(startTime: string, specificDate: string): string {
+  // Split the time string to get hours and minutes
+  const [hours, minutes] = startTime.split(":").map(Number);
+
+  // Create a new Date object from the specificDate
+  const date = new Date(specificDate);
+
+  // Set the hours and minutes
+  date.setHours(hours, minutes, 0, 0);
+
+  // Return as ISO string
+  return date.toISOString();
+}
+
 export class PrismaAuctionService {
   private prisma: PrismaClient;
 
@@ -596,122 +610,6 @@ export class PrismaAuctionService {
       throw error;
     }
   }
-  // async placeBid(
-  //   auctionId: string,
-  //   userId: string,
-  //   amount: number,
-  //   blockchainBidId: string,
-  //   blockchainTxId: string
-  // ): Promise<boolean> {
-  //   try {
-  //     // Start a transaction to ensure data consistency
-  //     await this.prisma.$transaction(async (tx) => {
-  //       // 1. Get the auction to check if bid is valid
-  //       const auction = await tx.auctions.findUnique({
-  //         where: { id: auctionId },
-  //         select: {
-  //           id: true,
-  //           status: true,
-  //           basePrice: true,
-  //           highestBid: true,
-  //           highestBidderId: true,
-  //           nftRequired: true,
-  //           nftCollectionId: true,
-  //         },
-  //       });
-
-  //       if (!auction) {
-  //         throw new Error("Auction not found");
-  //       }
-
-  //       if (auction.status !== "active") {
-  //         throw new Error("Auction is not active");
-  //       }
-
-  //       // 2. Validate bid amount
-  //       const minimumBid = auction.highestBid
-  //         ? auction.highestBid * 1.05 // 5% higher than current highest bid
-  //         : auction.basePrice;
-
-  //       if (amount < minimumBid) {
-  //         throw new Error(`Bid must be at least ${minimumBid}`);
-  //       }
-
-  //       // 3. If the auction requires an NFT, we'd verify that here
-  //       // This would typically be done on the blockchain side
-
-  //       // 4. Create the bid record
-  //       await tx.bids.create({
-  //         data: {
-  //           id: blockchainBidId,
-  //           auctionId,
-  //           userId,
-  //           amount,
-  //           blockchainTxId,
-  //           status: "active",
-  //           createdAt: new Date().toISOString(),
-  //           updatedAt: new Date().toISOString(),
-  //         },
-  //       });
-
-  //       // 5. If there was a previous highest bid, mark it as outbid
-  //       if (auction.highestBidderId) {
-  //         await tx.bids.updateMany({
-  //           where: {
-  //             auctionId,
-  //             userId: auction.highestBidderId,
-  //             status: "active",
-  //           },
-  //           data: {
-  //             status: "outbid",
-  //             updatedAt: new Date().toISOString(),
-  //           },
-  //         });
-
-  //         // Create outbid notification - existing auction_notifications will remain
-  //         // for backwards compatibility, but we'll add the new notifications too
-  //         const auctionDetails = await this.getAuctionById(auctionId);
-  //         if (auctionDetails) {
-  //           await notificationService.createOutbidNotification(
-  //             auctionDetails,
-  //             auction.highestBidderId,
-  //             amount
-  //           );
-  //         }
-  //       }
-
-  //       // 7. Update the auction with the new highest bid
-  //       await tx.auctions.update({
-  //         where: { id: auctionId },
-  //         data: {
-  //           highestBid: amount,
-  //           highestBidderId: userId,
-  //           updatedAt: new Date().toISOString(),
-  //         },
-  //       });
-
-  //       // 8. Create a notification for the auction creator
-  //       const auctionData = await tx.auctions.findUnique({
-  //         where: { id: auctionId },
-  //         select: { userId: true, title: true },
-  //       });
-
-  //       if (auctionData) {
-  //         await notificationService.createNewBidNotification(
-  //           auctionData.userId,
-  //           auctionId,
-  //           amount,
-  //           auctionData.title
-  //         );
-  //       }
-  //     });
-
-  //     return true;
-  //   } catch (error) {
-  //     console.error(`Error placing bid on auction ${auctionId}:`, error);
-  //     throw error;
-  //   }
-  // }
 
   /**
    * End an auction (called by a scheduled job or manually)
@@ -762,6 +660,9 @@ export class PrismaAuctionService {
             status: auction.highestBidderId ? "filled" : "available",
             updatedAt: new Date().toISOString(),
           },
+          include: {
+            user: true,
+          },
         });
 
         // console.log(" there's an issue here?");
@@ -789,6 +690,13 @@ export class PrismaAuctionService {
             },
           });
 
+          // Example usage:
+          const scheduledFor = combineToISOString(
+            slot.startTime,
+            slot.specificDate!
+          );
+          console.log("won slot is scheduled for ", scheduledFor); // Output will be something like: "2025-05-17T10:00:00.000Z"
+
           // lol
           const tweetId = `tweet-${uuidv4()}`;
 
@@ -799,11 +707,12 @@ export class PrismaAuctionService {
               createdAt: new Date().toISOString(),
               updatedAt: new Date().toISOString(),
               status: "draft",
-              content: `This tweet is how you start writing for ${auction.title} Slot that you won`,
+              content: `This tweet is how you start writing for ${slot.user.name}'s Auction Slot titled: ${auction.title} that you won`,
               tags: JSON.stringify([]),
               userId: auction.highestBidderId, // User is the owner of the draft;
               teamId: null,
               slotId: slot.id,
+              scheduledFor: scheduledFor,
             },
           });
 
@@ -819,6 +728,7 @@ export class PrismaAuctionService {
               tags: JSON.stringify([]),
               userId: auction.highestBidderId, // User is the owner of the draft;
               // userId: auction.userId, // Creator is the owner of the draft
+              scheduledFor: scheduledFor,
               teamId: null,
               slotId: slot.id,
             },
