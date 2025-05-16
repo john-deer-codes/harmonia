@@ -31,6 +31,7 @@ import {
 import { useTwitterAccount } from "@/hooks/helm/helm-data-access";
 import toast from "react-hot-toast";
 import { BN } from "@coral-xyz/anchor";
+import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 
 function dateTimeToBlockchainFormat(date: string, time: string): BN {
   const [hours, minutes] = time.split(":").map(Number);
@@ -636,6 +637,39 @@ const CreatePremiumSlotAuction = () => {
           <div className="flex flex-col items-center justify-center py-12">
             <Loader className="h-8 w-8 text-blue-500 animate-spin mb-4" />
             <p className="text-neutral-400">Loading your account data...</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (!connected || !publicKey) {
+    return (
+      <div className="bg-black min-h-screen text-neutral-200">
+        <header className="border-b border-neutral-800">
+          <div className="max-w-5xl mx-auto px-4 py-4">
+            <div className="flex items-center">
+              <h1 className="text-xl font-bold text-white">
+                Create Premium Slot Auction
+              </h1>
+            </div>
+          </div>
+        </header>
+        <main className="max-w-3xl mx-auto px-4 py-12">
+          <div className="text-center p-8 border border-neutral-800 rounded-xl bg-neutral-900">
+            <AlertTriangle className="h-12 w-12 mx-auto text-yellow-500 mb-4" />
+            <h2 className="text-xl font-bold text-white mb-2">
+              Wallet Connection Required
+            </h2>
+            <p className="text-neutral-400 mb-6">
+              Please connect your Solana wallet to create a premium slot
+              auction.
+            </p>
+            <div className="flex flex-col space-y-4 max-w-md mx-auto">
+              <div className="flex justify-center">
+                <WalletMultiButton className="rounded-full bg-blue-500 px-4 py-2 text-white transition-colors hover:bg-blue-600" />
+              </div>
+            </div>
           </div>
         </main>
       </div>
