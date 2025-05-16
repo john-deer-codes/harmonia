@@ -1,7 +1,13 @@
-// 3. components/NotificationItem.tsx
-// Individual notification component
+// components/NotificationItem.tsx
 import React from "react";
-import { CheckCircle, X, Pin, AlertCircle, MessageSquare, Bell } from "lucide-react";
+import {
+  CheckCircle,
+  X,
+  Pin,
+  AlertCircle,
+  MessageSquare,
+  Bell,
+} from "lucide-react";
 import { cn } from "@/utils/ts-merge";
 import {
   Notification,
@@ -18,6 +24,32 @@ interface NotificationItemProps {
   onDelete: (id: string) => void;
   showEngagementStats?: boolean;
 }
+
+/**
+ * Safely renders HTML content with links
+ */
+const renderHtmlContent = (htmlContent: string) => {
+  // Create a div to parse the HTML
+  const tempDiv = document.createElement("div");
+  tempDiv.innerHTML = htmlContent;
+
+  // Add target and rel attributes to all links for security
+  const links = tempDiv.querySelectorAll("a");
+  links.forEach((link) => {
+    link.setAttribute("target", "_blank");
+    link.setAttribute("rel", "noopener noreferrer");
+    link.setAttribute(
+      "class",
+      "text-blue-400 hover:text-blue-300 hover:underline"
+    );
+
+    // Add stopPropagation to prevent triggering parent click
+    link.onclick = (e) => e.stopPropagation();
+  });
+
+  // Use dangerouslySetInnerHTML to render the content
+  return <div dangerouslySetInnerHTML={{ __html: tempDiv.innerHTML }} />;
+};
 
 export function NotificationItem({
   notification,
@@ -61,13 +93,36 @@ export function NotificationItem({
   // Get icon type based on notification type
   const iconType = notificationTypeToIconMap[notification.type] || "default";
 
+  // Handle notification click to navigate to sourceId if available
+  const handleContentClick = () => {
+    if (notification.sourceId && notification.sourceType) {
+      // Mark as read
+      onToggleRead(notification.id);
+
+      // Navigate to the source
+      // You can customize this based on your routing needs
+      const basePath =
+        notification.sourceType === "content"
+          ? "/content"
+          : notification.sourceType === "campaign"
+            ? "/campaigns"
+            : notification.sourceType === "auction"
+              ? "/auctions"
+              : "/dashboard";
+
+      window.location.href = `${basePath}/${notification.sourceId}`;
+    }
+  };
+
   return (
     <li
       className={cn(
         "relative px-4 py-4 hover:bg-neutral-900/50 transition-colors group",
         !notification.isRead && "bg-neutral-900/40",
-        notification.isPinned && "border-l-2 border-blue-500"
+        notification.isPinned && "border-l-2 border-blue-500",
+        notification.sourceId && "cursor-pointer"
       )}
+      onClick={notification.sourceId ? handleContentClick : undefined}
     >
       {notification.isImportant && (
         <div className="absolute top-0 right-0 w-0 h-0 border-t-8 border-r-8 border-t-blue-500 border-r-transparent transform -translate-y-0"></div>
@@ -128,8 +183,11 @@ export function NotificationItem({
           <p className="text-sm text-neutral-300">{notification.title}</p>
 
           {notification.content && (
-            <div className="mt-2 rounded-lg border border-neutral-800 bg-neutral-900/80 backdrop-blur-sm p-3 text-sm text-neutral-400">
-              {notification.content}
+            <div
+              className="mt-2 rounded-lg border border-neutral-800 bg-neutral-900/80 backdrop-blur-sm p-3 text-sm text-neutral-400"
+              onClick={(e) => e.stopPropagation()} // Prevent content clicks from triggering parent click
+            >
+              {renderHtmlContent(notification.content)}
             </div>
           )}
 
@@ -160,7 +218,10 @@ export function NotificationItem({
       {/* Action buttons */}
       <div className="mt-3 flex justify-end space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
         <button
-          onClick={() => onToggleRead(notification.id)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleRead(notification.id);
+          }}
           className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-800 hover:text-blue-400 transition-colors"
           aria-label={notification.isRead ? "Mark as unread" : "Mark as read"}
         >
@@ -171,7 +232,10 @@ export function NotificationItem({
           )}
         </button>
         <button
-          onClick={() => onTogglePin(notification.id)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onTogglePin(notification.id);
+          }}
           className={cn(
             "rounded-full p-1.5 hover:bg-neutral-800 transition-colors",
             notification.isPinned
@@ -183,7 +247,10 @@ export function NotificationItem({
           <Pin className="h-4 w-4" />
         </button>
         <button
-          onClick={() => onToggleImportant(notification.id)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleImportant(notification.id);
+          }}
           className={cn(
             "rounded-full p-1.5 hover:bg-neutral-800 transition-colors",
             notification.isImportant
@@ -197,7 +264,10 @@ export function NotificationItem({
           <AlertCircle className="h-4 w-4" />
         </button>
         <button
-          onClick={() => onDelete(notification.id)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(notification.id);
+          }}
           className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-800 hover:text-red-500 transition-colors"
           aria-label="Delete notification"
         >
