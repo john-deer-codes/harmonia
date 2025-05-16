@@ -17,6 +17,7 @@ import {
   useRegisterTwitterAccount,
   useTwitterAccount,
 } from "@/hooks/helm/helm-data-access";
+import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 
 const LinkWithHelmPage = () => {
   const router = useRouter();
@@ -107,6 +108,13 @@ const LinkWithHelmPage = () => {
 
     loadUserData();
   }, [connected, publicKey, refetchAccount]);
+
+  // Make sure walletConfirmed is reset if wallet disconnects
+  useEffect(() => {
+    if (!connected) {
+      setWalletConfirmed(false);
+    }
+  }, [connected]);
 
   const handleRegisterAccount = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -307,9 +315,7 @@ const LinkWithHelmPage = () => {
           ) : (
             <div className="bg-neutral-900 rounded-lg p-4">
               <p className="text-neutral-400 mb-3">No wallet connected</p>
-              <button className="px-4 py-2 bg-blue-500 rounded-full text-white hover:bg-blue-600 transition-colors flex items-center text-sm">
-                Connect Wallet
-              </button>
+              <WalletMultiButton className="px-4 py-2 bg-blue-500 rounded-full text-white hover:bg-blue-600 transition-colors flex items-center text-sm" />
             </div>
           )}
         </div>
@@ -343,12 +349,15 @@ const LinkWithHelmPage = () => {
                 </div>
 
                 <div className="mt-4">
-                  <label className="inline-flex items-center cursor-pointer">
+                  <label
+                    className={`inline-flex items-center ${connected ? "cursor-pointer" : "cursor-not-allowed opacity-70"}`}
+                  >
                     <input
                       type="checkbox"
                       className="sr-only peer"
                       checked={walletConfirmed}
                       onChange={() => setWalletConfirmed(!walletConfirmed)}
+                      disabled={!connected}
                     />
                     <div className="relative w-11 h-6 bg-neutral-700 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-500 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
                     <span className="ms-3 text-sm font-medium text-white">
