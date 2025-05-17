@@ -1,7 +1,7 @@
 "use client";
 // /mint-usdc/page.tsx
 import { useState, useEffect } from "react";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { Connection, PublicKey, Keypair } from "@solana/web3.js";
 import {
@@ -29,11 +29,12 @@ export default function MintUsdc() {
   const [useConnectedWallet, setUseConnectedWallet] = useState<boolean>(true);
   const [tokenBalance, setTokenBalance] = useState<string>("0");
   const [isLoadingBalance, setIsLoadingBalance] = useState<boolean>(false);
+  const { connection } = useConnection();
 
-  // Create a Solana connection
-  const connection = new Connection(
-    process.env.NEXT_PUBLIC_SOLANA_RPC_URL || "https://api.devnet.solana.com"
-  );
+  // // Create a Solana connection
+  // const connection = new Connection(
+  //   process.env.NEXT_PUBLIC_SOLANA_RPC_URL || "https://api.devnet.solana.com"
+  // );
 
   // Update token balance when wallet connects or changes
   useEffect(() => {

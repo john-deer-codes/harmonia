@@ -423,8 +423,8 @@ const CreatorTokenChart: React.FC = () => {
 
   // User data for the creator
   const [userData, setUserData] = useState<UserData>({
-    username: "@Harri_obi",
-    displayName: "Harri",
+    username: "@DisturbedCoin",
+    displayName: "The Enigma",
     profileImage: "https://avatar.iran.liara.run/public/1",
     totalTweets: 87,
     timeframe: "Last 30 days",

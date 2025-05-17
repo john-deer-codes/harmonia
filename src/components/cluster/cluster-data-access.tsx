@@ -57,7 +57,7 @@ const activeClustersAtom = atom<Cluster[]>((get) => {
 
 const activeClusterAtom = atom<Cluster>((get) => {
   const clusters = get(activeClustersAtom);
-  const FORCE_DEVNET = true;
+  const FORCE_DEVNET = false;
 
   if (FORCE_DEVNET) {
     return (
