@@ -135,34 +135,6 @@ const PremiumSlotMarketplace: React.FC = () => {
     }
   }, [allAuctions, isLoadingAuctions, twitterId]);
 
-  // Utility functions for placeholder data
-  const getDummyCategory = (id: string): AuctionCategory => {
-    const categories: AuctionCategory[] = [
-      "tech",
-      "crypto",
-      "food",
-      "fashion",
-      "fitness",
-      "travel",
-      "business",
-      "entertainment",
-      "other",
-    ];
-    const hash =
-      id.split("").reduce((a, b) => a + b.charCodeAt(0), 0) % categories.length;
-    return categories[hash];
-  };
-
-  const getDummyEngagement = (id: string): string => {
-    const hash = id.split("").reduce((a, b) => a + b.charCodeAt(0), 0) % 100;
-    return (3 + (hash % 7)).toFixed(1) + "%";
-  };
-
-  const getDummyFollowers = (id: string): string => {
-    const hash = id.split("").reduce((a, b) => a + b.charCodeAt(0), 0) % 100;
-    return ((hash + 30) * 1000).toString() + "K";
-  };
-
   // Filter auctions based on selected tab
   const filteredAuctions = auctions.filter((auction) => {
     if (selectedTab === "all") return auction.status !== "ended";
@@ -180,7 +152,7 @@ const PremiumSlotMarketplace: React.FC = () => {
     setShowBidModal(true);
 
     // Set initial bid amount to minimum required (5% higher than current)
-    const minBid = auction.currentBid * 1.05;
+    const minBid = Math.ceil(auction.currentBid * 1.05);
     setBidAmount(minBid.toFixed(2));
     setBidError(null);
   };
@@ -192,7 +164,7 @@ const PremiumSlotMarketplace: React.FC = () => {
     }
 
     const bidAmountNum = parseFloat(bidAmount);
-    const minBid = selectedAuction.currentBid * 1.05;
+    const minBid = Math.floor(selectedAuction.currentBid * 1.05);
 
     if (isNaN(bidAmountNum) || bidAmountNum < minBid) {
       setBidError(`Minimum bid amount is $${minBid.toFixed(2)}`);
@@ -712,7 +684,9 @@ const PremiumSlotMarketplace: React.FC = () => {
                     placeholder="0.00"
                     value={bidAmount}
                     onChange={(e) => setBidAmount(e.target.value)}
-                    min={(selectedAuction.currentBid * 1.05).toFixed(2)}
+                    min={Math.ceil(selectedAuction.currentBid * 1.05).toFixed(
+                      2
+                    )}
                     step="0.01"
                   />
                 </div>

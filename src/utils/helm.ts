@@ -8,11 +8,11 @@ import { PublicKey } from "@solana/web3.js";
 //       );
 
 // DEMO USDC ACCOUNT
-// export const USDCMINT = new PublicKey(
-//   "3CYqMEVUDoBWe1tyugeyEbma3tDDtUb5XFdCA9xvDdZV"
-// );
+export const USDCMINT = new PublicKey(
+  "6rT7bhJgAmqmE1x9yUPqEwcwLKUt8eggm72X9A7Yb9uz"
+);
 
 //// Devnet own
-export const USDCMINT = new PublicKey(
-  "AjfdfsTe57eQ6ti98gZwG1oC3hxVLkYFboEvxuHpBopp"
-);
+// export const USDCMINT = new PublicKey(
+//   "AjfdfsTe57eQ6ti98gZwG1oC3hxVLkYFboEvxuHpBopp"
+// );

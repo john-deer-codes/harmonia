@@ -62,7 +62,8 @@ export async function POST(request: NextRequest) {
     // Parse request body
     const { auctionData } = await request.json();
 
-    console.log(" auction data slot duration", auctionData.duration);
+    // console.log(" printing auction data");
+    // console.dir(auctionData, { depth: null });
 
     const startDate = new Date(auctionData.startsAt);
     const endDate = new Date(startDate);

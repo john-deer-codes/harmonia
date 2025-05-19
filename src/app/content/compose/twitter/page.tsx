@@ -23,10 +23,6 @@ import {
 import { PromptCategoriesModal } from "@/components/WritingPrompt/PromptCategoriesModal";
 import { PromptExamplesModal } from "@/components/WritingPrompt/PromptExamplesModal";
 import { useSearchParams } from "next/navigation";
-import {
-  importSharedTweet,
-  importSharedThread,
-} from "@/utils/sharedDraftImporter";
 import SharedDraftLoaded from "@/components/notification/SharedDraftLoaded";
 
 function TwitterEditorContent() {
@@ -65,32 +61,12 @@ function TwitterEditorContent() {
   // Function to load a shared draft from token
   const loadSharedDraft = async (token: string) => {
     try {
-      // Fetch the shared draft data from API
-      const response = await fetch(`/api/shared-draft/${token}`);
-
-      if (!response.ok) {
-        throw new Error("Failed to load shared draft");
-      }
-
-      const data = await response.json();
-      const { draft } = data;
-
-      // Import draft to localStorage and get the new ID
-      let newDraftId: string;
-      let draftType: "tweet" | "thread";
-
-      if ("tweets" in draft) {
-        // It's a thread
-        newDraftId = await importSharedThread(draft);
-        draftType = "thread";
-      } else {
-        // It's a single tweet
-        newDraftId = await importSharedTweet(draft);
-        draftType = "tweet";
-      }
+      let newDraftId: string = token;
+      let draftType: "thread" = "thread";
 
       // Show the editor with the imported draft
       showEditor(newDraftId, draftType);
+
       // After successfully loading the draft
       setSharedDraftLoaded(true);
     } catch (error) {

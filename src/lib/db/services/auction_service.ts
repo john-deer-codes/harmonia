@@ -352,7 +352,6 @@ export class PrismaAuctionService {
         const auction = await tx.auctions.create({
           data: {
             id: uuidv4(),
-            // id: input.slotId || uuidv4(),
             userId: input.userId,
             slotId: input.slotId,
             title: input.title,
@@ -643,19 +642,25 @@ export class PrismaAuctionService {
           throw new Error("Auction is not in active state");
         }
 
+        // console.log(" just finished step 1");
+
         // 2. Update auction status
         await tx.auctions.update({
           where: { id: auctionId },
           data: {
-            status: auction.highestBidderId ? "ended" : "cancelled",
+            status: "ended",
             updatedAt: new Date().toISOString(),
             blockchainTxId,
           },
         });
 
+        // console.log(" just finished step 2");
+
+        // console.log(" auction data", auction);
+
         // 3. Update slot status
         const slot = await tx.user_slots.update({
-          where: { blockchainSlotId: auction.slotId },
+          where: { blockchainSlotId: auction.slot.blockchainSlotId! },
           data: {
             status: auction.highestBidderId ? "filled" : "available",
             updatedAt: new Date().toISOString(),
@@ -664,6 +669,8 @@ export class PrismaAuctionService {
             user: true,
           },
         });
+
+        // console.log(" just finished step 3");
 
         // console.log(" there's an issue here?");
         // console.log(auction);
@@ -697,15 +704,35 @@ export class PrismaAuctionService {
           );
           console.log("won slot is scheduled for ", scheduledFor); // Output will be something like: "2025-05-17T10:00:00.000Z"
 
-          // lol
+          // We'll need to create a default draft thread first
+          const creationDate = new Date().toISOString();
+
+          const draftId = `thread-${uuidv4()}`;
           const tweetId = `tweet-${uuidv4()}`;
 
-          // We'll need to create a default draft thread first
+          await tx.draft_threads.create({
+            data: {
+              id: draftId,
+              tweetIds: JSON.stringify([tweetId]),
+              createdAt: creationDate,
+              updatedAt: creationDate,
+              status: "draft",
+              tags: JSON.stringify([]),
+              userId: auction.highestBidderId, // User is the owner of the draft;
+              scheduledFor: scheduledFor,
+              teamId: null,
+              slotId: slot.id,
+            },
+          });
+
+          // then create tweet to attach to it;
+
           await tx.draft_tweets.create({
             data: {
               id: tweetId,
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
+              threadId: draftId,
+              createdAt: creationDate,
+              updatedAt: creationDate,
               status: "draft",
               content: `This tweet is how you start writing for ${slot.user.name}'s Auction Slot titled: ${auction.title} that you won`,
               tags: JSON.stringify([]),
@@ -716,31 +743,13 @@ export class PrismaAuctionService {
             },
           });
 
-          ////
-          const draftId = `thread-${uuidv4()}`;
-          await tx.draft_threads.create({
-            data: {
-              id: draftId,
-              tweetIds: JSON.stringify([tweetId]),
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              status: "draft",
-              tags: JSON.stringify([]),
-              userId: auction.highestBidderId, // User is the owner of the draft;
-              // userId: auction.userId, // Creator is the owner of the draft
-              scheduledFor: scheduledFor,
-              teamId: null,
-              slotId: slot.id,
-            },
-          });
-
           // Now create the shared draft for this won bid and link it
           const sharedDraft =
             await sharedDraftsService.createSharedDraftForWonBid(
               draftId,
               auction.userId, // creator
               auction.highestBidderId, // buyer
-              auction.slotId
+              auction.slot.blockchainSlotId!
             );
 
           // Link the shared draft to the won bid
@@ -760,7 +769,7 @@ export class PrismaAuctionService {
             await notificationService.createAuctionWonNotification(
               auctionDetails,
               auction.highestBidderId,
-              sharedDraft.accessToken
+              draftId
             );
 
             await notificationService.createAuctionEndedNotification(
@@ -791,6 +800,8 @@ export class PrismaAuctionService {
             );
           }
         }
+
+        // console.log(" just finished step 4 which is ending auction properly");
       });
 
       return true;

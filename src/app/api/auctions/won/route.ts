@@ -2,7 +2,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
 import { slotService } from "@/lib/services";
-import { SoldSlotWithMetadata } from "@/lib/db/services/slot_service";
 export const dynamic = "force-dynamic";
 
 // GET /api/auctions/won - Get auctions won by the authenticated user

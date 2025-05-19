@@ -1164,10 +1164,14 @@ export default function PlayGround({
           const isScheduled =
             editorState.selectedItemStatus === "scheduled" ||
             editorState.selectedItemStatus === "published";
-          const content = isScheduled ? loadScheduledItem() : await loadDraft();
+          const content = isScheduled ? loadScheduledItem() : loadDraft();
 
           // Wait a tick to ensure state is synchronized
           await new Promise((resolve) => setTimeout(resolve, 0));
+
+          // console.log("=====================================");
+          // console.log("selected stuff", editorState.selectedDraftId);
+          // console.log("with content", content);
 
           if (content) {
             if ("tweets" in content && Array.isArray(content.tweets)) {

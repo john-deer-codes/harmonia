@@ -494,7 +494,7 @@ model auctions {
 
   // Relationships
   user          user_tokens     @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  slot          user_slots      @relation(fields: [slotId], references: [blockchainSlotId], onDelete: Cascade)
+  slot          user_slots      @relation(fields: [slotId], references: [id], onDelete: Cascade)
   bids          bids[]
   notifications notifications[]
   won_bids      won_bids[]
@@ -752,7 +752,7 @@ model won_bids {
   // Relationships
   bid         bids           @relation(fields: [bidId], references: [id], onDelete: Cascade)
   auction     auctions       @relation(fields: [auctionId], references: [id], onDelete: Cascade)
-  slot        user_slots     @relation(fields: [slotId], references: [blockchainSlotId], onDelete: Cascade)
+  slot        user_slots     @relation(fields: [slotId], references: [id], onDelete: Cascade)
   creator     user_tokens    @relation("slotCreator", fields: [creatorId], references: [userId], onDelete: Cascade)
   buyer       user_tokens    @relation("slotBuyer", fields: [buyerId], references: [userId], onDelete: Cascade)
   sharedDraft shared_drafts? @relation(fields: [sharedDraftId], references: [id])
@@ -763,6 +763,7 @@ model won_bids {
   @@index([slotId])
   @@index([creatorId])
   @@index([buyerId])
+  @@unique([slotId])
 }
 
 model creator_payouts {

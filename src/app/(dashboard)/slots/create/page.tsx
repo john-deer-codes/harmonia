@@ -579,7 +579,7 @@ const CreatePremiumSlotAuction = () => {
         nftRequired,
         nftCollection,
         maxRevisions: auctionFormData.maxRevisions,
-        slotId: blockchainSlotId,
+        slotId: createdSlot.id,
         visibility: auctionFormData.visibility,
       });
       if (result && result.signature) {

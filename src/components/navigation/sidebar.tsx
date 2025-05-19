@@ -42,7 +42,7 @@ const navigationItems = [
     href: "/content",
   },
   {
-    title: "Slots Management",
+    title: "Auctioned Slots",
     icon: BetweenHorizonalStartIcon,
     href: "/slots",
   },

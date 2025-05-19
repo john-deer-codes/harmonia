@@ -379,6 +379,53 @@ export class PrismaSlotService {
     }
   }
 
+  /**
+   * Get won bid details by slot ID
+   * @param slotId The ID of the slot to get won bid details for
+   * @returns Won bid details with related entities, or null if no won bid exists
+   */
+  async getWonBidDetailsBySlotId(slotId: string): Promise<any> {
+    try {
+      const wonBid = await this.prisma.won_bids.findUnique({
+        where: {
+          slotId: slotId,
+        },
+        include: {
+          slot: true,
+          auction: true,
+          creator: {
+            select: {
+              userId: true,
+              username: true,
+              name: true,
+              profileImageUrl: true,
+              verified: true,
+            },
+          },
+          buyer: {
+            select: {
+              userId: true,
+              username: true,
+              name: true,
+              profileImageUrl: true,
+            },
+          },
+          sharedDraft: true,
+          bid: true, // Include the original bid details
+        },
+      });
+
+      if (!wonBid) {
+        return null;
+      }
+
+      return wonBid;
+    } catch (error) {
+      console.error("Error getting won bid details by slot ID:", error);
+      throw error;
+    }
+  }
+
   async createSharedDraftForWonSlotBid(
     wonBidId: string,
     draftId: string
