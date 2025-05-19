@@ -390,28 +390,37 @@ export class PrismaSlotService {
         where: {
           slotId: slotId,
         },
-        include: {
-          slot: true,
-          auction: true,
+        select: {
+          maxRevisions: true,
+          revisionsUsed: true,
+          slotDate: true,
+          slotTime: true,
+          slot: {
+            select: {
+              expectedEngagement: true,
+            },
+          },
+          auction: {
+            select: {
+              title: true,
+              description: true,
+            },
+          },
+          buyerId: true,
           creator: {
             select: {
-              userId: true,
-              username: true,
               name: true,
+              userId: true,
               profileImageUrl: true,
               verified: true,
             },
           },
-          buyer: {
+          sharedDraft: {
             select: {
-              userId: true,
-              username: true,
-              name: true,
-              profileImageUrl: true,
+              draftId: true,
+              accessToken: true,
             },
           },
-          sharedDraft: true,
-          bid: true, // Include the original bid details
         },
       });
 

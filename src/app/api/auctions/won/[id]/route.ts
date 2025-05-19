@@ -16,19 +16,16 @@ export async function GET(
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    // Get query parameters
-    const searchParams = request.nextUrl.searchParams;
-    const includeExpired = searchParams.get("includeExpired") === "true";
+    const wonAuctions = await slotService.getWonBidDetailsBySlotId(params.id);
 
-    // Get auctions won by the user with the includeExpired parameter
-    const wonAuctions = await slotService.getWonSlotsByUser(
-      userData.userId,
-      includeExpired
-    );
+    // need to check that
+    // it's in fact user's own;
 
-    // return NextResponse.json(wonAuctions);
-    // TODO
-    return NextResponse.json([...wonAuctions]);
+    if (wonAuctions.buyerId != userData.userId) {
+      return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
+    }
+
+    return NextResponse.json(wonAuctions);
   } catch (error: any) {
     console.error("Error in GET /api/auctions/won:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
