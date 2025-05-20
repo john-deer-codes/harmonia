@@ -1,5 +1,5 @@
 // /app/shared/[token]/DraftApproval.tsx
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -11,121 +11,32 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2 } from "lucide-react";
+import { Loader2, CheckCircle, XCircle } from "lucide-react";
 
 interface DraftApprovalProps {
   draftId: string;
   contentType: "tweet" | "thread";
+  slotId?: string;
+  campaignId?: string;
+  teamId?: string;
 }
 
 type TxStatus = "idle" | "pending" | "success" | "error";
-type ActionType = "approve" | "reject" | null;
+type ActionType = "approve" | "requestRevision" | null;
 
-const DraftApproval = ({ draftId, contentType }: DraftApprovalProps) => {
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [teamId, setTeamId] = useState<string | null>(null);
+const DraftApproval = ({
+  draftId,
+  contentType,
+  slotId,
+  campaignId,
+  teamId,
+}: DraftApprovalProps) => {
   const [txStatus, setTxStatus] = useState<TxStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [completedAction, setCompletedAction] = useState<ActionType>(null);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
-
-  // Get team details for the content and check admin status
-  useEffect(
-    () => {
-      const checkTeamAndApprovalStatus = async () => {
-        try {
-          setIsLoading(true);
-
-          // Get the shared draft token from the URL
-          const token = window.location.pathname.split("/").pop();
-
-          // Get the shared draft data to extract the status and creator info
-          const sharedDraftResponse = await fetch(`/api/shared-draft/${token}`);
-          if (!sharedDraftResponse.ok) {
-            console.error(
-              "Failed to fetch shared draft:",
-              await sharedDraftResponse.text()
-            );
-            setIsAdmin(false);
-            setIsLoading(false);
-            return;
-          }
-
-          const sharedDraftData = await sharedDraftResponse.json();
-          console.log("Shared draft data:", sharedDraftData);
-
-          // Extract creator ID
-          const creatorId = sharedDraftData.draft.userId;
-
-          // Extract the status and teamId based on content type
-          if (contentType === "tweet") {
-            setStatus(sharedDraftData.draft.status);
-            setTeamId(sharedDraftData.draft.teamId || null);
-          } else if (contentType === "thread") {
-            setStatus(sharedDraftData.draft.status);
-            setTeamId(sharedDraftData.draft.teamId || null);
-          }
-
-          // Directly check if the user is a team admin using the members API
-          const membersResponse = await fetch(`/api/team/members`);
-          if (!membersResponse.ok) {
-            console.error(
-              "Failed to fetch team members:",
-              await membersResponse.text()
-            );
-            setIsAdmin(false);
-            setIsLoading(false);
-            return;
-          }
-
-          const membersData = await membersResponse.json();
-          console.log("Team membership data:", membersData);
-
-          // Check if the user is currently logged in
-          const userResponse = await fetch("/api/auth/twitter/user");
-          if (!userResponse.ok) {
-            console.error(
-              "Failed to fetch user data:",
-              await userResponse.text()
-            );
-            setIsAdmin(false);
-            setIsLoading(false);
-            return;
-          }
-
-          const userData = await userResponse.json();
-          console.log("Current user data:", userData);
-
-          // Only set isAdmin to true if:
-          // 1. The user is a team admin
-          // 2. The user is NOT the creator of the draft
-          const isUserAdmin = membersData.userRole === "admin";
-          const isCreator = userData.id === creatorId;
-
-          setIsAdmin(isUserAdmin && !isCreator);
-
-          console.log("Admin status check:", {
-            isUserAdmin,
-            isCreator,
-            canApprove: isUserAdmin && !isCreator,
-          });
-        } catch (err) {
-          console.error("Error checking team and approval status:", err);
-          setIsAdmin(false);
-        } finally {
-          setIsLoading(false);
-        }
-      };
-
-      checkTeamAndApprovalStatus();
-    },
-    [
-      // draftId, contentType
-    ]
-  );
 
   // Function to approve content via backend API
   const approveContent = async () => {
@@ -133,29 +44,60 @@ const DraftApproval = ({ draftId, contentType }: DraftApprovalProps) => {
       setTxStatus("pending");
       setError(null);
 
-      // Call the backend API to approve content
-      const response = await fetch("/api/team/content/approval", {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          action: "approve",
-          contentId: draftId,
-          contentType: contentType,
-          teamId: teamId,
-        }),
-      });
+      //  TODO
+      // 1. Approval for Slot
+      if (slotId) {
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to approve content");
+        // TODO: display a popup
+
+        // 1. Let the user know once approved
+        //  it will scheduled and published at the appropriate time
+
+        
+        // // Success
+        // setTxStatus("success");
+        // setCompletedAction("approve");
+        // setStatus("approved");
+        // return;
+        throw ("not implemented yet")
       }
 
-      // Success
-      setTxStatus("success");
-      setCompletedAction("approve");
-      setStatus("approved");
+      //  TODO
+      // 2. Approval for campaign
+      if (campaignId) {
+        //
+        return;
+      }
+
+      //  TODO Approval for Team
+      // 3.
+      if (teamId) {
+        // Call the backend API to approve content
+        const response = await fetch("/api/team/content/approval", {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            action: "approve",
+            contentId: draftId,
+            contentType: contentType,
+            teamId: teamId,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || "Failed to approve content");
+        }
+
+        // Success
+        setTxStatus("success");
+        setCompletedAction("approve");
+        setStatus("approved");
+      }
+
+      throw " Can't approve content cos i don't know what to do";
     } catch (err) {
       console.error("Approval failed:", err);
       setError(
@@ -165,41 +107,83 @@ const DraftApproval = ({ draftId, contentType }: DraftApprovalProps) => {
     }
   };
 
-  // Function to reject content via backend API
-  const rejectContent = async (reason: string) => {
+  // Function to request revision via backend API
+  const requestRevision = async (reason: string) => {
     try {
       setTxStatus("pending");
       setError(null);
 
-      // Call the backend API to reject content
-      const response = await fetch("/api/team/content/approval", {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          action: "reject",
-          contentId: draftId,
-          contentType: contentType,
-          teamId: teamId,
-          rejectionReason: reason,
-        }),
-      });
+      //  TODO
+      // 1. Request Revision for Slot
+      if (slotId) {
+        //
+        // Creator sends back for revisions (increments revision count)
+        const response = await fetch(`/api/auctions/won/${slotId}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            sendBackForRevisions: true,
+            rejectionReason: reason,
+          }),
+        });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to reject content");
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || "Failed to approve content");
+        }
+
+        setTxStatus("success");
+        setCompletedAction("requestRevision");
+        setRejectDialogOpen(false);
+        setStatus("requestedRevision");
+        return;
       }
 
-      // Success
-      setTxStatus("success");
-      setCompletedAction("reject");
-      setRejectDialogOpen(false);
-      setStatus("rejected");
+      //  TODO
+      // 2. Request Revision for campaign
+      if (campaignId) {
+        //
+        return;
+      }
+
+      //  TODO Request Revision for Team
+      // 3.
+      if (teamId) {
+        //
+        // Call the backend API to reject content
+        const response = await fetch("/api/team/content/approval", {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            action: "requestRevision",
+            contentId: draftId,
+            contentType: contentType,
+            teamId: teamId,
+            rejectionReason: reason,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || "Failed to reject content");
+        }
+
+        // Success
+        setTxStatus("success");
+        setCompletedAction("requestRevision");
+        setRejectDialogOpen(false);
+        setStatus("rejected");
+        return;
+      }
+      throw " Can't request revision cos i don't know what to do";
     } catch (err) {
       console.error("Rejection failed:", err);
       setError(
-        `Failed to reject draft: ${err instanceof Error ? err.message : "Unknown error"}`
+        `Failed to request revision: ${err instanceof Error ? err.message : "Unknown error"}`
       );
       setTxStatus("error");
     }
@@ -216,54 +200,38 @@ const DraftApproval = ({ draftId, contentType }: DraftApprovalProps) => {
     }
   };
 
-  const handleReject = async () => {
+  const handleRequest = async () => {
     if (!rejectReason.trim()) {
       setError("Please provide a reason for rejection");
       return;
     }
 
-    await rejectContent(rejectReason);
+    await requestRevision(rejectReason);
   };
 
-  // Don't show anything while checking status
-  if (isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-8 space-y-3">
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-        <span className="text-sm text-muted-foreground animate-pulse">
-          Checking approval status...
-        </span>
-      </div>
-    );
-  }
-
-  // Don't show approval options if not an admin or if content isn't pending approval
-  // NOTE: We need to check for "pending_approval" specifically here
-  const showApprovalButtons = isAdmin && status === "pending_approval";
-
-  if (!showApprovalButtons) {
-    console.log("Not showing approval buttons:", {
-      isAdmin,
-      status,
-      showApprovalButtons,
-    });
-    return null;
-  }
-
-  // Show success message after approval/rejection
+  // Show success message after approval/revision
   if (txStatus === "success") {
     return (
       <Alert
         className={
           completedAction === "approve"
-            ? "bg-green-500/10 text-green-500"
-            : "bg-neutral-500/10 text-neutral-500"
+            ? "bg-blue-900/30 border border-blue-700 text-blue-400"
+            : "bg-gray-800 border border-gray-700 text-gray-300"
         }
       >
-        <AlertTitle>
-          {completedAction === "approve" ? "Draft Approved!" : "Draft Rejected"}
-        </AlertTitle>
-        <AlertDescription>
+        <div className="flex items-center gap-2">
+          {completedAction === "approve" ? (
+            <CheckCircle className="h-5 w-5 text-blue-400" />
+          ) : (
+            <XCircle className="h-5 w-5 text-gray-400" />
+          )}
+          <AlertTitle className="font-bold">
+            {completedAction === "approve"
+              ? "Draft Approved!"
+              : "Draft Rejected"}
+          </AlertTitle>
+        </div>
+        <AlertDescription className="mt-2 text-sm opacity-90">
           {completedAction === "approve"
             ? "The draft has been successfully approved and will be scheduled for publishing."
             : "The draft has been rejected and will be returned to the author with your feedback."}
@@ -276,9 +244,17 @@ const DraftApproval = ({ draftId, contentType }: DraftApprovalProps) => {
     <>
       <div className="mt-6 space-y-4">
         {error && (
-          <Alert variant="destructive">
-            <AlertTitle>Error</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
+          <Alert
+            variant="destructive"
+            className="bg-red-900/40 border border-red-800 text-red-300"
+          >
+            <AlertTitle className="font-bold flex items-center gap-2">
+              <XCircle className="h-4 w-4" />
+              Error
+            </AlertTitle>
+            <AlertDescription className="text-sm opacity-90">
+              {error}
+            </AlertDescription>
           </Alert>
         )}
 
@@ -286,43 +262,51 @@ const DraftApproval = ({ draftId, contentType }: DraftApprovalProps) => {
           <Button
             onClick={() => handleTransaction("approve")}
             disabled={txStatus === "pending"}
-            className="flex-1 bg-green-600 hover:bg-green-700"
+            className="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-full transition-colors duration-200"
           >
-            {txStatus === "pending" ? (
+            {txStatus === "pending" && completedAction === "approve" ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Processing Approval...
+                Processing...
               </>
             ) : (
-              "Approve Draft"
+              <>
+                <CheckCircle className="mr-2 h-4 w-4" />
+                Approve Draft
+              </>
             )}
           </Button>
 
           <Button
-            onClick={() => handleTransaction("reject")}
+            onClick={() => handleTransaction("requestRevision")}
             disabled={txStatus === "pending"}
             variant="outline"
-            className="flex-1 border-red-200 text-red-700 hover:bg-red-50"
+            className="flex-1 bg-transparent border border-gray-600 hover:bg-gray-800 text-gray-300 font-medium rounded-full transition-colors duration-200"
           >
-            {txStatus === "pending" ? (
+            {txStatus === "pending" && completedAction === "requestRevision" ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Processing Rejection...
+                Processing...
               </>
             ) : (
-              "Reject Draft"
+              <>
+                <XCircle className="mr-2 h-4 w-4" />
+                Request Revision
+              </>
             )}
           </Button>
         </div>
       </div>
 
       <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
-        <DialogContent>
+        <DialogContent className="bg-gray-900 border border-gray-800 text-gray-100 shadow-lg">
           <DialogHeader>
-            <DialogTitle>Reject Draft</DialogTitle>
-            <DialogDescription>
-              Please provide a reason for rejecting this draft. This will be
-              shared with the author.
+            <DialogTitle className="text-xl font-bold text-white">
+              Request Revision
+            </DialogTitle>
+            <DialogDescription className="text-gray-400">
+              Please provide a reason for requesting revision for this draft.
+              This will be shared with the author.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -330,21 +314,22 @@ const DraftApproval = ({ draftId, contentType }: DraftApprovalProps) => {
               placeholder="Enter rejection reason..."
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
-              className="min-h-[100px]"
+              className="min-h-[100px] bg-gray-800 border border-gray-700 text-gray-200 placeholder:text-gray-500 focus:border-blue-500 focus:ring-blue-500"
             />
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex gap-3">
             <Button
               variant="outline"
               onClick={() => setRejectDialogOpen(false)}
               disabled={txStatus === "pending"}
+              className="bg-transparent border border-gray-700 text-gray-300 hover:bg-gray-800 rounded-full"
             >
               Cancel
             </Button>
             <Button
-              onClick={handleReject}
+              onClick={handleRequest}
               disabled={txStatus === "pending" || !rejectReason.trim()}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-full"
             >
               {txStatus === "pending" ? (
                 <>

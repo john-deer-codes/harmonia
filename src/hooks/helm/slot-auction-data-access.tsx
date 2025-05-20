@@ -1,7 +1,7 @@
 // src/hooks/helm/slot-auction-data-access.tsx
 "use client";
 
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey, SystemProgram, SYSVAR_RENT_PUBKEY } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -689,6 +689,7 @@ export function useActivateAuction() {
 export function usePlaceBid() {
   const { cluster } = useCluster();
   const { program, programId } = useHelmProgram();
+  const { connection } = useConnection();
 
   const queryClient = useQueryClient();
   const { publicKey: wallet } = useWallet();
@@ -749,6 +750,19 @@ export function usePlaceBid() {
           programId
         );
 
+        console.log(
+          auctionPDA.toString(),
+          bidPDA.toString(),
+          escrowPDA.toString(),
+          bidderTokenAccount.toString(),
+          platformConfigPDA.toString(),
+          feeVaultTokenAccount.toString(),
+          previousHighestBidPDA ?? "".toString(),
+          nftTokenAccount ?? "".toString(),
+          USDCMINT.toString(),
+          wallet.toString()
+        );
+
         // 4. Place bid on blockchain
         // const signature = " hello";
 
@@ -774,6 +788,8 @@ export function usePlaceBid() {
           })
           // .rpc({ skipPreflight: false });
           .rpc({ skipPreflight: true });
+
+        // await connection.confirmTransaction(signature);
 
         // 5. Save bid to database
         console.log(" auction id ", auctionId);

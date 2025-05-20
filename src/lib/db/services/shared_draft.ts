@@ -47,6 +47,9 @@ export class PrismaSharedDraftsService {
           gt: new Date().toISOString(),
         },
       },
+      include: {
+        won_bids: true,
+      },
     });
 
     return draft
@@ -63,6 +66,10 @@ export class PrismaSharedDraftsService {
           authorHandle: draft.authorHandle,
           authorProfileUrl: draft.authorProfileUrl || undefined,
           shareState: draft.shareState as "active" | "expired" | "revoked",
+          slotId: draft.slotId || undefined,
+          campaignId: draft.campaignId || undefined,
+          auctionCreatorId: draft.won_bids?.creatorId,
+          auctionBuyerId: draft.won_bids?.buyerId,
         }
       : null;
   }
@@ -217,22 +224,22 @@ export class PrismaSharedDraftsService {
   // Add this new method to PrismaSharedDraftsService class
   async createSharedDraftForWonBid(
     draftId: string,
-    creatorId: string,
-    buyerId: string,
+    auctionCreatorId: string,
+    auctionBuyerId: string,
     blockchainSlotId: string,
     expirationDays: number = 30
   ): Promise<SharedDraft> {
     try {
       // Generate a unique access token based on the three IDs
       const accessToken = this.generateUniqueToken(
-        creatorId,
-        buyerId,
+        auctionCreatorId,
+        auctionBuyerId,
         blockchainSlotId
       );
 
       // Get user information for the creator
-      const creator = await this.prisma.user_tokens.findUnique({
-        where: { userId: creatorId },
+      const auctionBuyer = await this.prisma.user_tokens.findUnique({
+        where: { userId: auctionBuyerId },
         select: {
           name: true,
           username: true,
@@ -240,7 +247,7 @@ export class PrismaSharedDraftsService {
         },
       });
 
-      if (!creator) {
+      if (!auctionBuyer) {
         throw new Error("Creator not found");
       }
 
@@ -257,11 +264,11 @@ export class PrismaSharedDraftsService {
         createdAt: now.toISOString(),
         expiresAt: expiresAt.toISOString(),
         canComment: true, // Enable comments by default
-        creatorId,
+        creatorId: auctionBuyerId,
         accessToken,
-        authorName: creator.name || creator.username || "Creator",
-        authorHandle: creator.username || "creator",
-        authorProfileUrl: creator.profileImageUrl ?? undefined,
+        authorName: auctionBuyer.name || auctionBuyer.username,
+        authorHandle: auctionBuyer.username,
+        authorProfileUrl: auctionBuyer.profileImageUrl ?? undefined,
         shareState: "active",
       };
 

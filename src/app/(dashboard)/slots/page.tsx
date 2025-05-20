@@ -660,7 +660,7 @@ const PremiumSlotMarketplace: React.FC = () => {
                 <div className="flex justify-between text-sm mb-4">
                   <span className="text-neutral-400">Minimum Bid</span>
                   <span className="font-bold text-white">
-                    ${(selectedAuction.currentBid * 1.05).toFixed(2)}
+                    ${Math.ceil(selectedAuction.currentBid * 1.05).toFixed(2)}
                   </span>
                 </div>
               </div>

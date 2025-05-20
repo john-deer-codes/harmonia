@@ -5,7 +5,6 @@ import React, { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import {
   Tweet,
-  Thread,
   ThreadWithTweets,
   DraftResponse,
   CommentMetadata,
@@ -18,6 +17,7 @@ import ReadOnlyTweetViewer from "../../../components/editor/ReadOnlyTweetViewer"
 import { CommentList } from "@/components/comments/CommentList";
 import { CommentForm } from "@/components/comments/CommentForm";
 import DraftApproval from "./DraftApproval";
+import { Loader2 } from "lucide-react";
 
 export default function SharedDraftPage() {
   const params = useParams();
@@ -37,6 +37,11 @@ export default function SharedDraftPage() {
   );
   const [showCommentForm, setShowCommentForm] = useState(false);
   const [activeView, setActiveView] = useState<"draft" | "comments">("draft");
+  const [sharedDraftData, setSharedDraftData] = useState<any>();
+  const [hasAuthority, setHasAuthority] = useState(false);
+  const [isLoadingApprovalSection, setIsLoadingApprovalSection] =
+    useState(true);
+  const [teamId, setTeamId] = useState<string | null>(null);
 
   const filteredComments = comments.filter((comment) => {
     if (filter === "all") return true;
@@ -70,6 +75,10 @@ export default function SharedDraftPage() {
         }
 
         const data = await response.json();
+
+        setSharedDraftData(data);
+
+        console.log(" data from server", data);
         const authorData = {
           id: data.draft.userId,
           name: data.draft.authorName,
@@ -80,7 +89,7 @@ export default function SharedDraftPage() {
         const { authorName, authorHandle, authorProfileUrl, ...cleanDraft } =
           data.draft;
 
-        console.dir(cleanDraft, { depth: null });
+        // console.dir(cleanDraft, { depth: null });
 
         setDraft(cleanDraft);
         setComments(data.comments);
@@ -96,7 +105,7 @@ export default function SharedDraftPage() {
     if (params.token) {
       fetchDraft();
     }
-  }, [params.token]);
+  }, []);
 
   useEffect(() => {
     const handleSelection = () => {
@@ -132,6 +141,94 @@ export default function SharedDraftPage() {
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, [showCommentForm]);
+
+  // Get team details for the content and check admin status
+  useEffect(() => {
+    if (!sharedDraftData) return;
+    const checkTeamAndApprovalStatus = async () => {
+      try {
+        setIsLoadingApprovalSection(true);
+        // setStatus(sharedDraftData.draft.status);
+
+        if (!userData) {
+          setHasAuthority(false);
+          setIsLoadingApprovalSection(false);
+          return;
+        }
+
+        // 1.  check if it's a Slot Draft
+        if (sharedDraftData.slotId) {
+          if (sharedDraftData.creatorId == userData.id) {
+            setHasAuthority(true);
+          } else {
+            setHasAuthority(false);
+          }
+
+          console.log("just finished checking the slot draft id and present");
+          return;
+        }
+
+        // TODO:
+        // 2. check if it's a Campaign Draft
+        if (sharedDraftData.campaignId) {
+          //
+          console.log(
+            " just finished checking the campaign draft id and present"
+          );
+
+          throw " this is a  campaign draft nigga";
+        }
+
+        // 3.  Check if it's a Team Draft
+        if (sharedDraftData.draft.teamId) {
+          //
+          // Extract creator ID
+
+          console.log(" just start checking the team draft id and present");
+
+          const creatorId = sharedDraftData.draft.userId;
+
+          // Extract the status and teamId based on content type
+          // setTeamId(sharedDraftData.draft.teamId);
+          // Directly check if the user is a team admin using the members API
+          const membersResponse = await fetch(`/api/team/members`);
+          if (!membersResponse.ok) {
+            setHasAuthority(false);
+            setIsLoadingApprovalSection(false);
+            // TODO:
+            setTeamId("");
+            return;
+          }
+          const membersData = await membersResponse.json();
+          console.log("Team membership data:", membersData);
+
+          // Only set isAdmin to true if:
+          // 1. The user is a team admin
+          // 2. The user is NOT the creator of the draft
+          const isUserAdmin = membersData.userRole === "admin";
+          const isCreator = userData.id === creatorId;
+
+          setHasAuthority(isUserAdmin && !isCreator);
+
+          console.log("Admin status check:", {
+            isUserAdmin,
+            isCreator,
+            canApprove: isUserAdmin && !isCreator,
+          });
+        }
+
+        // 4. If it's a Normal Draft
+        setHasAuthority(false);
+      } catch (err) {
+        console.error("Error checking team and approval status:", err);
+        setHasAuthority(false);
+      } finally {
+        setIsLoadingApprovalSection(false);
+      }
+    };
+
+    checkTeamAndApprovalStatus();
+  }, [sharedDraftData]);
 
   const handleAddComment = async (userNewComment: string) => {
     if (!userNewComment.trim()) return;
@@ -213,6 +310,11 @@ export default function SharedDraftPage() {
 
   const isThread = draft && "tweetIds" in draft;
 
+  // TODO:
+  /* 1.  / NOTE: We need to also check for "pending_approval"   */
+  const showApprovalButtons =
+    hasAuthority && draft?.status === "pending_approval";
+  //
   const DraftContent = () => (
     <Card className="mb-8 lg:sticky lg:top-4">
       <CardHeader>
@@ -231,17 +333,32 @@ export default function SharedDraftPage() {
           />
         )}
       </CardContent>
-      {/* Pass both the draftId and contentType to DraftApproval */}
-      <CardContent>
-        <div className="px-4 pb-4">
-          <DraftApproval
-            draftId={
-              isThread ? (draft as ThreadWithTweets).id : (draft as Tweet).id
-            }
-            contentType={isThread ? "thread" : "tweet"}
-          />
+
+      {isLoadingApprovalSection ? (
+        <div className="flex flex-col items-center justify-center py-8 space-y-3">
+          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+          <span className="text-sm text-muted-foreground animate-pulse">
+            Checking approval status...
+          </span>
         </div>
-      </CardContent>
+      ) : (
+        showApprovalButtons && (
+          <CardContent>
+            <div className="px-4 pb-4">
+              <DraftApproval
+                draftId={
+                  isThread
+                    ? (draft as ThreadWithTweets).id
+                    : (draft as Tweet).id
+                }
+                contentType={isThread ? "thread" : "tweet"}
+                teamId={teamId ?? undefined}
+                slotId={sharedDraftData.slotId}
+              />
+            </div>
+          </CardContent>
+        )
+      )}
     </Card>
   );
 

@@ -6,18 +6,25 @@ import {
   userTokensService,
   sharedDraftsService,
   sharedDraftCommentsService,
+  slotService,
 } from "@/lib/services";
 import { getMediaUrls } from "@/utils/mediaUrl";
+import { getUserData } from "@/lib/session";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ token: string }> }
 ) {
   try {
+    // Must
+    const userData = await getUserData(req);
+
     const { token } = await params;
     console.log(" extracted token ", token);
     // First, get the shared draft info using the access token
     const sharedDraft = await sharedDraftsService.getSharedDraftByToken(token);
+
+    // console.log("the shared draft we got", sharedDraft);
 
     if (!sharedDraft) {
       return NextResponse.json(
@@ -26,10 +33,45 @@ export async function GET(
       );
     }
 
+    // TODO: check if it's for a slot
+    const slotId = sharedDraft.slotId;
+
+    if (slotId) {
+      console.log(" got into slot id check lmao");
+      // Must be Authenticated to see this draft
+      if (!userData) {
+        return NextResponse.json(
+          {
+            error: "You need to be signed in to view this  Draft",
+          },
+          { status: 401 }
+        );
+      }
+
+      const wonBid = await slotService.getWonBidDetailsBySlotId(slotId);
+      if (!wonBid) {
+        return NextResponse.json(
+          { error: "Won bid not found" },
+          { status: 404 }
+        );
+      }
+
+      // Check authorization -
+      // both buyer and creator can view
+      if (
+        sharedDraft.auctionBuyerId! !== userData.userId &&
+        sharedDraft.auctionCreatorId !== userData.userId
+      ) {
+        return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
+      }
+    }
+
     // Get the author's information from user_tokens
     const authorTokens = await userTokensService.getUserTokens(
       sharedDraft.creatorId
     );
+
+    // console.log("author tokens", authorTokens);
     if (!authorTokens) {
       return NextResponse.json(
         { error: "Author information not found" },
@@ -44,6 +86,8 @@ export async function GET(
         sharedDraft.draftId,
         sharedDraft.creatorId
       );
+
+      // console.log(" draft tweet", draft);
 
       if (draft) {
         // Add signed URLs for media if present
@@ -78,6 +122,8 @@ export async function GET(
         sharedDraft.draftId,
         sharedDraft.creatorId
       );
+
+      // console.log(" draft tweet", threadData);
 
       if (threadData) {
         // Process media URLs for each tweet in the thread
@@ -150,6 +196,10 @@ export async function GET(
       comments,
       canComment: sharedDraft.canComment,
       expiresAt: sharedDraft.expiresAt,
+      creatorId: sharedDraft.auctionCreatorId,
+      buyerId: sharedDraft.auctionBuyerId,
+      slotId: sharedDraft.slotId,
+      campaignId: sharedDraft.campaignId,
     });
   } catch (error) {
     console.error("Error fetching shared draft:", error);

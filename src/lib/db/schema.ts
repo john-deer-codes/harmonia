@@ -14,6 +14,10 @@ export interface SharedDraft {
   authorHandle: string;
   authorProfileUrl?: string;
   shareState: "active" | "expired" | "revoked";
+  slotId?: string;
+  campaignId?: string;
+  auctionCreatorId?: string;
+  auctionBuyerId?: string;
 }
 
 export interface CommentMetadata {

@@ -11,6 +11,7 @@ import { useUserAccount } from "./context/account";
 const CreatorSlots: React.FC = () => {
   const { editorState, setSubmitModalOpen } = useEditor();
   const { id: userId, teamMemberships } = useUserAccount();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { selectedTeamId } = useTeam();
   const allTweets = tweetStorage.getTweets();
@@ -121,6 +122,8 @@ const CreatorSlots: React.FC = () => {
       return;
     }
 
+    setIsSubmitting(true);
+
     try {
       console.log("the content type", editorState.selectedDraftType);
 
@@ -141,6 +144,7 @@ const CreatorSlots: React.FC = () => {
           {
             ...content,
             slotId: slot.id,
+            isSubmitted: true,
           },
           true
         );
@@ -164,24 +168,31 @@ const CreatorSlots: React.FC = () => {
           {
             ...content,
             slotId: slot.id,
+            isSubmitted: true,
           },
           updatedThreadTweets,
           true
         );
       }
 
-      // TODO: Add additional submission logic here
-      // - Submit content to selected creator slot
-      // - Send confirmation emails
-      // - Update draft status to "Submitted to Creator"
+      // User submits content for review
+      const response = await fetch(`/api/auctions/won/${slot.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ isSubmitted: true }),
+      });
 
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const updatedWonBid = await response.json();
+      console.log("Revisions incremented:", updatedWonBid);
       alert(`Content submitted to ${slot.creatorName}'s slot`);
-
-      // Optional: Close the editor or navigate away
-      // setSubmitModalOpen(false);
     } catch (err) {
       console.error("Error submitting to slot:", err);
       alert("Failed to submit content. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -278,9 +289,17 @@ const CreatorSlots: React.FC = () => {
 
       <button
         onClick={handleSlotSubmit}
-        className="w-full px-4 py-2 rounded-full flex items-center justify-center gap-2 bg-blue-500 hover:bg-blue-600 text-white transition-colors"
+        disabled={isSubmitting}
+        className="w-full px-4 py-2 rounded-full flex items-center justify-center gap-2 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-400 disabled:cursor-not-allowed text-white transition-colors"
       >
-        Submit to Creator Slot
+        {isSubmitting ? (
+          <>
+            <RefreshCw className="animate-spin w-4 h-4" />
+            Submitting...
+          </>
+        ) : (
+          "Submit to Creator Slot"
+        )}
       </button>
     </div>
   );

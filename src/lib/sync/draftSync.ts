@@ -68,8 +68,9 @@ class DraftSyncService {
             if (
               tweet &&
               !tweet.threadId &&
-              tweet.status !== "pending_approval" &&
-              !tweet.isSubmitted
+              tweet.status !== "pending_approval" 
+              // &&
+              // !tweet.isSubmitted
             ) {
               // Only sync standalone tweets that aren't submitted or pending approval
               await this.syncTweetToBackend(tweet);
@@ -95,8 +96,9 @@ class DraftSyncService {
             // Skip syncing if the thread is submitted or pending approval
             if (
               thread &&
-              thread.status !== "pending_approval" &&
-              !thread.isSubmitted
+              thread.status !== "pending_approval"
+              // &&
+              // !thread.isSubmitted
             ) {
               const threadWithTweets = tweetStorage.getThreadWithTweets(
                 thread.id

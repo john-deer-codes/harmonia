@@ -346,8 +346,8 @@ export class PrismaNotificationService {
       ? `Auction Ended with Winner`
       : `Auction Ended with No Bids`;
     const content = hasWinner
-      ? `Your auction  <a href='/slots/${auction.id}'>${auction.title}</a> has ended with a winning bid of $${auction.currentPrice / 1_000_000}.`
-      : `Your auction  <a href='/slots/${auction.id}'>${auction.title}</a>  has ended with no bids.`;
+      ? `Your auction  <a href='/slots/${auction.id}'>${auction.title}</a> has ended with a winning bid of $${auction.currentPrice / 1_000_000} by **. Don't worry, you will get notified when they send their first draft for revisions. Please endeavour to ** as soon as possible`
+      : `Sadly, your auction  <a href='/slots/${auction.id}'>${auction.title}</a>  has ended with no bids.`;
 
     await this.createNotification({
       userId: auction.creatorId,

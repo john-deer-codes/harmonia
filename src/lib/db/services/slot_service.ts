@@ -3,7 +3,7 @@ import { PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
 import { PublicKey } from "@solana/web3.js";
 import { BN } from "@coral-xyz/anchor";
-import { sharedDraftsService } from "@/lib/services";
+import { notificationService, sharedDraftsService } from "@/lib/services";
 
 export interface SlotWithMeta {
   id: string;
@@ -467,6 +467,107 @@ export class PrismaSlotService {
     } catch (error) {
       console.error("Error creating shared draft for won bid:", error);
       return null;
+    }
+  }
+
+  /**
+   * Submit content for review or send back for revisions
+   */
+  async updateSubmissionStatus(
+    slotId: string,
+    isSubmitted: boolean,
+    incrementRevision: boolean = false,
+    rejectionReason: string
+  ): Promise<any> {
+    try {
+      const updateData: any = {
+        isSubmitted,
+        updatedAt: new Date().toISOString(),
+      };
+
+      let revisionsUsed: number = 0;
+      // If sending back for revisions, increment the revision count
+      if (incrementRevision) {
+        const current = await this.prisma.won_bids.findUnique({
+          where: { slotId },
+          select: { revisionsUsed: true, maxRevisions: true },
+        });
+
+        if (!current) {
+          throw new Error(`Won bid with slot ID ${slotId} not found`);
+        }
+
+        if (current.revisionsUsed >= current.maxRevisions) {
+          throw new Error(
+            `Maximum revisions (${current.maxRevisions}) reached`
+          );
+        }
+
+        revisionsUsed = current.revisionsUsed;
+
+        updateData.revisionsUsed = { increment: 1 };
+      }
+
+      const updatedWonBid = await this.prisma.won_bids.update({
+        where: { slotId },
+        data: updateData,
+        include: {
+          slot: true,
+          auction: true,
+          creator: true,
+          buyer: true,
+          sharedDraft: true,
+        },
+      });
+
+      // Send notifications based on the action
+      if (isSubmitted) {
+        const submissionMessage =
+          revisionsUsed == 0
+            ? `<a href='/shared/${updatedWonBid.sharedDraft?.accessToken}'>New content</a> has been submitted for your auction slot <a href='/slots/${updatedWonBid.auction.id}'>${updatedWonBid.auction.title}</a>. Please review at your earliest convenience.`
+            : `<a href='/shared/${updatedWonBid.sharedDraft?.accessToken}'>Updated content</a> has been submitted for your auction slot <a href='/slots/${updatedWonBid.auction.id}'>${updatedWonBid.auction.title}</a>. This is revision #${revisionsUsed} of the content.`;
+
+        // Content was submitted - notify the creator
+        await notificationService.createNotification({
+          userId: updatedWonBid.creatorId,
+          type: "content_submitted",
+          title: "Content Submitted for Review",
+          content: submissionMessage,
+          sourceId: updatedWonBid.auction.id,
+          sourceType: "auction",
+          isRead: false,
+          isPinned: false,
+          isImportant: true,
+          createdAt: new Date().toISOString(),
+          actorId: updatedWonBid.buyerId,
+          actorName: updatedWonBid.buyer.name,
+          actorUsername: updatedWonBid.buyer.username,
+          actorProfileUrl: updatedWonBid.buyer.profileImageUrl!,
+        });
+      } else if (incrementRevision) {
+        // Content was sent back for revisions - notify the buyer
+        await notificationService.createNotification({
+          userId: updatedWonBid.buyerId,
+          type: "revision_requested",
+          title: "Revision Requested",
+          content: `The creator has requested revisions for your content in auctioned slot <a href='/slots/${updatedWonBid.auction.id}' style="color: #1da1f2; text-decoration: none; font-weight: medium;">${updatedWonBid.auction.title}</a>. <span style="display: inline-block; margin-top: 8px; font-weight: medium; color: #e7e9ea;">Revisions remaining: <span style="color: #1da1f2;">${updatedWonBid.maxRevisions - updatedWonBid.revisionsUsed}</span></span>. <div style="margin-top: 12px; margin-bottom: 12px; padding: 12px; border-radius: 12px; background-color: #16181c; border: 1px solid #2f3336; color: #e7e9ea; font-size: 14px;">${rejectionReason}</div> <a href='/content/compose/twitter/?content=${updatedWonBid.sharedDraftId}' style="display: inline-block; background-color: #1da1f2; color: white; padding: 10px 16px; border-radius: 9999px; text-decoration: none; font-weight: medium; font-size: 14px; text-align: center; transition: background-color 0.2s;">Access the draft here</a>`,
+          sourceId: updatedWonBid.auction.id,
+          sourceType: "auction",
+          isRead: false,
+          isPinned: false,
+          isImportant: true,
+          createdAt: new Date().toISOString(),
+          actorId: updatedWonBid.creatorId,
+          actorName: updatedWonBid.creator.name,
+          actorUsername: updatedWonBid.creator.username,
+          actorProfileUrl: updatedWonBid.creator.profileImageUrl!,
+        });
+      }
+
+      return updatedWonBid;
+    } catch (error) {
+      console.error("Error updating submission status:", error);
+      throw error;
     }
   }
 

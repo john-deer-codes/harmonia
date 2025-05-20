@@ -161,6 +161,10 @@ export async function GET(req: NextRequest) {
       userData.userId
     );
 
+    // console.log(" what i'm getting lol");
+    // console.dir(tweets, { depth: null });
+    // console.dir(threads, { depth: null });
+
     return NextResponse.json({ tweets, threads });
   } catch (error) {
     console.error("Error getting drafts:", error);

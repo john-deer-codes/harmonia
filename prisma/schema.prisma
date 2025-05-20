@@ -248,6 +248,10 @@ model shared_drafts {
   expiresAt  String // Expiration timestamp
   canComment Boolean @default(false) // Whether comments are allowed
 
+  // LOL
+  slotId     String? // Optional reference to a user_slot
+  campaignId String? // Optional reference to a campaign
+
   // Access & authentication
   accessToken String @unique // Unique token for accessing shared draft
   shareState  String @default("active") // State: active/expired/revoked
@@ -262,11 +266,18 @@ model shared_drafts {
   comments shared_draft_comments[] // Comments on this shared draft
   creator  user_tokens             @relation(fields: [creatorId], references: [userId], onDelete: Cascade)
   won_bids won_bids?
+  
+
+  // Add these two relationship fields:
+  slot     user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  campaign campaigns?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   // Indexes for query optimization
   @@index([draftId]) // For retrieving shared draft info
   @@index([accessToken]) // For accessing via token
   @@index([creatorId]) // For retrieving user's shared drafts
+  @@index([slotId]) // For retrieving shared drafts associated with a slot
+  @@index([campaignId]) // For retrieving shared drafts associated with a campaign
 }
 
 /// Stores comments on shared drafts
@@ -444,6 +455,7 @@ model user_slots {
   scheduled_threads scheduled_threads[] // Updated relationship to include scheduled threads
   published_content published_content[]
   engagementMetrics engagement_metrics[]
+  shared_drafts     shared_drafts[]
 
   // Indexes for query optimization
   @@index([userId])
@@ -583,6 +595,7 @@ model campaigns {
   notifications      notifications[]
   bonus_progress     bonus_progress[]
   engagement_metrics engagement_metrics[]
+  shared_drafts      shared_drafts[]
 
   @@index([twitterId])
   @@index([status])
@@ -745,6 +758,7 @@ model won_bids {
   slotTime      String // Time of the slot
   maxRevisions  Int // Maximum number of revisions allowed
   revisionsUsed Int     @default(0) // Number of revisions already used
+  isSubmitted   Boolean @default(false)
   sharedDraftId String? @unique // Reference to shared draft for collaboration
   createdAt     String // Creation timestamp
   updatedAt     String // Last update timestamp
@@ -757,13 +771,13 @@ model won_bids {
   buyer       user_tokens    @relation("slotBuyer", fields: [buyerId], references: [userId], onDelete: Cascade)
   sharedDraft shared_drafts? @relation(fields: [sharedDraftId], references: [id])
 
+  @@unique([slotId])
   // Indexes for query optimization
   @@index([bidId])
   @@index([auctionId])
   @@index([slotId])
   @@index([creatorId])
   @@index([buyerId])
-  @@unique([slotId])
 }
 
 model creator_payouts {
