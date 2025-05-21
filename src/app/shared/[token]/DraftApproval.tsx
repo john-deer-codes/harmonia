@@ -47,19 +47,37 @@ const DraftApproval = ({
       //  TODO
       // 1. Approval for Slot
       if (slotId) {
-
         // TODO: display a popup
 
         // 1. Let the user know once approved
         //  it will scheduled and published at the appropriate time
 
-        
+        const response = await fetch(`/api/auctions/won/${slotId}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            approve: true,
+            // Do not include isSubmitted or sendBackForRevisions since we're approving
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || "Failed to approve content");
+        }
+
+        const data = await response.json();
+
+        console.log("data");
+        return data;
         // // Success
         // setTxStatus("success");
         // setCompletedAction("approve");
         // setStatus("approved");
         // return;
-        throw ("not implemented yet")
+        // throw "not implemented yet";
       }
 
       //  TODO
@@ -118,8 +136,7 @@ const DraftApproval = ({
       if (slotId) {
         //
         // Creator sends back for revisions (increments revision count)
-        const response = await fetch(`
-        ${slotId}`, {
+        const response = await fetch(`/api/auctions/won/${slotId}`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
