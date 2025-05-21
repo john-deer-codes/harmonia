@@ -33,7 +33,6 @@ export interface Tweet {
   tags?: Tag[];
   lastModified?: string;
   teamId?: string;
-  isSubmitted?: boolean;
   media?: TweetMedia;
   checklist?: ChecklistItem[];
   slotId?: string;
@@ -49,7 +48,6 @@ export interface Thread {
   tags?: Tag[];
   lastModified?: string;
   teamId?: string;
-  isSubmitted?: boolean;
   checklist?: ChecklistItem[];
   slotId?: string;
   campaignId?: string;

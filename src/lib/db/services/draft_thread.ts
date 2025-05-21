@@ -69,7 +69,6 @@ export class PrismaDraftThreadsService {
           tags: JSON.stringify(thread.tags || []),
           userId: thread.userId,
           teamId: thread.teamId || null,
-          isSubmitted: thread.isSubmitted || false,
           approvalId: thread.approvalId || null,
           approvedAt: thread.approvedAt || null,
           rejectedAt: thread.rejectedAt || null,
@@ -86,7 +85,6 @@ export class PrismaDraftThreadsService {
           tags: JSON.stringify(thread.tags || []),
           userId: thread.userId,
           teamId: thread.teamId || null,
-          isSubmitted: thread.isSubmitted || false,
           approvalId: thread.approvalId || null,
           approvedAt: thread.approvedAt || null,
           rejectedAt: thread.rejectedAt || null,
@@ -111,7 +109,6 @@ export class PrismaDraftThreadsService {
             tags: JSON.stringify(tweet.tags || []),
             userId: tweet.userId,
             teamId: thread.teamId || null, // Use thread's teamId
-            isSubmitted: thread.isSubmitted || false, // Use thread's submission status
             slotId: thread.slotId || null, // Use thread's slotId for consistency
           },
           create: {
@@ -126,7 +123,6 @@ export class PrismaDraftThreadsService {
             tags: JSON.stringify(tweet.tags || []),
             userId: tweet.userId,
             teamId: thread.teamId || null, // Use thread's teamId
-            isSubmitted: thread.isSubmitted || false, // Use thread's submission status
             slotId: thread.slotId || null, // Use thread's slotId for consistency
           },
         });
@@ -218,7 +214,7 @@ export class PrismaDraftThreadsService {
         userId: userId,
         teamId: teamId,
         // For regular users, only show their own unsubmitted drafts or non-pending ones
-        OR: [{ isSubmitted: false }, { status: { not: "pending_approval" } }],
+        OR: [{ status: { not: "pending_approval" } }],
       },
       orderBy: {
         updatedAt: "desc",
@@ -256,7 +252,6 @@ export class PrismaDraftThreadsService {
       where: {
         teamId: teamId,
         status: "pending_approval",
-        isSubmitted: true,
       },
       orderBy: {
         updatedAt: "desc",
@@ -292,7 +287,6 @@ export class PrismaDraftThreadsService {
     const threads = await this.prisma.draft_threads.findMany({
       where: {
         userId: userId,
-        isSubmitted: true,
       },
       orderBy: {
         updatedAt: "desc",
@@ -356,7 +350,6 @@ export class PrismaDraftThreadsService {
       data: {
         status: "pending_approval",
         approvalId,
-        isSubmitted: true,
         updatedAt: new Date().toISOString(),
       },
     });

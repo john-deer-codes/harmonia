@@ -58,13 +58,11 @@ export default function WelcomeScreen() {
 
     // Count standalone draft tweets (not part of any thread)
     const standaloneTweets = teamTweets.filter(
-      (t) => t.status === "draft" && !t.threadId && !t.isSubmitted
+      (t) => t.status === "draft" && !t.threadId
     );
 
     // Get all draft threads
-    const threads = teamThreads.filter(
-      (t) => t.status === "draft" && !t.isSubmitted
-    );
+    const threads = teamThreads.filter((t) => t.status === "draft");
 
     // Count scheduled items
     const scheduledTweets = teamTweets.filter(

@@ -50,7 +50,6 @@ const DEFAULT_TEXTAREA_HEIGHT = "60px";
 const repurposeTweet = (tweet: Tweet): Tweet => {
   return {
     ...tweet,
-    isSubmitted: false,
     scheduledFor: undefined,
     id: `tweet-${uuidv4()}`,
     createdAt: new Date(),
@@ -273,7 +272,7 @@ export default function PlayGround({
     if (activeTab != "drafts") return;
 
     // Don't allow editing submitted content
-    if (pageContent.tweets[index].isSubmitted) {
+    if (pageContent.tweets[index].status == "pending_approval") {
       alert(
         "This content has been submitted for approval and cannot be edited."
       );
@@ -440,7 +439,7 @@ export default function PlayGround({
   };
 
   const handleMediaUpload = async (tweetIndex: number, files: File[]) => {
-    if (pageContent.tweets[tweetIndex].isSubmitted) {
+    if (pageContent.tweets[tweetIndex].status == "pending_approval") {
       alert(
         "This content has been submitted for approval and cannot be edited."
       );
@@ -590,7 +589,7 @@ export default function PlayGround({
   };
 
   const handleRemoveMedia = async (tweetIndex: number, mediaIndex: number) => {
-    if (pageContent.tweets[tweetIndex].isSubmitted) {
+    if (pageContent.tweets[tweetIndex].status == "pending_approval") {
       alert(
         "This content has been submitted for approval and cannot be edited."
       );
@@ -726,7 +725,7 @@ export default function PlayGround({
       const thread = tweetStorage
         .getThreads()
         .find((t) => t.id === pageContent.threadId);
-      if (thread?.isSubmitted) {
+      if (thread?.status == "pending_approval") {
         alert(
           "This thread has been submitted for approval and cannot be modified."
         );
@@ -1429,7 +1428,7 @@ export default function PlayGround({
       }
 
       // Skip if the tweet is submitted
-      if (pageContent.tweets[textareaIndex].isSubmitted) {
+      if (pageContent.tweets[textareaIndex].status == "pending_approval") {
         return;
       }
 
@@ -1481,7 +1480,7 @@ export default function PlayGround({
   const handleMediaUploadCallback = useCallback(
     (tweetIndex: number, files: File[]) => {
       // Don't allow editing submitted content
-      if (pageContent.tweets[tweetIndex].isSubmitted) {
+      if (pageContent.tweets[tweetIndex].status == "pending_approval") {
         alert(
           "This content has been submitted for approval and cannot be edited."
         );
@@ -1576,7 +1575,7 @@ export default function PlayGround({
     afterCursor: string
   ) => {
     // Don't allow splitting if content is submitted
-    if (pageContent.tweets[index].isSubmitted) {
+    if (pageContent.tweets[index].status == "pending_approval") {
       return;
     }
 
@@ -1720,8 +1719,8 @@ export default function PlayGround({
     // Can't merge the first tweet or submitted tweets
     if (
       index === 0 ||
-      pageContent.tweets[index].isSubmitted ||
-      pageContent.tweets[index - 1].isSubmitted
+      pageContent.tweets[index].status == "pending_approval" ||
+      pageContent.tweets[index - 1].status == "pending_approval"
     ) {
       return;
     }
@@ -2086,7 +2085,7 @@ export default function PlayGround({
           <div
             key={tweet.id}
             className={`relative p-2 sm:p-4 ${
-              tweet.isSubmitted ? "opacity-80" : ""
+              tweet.status == "pending_approval" ? "opacity-80" : ""
             }`}
           >
             {/* Thread line - made responsive with proper spacing */}
@@ -2150,7 +2149,7 @@ export default function PlayGround({
                 </div>
 
                 {/* Add submission status indicator if submitted */}
-                {tweet.isSubmitted && (
+                {tweet.status == "pending_approval" && (
                   <div className="mt-1 px-2 py-0.5 bg-yellow-900/30 text-yellow-500 text-xs rounded-full inline-block">
                     Pending Approval
                   </div>
@@ -2169,23 +2168,21 @@ export default function PlayGround({
                     index === 0 ? "What's happening?" : "Add to thread..."
                   }
                   className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
-                    tweet.isSubmitted ? "cursor-not-allowed" : ""
+                    tweet.status == "pending_approval" ? "cursor-not-allowed" : ""
                   }`}
                   // Add new handlers
                   onSplitContent={(beforeCursor, afterCursor) =>
-                    activeTab === "drafts" &&
-                    !tweet.isSubmitted &&
+                    activeTab === "drafts"  &&
                     handleSplitContent(index, beforeCursor, afterCursor)
                   }
                   onNavigateUp={() => handleNavigateUp(index)}
                   onNavigateDown={() => handleNavigateDown(index)}
                   onMergeWithPrevious={() =>
                     activeTab === "drafts" &&
-                    !tweet.isSubmitted &&
                     handleMergeWithPrevious(index)
                   }
                   // Keep original handlers
-                  readOnly={activeTab !== "drafts" || tweet.isSubmitted}
+                  readOnly={activeTab !== "drafts" }
                   ref={(el) => {
                     setTextAreaRef(el, index);
                     if (el) {
@@ -2205,13 +2202,13 @@ export default function PlayGround({
                           : handleRemoveMedia(index, mediaIndex);
                       }}
                       getMediaUrl={getMediaFile}
-                      isDraft={activeTab === "drafts" && !tweet.isSubmitted}
+                      isDraft={activeTab === "drafts" }
                       onUpdateTaggedUsers={(mediaId, users) => {
-                        if (activeTab !== "drafts" || tweet.isSubmitted) return;
+                        if (activeTab !== "drafts" ) return;
                         handleUpdateTaggedUsers(mediaId, users);
                       }}
                       onUpdateDescriptions={(descriptions) => {
-                        if (activeTab !== "drafts" || tweet.isSubmitted) return;
+                        if (activeTab !== "drafts" ) return;
                         handleUpdateDescriptions(descriptions);
                       }}
                       taggedUsers={tweet.media.taggedUsers || {}}
@@ -2243,7 +2240,7 @@ export default function PlayGround({
                     <MediaUpload
                       onUpload={(files) => handleMediaUpload(index, files)}
                       maxFiles={4 - (tweet.media?.mediaIds?.length || 0)}
-                      disabled={activeTab != "drafts" || tweet.isSubmitted}
+                      disabled={activeTab != "drafts" }
                     />
 
                     {activeTab === "drafts" && (

@@ -44,7 +44,6 @@ export class PrismaDraftTweetsService {
         tags: JSON.stringify(tweet.tags || []),
         userId: tweet.userId,
         teamId: tweet.teamId || null,
-        isSubmitted: tweet.isSubmitted || false,
         approvalId: tweet.approvalId || null,
         approvedAt: tweet.approvedAt || null,
         rejectedAt: tweet.rejectedAt || null,
@@ -64,7 +63,6 @@ export class PrismaDraftTweetsService {
         tags: JSON.stringify(tweet.tags || []),
         userId: tweet.userId,
         teamId: tweet.teamId || null,
-        isSubmitted: tweet.isSubmitted || false,
         approvalId: tweet.approvalId || null,
         approvedAt: tweet.approvedAt || null,
         rejectedAt: tweet.rejectedAt || null,
@@ -112,7 +110,6 @@ export class PrismaDraftTweetsService {
         teamId: teamId,
         // For regular users, only show their own unsubmitted drafts
         OR: [
-          { isSubmitted: false },
           { status: { not: "pending_approval" } }, // Show approved/rejected but not pending
         ],
       },
@@ -129,7 +126,6 @@ export class PrismaDraftTweetsService {
       where: {
         teamId: teamId,
         status: "pending_approval",
-        isSubmitted: true,
         threadId: null, // Only standalone tweets
       },
       orderBy: {
@@ -144,7 +140,6 @@ export class PrismaDraftTweetsService {
     const tweets = await this.prisma.draft_tweets.findMany({
       where: {
         userId: userId,
-        isSubmitted: true,
       },
       orderBy: {
         updatedAt: "desc",
@@ -178,7 +173,6 @@ export class PrismaDraftTweetsService {
       data: {
         status: "pending_approval",
         approvalId,
-        isSubmitted: true,
         updatedAt: new Date().toISOString(),
       },
     });

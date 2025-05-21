@@ -68,7 +68,7 @@ class DraftSyncService {
             if (
               tweet &&
               !tweet.threadId &&
-              tweet.status !== "pending_approval" 
+              tweet.status !== "pending_approval"
               // &&
               // !tweet.isSubmitted
             ) {
@@ -78,11 +78,7 @@ class DraftSyncService {
               // If it has a threadId, we should sync the entire thread instead
               const thread = tweetStorage.getThreadWithTweets(tweet.threadId);
 
-              if (
-                thread &&
-                thread.status !== "pending_approval" &&
-                !thread.isSubmitted
-              ) {
+              if (thread && thread.status !== "pending_approval") {
                 // Only sync if the thread isn't submitted or pending approval
                 await this.syncThreadToBackend(thread);
                 // console.log("finished syncing thread to backend 1");
@@ -256,16 +252,13 @@ class DraftSyncService {
     // Don't queue for sync if it's pending approval or submitted
     if (type === "tweet") {
       const tweet = tweetStorage.getTweets().find((t) => t.id === id);
-      if (tweet && (tweet.status === "pending_approval" || tweet.isSubmitted)) {
+      if (tweet && tweet.status === "pending_approval") {
         // console.log("Skipping sync for submitted/pending tweet:", id);
         return;
       }
     } else if (type === "thread") {
       const thread = tweetStorage.getThreads().find((t) => t.id === id);
-      if (
-        thread &&
-        (thread.status === "pending_approval" || thread.isSubmitted)
-      ) {
+      if (thread && thread.status === "pending_approval") {
         console.log("Skipping sync for submitted/pending thread:", id);
         return;
       }

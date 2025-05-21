@@ -94,7 +94,6 @@ model draft_tweets {
   // Team collaboration fields
   teamId      String? // Team this draft belongs to (if any)
   team        teams?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  isSubmitted Boolean @default(false) // Whether submitted for approval
 
   // Approval workflow fields
   approvalId      String? // Reference to content approval record
@@ -141,7 +140,6 @@ model draft_threads {
   // Team collaboration fields
   teamId      String? // Team this thread belongs to (if any)
   team        teams?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  isSubmitted Boolean @default(false) // Whether submitted for approval
 
   // Approval workflow fields
   approvalId      String? // Reference to content approval record

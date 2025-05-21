@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
         tx.draft_tweets.findMany({
           where: {
             userId: creatorId,
-            isSubmitted: true,
+            status: "pending_approval",
             ...statusFilter,
           },
           orderBy: {
@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
         tx.draft_threads.findMany({
           where: {
             userId: creatorId,
-            isSubmitted: true,
+            status: "pending_approval",
             ...statusFilter,
           },
           orderBy: {

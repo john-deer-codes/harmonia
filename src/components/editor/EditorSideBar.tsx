@@ -89,10 +89,8 @@ export default function EditorSidebar() {
         case "drafts":
           // For drafts, only show user's own unsubmitted content
           filtered = [
-            ...tweets.filter(
-              (t) => t.status === "draft" && !t.threadId && !t.isSubmitted
-            ),
-            ...threads.filter((t) => t.status === "draft" && !t.isSubmitted),
+            ...tweets.filter((t) => t.status === "draft" && !t.threadId),
+            ...threads.filter((t) => t.status === "draft"),
           ];
           break;
         case "scheduled":
@@ -118,14 +116,12 @@ export default function EditorSidebar() {
             (t) =>
               t.status === "pending_approval" &&
               !t.threadId &&
-              t.teamId === selectedTeamId &&
-              t.isSubmitted
+              t.teamId === selectedTeamId
           ),
           ...threads.filter(
             (t) =>
               t.status === "pending_approval" &&
-              t.teamId === selectedTeamId &&
-              t.isSubmitted
+              t.teamId === selectedTeamId
           ),
         ];
 

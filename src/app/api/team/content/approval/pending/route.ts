@@ -49,7 +49,6 @@ export async function GET(req: NextRequest) {
           where: {
             teamId: finalTeamId,
             status: "pending_approval",
-            isSubmitted: true,
             threadId: null, // Standalone tweets only
           },
           include: {
@@ -73,7 +72,6 @@ export async function GET(req: NextRequest) {
           where: {
             teamId: finalTeamId,
             status: "pending_approval",
-            isSubmitted: true,
           },
           include: {
             user: {

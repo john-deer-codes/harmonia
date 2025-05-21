@@ -144,7 +144,7 @@ const CreatorSlots: React.FC = () => {
           {
             ...content,
             slotId: slot.id,
-            isSubmitted: true,
+            status: "pending_approval",
           },
           true
         );
@@ -168,7 +168,7 @@ const CreatorSlots: React.FC = () => {
           {
             ...content,
             slotId: slot.id,
-            isSubmitted: true,
+            status: "pending_approval",
           },
           updatedThreadTweets,
           true
