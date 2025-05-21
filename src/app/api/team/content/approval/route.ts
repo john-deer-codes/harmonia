@@ -9,6 +9,7 @@ import {
   sharedDraftsService,
 } from "@/lib/services";
 import { nanoid } from "nanoid";
+import { TweetStatus } from "@/types/tweet";
 
 /**
  * POST - Submit content for team approval
@@ -132,6 +133,7 @@ export async function POST(req: NextRequest) {
         createdAt: new Date().toISOString(),
         expiresAt: expiresAt.toISOString(),
         canComment: true, // Allow reviewers to comment
+        status: "pending_approval" as TweetStatus,
         creatorId: userData.userId,
         accessToken: sharedDraftToken,
         shareState: "active" as const,

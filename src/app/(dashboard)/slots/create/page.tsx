@@ -1256,6 +1256,7 @@ const CreatePremiumSlotAuction = () => {
                     required
                     className="block w-full pl-10 bg-black border border-neutral-700 rounded-lg py-2.5 px-3 text-white focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
                   >
+                    <option value="0.083">1/12 hour (5 mins) </option>
                     <option value="0.25">1/4 hour (15 mins) </option>
                     <option value="0.5">1/2 hour (30 mins) </option>
                     <option value="1">1 hour (60 mins) </option>

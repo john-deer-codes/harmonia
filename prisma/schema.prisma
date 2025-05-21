@@ -92,8 +92,8 @@ model draft_tweets {
   thread draft_threads? @relation(fields: [threadId], references: [id], onDelete: SetNull)
 
   // Team collaboration fields
-  teamId      String? // Team this draft belongs to (if any)
-  team        teams?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  teamId String? // Team this draft belongs to (if any)
+  team   teams?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
 
   // Approval workflow fields
   approvalId      String? // Reference to content approval record
@@ -138,8 +138,8 @@ model draft_threads {
   tweets draft_tweets[] // Individual tweets in this thread
 
   // Team collaboration fields
-  teamId      String? // Team this thread belongs to (if any)
-  team        teams?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  teamId String? // Team this thread belongs to (if any)
+  team   teams?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
 
   // Approval workflow fields
   approvalId      String? // Reference to content approval record
@@ -246,6 +246,7 @@ model shared_drafts {
   expiresAt  String // Expiration timestamp
   canComment Boolean @default(false) // Whether comments are allowed
 
+  status     String  @default("draft") // Status: draft/pending_approval/approved/rejected/scheduled/published;
   // LOL
   slotId     String? // Optional reference to a user_slot
   campaignId String? // Optional reference to a campaign
@@ -264,7 +265,6 @@ model shared_drafts {
   comments shared_draft_comments[] // Comments on this shared draft
   creator  user_tokens             @relation(fields: [creatorId], references: [userId], onDelete: Cascade)
   won_bids won_bids?
-  
 
   // Add these two relationship fields:
   slot     user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)

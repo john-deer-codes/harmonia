@@ -7,9 +7,10 @@ import { Calendar, Clock, RefreshCw, User } from "lucide-react";
 import { tweetStorage } from "@/utils/localStorage";
 import { SoldSlotWithMetadata } from "@/lib/db/services/slot_service";
 import { useUserAccount } from "./context/account";
+import { Tweet } from "@/types/tweet";
 
 const CreatorSlots: React.FC = () => {
-  const { editorState, setSubmitModalOpen } = useEditor();
+  const { editorState, setSubmitModalOpen, hideEditor } = useEditor();
   const { id: userId, teamMemberships } = useUserAccount();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -47,7 +48,7 @@ const CreatorSlots: React.FC = () => {
           contentSlotId = thread?.slotId;
         }
 
-        console.log("content slot id", contentSlotId);
+        // console.log("content slot id", contentSlotId);
 
         // Check team permissions
         if (selectedTeamId !== userId) {
@@ -145,6 +146,7 @@ const CreatorSlots: React.FC = () => {
             ...content,
             slotId: slot.id,
             status: "pending_approval",
+            lastSaved: Date.now().toString(),
           },
           true
         );
@@ -158,9 +160,21 @@ const CreatorSlots: React.FC = () => {
           return;
         }
 
+        // console.log(" content id ", content.tweetIds);
+
         const updatedThreadTweets = content.tweetIds.map((eachTweetId) => {
-          return allTweets.find((t) => t.id === eachTweetId)!;
+          const eachTweetInThread = allTweets.find(
+            (t) => t.id === eachTweetId
+          )!;
+          return {
+            ...eachTweetInThread,
+            status: "pending_approval",
+            lastSaved: Date.now().toString(),
+          } as Tweet;
         });
+
+        console.dir(updatedThreadTweets);
+        // return;
 
         console.log("retrieved slot id", slot.id);
 
@@ -169,6 +183,7 @@ const CreatorSlots: React.FC = () => {
             ...content,
             slotId: slot.id,
             status: "pending_approval",
+            lastSaved: Date.now().toString(),
           },
           updatedThreadTweets,
           true
@@ -187,7 +202,9 @@ const CreatorSlots: React.FC = () => {
 
       const updatedWonBid = await response.json();
       console.log("Revisions incremented:", updatedWonBid);
-      alert(`Content submitted to ${slot.creatorName}'s slot`);
+      // alert(`Content submitted to ${slot.creatorName}'s slot`);
+
+      hideEditor();
     } catch (err) {
       console.error("Error submitting to slot:", err);
       alert("Failed to submit content. Please try again.");
@@ -265,7 +282,7 @@ const CreatorSlots: React.FC = () => {
             <span>Revisions:</span>
           </div>
           <div className="text-gray-300">
-            {slot.revisionsLeft} of {slot.maxRevisions} left
+            {slot.maxRevisions - slot.revisionsLeft} of {slot.maxRevisions} left
           </div>
 
           <div className="flex items-center gap-1 text-gray-400">
@@ -277,9 +294,11 @@ const CreatorSlots: React.FC = () => {
 
         {slot.description && (
           <div className="text-xs text-gray-400 mt-2 border-t border-gray-700 pt-2">
-            <span className="block font-medium mb-1">Notes from creator:</span>
+            <span className="block font-extrabold mb-1">
+              Notes from creator:
+            </span>
             <>
-              <p className="bold">{slot.title}</p>
+              <p className="font-medium">{slot.title}</p>
 
               {slot.description}
             </>

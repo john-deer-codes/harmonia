@@ -33,10 +33,14 @@ export async function GET(
       );
     }
 
-    // TODO: check if it's for a slot
+    // Iterate through the 4 modes;
     const slotId = sharedDraft.slotId;
+    const campaignId = sharedDraft.campaignId;
+    const teamId = sharedDraft.campaignId; //TODO
 
     if (slotId) {
+      console.log(" i'm inside checkinf for slot id");
+      // TODO: 1. check if it's for an auctioned slot
       console.log(" got into slot id check lmao");
       // Must be Authenticated to see this draft
       if (!userData) {
@@ -45,6 +49,16 @@ export async function GET(
             error: "You need to be signed in to view this  Draft",
           },
           { status: 401 }
+        );
+      }
+
+      if (sharedDraft.status != "pending_approval") {
+        return NextResponse.json(
+          {
+            error:
+              "Please excercise patience, the Author is still working on this piece",
+          },
+          { status: 404 }
         );
       }
 
@@ -64,6 +78,12 @@ export async function GET(
       ) {
         return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
       }
+    } else if (campaignId) {
+      // TODO: 2. check if it's for a campaign
+    } else if (teamId) {
+      // TODO: 3. check if it's for a Team
+    } else {
+      // TODO: 3. check for normal sharing
     }
 
     // Get the author's information from user_tokens

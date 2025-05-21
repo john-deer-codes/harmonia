@@ -210,7 +210,8 @@ export class TweetStorageService {
 
       // Queue for backend sync if it's a draft or if we need immediate sync
       if (tweet.status === "draft" || immediate) {
-        draftSync.queueForSync(tweet.id, "tweet");
+        // draftSync.queueForSync(tweet.id, "tweet");
+        draftSync.queueForSync(tweet.id, "tweet", 0, immediate);
 
         // Only force immediate sync if explicitly requested
         if (immediate) {
@@ -320,11 +321,13 @@ export class TweetStorageService {
 
       // Queue thread for backend sync if needed
       if (thread.status === "draft" || immediate) {
-        draftSync.queueForSync(thread.id, "thread");
+        // draftSync.queueForSync(thread.id, "thread");
+        draftSync.queueForSync(thread.id, "thread", 0, immediate);
 
         // Only force immediate sync if explicitly requested
         if (immediate) {
           console.log(" forcing sync right now");
+          console.log(" ehm, this is crazy", thread.status);
           await draftSync.forceSyncNow();
         }
       }

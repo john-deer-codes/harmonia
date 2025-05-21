@@ -7,6 +7,7 @@ import {
   SharedDraftInfo,
   CommentMetadata,
 } from "../schema";
+import { TweetStatus } from "@/types/tweet";
 
 export class PrismaSharedDraftsService {
   private prisma: PrismaClient;
@@ -60,6 +61,7 @@ export class PrismaSharedDraftsService {
           createdAt: draft.createdAt,
           expiresAt: draft.expiresAt,
           canComment: draft.canComment,
+          status: draft.status as TweetStatus,
           creatorId: draft.creatorId,
           accessToken: draft.accessToken,
           authorName: draft.authorName,
@@ -227,7 +229,8 @@ export class PrismaSharedDraftsService {
     auctionCreatorId: string,
     auctionBuyerId: string,
     blockchainSlotId: string,
-    expirationDays: number = 30
+    expirationDays: number = 30,
+    slotId?: string
   ): Promise<SharedDraft> {
     try {
       // Generate a unique access token based on the three IDs
@@ -266,10 +269,12 @@ export class PrismaSharedDraftsService {
         canComment: true, // Enable comments by default
         creatorId: auctionBuyerId,
         accessToken,
+        status: "draft",
         authorName: auctionBuyer.name || auctionBuyer.username,
         authorHandle: auctionBuyer.username,
         authorProfileUrl: auctionBuyer.profileImageUrl ?? undefined,
         shareState: "active",
+        slotId,
       };
 
       // Create the shared draft in the database

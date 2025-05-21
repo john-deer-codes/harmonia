@@ -749,7 +749,9 @@ export class PrismaAuctionService {
               draftId,
               auction.userId, // creator
               auction.highestBidderId, // buyer
-              auction.slot.blockchainSlotId!
+              auction.slot.blockchainSlotId!,
+              undefined,
+              slot.id
             );
 
           // Link the shared draft to the won bid

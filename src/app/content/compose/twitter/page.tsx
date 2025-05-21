@@ -24,6 +24,7 @@ import { PromptCategoriesModal } from "@/components/WritingPrompt/PromptCategori
 import { PromptExamplesModal } from "@/components/WritingPrompt/PromptExamplesModal";
 import { useSearchParams } from "next/navigation";
 import SharedDraftLoaded from "@/components/notification/SharedDraftLoaded";
+import { tweetStorage } from "@/utils/localStorage";
 
 function TwitterEditorContent() {
   const {
@@ -50,19 +51,43 @@ function TwitterEditorContent() {
   const isMobileMetadataVisible = isSidebarVisible && isMetadataTabVisible;
 
   // Check for content token in URL parameters
-  useEffect(() => {
-    const contentToken = searchParams.get("content");
-    if (contentToken) {
-      // Call the function to load shared draft
-      loadSharedDraft(contentToken);
-    }
-  }, [searchParams]);
+  useEffect(
+    () => {
+      const contentToken = searchParams.get("content");
+      if (contentToken) {
+        // Call the function to load shared draft
+        loadSharedDraft(contentToken);
+      }
+    },
+    [
+      // searchParams
+    ]
+  );
 
   // Function to load a shared draft from token
   const loadSharedDraft = async (token: string) => {
     try {
       let newDraftId: string = token;
       let draftType: "thread" = "thread";
+
+      const draftStatus = tweetStorage
+        .getThreads()
+        .find((t) => t.id === newDraftId)?.status;
+
+      // console.log("the draft status", draftStatus);
+
+      if (!draftStatus) {
+        return;
+      }
+
+      if (draftStatus == "pending_approval") {
+        // TODO: for now;
+        // need to let user know it's be submitted
+        alert(
+          "This draft has been submitted already for revision. Please wait for approval"
+        );
+        return;
+      }
 
       // Show the editor with the imported draft
       showEditor(newDraftId, draftType);

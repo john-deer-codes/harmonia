@@ -1,5 +1,11 @@
 // /lib/db/schema.ts
-import { Tweet, Thread, TaggedUser, ChecklistItem } from "@/types/tweet";
+import {
+  Tweet,
+  Thread,
+  TaggedUser,
+  ChecklistItem,
+  TweetStatus,
+} from "@/types/tweet";
 
 export interface SharedDraft {
   id: string;
@@ -8,6 +14,7 @@ export interface SharedDraft {
   createdAt: string;
   expiresAt: string;
   canComment: boolean;
+  status: TweetStatus;
   creatorId: string;
   accessToken: string;
   authorName: string;

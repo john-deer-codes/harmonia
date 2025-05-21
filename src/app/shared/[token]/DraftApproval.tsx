@@ -118,7 +118,8 @@ const DraftApproval = ({
       if (slotId) {
         //
         // Creator sends back for revisions (increments revision count)
-        const response = await fetch(`/api/auctions/won/${slotId}`, {
+        const response = await fetch(`
+        ${slotId}`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",

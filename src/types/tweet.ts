@@ -31,7 +31,7 @@ export interface Tweet {
   position?: number;
   lastSaved?: string;
   tags?: Tag[];
-  lastModified?: string;
+  // lastModified?: string;
   teamId?: string;
   media?: TweetMedia;
   checklist?: ChecklistItem[];
@@ -46,7 +46,7 @@ export interface Thread {
   status: TweetStatus;
   scheduledFor?: Date;
   tags?: Tag[];
-  lastModified?: string;
+  lastSaved?: string;
   teamId?: string;
   checklist?: ChecklistItem[];
   slotId?: string;

@@ -8,6 +8,7 @@ interface PendingSync {
   type: "tweet" | "thread";
   lastModified: Date;
   priority: number; // Higher number means higher priority
+  forceSync?: boolean; // New flag to force sync regardless of status
 }
 
 class DraftSyncService {
@@ -64,24 +65,20 @@ class DraftSyncService {
               .getTweets()
               .find((t) => t.id === sync.id);
 
-            // Skip syncing if the tweet is submitted or pending approval
-            if (
-              tweet &&
-              !tweet.threadId &&
-              tweet.status !== "pending_approval"
-              // &&
-              // !tweet.isSubmitted
-            ) {
-              // Only sync standalone tweets that aren't submitted or pending approval
-              await this.syncTweetToBackend(tweet);
+            if (tweet && !tweet.threadId) {
+              // Check status unless forceSync is true
+              if (sync.forceSync || tweet.status !== "pending_approval") {
+                await this.syncTweetToBackend(tweet);
+              }
             } else if (tweet && tweet.threadId) {
               // If it has a threadId, we should sync the entire thread instead
               const thread = tweetStorage.getThreadWithTweets(tweet.threadId);
 
-              if (thread && thread.status !== "pending_approval") {
-                // Only sync if the thread isn't submitted or pending approval
+              if (
+                thread &&
+                (sync.forceSync || thread.status !== "pending_approval")
+              ) {
                 await this.syncThreadToBackend(thread);
-                // console.log("finished syncing thread to backend 1");
               }
             }
           } else {
@@ -89,19 +86,15 @@ class DraftSyncService {
               .getThreads()
               .find((t) => t.id === sync.id);
 
-            // Skip syncing if the thread is submitted or pending approval
             if (
               thread &&
-              thread.status !== "pending_approval"
-              // &&
-              // !thread.isSubmitted
+              (sync.forceSync || thread.status !== "pending_approval")
             ) {
               const threadWithTweets = tweetStorage.getThreadWithTweets(
                 thread.id
               );
               if (threadWithTweets) {
                 await this.syncThreadToBackend(threadWithTweets);
-                // console.log("finished syncing thread to backend 2");
               }
             }
           }
@@ -230,12 +223,13 @@ class DraftSyncService {
 
         // Compare timestamps
         const serverTime = new Date(serverData.thread.updatedAt).getTime();
-        const localTime = new Date(
-          localThread.lastModified || localThread.createdAt
-        ).getTime();
+        const localTime = localThread.lastSaved
+          ? new Date(localThread.lastSaved).getTime()
+          : new Date(localThread.createdAt).getTime();
 
         // If server is newer, update local
         if (serverTime > localTime) {
+          console.log(" server data tweets", serverData.tweets);
           tweetStorage.saveThread(serverData.thread, serverData.tweets, false);
           return true;
         }
@@ -248,19 +242,26 @@ class DraftSyncService {
     }
   }
 
-  queueForSync(id: string, type: "tweet" | "thread", priority: number = 0) {
-    // Don't queue for sync if it's pending approval or submitted
-    if (type === "tweet") {
-      const tweet = tweetStorage.getTweets().find((t) => t.id === id);
-      if (tweet && tweet.status === "pending_approval") {
-        // console.log("Skipping sync for submitted/pending tweet:", id);
-        return;
-      }
-    } else if (type === "thread") {
-      const thread = tweetStorage.getThreads().find((t) => t.id === id);
-      if (thread && thread.status === "pending_approval") {
-        console.log("Skipping sync for submitted/pending thread:", id);
-        return;
+  queueForSync(
+    id: string,
+    type: "tweet" | "thread",
+    priority: number = 0,
+    forceSync: boolean = false
+  ) {
+    // Only check status if not forcing sync
+    if (!forceSync) {
+      // Don't queue for sync if it's pending approval or submitted
+      if (type === "tweet") {
+        const tweet = tweetStorage.getTweets().find((t) => t.id === id);
+        if (tweet && tweet.status === "pending_approval") {
+          return;
+        }
+      } else if (type === "thread") {
+        const thread = tweetStorage.getThreads().find((t) => t.id === id);
+        if (thread && thread.status === "pending_approval") {
+          console.log("Skipping sync for submitted/pending thread:", id);
+          return;
+        }
       }
     }
 
@@ -269,6 +270,11 @@ class DraftSyncService {
     // If already in queue, update the priority if the new one is higher
     const existingSync = this.pendingSyncs.get(syncKey);
     if (existingSync && existingSync.priority >= priority) {
+      // Update forceSync flag if needed
+      if (forceSync && !existingSync.forceSync) {
+        existingSync.forceSync = true;
+        this.pendingSyncs.set(syncKey, existingSync);
+      }
       return;
     }
 
@@ -277,6 +283,7 @@ class DraftSyncService {
       type,
       lastModified: new Date(),
       priority,
+      forceSync,
     });
   }
 
