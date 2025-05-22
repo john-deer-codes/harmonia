@@ -74,6 +74,8 @@ import { CreateCampaignData } from "@/lib/db/services/campaign_service";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 // import { CreateCampaignData } from "@/services/campaignService";
 
+export type CampaignType = "bounty" | "approval" | "open";
+
 export default function CreateCampaignPage() {
   const { publicKey, connected } = useWallet();
   const router = useRouter();
@@ -90,7 +92,7 @@ export default function CreateCampaignPage() {
   const [campaignName, setCampaignName] = useState("");
   const [campaignDescription, setCampaignDescription] = useState("");
   const [contentGuidelines, setContentGuidelines] = useState("");
-  const [campaignBudget, setCampaignBudget] = useState(500);
+  const [campaignBudget, setCampaignBudget] = useState(1500);
   const [startDate, setStartDate] = useState<Date>();
   const [endDate, setEndDate] = useState<Date>();
   const [campaignTags, setCampaignTags] = useState<string[]>([]);
@@ -98,9 +100,7 @@ export default function CreateCampaignPage() {
   const [campaignId, setCampaignId] = useState("");
 
   // Campaign type
-  const [campaignType, setCampaignType] = useState<"open" | "approval">(
-    "approval"
-  );
+  const [campaignType, setCampaignType] = useState<CampaignType>("bounty");
   const [maxCreators, setMaxCreators] = useState(10);
 
   // Payment structure
@@ -155,6 +155,9 @@ export default function CreateCampaignPage() {
   const [allowedContentTypes, setAllowedContentTypes] = useState<string[]>([
     "text",
     "image",
+    "video",
+    "link",
+    "thread",
   ]);
 
   // Targeting
@@ -174,6 +177,56 @@ export default function CreateCampaignPage() {
 
   // Twitter account ID (needed for campaign creation)
   const [twitterId, setTwitterId] = useState(""); // This would be populated from user profile or selection
+
+  ///////
+  // Add these state variables to your existing useState declarations
+  const [prizes, setPrizes] = useState([
+    { rank: 1, amount: 250, label: "1st Prize" },
+    { rank: 2, amount: 150, label: "2nd Prize" },
+    { rank: 3, amount: 100, label: "3rd Prize" },
+  ]);
+
+  // Add this helper function
+  const addPrize = () => {
+    const nextRank = prizes.length + 1;
+    const newPrize = {
+      rank: nextRank,
+      amount: 50,
+      label: `${nextRank}${getOrdinalSuffix(nextRank)} Prize`,
+    };
+    setPrizes([...prizes, newPrize]);
+  };
+
+  const removePrize = (rank: number) => {
+    if (prizes.length > 1) {
+      setPrizes(prizes.filter((prize) => prize.rank !== rank));
+      // Reorder ranks
+      setPrizes((prev) =>
+        prev.map((prize, index) => ({
+          ...prize,
+          rank: index + 1,
+          label: `${index + 1}${getOrdinalSuffix(index + 1)} Prize`,
+        }))
+      );
+    }
+  };
+
+  const updatePrizeAmount = (rank: number, amount: number) => {
+    setPrizes(
+      prizes.map((prize) =>
+        prize.rank === rank ? { ...prize, amount } : prize
+      )
+    );
+  };
+
+  const getOrdinalSuffix = (num: number) => {
+    const j = num % 10;
+    const k = num % 100;
+    if (j === 1 && k !== 11) return "st";
+    if (j === 2 && k !== 12) return "nd";
+    if (j === 3 && k !== 13) return "rd";
+    return "th";
+  };
 
   // Generate a unique campaign ID when component mounts
   useEffect(() => {
@@ -313,14 +366,6 @@ export default function CreateCampaignPage() {
         ? Math.floor(endDate.getTime())
         : Math.floor(Date.now()) + 30 * 24 * 60 * 60; // Default 30 days
 
-      // Get USDC mint (on mainnet it's this address, but for testing you might use a different one)
-
-      // In a real app, you'd fetch the user's USDC token account
-      // For now, we'll simulate it with the wallet's public key
-      // You would use getAssociatedTokenAddress in a real implementation
-
-      // TODO: remove this section later
-
       const brandTokenAccount = getAssociatedTokenAddressSync(
         USDCMINT,
         publicKey,
@@ -330,12 +375,13 @@ export default function CreateCampaignPage() {
       // Convert budget to USDC format (6 decimals)
       const totalBudget = campaignBudget * 1_000_000; // USDC has 6 decimals
 
-      // Create campaign with escrow using the hook
-      // from campaign-management-data-access
-      const result = await createCampaignWithEscrow({
-        twitterId,
-        campaignData: {
-          twitterId,
+      // Prepare campaign data based on campaign type
+      let campaignData: CreateCampaignData;
+
+      if (campaignType === "bounty") {
+        // For bounty campaigns, use prizes instead of base fee + performance bonus
+        campaignData = {
+          ownerId: twitterId,
           campaignId,
           name: campaignName,
           description: campaignDescription,
@@ -346,9 +392,17 @@ export default function CreateCampaignPage() {
           tags: campaignTags,
           campaignType,
           maxCreators,
-          baseFee,
-          enablePerformanceBonus,
-          engagementMetrics: engagementMetrics.filter((m) => m.enabled),
+          // Prize-specific fields
+          prizes: prizes.map((prize) => ({
+            rank: prize.rank,
+            amount: prize.amount * 1_000_000, // Convert to USDC format
+            label: prize.label,
+          })),
+          // Set these to null/false for bounty campaigns
+          baseFee: 0,
+          enablePerformanceBonus: false,
+          engagementMetrics: undefined,
+          // // Targeting and other fields
           minFollowers,
           audienceType,
           preferredTimezone,
@@ -363,10 +417,50 @@ export default function CreateCampaignPage() {
           allowedContentTypes: restrictContentTypes
             ? allowedContentTypes
             : undefined,
-          // configHash: string;
-          // blockchainCampaignId?: string;
-          // teamId?: string;
-        } as CreateCampaignData,
+        } as CreateCampaignData;
+      } else {
+        // For approval and open campaigns, use the existing structure
+        campaignData = {
+          ownerId: twitterId,
+          campaignId,
+          name: campaignName,
+          description: campaignDescription,
+          contentGuidelines,
+          budget: totalBudget,
+          startDate: startUnixTime.toString(),
+          endDate: endUnixTime.toString(),
+          tags: campaignTags,
+          campaignType,
+          maxCreators,
+          baseFee: baseFee * 1_000_000, // Convert to USDC format
+          enablePerformanceBonus,
+          engagementMetrics: engagementMetrics
+            .filter((m) => m.enabled)
+            .map((metric) => ({
+              ...metric,
+              value: metric.value * 1_000_000, // Convert to USDC format
+            })),
+          minFollowers,
+          audienceType,
+          preferredTimezone,
+          creatorCategories,
+          verifiedOnly,
+          exclusivity,
+          exclusivityDays,
+          contentApproval,
+          maxRevisions,
+          requireProof,
+          restrictContentTypes,
+          allowedContentTypes: restrictContentTypes
+            ? allowedContentTypes
+            : undefined,
+        } as CreateCampaignData;
+      }
+
+      // Create campaign with escrow using the hook
+      const result = await createCampaignWithEscrow({
+        twitterId,
+        campaignData,
         usdcMint: USDCMINT,
         brandTokenAccount: brandTokenAccount,
       });
@@ -384,7 +478,7 @@ export default function CreateCampaignPage() {
       }
     } catch (error) {
       console.error("Error creating campaign:", error);
-      // alert("Failed to create campaign. Please try again.");
+      alert("Failed to create campaign. Please try again.");
     } finally {
       setIsSubmitting(false);
       setShowConfirmDialog(false);
@@ -393,12 +487,9 @@ export default function CreateCampaignPage() {
 
   // Save extended campaign details to database
   const saveCampaignDetailsToDatabase = async (): Promise<void> => {
-    // In a real implementation, this would be an API call to your backend
-    // MOCK IMPLEMENTATION - Replace with actual API call
     return new Promise<void>((resolve) => {
-      // Simulate API delay
       setTimeout(() => {
-        console.log("Saving campaign details to database:", {
+        const campaignDetails = {
           campaignId,
           twitterId,
           name: campaignName,
@@ -410,11 +501,31 @@ export default function CreateCampaignPage() {
           tags: campaignTags,
           type: campaignType,
           maxCreators,
-          payments: {
-            baseFee,
-            enablePerformanceBonus,
-            engagementMetrics: engagementMetrics.filter((m) => m.enabled),
-          },
+          brandWallet: publicKey?.toString(),
+          createdAt: new Date().toISOString(),
+        };
+
+        // Add payment structure based on campaign type
+        if (campaignType === "bounty") {
+          Object.assign(campaignDetails, {
+            prizes: prizes,
+            totalPrizePool: prizes.reduce(
+              (sum, prize) => sum + prize.amount,
+              0
+            ),
+          });
+        } else {
+          Object.assign(campaignDetails, {
+            payments: {
+              baseFee,
+              enablePerformanceBonus,
+              engagementMetrics: engagementMetrics.filter((m) => m.enabled),
+            },
+          });
+        }
+
+        // Add common fields
+        Object.assign(campaignDetails, {
           terms: {
             exclusivity,
             exclusivityDays,
@@ -433,9 +544,9 @@ export default function CreateCampaignPage() {
             creatorCategories,
             verifiedOnly,
           },
-          brandWallet: publicKey?.toString(),
-          createdAt: new Date().toISOString(),
         });
+
+        console.log("Saving campaign details to database:", campaignDetails);
         resolve();
       }, 1000);
     });
@@ -702,10 +813,33 @@ export default function CreateCampaignPage() {
                 <RadioGroup
                   defaultValue={campaignType}
                   onValueChange={(value) =>
-                    setCampaignType(value as "open" | "approval")
+                    setCampaignType(value as CampaignType)
                   }
                   className="space-y-4"
                 >
+                  <div className="flex items-start space-x-3">
+                    <div className="flex items-center h-5">
+                      <RadioGroupItem
+                        value="bounty"
+                        id="bounty"
+                        className="border-blue-400 text-blue-400"
+                      />
+                    </div>
+                    <div>
+                      <Label
+                        htmlFor="bounty"
+                        className="font-medium text-white mb-1 block"
+                      >
+                        Open Campaign (Bounty, Create a Prize Category )
+                      </Label>
+                      <p className="text-sm text-neutral-400">
+                        Any eligible creator can join and start creating content
+                        immediately. Better for quick content generation and
+                        broad reach.
+                      </p>
+                    </div>
+                  </div>
+
                   <div className="flex items-start space-x-3">
                     <div className="flex items-center h-5">
                       <RadioGroupItem
@@ -719,7 +853,7 @@ export default function CreateCampaignPage() {
                         htmlFor="open"
                         className="font-medium text-white mb-1 block"
                       >
-                        Open Campaign (Bounty)
+                        Open Campaign (Bounty, Pay Per Performance)
                       </Label>
                       <p className="text-sm text-neutral-400">
                         Any eligible creator can join and start creating content
@@ -753,6 +887,7 @@ export default function CreateCampaignPage() {
                   </div>
                 </RadioGroup>
 
+                {/* {(campaignType === "approval" || campaignType === "bounty") && ( */}
                 <div className="mt-4 space-y-2">
                   <div className="flex justify-between items-center">
                     <Label htmlFor="max-creators" className="text-neutral-300">
@@ -779,6 +914,7 @@ export default function CreateCampaignPage() {
                     </span>
                   </p>
                 </div>
+                {/* // )} */}
               </div>
             </CardContent>
             <CardFooter className="flex justify-between border-t border-neutral-800 pt-6">
@@ -808,241 +944,366 @@ export default function CreateCampaignPage() {
                 Payment Structure
               </CardTitle>
               <CardDescription className="text-neutral-400">
-                Define how creators will be compensated for this campaign
+                {campaignType === "bounty" || campaignType === "open"
+                  ? "Set up prize distribution for your campaign contest"
+                  : "Define how creators will be compensated for this campaign"}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="base-fee" className="text-neutral-300">
-                  Base Payment per Post (USDC)
-                </Label>
-                <div className="relative">
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2">
-                    <Coins className="h-4 w-4 text-blue-400" />
-                  </div>
-                  <Input
-                    id="base-fee"
-                    type="number"
-                    value={baseFee}
-                    onChange={(e) => setBaseFee(Number(e.target.value))}
-                    className="bg-neutral-900 border-neutral-700 text-white pl-10"
-                  />
-                </div>
-                <p className="text-sm text-neutral-400">
-                  This is the guaranteed amount creators will receive upon
-                  content approval
-                </p>
-              </div>
-
-              <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
-                <div className="flex items-center justify-between">
-                  <div className="flex flex-col">
-                    <h3 className="font-medium text-white">
-                      Performance-Based Bonuses
-                    </h3>
-                    <p className="text-sm text-neutral-400">
-                      Pay creators based on engagement metrics
-                    </p>
-                  </div>
-                  <Switch
-                    checked={enablePerformanceBonus}
-                    onCheckedChange={setEnablePerformanceBonus}
-                    className="data-[state=checked]:bg-blue-600"
-                  />
-                </div>
-
-                {enablePerformanceBonus && (
-                  <div className="space-y-6 pt-2">
-                    <p className="text-sm text-neutral-300">
-                      Set payment rates for different engagement types:
-                    </p>
-
-                    <div className="space-y-4">
-                      {engagementMetrics.map((metric, index) => (
-                        <div
-                          key={metric.type}
-                          className={cn(
-                            "border rounded-xl p-4 transition-colors",
-                            metric.enabled
-                              ? "border-neutral-700 bg-neutral-800/30"
-                              : "border-neutral-800 bg-transparent"
-                          )}
-                        >
-                          <div className="flex justify-between items-center mb-2">
-                            <div className="flex items-center">
-                              <Switch
-                                checked={metric.enabled}
-                                onCheckedChange={(checked) =>
-                                  handleMetricChange(index, "enabled", checked)
-                                }
-                                className="mr-3 data-[state=checked]:bg-blue-600"
-                              />
-                              <Label
-                                className={cn(
-                                  "font-medium",
-                                  metric.enabled
-                                    ? "text-white"
-                                    : "text-neutral-400"
-                                )}
-                              >
-                                {metric.name}
-                              </Label>
-                            </div>
-
-                            {metric.enabled && (
-                              <div className="text-right text-sm font-medium text-blue-400">
-                                Max: $
-                                {(metric.value * metric.threshold).toFixed(2)}{" "}
-                                USDC
-                              </div>
-                            )}
-                          </div>
-
-                          {metric.enabled && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
-                              <div className="space-y-2">
-                                <div className="flex justify-between items-center">
-                                  <Label
-                                    htmlFor={`${metric.type}-value`}
-                                    className="text-neutral-300 text-sm"
-                                  >
-                                    Value per{" "}
-                                    {metric.type === "views" ? "1000" : "each"}{" "}
-                                    {metric.name} (USDC)
-                                  </Label>
-                                  <span className="text-sm text-blue-400">
-                                    $
-                                    {metric.type === "views"
-                                      ? (metric.value * 1000).toFixed(2)
-                                      : metric.value.toFixed(2)}
-                                  </span>
-                                </div>
-                                <Slider
-                                  id={`${metric.type}-value`}
-                                  value={[metric.value]}
-                                  min={metric.type === "views" ? 0.001 : 0.1}
-                                  max={metric.type === "views" ? 0.05 : 10}
-                                  step={metric.type === "views" ? 0.001 : 0.1}
-                                  onValueChange={(values) =>
-                                    handleMetricChange(
-                                      index,
-                                      "value",
-                                      values[0]
-                                    )
-                                  }
-                                  className="py-1"
-                                />
-                              </div>
-
-                              <div className="space-y-2">
-                                <div className="flex justify-between items-center">
-                                  <Label
-                                    htmlFor={`${metric.type}-threshold`}
-                                    className="text-neutral-300 text-sm"
-                                  >
-                                    Threshold for Max Payout
-                                  </Label>
-                                  <span className="text-sm text-blue-400">
-                                    {metric.threshold}
-                                  </span>
-                                </div>
-                                <Slider
-                                  id={`${metric.type}-threshold`}
-                                  value={[metric.threshold]}
-                                  min={metric.type === "views" ? 500 : 10}
-                                  max={metric.type === "views" ? 10000 : 1000}
-                                  step={metric.type === "views" ? 500 : 10}
-                                  onValueChange={(values) =>
-                                    handleMetricChange(
-                                      index,
-                                      "threshold",
-                                      values[0]
-                                    )
-                                  }
-                                  className="py-1"
-                                />
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      ))}
+              {campaignType === "bounty" ? (
+                // Prize-based payment for open campaigns
+                <div className="space-y-6">
+                  <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
+                    <div className="flex items-center justify-between">
+                      <div className="flex flex-col">
+                        <h3 className="font-medium text-white">
+                          Contest Prizes
+                        </h3>
+                        <p className="text-sm text-neutral-400">
+                          Set up prizes for the best performing content
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="p-4 rounded-xl border border-neutral-800 bg-neutral-900/70">
-                      <div className="flex items-start gap-2">
-                        <Info className="h-5 w-5 mt-0.5 text-blue-400" />
-                        <div className="text-sm">
-                          <p className="font-medium text-white">
-                            How Performance Bonuses Work:
-                          </p>
-                          <p className="text-neutral-400">
-                            Creators earn bonuses proportionally to engagement
-                            metrics up to the thresholds. For example, if
-                            threshold is 100 likes at $0.50 per like, a post
-                            with 50 likes earns $25.
-                          </p>
+                    <div className="space-y-3">
+                      {prizes.map((prize, _) => (
+                        <div
+                          key={prize.rank}
+                          className="flex items-center gap-3 p-3 border border-neutral-700 rounded-lg bg-neutral-800/30"
+                        >
+                          <div className="flex-shrink-0">
+                            <div className="h-8 w-8 rounded-full bg-gradient-to-r from-yellow-400 to-orange-500 flex items-center justify-center text-white text-sm font-bold">
+                              {prize.rank}
+                            </div>
+                          </div>
+
+                          <div className="flex-1">
+                            <Label className="text-neutral-300 text-sm">
+                              {prize.label}
+                            </Label>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <div className="relative">
+                              <div className="absolute left-3 top-1/2 -translate-y-1/2">
+                                <Coins className="h-4 w-4 text-blue-400" />
+                              </div>
+                              <Input
+                                type="number"
+                                value={prize.amount}
+                                onChange={(e) =>
+                                  updatePrizeAmount(
+                                    prize.rank,
+                                    Number(e.target.value)
+                                  )
+                                }
+                                className="bg-neutral-900 border-neutral-700 text-white pl-10 w-24"
+                                min="0"
+                              />
+                            </div>
+                            <span className="text-neutral-400 text-sm">
+                              USDC
+                            </span>
+
+                            {prizes.length > 1 && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => removePrize(prize.rank)}
+                                className="text-neutral-400 hover:text-red-400 h-8 w-8 p-0"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
                         </div>
+                      ))}
+                      <div className="flex justify-end">
+                        <Button
+                          type="button"
+                          onClick={addPrize}
+                          size="sm"
+                          disabled={prizes.length >= maxCreators}
+                          className="bg-blue-600 hover:bg-blue-700 text-white"
+                        >
+                          <Plus className="h-4 w-4 mr-1" />
+                          Add Prize
+                        </Button>
+                      </div>
+                    </div>
+
+                    {prizes.length >= maxCreators && (
+                      <div className="text-sm text-amber-400 flex items-center gap-2">
+                        <AlertCircle className="h-4 w-4" />
+                        <span>
+                          You've reached the maximum number of prizes (
+                          {maxCreators})
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-blue-950/30 border border-blue-800/30">
+                    <h3 className="font-medium text-white mb-3">
+                      Prize Distribution Summary
+                    </h3>
+                    <div className="space-y-2">
+                      {prizes.map((prize) => (
+                        <div
+                          key={prize.rank}
+                          className="flex justify-between text-neutral-300"
+                        >
+                          <span>{prize.label}:</span>
+                          <span className="text-white">
+                            {prize.amount} USDC
+                          </span>
+                        </div>
+                      ))}
+                      <div className="flex justify-between font-medium pt-2 border-t border-blue-800/30 mt-2 text-neutral-200">
+                        <span>Total Prize Pool:</span>
+                        <span className="text-blue-400">
+                          {prizes.reduce((sum, prize) => sum + prize.amount, 0)}{" "}
+                          USDC
+                        </span>
+                      </div>
+                    </div>
+
+                    {prizes.reduce((sum, prize) => sum + prize.amount, 0) >
+                      campaignBudget && (
+                      <div className="mt-3 p-2 bg-amber-950/30 border border-amber-800/50 rounded-lg text-sm text-amber-400 flex items-start gap-2">
+                        <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0" />
+                        <p>
+                          Total prize pool exceeds your campaign budget. Please
+                          adjust your prizes or increase your budget.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="p-4 rounded-xl border border-neutral-800 bg-neutral-900/70">
+                    <div className="flex items-start gap-2">
+                      <Info className="h-5 w-5 mt-0.5 text-blue-400" />
+                      <div className="text-sm">
+                        <p className="font-medium text-white">
+                          How Prize Distribution Works:
+                        </p>
+                        <p className="text-neutral-400">
+                          At the end of your campaign, content will be ranked
+                          based on performance metrics. The top performers will
+                          receive prizes according to your distribution. Funds
+                          are held in escrow until the campaign ends.
+                        </p>
                       </div>
                     </div>
                   </div>
-                )}
-              </div>
-
-              <div className="p-4 rounded-xl bg-blue-950/30 border border-blue-800/30">
-                <h3 className="font-medium text-white mb-3">Payment Summary</h3>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-neutral-300">
-                    <span>Base fee per post:</span>
-                    <span className="text-white">{baseFee} USDC</span>
-                  </div>
-                  {enablePerformanceBonus && (
-                    <div className="flex justify-between text-neutral-300">
-                      <span>Maximum performance bonus:</span>
-                      <span className="text-white">
-                        +{maxBonus.toFixed(2)} USDC
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex justify-between font-medium pt-2 border-t border-blue-800/30 mt-2 text-neutral-200">
-                    <span>Maximum payment per creator:</span>
-                    <span className="text-blue-400">
-                      {enablePerformanceBonus
-                        ? (baseFee + maxBonus).toFixed(2)
-                        : baseFee}{" "}
-                      USDC
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-neutral-200 pt-2">
-                    <span>Total potential campaign cost:</span>
-                    <span
-                      className={cn(
-                        "font-bold",
-                        (enablePerformanceBonus
-                          ? (baseFee + maxBonus) * maxCreators
-                          : baseFee * maxCreators) > campaignBudget
-                          ? "text-amber-400"
-                          : "text-blue-400"
-                      )}
-                    >
-                      {enablePerformanceBonus
-                        ? ((baseFee + maxBonus) * maxCreators).toFixed(2)
-                        : baseFee * maxCreators}{" "}
-                      USDC
-                    </span>
-                  </div>
                 </div>
-
-                {(baseFee + maxBonus) * maxCreators > campaignBudget && (
-                  <div className="mt-3 p-2 bg-amber-950/30 border border-amber-800/50 rounded-lg text-sm text-amber-400 flex items-start gap-2">
-                    <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0" />
-                    <p>
-                      Maximum potential cost exceeds your budget. Consider
-                      adjusting your budget, creator limit, or payment
-                      structure.
+              ) : (
+                // Your existing base fee + performance bonus structure for approval campaigns
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="base-fee" className="text-neutral-300">
+                      Base Payment per Post (USDC)
+                    </Label>
+                    <div className="relative">
+                      <div className="absolute left-3 top-1/2 -translate-y-1/2">
+                        <Coins className="h-4 w-4 text-blue-400" />
+                      </div>
+                      <Input
+                        id="base-fee"
+                        type="number"
+                        value={baseFee}
+                        onChange={(e) => setBaseFee(Number(e.target.value))}
+                        className="bg-neutral-900 border-neutral-700 text-white pl-10"
+                      />
+                    </div>
+                    <p className="text-sm text-neutral-400">
+                      This is the guaranteed amount creators will receive upon
+                      content approval
                     </p>
                   </div>
-                )}
-              </div>
+
+                  {/* Your existing performance bonus section */}
+                  <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
+                    <div className="flex items-center justify-between">
+                      <div className="flex flex-col">
+                        <h3 className="font-medium text-white">
+                          Performance-Based Bonuses
+                        </h3>
+                        <p className="text-sm text-neutral-400">
+                          Pay creators based on engagement metrics
+                        </p>
+                      </div>
+                      <Switch
+                        checked={enablePerformanceBonus}
+                        onCheckedChange={setEnablePerformanceBonus}
+                        className="data-[state=checked]:bg-blue-600"
+                      />
+                    </div>
+                    {enablePerformanceBonus && (
+                      <div className="space-y-6 pt-2">
+                        <p className="text-sm text-neutral-300">
+                          Set payment rates for different engagement types:
+                        </p>
+                        <div className="space-y-4">
+                          {engagementMetrics.map((metric, index) => (
+                            <div
+                              key={metric.type}
+                              className={cn(
+                                "border rounded-xl p-4 transition-colors",
+                                metric.enabled
+                                  ? "border-neutral-700 bg-neutral-800/30"
+                                  : "border-neutral-800 bg-transparent"
+                              )}
+                            >
+                              <div className="flex justify-between items-center mb-2">
+                                <div className="flex items-center">
+                                  <Switch
+                                    checked={metric.enabled}
+                                    onCheckedChange={(checked) =>
+                                      handleMetricChange(
+                                        index,
+                                        "enabled",
+                                        checked
+                                      )
+                                    }
+                                    className="mr-3 data-[state=checked]:bg-blue-600"
+                                  />
+                                  <Label
+                                    className={cn(
+                                      "font-medium",
+                                      metric.enabled
+                                        ? "text-white"
+                                        : "text-neutral-400"
+                                    )}
+                                  >
+                                    {metric.name}
+                                  </Label>
+                                </div>
+
+                                {metric.enabled && (
+                                  <div className="text-right text-sm font-medium text-blue-400">
+                                    Max: $
+                                    {(metric.value * metric.threshold).toFixed(
+                                      2
+                                    )}{" "}
+                                    USDC
+                                  </div>
+                                )}
+                              </div>
+
+                              {metric.enabled && (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+                                  <div className="space-y-2">
+                                    <div className="flex justify-between items-center">
+                                      <Label
+                                        htmlFor={`${metric.type}-value`}
+                                        className="text-neutral-300 text-sm"
+                                      >
+                                        Value per{" "}
+                                        {metric.type === "views"
+                                          ? "1000"
+                                          : "each"}{" "}
+                                        {metric.name} (USDC)
+                                      </Label>
+                                      <span className="text-sm text-blue-400">
+                                        $
+                                        {metric.type === "views"
+                                          ? (metric.value * 1000).toFixed(2)
+                                          : metric.value.toFixed(2)}
+                                      </span>
+                                    </div>
+                                    <Slider
+                                      id={`${metric.type}-value`}
+                                      value={[metric.value]}
+                                      min={
+                                        metric.type === "views" ? 0.001 : 0.1
+                                      }
+                                      max={metric.type === "views" ? 0.05 : 10}
+                                      step={
+                                        metric.type === "views" ? 0.001 : 0.1
+                                      }
+                                      onValueChange={(values) =>
+                                        handleMetricChange(
+                                          index,
+                                          "value",
+                                          values[0]
+                                        )
+                                      }
+                                      className="py-1"
+                                    />
+                                  </div>
+
+                                  <div className="space-y-2">
+                                    <div className="flex justify-between items-center">
+                                      <Label
+                                        htmlFor={`${metric.type}-threshold`}
+                                        className="text-neutral-300 text-sm"
+                                      >
+                                        Threshold for Max Payout
+                                      </Label>
+                                      <span className="text-sm text-blue-400">
+                                        {metric.threshold}
+                                      </span>
+                                    </div>
+                                    <Slider
+                                      id={`${metric.type}-threshold`}
+                                      value={[metric.threshold]}
+                                      min={metric.type === "views" ? 500 : 10}
+                                      max={
+                                        metric.type === "views" ? 10000 : 1000
+                                      }
+                                      step={metric.type === "views" ? 500 : 10}
+                                      onValueChange={(values) =>
+                                        handleMetricChange(
+                                          index,
+                                          "threshold",
+                                          values[0]
+                                        )
+                                      }
+                                      className="py-1"
+                                    />
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Your existing payment summary section */}
+                  <div className="p-4 rounded-xl bg-blue-950/30 border border-blue-800/30">
+                    <h3 className="font-medium text-white mb-3">
+                      Payment Summary
+                    </h3>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-neutral-300">
+                        <span>Base fee per post:</span>
+                        <span className="text-white">{baseFee} USDC</span>
+                      </div>
+                      {enablePerformanceBonus && (
+                        <div className="flex justify-between text-neutral-300">
+                          <span>Maximum performance bonus:</span>
+                          <span className="text-white">
+                            +{maxBonus.toFixed(2)} USDC
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex justify-between font-medium pt-2 border-t border-blue-800/30 mt-2 text-neutral-200">
+                        <span>Maximum payment per creator:</span>
+                        <span className="text-blue-400">
+                          {enablePerformanceBonus
+                            ? (baseFee + maxBonus).toFixed(2)
+                            : baseFee}{" "}
+                          USDC
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
             </CardContent>
             <CardFooter className="flex justify-between border-t border-neutral-800 pt-6">
               <Button
@@ -1064,7 +1325,6 @@ export default function CreateCampaignPage() {
             </CardFooter>
           </Card>
         </TabsContent>
-
         <TabsContent value="targeting">
           <Card className="bg-black border border-neutral-800 shadow-lg rounded-xl">
             <CardHeader>
@@ -1087,17 +1347,23 @@ export default function CreateCampaignPage() {
                 </div>
                 <Slider
                   value={[minFollowers]}
-                  min={1000}
+                  min={0}
                   max={100000}
-                  step={1000}
+                  step={500}
                   onValueChange={(values) => setMinFollowers(values[0])}
                   className="py-2"
                 />
                 <div className="flex justify-between text-xs text-neutral-500 px-1">
-                  <span>1K</span>
-                  <span>25K</span>
-                  <span>50K</span>
-                  <span>75K</span>
+                  <span>500</span>
+                  <span>10k</span>
+                  <span>20k</span>
+                  <span>30k</span>
+                  <span>40k</span>
+                  <span>50k</span>
+                  <span>60k</span>
+                  <span>70</span>
+                  <span>80K</span>
+                  <span>90K</span>
                   <span>100K</span>
                 </div>
               </div>
@@ -1277,7 +1543,7 @@ export default function CreateCampaignPage() {
                   <Switch
                     checked={exclusivity}
                     onCheckedChange={setExclusivity}
-                    className="data-[state=checked]:bg-blue-600"
+                    className="data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
                   />
                 </div>
 
@@ -1307,46 +1573,53 @@ export default function CreateCampaignPage() {
                 )}
               </div>
 
-              <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
-                <div className="flex items-center justify-between">
-                  <div className="flex flex-col">
-                    <h3 className="font-medium text-white">
-                      Content Pre-Approval
-                    </h3>
-                    <p className="text-sm text-neutral-400">
-                      Review and approve content before it goes live
-                    </p>
+              {campaignType === "approval" && (
+                <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
+                  <div className="flex items-center justify-between">
+                    <div className="flex flex-col">
+                      <h3 className="font-medium text-white">
+                        Content Pre-Approval
+                      </h3>
+                      <p className="text-sm text-neutral-400">
+                        Review and approve content before it goes live
+                      </p>
+                    </div>
+                    <Switch
+                      checked={contentApproval}
+                      onCheckedChange={setContentApproval}
+                      className="data-[state=checked]:bg-blue-600"
+                    />
                   </div>
-                  <Switch
-                    checked={contentApproval}
-                    onCheckedChange={setContentApproval}
-                    className="data-[state=checked]:bg-blue-600"
-                  />
-                </div>
 
-                {contentApproval && (
-                  <div className="space-y-2 pt-2">
-                    <Label htmlFor="max-revisions" className="text-neutral-300">
-                      Maximum Revisions
-                    </Label>
-                    <Select
-                      value={maxRevisions.toString()}
-                      onValueChange={(val) => setMaxRevisions(Number(val))}
-                    >
-                      <SelectTrigger className="bg-neutral-900 border-neutral-700 text-white">
-                        <SelectValue placeholder="Select maximum revisions" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-neutral-900 border-neutral-700 text-white">
-                        <SelectItem value="1">1 revision</SelectItem>
-                        <SelectItem value="2">2 revisions</SelectItem>
-                        <SelectItem value="3">3 revisions</SelectItem>
-                        <SelectItem value="5">5 revisions</SelectItem>
-                        <SelectItem value="10">Unlimited</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-              </div>
+                  {contentApproval && (
+                    <div className="space-y-2 pt-2">
+                      <Label
+                        htmlFor="max-revisions"
+                        className="text-neutral-300"
+                      >
+                        Maximum Revisions
+                      </Label>
+                      <Select
+                        value={maxRevisions.toString()}
+                        onValueChange={(val) => setMaxRevisions(Number(val))}
+                      >
+                        <SelectTrigger className="bg-neutral-900 border-neutral-700 text-white">
+                          <SelectValue placeholder="Select maximum revisions" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-neutral-900 border-neutral-700 text-white">
+                          <SelectItem value="1">1 revision</SelectItem>
+                          <SelectItem value="2">2 revisions</SelectItem>
+                          <SelectItem value="3">3 revisions</SelectItem>
+                          <SelectItem value="5">5 revisions</SelectItem>
+                          <SelectItem value="7">7 revisions</SelectItem>
+                          <SelectItem value="10">10 revisions</SelectItem>
+                          <SelectItem value="99">Unlimited</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
                 <div className="flex items-center justify-between">
@@ -1585,6 +1858,12 @@ export default function CreateCampaignPage() {
                   <span className="text-neutral-200">{campaignName}</span>
                 </div>
                 <div className="flex justify-between">
+                  <span className="text-neutral-400">Type:</span>
+                  <span className="text-neutral-200 capitalize">
+                    {campaignType}
+                  </span>
+                </div>
+                <div className="flex justify-between">
                   <span className="text-neutral-400">Budget:</span>
                   <span className="text-neutral-200">
                     {campaignBudget} USDC
@@ -1594,29 +1873,70 @@ export default function CreateCampaignPage() {
                   <span className="text-neutral-400">Max creators:</span>
                   <span className="text-neutral-200">{maxCreators}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-neutral-400">Max pay per creator:</span>
-                  <span className="text-neutral-200">
-                    {enablePerformanceBonus
-                      ? (baseFee + maxBonus).toFixed(2)
-                      : baseFee}{" "}
-                    USDC
-                  </span>
-                </div>
+
+                {campaignType === "bounty" ? (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-neutral-400">
+                        Total prize pool:
+                      </span>
+                      <span className="text-neutral-200">
+                        {prizes.reduce((sum, prize) => sum + prize.amount, 0)}{" "}
+                        USDC
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-neutral-400">
+                        Number of prizes:
+                      </span>
+                      <span className="text-neutral-200">{prizes.length}</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex justify-between">
+                    <span className="text-neutral-400">
+                      Max pay per creator:
+                    </span>
+                    <span className="text-neutral-200">
+                      {enablePerformanceBonus
+                        ? (baseFee + maxBonus).toFixed(2)
+                        : baseFee}{" "}
+                      USDC
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
-            {(baseFee + maxBonus) * maxCreators > campaignBudget && (
-              <div className="flex items-start gap-2 p-3 bg-amber-950/30 border border-amber-800/50 rounded-lg text-amber-400 text-sm">
-                <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0" />
-                <p>
-                  Maximum potential payout (
-                  {((baseFee + maxBonus) * maxCreators).toFixed(2)} USDC)
-                  exceeds your budget ({campaignBudget} USDC). This might limit
-                  the number of creators who can join.
-                </p>
-              </div>
-            )}
+
+            {/* Update the warning condition */}
+            {campaignType === "bounty"
+              ? // Warning for bounty campaigns
+                prizes.reduce((sum, prize) => sum + prize.amount, 0) >
+                  campaignBudget && (
+                  <div className="flex items-start gap-2 p-3 bg-amber-950/30 border border-amber-800/50 rounded-lg text-amber-400 text-sm">
+                    <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0" />
+                    <p>
+                      Total prize pool (
+                      {prizes.reduce((sum, prize) => sum + prize.amount, 0)}{" "}
+                      USDC) exceeds your budget ({campaignBudget} USDC). Please
+                      adjust your prizes or increase your budget.
+                    </p>
+                  </div>
+                )
+              : // Warning for approval/open campaigns
+                (baseFee + maxBonus) * maxCreators > campaignBudget && (
+                  <div className="flex items-start gap-2 p-3 bg-amber-950/30 border border-amber-800/50 rounded-lg text-amber-400 text-sm">
+                    <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0" />
+                    <p>
+                      Maximum potential payout (
+                      {((baseFee + maxBonus) * maxCreators).toFixed(2)} USDC)
+                      exceeds your budget ({campaignBudget} USDC). This might
+                      limit the number of creators who can join.
+                    </p>
+                  </div>
+                )}
           </div>
+
           <DialogFooter className="flex sm:justify-between">
             <Button
               variant="outline"
