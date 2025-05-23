@@ -1,57 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
 import { campaignService } from "@/lib/services";
-
-// GET /api/campaigns - Get all campaigns for the current user
-export async function GET(request: NextRequest) {
-  try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    }
-
-    // Check if we're filtering for available campaigns
-    const searchParams = request.nextUrl.searchParams;
-    const type = searchParams.get("type");
-
-    if (type === "available") {
-      // Get available campaigns with optional filters
-      const minPayment = searchParams.get("minPayment")
-        ? Number(searchParams.get("minPayment"))
-        : undefined;
-      const categories = searchParams.get("categories")
-        ? searchParams.get("categories")!.split(",")
-        : undefined;
-      const contentTypes = searchParams.get("contentTypes")
-        ? searchParams.get("contentTypes")!.split(",")
-        : undefined;
-      const audienceType = searchParams.get("audienceType") || undefined;
-
-      // Assume we have follower count in user data or need to get from database
-      // TODO: please fix followers_count
-      // const minFollowers = userData.userData?.followers_count || 0;
-      const minFollowers = 0;
-
-      const campaigns = await campaignService.getAvailableCampaigns({
-        minPayment,
-        categories,
-        contentTypes,
-        audienceType,
-        minFollowers,
-      });
-
-      return NextResponse.json(campaigns);
-    } else {
-      // Get user's own campaigns
-      const campaigns = await campaignService.getUserCampaigns(userData.userId);
-      return NextResponse.json(campaigns);
-    }
-  } catch (error: any) {
-    console.error("Error in GET /api/campaigns:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-}
+import { CampaignStatus, CampaignType } from "@prisma/client";
+import {
+  CampaignFilters,
+  PaginationOptions,
+} from "@/lib/db/services/campaign_service";
 
 // POST /api/campaigns - Create a new campaign
 export async function POST(request: NextRequest) {
@@ -69,7 +23,7 @@ export async function POST(request: NextRequest) {
 
     // Create campaign
     const campaignId = await campaignService.createCampaign({
-      twitterId: userData.userId,
+      ownerId: userData.userId,
       campaignId: campaignData.campaignId,
       name: campaignData.name,
       description: campaignData.description,
@@ -98,6 +52,7 @@ export async function POST(request: NextRequest) {
       configHash: campaignData.configHash,
       blockchainCampaignId: campaignData.blockchainCampaignId,
       teamId: campaignData.teamId,
+      prizes: campaignData.prizes,
     });
 
     // Return the created campaign
@@ -109,8 +64,8 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// PATCH /api/campaigns - Update blockchain campaign ID or status
-export async function PATCH(request: NextRequest) {
+// GET /api/campaigns - Get campaigns with filtering and pagination
+export async function GET(request: NextRequest) {
   try {
     // Get user data from session
     const userData = await getUserData(request);
@@ -118,34 +73,138 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    // Parse request body
-    const body = await request.json();
+    // Parse query parameters
+    const { searchParams } = new URL(request.url);
 
-    if (!body.campaignId) {
-      return NextResponse.json(
-        { error: "Campaign ID is required" },
-        { status: 400 }
-      );
+    // Build filters object
+    const filters: CampaignFilters = {};
+
+    // Owner filters
+    if (searchParams.get("ownerId")) {
+      filters.ownerId = searchParams.get("ownerId")!;
+    }
+    if (searchParams.get("teamId")) {
+      filters.teamId = searchParams.get("teamId")!;
     }
 
-    // Check if updating blockchain ID
-    if (body.blockchainCampaignId) {
-      await campaignService.updateBlockchainId(
-        body.campaignId,
-        body.blockchainCampaignId
-      );
+    // Status filters
+    if (searchParams.get("status")) {
+      const statusParam = searchParams.get("status")!;
+      // Handle multiple statuses separated by comma
+      if (statusParam.includes(",")) {
+        filters.status = statusParam.split(",") as CampaignStatus[];
+      } else {
+        filters.status = statusParam as CampaignStatus;
+      }
     }
 
-    // Check if updating status
-    if (body.status) {
-      await campaignService.updateCampaignStatus(body.campaignId, body.status);
+    if (searchParams.get("campaignType")) {
+      const typeParam = searchParams.get("campaignType")!;
+      // Handle multiple types separated by comma
+      if (typeParam.includes(",")) {
+        filters.campaignType = typeParam.split(",") as CampaignType[];
+      } else {
+        filters.campaignType = typeParam as CampaignType;
+      }
     }
 
-    // Return the updated campaign
-    const campaign = await campaignService.getCampaignById(body.campaignId);
-    return NextResponse.json(campaign);
+    // Date filters
+    if (searchParams.get("activeOnly") === "true") {
+      filters.activeOnly = true;
+    }
+    if (searchParams.get("startDateAfter")) {
+      filters.startDateAfter = searchParams.get("startDateAfter")!;
+    }
+    if (searchParams.get("startDateBefore")) {
+      filters.startDateBefore = searchParams.get("startDateBefore")!;
+    }
+    if (searchParams.get("endDateAfter")) {
+      filters.endDateAfter = searchParams.get("endDateAfter")!;
+    }
+    if (searchParams.get("endDateBefore")) {
+      filters.endDateBefore = searchParams.get("endDateBefore")!;
+    }
+
+    // Creator requirement filters
+    if (searchParams.get("minFollowers")) {
+      filters.minFollowers = parseInt(searchParams.get("minFollowers")!);
+    }
+    if (searchParams.get("maxMinFollowers")) {
+      filters.maxMinFollowers = parseInt(searchParams.get("maxMinFollowers")!);
+    }
+    if (searchParams.get("verifiedOnly")) {
+      filters.verifiedOnly = searchParams.get("verifiedOnly") === "true";
+    }
+    if (searchParams.get("audienceType")) {
+      filters.audienceType = searchParams.get("audienceType")!;
+    }
+
+    // Content filters
+    if (searchParams.get("creatorCategories")) {
+      filters.creatorCategories = searchParams
+        .get("creatorCategories")!
+        .split(",");
+    }
+    if (searchParams.get("allowedContentTypes")) {
+      filters.allowedContentTypes = searchParams
+        .get("allowedContentTypes")!
+        .split(",");
+    }
+
+    // Payment filters
+    if (searchParams.get("minBaseFee")) {
+      filters.minBaseFee = parseFloat(searchParams.get("minBaseFee")!);
+    }
+    if (searchParams.get("maxBaseFee")) {
+      filters.maxBaseFee = parseFloat(searchParams.get("maxBaseFee")!);
+    }
+    if (searchParams.get("minBudget")) {
+      filters.minBudget = parseFloat(searchParams.get("minBudget")!);
+    }
+    if (searchParams.get("maxBudget")) {
+      filters.maxBudget = parseFloat(searchParams.get("maxBudget")!);
+    }
+
+    // Search filter
+    if (searchParams.get("searchTerm")) {
+      filters.searchTerm = searchParams.get("searchTerm")!;
+    }
+
+    // Availability filters (for creators)
+    if (searchParams.get("hasAvailableSlots") === "true") {
+      filters.hasAvailableSlots = true;
+    }
+    if (searchParams.get("excludeApplied")) {
+      filters.excludeApplied = searchParams.get("excludeApplied")!;
+    }
+    if (searchParams.get("excludeOwned")) {
+      filters.excludeOwned = searchParams.get("excludeOwned")!;
+    }
+
+    // Build pagination options
+    const pagination: PaginationOptions = {};
+
+    if (searchParams.get("page")) {
+      pagination.page = parseInt(searchParams.get("page")!);
+    }
+    if (searchParams.get("limit")) {
+      pagination.limit = parseInt(searchParams.get("limit")!);
+    }
+    if (searchParams.get("orderBy")) {
+      pagination.orderBy = searchParams.get("orderBy") as any;
+    }
+    if (searchParams.get("orderDirection")) {
+      pagination.orderDirection = searchParams.get("orderDirection") as
+        | "asc"
+        | "desc";
+    }
+
+    // Get campaigns with filters and pagination
+    const result = await campaignService.getCampaigns(filters, pagination);
+
+    return NextResponse.json(result);
   } catch (error: any) {
-    console.error("Error in PATCH /api/campaigns:", error);
+    console.error("Error in GET /api/campaigns:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

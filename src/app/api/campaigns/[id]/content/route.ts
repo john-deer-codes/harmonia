@@ -1,6 +1,8 @@
+// src/app/api/campaigns/[id]/content/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
 import { campaignService } from "@/lib/services";
+import { PaginationOptions } from "@/lib/db/services/campaign_service";
 
 // GET /api/campaigns/[id]/content - Get content for a campaign
 export async function GET(
@@ -16,10 +18,28 @@ export async function GET(
 
     const campaignId = params.id;
 
-    // Get filters from query params
-    const searchParams = request.nextUrl.searchParams;
+    // Parse query parameters
+    const { searchParams } = new URL(request.url);
     const status = searchParams.get("status") || undefined;
     const creatorId = searchParams.get("creatorId") || undefined;
+    const type = searchParams.get("type") || undefined;
+
+    // Parse pagination parameters
+    const pagination: PaginationOptions = {};
+    if (searchParams.get("page")) {
+      pagination.page = parseInt(searchParams.get("page")!);
+    }
+    if (searchParams.get("limit")) {
+      pagination.limit = parseInt(searchParams.get("limit")!);
+    }
+    if (searchParams.get("orderBy")) {
+      pagination.orderBy = searchParams.get("orderBy") as any;
+    }
+    if (searchParams.get("orderDirection")) {
+      pagination.orderDirection = searchParams.get("orderDirection") as
+        | "asc"
+        | "desc";
+    }
 
     // Check campaign access
     const campaign = await campaignService.getCampaignById(campaignId);
@@ -30,38 +50,46 @@ export async function GET(
       );
     }
 
+    let filters = { status, creatorId, type };
+
     // If user is campaign owner, they can see all content
-    // If user is a creator, they can only see their own content
-    if (campaign.twitterId !== userData.userId) {
-      // Check if user is an approved creator for this campaign
-      const creators = await campaignService.getCampaignCreators(campaignId);
-      const isCreator = creators.some(
-        (creator) => creator.creatorId === userData.userId
-      );
-
-      if (!isCreator) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-      }
-
-      // Force creatorId filter to current user for security
-      const filteredContent = await campaignService.getCampaignContent(
+    if (campaign.ownerId === userData.userId) {
+      // Campaign owner can see all content with any filters
+      const content = await campaignService.getCampaignContent(
         campaignId,
-        {
-          status,
-          creatorId: userData.userId,
-        }
+        filters,
+        pagination
       );
-
-      return NextResponse.json(filteredContent);
+      return NextResponse.json(content);
     }
 
-    // Get campaign content with filters
-    const content = await campaignService.getCampaignContent(campaignId, {
-      status,
-      creatorId,
-    });
+    // If user is not the owner, check if they're an approved creator
+    const creators = await campaignService.getCampaignCreators(campaignId);
+    const userCreator = creators.data.find(
+      (creator) =>
+        creator.creatorId === userData.userId && creator.status === "active"
+    );
 
-    return NextResponse.json(content);
+    if (!userCreator) {
+      return NextResponse.json(
+        {
+          error:
+            "Unauthorized: You must be an approved creator or campaign owner to view content",
+        },
+        { status: 403 }
+      );
+    }
+
+    // Force creatorId filter to current user for security
+    filters.creatorId = userData.userId;
+
+    const filteredContent = await campaignService.getCampaignContent(
+      campaignId,
+      filters,
+      pagination
+    );
+
+    return NextResponse.json(filteredContent);
   } catch (error: any) {
     console.error(`Error in GET /api/campaigns/${params.id}/content:`, error);
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -82,7 +110,7 @@ export async function POST(
 
     const campaignId = params.id;
 
-    // Verify campaign exists
+    // Verify campaign exists and is active
     const campaign = await campaignService.getCampaignById(campaignId);
     if (!campaign) {
       return NextResponse.json(
@@ -91,38 +119,131 @@ export async function POST(
       );
     }
 
-    // Parse request body
-    const body = await request.json();
-
-    if (!body.type) {
+    // Check if campaign is still active
+    if (campaign.status !== "active") {
       return NextResponse.json(
-        { error: "Content type is required" },
+        { error: "Campaign is not active" },
         { status: 400 }
       );
     }
 
-    // Check content type restrictions
+    // Check if campaign has ended
+    if (new Date(campaign.endDate) < new Date()) {
+      return NextResponse.json(
+        { error: "Campaign has ended" },
+        { status: 400 }
+      );
+    }
+
+    // Verify user is an approved creator for this campaign
+    const creators = await campaignService.getCampaignCreators(campaignId);
+    const userCreator = creators.data.find(
+      (creator) =>
+        creator.creatorId === userData.userId && creator.status === "active"
+    );
+
+    if (!userCreator) {
+      return NextResponse.json(
+        { error: "You must be an approved creator to submit content" },
+        { status: 403 }
+      );
+    }
+
+    // Parse request body
+    const body = await request.json();
+
+    // Validate required fields
+    if (!body.type || typeof body.type !== "string") {
+      return NextResponse.json(
+        { error: "Content type is required and must be a string" },
+        { status: 400 }
+      );
+    }
+
+    // Validate content type against campaign restrictions
     if (campaign.restrictContentTypes && campaign.allowedContentTypes) {
       if (!campaign.allowedContentTypes.includes(body.type)) {
         return NextResponse.json(
           {
-            error: `Content type '${body.type}' is not allowed for this campaign`,
+            error: `Content type '${body.type}' is not allowed for this campaign. Allowed types: ${campaign.allowedContentTypes.join(", ")}`,
           },
           { status: 400 }
         );
       }
     }
 
-    // Submit content
-    const contentId = await campaignService.submitContent({
-      campaignId,
-      creatorId: userData.userId,
-      type: body.type,
-      content: body.content,
-      mediaMetadata: body.mediaMetadata,
-    });
+    // Validate content exists
+    if (!body.content) {
+      return NextResponse.json(
+        { error: "Content is required" },
+        { status: 400 }
+      );
+    }
 
-    return NextResponse.json({ success: true, contentId });
+    // Basic content validation based on type
+    if (body.type === "text" || body.type === "tweet") {
+      if (typeof body.content !== "string") {
+        return NextResponse.json(
+          { error: "Text content must be a string" },
+          { status: 400 }
+        );
+      }
+      if (body.content.trim().length === 0) {
+        return NextResponse.json(
+          { error: "Content cannot be empty" },
+          { status: 400 }
+        );
+      }
+      if (body.content.length > 280) {
+        return NextResponse.json(
+          { error: "Tweet content must be 280 characters or less" },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Validate media metadata if provided
+    if (body.mediaMetadata) {
+      if (typeof body.mediaMetadata !== "object") {
+        return NextResponse.json(
+          { error: "Media metadata must be an object" },
+          { status: 400 }
+        );
+      }
+    }
+
+    try {
+      // Submit content
+      const contentId = await campaignService.submitContent({
+        campaignId,
+        creatorId: userData.userId,
+        type: body.type.toLowerCase().trim(),
+        content: body.content,
+        mediaMetadata: body.mediaMetadata || null,
+      });
+
+      return NextResponse.json({
+        success: true,
+        contentId,
+        message: "Content submitted successfully",
+      });
+    } catch (serviceError: any) {
+      // Handle specific service errors
+      if (serviceError.message.includes("Creator not approved")) {
+        return NextResponse.json(
+          { error: "You are not approved for this campaign" },
+          { status: 403 }
+        );
+      }
+      if (serviceError.message.includes("Campaign not found")) {
+        return NextResponse.json(
+          { error: "Campaign not found" },
+          { status: 404 }
+        );
+      }
+
+      throw serviceError; // Re-throw other errors
+    }
   } catch (error: any) {
     console.error(`Error in POST /api/campaigns/${params.id}/content:`, error);
     return NextResponse.json({ error: error.message }, { status: 500 });

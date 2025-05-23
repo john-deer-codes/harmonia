@@ -64,6 +64,7 @@ model user_tokens {
   creator_payouts       creator_payouts[]
   bonus_progress        bonus_progress[]
   engagement_metrics    engagement_metrics[]
+  ownedCampaigns        campaigns[]             @relation("campaignOwner")
 }
 
 //==============================================================================
@@ -540,8 +541,8 @@ model bids {
 
 /// Stores campaign information for creator collaborations
 model campaigns {
-  id                     String  @id // Unique identifier (matches campaignId used on-chain)
-  twitterId              String // Twitter ID of the brand/campaign creator
+  id                     String       @id // Unique identifier (matches campaignId used on-chain)
+  ownerId                String // Twitter ID of the brand/campaign creator @map("twitterId")
   name                   String // Campaign name
   description            String // Campaign description
   contentGuidelines      String? // Additional content guidelines
@@ -549,11 +550,14 @@ model campaigns {
   startDate              String // Start date in ISO format
   endDate                String // End date in ISO format
   tags                   String? // JSON array of campaign tags
-  campaignType           String // "open" or "approval" or "bounty"
-  maxCreators            Int // Maximum number of creators allowed
+  campaignType           CampaignType // "open" or "approval" or "bounty"
+  maxCreators            Int? // Maximum number of creators allowed
   baseFee                Float // Base payment per creator
-  enablePerformanceBonus Boolean @default(false) // Whether performance bonuses are enabled
+  enablePerformanceBonus Boolean      @default(false) // Whether performance bonuses are enabled
   engagementMetrics      String? // JSON string of engagement metrics configuration
+
+  // Prize structure for bounty campaigns
+  prizes String? // JSON string of prize array for bounty campaigns
 
   // Targeting criteria
   minFollowers      Int // Minimum follower count required
@@ -566,7 +570,7 @@ model campaigns {
   exclusivity          Boolean @default(false) // Whether exclusivity period is required
   exclusivityDays      Int? // Exclusivity period in days
   contentApproval      Boolean @default(true) // Whether content requires pre-approval
-  maxRevisions         Int     @default(3) // Maximum number of revisions allowed
+  maxRevisions         Int     @default(0) // Maximum number of revisions allowed
   requireProof         Boolean @default(true) // Whether performance proof is required
   restrictContentTypes Boolean @default(false) // Whether content types are restricted
   allowedContentTypes  String? // JSON array of allowed content types
@@ -576,11 +580,12 @@ model campaigns {
   configHash           String // Hash of campaign configuration stored on-chain
 
   // Status and timestamps
-  status    String @default("active") // Status: active, paused, completed, cancelled
+  status    CampaignStatus @default(inactive)
   createdAt String // Creation timestamp
   updatedAt String // Last update timestamp
 
   // Relationships - owner & applicants/content
+  owner            user_tokens             @relation("campaignOwner", fields: [ownerId], references: [userId], onDelete: Cascade)
   applications     campaign_applications[] // Applications to this campaign
   approvedCreators campaign_creators[] // Approved creators for this campaign
   content          campaign_content[] // Content created for this campaign
@@ -595,7 +600,7 @@ model campaigns {
   engagement_metrics engagement_metrics[]
   shared_drafts      shared_drafts[]
 
-  @@index([twitterId])
+  @@index([ownerId])
   @@index([status])
   @@index([teamId])
   @@index([blockchainCampaignId])
@@ -859,4 +864,26 @@ model engagement_metrics {
   @@index([publishedContentId])
   @@index([tweetId])
   @@index([threadId])
+}
+
+enum CampaignType {
+  open
+  approval
+  bounty
+}
+
+enum AuctionStatus {
+  inactive
+  active
+  paused
+  cancelled
+  ended
+}
+
+enum CampaignStatus {
+  inactive
+  active
+  paused
+  cancelled
+  ended
 }

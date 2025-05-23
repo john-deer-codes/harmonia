@@ -16,7 +16,6 @@ import { useTransactionToast } from "@/components/ui/ui-layout";
 import { useCluster } from "@/components/cluster/cluster-data-access";
 import { useHelmProgram } from "./helm-program-data-access";
 import { CreateCampaignData } from "@/lib/db/services/campaign_service";
-// import { CreateCampaignData } from "@/services/campaignService";
 
 type CampaignDifficulty = "easy" | "medium" | "hard";
 type CampaignType = "open" | "approval";
