@@ -552,6 +552,7 @@ model campaigns {
   tags                   String? // JSON array of campaign tags
   campaignType           CampaignType // "open" or "approval" or "bounty"
   maxCreators            Int? // Maximum number of creators allowed
+  maxSubmissions         Int // Maximum number of submissions campaign owner can review
   baseFee                Float // Base payment per creator
   enablePerformanceBonus Boolean      @default(false) // Whether performance bonuses are enabled
   engagementMetrics      String? // JSON string of engagement metrics configuration

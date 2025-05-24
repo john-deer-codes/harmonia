@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     // Parse request body
     const { campaignData } = await request.json();
 
-    // console.dir(campaignData, { depth: null });
+    console.dir(campaignData, { depth: null });
 
     // Create campaign
     const campaignId = await campaignService.createCampaign({
@@ -34,6 +34,7 @@ export async function POST(request: NextRequest) {
       tags: campaignData.tags,
       campaignType: campaignData.campaignType,
       maxCreators: campaignData.maxCreators,
+      maxSubmissions: campaignData.maxSubmissions,
       baseFee: campaignData.baseFee,
       enablePerformanceBonus: campaignData.enablePerformanceBonus,
       engagementMetrics: campaignData.engagementMetrics,

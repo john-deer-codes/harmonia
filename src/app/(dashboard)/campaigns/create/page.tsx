@@ -68,13 +68,14 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/utils/ts-merge";
 import { useTransactionToast } from "@/components/ui/ui-layout";
-import { useCreateCampaignWithEscrow } from "@/hooks/helm/campaign-management-data-access";
+import {
+  CampaignType,
+  CreateCampaignData,
+  useCreateCampaignWithEscrow,
+} from "@/hooks/helm/campaign-management-data-access";
 import { USDCMINT } from "@/utils/helm";
-import { CreateCampaignData } from "@/lib/db/services/campaign_service";
+// import { CreateCampaignData } from "@/lib/db/services/campaign_service";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-// import { CreateCampaignData } from "@/services/campaignService";
-
-export type CampaignType = "bounty" | "approval" | "open";
 
 export default function CreateCampaignPage() {
   const { publicKey, connected } = useWallet();
@@ -102,6 +103,7 @@ export default function CreateCampaignPage() {
   // Campaign type
   const [campaignType, setCampaignType] = useState<CampaignType>("bounty");
   const [maxCreators, setMaxCreators] = useState(10);
+  const [maxSubmissions, setMaxSubmissions] = useState(200);
 
   // Payment structure
   const [baseFee, setBaseFee] = useState(100);
@@ -392,6 +394,7 @@ export default function CreateCampaignPage() {
           tags: campaignTags,
           campaignType,
           maxCreators,
+          maxSubmissions,
           // Prize-specific fields
           prizes: prizes.map((prize) => ({
             rank: prize.rank,
@@ -402,7 +405,7 @@ export default function CreateCampaignPage() {
           baseFee: 0,
           enablePerformanceBonus: false,
           engagementMetrics: undefined,
-          // // Targeting and other fields
+          // Targeting and other fields
           minFollowers,
           audienceType,
           preferredTimezone,
@@ -432,14 +435,19 @@ export default function CreateCampaignPage() {
           tags: campaignTags,
           campaignType,
           maxCreators,
+          maxSubmissions,
           baseFee: baseFee * 1_000_000, // Convert to USDC format
           enablePerformanceBonus,
-          engagementMetrics: engagementMetrics
-            .filter((m) => m.enabled)
-            .map((metric) => ({
-              ...metric,
-              value: metric.value * 1_000_000, // Convert to USDC format
-            })),
+          engagementMetrics: enablePerformanceBonus
+            ? engagementMetrics
+                .filter((m) => m.enabled)
+                .map((metric) => ({
+                  ...metric,
+                  enabled: undefined,
+                  name: undefined,
+                  value: metric.value * 1_000_000, // Convert to USDC format
+                }))
+            : [],
           minFollowers,
           audienceType,
           preferredTimezone,
@@ -914,7 +922,31 @@ export default function CreateCampaignPage() {
                     </span>
                   </p>
                 </div>
-                {/* // )} */}
+              </div>
+            </CardContent>
+            <CardContent>
+              <div className="space-y-3 border border-neutral-800 rounded-xl p-4 mt-4 bg-neutral-900/50">
+                <div className="flex justify-between items-center">
+                  <Label htmlFor="max-submissions" className="text-neutral-300">
+                    Maximum Total Submissions to Review
+                  </Label>
+                  <span className="text-sm font-medium text-blue-400">
+                    {maxSubmissions}
+                  </span>
+                </div>
+                <Slider
+                  id="max-submissions"
+                  value={[maxSubmissions]}
+                  min={10}
+                  max={500}
+                  step={10}
+                  onValueChange={(values) => setMaxSubmissions(values[0])}
+                  className="py-2"
+                />
+                <p className="text-sm text-neutral-400">
+                  Set your review capacity limit. Additional submissions beyond
+                  this may receive lower priority
+                </p>
               </div>
             </CardContent>
             <CardFooter className="flex justify-between border-t border-neutral-800 pt-6">
@@ -1872,6 +1904,12 @@ export default function CreateCampaignPage() {
                 <div className="flex justify-between">
                   <span className="text-neutral-400">Max creators:</span>
                   <span className="text-neutral-200">{maxCreators}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-neutral-400">
+                    Max submissions to review:
+                  </span>
+                  <span className="text-neutral-200">{maxSubmissions}</span>
                 </div>
 
                 {campaignType === "bounty" ? (

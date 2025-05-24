@@ -846,97 +846,6 @@ export function usePlaceBid() {
 }
 
 // // End auction
-// export function useEndAuction() {
-//   const { cluster } = useCluster();
-//   const { program } = useHelmProgram();
-//
-//   const queryClient = useQueryClient();
-//   const { publicKey: wallet } = useWallet();
-
-//   return useMutation({
-//     mutationKey: ["end-auction", { cluster }],
-//     mutationFn: async ({
-//       auctionId,
-//       auctionPDA,
-//       slotPDA,
-//       escrowPDA,
-//       ownerTokenAccount,
-//       winningBidPDA,
-//       usdcMint,
-//     }: {
-//       auctionId: string;
-//       auctionPDA: PublicKey;
-//       slotPDA: PublicKey;
-//       escrowPDA: PublicKey;
-//       ownerTokenAccount: PublicKey;
-//       winningBidPDA: PublicKey;
-//       usdcMint: PublicKey;
-//     }) => {
-//       if (!wallet) throw new Error("Wallet not connected");
-
-//       try {
-//         // 1. End auction on blockchain
-//         const signature = await program.methods
-//           .endAuction()
-//           .accountsPartial({
-//             auction: auctionPDA,
-//             slot: slotPDA,
-//             escrow: escrowPDA,
-//             ownerTokenAccount: ownerTokenAccount,
-//             winningBid: winningBidPDA,
-//             usdcMint: usdcMint,
-//             owner: wallet,
-//             tokenProgram: TOKEN_PROGRAM_ID,
-//           })
-//           .rpc();
-
-//         // 2. Update auction status in database
-//         const response = await fetch(`/api/auctions/${auctionId}`, {
-//           method: "PATCH",
-//           headers: {
-//             "Content-Type": "application/json",
-//           },
-//           body: JSON.stringify({
-//             status: "ended",
-//             blockchainTxId: signature,
-//           }),
-//         });
-
-//         if (!response.ok) {
-//           const errorData = await response.json();
-//           throw new Error(
-//             errorData.error || "Failed to update auction status in database"
-//           );
-//         }
-
-//         return {
-//           signature,
-//           auctionPDA,
-//           slotPDA,
-//         };
-//       } catch (error) {
-//         console.error("Failed to end auction:", error);
-//         throw error;
-//       }
-//     },
-//     onSuccess: (result, variables) => {
-//       transactionToast(result.signature);
-//       // Invalidate queries
-//       queryClient.invalidateQueries({
-//         queryKey: ["auction", variables.auctionId],
-//       });
-//       queryClient.invalidateQueries({ queryKey: ["auctions"] });
-//       toast.success("Auction ended successfully!");
-//       return result;
-//     },
-//     onError: (error: Error) => {
-//       toast.error(`Failed to end auction: ${error.message}`);
-//     },
-//   });
-// }
-
-// End auction
-
 export function useEndAuction() {
   const { cluster } = useCluster();
   const { program } = useHelmProgram();
@@ -945,8 +854,9 @@ export function useEndAuction() {
   const { publicKey: wallet } = useWallet();
 
   return useMutation({
-    mutationKey: ["helm", "end-auction", { cluster }],
+    mutationKey: ["end-auction", { cluster }],
     mutationFn: async ({
+      auctionId,
       auctionPDA,
       slotPDA,
       escrowPDA,
@@ -954,6 +864,7 @@ export function useEndAuction() {
       winningBidPDA,
       usdcMint,
     }: {
+      auctionId: string;
       auctionPDA: PublicKey;
       slotPDA: PublicKey;
       escrowPDA: PublicKey;
@@ -964,7 +875,7 @@ export function useEndAuction() {
       if (!wallet) throw new Error("Wallet not connected");
 
       try {
-        // End auction
+        // 1. End auction on blockchain
         const signature = await program.methods
           .endAuction()
           .accountsPartial({
@@ -979,6 +890,25 @@ export function useEndAuction() {
           })
           .rpc();
 
+        // 2. Update auction status in database
+        const response = await fetch(`/api/auctions/${auctionId}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            status: "ended",
+            blockchainTxId: signature,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(
+            errorData.error || "Failed to update auction status in database"
+          );
+        }
+
         return {
           signature,
           auctionPDA,
@@ -989,20 +919,13 @@ export function useEndAuction() {
         throw error;
       }
     },
-    onSuccess: (result) => {
+    onSuccess: (result, variables) => {
       // transactionToast(result.signature);
-      // Invalidate auction query
+      // Invalidate queries
       queryClient.invalidateQueries({
-        queryKey: [
-          "helm",
-          "auction",
-          { auctionPDA: result.auctionPDA.toString() },
-        ],
+        queryKey: ["auction", variables.auctionId],
       });
-      // Invalidate slot query
-      queryClient.invalidateQueries({
-        queryKey: ["helm", "slot", { slotPDA: result.slotPDA.toString() }],
-      });
+      queryClient.invalidateQueries({ queryKey: ["auctions"] });
       toast.success("Auction ended successfully!");
       return result;
     },
@@ -1012,84 +935,7 @@ export function useEndAuction() {
   });
 }
 
-// // Cancel auction
-// export function useCancelAuction() {
-//   const { cluster } = useCluster();
-//   const { program } = useHelmProgram();
-//
-//   const queryClient = useQueryClient();
-//   const { publicKey: wallet } = useWallet();
-
-//   return useMutation({
-//     mutationKey: ["cancel-auction", { cluster }],
-//     mutationFn: async ({
-//       auctionId,
-//       auctionPDA,
-//       slotPDA,
-//     }: {
-//       auctionId: string;
-//       auctionPDA: PublicKey;
-//       slotPDA: PublicKey;
-//     }) => {
-//       if (!wallet) throw new Error("Wallet not connected");
-
-//       try {
-//         // 1. Cancel auction on blockchain
-//         const signature = await program.methods
-//           .cancelAuction()
-//           .accountsPartial({
-//             auction: auctionPDA,
-//             slot: slotPDA,
-//             owner: wallet,
-//           })
-//           .rpc();
-
-//         // 2. Update auction status in database
-//         const response = await fetch(`/api/auctions/${auctionId}`, {
-//           method: "DELETE",
-//           headers: {
-//             "Content-Type": "application/json",
-//           },
-//           body: JSON.stringify({
-//             blockchainTxId: signature,
-//           }),
-//         });
-
-//         if (!response.ok) {
-//           const errorData = await response.json();
-//           throw new Error(
-//             errorData.error || "Failed to cancel auction in database"
-//           );
-//         }
-
-//         return {
-//           signature,
-//           auctionPDA,
-//           slotPDA,
-//         };
-//       } catch (error) {
-//         console.error("Failed to cancel auction:", error);
-//         throw error;
-//       }
-//     },
-//     onSuccess: (result, variables) => {
-//       transactionToast(result.signature);
-//       // Invalidate queries
-//       queryClient.invalidateQueries({
-//         queryKey: ["auction", variables.auctionId],
-//       });
-//       queryClient.invalidateQueries({ queryKey: ["auctions"] });
-//       toast.success("Auction cancelled successfully!");
-//       return result;
-//     },
-//     onError: (error: Error) => {
-//       toast.error(`Failed to cancel auction: ${error.message}`);
-//     },
-//   });
-// }
-
 // Cancel auction
-
 export function useCancelAuction() {
   const { cluster } = useCluster();
   const { program } = useHelmProgram();
@@ -1098,18 +944,20 @@ export function useCancelAuction() {
   const { publicKey: wallet } = useWallet();
 
   return useMutation({
-    mutationKey: ["helm", "cancel-auction", { cluster }],
+    mutationKey: ["cancel-auction", { cluster }],
     mutationFn: async ({
+      auctionId,
       auctionPDA,
       slotPDA,
     }: {
+      auctionId: string;
       auctionPDA: PublicKey;
       slotPDA: PublicKey;
     }) => {
       if (!wallet) throw new Error("Wallet not connected");
 
       try {
-        // Cancel auction
+        // 1. Cancel auction on blockchain
         const signature = await program.methods
           .cancelAuction()
           .accountsPartial({
@@ -1118,6 +966,24 @@ export function useCancelAuction() {
             owner: wallet,
           })
           .rpc();
+
+        // 2. Update auction status in database
+        const response = await fetch(`/api/auctions/${auctionId}`, {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            blockchainTxId: signature,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(
+            errorData.error || "Failed to cancel auction in database"
+          );
+        }
 
         return {
           signature,
@@ -1129,21 +995,14 @@ export function useCancelAuction() {
         throw error;
       }
     },
-    onSuccess: (result) => {
+    onSuccess: (result, variables) => {
       // transactionToast(result.signature);
-      // Invalidate auction query
+      // Invalidate queries
       queryClient.invalidateQueries({
-        queryKey: [
-          "helm",
-          "auction",
-          { auctionPDA: result.auctionPDA.toString() },
-        ],
+        queryKey: ["auction", variables.auctionId],
       });
-      // Invalidate slot query
-      queryClient.invalidateQueries({
-        queryKey: ["helm", "slot", { slotPDA: result.slotPDA.toString() }],
-      });
-      toast.success("Auction canceled successfully!");
+      queryClient.invalidateQueries({ queryKey: ["auctions"] });
+      toast.success("Auction cancelled successfully!");
       return result;
     },
     onError: (error: Error) => {

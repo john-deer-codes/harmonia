@@ -1,43 +1,7 @@
+import { CreateCampaignData } from "@/hooks/helm/campaign-management-data-access";
 import { CampaignType, CampaignStatus } from "@prisma/client";
 import { PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
-
-export interface CreateCampaignData {
-  ownerId: string;
-  campaignId: string;
-  name: string;
-  description: string;
-  contentGuidelines?: string;
-  budget: number;
-  startDate: string;
-  endDate: string;
-  tags?: string[];
-  campaignType: CampaignType;
-  maxCreators?: number;
-  baseFee: number;
-  prizes?: Array<{
-    rank: number;
-    amount: number;
-    label: string;
-  }>;
-  enablePerformanceBonus: boolean;
-  engagementMetrics?: any[];
-  minFollowers: number;
-  audienceType?: string;
-  preferredTimezone?: string;
-  creatorCategories?: string[];
-  verifiedOnly: boolean;
-  exclusivity: boolean;
-  exclusivityDays?: number;
-  contentApproval: boolean;
-  maxRevisions: number;
-  requireProof: boolean;
-  restrictContentTypes: boolean;
-  allowedContentTypes?: string[];
-  configHash: string;
-  blockchainCampaignId?: string;
-  teamId?: string;
-}
 
 export interface CampaignFilters {
   // Owner filters
@@ -242,6 +206,7 @@ export class PrismaCampaignService {
           tags: tagsJson,
           campaignType: data.campaignType,
           maxCreators: data.maxCreators,
+          maxSubmissions: data.maxSubmissions,
           baseFee: data.baseFee,
           enablePerformanceBonus: data.enablePerformanceBonus,
           engagementMetrics: engagementMetricsJson,
