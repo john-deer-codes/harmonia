@@ -363,6 +363,7 @@ export function useCreateCampaignWithEscrow() {
           [Buffer.from("twitter-account"), Buffer.from(twitterId)],
           programId
         );
+        console.log(" lol ", twitterId, campaignData.campaignId);
 
         const { campaignPDA, campaignEscrowPDA, escrowTokenAccount } =
           deriveCampaignPDAs(programId, twitterId, campaignData.campaignId);

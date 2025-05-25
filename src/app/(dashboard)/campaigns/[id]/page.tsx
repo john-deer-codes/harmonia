@@ -207,16 +207,19 @@ export default function CampaignDetailPage({
 
     if (campaignDetails.campaignType === "bounty") {
       return (
-        campaignDetails.prizes?.reduce((sum, prize) => sum + prize.amount, 0) ||
-        0
+        (campaignDetails.prizes?.reduce(
+          (sum, prize) => sum + prize.amount,
+          0
+        ) || 0) / 1_000_000
       );
     } else {
       const basePayment = campaignDetails.baseFee || 0;
       const maxBonus =
-        campaignDetails.engagementMetrics?.reduce(
+        (campaignDetails.engagementMetrics?.reduce(
           (sum, metric) => sum + (metric.value * metric.threshold || 0),
           0
-        ) || 0;
+        ) || 0) / 1_000_000;
+      console.log("hello ", basePayment, maxBonus);
       return basePayment + maxBonus;
     }
   };
@@ -734,7 +737,7 @@ export default function CampaignDetailPage({
                                     (metric.value * metric.threshold || 0),
                                   0
                                 )
-                                ?.toFixed(2) || "0"}
+                                ?.toFixed(2) / 1_000_000 || "0"}
                             </span>
                           </div>
                         )}
@@ -744,7 +747,7 @@ export default function CampaignDetailPage({
                             Maximum earning:
                           </span>
                           <span className="font-bold text-blue-400">
-                            ${calculateTotalEarnings()}
+                            ${calculateTotalEarnings().toFixed(2)}
                           </span>
                         </div>
                       </div>
