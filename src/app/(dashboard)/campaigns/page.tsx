@@ -1,13 +1,12 @@
 // File: app/campaigns/page.tsx
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -49,14 +48,19 @@ import {
   Loader2,
   AlertCircle,
   Zap,
+  Users,
+  MapPin,
+  Target,
+  Award,
+  UserCheck,
 } from "lucide-react";
 import Link from "next/link";
-import { useHelmProgram } from "@/hooks/helm/helm-program-data-access";
 import {
   Campaign,
-  processBlockchainCampaigns,
+  CampaignType,
   useCampaigns,
 } from "@/hooks/helm/campaign-management-data-access";
+import { debounce } from "lodash";
 
 // Categories for filtering
 const categories = [
@@ -100,8 +104,11 @@ export default function CampaignMarketplace() {
   const { connected, publicKey } = useWallet();
 
   // Main filters
-  const [campaignType, setCampaignType] = useState<string>("all");
+  const [campaignType, setCampaignType] = useState<CampaignType | "all">("all");
+  // Separate state for the input value and the debounced search query
+  const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  // const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("created");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
@@ -109,7 +116,9 @@ export default function CampaignMarketplace() {
 
   // Advanced filters
   const [filterTags, setFilterTags] = useState<string[]>([]);
-  const [paymentRange, setPaymentRange] = useState<[number, number]>([0, 1000]);
+  const [paymentRange, setPaymentRange] = useState<[number, number]>([
+    0, 1000000,
+  ]);
   const [followerRange, setFollowerRange] = useState<[number, number]>([
     0, 50000,
   ]);
@@ -125,96 +134,87 @@ export default function CampaignMarketplace() {
   // UI states
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
-
-  // For demonstration, we'll use a fixed twitterId
-  // In a real app, this would come from user data or context
-  const [twitterId, setTwitterId] = useState<string>("");
-
-  // Use the campaigns hook from campaign-management-data-access
-  const {
-    data: blockchainCampaigns,
-    isLoading: isLoadingCampaigns,
-    error: campaignsError,
-  } = useCampaigns({
-    twitterId: twitterId,
-  });
+  const [currentUserId, setCurrentUserId] = useState<string>("");
 
   const campaignsPerPage = 6;
 
+  const debouncedSetSearchQuery = useCallback(
+    debounce((value: string) => {
+      setSearchQuery(value);
+    }, 500), // 500ms delay
+    []
+  );
+
+  // Update the debounced search when input changes
+  useEffect(() => {
+    debouncedSetSearchQuery(searchInput);
+
+    // Cleanup function to cancel pending debounced calls
+    return () => {
+      debouncedSetSearchQuery.cancel();
+    };
+  }, [searchInput, debouncedSetSearchQuery]);
+
   // Load user details from localStorage
   useEffect(() => {
-    const loadUserData = async () => {
-      setLoading(true);
+    const userId = localStorage.getItem("helm_app_current_user_id");
+    setCurrentUserId(userId || "");
+  }, []);
 
-      const userId = localStorage.getItem("helm_app_current_user_id");
-      setTwitterId(userId || "");
-
-      if (userId) {
-        try {
-          const userDetailsStr = localStorage.getItem(
-            `helm_app_${userId}_user_details`
-          );
-
-          // TODO:
-          // // Check if the user's Twitter account is registered
-          // if (connected && publicKey) {
-          //   setIsCheckingAccount(true);
-          //   try {
-          //     const result = await refetchAccount();
-          //     if (result.data) {
-          //       setAccountRegistered(true);
-          //     } else {
-          //       setAccountRegistered(false);
-          //     }
-          //   } catch (err) {
-          //     console.error("Error checking Twitter account:", err);
-          //     setAccountRegistered(false);
-          //   } finally {
-          //     setIsCheckingAccount(false);
-          //   }
-          // }
-        } catch (e) {
-          console.error("Error loading user data:", e);
-        }
-      }
-
-      setLoading(false);
+  // Build filters for the campaigns hook
+  const campaignFilters = useMemo(() => {
+    const filters: any = {
+      // TODO:
+      // activeOnly: true,
+      activeOnly: false,
+      page: currentPage,
+      limit: campaignsPerPage,
     };
 
-    loadUserData();
-  }, [connected, publicKey]);
+    if (searchQuery) filters.searchTerm = searchQuery;
+    if (campaignType !== "all") filters.campaignType = campaignType;
 
-  // Fetch campaigns
-  useEffect(() => {
-    const fetchCampaigns = async () => {
-      try {
-        setLoading(true);
+    // TODO: disabled for testing purposes
+    // if (currentUserId) {
+    //   filters.excludeOwned = currentUserId;
+    //   filters.excludeApplied = currentUserId;
+    // }
+    filters.hasAvailableSlots = true;
 
-        // First check if we have blockchain campaigns
-        if (blockchainCampaigns) {
-          // Process the blockchain campaigns into our format
-          const processedCampaigns =
-            await processBlockchainCampaigns(blockchainCampaigns);
+    return filters;
+  }, [campaignType, searchQuery, currentPage, currentUserId]);
 
-          setCampaigns([...processedCampaigns]);
+  // Use the campaigns hook
+  const {
+    data: campaignsResponse,
+    isLoading,
+    error,
+    refetch,
+  } = useCampaigns(campaignFilters);
 
-          console.log("printing campaign data", ...campaigns);
-        } else {
-          setCampaigns([]);
-        }
-      } catch (err) {
-        console.error("Error fetching campaigns:", err);
-        setError("Failed to load campaigns. Please try again later.");
-      } finally {
-        setLoading(false);
+  // Extract campaigns and pagination info
+  const campaigns = useMemo(() => {
+    console.dir(campaignsResponse, { depth: null });
+
+    if (campaignsResponse?.data) {
+      return Array.isArray(campaignsResponse.data)
+        ? (campaignsResponse.data as Campaign[])
+        : ([campaignsResponse.data] as Campaign[]);
+    }
+    return Array.isArray(campaignsResponse)
+      ? (campaignsResponse as Campaign[])
+      : ([] as Campaign[]);
+  }, [campaignsResponse]);
+
+  const pagination = useMemo(() => {
+    return (
+      campaignsResponse?.pagination || {
+        currentPage: 1,
+        totalPages: 1,
+        totalCount: campaigns.length,
       }
-    };
-
-    fetchCampaigns();
-  }, [blockchainCampaigns]);
+    );
+  }, [campaignsResponse, campaigns.length]);
 
   // Calculate active filters count
   useEffect(() => {
@@ -254,128 +254,171 @@ export default function CampaignMarketplace() {
     setSelectedDifficulties([]);
     setSortBy("created");
     setSortOrder("desc");
+    setCurrentPage(1);
   };
 
-  // Toggle tag filter
+  // Toggle filter functions
   const toggleTagFilter = (tag: string) => {
-    if (filterTags.includes(tag)) {
-      setFilterTags(filterTags.filter((t) => t !== tag));
-    } else {
-      setFilterTags([...filterTags, tag]);
-    }
+    setFilterTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
   };
 
-  // Toggle content type filter
   const toggleContentType = (typeId: string) => {
-    if (selectedContentTypes.includes(typeId)) {
-      setSelectedContentTypes(selectedContentTypes.filter((t) => t !== typeId));
-    } else {
-      setSelectedContentTypes([...selectedContentTypes, typeId]);
-    }
+    setSelectedContentTypes((prev) =>
+      prev.includes(typeId)
+        ? prev.filter((t) => t !== typeId)
+        : [...prev, typeId]
+    );
   };
 
-  // Toggle region filter
   const toggleRegion = (regionId: string) => {
-    if (selectedRegions.includes(regionId)) {
-      setSelectedRegions(selectedRegions.filter((r) => r !== regionId));
-    } else {
-      setSelectedRegions([...selectedRegions, regionId]);
-    }
+    setSelectedRegions((prev) =>
+      prev.includes(regionId)
+        ? prev.filter((r) => r !== regionId)
+        : [...prev, regionId]
+    );
   };
 
-  // Toggle difficulty filter
   const toggleDifficulty = (difficulty: string) => {
-    if (selectedDifficulties.includes(difficulty)) {
-      setSelectedDifficulties(
-        selectedDifficulties.filter((d) => d !== difficulty)
-      );
-    } else {
-      setSelectedDifficulties([...selectedDifficulties, difficulty]);
-    }
+    setSelectedDifficulties((prev) =>
+      prev.includes(difficulty)
+        ? prev.filter((d) => d !== difficulty)
+        : [...prev, difficulty]
+    );
   };
 
-  // Apply all filters and sorting to campaigns
-  const filteredCampaigns = campaigns
-    .filter((campaign) => {
-      // Basic filters
-      const matchesType =
-        campaignType === "all" || campaign.type === campaignType;
-      const matchesSearch =
-        campaign.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        campaign.brandName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        campaign.description.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesCategory =
-        selectedCategory === "all" ||
-        campaign.creatorCategories?.map(
-          (value, index) => value === selectedCategory
+  // Apply client-side filters (for advanced filtering)
+  const filteredCampaigns = useMemo(() => {
+    return campaigns
+      .filter((campaign: Campaign) => {
+        // Campaign type filter
+        const matchesCampaignType =
+          campaignType === "all" || campaign.campaignType === campaignType;
+
+        // Category filter
+        const matchesCategory =
+          selectedCategory === "all" ||
+          campaign.creatorCategories?.includes(selectedCategory);
+
+        // Featured filter
+        const matchesFeatured = !showFeaturedOnly || campaign.featured;
+
+        // Tags filter
+        const matchesTags =
+          filterTags.length === 0 ||
+          filterTags.some((tag) => campaign.tags.includes(tag));
+
+        // Payment range filter
+        // TODO: this is finicky
+        const totalPayment =
+          campaign.baseFee +
+          // Using the first prize for a Bounty own;
+          (campaign.prizes?.[0]?.amount ?? 0) / 1_000_000 +
+          // Using the whole engagement gallut for a Bounty PPC;
+          (campaign.engagementMetrics?.reduce(
+            (sum, prize) => sum + prize.value,
+            0
+          ) || 0) /
+            1_000_000;
+
+        console.log(" total payment", totalPayment);
+
+        const matchesPayment =
+          totalPayment >= paymentRange[0] && totalPayment <= paymentRange[1];
+
+        // Follower range filter
+        const matchesFollowers =
+          campaign.minFollowers >= followerRange[0] &&
+          campaign.minFollowers <= followerRange[1];
+
+        // Content types filter
+        const matchesContentTypes =
+          selectedContentTypes.length === 0 ||
+          selectedContentTypes.some((type) =>
+            campaign.allowedContentTypes?.includes(type)
+          );
+
+        // Region filter
+        const matchesRegion =
+          selectedRegions.length === 0 ||
+          selectedRegions.includes(campaign.region || "global");
+
+        // Difficulty filter
+        const matchesDifficulty =
+          selectedDifficulties.length === 0 ||
+          selectedDifficulties.includes(campaign.difficulty || "medium");
+
+        console.log(
+          "say god",
+          matchesCategory,
+          matchesFeatured,
+          matchesTags,
+          matchesPayment,
+          matchesFollowers,
+          matchesContentTypes,
+          matchesRegion,
+          matchesDifficulty
         );
-      const matchesFeatured = !showFeaturedOnly || campaign.featured;
 
-      // Advanced filters
-      const matchesTags =
-        filterTags.length === 0 ||
-        filterTags.some((tag) => campaign.tags.includes(tag));
-      const totalPayment = campaign.baseFee + (campaign.bonusFee ?? 0);
-      const matchesPayment =
-        totalPayment >= paymentRange[0] && totalPayment <= paymentRange[1];
-      const matchesFollowers =
-        campaign.minFollowers >= followerRange[0] &&
-        campaign.minFollowers <= followerRange[1];
-      const matchesContentTypes =
-        selectedContentTypes.length === 0 ||
-        selectedContentTypes.some((type) =>
-          campaign.allowedContentTypes?.includes(type)
+        return (
+          matchesCampaignType &&
+          matchesCategory &&
+          matchesFeatured &&
+          matchesTags &&
+          matchesPayment &&
+          matchesFollowers &&
+          matchesContentTypes &&
+          matchesRegion &&
+          matchesDifficulty
         );
-      const matchesRegion =
-        selectedRegions.length === 0 ||
-        selectedRegions.includes(campaign.region);
-      const matchesDifficulty =
-        selectedDifficulties.length === 0 ||
-        selectedDifficulties.includes(campaign.difficulty);
-
-      return (
-        matchesType &&
-        matchesSearch &&
-        matchesCategory &&
-        matchesFeatured &&
-        matchesTags &&
-        matchesPayment &&
-        matchesFollowers &&
-        matchesContentTypes &&
-        matchesRegion &&
-        matchesDifficulty
-      );
-    })
-    .sort((a, b) => {
-      let comparison = 0;
-      if (sortBy === "created") {
-        comparison =
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      } else if (sortBy === "payment") {
-        comparison =
-          a.baseFee + (a.bonusFee ?? 0) - (b.baseFee + (b.bonusFee ?? 0));
-      } else if (sortBy === "deadline") {
-        comparison =
-          new Date(a.endDate).getTime() - new Date(b.endDate).getTime();
-      } else if (sortBy === "slots") {
-        comparison = a.slots - a.applicants - (b.slots - b.applicants);
-      }
-      return sortOrder === "desc" ? -comparison : comparison;
-    });
-
-  // Pagination
-  const indexOfLastCampaign = currentPage * campaignsPerPage;
-  const indexOfFirstCampaign = indexOfLastCampaign - campaignsPerPage;
-  const currentCampaigns = filteredCampaigns.slice(
-    indexOfFirstCampaign,
-    indexOfLastCampaign
-  );
-  const totalPages = Math.ceil(filteredCampaigns.length / campaignsPerPage);
+      })
+      .sort((a, b) => {
+        let comparison = 0;
+        if (sortBy === "created") {
+          comparison =
+            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        } else if (sortBy === "payment") {
+          const aPayment =
+            a.baseFee +
+            (a.prizes?.reduce((sum, prize) => sum + prize.amount, 0) || 0);
+          const bPayment =
+            b.baseFee +
+            (b.prizes?.reduce((sum, prize) => sum + prize.amount, 0) || 0);
+          comparison = aPayment - bPayment;
+        } else if (sortBy === "deadline") {
+          comparison =
+            new Date(a.endDate).getTime() - new Date(b.endDate).getTime();
+        } else if (sortBy === "slots") {
+          const aSlots = a.availableSlots || 0;
+          const bSlots = b.availableSlots || 0;
+          comparison = aSlots - bSlots;
+        }
+        return sortOrder === "desc" ? -comparison : comparison;
+      });
+  }, [
+    campaigns,
+    campaignType,
+    selectedCategory,
+    showFeaturedOnly,
+    filterTags,
+    paymentRange,
+    followerRange,
+    selectedContentTypes,
+    selectedRegions,
+    selectedDifficulties,
+    sortBy,
+    sortOrder,
+  ]);
 
   // Get all unique tags from campaigns for filters
-  const allTags = [...new Set(campaigns.flatMap((campaign) => campaign.tags))];
+  const allTags = useMemo(() => {
+    return [
+      ...new Set(campaigns.flatMap((campaign: Campaign) => campaign.tags)),
+    ];
+  }, [campaigns]);
 
-  const handleApply = (campaignId: string, campaignType: string) => {
+  const handleApply = (campaignId: string, campaignType: CampaignType) => {
     if (!connected) {
       alert("Please connect your wallet to apply for campaigns");
       return;
@@ -394,8 +437,36 @@ export default function CampaignMarketplace() {
     setSortOrder(sortOrder === "desc" ? "asc" : "desc");
   };
 
+  // Get campaign type badge color
+  const getCampaignTypeBadge = (type: CampaignType) => {
+    switch (type) {
+      case "open":
+        return "bg-green-700 hover:bg-green-800 text-white";
+      case "approval":
+        return "border-blue-800 text-blue-400";
+      case "bounty":
+        return "bg-purple-700 hover:bg-purple-800 text-white";
+      default:
+        return "border-neutral-700 text-neutral-400";
+    }
+  };
+
+  // Get campaign type label
+  const getCampaignTypeLabel = (type: CampaignType) => {
+    switch (type) {
+      case "open":
+        return "Open";
+      case "approval":
+        return "Apply";
+      case "bounty":
+        return "Bounty";
+      default:
+        return "Unknown";
+    }
+  };
+
   // Loading state
-  if (loading || isLoadingCampaigns) {
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-black text-white flex items-center justify-center">
         <div className="flex flex-col items-center">
@@ -409,7 +480,7 @@ export default function CampaignMarketplace() {
   }
 
   // Error state
-  if (error || campaignsError) {
+  if (error) {
     return (
       <div className="min-h-screen bg-black text-white">
         <div className="container mx-auto py-8 px-4">
@@ -417,11 +488,10 @@ export default function CampaignMarketplace() {
             <AlertCircle className="h-16 w-16 text-red-500 mb-4" />
             <h3 className="text-xl font-medium text-white mb-2">Error</h3>
             <p className="text-neutral-400 mb-6">
-              {error || "Failed to load campaigns. Please try again."}
-              {campaignsError?.message}
+              Failed to load campaigns. Please try again.
             </p>
             <Button
-              onClick={() => window.location.reload()}
+              onClick={() => refetch()}
               className="bg-blue-600 hover:bg-blue-700 text-white"
             >
               <RefreshCw className="mr-2 h-4 w-4" />
@@ -452,6 +522,7 @@ export default function CampaignMarketplace() {
           </Link>
         </div>
       </div>
+
       <div className="container mx-auto max-w-6xl px-4 -mt-6">
         {/* Main search and filters */}
         <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4 mb-6 shadow-lg">
@@ -461,8 +532,8 @@ export default function CampaignMarketplace() {
               <Input
                 placeholder="Search campaigns, brands, or keywords"
                 className="pl-10 bg-neutral-950 border-neutral-800 text-white focus:border-blue-500 focus:ring-blue-500"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
               />
             </div>
             <div className="flex gap-2">
@@ -524,13 +595,12 @@ export default function CampaignMarketplace() {
                     </SheetDescription>
                   </SheetHeader>
                   <div className="space-y-6">
-                    {/* Filter content */}
                     {/* Campaign Type */}
                     <div>
                       <h3 className="font-medium mb-2 text-white">
                         Campaign Type
                       </h3>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 flex-wrap">
                         <Button
                           variant={
                             campaignType === "all" ? "default" : "outline"
@@ -573,7 +643,42 @@ export default function CampaignMarketplace() {
                         >
                           Approval
                         </Button>
+                        <Button
+                          variant={
+                            campaignType === "bounty" ? "default" : "outline"
+                          }
+                          size="sm"
+                          onClick={() => setCampaignType("bounty")}
+                          className={
+                            campaignType === "bounty"
+                              ? "bg-blue-600 hover:bg-blue-700"
+                              : "border-neutral-700 text-white hover:bg-neutral-800"
+                          }
+                        >
+                          Bounty
+                        </Button>
                       </div>
+                    </div>
+
+                    {/* Categories */}
+                    <div>
+                      <h3 className="font-medium mb-2 text-white">Category</h3>
+                      <Select
+                        value={selectedCategory}
+                        onValueChange={setSelectedCategory}
+                      >
+                        <SelectTrigger className="bg-neutral-950 border-neutral-800 text-white">
+                          <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                          <SelectItem value="all">All Categories</SelectItem>
+                          {categories.map((category) => (
+                            <SelectItem key={category.id} value={category.id}>
+                              {category.icon} {category.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
 
                     {/* Payment Range */}
@@ -627,54 +732,26 @@ export default function CampaignMarketplace() {
                         Difficulty
                       </h3>
                       <div className="flex gap-2">
-                        <Button
-                          variant={
-                            selectedDifficulties.includes("easy")
-                              ? "default"
-                              : "outline"
-                          }
-                          size="sm"
-                          onClick={() => toggleDifficulty("easy")}
-                          className={
-                            selectedDifficulties.includes("easy")
-                              ? "bg-blue-600 hover:bg-blue-700"
-                              : "border-neutral-700 text-white hover:bg-neutral-800"
-                          }
-                        >
-                          Easy
-                        </Button>
-                        <Button
-                          variant={
-                            selectedDifficulties.includes("medium")
-                              ? "default"
-                              : "outline"
-                          }
-                          size="sm"
-                          onClick={() => toggleDifficulty("medium")}
-                          className={
-                            selectedDifficulties.includes("medium")
-                              ? "bg-blue-600 hover:bg-blue-700"
-                              : "border-neutral-700 text-white hover:bg-neutral-800"
-                          }
-                        >
-                          Medium
-                        </Button>
-                        <Button
-                          variant={
-                            selectedDifficulties.includes("hard")
-                              ? "default"
-                              : "outline"
-                          }
-                          size="sm"
-                          onClick={() => toggleDifficulty("hard")}
-                          className={
-                            selectedDifficulties.includes("hard")
-                              ? "bg-blue-600 hover:bg-blue-700"
-                              : "border-neutral-700 text-white hover:bg-neutral-800"
-                          }
-                        >
-                          Hard
-                        </Button>
+                        {["easy", "medium", "hard"].map((difficulty) => (
+                          <Button
+                            key={difficulty}
+                            variant={
+                              selectedDifficulties.includes(difficulty)
+                                ? "default"
+                                : "outline"
+                            }
+                            size="sm"
+                            onClick={() => toggleDifficulty(difficulty)}
+                            className={
+                              selectedDifficulties.includes(difficulty)
+                                ? "bg-blue-600 hover:bg-blue-700"
+                                : "border-neutral-700 text-white hover:bg-neutral-800"
+                            }
+                          >
+                            {difficulty.charAt(0).toUpperCase() +
+                              difficulty.slice(1)}
+                          </Button>
+                        ))}
                       </div>
                     </div>
 
@@ -733,37 +810,40 @@ export default function CampaignMarketplace() {
                     </div>
 
                     {/* Tags */}
-                    <div>
-                      <h3 className="font-medium mb-2 text-white">
-                        Popular Tags
-                      </h3>
-                      <div className="flex flex-wrap gap-2">
-                        {allTags.map((tag) => (
-                          <Button
-                            key={tag}
-                            variant={
-                              filterTags.includes(tag) ? "default" : "outline"
-                            }
-                            size="sm"
-                            onClick={() => toggleTagFilter(tag)}
-                            className={
-                              filterTags.includes(tag)
-                                ? "bg-blue-600 hover:bg-blue-700"
-                                : "border-neutral-700 text-white hover:bg-neutral-800"
-                            }
-                          >
-                            #{tag}
-                          </Button>
-                        ))}
+                    {allTags.length > 0 && (
+                      <div>
+                        <h3 className="font-medium mb-2 text-white">
+                          Popular Tags
+                        </h3>
+                        <div className="flex flex-wrap gap-2">
+                          {allTags.slice(0, 10).map((tag) => (
+                            <Button
+                              key={tag}
+                              variant={
+                                filterTags.includes(tag) ? "default" : "outline"
+                              }
+                              size="sm"
+                              onClick={() => toggleTagFilter(tag)}
+                              className={
+                                filterTags.includes(tag)
+                                  ? "bg-blue-600 hover:bg-blue-700"
+                                  : "border-neutral-700 text-white hover:bg-neutral-800"
+                              }
+                            >
+                              #{tag}
+                            </Button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    )}
+
                     {/* Featured campaigns toggle */}
                     <div className="flex items-center space-x-2 pt-2 border-t border-neutral-800">
                       <Checkbox
                         id="featured-only"
                         checked={showFeaturedOnly}
-                        onCheckedChange={() =>
-                          setShowFeaturedOnly(!showFeaturedOnly)
+                        onCheckedChange={(checked) =>
+                          setShowFeaturedOnly(checked === true)
                         }
                         className="border-neutral-600 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
                       />
@@ -795,7 +875,7 @@ export default function CampaignMarketplace() {
 
         {/* Campaign cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {currentCampaigns.map((campaign) => (
+          {filteredCampaigns.map((campaign: Campaign) => (
             <Card
               key={campaign.id}
               className="overflow-hidden border-neutral-800 bg-neutral-900 shadow-md hover:shadow-lg transition-shadow"
@@ -813,7 +893,7 @@ export default function CampaignMarketplace() {
                       <div className="h-10 w-10 rounded-full bg-neutral-800 flex items-center justify-center overflow-hidden border border-neutral-700">
                         <img
                           src={campaign.brandLogo}
-                          alt={campaign.brandName}
+                          alt={campaign.brandName || "Brand"}
                           className="h-full w-full object-cover"
                         />
                       </div>
@@ -827,7 +907,7 @@ export default function CampaignMarketplace() {
                         {campaign.name}
                       </h3>
                       <div className="flex items-center text-sm text-neutral-400">
-                        <span>{campaign.brandName}</span>
+                        <span>{campaign.brandName || "Unknown Brand"}</span>
                         {campaign.brandVerified && (
                           <Badge
                             variant="secondary"
@@ -841,18 +921,10 @@ export default function CampaignMarketplace() {
                   </div>
                   <Link href={`/campaigns/${campaign.id}`}>
                     <Badge
-                      variant={
-                        campaign.type === "open" ? "secondary" : "outline"
-                      }
-                      className={
-                        campaign.type === "open"
-                          ? "bg-green-700 hover:bg-green-800 text-white"
-                          : "border-blue-800 text-blue-400"
-                      }
+                      variant="outline"
+                      className={getCampaignTypeBadge(campaign.campaignType)}
                     >
-                      {/* TODO: fix later */}
-                      {/* {campaign.type === "open" ? "Open Now" : "Apply"} */}
-                      See more info
+                      {getCampaignTypeLabel(campaign.campaignType)}
                     </Badge>
                   </Link>
                 </div>
@@ -862,7 +934,7 @@ export default function CampaignMarketplace() {
                   {campaign.description}
                 </p>
                 <div className="flex flex-wrap gap-1 mb-3">
-                  {campaign.tags.map((tag: string) => (
+                  {campaign.tags?.slice(0, 3).map((tag: string) => (
                     <Badge
                       key={tag}
                       variant="outline"
@@ -871,137 +943,225 @@ export default function CampaignMarketplace() {
                       #{tag}
                     </Badge>
                   ))}
+                  {campaign.tags?.length > 3 && (
+                    <Badge
+                      variant="outline"
+                      className="text-xs border-neutral-700 text-neutral-400"
+                    >
+                      +{campaign.tags.length - 3}
+                    </Badge>
+                  )}
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-sm mb-4">
                   <div className="flex items-center gap-1 text-neutral-300">
                     <Coins className="h-4 w-4 text-blue-400" />
                     <span>${campaign.baseFee} base</span>
                   </div>
-                  <div className="flex items-center gap-1 text-neutral-300">
-                    <TrendingUp className="h-4 w-4 text-green-500" />
-                    <span>+${campaign.bonusFee} bonus</span>
-                  </div>
+                  {campaign.enablePerformanceBonus &&
+                    campaign.prizes &&
+                    campaign.prizes.length > 0 && (
+                      <div className="flex items-center gap-1 text-neutral-300">
+                        <TrendingUp className="h-4 w-4 text-green-500" />
+                        <span>+${campaign.prizes[0]?.amount || 0} bonus</span>
+                      </div>
+                    )}
                   <div className="flex items-center gap-1 text-neutral-300">
                     <Clock className="h-4 w-4 text-neutral-400" />
                     <span>
-                      Due {new Date(campaign.endDate).toLocaleDateString()}
+                      {campaign.daysRemaining !== undefined
+                        ? `${campaign.daysRemaining} days left`
+                        : `Due ${new Date(campaign.endDate).toLocaleDateString()}`}
                     </span>
                   </div>
                   <div className="flex items-center gap-1 text-neutral-300">
-                    <Briefcase className="h-4 w-4 text-neutral-400" />
+                    <Users className="h-4 w-4 text-neutral-400" />
                     <span>
-                      {campaign.slots - campaign.applicants}/{campaign.slots}{" "}
-                      open
+                      {campaign.availableSlots !== undefined
+                        ? `${campaign.availableSlots} open`
+                        : `${(campaign.maxCreators || 0) - (campaign.approvedCreatorCount || 0)} open`}
                     </span>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
-                    <Calendar className="h-3 w-3 mr-1 text-blue-400" />
-                    {campaign.estimatedTime} min
-                  </div>
-                  <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
-                    <BarChart className="h-3 w-3 mr-1 text-blue-400" />
-                    {campaign.difficulty}
-                  </div>
-                  <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
-                    <Tag className="h-3 w-3 mr-1 text-blue-400" />
-                    {campaign.allowedContentTypes?.join(", ")}
-                  </div>
+                  {campaign.estimatedTime && (
+                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                      <Calendar className="h-3 w-3 mr-1 text-blue-400" />
+                      {campaign.estimatedTime} min
+                    </div>
+                  )}
+                  {campaign.difficulty && (
+                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                      <BarChart className="h-3 w-3 mr-1 text-blue-400" />
+                      {campaign.difficulty}
+                    </div>
+                  )}
+                  {campaign.region && (
+                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                      <MapPin className="h-3 w-3 mr-1 text-blue-400" />
+                      {campaign.region}
+                    </div>
+                  )}
+                  {campaign.minFollowers > 0 && (
+                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                      <UserCheck className="h-3 w-3 mr-1 text-blue-400" />
+                      {campaign.minFollowers.toLocaleString()}+
+                    </div>
+                  )}
                 </div>
+                {campaign.contentGuidelines && (
+                  <div className="mt-3 pt-3 border-t border-neutral-800">
+                    <p className="text-xs text-neutral-400 line-clamp-2">
+                      <strong>Guidelines:</strong> {campaign.contentGuidelines}
+                    </p>
+                  </div>
+                )}
               </CardContent>
               <CardFooter className="p-4 border-t border-neutral-800 bg-neutral-950">
-                <Button
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-                  onClick={() => handleApply(campaign.id, campaign.type)}
-                >
-                  {campaign.type === "open" ? "Start Creating" : "Apply Now"}
-                </Button>
+                <div className="w-full space-y-2">
+                  {campaign.status === "active" ? (
+                    <Button
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                      onClick={() =>
+                        handleApply(campaign.id, campaign.campaignType)
+                      }
+                    >
+                      {campaign.campaignType === "open"
+                        ? "Start Creating"
+                        : campaign.campaignType === "bounty"
+                          ? "Join Bounty"
+                          : "Apply Now"}
+                    </Button>
+                  ) : (
+                    <Button
+                      className="w-full bg-neutral-700 text-neutral-400 cursor-not-allowed"
+                      disabled
+                    >
+                      {campaign.status === "paused"
+                        ? "Paused"
+                        : campaign.status === "ended"
+                          ? "Ended"
+                          : campaign.status === "cancelled"
+                            ? "Cancelled"
+                            : "Inactive"}
+                    </Button>
+                  )}
+                  <div className="flex justify-between text-xs text-neutral-400">
+                    <span>{campaign.applicationCount || 0} applications</span>
+                    <span>{campaign.contentCount || 0} submissions</span>
+                  </div>
+                </div>
               </CardFooter>
             </Card>
           ))}
         </div>
 
         {/* Empty state */}
-        {filteredCampaigns.length === 0 && (
+        {filteredCampaigns.length === 0 && !isLoading && (
           <div className="text-center py-12 border rounded-xl border-neutral-800 bg-neutral-900">
+            <Target className="h-16 w-16 text-neutral-600 mx-auto mb-4" />
             <h3 className="text-lg font-medium mb-2 text-white">
               No campaigns found
             </h3>
             <p className="text-neutral-400 mb-4">
-              Try adjusting your filters or search query
+              Try adjusting your filters or search query to find more campaigns
             </p>
-            <Button
-              variant="outline"
-              onClick={resetFilters}
-              className="border-neutral-700 text-white hover:bg-neutral-800"
-            >
-              Reset Filters
-            </Button>
+            <div className="flex gap-2 justify-center">
+              <Button
+                variant="outline"
+                onClick={resetFilters}
+                className="border-neutral-700 text-white hover:bg-neutral-800"
+              >
+                <RefreshCw className="h-4 w-4 mr-1" />
+                Reset Filters
+              </Button>
+              <Link href="/campaigns/create">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                  <Zap className="h-4 w-4 mr-1" />
+                  Create Campaign
+                </Button>
+              </Link>
+            </div>
           </div>
         )}
 
         {/* Pagination */}
-        {filteredCampaigns.length > campaignsPerPage && (
+        {pagination.totalPages > 1 && (
           <div className="flex justify-center mt-8 gap-2">
             <Button
               variant="outline"
               size="icon"
               onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-              disabled={currentPage === 1}
+              disabled={pagination.currentPage === 1}
               className="border-neutral-700 text-white hover:bg-neutral-800 disabled:opacity-50"
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            {Array.from({ length: Math.min(totalPages, 3) }, (_, i) => {
-              const pageNum = i + 1;
-              // Show first, current, and last if many pages
-              if (totalPages > 3) {
-                if (currentPage <= 3) {
-                  // First three pages
-                  if (i < 3) return pageNum;
-                } else if (currentPage >= totalPages - 2) {
-                  // Last three pages
-                  return totalPages - 2 + i;
+
+            {/* Page numbers */}
+            {Array.from(
+              { length: Math.min(pagination.totalPages, 5) },
+              (_, i) => {
+                let pageNum;
+                if (pagination.totalPages <= 5) {
+                  pageNum = i + 1;
                 } else {
-                  // Current page and neighbors
-                  return currentPage - 1 + i;
+                  // Smart pagination
+                  if (pagination.currentPage <= 3) {
+                    pageNum = i + 1;
+                  } else if (
+                    pagination.currentPage >=
+                    pagination.totalPages - 2
+                  ) {
+                    pageNum = pagination.totalPages - 4 + i;
+                  } else {
+                    pageNum = pagination.currentPage - 2 + i;
+                  }
                 }
+
+                return (
+                  <Button
+                    key={pageNum}
+                    variant={
+                      pagination.currentPage === pageNum ? "default" : "outline"
+                    }
+                    onClick={() => setCurrentPage(pageNum)}
+                    className={
+                      pagination.currentPage === pageNum
+                        ? "bg-blue-600 hover:bg-blue-700 text-white"
+                        : "border-neutral-700 text-white hover:bg-neutral-800"
+                    }
+                  >
+                    {pageNum}
+                  </Button>
+                );
               }
-              return pageNum;
-            }).map((pageNum) => (
-              <Button
-                key={pageNum}
-                variant={currentPage === pageNum ? "default" : "outline"}
-                onClick={() => setCurrentPage(pageNum)}
-                className={
-                  currentPage === pageNum
-                    ? "bg-blue-600 hover:bg-blue-700 text-white"
-                    : "border-neutral-700 text-white hover:bg-neutral-800"
-                }
-              >
-                {pageNum}
-              </Button>
-            ))}
-            {totalPages > 3 && currentPage < totalPages - 2 && (
-              <>
-                <span className="flex items-center text-neutral-500">...</span>
-                <Button
-                  variant="outline"
-                  onClick={() => setCurrentPage(totalPages)}
-                  className="border-neutral-700 text-white hover:bg-neutral-800"
-                >
-                  {totalPages}
-                </Button>
-              </>
             )}
+
+            {pagination.totalPages > 5 &&
+              pagination.currentPage < pagination.totalPages - 2 && (
+                <>
+                  <span className="flex items-center text-neutral-500">
+                    ...
+                  </span>
+                  <Button
+                    variant="outline"
+                    onClick={() => setCurrentPage(pagination.totalPages)}
+                    className="border-neutral-700 text-white hover:bg-neutral-800"
+                  >
+                    {pagination.totalPages}
+                  </Button>
+                </>
+              )}
+
             <Button
               variant="outline"
               size="icon"
               onClick={() =>
-                setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                setCurrentPage((prev) =>
+                  Math.min(prev + 1, pagination.totalPages)
+                )
               }
-              disabled={currentPage === totalPages}
+              disabled={pagination.currentPage === pagination.totalPages}
               className="border-neutral-700 text-white hover:bg-neutral-800 disabled:opacity-50"
             >
               <ChevronRight className="h-4 w-4" />
@@ -1009,9 +1169,59 @@ export default function CampaignMarketplace() {
           </div>
         )}
 
-        {/* Recommendations with Twitter-style cards */}
+        {/* Campaign Stats Summary */}
+        {campaigns.length > 0 && (
+          <div className="mt-8 bg-neutral-900 rounded-xl border border-neutral-800 p-6">
+            <h3 className="text-lg font-medium mb-4 text-white">
+              Market Overview
+            </h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-blue-400">
+                  {campaigns.length}
+                </div>
+                <div className="text-sm text-neutral-400">Active Campaigns</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-green-400">
+                  $
+                  {Math.round(
+                    campaigns.reduce((sum, c) => sum + c.baseFee, 0) /
+                      campaigns.length
+                  )}
+                </div>
+                <div className="text-sm text-neutral-400">Avg Base Fee</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-purple-400">
+                  {Math.round(
+                    campaigns.reduce(
+                      (sum, c) =>
+                        sum +
+                        (c.availableSlots ||
+                          (c.maxCreators || 0) - (c.approvedCreatorCount || 0)),
+                      0
+                    )
+                  )}
+                </div>
+                <div className="text-sm text-neutral-400">Available Slots</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-yellow-400">
+                  {campaigns.filter((c) => c.campaignType === "open").length}
+                </div>
+                <div className="text-sm text-neutral-400">Open Campaigns</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Recommendations Section */}
         <div className="mt-12">
-          <h2 className="text-xl font-semibold mb-4 text-white">For You</h2>
+          <h2 className="text-xl font-semibold mb-4 text-white flex items-center">
+            <Award className="h-5 w-5 mr-2 text-blue-400" />
+            Recommended For You
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Card className="border-neutral-800 bg-neutral-900 overflow-hidden">
               <div className="bg-gradient-to-r from-blue-900 to-blue-800 p-3">
@@ -1021,39 +1231,37 @@ export default function CampaignMarketplace() {
               </div>
               <CardContent className="p-4">
                 <p className="text-sm mb-3 text-neutral-300">
-                  Your tech and gaming content performs well. Try these
-                  campaigns:
+                  Campaigns matching your engagement history and audience:
                 </p>
-                <ul className="text-sm space-y-3">
-                  <li className="flex items-center space-x-2">
-                    <div className="h-8 w-8 rounded-full bg-neutral-800 flex items-center justify-center">
-                      <BarChart className="h-4 w-4 text-blue-400" />
-                    </div>
-                    <div>
-                      <p className="text-blue-400 hover:underline cursor-pointer">
-                        Gaming Accessories Review
-                      </p>
-                      <p className="text-xs text-neutral-500">
-                        8 slots left · $500 potential
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-center space-x-2">
-                    <div className="h-8 w-8 rounded-full bg-neutral-800 flex items-center justify-center">
-                      <Coins className="h-4 w-4 text-blue-400" />
-                    </div>
-                    <div>
-                      <p className="text-blue-400 hover:underline cursor-pointer">
-                        Crypto Education Series
-                      </p>
-                      <p className="text-xs text-neutral-500">
-                        5 slots left · $750 potential
-                      </p>
-                    </div>
-                  </li>
-                </ul>
+                <div className="space-y-3">
+                  {campaigns
+                    .filter((c) => c.campaignType === "open")
+                    .slice(0, 2)
+                    .map((campaign: Campaign) => (
+                      <div
+                        key={campaign.id}
+                        className="flex items-center space-x-2"
+                      >
+                        <div className="h-8 w-8 rounded-full bg-neutral-800 flex items-center justify-center">
+                          <BarChart className="h-4 w-4 text-blue-400" />
+                        </div>
+                        <div className="flex-1">
+                          <Link href={`/campaigns/${campaign.id}`}>
+                            <p className="text-blue-400 hover:underline cursor-pointer text-sm">
+                              {campaign.name}
+                            </p>
+                          </Link>
+                          <p className="text-xs text-neutral-500">
+                            {campaign.availableSlots || "Multiple"} slots · $
+                            {campaign.baseFee} base
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                </div>
               </CardContent>
             </Card>
+
             <Card className="border-neutral-800 bg-neutral-900 overflow-hidden">
               <div className="bg-gradient-to-r from-green-900 to-green-800 p-3">
                 <h3 className="font-medium text-white">
@@ -1062,76 +1270,120 @@ export default function CampaignMarketplace() {
               </div>
               <CardContent className="p-4">
                 <p className="text-sm mb-3 text-neutral-300">
-                  These campaigns offer the highest potential earnings:
+                  Campaigns with the highest potential earnings:
                 </p>
-                <ul className="text-sm space-y-3">
-                  <li className="flex items-center space-x-2">
-                    <div className="h-8 w-8 rounded-full bg-neutral-800 flex items-center justify-center">
-                      <TrendingUp className="h-4 w-4 text-green-400" />
-                    </div>
-                    <div>
-                      <p className="text-blue-400 hover:underline cursor-pointer">
-                        Travel Destination Showcase
-                      </p>
-                      <p className="text-xs text-neutral-500">
-                        3 slots left · $1,000 potential
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-center space-x-2">
-                    <div className="h-8 w-8 rounded-full bg-neutral-800 flex items-center justify-center">
-                      <TrendingUp className="h-4 w-4 text-green-400" />
-                    </div>
-                    <div>
-                      <p className="text-blue-400 hover:underline cursor-pointer">
-                        Crypto Education Series
-                      </p>
-                      <p className="text-xs text-neutral-500">
-                        5 slots left · $750 potential
-                      </p>
-                    </div>
-                  </li>
-                </ul>
+                <div className="space-y-3">
+                  {campaigns
+                    .sort((a, b) => {
+                      const getTotal = (campaign: Campaign) =>
+                        campaign.baseFee +
+                        (campaign.prizes?.[0]?.amount || 0) +
+                        (campaign.engagementMetrics?.reduce(
+                          (sum, metric) => sum + metric.value,
+                          0
+                        ) || 0) /
+                          1_000_000;
+
+                      return getTotal(b) - getTotal(a);
+                    })
+
+                    .slice(0, 5)
+                    .map((campaign) => (
+                      <div
+                        key={campaign.id}
+                        className="flex items-center space-x-2"
+                      >
+                        <div className="h-8 w-8 rounded-full bg-neutral-800 flex items-center justify-center">
+                          <TrendingUp className="h-4 w-4 text-green-400" />
+                        </div>
+                        <div className="flex-1">
+                          <Link href={`/campaigns/${campaign.id}`}>
+                            <p className="text-blue-400 hover:underline cursor-pointer text-sm">
+                              {campaign.name}
+                            </p>
+                          </Link>
+                          <p className="text-xs text-neutral-500">
+                            {campaign.availableSlots || "Multiple"} slots · $
+                            {campaign.baseFee +
+                              (campaign.prizes?.[0]?.amount || 0) /
+                                1_000_000}{" "}
+                            potential
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                </div>
               </CardContent>
             </Card>
+
             <Card className="border-neutral-800 bg-neutral-900 overflow-hidden">
               <div className="bg-gradient-to-r from-purple-900 to-purple-800 p-3">
                 <h3 className="font-medium text-white">Quick Opportunities</h3>
               </div>
               <CardContent className="p-4">
                 <p className="text-sm mb-3 text-neutral-300">
-                  Easy campaigns with fast approval:
+                  Fast and easy campaigns with quick approval:
                 </p>
-                <ul className="text-sm space-y-3">
-                  <li className="flex items-center space-x-2">
-                    <div className="h-8 w-8 rounded-full bg-neutral-800 flex items-center justify-center">
-                      <Clock className="h-4 w-4 text-purple-400" />
-                    </div>
-                    <div>
-                      <p className="text-blue-400 hover:underline cursor-pointer">
-                        Summer Product Launch
-                      </p>
-                      <p className="text-xs text-neutral-500">
-                        Open campaign · 30 min estimated
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-center space-x-2">
-                    <div className="h-8 w-8 rounded-full bg-neutral-800 flex items-center justify-center">
-                      <Clock className="h-4 w-4 text-purple-400" />
-                    </div>
-                    <div>
-                      <p className="text-blue-400 hover:underline cursor-pointer">
-                        Food Recipe Collaboration
-                      </p>
-                      <p className="text-xs text-neutral-500">
-                        Open campaign · 60 min estimated
-                      </p>
-                    </div>
-                  </li>
-                </ul>
+                <div className="space-y-3">
+                  {campaigns
+                    .filter(
+                      (c) =>
+                        c.difficulty === "easy" || c.campaignType === "open"
+                    )
+                    .slice(0, 2)
+                    .map((campaign: Campaign) => (
+                      <div
+                        key={campaign.id}
+                        className="flex items-center space-x-2"
+                      >
+                        <div className="h-8 w-8 rounded-full bg-neutral-800 flex items-center justify-center">
+                          <Clock className="h-4 w-4 text-purple-400" />
+                        </div>
+                        <div className="flex-1">
+                          <Link href={`/campaigns/${campaign.id}`}>
+                            <p className="text-blue-400 hover:underline cursor-pointer text-sm">
+                              {campaign.name}
+                            </p>
+                          </Link>
+                          <p className="text-xs text-neutral-500">
+                            {campaign.campaignType} campaign ·{" "}
+                            {campaign.estimatedTime || 30} min estimated
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                </div>
               </CardContent>
             </Card>
+          </div>
+        </div>
+
+        {/* Quick Actions Bar */}
+        <div className="mt-8 bg-gradient-to-r from-blue-900/50 to-purple-900/50 rounded-xl border border-neutral-800 p-6">
+          <div className="flex flex-col md:flex-row items-center justify-between">
+            <div>
+              <h3 className="text-lg font-medium text-white mb-1">
+                Ready to get started?
+              </h3>
+              <p className="text-neutral-300 text-sm">
+                Join thousands of creators earning from branded campaigns
+              </p>
+            </div>
+            <div className="flex gap-3 mt-4 md:mt-0">
+              <Button
+                variant="outline"
+                className="border-neutral-600 text-white hover:bg-neutral-800"
+                onClick={() => router.push("/dashboard")}
+              >
+                View Dashboard
+              </Button>
+              <Link href="/campaigns/create">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                  <Zap className="h-4 w-4 mr-1" />
+                  Create Campaign
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </div>
