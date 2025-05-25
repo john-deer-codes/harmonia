@@ -75,7 +75,7 @@ import {
 } from "@/hooks/helm/campaign-management-data-access";
 import { USDCMINT } from "@/utils/helm";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { v4 as uuidv4 } from "uuid";
+import { nanoid } from "nanoid";
 
 export default function CreateCampaignPage() {
   const { publicKey, connected } = useWallet();
@@ -233,9 +233,7 @@ export default function CreateCampaignPage() {
   // Generate a unique campaign ID when component mounts
   useEffect(() => {
     if (publicKey) {
-      setCampaignId(uuidv4());
-
-      uuidv4();
+      setCampaignId(nanoid());
 
       const userId = localStorage.getItem("helm_app_current_user_id");
       setTwitterId(userId || "");
