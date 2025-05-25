@@ -59,6 +59,8 @@ export type Campaign = {
   teamId?: string;
   createdAt: string;
   updatedAt: string;
+
+  // Computed fields
   applicationCount?: number;
   approvedCreatorCount?: number;
   contentCount?: number;
@@ -206,22 +208,25 @@ function deriveCampaignPDAs(
 const mapApiCampaignToUiCampaign = (apiCampaign: any): Campaign => {
   return {
     ...apiCampaign,
-    // Parse JSON fields back to arrays/objects
-    tags: apiCampaign.tags ? JSON.parse(apiCampaign.tags) : [],
+    budget: apiCampaign.budget / 1_000_000,
+    baseFee: apiCampaign.baseFee ? apiCampaign.baseFee / 1_000_000 : 0,
+    tags: apiCampaign.tags ? apiCampaign.tags : [],
     engagementMetrics: apiCampaign.engagementMetrics
-      ? JSON.parse(apiCampaign.engagementMetrics)
+      ? apiCampaign.engagementMetrics
       : [],
     creatorCategories: apiCampaign.creatorCategories
-      ? JSON.parse(apiCampaign.creatorCategories)
+      ? apiCampaign.creatorCategories
       : [],
     allowedContentTypes: apiCampaign.allowedContentTypes
-      ? JSON.parse(apiCampaign.allowedContentTypes)
+      ? apiCampaign.allowedContentTypes
       : [],
-    prizes: apiCampaign.prizes ? JSON.parse(apiCampaign.prizes) : [],
+    prizes: apiCampaign.prizes ? apiCampaign.prizes : [],
+
+    // TODO:
 
     // UI specific fields with defaults
     brandName: apiCampaign.brandName || "Unknown Brand",
-    brandLogo: apiCampaign.brandLogo || "/brands/default.png",
+    brandLogo: apiCampaign.brandLogo || "https://avatar.iran.liara.run/public",
     brandVerified: apiCampaign.brandVerified || false,
     featured: apiCampaign.featured || false,
     difficulty: apiCampaign.difficulty || "medium",
@@ -283,12 +288,14 @@ export function useCampaigns(filters?: {
         if (data.data && data.pagination) {
           return {
             ...data,
-            data: data.data.map(mapApiCampaignToUiCampaign),
+            data: data.data.map(mapApiCampaignToUiCampaign) as Campaign[],
           };
         }
 
         // Handle direct array response
-        return Array.isArray(data) ? data.map(mapApiCampaignToUiCampaign) : [];
+        return Array.isArray(data)
+          ? (data.map(mapApiCampaignToUiCampaign) as Campaign[])
+          : ([] as Campaign[]);
       } catch (error) {
         console.error("Failed to fetch campaigns:", error);
         throw error;
@@ -313,6 +320,7 @@ export function useCampaign({ campaignId }: { campaignId: string }) {
         }
 
         const data = await response.json();
+        console.log(" fdafda ", data);
         return mapApiCampaignToUiCampaign(data);
       } catch (error) {
         console.error(`Failed to fetch campaign ${campaignId}:`, error);

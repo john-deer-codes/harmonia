@@ -1,4 +1,7 @@
-import { CreateCampaignData } from "@/hooks/helm/campaign-management-data-access";
+import {
+  Campaign,
+  CreateCampaignData,
+} from "@/hooks/helm/campaign-management-data-access";
 import { CampaignType, CampaignStatus } from "@prisma/client";
 import { PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
@@ -55,54 +58,6 @@ export interface PaginationOptions {
     | "budget"
     | "baseFee";
   orderDirection?: "asc" | "desc";
-}
-
-export interface CampaignWithDetails {
-  id: string;
-  name: string;
-  description: string;
-  contentGuidelines?: string;
-  budget: number;
-  startDate: string;
-  endDate: string;
-  tags: string[];
-  campaignType: CampaignType;
-  maxCreators?: number;
-  baseFee: number;
-  prizes?: Array<{
-    rank: number;
-    amount: number;
-    label: string;
-  }>;
-  enablePerformanceBonus: boolean;
-  engagementMetrics: any[];
-  minFollowers: number;
-  audienceType?: string;
-  preferredTimezone?: string;
-  creatorCategories: string[];
-  verifiedOnly: boolean;
-  exclusivity: boolean;
-  exclusivityDays?: number;
-  contentApproval: boolean;
-  maxRevisions: number;
-  requireProof: boolean;
-  restrictContentTypes: boolean;
-  allowedContentTypes?: string[];
-  configHash: string;
-  blockchainCampaignId?: string;
-  status: CampaignStatus;
-  createdAt: string;
-  updatedAt: string;
-  ownerId: string;
-  teamId?: string;
-
-  // Computed fields
-  applicationCount?: number;
-  approvedCreatorCount?: number;
-  contentCount?: number;
-  isActive?: boolean;
-  daysRemaining?: number;
-  availableSlots?: number;
 }
 
 export interface PaginatedResponse<T> {
@@ -245,7 +200,7 @@ export class PrismaCampaignService {
   async getCampaigns(
     filters: CampaignFilters = {},
     pagination: PaginationOptions = {}
-  ): Promise<PaginatedResponse<CampaignWithDetails>> {
+  ): Promise<PaginatedResponse<Campaign>> {
     try {
       const {
         page = 1,
@@ -368,6 +323,16 @@ export class PrismaCampaignService {
         skip,
         take: limit,
         orderBy: { [orderBy]: orderDirection },
+        include: {
+          owner: {
+            select: {
+              profileImageUrl: true,
+              name: true,
+              verified: true,
+              verifiedType: true,
+            },
+          },
+        },
       });
 
       // Transform and enrich campaigns
@@ -424,9 +389,7 @@ export class PrismaCampaignService {
       );
 
       // Filter out null results from complex filtering
-      const filteredCampaigns = enrichedCampaigns.filter(
-        Boolean
-      ) as CampaignWithDetails[];
+      const filteredCampaigns = enrichedCampaigns.filter(Boolean) as Campaign[];
 
       // Calculate pagination info
       const totalPages = Math.ceil(total / limit);
@@ -451,12 +414,20 @@ export class PrismaCampaignService {
   /**
    * Get a single campaign by ID with all details
    */
-  async getCampaignById(
-    campaignId: string
-  ): Promise<CampaignWithDetails | null> {
+  async getCampaignById(campaignId: string): Promise<Campaign | null> {
     try {
       const campaign = await this.prisma.campaigns.findUnique({
         where: { id: campaignId },
+        include: {
+          owner: {
+            select: {
+              profileImageUrl: true,
+              name: true,
+              verified: true,
+              verifiedType: true,
+            },
+          },
+        },
       });
 
       if (!campaign) {
@@ -1488,7 +1459,7 @@ export class PrismaCampaignService {
       audienceType?: string;
     },
     pagination: PaginationOptions = {}
-  ): Promise<PaginatedResponse<CampaignWithDetails>> {
+  ): Promise<PaginatedResponse<Campaign>> {
     try {
       // Build filters based on creator profile
       const filters: CampaignFilters = {
@@ -1523,8 +1494,8 @@ export class PrismaCampaignService {
   /**
    * Private helper method to transform campaign data
    */
-  private async transformCampaign(campaign: any): Promise<CampaignWithDetails> {
-    const now = new Date().toISOString();
+  private async transformCampaign(campaign: any): Promise<Campaign> {
+    const now = new Date();
 
     // Parse JSON strings back to arrays/objects
     const tags = campaign.tags ? JSON.parse(campaign.tags) : [];
@@ -1554,17 +1525,23 @@ export class PrismaCampaignService {
       ]);
 
     // Calculate computed fields
+
     const isActive =
       campaign.status === "active" &&
-      new Date(campaign.startDate) <= new Date(now) &&
-      new Date(campaign.endDate) >= new Date(now);
+      new Date(campaign.startDate) <= now &&
+      new Date(campaign.endDate) >= now;
+
+    // Ensure endDate is treated as a number
+    const endDateTimestamp =
+      typeof campaign.endDate === "string"
+        ? parseInt(campaign.endDate)
+        : campaign.endDate;
+
+    const endDate = new Date(endDateTimestamp);
 
     const daysRemaining = Math.max(
       0,
-      Math.ceil(
-        (new Date(campaign.endDate).getTime() - new Date(now).getTime()) /
-          (1000 * 60 * 60 * 24)
-      )
+      Math.ceil((endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
     );
 
     const availableSlots = campaign.maxCreators
@@ -1586,6 +1563,9 @@ export class PrismaCampaignService {
       isActive,
       daysRemaining,
       availableSlots,
+      brandLogo: campaign.owner?.profileImageUrl,
+      brandName: campaign.owner?.name,
+      brandVerified: campaign.owner?.brandVerified,
     };
   }
 }

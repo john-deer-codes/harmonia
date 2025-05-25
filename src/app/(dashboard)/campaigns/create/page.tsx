@@ -74,8 +74,8 @@ import {
   useCreateCampaignWithEscrow,
 } from "@/hooks/helm/campaign-management-data-access";
 import { USDCMINT } from "@/utils/helm";
-// import { CreateCampaignData } from "@/lib/db/services/campaign_service";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { v4 as uuidv4 } from "uuid";
 
 export default function CreateCampaignPage() {
   const { publicKey, connected } = useWallet();
@@ -233,10 +233,9 @@ export default function CreateCampaignPage() {
   // Generate a unique campaign ID when component mounts
   useEffect(() => {
     if (publicKey) {
-      // Generate a unique ID based on timestamp and a slice of the wallet address
-      const timestamp = Date.now().toString();
-      const walletSlice = publicKey.toString().slice(0, 8);
-      setCampaignId(`${timestamp}-${walletSlice}`);
+      setCampaignId(uuidv4());
+
+      uuidv4();
 
       const userId = localStorage.getItem("helm_app_current_user_id");
       setTwitterId(userId || "");

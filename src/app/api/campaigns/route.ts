@@ -203,6 +203,8 @@ export async function GET(request: NextRequest) {
     // Get campaigns with filters and pagination
     const result = await campaignService.getCampaigns(filters, pagination);
 
+    // console.dir(result, { depth: null });
+
     return NextResponse.json(result);
   } catch (error: any) {
     console.error("Error in GET /api/campaigns:", error);
