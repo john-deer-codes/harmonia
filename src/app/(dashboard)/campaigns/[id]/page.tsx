@@ -31,6 +31,12 @@ import {
   MessageCircle,
   TrendingUp,
   Loader2,
+  Award,
+  Target,
+  Zap,
+  MapPin,
+  UserCheck,
+  Tag,
 } from "lucide-react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { BN } from "@coral-xyz/anchor";
@@ -40,9 +46,6 @@ import {
   useCampaign,
 } from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
-
-// User type definition
-type UserType = "brand" | "creator";
 
 export default function CampaignDetailPage({
   params,
@@ -56,23 +59,15 @@ export default function CampaignDetailPage({
 
   // Use the campaign hooks from your data access layer
   const [twitterId, setTwitterId] = useState<string>("demo-twitter-account");
-  const { data: campaignData, isLoading: isLoadingCampaign } = useCampaign({
-    twitterId,
+  const { data: campaignDetails, isLoading: isLoadingCampaign } = useCampaign({
     campaignId: params.id,
   });
 
   const [activeTab, setActiveTab] = useState("overview");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [campaignDetails, setCampaignDetails] = useState<
-    Campaign | undefined
-  >();
   const [campaignCreators, setCampaignCreators] = useState<any[]>([]);
   const [contentSubmissions, setContentSubmissions] = useState<any[]>([]);
-
-  // Determine if user is a brand or creator
-  // In a real app, this would come from a user context or profile data
-  const [userType, setUserType] = useState<UserType>("brand");
 
   // Load user details from localStorage
   useEffect(() => {
@@ -87,25 +82,7 @@ export default function CampaignDetailPage({
           const userDetailsStr = localStorage.getItem(
             `helm_app_${userId}_user_details`
           );
-
-          // TODO:
-          // // Check if the user's Twitter account is registered
-          // if (connected && publicKey) {
-          //   setIsCheckingAccount(true);
-          //   try {
-          //     const result = await refetchAccount();
-          //     if (result.data) {
-          //       setAccountRegistered(true);
-          //     } else {
-          //       setAccountRegistered(false);
-          //     }
-          //   } catch (err) {
-          //     console.error("Error checking Twitter account:", err);
-          //     setAccountRegistered(false);
-          //   } finally {
-          //     setIsCheckingAccount(false);
-          //   }
-          // }
+          // Additional user data loading logic can go here
         } catch (e) {
           console.error("Error loading user data:", e);
         }
@@ -119,276 +96,42 @@ export default function CampaignDetailPage({
 
   // Process campaign data from blockchain
   useEffect(() => {
-    if (campaignData && !isLoadingCampaign) {
+    if (campaignDetails && !isLoadingCampaign) {
       try {
-        // Set the campaign data from blockchain
-        setCampaignDetails(campaignData);
-
-        // Fetch extended campaign details
-        // fetchCampaignDetailsFromDB(params.id, campaignData.configHash || "");
+        // Campaign data is already processed by the hook
+        console.log("Campaign loaded:", campaignDetails);
       } catch (err) {
         console.error("Error processing campaign data:", err);
         setError("Failed to process campaign data");
       }
     }
-  }, [campaignData, isLoadingCampaign, params.id]);
+  }, [campaignDetails, isLoadingCampaign, params.id]);
 
-  // // This function would be replaced with an actual API call to your backend
-  // const fetchCampaignDetailsFromDB = async (
-  //   campaignId: string,
-  //   configHash: string
-  // ) => {
-  //   // In a real implementation, this would be an API call to fetch campaign details
-  //   // using the campaignId and verifying against the configHash
-  //   setLoading(true);
+  // Determine if the current user is the campaign owner
+  const isOwner = twitterId === campaignDetails?.ownerId;
 
-  //   // MOCK DATA - Replace with actual API call
-  //   const mockFetch = () => {
-  //     return new Promise<any>((resolve) => {
-  //       setTimeout(() => {
-  //         // This is mock data that would normally come from your database
-  //         const mockCampaignDetails = {
-  //           id: campaignId,
-  //           name: "Summer Product Launch",
-  //           description:
-  //             "Promote our new summer collection with lifestyle content.",
-  //           brandName: "Fashion Brand",
-  //           brandLogo: "/brands/fashion-brand.png",
-  //           brandVerified: true,
-  //           status: "active", // draft, active, paused, completed
-  //           type: "open", // open or approval
-  //           createdAt: "2025-06-01",
-  //           deadline: "2025-07-15",
-  //           budget: {
-  //             total: 2000,
-  //             spent: 600,
-  //             remaining: 1400,
-  //           },
-  //           payments: {
-  //             baseFee: 200,
-  //             bonusFee: 100,
-  //             bonusMetric: "engagement",
-  //             bonusThreshold: 500,
-  //           },
-  //           guidelines:
-  //             "Show our products in outdoor summer settings. Include product link in your bio. Use hashtags #SummerStyle #FashionBrand.",
-  //           requirements: [
-  //             "Minimum 5,000 followers",
-  //             "Previous fashion content",
-  //             "High-quality images",
-  //           ],
-  //           stats: {
-  //             applicants: 15,
-  //             approvedCreators: 4,
-  //             pendingContent: 2,
-  //             publishedContent: 3,
-  //             averageEngagement: 320,
-  //             clicks: 87,
-  //           },
-  //           contentExamples: [
-  //             {
-  //               id: "example1",
-  //               content:
-  //                 "Just got my hands on the new summer collection from @FashionBrand and I'm obsessed! The fabrics are perfect for hot days and the designs are 🔥 #SummerStyle #FashionBrand",
-  //               hasMedia: true,
-  //             },
-  //             {
-  //               id: "example2",
-  //               content:
-  //                 "Beach day essentials from @FashionBrand's summer collection! Their new linen shirts are perfect for staying cool while looking hot 😎 #SummerStyle #FashionBrand",
-  //               hasMedia: true,
-  //             },
-  //           ],
-  //           terms: {
-  //             exclusivity: true,
-  //             exclusivityDays: 7,
-  //             contentApproval: true,
-  //             revisions: 2,
-  //           },
-  //           // Verify the config hash matches what's on the blockchain
-  //           configHash: configHash,
-  //         };
+  // Check if user can apply/join this campaign
+  const canApplyOrJoin =
+    connected && !isOwner && campaignDetails?.status === "active";
 
-  //         // Mock campaign creators data
-  //         const mockCreators = [
-  //           {
-  //             id: "creator1",
-  //             name: "Alex Style",
-  //             handle: "@alexstyle",
-  //             avatar: "/creators/alex.jpg",
-  //             followers: 15000,
-  //             status: "active", // active, pending, rejected
-  //             contentCount: 2,
-  //             totalEngagement: 450,
-  //             earnings: 300,
-  //           },
-  //           {
-  //             id: "creator2",
-  //             name: "Fashion Forward",
-  //             handle: "@fashionforward",
-  //             avatar: "/creators/fashion.jpg",
-  //             followers: 22000,
-  //             status: "active",
-  //             contentCount: 1,
-  //             totalEngagement: 380,
-  //             earnings: 200,
-  //           },
-  //           {
-  //             id: "creator3",
-  //             name: "Style Guru",
-  //             handle: "@styleguru",
-  //             avatar: "/creators/style.jpg",
-  //             followers: 10500,
-  //             status: "pending",
-  //             contentCount: 0,
-  //             totalEngagement: 0,
-  //             earnings: 0,
-  //           },
-  //         ];
-
-  //         // Mock content submissions data
-  //         const mockSubmissions = [
-  //           {
-  //             id: "submission1",
-  //             creatorId: "creator1",
-  //             creatorName: "Alex Style",
-  //             creatorHandle: "@alexstyle",
-  //             creatorAvatar: "/creators/alex.jpg",
-  //             content:
-  //               "Just got my hands on the new summer collection from @FashionBrand and I'm obsessed! The fabrics are perfect for hot days and the designs are 🔥 #SummerStyle #FashionBrand",
-  //             submittedAt: "2025-06-12",
-  //             status: "published", // draft, pending, approved, published, rejected
-  //             publishedAt: "2025-06-13",
-  //             hasMedia: true,
-  //             tweetUrl: "https://twitter.com/alexstyle/status/1234567890",
-  //             stats: {
-  //               likes: 348,
-  //               retweets: 52,
-  //               replies: 24,
-  //               engagement: 424,
-  //             },
-  //             payments: {
-  //               basePaid: true,
-  //               bonusPaid: false,
-  //               bonusProgress: 85, // percentage towards bonus goal
-  //               totalPaid: 200,
-  //             },
-  //           },
-  //           {
-  //             id: "submission2",
-  //             creatorId: "creator1",
-  //             creatorName: "Alex Style",
-  //             creatorHandle: "@alexstyle",
-  //             creatorAvatar: "/creators/alex.jpg",
-  //             content:
-  //               "Beach vibes with @FashionBrand's new summer line! These shorts are so comfortable and the material is perfect for hot summer days. #SummerStyle #FashionBrand",
-  //             submittedAt: "2025-06-16",
-  //             status: "published",
-  //             publishedAt: "2025-06-17",
-  //             hasMedia: true,
-  //             tweetUrl: "https://twitter.com/alexstyle/status/1234567891",
-  //             stats: {
-  //               likes: 201,
-  //               retweets: 28,
-  //               replies: 18,
-  //               engagement: 247,
-  //             },
-  //             payments: {
-  //               basePaid: true,
-  //               bonusPaid: false,
-  //               bonusProgress: 49,
-  //               totalPaid: 100,
-  //             },
-  //           },
-  //           {
-  //             id: "submission3",
-  //             creatorId: "creator2",
-  //             creatorName: "Fashion Forward",
-  //             creatorHandle: "@fashionforward",
-  //             creatorAvatar: "/creators/fashion.jpg",
-  //             content:
-  //               "Lounging by the pool in this amazing new swimwear from @FashionBrand. Perfect fit and so many compliments! #SummerStyle #FashionBrand",
-  //             submittedAt: "2025-06-18",
-  //             status: "published",
-  //             publishedAt: "2025-06-19",
-  //             hasMedia: true,
-  //             tweetUrl: "https://twitter.com/fashionforward/status/9876543210",
-  //             stats: {
-  //               likes: 380,
-  //               retweets: 41,
-  //               replies: 32,
-  //               engagement: 453,
-  //             },
-  //             payments: {
-  //               basePaid: true,
-  //               bonusPaid: true,
-  //               bonusProgress: 100,
-  //               totalPaid: 300,
-  //             },
-  //           },
-  //           {
-  //             id: "submission4",
-  //             creatorId: "creator1",
-  //             creatorName: "Alex Style",
-  //             creatorHandle: "@alexstyle",
-  //             creatorAvatar: "/creators/alex.jpg",
-  //             content:
-  //               "Evening outfit inspiration with @FashionBrand's summer collection! This dress is a must-have for summer nights out. #SummerStyle #FashionBrand",
-  //             submittedAt: "2025-06-20",
-  //             status: "pending",
-  //             hasMedia: true,
-  //           },
-  //         ];
-
-  //         resolve({
-  //           campaignDetails: mockCampaignDetails,
-  //           creators: mockCreators,
-  //           submissions: mockSubmissions,
-  //         });
-  //       }, 1000); // Simulate network delay
-  //     });
-  //   };
-
-  //   try {
-  //     // Simulate API call
-  //     const data = await mockFetch();
-
-  //     // If we have blockchain data but the configHash doesn't match, we might want to handle that
-  //     // For now, we'll continue but in a real implementation you should verify this matches
-  //     if (configHash && data.campaignDetails.configHash !== configHash) {
-  //       console.warn(
-  //         "Campaign data verification warning: Config hash mismatch"
-  //       );
-  //     }
-
-  //     setCampaignDetails(data.campaignDetails);
-  //     setCampaignCreators(data.creators);
-  //     setContentSubmissions(data.submissions);
-  //   } catch (error) {
-  //     console.error("Error fetching campaign details from database:", error);
-  //     setError("Failed to verify campaign details");
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
-
-  // Handle edit campaign
+  // Handle edit campaign (owner only)
   const handleEditCampaign = () => {
+    if (!isOwner) return;
     router.push(`/campaigns/${params.id}/edit`);
   };
 
-  // Handle apply to campaign
+  // Handle apply to campaign (non-owners only)
   const handleApplyCampaign = () => {
-    if (!connected) {
+    if (!canApplyOrJoin) {
       alert("Please connect your wallet to apply for this campaign");
       return;
     }
     router.push(`/campaigns/${params.id}/apply`);
   };
 
-  // Handle create content
+  // Handle create content (for open campaigns)
   const handleCreateContent = () => {
-    if (!connected) {
+    if (!canApplyOrJoin) {
       alert("Please connect your wallet to create content");
       return;
     }
@@ -420,6 +163,61 @@ export default function CampaignDetailPage({
         return "bg-red-500/10 text-red-500 border-red-500/20";
       default:
         return "bg-neutral-500/10 text-neutral-500 border-neutral-500/20";
+    }
+  };
+
+  // Get campaign type display info
+  const getCampaignTypeInfo = (type: string) => {
+    switch (type) {
+      case "open":
+        return {
+          label: "Open Campaign",
+          description:
+            "Anyone eligible can join and create content immediately",
+          color: "bg-green-500/10 text-green-500 border-green-500/20",
+          icon: Zap,
+        };
+      case "approval":
+        return {
+          label: "Approval Required",
+          description: "Creators must apply and be approved before joining",
+          color: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+          icon: UserCheck,
+        };
+      case "bounty":
+        return {
+          label: "Bounty Campaign",
+          description: "Contest-style campaign with ranked prizes",
+          color: "bg-purple-500/10 text-purple-500 border-purple-500/20",
+          icon: Award,
+        };
+      default:
+        return {
+          label: "Campaign",
+          description: "Standard campaign",
+          color: "bg-neutral-500/10 text-neutral-500 border-neutral-500/20",
+          icon: Target,
+        };
+    }
+  };
+
+  // Calculate total potential earnings for different campaign types
+  const calculateTotalEarnings = () => {
+    if (!campaignDetails) return 0;
+
+    if (campaignDetails.campaignType === "bounty") {
+      return (
+        campaignDetails.prizes?.reduce((sum, prize) => sum + prize.amount, 0) ||
+        0
+      );
+    } else {
+      const basePayment = campaignDetails.baseFee || 0;
+      const maxBonus =
+        campaignDetails.engagementMetrics?.reduce(
+          (sum, metric) => sum + (metric.value * metric.threshold || 0),
+          0
+        ) || 0;
+      return basePayment + maxBonus;
     }
   };
 
@@ -471,13 +269,8 @@ export default function CampaignDetailPage({
     );
   }
 
-  // // Determine if the current user is the campaign owner
-  // const isOwner =
-  //   publicKey && campaign.publicKey && campaign.brandWallet
-  //     ? campaign.brandWallet.toString() === publicKey.toString()
-  //     : false;
-
-  const isOwner = twitterId == campaignDetails.twitterId;
+  const campaignTypeInfo = getCampaignTypeInfo(campaignDetails.campaignType);
+  const TypeIcon = campaignTypeInfo.icon;
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -488,13 +281,14 @@ export default function CampaignDetailPage({
           onClick={() => router.back()}
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
-          {userType === "brand" ? "Back to Dashboard" : "Back to Campaigns"}
+          Back to Campaigns
         </Button>
 
+        {/* Campaign Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             {campaignDetails.brandLogo ? (
-              <div className="h-14 w-14 rounded-full border border-neutral-800 overflow-hidden bg-neutral-900 flex items-center justify-center">
+              <div className="h-16 w-16 rounded-full border border-neutral-800 overflow-hidden bg-neutral-900 flex items-center justify-center">
                 <img
                   src={campaignDetails.brandLogo}
                   alt={campaignDetails.brandName}
@@ -502,78 +296,153 @@ export default function CampaignDetailPage({
                 />
               </div>
             ) : (
-              <div className="h-14 w-14 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
-                <span className="font-semibold text-blue-500">
-                  {campaignDetails.brandName.charAt(0)}
+              <div className="h-16 w-16 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
+                <span className="font-semibold text-blue-500 text-xl">
+                  {campaignDetails.brandName?.charAt(0) || "B"}
                 </span>
               </div>
             )}
 
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold text-white">
+              <div className="flex items-center gap-3 mb-2">
+                <h1 className="text-3xl font-bold text-white">
                   {campaignDetails.name}
                 </h1>
-                <div
-                  className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusVariant(campaignDetails.status)}`}
-                >
+                {campaignDetails.featured && (
+                  <Badge className="bg-amber-500/10 text-amber-500 border-amber-500/20">
+                    <Star className="h-3 w-3 mr-1 fill-current" />
+                    Featured
+                  </Badge>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2 text-neutral-400">
+                  <span className="font-medium">
+                    {campaignDetails.brandName}
+                  </span>
+                  {campaignDetails.brandVerified && (
+                    <div className="h-4 w-4 bg-blue-500 rounded-full flex items-center justify-center text-white">
+                      <Check className="h-3 w-3" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="h-1 w-1 bg-neutral-600 rounded-full"></div>
+
+                <Badge className={campaignTypeInfo.color}>
+                  <TypeIcon className="h-3 w-3 mr-1" />
+                  {campaignTypeInfo.label}
+                </Badge>
+
+                <div className="h-1 w-1 bg-neutral-600 rounded-full"></div>
+
+                <Badge className={getStatusVariant(campaignDetails.status)}>
                   {campaignDetails.status.charAt(0).toUpperCase() +
                     campaignDetails.status.slice(1)}
-                </div>
+                </Badge>
               </div>
-              <div className="flex items-center gap-1 text-neutral-400 mt-1">
-                <span>{campaignDetails.brandName}</span>
-                {campaignDetails.brandVerified && (
-                  <div className="h-4 w-4 bg-blue-500 rounded-full flex items-center justify-center text-white">
-                    <Check className="h-3 w-3" />
-                  </div>
-                )}
-                <span className="mx-1">•</span>
+
+              <div className="flex items-center gap-2 text-sm text-neutral-400 mt-2">
+                <Calendar className="h-4 w-4" />
                 <span>
                   Created{" "}
                   {new Date(campaignDetails.createdAt).toLocaleDateString()}
                 </span>
+                <span className="mx-1">•</span>
+                <Clock className="h-4 w-4" />
+                <span>
+                  Ends{" "}
+                  {new Date(
+                    parseInt(campaignDetails.endDate)
+                  ).toLocaleDateString()}
+                </span>
+                {campaignDetails.daysRemaining !== undefined && (
+                  <>
+                    <span className="mx-1">•</span>
+                    <span className="text-amber-400">
+                      {campaignDetails.daysRemaining} days remaining
+                    </span>
+                  </>
+                )}
               </div>
             </div>
           </div>
 
+          {/* Action Buttons */}
           <div className="flex flex-wrap gap-2">
-            {userType === "brand" && isOwner ? (
-              <>
+            <Button
+              variant="outline"
+              className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
+              onClick={handleShareCampaign}
+            >
+              <Share2 className="mr-2 h-4 w-4" />
+              Share
+            </Button>
+
+            {isOwner ? (
+              <Button
+                className="bg-blue-500 hover:bg-blue-600 text-white"
+                onClick={handleEditCampaign}
+              >
+                <Edit className="mr-2 h-4 w-4" />
+                Edit Campaign
+              </Button>
+            ) : canApplyOrJoin ? (
+              campaignDetails.campaignType === "open" ? (
                 <Button
-                  variant="outline"
-                  className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
-                  onClick={handleShareCampaign}
+                  className="bg-green-500 hover:bg-green-600 text-white"
+                  onClick={handleCreateContent}
                 >
-                  <Share2 className="mr-2 h-4 w-4" />
-                  Share
+                  <Zap className="mr-2 h-4 w-4" />
+                  Start Creating
                 </Button>
+              ) : (
                 <Button
                   className="bg-blue-500 hover:bg-blue-600 text-white"
-                  onClick={handleEditCampaign}
+                  onClick={handleApplyCampaign}
                 >
-                  <Edit className="mr-2 h-4 w-4" />
-                  Edit Campaign
+                  <Check className="mr-2 h-4 w-4" />
+                  Apply Now
                 </Button>
-              </>
-            ) : campaignDetails.type === "open" ? (
+              )
+            ) : !connected ? (
               <Button
-                className="bg-blue-500 hover:bg-blue-600 text-white"
-                onClick={handleCreateContent}
+                variant="outline"
+                className="bg-transparent border border-neutral-800 text-neutral-400 cursor-not-allowed"
+                disabled
               >
-                <FileText className="mr-2 h-4 w-4" />
-                Create Content
+                Connect Wallet to Join
               </Button>
-            ) : (
+            ) : campaignDetails.status !== "active" ? (
               <Button
-                className="bg-blue-500 hover:bg-blue-600 text-white"
-                onClick={handleApplyCampaign}
+                variant="outline"
+                className="bg-transparent border border-neutral-800 text-neutral-400 cursor-not-allowed"
+                disabled
               >
-                <Check className="mr-2 h-4 w-4" />
-                Apply Now
+                Campaign {campaignDetails.status}
               </Button>
-            )}
+            ) : null}
           </div>
+        </div>
+
+        {/* Campaign Type Description */}
+        <div className="mb-6">
+          <Card className="bg-neutral-900/50 border-neutral-800">
+            <CardContent className="p-4">
+              <div className="flex items-start gap-3">
+                <TypeIcon className="h-5 w-5 text-blue-400 mt-0.5 flex-shrink-0" />
+                <div>
+                  <h3 className="font-medium text-white mb-1">
+                    {campaignTypeInfo.label}
+                  </h3>
+                  <p className="text-neutral-400 text-sm">
+                    {campaignTypeInfo.description}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Main content tabs */}
@@ -586,167 +455,198 @@ export default function CampaignDetailPage({
               >
                 Overview
               </TabsTrigger>
-              <TabsTrigger
-                value="content"
-                className="h-12 px-4 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-500 text-neutral-400 data-[state=active]:shadow-none bg-transparent"
-              >
-                Content
-              </TabsTrigger>
-              <TabsTrigger
-                value="creators"
-                className="h-12 px-4 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-500 text-neutral-400 data-[state=active]:shadow-none bg-transparent"
-              >
-                Creators
-              </TabsTrigger>
-              {userType === "brand" && isOwner && (
-                <TabsTrigger
-                  value="analytics"
-                  className="h-12 px-4 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-500 text-neutral-400 data-[state=active]:shadow-none bg-transparent"
-                >
-                  Analytics
-                </TabsTrigger>
+
+              {/* Owner-only tabs */}
+              {isOwner && (
+                <>
+                  <TabsTrigger
+                    value="content"
+                    className="h-12 px-4 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-500 text-neutral-400 data-[state=active]:shadow-none bg-transparent"
+                  >
+                    Content
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="creators"
+                    className="h-12 px-4 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-500 text-neutral-400 data-[state=active]:shadow-none bg-transparent"
+                  >
+                    Creators
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="analytics"
+                    className="h-12 px-4 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-500 text-neutral-400 data-[state=active]:shadow-none bg-transparent"
+                  >
+                    Analytics
+                  </TabsTrigger>
+                </>
               )}
             </TabsList>
           </div>
 
           {/* Overview Tab */}
           <TabsContent value="overview">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Left column - Campaign details */}
-              <div className="md:col-span-2 space-y-6">
+              <div className="lg:col-span-2 space-y-6">
+                {/* Description */}
                 <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
                   <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
-                    <CardTitle className="text-lg text-white">
-                      Campaign Details
+                    <CardTitle className="text-lg text-white flex items-center">
+                      <Info className="h-4 w-4 mr-2 text-blue-400" />
+                      Campaign Description
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-6 p-6">
-                    <div>
-                      <h3 className="text-lg font-medium mb-3 text-white flex items-center">
-                        <Info className="h-4 w-4 mr-2 text-blue-500" />
-                        Description
-                      </h3>
-                      <p className="text-neutral-300">
-                        {campaignDetails.description}
-                      </p>
-                    </div>
+                  <CardContent className="p-6">
+                    <p className="text-neutral-300 leading-relaxed">
+                      {campaignDetails.description}
+                    </p>
+                  </CardContent>
+                </Card>
 
-                    <Separator className="bg-neutral-800" />
-
-                    <div>
-                      <h3 className="text-lg font-medium mb-3 text-white flex items-center">
-                        <FileText className="h-4 w-4 mr-2 text-blue-500" />
+                {/* Content Guidelines */}
+                {campaignDetails.contentGuidelines && (
+                  <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
+                    <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                      <CardTitle className="text-lg text-white flex items-center">
+                        <FileText className="h-4 w-4 mr-2 text-blue-400" />
                         Content Guidelines
-                      </h3>
-                      <p className="mb-4 text-neutral-300">
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-6">
+                      <p className="text-neutral-300 mb-4 leading-relaxed">
                         {campaignDetails.contentGuidelines}
                       </p>
 
-                      <div className="bg-neutral-950 rounded-lg border border-neutral-800 p-4">
-                        <h4 className="font-medium text-white mb-2">
-                          Requirements:
-                        </h4>
-                        <ul className="space-y-2">
-                          {campaignDetails.requirements?.map(
-                            (req: string, index: number) => (
-                              <li
-                                key={index}
-                                className="flex items-center text-neutral-300"
-                              >
-                                <Check className="h-4 w-4 mr-2 text-blue-500" />
-                                {req}
-                              </li>
-                            )
-                          )}
-                        </ul>
-                      </div>
-                    </div>
-
-                    <Separator className="bg-neutral-800" />
-
-                    <div>
-                      <h3 className="text-lg font-medium mb-3 text-white flex items-center">
-                        <Star className="h-4 w-4 mr-2 text-blue-500" />
-                        Content Examples
-                      </h3>
-                      <div className="space-y-4">
-                        {campaignDetails.contentExamples?.map(
-                          (example: any) => (
-                            <div
-                              key={example.id}
-                              className="p-4 rounded-lg border border-neutral-800 bg-neutral-950"
-                            >
-                              <p className="text-neutral-300">
-                                {example.content}
-                              </p>
-                              {example.hasMedia && (
-                                <div className="mt-3 grid grid-cols-2 gap-2">
-                                  <div className="aspect-video bg-neutral-800 rounded-md flex items-center justify-center">
-                                    <p className="text-sm text-neutral-500">
-                                      Example Image
-                                    </p>
-                                  </div>
-                                </div>
+                      {campaignDetails.requirements &&
+                        campaignDetails.requirements.length > 0 && (
+                          <div className="bg-neutral-950 rounded-lg border border-neutral-800 p-4">
+                            <h4 className="font-medium text-white mb-3">
+                              Requirements:
+                            </h4>
+                            <ul className="space-y-2">
+                              {campaignDetails.requirements.map(
+                                (req: string, index: number) => (
+                                  <li
+                                    key={index}
+                                    className="flex items-center text-neutral-300"
+                                  >
+                                    <Check className="h-4 w-4 mr-2 text-blue-500 flex-shrink-0" />
+                                    {req}
+                                  </li>
+                                )
                               )}
-                            </div>
+                            </ul>
+                          </div>
+                        )}
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Tags */}
+                {campaignDetails.tags && campaignDetails.tags.length > 0 && (
+                  <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
+                    <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                      <CardTitle className="text-lg text-white flex items-center">
+                        <Tag className="h-4 w-4 mr-2 text-blue-400" />
+                        Campaign Tags
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-6">
+                      <div className="flex flex-wrap gap-2">
+                        {campaignDetails.tags.map(
+                          (tag: string, index: number) => (
+                            <Badge
+                              key={index}
+                              variant="outline"
+                              className="border-neutral-700 text-neutral-300 hover:text-blue-400"
+                            >
+                              #{tag}
+                            </Badge>
                           )
                         )}
                       </div>
-                    </div>
+                    </CardContent>
+                  </Card>
+                )}
 
-                    <Separator className="bg-neutral-800" />
-
-                    <div>
-                      <h3 className="text-lg font-medium mb-3 text-white flex items-center">
-                        <AlertCircle className="h-4 w-4 mr-2 text-blue-500" />
-                        Terms & Conditions
-                      </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
-                          <h4 className="font-medium text-white mb-1 flex items-center">
-                            <Clock className="h-4 w-4 mr-2 text-blue-500" />
-                            Exclusivity Period
-                          </h4>
-                          <p className="text-neutral-300">
-                            {campaignDetails.exclusivity
-                              ? `${campaignDetails.exclusivityDays} days`
-                              : "None"}
-                          </p>
-                        </div>
-                        <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
-                          <h4 className="font-medium text-white mb-1 flex items-center">
-                            <Check className="h-4 w-4 mr-2 text-blue-500" />
-                            Content Approval
-                          </h4>
-                          <p className="text-neutral-300">
-                            {campaignDetails.contentApproval
-                              ? `Required (up to ${campaignDetails.maxRevisions} revisions)`
-                              : "Not required"}
-                          </p>
-                        </div>
-                        <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
-                          <h4 className="font-medium text-white mb-1 flex items-center">
-                            <Users className="h-4 w-4 mr-2 text-blue-500" />
-                            Campaign Type
-                          </h4>
-                          <p className="text-neutral-300">
-                            {campaignDetails.type === "open"
-                              ? "Open (no approval needed to join)"
-                              : "Approval-based (application required)"}
-                          </p>
-                        </div>
-                        <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
-                          <h4 className="font-medium text-white mb-1 flex items-center">
-                            <Calendar className="h-4 w-4 mr-2 text-blue-500" />
-                            Deadline
-                          </h4>
-                          <p className="text-neutral-300">
-                            {new Date(
-                              parseInt(campaignDetails.endDate)
-                            ).toLocaleDateString()}
-                          </p>
-                        </div>
+                {/* Terms & Conditions */}
+                <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
+                  <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                    <CardTitle className="text-lg text-white flex items-center">
+                      <AlertCircle className="h-4 w-4 mr-2 text-blue-400" />
+                      Terms & Conditions
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
+                        <h4 className="font-medium text-white mb-2 flex items-center">
+                          <Clock className="h-4 w-4 mr-2 text-blue-400" />
+                          Exclusivity Period
+                        </h4>
+                        <p className="text-neutral-300">
+                          {campaignDetails.exclusivity
+                            ? `${campaignDetails.exclusivityDays} days`
+                            : "None"}
+                        </p>
                       </div>
+
+                      <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
+                        <h4 className="font-medium text-white mb-2 flex items-center">
+                          <Check className="h-4 w-4 mr-2 text-blue-400" />
+                          Content Approval
+                        </h4>
+                        <p className="text-neutral-300">
+                          {campaignDetails.contentApproval
+                            ? `Required (up to ${campaignDetails.maxRevisions} revisions)`
+                            : "Not required"}
+                        </p>
+                      </div>
+
+                      <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
+                        <h4 className="font-medium text-white mb-2 flex items-center">
+                          <Users className="h-4 w-4 mr-2 text-blue-400" />
+                          Creator Limit
+                        </h4>
+                        <p className="text-neutral-300">
+                          {campaignDetails.maxCreators || "Unlimited"} creators
+                        </p>
+                      </div>
+
+                      <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
+                        <h4 className="font-medium text-white mb-2 flex items-center">
+                          <Calendar className="h-4 w-4 mr-2 text-blue-400" />
+                          Deadline
+                        </h4>
+                        <p className="text-neutral-300">
+                          {new Date(
+                            parseInt(campaignDetails.endDate)
+                          ).toLocaleDateString()}
+                        </p>
+                      </div>
+
+                      {campaignDetails.minFollowers > 0 && (
+                        <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
+                          <h4 className="font-medium text-white mb-2 flex items-center">
+                            <UserCheck className="h-4 w-4 mr-2 text-blue-400" />
+                            Minimum Followers
+                          </h4>
+                          <p className="text-neutral-300">
+                            {campaignDetails.minFollowers.toLocaleString()}
+                          </p>
+                        </div>
+                      )}
+
+                      {campaignDetails.region && (
+                        <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
+                          <h4 className="font-medium text-white mb-2 flex items-center">
+                            <MapPin className="h-4 w-4 mr-2 text-blue-400" />
+                            Region
+                          </h4>
+                          <p className="text-neutral-300 capitalize">
+                            {campaignDetails.region}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
@@ -754,73 +654,138 @@ export default function CampaignDetailPage({
 
               {/* Right column - Payment and stats */}
               <div className="space-y-6">
+                {/* Payment Details - Campaign Type Specific */}
                 <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
                   <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
                     <CardTitle className="text-lg text-white flex items-center">
-                      <Coins className="h-4 w-4 mr-2 text-blue-500" />
-                      Payment Details
+                      <Coins className="h-4 w-4 mr-2 text-blue-400" />
+                      {campaignDetails.campaignType === "bounty"
+                        ? "Prize Pool"
+                        : "Payment Details"}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4 p-6">
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-neutral-300">Base payment:</span>
-                        <span className="font-medium text-white">
-                          ${campaignDetails.baseFee}
-                        </span>
+                    {campaignDetails.campaignType === "bounty" ? (
+                      // Bounty Campaign Payment Display
+                      <div className="space-y-4">
+                        {campaignDetails.prizes &&
+                        campaignDetails.prizes.length > 0 ? (
+                          <div className="space-y-3">
+                            {campaignDetails.prizes.map((prize, index) => (
+                              <div
+                                key={index}
+                                className="flex items-center justify-between p-3 bg-neutral-950 rounded-lg border border-neutral-800"
+                              >
+                                <div className="flex items-center gap-3">
+                                  <div className="h-8 w-8 rounded-full bg-gradient-to-r from-yellow-400 to-orange-500 flex items-center justify-center text-white text-sm font-bold">
+                                    {prize.rank}
+                                  </div>
+                                  <span className="text-neutral-300">
+                                    {prize.label}
+                                  </span>
+                                </div>
+                                <span className="font-bold text-white">
+                                  ${prize.amount / 1_000_000}
+                                </span>
+                              </div>
+                            ))}
+                            <div className="flex justify-between items-center border-t border-neutral-800 pt-3 mt-4">
+                              <span className="font-medium text-white">
+                                Total Prize Pool:
+                              </span>
+                              <span className="font-bold text-blue-400 text-lg">
+                                $
+                                {campaignDetails.prizes.reduce(
+                                  (sum, prize) => sum + prize.amount,
+                                  0
+                                ) / 1_000_000}
+                              </span>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-center py-4 text-neutral-400">
+                            Prize structure not configured
+                          </div>
+                        )}
                       </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-neutral-300">
-                          Performance bonus:
-                        </span>
-                        <span className="font-medium text-white">
-                          ${campaignDetails.bonusFee}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center border-t border-neutral-800 pt-3 mt-3">
-                        <span className="font-medium text-white">
-                          Maximum per post:
-                        </span>
-                        <span className="font-bold text-blue-500">
-                          $
-                          {campaignDetails.baseFee +
-                            (campaignDetails.bonusFee ?? 0)}
-                        </span>
-                      </div>
-                    </div>
+                    ) : (
+                      // Regular Campaign Payment Display
+                      <div className="space-y-3">
+                        <div className="flex justify-between items-center">
+                          <span className="text-neutral-300">
+                            Base payment:
+                          </span>
+                          <span className="font-medium text-white">
+                            ${campaignDetails.baseFee}
+                          </span>
+                        </div>
 
-                    <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
-                      <div className="flex items-start gap-2">
-                        <Info className="h-5 w-5 mt-0.5 text-blue-500" />
-                        <div>
-                          <p className="font-medium text-white">
-                            Bonus Requirements:
-                          </p>
-                          <p className="text-neutral-300">
-                            Achieve
-                            {/* {campaignDetails.bonusThreshold}+{" "} */}
-                            {/* {campaignDetails.payments.bonusMetric} */}
-                            to unlock your bonus payment
-                          </p>
+                        {campaignDetails.enablePerformanceBonus && (
+                          <div className="flex justify-between items-center">
+                            <span className="text-neutral-300">
+                              Max performance bonus:
+                            </span>
+                            <span className="font-medium text-white">
+                              +$
+                              {campaignDetails.engagementMetrics
+                                ?.reduce(
+                                  (sum, metric) =>
+                                    sum +
+                                    (metric.value * metric.threshold || 0),
+                                  0
+                                )
+                                ?.toFixed(2) || "0"}
+                            </span>
+                          </div>
+                        )}
 
-                          {/* TODO */}
-                          {/* <p className="text-neutral-300">
-                            Achieve 
-                            {campaignDetails.bonusThreshold}+{" "}
-                            {campaignDetails.payments.bonusMetric} to unlock
-                            your bonus payment
-                          </p> */}
+                        <div className="flex justify-between items-center border-t border-neutral-800 pt-3 mt-3">
+                          <span className="font-medium text-white">
+                            Maximum earning:
+                          </span>
+                          <span className="font-bold text-blue-400">
+                            ${calculateTotalEarnings()}
+                          </span>
                         </div>
                       </div>
-                    </div>
+                    )}
+
+                    {campaignDetails.campaignType !== "bounty" &&
+                      campaignDetails.enablePerformanceBonus && (
+                        <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
+                          <div className="flex items-start gap-2">
+                            <Info className="h-5 w-5 mt-0.5 text-blue-400 flex-shrink-0" />
+                            <div>
+                              <p className="font-medium text-white mb-1">
+                                Performance Bonuses:
+                              </p>
+                              <div className="space-y-1">
+                                {campaignDetails.engagementMetrics?.map(
+                                  (metric, index) => (
+                                    <p
+                                      key={index}
+                                      className="text-sm text-neutral-300"
+                                    >
+                                      ${metric.value}/{metric.type} (max $
+                                      {metric.value * metric.threshold} at{" "}
+                                      {metric.threshold}+ {metric.type})
+                                    </p>
+                                  )
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                   </CardContent>
                 </Card>
 
-                {userType === "brand" && isOwner && (
+                {/* Campaign Budget - Owner Only */}
+                {isOwner && (
                   <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
                     <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
                       <CardTitle className="text-lg text-white flex items-center">
-                        <BarChart3 className="h-4 w-4 mr-2 text-blue-500" />
+                        <BarChart3 className="h-4 w-4 mr-2 text-blue-400" />
                         Campaign Budget
                       </CardTitle>
                     </CardHeader>
@@ -835,19 +800,28 @@ export default function CampaignDetailPage({
                           </span>
                         </div>
                         <div className="flex justify-between items-center">
-                          <span className="text-neutral-300">
-                            Spent: //TODO
-                          </span>
+                          <span className="text-neutral-300">Allocated:</span>
                           <span className="font-medium text-amber-500">
-                            ${campaignDetails.budget}
+                            $
+                            {Math.min(
+                              campaignDetails.budget,
+                              calculateTotalEarnings() *
+                                (campaignDetails.maxCreators || 1)
+                            )}
                           </span>
                         </div>
                         <div className="flex justify-between items-center border-t border-neutral-800 pt-3 mt-3">
                           <span className="font-medium text-white">
-                            Remaining: //TODO
+                            Remaining:
                           </span>
                           <span className="font-bold text-green-500">
-                            ${campaignDetails.budget}
+                            $
+                            {Math.max(
+                              0,
+                              campaignDetails.budget -
+                                calculateTotalEarnings() *
+                                  (campaignDetails.maxCreators || 1)
+                            )}
                           </span>
                         </div>
                       </div>
@@ -856,54 +830,73 @@ export default function CampaignDetailPage({
                         <div className="flex justify-between text-xs mb-1">
                           <span className="text-neutral-400">
                             {Math.round(
-                              // TODO: fix this math issue
-                              (campaignDetails.budget /
-                                // .spent
+                              (Math.min(
+                                campaignDetails.budget,
+                                calculateTotalEarnings() *
+                                  (campaignDetails.maxCreators || 1)
+                              ) /
                                 campaignDetails.budget) *
-                                // .total
                                 100
                             )}
-                            %
+                            % allocated
                           </span>
-
                           <span className="text-neutral-400">
                             $
-                            {
-                              // TODO:
-                              campaignDetails.budget
-                              // .spent
-                            }{" "}
-                            of $
-                            {
-                              campaignDetails.budget
-                              // .total
-                            }
+                            {Math.min(
+                              campaignDetails.budget,
+                              calculateTotalEarnings() *
+                                (campaignDetails.maxCreators || 1)
+                            )}{" "}
+                            of ${campaignDetails.budget}
                           </span>
                         </div>
                         <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
                           <div
                             className="h-full bg-blue-500"
                             style={{
-                              // TODO: fix the math lol
-                              width: `${
-                                (campaignDetails.budget /
-                                  // .spent
+                              width: `${Math.min(
+                                100,
+                                (Math.min(
+                                  campaignDetails.budget,
+                                  calculateTotalEarnings() *
+                                    (campaignDetails.maxCreators || 1)
+                                ) /
                                   campaignDetails.budget) *
-                                // .total
-                                100
-                              }%`,
+                                  100
+                              )}%`,
                             }}
                           ></div>
                         </div>
                       </div>
+
+                      {calculateTotalEarnings() *
+                        (campaignDetails.maxCreators || 1) >
+                        campaignDetails.budget && (
+                        <div className="mt-4 p-3 bg-amber-950/30 border border-amber-800/50 rounded-lg">
+                          <div className="flex items-start gap-2">
+                            <AlertCircle className="h-4 w-4 text-amber-500 mt-0.5 flex-shrink-0" />
+                            <div className="text-sm">
+                              <p className="text-amber-400 font-medium">
+                                Budget Warning
+                              </p>
+                              <p className="text-amber-300 mt-1">
+                                Maximum potential payout exceeds budget.
+                                Consider adjusting creator limit or payment
+                                structure.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 )}
 
+                {/* Campaign Stats */}
                 <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
                   <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
                     <CardTitle className="text-lg text-white flex items-center">
-                      <TrendingUp className="h-4 w-4 mr-2 text-blue-500" />
+                      <TrendingUp className="h-4 w-4 mr-2 text-blue-400" />
                       Campaign Stats
                     </CardTitle>
                   </CardHeader>
@@ -913,264 +906,363 @@ export default function CampaignDetailPage({
                         <div className="flex flex-col items-center">
                           <Users className="h-5 w-5 text-blue-500 mb-2" />
                           <p className="text-2xl font-bold text-white">
-                            {campaignDetails.approvedCreatorCount}
+                            {campaignDetails.approvedCreatorCount || 0}
                           </p>
                           <p className="text-xs text-neutral-400 mt-1">
-                            Creators
+                            {isOwner ? "Approved" : "Active"} Creators
                           </p>
                         </div>
                       </div>
+
+                      <div className="text-center p-4 rounded-lg border border-neutral-800 bg-neutral-950">
+                        <div className="flex flex-col items-center">
+                          <Target className="h-5 w-5 text-blue-500 mb-2" />
+                          <p className="text-2xl font-bold text-white">
+                            {campaignDetails.availableSlots || 0}
+                          </p>
+                          <p className="text-xs text-neutral-400 mt-1">
+                            Available Slots
+                          </p>
+                        </div>
+                      </div>
+
                       <div className="text-center p-4 rounded-lg border border-neutral-800 bg-neutral-950">
                         <div className="flex flex-col items-center">
                           <FileText className="h-5 w-5 text-blue-500 mb-2" />
                           <p className="text-2xl font-bold text-white">
-                            {/* TODO:  */}
-                            10
-                            {/* {campaignDetails.publishedContent} */}
+                            {campaignDetails.contentCount || 0}
                           </p>
-                          <p className="text-xs text-neutral-400 mt-1">Posts</p>
+                          <p className="text-xs text-neutral-400 mt-1">
+                            Content Pieces
+                          </p>
                         </div>
                       </div>
+
                       <div className="text-center p-4 rounded-lg border border-neutral-800 bg-neutral-950">
                         <div className="flex flex-col items-center">
                           <MessageSquare className="h-5 w-5 text-blue-500 mb-2" />
                           <p className="text-2xl font-bold text-white">
-                            {/* TODO:  */}
-                            10
-                            {/* {campaignDetails.stats.averageEngagement} */}
+                            {campaignDetails.applicationCount || 0}
                           </p>
                           <p className="text-xs text-neutral-400 mt-1">
-                            Avg. Engagement
-                          </p>
-                        </div>
-                      </div>
-                      <div className="text-center p-4 rounded-lg border border-neutral-800 bg-neutral-950">
-                        <div className="flex flex-col items-center">
-                          <ExternalLink className="h-5 w-5 text-blue-500 mb-2" />
-                          <p className="text-2xl font-bold text-white">
-                            {/* TODO:  */}
-                            10
-                            {/* {campaignDetails.stats.clicks} */}
-                          </p>
-                          <p className="text-xs text-neutral-400 mt-1">
-                            Link Clicks
+                            {isOwner ? "Applications" : "Interested"}
                           </p>
                         </div>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
+
+                {/* Creator Requirements */}
+                {(campaignDetails.minFollowers > 0 ||
+                  campaignDetails.verifiedOnly ||
+                  (campaignDetails.creatorCategories &&
+                    campaignDetails.creatorCategories.length > 0)) && (
+                  <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
+                    <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                      <CardTitle className="text-lg text-white flex items-center">
+                        <UserCheck className="h-4 w-4 mr-2 text-blue-400" />
+                        Creator Requirements
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-6 space-y-3">
+                      {campaignDetails.minFollowers > 0 && (
+                        <div className="flex items-center gap-2">
+                          <Users className="h-4 w-4 text-blue-400" />
+                          <span className="text-neutral-300">
+                            Minimum{" "}
+                            {campaignDetails.minFollowers.toLocaleString()}{" "}
+                            followers
+                          </span>
+                        </div>
+                      )}
+
+                      {campaignDetails.verifiedOnly && (
+                        <div className="flex items-center gap-2">
+                          <Check className="h-4 w-4 text-blue-400" />
+                          <span className="text-neutral-300">
+                            Verified accounts only
+                          </span>
+                        </div>
+                      )}
+
+                      {campaignDetails.creatorCategories &&
+                        campaignDetails.creatorCategories.length > 0 && (
+                          <div>
+                            <div className="flex items-center gap-2 mb-2">
+                              <Tag className="h-4 w-4 text-blue-400" />
+                              <span className="text-neutral-300">
+                                Preferred categories:
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-1 ml-6">
+                              {campaignDetails.creatorCategories.map(
+                                (category, index) => (
+                                  <Badge
+                                    key={index}
+                                    variant="outline"
+                                    className="border-neutral-700 text-neutral-400 text-xs"
+                                  >
+                                    {category}
+                                  </Badge>
+                                )
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                      {campaignDetails.allowedContentTypes &&
+                        campaignDetails.allowedContentTypes.length > 0 && (
+                          <div>
+                            <div className="flex items-center gap-2 mb-2">
+                              <FileText className="h-4 w-4 text-blue-400" />
+                              <span className="text-neutral-300">
+                                Allowed content types:
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-1 ml-6">
+                              {campaignDetails.allowedContentTypes.map(
+                                (type, index) => (
+                                  <Badge
+                                    key={index}
+                                    variant="outline"
+                                    className="border-neutral-700 text-neutral-400 text-xs capitalize"
+                                  >
+                                    {type}
+                                  </Badge>
+                                )
+                              )}
+                            </div>
+                          </div>
+                        )}
+                    </CardContent>
+                  </Card>
+                )}
               </div>
             </div>
           </TabsContent>
 
-          {/* Content Tab */}
-          <TabsContent value="content">
-            <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
-              <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
-                <CardTitle className="text-lg text-white">
-                  Campaign Content
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-6">
-                {contentSubmissions.length === 0 ? (
-                  <div className="text-center py-12 bg-neutral-950 rounded-lg border border-neutral-800">
-                    <p className="text-neutral-400 mb-4">
-                      No content has been published yet
-                    </p>
-                    {userType === "creator" && (
-                      <Button
-                        className="bg-blue-500 hover:bg-blue-600 text-white"
-                        onClick={
-                          campaignDetails.type === "open"
-                            ? handleCreateContent
-                            : handleApplyCampaign
-                        }
-                      >
-                        {campaignDetails.type === "open"
-                          ? "Create Content"
-                          : "Apply to Campaign"}
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    {contentSubmissions.map((submission) => (
-                      <div
-                        key={submission.id}
-                        className="rounded-xl overflow-hidden border border-neutral-800 bg-neutral-950"
-                      >
-                        <div className="bg-neutral-950 p-4 flex justify-between items-start border-b border-neutral-800">
-                          <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
-                              <span className="font-semibold text-blue-500">
-                                {submission.creatorName.charAt(0)}
-                              </span>
-                            </div>
-
-                            <div>
-                              <div className="flex items-center gap-1">
-                                <h3 className="font-semibold text-white">
-                                  {submission.creatorName}
-                                </h3>
-                                <span className="text-sm text-neutral-400">
-                                  {submission.creatorHandle}
+          {/* Content Tab - Owner Only */}
+          {isOwner && (
+            <TabsContent value="content">
+              <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
+                <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                  <CardTitle className="text-lg text-white flex items-center">
+                    <FileText className="h-4 w-4 mr-2 text-blue-400" />
+                    Campaign Content
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  {contentSubmissions.length === 0 ? (
+                    <div className="text-center py-12 bg-neutral-950 rounded-lg border border-neutral-800">
+                      <FileText className="h-12 w-12 text-neutral-600 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-white mb-2">
+                        No Content Yet
+                      </h3>
+                      <p className="text-neutral-400 mb-4">
+                        Content submissions will appear here once creators start
+                        creating
+                      </p>
+                      <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                        <Button
+                          variant="outline"
+                          onClick={handleShareCampaign}
+                          className="border-neutral-700 text-white hover:bg-neutral-800"
+                        >
+                          <Share2 className="mr-2 h-4 w-4" />
+                          Share Campaign
+                        </Button>
+                        <Button
+                          onClick={() => router.push("/campaigns")}
+                          className="bg-blue-600 hover:bg-blue-700 text-white"
+                        >
+                          View All Campaigns
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-6">
+                      {contentSubmissions.map((submission) => (
+                        <div
+                          key={submission.id}
+                          className="rounded-xl overflow-hidden border border-neutral-800 bg-neutral-950"
+                        >
+                          <div className="bg-neutral-950 p-4 flex justify-between items-start border-b border-neutral-800">
+                            <div className="flex items-center gap-3">
+                              <div className="h-10 w-10 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
+                                <span className="font-semibold text-blue-500">
+                                  {submission.creatorName?.charAt(0) || "C"}
                                 </span>
                               </div>
-                              <p className="text-sm text-neutral-400">
-                                {submission.status === "published"
-                                  ? "Published:"
-                                  : "Submitted:"}{" "}
-                                {new Date(
-                                  submission.publishedAt ||
-                                    submission.submittedAt
-                                ).toLocaleDateString()}
-                              </p>
+                              <div>
+                                <div className="flex items-center gap-1">
+                                  <h3 className="font-semibold text-white">
+                                    {submission.creatorName ||
+                                      "Anonymous Creator"}
+                                  </h3>
+                                  <span className="text-sm text-neutral-400">
+                                    {submission.creatorHandle || "@creator"}
+                                  </span>
+                                </div>
+                                <p className="text-sm text-neutral-400">
+                                  {submission.status === "published"
+                                    ? "Published:"
+                                    : "Submitted:"}{" "}
+                                  {new Date(
+                                    submission.publishedAt ||
+                                      submission.submittedAt ||
+                                      Date.now()
+                                  ).toLocaleDateString()}
+                                </p>
+                              </div>
                             </div>
+                            <Badge
+                              className={getStatusVariant(
+                                submission.status || "pending"
+                              )}
+                            >
+                              {(submission.status || "pending")
+                                .charAt(0)
+                                .toUpperCase() +
+                                (submission.status || "pending").slice(1)}
+                            </Badge>
                           </div>
 
-                          <div
-                            className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusVariant(submission.status)}`}
-                          >
-                            {submission.status.charAt(0).toUpperCase() +
-                              submission.status.slice(1)}
-                          </div>
-                        </div>
+                          <div className="p-4">
+                            <p className="text-white mb-4">
+                              {submission.content ||
+                                "Content preview not available"}
+                            </p>
 
-                        <div className="p-4">
-                          <p className="text-white mb-4">
-                            {submission.content}
-                          </p>
-
-                          {submission.hasMedia && (
-                            <div className="rounded-xl overflow-hidden bg-neutral-800 h-60 mb-4 flex items-center justify-center">
-                              <p className="text-sm text-neutral-500">
-                                Media Preview
-                              </p>
-                            </div>
-                          )}
-
-                          {submission.status === "published" &&
-                            submission.stats && (
-                              <div className="grid grid-cols-4 gap-4 mt-6 p-4 rounded-lg bg-neutral-900 border border-neutral-800">
-                                <div className="text-center">
-                                  <div className="flex items-center justify-center mb-2">
-                                    <Heart className="h-5 w-5 text-red-500" />
-                                  </div>
-                                  <p className="text-xl font-bold text-white">
-                                    {submission.stats.likes}
-                                  </p>
-                                  <p className="text-xs text-neutral-400 mt-1">
-                                    Likes
-                                  </p>
-                                </div>
-                                <div className="text-center">
-                                  <div className="flex items-center justify-center mb-2">
-                                    <Repeat className="h-5 w-5 text-green-500" />
-                                  </div>
-                                  <p className="text-xl font-bold text-white">
-                                    {submission.stats.retweets}
-                                  </p>
-                                  <p className="text-xs text-neutral-400 mt-1">
-                                    Retweets
-                                  </p>
-                                </div>
-                                <div className="text-center">
-                                  <div className="flex items-center justify-center mb-2">
-                                    <MessageCircle className="h-5 w-5 text-blue-500" />
-                                  </div>
-                                  <p className="text-xl font-bold text-white">
-                                    {submission.stats.replies}
-                                  </p>
-                                  <p className="text-xs text-neutral-400 mt-1">
-                                    Replies
-                                  </p>
-                                </div>
-                                <div className="text-center">
-                                  <div className="flex items-center justify-center mb-2">
-                                    <TrendingUp className="h-5 w-5 text-purple-500" />
-                                  </div>
-                                  <p className="text-xl font-bold text-white">
-                                    {submission.stats.engagement}
-                                  </p>
-                                  <p className="text-xs text-neutral-400 mt-1">
-                                    Total
-                                  </p>
-                                </div>
+                            {submission.hasMedia && (
+                              <div className="rounded-xl overflow-hidden bg-neutral-800 h-60 mb-4 flex items-center justify-center">
+                                <p className="text-sm text-neutral-500">
+                                  Media Preview Placeholder
+                                </p>
                               </div>
                             )}
 
-                          {submission.status === "published" &&
-                            submission.payments && (
-                              <div className="mt-6 p-4 rounded-lg bg-neutral-900 border border-neutral-800">
-                                <div className="flex justify-between items-center mb-3">
-                                  <h4 className="font-medium text-white flex items-center">
-                                    <Coins className="h-4 w-4 mr-2 text-blue-500" />
-                                    Payment Status
-                                  </h4>
-                                  <div className="text-right">
-                                    <p className="font-medium text-white">
-                                      ${submission.payments.totalPaid} paid
-                                    </p>
-                                    <p className="text-sm text-neutral-400 mt-1">
-                                      {submission.payments.bonusPaid
-                                        ? "All payments completed"
-                                        : `Base payment received, bonus ${submission.payments.bonusProgress}% complete`}
-                                    </p>
-                                  </div>
-                                </div>
-
-                                {!submission.payments.bonusPaid && (
-                                  <div>
-                                    <div className="flex justify-between text-xs mb-1">
-                                      <span className="text-neutral-400">
-                                        Progress to bonus
-                                      </span>
-                                      <span className="text-neutral-400">
-                                        {submission.payments.bonusProgress}%
-                                      </span>
-                                    </div>
-                                    <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
-                                      <div
-                                        className="h-full bg-blue-500"
-                                        style={{
-                                          width: `${submission.payments.bonusProgress}%`,
-                                        }}
-                                      ></div>
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-
-                          <div className="flex justify-end mt-4">
                             {submission.status === "published" &&
-                              submission.tweetUrl && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
-                                  onClick={() =>
-                                    window.open(submission.tweetUrl, "_blank")
-                                  }
-                                >
-                                  <ExternalLink className="mr-2 h-4 w-4" />
-                                  View on Twitter
-                                </Button>
+                              submission.stats && (
+                                <div className="grid grid-cols-4 gap-4 mt-6 p-4 rounded-lg bg-neutral-900 border border-neutral-800">
+                                  <div className="text-center">
+                                    <div className="flex items-center justify-center mb-2">
+                                      <Heart className="h-5 w-5 text-red-500" />
+                                    </div>
+                                    <p className="text-xl font-bold text-white">
+                                      {submission.stats.likes || 0}
+                                    </p>
+                                    <p className="text-xs text-neutral-400 mt-1">
+                                      Likes
+                                    </p>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="flex items-center justify-center mb-2">
+                                      <Repeat className="h-5 w-5 text-green-500" />
+                                    </div>
+                                    <p className="text-xl font-bold text-white">
+                                      {submission.stats.retweets || 0}
+                                    </p>
+                                    <p className="text-xs text-neutral-400 mt-1">
+                                      Retweets
+                                    </p>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="flex items-center justify-center mb-2">
+                                      <MessageCircle className="h-5 w-5 text-blue-500" />
+                                    </div>
+                                    <p className="text-xl font-bold text-white">
+                                      {submission.stats.replies || 0}
+                                    </p>
+                                    <p className="text-xs text-neutral-400 mt-1">
+                                      Replies
+                                    </p>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="flex items-center justify-center mb-2">
+                                      <TrendingUp className="h-5 w-5 text-purple-500" />
+                                    </div>
+                                    <p className="text-xl font-bold text-white">
+                                      {submission.stats.engagement || 0}
+                                    </p>
+                                    <p className="text-xs text-neutral-400 mt-1">
+                                      Total
+                                    </p>
+                                  </div>
+                                </div>
                               )}
 
-                            {submission.status === "pending" &&
-                              userType === "brand" &&
-                              isOwner && (
+                            {submission.status === "published" &&
+                              submission.payments && (
+                                <div className="mt-6 p-4 rounded-lg bg-neutral-900 border border-neutral-800">
+                                  <div className="flex justify-between items-center mb-3">
+                                    <h4 className="font-medium text-white flex items-center">
+                                      <Coins className="h-4 w-4 mr-2 text-blue-500" />
+                                      Payment Status
+                                    </h4>
+                                    <div className="text-right">
+                                      <p className="font-medium text-white">
+                                        ${submission.payments.totalPaid || 0}{" "}
+                                        paid
+                                      </p>
+                                      <p className="text-sm text-neutral-400 mt-1">
+                                        {submission.payments.bonusPaid
+                                          ? "All payments completed"
+                                          : `Base payment received, bonus ${submission.payments.bonusProgress || 0}% complete`}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  {!submission.payments.bonusPaid && (
+                                    <div>
+                                      <div className="flex justify-between text-xs mb-1">
+                                        <span className="text-neutral-400">
+                                          Progress to bonus
+                                        </span>
+                                        <span className="text-neutral-400">
+                                          {submission.payments.bonusProgress ||
+                                            0}
+                                          %
+                                        </span>
+                                      </div>
+                                      <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
+                                        <div
+                                          className="h-full bg-blue-500"
+                                          style={{
+                                            width: `${submission.payments.bonusProgress || 0}%`,
+                                          }}
+                                        ></div>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+
+                            <div className="flex justify-end mt-4 gap-2">
+                              {submission.status === "published" &&
+                                submission.tweetUrl && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
+                                    onClick={() =>
+                                      window.open(submission.tweetUrl, "_blank")
+                                    }
+                                  >
+                                    <ExternalLink className="mr-2 h-4 w-4" />
+                                    View on Twitter
+                                  </Button>
+                                )}
+
+                              {submission.status === "pending" && (
                                 <div className="flex gap-2">
                                   <Button
                                     variant="outline"
                                     size="sm"
                                     className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
                                     onClick={() => {
-                                      // This would call blockchain functionality to request changes
                                       alert(
-                                        "Request changes functionality would go here"
+                                        "Request changes functionality would be implemented here"
                                       );
                                     }}
                                   >
@@ -1180,185 +1272,669 @@ export default function CampaignDetailPage({
                                     size="sm"
                                     className="bg-blue-500 hover:bg-blue-600 text-white"
                                     onClick={() => {
-                                      // This would call blockchain functionality to approve content
                                       alert(
-                                        "Approve content functionality would go here"
+                                        "Approve content functionality would be implemented here"
                                       );
                                     }}
                                   >
-                                    Approve Content
+                                    <Check className="mr-2 h-4 w-4" />
+                                    Approve
                                   </Button>
                                 </div>
                               )}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Creators Tab */}
-          <TabsContent value="creators">
-            <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
-              <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
-                <CardTitle className="text-lg text-white">
-                  Campaign Creators
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-6">
-                {campaignCreators.length === 0 ? (
-                  <div className="text-center py-12 bg-neutral-950 rounded-lg border border-neutral-800">
-                    <p className="text-neutral-400 mb-4">
-                      No creators have joined yet
-                    </p>
-                    {userType === "creator" && (
-                      <Button
-                        className="bg-blue-500 hover:bg-blue-600 text-white"
-                        onClick={handleApplyCampaign}
-                      >
-                        Apply to Campaign
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {campaignCreators.map((creator) => (
-                      <div
-                        key={creator.id}
-                        className="rounded-xl border border-neutral-800 bg-neutral-950 p-4 hover:bg-neutral-900 transition-colors"
-                      >
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                          <div className="flex items-start gap-3">
-                            <div className="h-12 w-12 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
-                              <span className="font-semibold text-blue-500">
-                                {creator.name.charAt(0)}
-                              </span>
-                            </div>
-
-                            <div>
-                              <div className="flex items-center gap-1">
-                                <h3 className="font-semibold text-white">
-                                  {creator.name}
-                                </h3>
-                                <span className="text-sm text-neutral-400">
-                                  {creator.handle}
-                                </span>
-                              </div>
-                              <p className="text-sm text-neutral-400 mt-1">
-                                {creator.followers.toLocaleString()} followers
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-4 md:gap-8">
-                            <div className="text-center">
-                              <p className="text-lg font-bold text-white">
-                                {creator.contentCount}
-                              </p>
-                              <p className="text-xs text-neutral-400 mt-1">
-                                Posts
-                              </p>
-                            </div>
-                            <div className="text-center">
-                              <p className="text-lg font-bold text-white">
-                                {creator.totalEngagement}
-                              </p>
-                              <p className="text-xs text-neutral-400 mt-1">
-                                Engagement
-                              </p>
-                            </div>
-                            {userType === "brand" && isOwner && (
-                              <div className="text-center">
-                                <p className="text-lg font-bold text-white">
-                                  ${creator.earnings}
-                                </p>
-                                <p className="text-xs text-neutral-400 mt-1">
-                                  Paid
-                                </p>
-                              </div>
-                            )}
-                            <div
-                              className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusVariant(creator.status)}`}
-                            >
-                              {creator.status.charAt(0).toUpperCase() +
-                                creator.status.slice(1)}
                             </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Analytics Tab - Brand only */}
-          {userType === "brand" && isOwner && (
-            <TabsContent value="analytics">
-              <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
-                <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
-                  <CardTitle className="text-lg text-white">
-                    Campaign Analytics
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-6">
-                  <div className="border border-neutral-800 rounded-xl p-4 h-64 flex items-center justify-center mb-6 bg-neutral-950">
-                    <p className="text-neutral-400">
-                      Campaign performance charts would be displayed here
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                    <div>
-                      <h3 className="font-medium text-lg mb-4 text-white flex items-center">
-                        <MessageSquare className="h-4 w-4 mr-2 text-blue-500" />
-                        Engagement Breakdown
-                      </h3>
-                      <div className="border border-neutral-800 rounded-xl p-4 h-48 flex items-center justify-center bg-neutral-950">
-                        <p className="text-neutral-400">
-                          Engagement distribution chart
-                        </p>
-                      </div>
+                      ))}
                     </div>
-
-                    <div>
-                      <h3 className="font-medium text-lg mb-4 text-white flex items-center">
-                        <Coins className="h-4 w-4 mr-2 text-blue-500" />
-                        ROI Analysis
-                      </h3>
-                      <div className="border border-neutral-800 rounded-xl p-4 h-48 flex items-center justify-center bg-neutral-950">
-                        <p className="text-neutral-400">
-                          Cost per engagement metrics
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="border border-neutral-800 rounded-xl p-5 bg-neutral-950">
-                    <div className="flex items-start">
-                      <TrendingUp className="h-5 w-5 mr-3 mt-0.5 text-blue-500" />
-                      <div>
-                        <h4 className="font-medium text-white">
-                          Campaign Insights
-                        </h4>
-                        <p className="text-neutral-300 mt-2">
-                          This campaign is performing 15% better than average in
-                          terms of engagement. Content with outdoor settings is
-                          generating the most interactions. Consider extending
-                          the campaign deadline to maximize results.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
           )}
+
+          {/* Creators Tab - Owner Only */}
+          {isOwner && (
+            <TabsContent value="creators">
+              <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
+                <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                  <CardTitle className="text-lg text-white flex items-center">
+                    <Users className="h-4 w-4 mr-2 text-blue-400" />
+                    Campaign Creators
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  {campaignCreators.length === 0 ? (
+                    <div className="text-center py-12 bg-neutral-950 rounded-lg border border-neutral-800">
+                      <Users className="h-12 w-12 text-neutral-600 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-white mb-2">
+                        No Creators Yet
+                      </h3>
+                      <p className="text-neutral-400 mb-4">
+                        {campaignDetails.campaignType === "open"
+                          ? "Creators will appear here once they start creating content"
+                          : "Approved creators will be listed here"}
+                      </p>
+                      <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                        <Button
+                          variant="outline"
+                          onClick={handleShareCampaign}
+                          className="border-neutral-700 text-white hover:bg-neutral-800"
+                        >
+                          <Share2 className="mr-2 h-4 w-4" />
+                          Share Campaign
+                        </Button>
+                        {campaignDetails.campaignType === "approval" && (
+                          <Button
+                            onClick={() => setActiveTab("applications")}
+                            className="bg-blue-600 hover:bg-blue-700 text-white"
+                          >
+                            View Applications
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {campaignCreators.map((creator) => (
+                        <div
+                          key={creator.id}
+                          className="rounded-xl border border-neutral-800 bg-neutral-950 p-4 hover:bg-neutral-900 transition-colors"
+                        >
+                          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div className="flex items-start gap-3">
+                              <div className="h-12 w-12 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
+                                <span className="font-semibold text-blue-500">
+                                  {creator.name?.charAt(0) || "C"}
+                                </span>
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <h3 className="font-semibold text-white">
+                                    {creator.name || "Creator"}
+                                  </h3>
+                                  <span className="text-sm text-neutral-400">
+                                    {creator.handle || "@creator"}
+                                  </span>
+                                  {creator.isVerified && (
+                                    <div className="h-4 w-4 bg-blue-500 rounded-full flex items-center justify-center text-white">
+                                      <Check className="h-3 w-3" />
+                                    </div>
+                                  )}
+                                </div>
+                                <p className="text-sm text-neutral-400 mt-1">
+                                  {(creator.followers || 0).toLocaleString()}{" "}
+                                  followers
+                                  {creator.joinedAt && (
+                                    <>
+                                      {" • "}Joined{" "}
+                                      {new Date(
+                                        creator.joinedAt
+                                      ).toLocaleDateString()}
+                                    </>
+                                  )}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-4 md:gap-8">
+                              <div className="text-center">
+                                <p className="text-lg font-bold text-white">
+                                  {creator.contentCount || 0}
+                                </p>
+                                <p className="text-xs text-neutral-400 mt-1">
+                                  Posts
+                                </p>
+                              </div>
+                              <div className="text-center">
+                                <p className="text-lg font-bold text-white">
+                                  {creator.totalEngagement || 0}
+                                </p>
+                                <p className="text-xs text-neutral-400 mt-1">
+                                  Engagement
+                                </p>
+                              </div>
+                              <div className="text-center">
+                                <p className="text-lg font-bold text-white">
+                                  ${creator.earnings || 0}
+                                </p>
+                                <p className="text-xs text-neutral-400 mt-1">
+                                  Earned
+                                </p>
+                              </div>
+                              <Badge
+                                className={getStatusVariant(
+                                  creator.status || "active"
+                                )}
+                              >
+                                {(creator.status || "active")
+                                  .charAt(0)
+                                  .toUpperCase() +
+                                  (creator.status || "active").slice(1)}
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
+
+          {/* Analytics Tab - Owner Only */}
+          {isOwner && (
+            <TabsContent value="analytics">
+              <div className="space-y-6">
+                <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
+                  <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                    <CardTitle className="text-lg text-white flex items-center">
+                      <BarChart3 className="h-4 w-4 mr-2 text-blue-400" />
+                      Campaign Performance
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    <div className="border border-neutral-800 rounded-xl p-8 h-64 flex items-center justify-center mb-6 bg-neutral-950">
+                      <div className="text-center">
+                        <BarChart3 className="h-12 w-12 text-neutral-600 mx-auto mb-4" />
+                        <p className="text-neutral-400">
+                          Campaign performance charts will be displayed here
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
+                        <div className="flex items-center gap-2 mb-2">
+                          <TrendingUp className="h-4 w-4 text-green-500" />
+                          <span className="text-sm font-medium text-white">
+                            Total Reach
+                          </span>
+                        </div>
+                        <p className="text-2xl font-bold text-white">125.5K</p>
+                        <p className="text-xs text-green-400 mt-1">
+                          +15% from last week
+                        </p>
+                      </div>
+
+                      <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
+                        <div className="flex items-center gap-2 mb-2">
+                          <MessageSquare className="h-4 w-4 text-blue-500" />
+                          <span className="text-sm font-medium text-white">
+                            Engagement Rate
+                          </span>
+                        </div>
+                        <p className="text-2xl font-bold text-white">4.8%</p>
+                        <p className="text-xs text-blue-400 mt-1">
+                          Above average
+                        </p>
+                      </div>
+
+                      <div className="bg-neutral-950 p-4 rounded-lg border border-neutral-800">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Coins className="h-4 w-4 text-amber-500" />
+                          <span className="text-sm font-medium text-white">
+                            Cost per Engagement
+                          </span>
+                        </div>
+                        <p className="text-2xl font-bold text-white">$0.12</p>
+                        <p className="text-xs text-green-400 mt-1">
+                          -8% vs benchmark
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
+                    <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                      <CardTitle className="text-lg text-white flex items-center">
+                        <MessageSquare className="h-4 w-4 mr-2 text-blue-400" />
+                        Engagement Breakdown
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-6">
+                      <div className="border border-neutral-800 rounded-xl p-6 h-48 flex items-center justify-center bg-neutral-950">
+                        <p className="text-neutral-400">
+                          Engagement distribution chart
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
+                    <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                      <CardTitle className="text-lg text-white flex items-center">
+                        <Coins className="h-4 w-4 mr-2 text-blue-400" />
+                        ROI Analysis
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-6">
+                      <div className="border border-neutral-800 rounded-xl p-6 h-48 flex items-center justify-center bg-neutral-950">
+                        <p className="text-neutral-400">
+                          Cost per engagement metrics
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
+                  <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                    <CardTitle className="text-lg text-white flex items-center">
+                      <TrendingUp className="h-4 w-4 mr-2 text-blue-400" />
+                      Campaign Insights
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    <div className="space-y-4">
+                      <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-5">
+                        <div className="flex items-start gap-3">
+                          <div className="h-8 w-8 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0">
+                            <TrendingUp className="h-4 w-4 text-green-500" />
+                          </div>
+                          <div>
+                            <h4 className="font-medium text-white mb-1">
+                              Performance Above Average
+                            </h4>
+                            <p className="text-neutral-300 text-sm">
+                              This campaign is performing 15% better than
+                              average in terms of engagement rate. Content with
+                              outdoor settings is generating the most
+                              interactions.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-5">
+                        <div className="flex items-start gap-3">
+                          <div className="h-8 w-8 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                            <Users className="h-4 w-4 text-blue-500" />
+                          </div>
+                          <div>
+                            <h4 className="font-medium text-white mb-1">
+                              Creator Quality
+                            </h4>
+                            <p className="text-neutral-300 text-sm">
+                              Your approved creators have an average engagement
+                              rate of 4.8%, which is significantly higher than
+                              the platform average of 3.2%.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-5">
+                        <div className="flex items-start gap-3">
+                          <div className="h-8 w-8 rounded-full bg-amber-500/20 flex items-center justify-center flex-shrink-0">
+                            <Clock className="h-4 w-4 text-amber-500" />
+                          </div>
+                          <div>
+                            <h4 className="font-medium text-white mb-1">
+                              Optimization Suggestion
+                            </h4>
+                            <p className="text-neutral-300 text-sm">
+                              Consider extending the campaign deadline by 5-7
+                              days to maximize results. Current momentum
+                              suggests additional high-quality submissions are
+                              likely.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {campaignDetails.campaignType === "bounty" && (
+                        <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-5">
+                          <div className="flex items-start gap-3">
+                            <div className="h-8 w-8 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+                              <Award className="h-4 w-4 text-purple-500" />
+                            </div>
+                            <div>
+                              <h4 className="font-medium text-white mb-1">
+                                Competition Insights
+                              </h4>
+                              <p className="text-neutral-300 text-sm">
+                                Top-performing content is currently achieving
+                                2.3x the average engagement. Prize distribution
+                                is driving healthy competition among creators.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Export and Actions */}
+                <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
+                  <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                    <CardTitle className="text-lg text-white flex items-center">
+                      <BarChart3 className="h-4 w-4 mr-2 text-blue-400" />
+                      Export & Actions
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <Button
+                        variant="outline"
+                        className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
+                        onClick={() => {
+                          alert(
+                            "Export analytics functionality would be implemented here"
+                          );
+                        }}
+                      >
+                        <BarChart3 className="mr-2 h-4 w-4" />
+                        Export Analytics
+                      </Button>
+
+                      <Button
+                        variant="outline"
+                        className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
+                        onClick={() => {
+                          alert(
+                            "Download report functionality would be implemented here"
+                          );
+                        }}
+                      >
+                        <FileText className="mr-2 h-4 w-4" />
+                        Download Report
+                      </Button>
+
+                      <Button
+                        className="bg-blue-600 hover:bg-blue-700 text-white"
+                        onClick={() => {
+                          alert(
+                            "Schedule report functionality would be implemented here"
+                          );
+                        }}
+                      >
+                        <Calendar className="mr-2 h-4 w-4" />
+                        Schedule Reports
+                      </Button>
+                    </div>
+
+                    <div className="mt-4 p-4 bg-neutral-950 rounded-lg border border-neutral-800">
+                      <p className="text-sm text-neutral-400">
+                        <strong className="text-neutral-300">Note:</strong>{" "}
+                        Analytics data is updated every hour. Real-time
+                        engagement tracking is available for premium campaigns.
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+          )}
         </Tabs>
+
+        {/* Campaign Actions Section - Owner Only */}
+        {isOwner && campaignDetails.status === "active" && (
+          <div className="mt-8">
+            <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
+              <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                <CardTitle className="text-lg text-white flex items-center">
+                  <Zap className="h-4 w-4 mr-2 text-blue-400" />
+                  Campaign Management
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <Button
+                    variant="outline"
+                    className="bg-transparent border border-amber-600/50 text-amber-400 hover:bg-amber-950/20 hover:text-amber-300 p-4 h-auto flex-col items-start"
+                    onClick={() => {
+                      alert(
+                        "Pause campaign functionality would be implemented here"
+                      );
+                    }}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <Clock className="h-4 w-4" />
+                      <span className="font-medium">Pause Campaign</span>
+                    </div>
+                    <p className="text-xs text-left">
+                      Temporarily stop new applications while keeping existing
+                      creators active
+                    </p>
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    className="bg-transparent border border-blue-600/50 text-blue-400 hover:bg-blue-950/20 hover:text-blue-300 p-4 h-auto flex-col items-start"
+                    onClick={handleEditCampaign}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <Edit className="h-4 w-4" />
+                      <span className="font-medium">Modify Campaign</span>
+                    </div>
+                    <p className="text-xs text-left">
+                      Update payment structure, requirements, or extend deadline
+                    </p>
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    className="bg-transparent border border-red-600/50 text-red-400 hover:bg-red-950/20 hover:text-red-300 p-4 h-auto flex-col items-start"
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "Are you sure you want to end this campaign early? This action cannot be undone."
+                        )
+                      ) {
+                        alert(
+                          "End campaign functionality would be implemented here"
+                        );
+                      }
+                    }}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <AlertCircle className="h-4 w-4" />
+                      <span className="font-medium">End Campaign</span>
+                    </div>
+                    <p className="text-xs text-left">
+                      End the campaign early and process final payments
+                    </p>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Information Cards for Non-Owners */}
+        {!isOwner && (
+          <div className="mt-8 space-y-6">
+            {/* How to Apply/Join */}
+            <Card className="bg-gradient-to-r from-blue-950/30 to-purple-950/30 border-blue-800/30">
+              <CardContent className="p-6">
+                <div className="flex items-start gap-4">
+                  <div className="h-12 w-12 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                    <Info className="h-6 w-6 text-blue-400" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-lg font-semibold text-white mb-2">
+                      {campaignDetails.campaignType === "open"
+                        ? "Ready to Create?"
+                        : "Want to Join This Campaign?"}
+                    </h3>
+                    <p className="text-neutral-300 mb-4">
+                      {campaignDetails.campaignType === "open"
+                        ? "This is an open campaign - you can start creating content immediately once you meet the requirements."
+                        : campaignDetails.campaignType === "bounty"
+                          ? "This is a bounty campaign - compete with other creators for ranked prizes based on performance."
+                          : "This campaign requires approval. Submit an application explaining why you're the perfect fit."}
+                    </p>
+                    {canApplyOrJoin && (
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        {campaignDetails.campaignType === "open" ? (
+                          <Button
+                            className="bg-green-500 hover:bg-green-600 text-white"
+                            onClick={handleCreateContent}
+                          >
+                            <Zap className="mr-2 h-4 w-4" />
+                            Start Creating Content
+                          </Button>
+                        ) : (
+                          <Button
+                            className="bg-blue-500 hover:bg-blue-600 text-white"
+                            onClick={handleApplyCampaign}
+                          >
+                            <Check className="mr-2 h-4 w-4" />
+                            Submit Application
+                          </Button>
+                        )}
+                        <Button
+                          variant="outline"
+                          className="border-neutral-700 text-white hover:bg-neutral-800"
+                          onClick={handleShareCampaign}
+                        >
+                          <Share2 className="mr-2 h-4 w-4" />
+                          Share Campaign
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Success Tips */}
+            <Card className="bg-neutral-900 border-neutral-800">
+              <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                <CardTitle className="text-lg text-white flex items-center">
+                  <Target className="h-4 w-4 mr-2 text-blue-400" />
+                  Tips for Success
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-start gap-3">
+                      <div className="h-6 w-6 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <Check className="h-3 w-3 text-blue-400" />
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-white">
+                          Follow Guidelines
+                        </h4>
+                        <p className="text-sm text-neutral-400">
+                          Carefully read and follow all content guidelines to
+                          increase approval chances
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-3">
+                      <div className="h-6 w-6 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <Check className="h-3 w-3 text-blue-400" />
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-white">
+                          Authentic Voice
+                        </h4>
+                        <p className="text-sm text-neutral-400">
+                          Maintain your authentic voice while incorporating the
+                          brand message naturally
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex items-start gap-3">
+                      <div className="h-6 w-6 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <Check className="h-3 w-3 text-blue-400" />
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-white">
+                          Engage Actively
+                        </h4>
+                        <p className="text-sm text-neutral-400">
+                          Respond to comments and engage with your audience to
+                          maximize performance bonuses
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-3">
+                      <div className="h-6 w-6 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <Check className="h-3 w-3 text-blue-400" />
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-white">
+                          Quality Content
+                        </h4>
+                        <p className="text-sm text-neutral-400">
+                          Focus on creating high-quality, engaging content that
+                          resonates with your audience
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Footer Actions */}
+        <div className="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4 p-6 bg-neutral-900/50 rounded-xl border border-neutral-800">
+          <div className="text-center sm:text-left">
+            <p className="text-neutral-400 text-sm">
+              Campaign ID:{" "}
+              <span className="font-mono text-neutral-300">{params.id}</span>
+            </p>
+            <p className="text-neutral-400 text-sm">
+              Created by {campaignDetails.brandName} •
+              {campaignDetails.brandVerified && " Verified Brand • "}
+              Last updated{" "}
+              {new Date(campaignDetails.updatedAt).toLocaleDateString()}
+            </p>
+          </div>
+
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
+              onClick={() => {
+                navigator.clipboard.writeText(params.id);
+                alert("Campaign ID copied to clipboard!");
+              }}
+            >
+              <Copy className="mr-2 h-4 w-4" />
+              Copy ID
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
+              onClick={handleShareCampaign}
+            >
+              <Share2 className="mr-2 h-4 w-4" />
+              Share
+            </Button>
+
+            {!isOwner && connected && (
+              <Button
+                size="sm"
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+                onClick={() => {
+                  alert("Follow brand functionality would be implemented here");
+                }}
+              >
+                <Star className="mr-2 h-4 w-4" />
+                Follow Brand
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
