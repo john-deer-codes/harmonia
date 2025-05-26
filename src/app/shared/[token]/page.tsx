@@ -9,7 +9,6 @@ import {
   DraftResponse,
   CommentMetadata,
   Comment,
-  TwitterUserData,
 } from "@/types/tweet";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -18,6 +17,7 @@ import { CommentList } from "@/components/comments/CommentList";
 import { CommentForm } from "@/components/comments/CommentForm";
 import DraftApproval from "./DraftApproval";
 import { Loader2 } from "lucide-react";
+import { TwitterUserData } from "@/types/twitter";
 
 export default function SharedDraftPage() {
   const params = useParams();

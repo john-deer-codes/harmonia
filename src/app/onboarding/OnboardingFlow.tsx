@@ -21,6 +21,7 @@ import { ArrowRight } from "lucide-react";
 import toast from "react-hot-toast";
 import EmailVerification from "./EmailVerification";
 import PreferencesStep from "./PreferencesStep";
+import { TwitterUserData } from "@/types/twitter";
 
 // Helper function to create the user's team
 
@@ -194,6 +195,8 @@ const OnboardingFlow = ({ user }: { user: TwitterUserData }) => {
                   profileImageUrl: freshUserData.profileImageUrl,
                   verified: freshUserData.verified || false,
                   verifiedType: freshUserData.verifiedType || null,
+                  followers_count: freshUserData.followersCount ?? 0,
+                  following_count: freshUserData.followingCount ?? 0,
                   email: freshUserData.email,
                   emailVerified: freshUserData.emailVerified,
                   walletAddress: freshUserData.walletAddress,

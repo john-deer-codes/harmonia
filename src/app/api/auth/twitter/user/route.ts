@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { getTwitterClient } from "@/lib/twitter";
 import { error } from "console";
+import { TwitterSessionData, TwitterUserData } from "@/types/twitter";
 
 export async function GET(request: NextRequest) {
   try {
@@ -33,6 +34,8 @@ export async function GET(request: NextRequest) {
         "profile_image_url",
         "verified",
         "verified_type",
+        "profile_banner_url",
+        "public_metrics",
       ],
     });
 
@@ -44,6 +47,8 @@ export async function GET(request: NextRequest) {
       profile_image_url: userObject.profile_image_url,
       verified: userObject.verified,
       verified_type: userObject.verified_type,
+      followers_count: userObject.public_metrics?.followers_count ?? 0,
+      following_count: userObject.public_metrics?.following_count ?? 0,
       fetchedAt: now,
     };
 

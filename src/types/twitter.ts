@@ -5,18 +5,19 @@ interface TwitterTokens {
   expiresAt: number;
 }
 
-interface TwitterUserData {
+export interface TwitterUserData {
   id: string;
   name: string;
   username: string;
   profile_image_url?: string;
   verified?: boolean;
   verified_type?: string;
+  following_count: number;
+  followers_count: number;
   fetchedAt: number; // timestamp when the data was fetched
 }
 
-interface TwitterSessionData {
+export interface TwitterSessionData {
   tokens: TwitterTokens;
   userData: TwitterUserData;
 }
-

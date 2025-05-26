@@ -77,6 +77,8 @@ export default function OnboardingPage() {
               profile_image_url: userData.profileImageUrl,
               verified: userData.verified,
               verified_type: userData.verifiedType,
+              followers_count: userData.followersCount ?? 0,
+              following_count: userData.followingCount ?? 0,
               fetchedAt: Date.now(),
             },
           });

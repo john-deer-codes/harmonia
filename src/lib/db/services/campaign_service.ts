@@ -2,6 +2,7 @@ import {
   Campaign,
   CreateCampaignData,
 } from "@/hooks/helm/campaign-management-data-access";
+import { sharedDraftsService } from "@/lib/services";
 import { CampaignType, CampaignStatus } from "@prisma/client";
 import { PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
@@ -642,22 +643,74 @@ export class PrismaCampaignService {
         throw new Error("Creator not approved for this campaign");
       }
 
-      // Create content record
-      const content = await this.prisma.campaign_content.create({
-        data: {
-          id: uuidv4(),
-          campaignId: data.campaignId,
-          creatorId: creator.id,
-          type: data.type,
-          status: "pending_approval",
-          content: contentJson,
-          mediaMetadata: mediaMetadataJson,
-          createdAt: now,
-          updatedAt: now,
-        },
-      });
+      // // Create content record
+      // TODO:
+      // const content = await this.prisma.campaign_content.create({
+      //   data: {
+      //     id: uuidv4(),
+      //     campaignId: data.campaignId,
+      //     creatorId: creator.id,
+      //     type: data.type,
+      //     status: "pending_approval",
+      //     content: contentJson,
+      //     mediaMetadata: mediaMetadataJson,
+      //     createdAt: now,
+      //     updatedAt: now,
+      //   },
+      // });
 
-      return content.id;
+      // return content.id;
+
+      // // We'll need to create a default draft thread first
+      // const creationDate = new Date().toISOString();
+
+      // const draftId = `thread-${uuidv4()}`;
+      // const tweetId = `tweet-${uuidv4()}`;
+
+      // await tx.draft_threads.create({
+      //   data: {
+      //     id: draftId,
+      //     tweetIds: JSON.stringify([tweetId]),
+      //     createdAt: creationDate,
+      //     updatedAt: creationDate,
+      //     status: "draft",
+      //     tags: JSON.stringify([]),
+      //     userId: auction.highestBidderId, // User is the owner of the draft;
+      //     scheduledFor: scheduledFor,
+      //     teamId: null,
+      //     slotId: slot.id,
+      //   },
+      // });
+
+      // // then create tweet to attach to it;
+
+      // await tx.draft_tweets.create({
+      //   data: {
+      //     id: tweetId,
+      //     threadId: draftId,
+      //     createdAt: creationDate,
+      //     updatedAt: creationDate,
+      //     status: "draft",
+      //     content: `This tweet is how you start writing for ${slot.user.name}'s Auction Slot titled: ${auction.title} that you won`,
+      //     tags: JSON.stringify([]),
+      //     userId: auction.highestBidderId, // User is the owner of the draft;
+      //     teamId: null,
+      //     slotId: slot.id,
+      //     scheduledFor: scheduledFor,
+      //   },
+      // });
+
+      // // Now create the shared draft for this won bid and link it
+      // const sharedDraft = await sharedDraftsService.createSharedDraftForWonBid(
+      //   draftId,
+      //   auction.userId, // creator
+      //   auction.highestBidderId, // buyer
+      //   auction.slot.blockchainSlotId!,
+      //   undefined,
+      //   slot.id
+      // );
+
+      return "";
     } catch (error) {
       console.error("Error submitting content:", error);
       throw error;
@@ -703,11 +756,12 @@ export class PrismaCampaignService {
         updateData.paymentTxHash = data.metadata.paymentTxHash;
       }
 
-      // Update content record
-      await this.prisma.campaign_content.update({
-        where: { id: data.contentId },
-        data: updateData,
-      });
+      // TODO:
+      // // Update content record
+      // await this.prisma.campaign_content.update({
+      //   where: { id: data.contentId },
+      //   data: updateData,
+      // });
     } catch (error) {
       console.error("Error updating content status:", error);
       throw error;
@@ -805,9 +859,11 @@ export class PrismaCampaignService {
       // Get content count for each creator
       const enrichedCreators = await Promise.all(
         creators.map(async (creator) => {
-          const contentCount = await this.prisma.campaign_content.count({
-            where: { creatorId: creator.id },
-          });
+          // TODO:
+          const contentCount = 0;
+          // const contentCount = await this.prisma.campaign_content.count({
+          //   where: { creatorId: creator.id },
+          // });
 
           return {
             ...creator,
@@ -857,53 +913,209 @@ export class PrismaCampaignService {
 
       const skip = (page - 1) * limit;
 
-      // Build where clause
+      // Build where clause for won_campaign_bids
       const where: any = { campaignId };
 
+      // Filter by creator if specified
+      if (filters?.creatorId) {
+        where.acceptedCreatorId = filters.creatorId;
+      }
+
+      // Filter by status if specified
       if (filters?.status) {
         where.status = filters.status;
       }
 
-      if (filters?.creatorId) {
-        where.creatorId = filters.creatorId;
-      }
-
-      if (filters?.type) {
-        where.type = filters.type;
-      }
-
       // Get total count
-      const total = await this.prisma.campaign_content.count({ where });
+      const total = await this.prisma.won_campaign_bids.count({ where });
 
-      // Get content items
-      const contentItems = await this.prisma.campaign_content.findMany({
+      // Get campaign slots (won bids)
+      const campaignSlots = await this.prisma.won_campaign_bids.findMany({
         where,
         skip,
         take: limit,
         orderBy: { [orderBy]: orderDirection },
+        include: {
+          application: {
+            select: {
+              id: true,
+              pitch: true,
+              mediaLinks: true,
+              engagementStats: true,
+            },
+          },
+          campaignCreator: {
+            select: {
+              userId: true,
+              name: true,
+              username: true,
+              profileImageUrl: true,
+              verified: true,
+              verifiedType: true,
+            },
+          },
+          sharedDraft: {
+            select: {
+              id: true,
+              draftId: true,
+              draftType: true,
+              status: true,
+              accessToken: true,
+            },
+          },
+        },
       });
 
-      // Transform content data
-      const transformedContent = contentItems.map((item) => ({
-        ...item,
-        content: item.content ? JSON.parse(item.content) : null,
-        mediaMetadata: item.mediaMetadata
-          ? JSON.parse(item.mediaMetadata)
-          : null,
-        tweetIds: item.tweetIds ? JSON.parse(item.tweetIds) : [],
-        engagementMetrics: item.engagementMetrics
-          ? JSON.parse(item.engagementMetrics)
-          : null,
-      }));
+      // Get related draft content for each slot
+      const enrichedContent = await Promise.all(
+        campaignSlots.map(async (slot) => {
+          let draftContent = null;
+          let contentMetadata = null;
+
+          // If there's a shared draft, get the actual draft content
+          if (slot.sharedDraft) {
+            const { draftId, draftType } = slot.sharedDraft;
+
+            if (draftType === "tweet") {
+              const tweet = await this.prisma.draft_tweets.findUnique({
+                where: { id: draftId },
+                select: {
+                  id: true,
+                  content: true,
+                  mediaMetadata: true,
+                  status: true,
+                  tags: true,
+                  createdAt: true,
+                  updatedAt: true,
+                  scheduledFor: true,
+                },
+              });
+
+              if (tweet) {
+                draftContent = {
+                  ...tweet,
+                  mediaMetadata: tweet.mediaMetadata
+                    ? JSON.parse(tweet.mediaMetadata)
+                    : null,
+                  tags: tweet.tags ? JSON.parse(tweet.tags) : [],
+                };
+                contentMetadata = { type: "tweet" };
+              }
+            } else if (draftType === "thread") {
+              const thread = await this.prisma.draft_threads.findUnique({
+                where: { id: draftId },
+                include: {
+                  tweets: {
+                    select: {
+                      id: true,
+                      content: true,
+                      mediaMetadata: true,
+                      position: true,
+                    },
+                    orderBy: { position: "asc" },
+                  },
+                },
+              });
+
+              if (thread) {
+                draftContent = {
+                  ...thread,
+                  tweetIds: thread.tweetIds ? JSON.parse(thread.tweetIds) : [],
+                  tags: thread.tags ? JSON.parse(thread.tags) : [],
+                  tweets: thread.tweets.map((tweet) => ({
+                    ...tweet,
+                    mediaMetadata: tweet.mediaMetadata
+                      ? JSON.parse(tweet.mediaMetadata)
+                      : null,
+                  })),
+                };
+                contentMetadata = {
+                  type: "thread",
+                  tweetCount: thread.tweets.length,
+                };
+              }
+            }
+          }
+
+          // Get engagement metrics if available
+          let engagementMetrics = null;
+          if (draftContent) {
+            const metrics = await this.prisma.engagement_metrics.findFirst({
+              where: {
+                contentId: draftContent.id,
+                contentType:
+                  contentMetadata?.type === "tweet" ? "tweet" : "thread",
+              },
+              select: {
+                likeCount: true,
+                retweetCount: true,
+                replyCount: true,
+                quoteCount: true,
+                impressionCount: true,
+                engagementRate: true,
+                totalEngagementCount: true,
+              },
+            });
+            engagementMetrics = metrics;
+          }
+
+          return {
+            id: slot.id,
+            campaignId: slot.campaignId,
+            creatorId: slot.acceptedCreatorId,
+            type: contentMetadata?.type || "unknown",
+            status: slot.status,
+            content: draftContent,
+            contentMetadata,
+            engagementMetrics,
+
+            // Slot-specific data
+            maxRevisions: slot.maxRevisions,
+            revisionsUsed: slot.revisionsUsed,
+            isSubmitted: slot.isSubmitted,
+
+            // Application data
+            application: slot.application
+              ? {
+                  ...slot.application,
+                  mediaLinks: slot.application.mediaLinks
+                    ? JSON.parse(slot.application.mediaLinks)
+                    : [],
+                  engagementStats: slot.application.engagementStats
+                    ? JSON.parse(slot.application.engagementStats)
+                    : null,
+                }
+              : null,
+
+            // Creator data
+            creator: slot.campaignCreator,
+
+            // Shared draft info
+            sharedDraft: slot.sharedDraft,
+
+            // Timestamps
+            createdAt: slot.createdAt,
+            updatedAt: slot.updatedAt,
+          };
+        })
+      );
+
+      // Apply content type filter if specified (after enrichment since we need to check the actual content)
+      let filteredContent = enrichedContent;
+      if (filters?.type) {
+        filteredContent = enrichedContent.filter(
+          (item) => item.type === filters.type
+        );
+      }
 
       const totalPages = Math.ceil(total / limit);
 
       return {
-        data: transformedContent,
+        data: filteredContent,
         pagination: {
           page,
           limit,
-          total,
+          total: filteredContent.length, // Use filtered count
           totalPages,
           hasNext: page < totalPages,
           hasPrev: page > 1,
@@ -1158,6 +1370,7 @@ export class PrismaCampaignService {
   /**
    * Get campaign statistics
    */
+
   async getCampaignStats(campaignId: string): Promise<{
     totalApplications: number;
     pendingApplications: number;
@@ -1169,6 +1382,14 @@ export class PrismaCampaignService {
     publishedContent: number;
     totalEngagement: Record<string, number>;
     averageEngagement: Record<string, number>;
+    additionalStats: {
+      activeCreators: number;
+      completedCreators: number;
+      totalRevisions: number;
+      averageRevisions: number;
+      submissionRate: number;
+      totalSharedDrafts: number;
+    };
   }> {
     try {
       const [
@@ -1180,7 +1401,10 @@ export class PrismaCampaignService {
         pendingContent,
         approvedContent,
         publishedContent,
+        activeCreators,
+        completedCreators,
       ] = await Promise.all([
+        // Application statistics
         this.prisma.campaign_applications.count({
           where: { campaignId },
         }),
@@ -1193,58 +1417,196 @@ export class PrismaCampaignService {
         this.prisma.campaign_applications.count({
           where: { campaignId, status: "rejected" },
         }),
-        this.prisma.campaign_content.count({
+
+        // Content statistics (using won_campaign_bids as content representation)
+        this.prisma.won_campaign_bids.count({
           where: { campaignId },
         }),
-        this.prisma.campaign_content.count({
-          where: { campaignId, status: "pending_approval" },
+        this.prisma.won_campaign_bids.count({
+          where: { campaignId, status: "draft" },
         }),
-        this.prisma.campaign_content.count({
+        this.prisma.won_campaign_bids.count({
           where: { campaignId, status: "approved" },
         }),
-        this.prisma.campaign_content.count({
+        this.prisma.won_campaign_bids.count({
+          where: { campaignId, status: "published" },
+        }),
+
+        // Additional creator statistics
+        this.prisma.won_campaign_bids.count({
+          where: {
+            campaignId,
+            status: { in: ["draft", "pending_approval", "approved"] },
+          },
+        }),
+        this.prisma.won_campaign_bids.count({
           where: { campaignId, status: "published" },
         }),
       ]);
 
+      // Get revision statistics
+      const revisionStats = await this.prisma.won_campaign_bids.aggregate({
+        where: { campaignId },
+        _sum: {
+          revisionsUsed: true,
+        },
+        _avg: {
+          revisionsUsed: true,
+        },
+      });
+
+      const totalRevisions = revisionStats._sum.revisionsUsed || 0;
+      const averageRevisions = revisionStats._avg.revisionsUsed || 0;
+
+      // Calculate submission rate
+      const submittedContent = await this.prisma.won_campaign_bids.count({
+        where: { campaignId, isSubmitted: true },
+      });
+      const submissionRate =
+        totalContent > 0 ? (submittedContent / totalContent) * 100 : 0;
+
+      // Count shared drafts
+      const totalSharedDrafts = await this.prisma.shared_drafts.count({
+        where: { campaignId },
+      });
+
       // Get engagement metrics for published content
-      const contentWithEngagement = await this.prisma.campaign_content.findMany(
-        {
-          where: {
-            campaignId,
-            status: "published",
-            engagementMetrics: { not: null },
-          },
-          select: {
-            engagementMetrics: true,
-          },
-        }
-      );
+      const engagementData = await this.prisma.engagement_metrics.findMany({
+        where: {
+          campaignId,
+          // Only get metrics for content that has actual Twitter engagement data
+          twitterId: { not: undefined },
+        },
+        select: {
+          likeCount: true,
+          retweetCount: true,
+          replyCount: true,
+          quoteCount: true,
+          bookmarkCount: true,
+          impressionCount: true,
+          totalEngagementCount: true,
+          engagementRate: true,
+          urlLinkClicks: true,
+          userProfileClicks: true,
+          videoViewCount: true,
+          reachCount: true,
+          organicImpressionCount: true,
+          organicLikeCount: true,
+          organicRetweetCount: true,
+          organicReplyCount: true,
+          promotedImpressionCount: true,
+          promotedLikeCount: true,
+          promotedRetweetCount: true,
+          promotedReplyCount: true,
+        },
+      });
 
       let totalEngagement: Record<string, number> = {};
       let averageEngagement: Record<string, number> = {};
 
-      if (contentWithEngagement.length > 0) {
-        const allMetrics = contentWithEngagement.map((content) =>
-          JSON.parse(content.engagementMetrics!)
-        );
+      if (engagementData.length > 0) {
+        // Calculate totals for all engagement metrics
+        const metrics = {
+          likes: engagementData.reduce(
+            (sum, item) => sum + (item.likeCount || 0),
+            0
+          ),
+          retweets: engagementData.reduce(
+            (sum, item) => sum + (item.retweetCount || 0),
+            0
+          ),
+          replies: engagementData.reduce(
+            (sum, item) => sum + (item.replyCount || 0),
+            0
+          ),
+          quotes: engagementData.reduce(
+            (sum, item) => sum + (item.quoteCount || 0),
+            0
+          ),
+          bookmarks: engagementData.reduce(
+            (sum, item) => sum + (item.bookmarkCount || 0),
+            0
+          ),
+          impressions: engagementData.reduce(
+            (sum, item) => sum + (item.impressionCount || 0),
+            0
+          ),
+          totalEngagements: engagementData.reduce(
+            (sum, item) => sum + (item.totalEngagementCount || 0),
+            0
+          ),
+          urlClicks: engagementData.reduce(
+            (sum, item) => sum + (item.urlLinkClicks || 0),
+            0
+          ),
+          profileClicks: engagementData.reduce(
+            (sum, item) => sum + (item.userProfileClicks || 0),
+            0
+          ),
+          videoViews: engagementData.reduce(
+            (sum, item) => sum + (item.videoViewCount || 0),
+            0
+          ),
+          reach: engagementData.reduce(
+            (sum, item) => sum + (item.reachCount || 0),
+            0
+          ),
 
-        // Calculate totals and averages
-        const metricsKeys = new Set<string>();
-        allMetrics.forEach((metrics) => {
-          Object.keys(metrics).forEach((key) => metricsKeys.add(key));
+          // Organic metrics
+          organicImpressions: engagementData.reduce(
+            (sum, item) => sum + (item.organicImpressionCount || 0),
+            0
+          ),
+          organicLikes: engagementData.reduce(
+            (sum, item) => sum + (item.organicLikeCount || 0),
+            0
+          ),
+          organicRetweets: engagementData.reduce(
+            (sum, item) => sum + (item.organicRetweetCount || 0),
+            0
+          ),
+          organicReplies: engagementData.reduce(
+            (sum, item) => sum + (item.organicReplyCount || 0),
+            0
+          ),
+
+          // Promoted metrics
+          promotedImpressions: engagementData.reduce(
+            (sum, item) => sum + (item.promotedImpressionCount || 0),
+            0
+          ),
+          promotedLikes: engagementData.reduce(
+            (sum, item) => sum + (item.promotedLikeCount || 0),
+            0
+          ),
+          promotedRetweets: engagementData.reduce(
+            (sum, item) => sum + (item.promotedRetweetCount || 0),
+            0
+          ),
+          promotedReplies: engagementData.reduce(
+            (sum, item) => sum + (item.promotedReplyCount || 0),
+            0
+          ),
+        };
+
+        totalEngagement = metrics;
+
+        // Calculate averages
+
+        Object.entries(metrics).forEach(([key, value]) => {
+          averageEngagement[key] = value / engagementData.length;
         });
 
-        metricsKeys.forEach((key) => {
-          const values = allMetrics
-            .map((metrics) => metrics[key] || 0)
-            .filter((val) => typeof val === "number");
+        // Calculate average engagement rate separately since it's already a percentage
+        const avgEngagementRate =
+          engagementData
+            .filter((item) => item.engagementRate !== null)
+            .reduce((sum, item) => sum + (item.engagementRate || 0), 0) /
+          engagementData.filter((item) => item.engagementRate !== null).length;
 
-          if (values.length > 0) {
-            totalEngagement[key] = values.reduce((sum, val) => sum + val, 0);
-            averageEngagement[key] = totalEngagement[key] / values.length;
-          }
-        });
+        if (!isNaN(avgEngagementRate)) {
+          averageEngagement.engagementRate = avgEngagementRate;
+        }
       }
 
       return {
@@ -1258,6 +1620,14 @@ export class PrismaCampaignService {
         publishedContent,
         totalEngagement,
         averageEngagement,
+        additionalStats: {
+          activeCreators,
+          completedCreators,
+          totalRevisions,
+          averageRevisions: Math.round(averageRevisions * 100) / 100, // Round to 2 decimal places
+          submissionRate: Math.round(submissionRate * 100) / 100, // Round to 2 decimal places
+          totalSharedDrafts,
+        },
       };
     } catch (error) {
       console.error("Error fetching campaign stats:", error);
@@ -1265,6 +1635,9 @@ export class PrismaCampaignService {
     }
   }
 
+  /**
+   * Get user's campaign creator status and content for a specific campaign
+   */
   /**
    * Get user's campaign creator status and content for a specific campaign
    */
@@ -1276,6 +1649,7 @@ export class PrismaCampaignService {
     application?: any;
     isApproved: boolean;
     creator?: any;
+    wonSlot?: any;
     content: Array<{
       id: string;
       campaignId: string;
@@ -1284,14 +1658,23 @@ export class PrismaCampaignService {
       status: string;
       content: any;
       mediaMetadata: any;
-      tweetIds: string[];
-      transactionHash?: string;
-      engagementMetrics: any;
-      paymentAmount?: number;
-      paymentTxHash?: string;
+      maxRevisions: number;
+      revisionsUsed: number;
+      isSubmitted: boolean;
+      sharedDraftId?: string;
+      engagementMetrics?: any;
       createdAt: string;
       updatedAt: string;
-      publishedAt?: string;
+    }>;
+    sharedDrafts: Array<{
+      id: string;
+      draftId: string;
+      draftType: string;
+      status: string;
+      accessToken: string;
+      canComment: boolean;
+      expiresAt: string;
+      createdAt: string;
     }>;
   }> {
     try {
@@ -1311,6 +1694,28 @@ export class PrismaCampaignService {
         },
       });
 
+      // Check if user has a won campaign slot (accepted creator with content slot)
+      const wonSlot = await this.prisma.won_campaign_bids.findFirst({
+        where: {
+          campaignId,
+          acceptedCreatorId: userId,
+        },
+        include: {
+          sharedDraft: {
+            select: {
+              id: true,
+              draftId: true,
+              draftType: true,
+              status: true,
+              accessToken: true,
+              canComment: true,
+              expiresAt: true,
+              createdAt: true,
+            },
+          },
+        },
+      });
+
       // Get user's content for this campaign
       let content: Array<{
         id: string;
@@ -1320,41 +1725,163 @@ export class PrismaCampaignService {
         status: string;
         content: any;
         mediaMetadata: any;
-        tweetIds: string[];
-        transactionHash?: string;
-        engagementMetrics: any;
-        paymentAmount?: number;
-        paymentTxHash?: string;
+        maxRevisions: number;
+        revisionsUsed: number;
+        isSubmitted: boolean;
+        sharedDraftId?: string;
+        engagementMetrics?: any;
         createdAt: string;
         updatedAt: string;
-        publishedAt?: string;
       }> = [];
 
-      if (creator) {
-        const contentItems = await this.prisma.campaign_content.findMany({
-          where: {
-            campaignId,
-            creatorId: creator.id,
-          },
-          orderBy: { createdAt: "desc" },
-        });
+      // Get shared drafts for this campaign and user
+      let sharedDrafts: Array<{
+        id: string;
+        draftId: string;
+        draftType: string;
+        status: string;
+        accessToken: string;
+        canComment: boolean;
+        expiresAt: string;
+        createdAt: string;
+      }> = [];
 
-        content = contentItems.map((item) => ({
-          ...item,
-          content: item.content ? JSON.parse(item.content) : null,
-          mediaMetadata: item.mediaMetadata
-            ? JSON.parse(item.mediaMetadata)
-            : null,
-          tweetIds: item.tweetIds ? JSON.parse(item.tweetIds) : [],
-          engagementMetrics: item.engagementMetrics
-            ? JSON.parse(item.engagementMetrics)
-            : null,
-          transactionHash: item.transactionHash || undefined,
-          paymentAmount: item.paymentAmount || undefined,
-          paymentTxHash: item.paymentTxHash || undefined,
-          publishedAt: item.publishedAt || undefined,
-        }));
+      if (wonSlot) {
+        // If user has a won slot, get the content associated with it
+        let draftContent = null;
+        let contentType = "unknown";
+
+        if (wonSlot.sharedDraft) {
+          const { draftId, draftType } = wonSlot.sharedDraft;
+
+          if (draftType === "tweet") {
+            const tweet = await this.prisma.draft_tweets.findUnique({
+              where: { id: draftId },
+              select: {
+                id: true,
+                content: true,
+                mediaMetadata: true,
+                status: true,
+                tags: true,
+                createdAt: true,
+                updatedAt: true,
+                scheduledFor: true,
+              },
+            });
+
+            if (tweet) {
+              draftContent = {
+                ...tweet,
+                mediaMetadata: tweet.mediaMetadata
+                  ? JSON.parse(tweet.mediaMetadata)
+                  : null,
+                tags: tweet.tags ? JSON.parse(tweet.tags) : [],
+              };
+              contentType = "tweet";
+            }
+          } else if (draftType === "thread") {
+            const thread = await this.prisma.draft_threads.findUnique({
+              where: { id: draftId },
+              include: {
+                tweets: {
+                  select: {
+                    id: true,
+                    content: true,
+                    mediaMetadata: true,
+                    position: true,
+                  },
+                  orderBy: { position: "asc" },
+                },
+              },
+            });
+
+            if (thread) {
+              draftContent = {
+                ...thread,
+                tweetIds: thread.tweetIds ? JSON.parse(thread.tweetIds) : [],
+                tags: thread.tags ? JSON.parse(thread.tags) : [],
+                tweets: thread.tweets.map((tweet) => ({
+                  ...tweet,
+                  mediaMetadata: tweet.mediaMetadata
+                    ? JSON.parse(tweet.mediaMetadata)
+                    : null,
+                })),
+              };
+              contentType = "thread";
+            }
+          }
+
+          // Get engagement metrics for this content
+          let engagementMetrics = null;
+          if (draftContent) {
+            const metrics = await this.prisma.engagement_metrics.findFirst({
+              where: {
+                contentId: draftContent.id,
+                contentType: contentType === "tweet" ? "tweet" : "thread",
+              },
+              select: {
+                likeCount: true,
+                retweetCount: true,
+                replyCount: true,
+                quoteCount: true,
+                impressionCount: true,
+                engagementRate: true,
+                totalEngagementCount: true,
+                twitterId: true,
+              },
+            });
+            engagementMetrics = metrics;
+          }
+
+          content.push({
+            id: wonSlot.id,
+            campaignId: wonSlot.campaignId,
+            creatorId: wonSlot.acceptedCreatorId,
+            type: contentType,
+            status: wonSlot.status,
+            content: draftContent,
+            mediaMetadata: null,
+            // mediaMetadata: draftContent?.mediaMetadata || null,
+            maxRevisions: wonSlot.maxRevisions,
+            revisionsUsed: wonSlot.revisionsUsed,
+            isSubmitted: wonSlot.isSubmitted,
+            sharedDraftId: wonSlot.sharedDraftId || undefined,
+            engagementMetrics,
+            createdAt: wonSlot.createdAt,
+            updatedAt: wonSlot.updatedAt,
+          });
+
+          // Add the shared draft to the shared drafts array
+          if (wonSlot.sharedDraft) {
+            sharedDrafts.push(wonSlot.sharedDraft);
+          }
+        }
       }
+
+      // Also get any additional shared drafts for this campaign and user
+      const additionalSharedDrafts = await this.prisma.shared_drafts.findMany({
+        where: {
+          campaignId,
+          creatorId: userId,
+          // Exclude the one we already got from wonSlot to avoid duplicates
+          id: wonSlot?.sharedDraftId
+            ? { not: wonSlot.sharedDraftId }
+            : undefined,
+        },
+        select: {
+          id: true,
+          draftId: true,
+          draftType: true,
+          status: true,
+          accessToken: true,
+          canComment: true,
+          expiresAt: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: "desc" },
+      });
+
+      sharedDrafts.push(...additionalSharedDrafts);
 
       return {
         hasApplied: !!application,
@@ -1371,7 +1898,22 @@ export class PrismaCampaignService {
           : undefined,
         isApproved: !!creator,
         creator,
+        wonSlot: wonSlot
+          ? {
+              id: wonSlot.id,
+              campaignId: wonSlot.campaignId,
+              acceptedCreatorId: wonSlot.acceptedCreatorId,
+              status: wonSlot.status,
+              maxRevisions: wonSlot.maxRevisions,
+              revisionsUsed: wonSlot.revisionsUsed,
+              isSubmitted: wonSlot.isSubmitted,
+              sharedDraftId: wonSlot.sharedDraftId,
+              createdAt: wonSlot.createdAt,
+              updatedAt: wonSlot.updatedAt,
+            }
+          : undefined,
         content,
+        sharedDrafts,
       };
     } catch (error) {
       console.error("Error fetching user campaign status:", error);
@@ -1491,6 +2033,72 @@ export class PrismaCampaignService {
     }
   }
 
+  async createSharedDraftForWonCampaignApplication(
+    campaignId: string,
+    userId: string,
+    draftId: string
+  ): Promise<string | null> {
+    try {
+      // Get the won campaign stuff;
+
+      const wonCampaignBid = await this.prisma.campaigns.findUnique({
+        where: { id: campaignId },
+      });
+
+      // // Get the won bid with related data
+      // const wonBid = await this.prisma.won_bids.findUnique({
+      //   where: { id: wonBidId },
+      //   include: {
+      //     slot: true,
+      //   },
+      // });
+
+      if (!wonCampaignBid) {
+        throw new Error(`Won Campaign bid with ID ${wonCampaignBid} not found`);
+      }
+      // if (!wonBid) {
+      //   throw new Error(`Won bid with ID ${wonBidId} not found`);
+      // }
+
+      // // Create the shared draft
+      const sharedDraft = await sharedDraftsService.createSharedDraftForWonBid(
+        draftId,
+        wonCampaignBid.ownerId,
+        userId,
+        campaignId
+      );
+
+      // // Create the shared draft
+      // const sharedDraft = await sharedDraftsService.createSharedDraftForWonBid(
+      //   draftId,
+      //   wonBid.creatorId,
+      //   wonBid.buyerId,
+      //   wonBid.slotId
+      // );
+
+      // TODO
+      await this.prisma.won_campaign_bids.update({
+        where: {
+          campaignId_acceptedCreatorId: {
+            campaignId: campaignId,
+            acceptedCreatorId: userId,
+          },
+        },
+        data: {
+          sharedDraftId: sharedDraft.id,
+        },
+      });
+
+      // // Link the shared draft to the won bid
+      // await this.linkSharedDraftToWonBid(wonBidId, sharedDraft.id);
+
+      return sharedDraft.accessToken;
+    } catch (error) {
+      console.error("Error creating shared draft for won bid:", error);
+      return null;
+    }
+  }
+
   /**
    * Private helper method to transform campaign data
    */
@@ -1519,9 +2127,11 @@ export class PrismaCampaignService {
         this.prisma.campaign_creators.count({
           where: { campaignId: campaign.id },
         }),
-        this.prisma.campaign_content.count({
-          where: { campaignId: campaign.id },
-        }),
+        // TODO
+        0,
+        // this.prisma.campaign_content.count({
+        //   where: { campaignId: campaign.id },
+        // }),
       ]);
 
     // Calculate computed fields

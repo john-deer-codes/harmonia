@@ -27,6 +27,8 @@ model user_tokens {
   profileImageUrl String? // Profile picture URL
   verified        Boolean @default(false) // Twitter verification status
   verifiedType    String? // Verification type (blue, government, etc.)
+  followersCount  Int     @default(0)
+  followingCount  Int     @default(0)
   createdAt       String?
   slotConfig      String? // JSON string of slot configuration settings
 
@@ -58,13 +60,16 @@ model user_tokens {
   notification_preferences notification_preferences[]
   notifications            notifications[]
 
-  createdSlots          won_bids[]              @relation("slotCreator")
-  boughtSlots           won_bids[]              @relation("slotBuyer")
-  campaign_applications campaign_applications[]
-  creator_payouts       creator_payouts[]
-  bonus_progress        bonus_progress[]
-  engagement_metrics    engagement_metrics[]
-  ownedCampaigns        campaigns[]             @relation("campaignOwner")
+  createdSlots            won_bids[]                @relation("slotCreator")
+  boughtSlots             won_bids[]                @relation("slotBuyer")
+  campaign_applications   campaign_applications[]
+  creator_payouts         creator_payouts[]
+  bonus_progress          bonus_progress[]
+  engagement_metrics      engagement_metrics[]
+  ownedCampaigns          campaigns[]               @relation("campaignOwner")
+  engagement_aggregations engagement_aggregations[]
+  ownedCampaignSlots      won_campaign_bids[]       @relation("campaignSlotOwner")
+  creatorCampaignSlots    won_campaign_bids[]       @relation("campaignSlotCreator")
 }
 
 //==============================================================================
@@ -118,6 +123,7 @@ model draft_tweets {
   @@index([userId]) // For retrieving user's drafts
   @@index([slotId]) // For retrieving drafts associated with a slot
   @@index([campaignId]) // For retrieving drafts associated with a campaign
+  @@index([status])
 }
 
 /// Stores draft threads (multiple connected tweets) with metadata
@@ -268,8 +274,9 @@ model shared_drafts {
   won_bids won_bids?
 
   // Add these two relationship fields:
-  slot     user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
-  campaign campaigns?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  slot         user_slots?        @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  campaign     campaigns?         @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaignSlot won_campaign_bids?
 
   // Indexes for query optimization
   @@index([draftId]) // For retrieving shared draft info
@@ -340,15 +347,16 @@ model teams {
   updatedAt String // Last update timestamp
 
   // Relationships - members & content
-  members           team_members[] // Team members
-  invites           team_invites[] // Pending team invitations
-  draft_tweets      draft_tweets[] // Team's draft tweets
-  draft_threads     draft_threads[] // Team's draft threads
-  scheduled_tweets  scheduled_tweets[] // Team's scheduled tweets
-  scheduled_threads scheduled_threads[] // Team's scheduled threads
-  published_content published_content[]
-  campaigns         campaigns[]
-  notifications     notifications[]
+  members                 team_members[] // Team members
+  invites                 team_invites[] // Pending team invitations
+  draft_tweets            draft_tweets[] // Team's draft tweets
+  draft_threads           draft_threads[] // Team's draft threads
+  scheduled_tweets        scheduled_tweets[] // Team's scheduled tweets
+  scheduled_threads       scheduled_threads[] // Team's scheduled threads
+  published_content       published_content[]
+  campaigns               campaigns[]
+  notifications           notifications[]
+  engagement_aggregations engagement_aggregations[]
 }
 
 /// Stores team membership information
@@ -589,17 +597,18 @@ model campaigns {
   owner            user_tokens             @relation("campaignOwner", fields: [ownerId], references: [userId], onDelete: Cascade)
   applications     campaign_applications[] // Applications to this campaign
   approvedCreators campaign_creators[] // Approved creators for this campaign
-  content          campaign_content[] // Content created for this campaign
   draft_tweets     draft_tweets[] // Draft tweets associated with this campaign
   draft_threads    draft_threads[] // Draft threads associated with this campaign
 
   // Relationships - team (optional)
-  teamId             String?
-  team               teams?               @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  notifications      notifications[]
-  bonus_progress     bonus_progress[]
-  engagement_metrics engagement_metrics[]
-  shared_drafts      shared_drafts[]
+  teamId                  String?
+  team                    teams?                    @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  notifications           notifications[]
+  bonus_progress          bonus_progress[]
+  engagement_metrics      engagement_metrics[]
+  shared_drafts           shared_drafts[]
+  engagement_aggregations engagement_aggregations[]
+  campaignSlots           won_campaign_bids[]
 
   @@index([ownerId])
   @@index([status])
@@ -615,7 +624,7 @@ model campaign_applications {
   status          String // Status: pending, approved, rejected
   pitch           String? // Creator's pitch for the campaign
   mediaLinks      String? // JSON array of portfolio links
-  engagementStats String? // JSON string of engagement statistics
+  engagementStats String? // id  of engagement statistics
   createdAt       String
   updatedAt       String
   reviewedAt      String?
@@ -624,9 +633,11 @@ model campaign_applications {
   // Relationships
   campaign campaigns @relation(fields: [campaignId], references: [id], onDelete: Cascade)
 
-  engagementMetrics engagement_metrics[]
+  engagementMetrics       engagement_metrics[]
+  engagement_aggregations engagement_aggregations[]
 
-  creator user_tokens @relation(fields: [applicantId], references: [userId], onDelete: Cascade)
+  creator user_tokens        @relation(fields: [applicantId], references: [userId], onDelete: Cascade)
+  wonSlot won_campaign_bids?
 
   @@index([campaignId])
   @@index([applicantId])
@@ -646,35 +657,7 @@ model campaign_creators {
   updatedAt       String
 
   // Relationships
-  campaign campaigns          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  content  campaign_content[]
-
-  @@index([campaignId])
-  @@index([creatorId])
-  @@index([status])
-}
-
-/// Stores content created for campaigns
-model campaign_content {
-  id                String  @id
-  campaignId        String
-  creatorId         String // Twitter ID of the creator
-  type              String // Content type: text, image, video, thread, etc.
-  status            String // Status: draft, pending_approval, approved, published, rejected
-  content           String? // JSON string of content (draft)
-  mediaMetadata     String? // JSON string of media info
-  tweetIds          String? // JSON array of published Tweet IDs
-  transactionHash   String? // Blockchain transaction hash if applicable
-  engagementMetrics String? // JSON string of verified engagement metrics
-  paymentAmount     Float? // Final payment amount
-  paymentTxHash     String? // Payment transaction hash
-  createdAt         String
-  updatedAt         String
-  publishedAt       String?
-
-  // Relationships
-  campaign campaigns         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  creator  campaign_creators @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  campaign campaigns @relation(fields: [campaignId], references: [id], onDelete: Cascade)
 
   @@index([campaignId])
   @@index([creatorId])
@@ -754,7 +737,7 @@ model notification_preferences {
 model won_bids {
   id            String  @id // Unique identifier for won bid
   bidId         String  @unique // Reference to the original bid
-  auctionId     String // Reference to the auction
+  auctionId     String  @unique // Reference to the auction
   slotId        String // Reference to the slot
   creatorId     String // Creator who owns the slot
   buyerId       String // User who won the bid
@@ -784,16 +767,48 @@ model won_bids {
   @@index([buyerId])
 }
 
+// First, the won_bids model
+model won_campaign_bids {
+  id                String      @id // Unique identifier for won campaign slot
+  applicationId     String      @unique // Reference to the campaign application
+  campaignId        String // Reference to the campaign
+  campaignOwnerId   String // Campaign owner (brand) user ID
+  acceptedCreatorId String      @unique // Accepted creator user ID
+  maxRevisions      Int // Maximum number of revisions allowed
+  revisionsUsed     Int         @default(0) // Number of revisions already used
+  isSubmitted       Boolean     @default(false) // Whether content has been submitted
+  sharedDraftId     String?     @unique // Reference to shared draft for collaboration
+  status            DraftStatus @default(draft)
+  createdAt         String // Creation timestamp
+  updatedAt         String // Last update timestamp
+
+  // Relationships
+  application     campaign_applications @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  campaign        campaigns             @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaignOwner   user_tokens           @relation("campaignSlotOwner", fields: [campaignOwnerId], references: [userId], onDelete: Cascade)
+  campaignCreator user_tokens           @relation("campaignSlotCreator", fields: [acceptedCreatorId], references: [userId], onDelete: Cascade)
+  sharedDraft     shared_drafts?        @relation(fields: [sharedDraftId], references: [id], onDelete: SetNull)
+
+  @@unique([campaignId, acceptedCreatorId])
+  @@index([applicationId])
+  @@index([campaignId])
+  @@index([campaignOwnerId])
+  @@index([acceptedCreatorId])
+  @@index([status])
+}
+
 model creator_payouts {
-  id          String  @id
-  userId      String
-  amount      Float // Amount of this payout
-  type        String // "campaign_base", "campaign_bonus", "auction", "token_sale", etc.
-  status      String // "pending", "processing", "completed"
-  sourceId    String // ID of campaign, auction, etc. that generated this
-  sourceType  String // "campaign", "auction", "token_sale", etc.
-  createdAt   String
-  completedAt String? // When payment was completed
+  id            String  @id
+  userId        String
+  amount        Float // Amount of this payout
+  type          String // "campaign_base", "campaign_bonus", "auction", "token_sale", etc.
+  status        String // "pending", "processing", "completed"
+  sourceId      String // ID of campaign, auction, etc. that generated this
+  sourceType    String // "campaign", "auction", "token_sale", etc.
+  createdAt     String
+  completedAt   String? // When payment was completed
+  paymentAmount Float? // Final payment amount
+  paymentTxHash String? // Payment transaction hash
 
   // Relationship to user
   user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
@@ -827,16 +842,86 @@ model bonus_progress {
 }
 
 model engagement_metrics {
-  id          String @id
+  id          String      @id
   contentId   String // ID of the tweet/thread
-  contentType String // "tweet" or "thread"
+  contentType ContentType // "tweet" or "thread"
   twitterId   String // Actual Twitter post ID
-  metrics     Json // {likes, retweets, replies, quotes, views, etc.}
-  updatedAt   String // Last time metrics were updated
-  createdAt   String // When this metrics record was first created
 
-  // Relationships to content
-  // Need conditional relationship based on contentType
+  // === PUBLIC METRICS (Available for any tweet) ===
+  likeCount     Int @default(0) // Number of likes on the tweet
+  retweetCount  Int @default(0) // Number of retweets
+  replyCount    Int @default(0) // Number of replies
+  quoteCount    Int @default(0) // Number of quote tweets
+  bookmarkCount Int @default(0) // Number of bookmarks (if available)
+
+  // === NON-PUBLIC METRICS (Only for owned tweets) ===
+  impressionCount   Int? // Number of times tweet was viewed
+  urlLinkClicks     Int? // Clicks on URLs in the tweet
+  userProfileClicks Int? // Clicks on user profile from tweet
+
+  // === ORGANIC METRICS (Non-promoted engagement) ===
+  organicImpressionCount   Int? // Organic impressions
+  organicLikeCount         Int? // Organic likes
+  organicRetweetCount      Int? // Organic retweets
+  organicReplyCount        Int? // Organic replies
+  organicQuoteCount        Int? // Organic quotes
+  organicUrlLinkClicks     Int? // Organic URL clicks
+  organicUserProfileClicks Int? // Organic profile clicks
+
+  // === PROMOTED METRICS (For promoted tweets) ===
+  promotedImpressionCount   Int? // Promoted impressions
+  promotedLikeCount         Int? // Promoted likes
+  promotedRetweetCount      Int? // Promoted retweets
+  promotedReplyCount        Int? // Promoted replies
+  promotedQuoteCount        Int? // Promoted quotes
+  promotedUrlLinkClicks     Int? // Promoted URL clicks
+  promotedUserProfileClicks Int? // Promoted profile clicks
+
+  // === VIDEO METRICS (For video content) ===
+  videoViewCount        Int? // Total video views
+  videoPlayback0Count   Int? // 0% quartile playback
+  videoPlayback25Count  Int? // 25% quartile playback
+  videoPlayback50Count  Int? // 50% quartile playback
+  videoPlayback75Count  Int? // 75% quartile playback
+  videoPlayback100Count Int? // 100% quartile playback
+
+  // === CALCULATED METRICS ===
+  totalEngagementCount   Int    @default(0) // Sum of likes + retweets + replies + quotes
+  engagementRate         Float? // (total engagements / impressions) * 100
+  organicEngagementRate  Float? // Organic engagement rate
+  promotedEngagementRate Float? // Promoted engagement rate
+
+  // === ADDITIONAL ENGAGEMENT METRICS ===
+  hashtagClicks      Int? // Clicks on hashtags in the tweet
+  mentionClicks      Int? // Clicks on mentions in the tweet
+  mediaClicks        Int? // Clicks on media (images/videos)
+  mediaViews         Int? // Views of media content
+  emailTweetClicks   Int? // Email shares of the tweet
+  appInstallAttempts Int? // App install attempts from tweet
+  appOpens           Int? // App opens from tweet
+  detailExpands      Int? // Tweet detail expands
+  permalinkClicks    Int? // Clicks on tweet permalink
+  userFollows        Int? // User follows generated from tweet
+
+  // === REACH METRICS ===
+  reachCount     Int? // Unique users who saw the tweet
+  potentialReach Int? // Potential reach based on followers
+
+  // === TEMPORAL TRACKING ===
+  updatedAt     String // Last time metrics were updated
+  createdAt     String // When this metrics record was first created
+  lastFetchedAt DateTime? // Last time data was fetched from API
+
+  // === METADATA ===
+  dataSource   String  @default("twitter_api_v2") // Source of the data
+  apiVersion   String  @default("v2") // API version used
+  hasNonPublic Boolean @default(false) // Whether non-public metrics are available
+  hasOrganic   Boolean @default(false) // Whether organic metrics are available
+  hasPromoted  Boolean @default(false) // Whether promoted metrics are available
+  isOwned      Boolean @default(false) // Whether this is an owned tweet
+
+  // === RELATIONSHIPS ===
+  // Conditional relationship based on contentType
   tweetId  String?
   threadId String?
   tweet    draft_tweets?  @relation(fields: [tweetId], references: [id], onDelete: SetNull)
@@ -855,9 +940,10 @@ model engagement_metrics {
   campaign                campaigns?             @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   campaign_applications   campaign_applications? @relation(fields: [campaign_applicationsId], references: [id])
   campaign_applicationsId String?
-  user_slots              user_slots?            @relation(fields: [user_slotsId], references: [id])
   user_slotsId            String?
+  user_slots              user_slots?            @relation(fields: [user_slotsId], references: [id])
 
+  // === INDEXES ===
   @@index([contentId, contentType])
   @@index([twitterId])
   @@index([userId])
@@ -865,12 +951,212 @@ model engagement_metrics {
   @@index([publishedContentId])
   @@index([tweetId])
   @@index([threadId])
+  @@index([totalEngagementCount])
+  @@index([engagementRate])
+  @@index([impressionCount])
+  @@index([lastFetchedAt])
+  @@index([isOwned])
+  @@index([dataSource])
 }
 
-enum CampaignType {
-  open
-  approval
-  bounty
+// Comprehensive engagement aggregations table for analytics dashboard
+model engagement_aggregations {
+  id String @id @default(cuid())
+
+  // === AGGREGATION METADATA ===
+  userId      String
+  timeframe   AggregationTimeframe // "daily", "weekly", "monthly", "quarterly", "yearly"
+  periodStart DateTime // Start of the aggregation period
+  periodEnd   DateTime // End of the aggregation period
+  periodKey   String // Human-readable period identifier (e.g., "2024-W21", "2024-05", "2024-Q2")
+
+  // Content filters (optional for segmented aggregations)
+  campaignId  String? // Specific campaign aggregation
+  contentType ContentType? // "tweet" or "thread" or null for all
+  teamId      String? // Team-specific aggregation
+
+  // === CONTENT COUNTS ===
+  totalPosts   Int @default(0) // Total number of posts in this period
+  totalTweets  Int @default(0) // Number of individual tweets
+  totalThreads Int @default(0) // Number of threads
+  totalVideos  Int @default(0) // Number of video posts
+
+  // === PUBLIC ENGAGEMENT METRICS ===
+  totalLikes       Int @default(0)
+  totalRetweets    Int @default(0)
+  totalReplies     Int @default(0)
+  totalQuotes      Int @default(0)
+  totalBookmarks   Int @default(0)
+  totalEngagements Int @default(0) // Sum of all engagement types
+
+  // === REACH & IMPRESSION METRICS ===
+  totalImpressions    Int @default(0)
+  totalReach          Int @default(0) // Unique users reached
+  totalPotentialReach Int @default(0)
+
+  // === CLICK & CONVERSION METRICS ===
+  totalUrlClicks       Int @default(0)
+  totalProfileClicks   Int @default(0)
+  totalHashtagClicks   Int @default(0)
+  totalMentionClicks   Int @default(0)
+  totalMediaClicks     Int @default(0)
+  totalMediaViews      Int @default(0)
+  totalDetailExpands   Int @default(0)
+  totalPermalinkClicks Int @default(0)
+  totalEmailShares     Int @default(0)
+  totalUserFollows     Int @default(0) // New follows generated
+
+  // === VIDEO-SPECIFIC METRICS ===
+  totalVideoViews       Int @default(0)
+  totalVideoPlayback0   Int @default(0) // Started watching
+  totalVideoPlayback25  Int @default(0) // 25% completion
+  totalVideoPlayback50  Int @default(0) // 50% completion
+  totalVideoPlayback75  Int @default(0) // 75% completion
+  totalVideoPlayback100 Int @default(0) // 100% completion
+
+  // === ORGANIC VS PROMOTED BREAKDOWN ===
+  organicImpressions   Int @default(0)
+  organicLikes         Int @default(0)
+  organicRetweets      Int @default(0)
+  organicReplies       Int @default(0)
+  organicQuotes        Int @default(0)
+  organicUrlClicks     Int @default(0)
+  organicProfileClicks Int @default(0)
+
+  promotedImpressions   Int @default(0)
+  promotedLikes         Int @default(0)
+  promotedRetweets      Int @default(0)
+  promotedReplies       Int @default(0)
+  promotedQuotes        Int @default(0)
+  promotedUrlClicks     Int @default(0)
+  promotedProfileClicks Int @default(0)
+
+  // === AVERAGE METRICS (Per Post) ===
+  avgLikesPerPost       Float @default(0)
+  avgRetweetsPerPost    Float @default(0)
+  avgRepliesPerPost     Float @default(0)
+  avgImpressionsPerPost Float @default(0)
+  avgEngagementsPerPost Float @default(0)
+  avgVideoViewsPerPost  Float @default(0)
+  avgUrlClicksPerPost   Float @default(0)
+
+  // === ENGAGEMENT RATES ===
+  avgEngagementRate      Float @default(0) // Total engagements / impressions
+  avgLikeRate            Float @default(0) // Likes / impressions
+  avgRetweetRate         Float @default(0) // Retweets / impressions
+  avgReplyRate           Float @default(0) // Replies / impressions
+  avgClickThroughRate    Float @default(0) // URL clicks / impressions
+  avgVideoCompletionRate Float @default(0) // 100% completions / video views
+
+  // === VIDEO QUARTILE RATES ===
+  videoQuartileQ1Rate Float @default(0) // 25% completion rate
+  videoQuartileQ2Rate Float @default(0) // 50% completion rate
+  videoQuartileQ3Rate Float @default(0) // 75% completion rate
+  videoQuartileQ4Rate Float @default(0) // 100% completion rate
+
+  // === GROWTH METRICS (Compared to Previous Period) ===
+  likesGrowth           Float? // Percentage growth from previous period
+  retweetsGrowth        Float?
+  repliesGrowth         Float?
+  impressionsGrowth     Float?
+  engagementGrowth      Float?
+  postsGrowth           Float?
+  videoViewsGrowth      Float?
+  urlClicksGrowth       Float?
+  followersGainedGrowth Float?
+
+  // === PERFORMANCE SCORES (0-100) ===
+  reachScore            Float @default(0) // Based on impressions vs follower count
+  engagementScore       Float @default(0) // Based on engagement rate vs benchmarks
+  influenceScore        Float @default(0) // Based on retweets and amplification
+  conversionScore       Float @default(0) // Based on click-through rates
+  loyaltyScore          Float @default(0) // Based on video completion and repeat engagement
+  consistencyScore      Float @default(0) // Based on posting frequency and engagement stability
+  overallAttentionScore Float @default(0) // Weighted average of all scores
+
+  // === TOP PERFORMING CONTENT ===
+  topPostId              String? // ID of best performing post this period
+  topPostEngagements     Int          @default(0)
+  topPostType            ContentType?
+  topPostImpressions     Int          @default(0)
+  topVideoPostId         String? // Best performing video
+  topVideoCompletionRate Float        @default(0)
+
+  // === CONSISTENCY METRICS ===
+  postingFrequency       Float @default(0) // Posts per day
+  engagementVolatility   Float @default(0) // Standard deviation of engagement rates
+  contentDiversityScore  Float @default(0) // Variety in content types/topics
+  avgTimeBetweenPosts    Float @default(0) // Hours between posts
+  scheduleAdherenceScore Float @default(0) // How consistently they post at optimal times
+
+  // === MONETIZATION ESTIMATES ===
+  estimatedSponsoredPostValue Float  @default(0) // Estimated value for sponsored content
+  estimatedMonthlyPotential   Float  @default(0) // Monthly earning potential
+  estimatedVideoPostValue     Float  @default(0) // Video-specific sponsored post value
+  monetizationTier            String @default("bronze") // bronze, silver, gold, premium
+
+  // === AUDIENCE QUALITY METRICS ===
+  audienceAuthenticityScore Float @default(0) // Based on engagement patterns
+  audienceEngagementQuality Float @default(0) // Quality vs quantity of engagement
+  reachQualityScore         Float @default(0) // How effectively content reaches target audience
+
+  // === METADATA ===
+  computedAt  DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  isComplete  Boolean  @default(false) // Whether this period is complete
+  dataQuality Float    @default(1.0) // 0-1 score for data completeness
+
+  // === RELATIONSHIPS ===
+  user                    user_tokens            @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  campaign                campaigns?             @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  team                    teams?                 @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  campaign_applications   campaign_applications? @relation(fields: [campaign_applicationsId], references: [id])
+  campaign_applicationsId String?
+
+  // === CONSTRAINTS & INDEXES ===
+  @@unique([userId, timeframe, periodKey, campaignId, contentType, teamId])
+  // Core query indexes
+  @@index([userId, timeframe])
+  @@index([userId, periodStart])
+  @@index([campaignId, timeframe])
+  @@index([teamId, timeframe])
+  @@index([periodStart, periodEnd])
+  @@index([timeframe, periodKey])
+  @@index([isComplete])
+  // Performance-based indexes
+  @@index([overallAttentionScore])
+  @@index([engagementScore])
+  @@index([reachScore])
+  @@index([monetizationTier])
+  @@index([userId, overallAttentionScore])
+  @@index([contentType, avgEngagementRate])
+}
+
+enum ContentType {
+  tweet
+  thread
+}
+
+enum DraftStatus {
+  draft
+  pending_approval
+  approved
+  rejected
+  scheduled
+  published
+}
+
+enum PublishStatus {
+  success
+  partial
+  failed
+}
+
+enum SlotStatus {
+  available
+  auctioned
+  filled
+  completed
 }
 
 enum AuctionStatus {
@@ -881,10 +1167,47 @@ enum AuctionStatus {
   ended
 }
 
+enum BidStatus {
+  active
+  outbid
+  refunded
+  won
+}
+
+enum CampaignType {
+  open
+  approval
+  bounty
+}
+
 enum CampaignStatus {
   inactive
   active
   paused
   cancelled
   ended
+}
+
+enum PaymentSource {
+  campaign_base
+  campaign_bonus
+  auction
+  token_sale
+}
+
+enum PaymentStatus {
+  pending
+  processing
+  completed
+}
+
+// Enhanced enum for comprehensive timeframes
+enum AggregationTimeframe {
+  hourly // For real-time monitoring
+  daily // Daily aggregations
+  weekly // Weekly summaries
+  monthly // Monthly reports
+  quarterly // Quarterly analysis
+  yearly // Annual summaries
+  custom // Custom date ranges
 }

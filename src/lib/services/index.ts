@@ -39,10 +39,6 @@ import {
   createPublishedContentService,
   PrismaPublishedContentService,
 } from "../db/services/published_content";
-// import {
-//   PrismaCampaignService,
-//   createCampaignService,
-// } from "../db/services/campaign";
 import {
   createNotificationService,
   PrismaNotificationService,
@@ -59,6 +55,10 @@ import {
   createCampaignService,
   PrismaCampaignService,
 } from "../db/services/campaign_service";
+import {
+  PrismaEngagementAggregationService,
+  createEngagementAggregationService,
+} from "../db/services/engagement_aggregation_service";
 
 // Service instances
 let draftTweetsService: PrismaDraftTweetsService;
@@ -75,6 +75,7 @@ let campaignService: PrismaCampaignService;
 let notificationService: PrismaNotificationService;
 let auctionService: PrismaAuctionService;
 let slotService: PrismaSlotService;
+let engagementAggregationService: PrismaEngagementAggregationService;
 
 // Initialize all services
 function initializeServices() {
@@ -120,6 +121,9 @@ function initializeServices() {
   if (!slotService) {
     slotService = createSlotService(prismaDb);
   }
+  if (!engagementAggregationService) {
+    engagementAggregationService = createEngagementAggregationService(prismaDb);
+  }
 }
 
 // Initialize services on module import
@@ -141,6 +145,7 @@ export {
   notificationService,
   auctionService,
   slotService,
+  engagementAggregationService,
 };
 
 // Types export
@@ -159,4 +164,5 @@ export type {
   PrismaNotificationService,
   PrismaAuctionService,
   PrismaSlotService,
+  PrismaEngagementAggregationService,
 };

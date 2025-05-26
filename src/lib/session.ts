@@ -1,9 +1,10 @@
 // lib/session.ts
+import { TwitterSessionData, TwitterUserData } from "@/types/twitter";
 import { cookies } from "next/headers";
 import { type NextRequest } from "next/server";
 
 export async function getSession(request: NextRequest) {
-  const cookieStore =  cookies();
+  const cookieStore = cookies();
 
   return {
     get: (key: string) => {
@@ -31,7 +32,7 @@ export async function getSession(request: NextRequest) {
 }
 
 export async function getUserFromSession(): Promise<TwitterUserData | null> {
-  const cookieStore =  cookies();
+  const cookieStore = cookies();
   const sessionCookie = cookieStore.get("twitter_session");
 
   if (!sessionCookie?.value) return null;

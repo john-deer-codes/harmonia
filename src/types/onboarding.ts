@@ -1,5 +1,6 @@
 // /types/onboarding.ts
-import { TwitterUserData } from "./tweet";
+
+import { TwitterUserData } from "./twitter";
 
 export type ContentType = "tweets" | "threads" | "scheduled";
 

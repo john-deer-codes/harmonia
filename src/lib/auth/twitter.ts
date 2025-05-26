@@ -209,8 +209,7 @@ export async function handleOAuth2Callback(request: NextRequest) {
     const sessionState = session.get("state");
 
     // Retrieve the return URL from cookies
-    const returnUrl =
-      request.cookies.get("returnUrl")?.value || "/onboarding";
+    const returnUrl = request.cookies.get("returnUrl")?.value || "/onboarding";
 
     if (!codeVerifier || !state || !sessionState || !code) {
       console.error(
@@ -282,6 +281,8 @@ export async function handleOAuth2Callback(request: NextRequest) {
         "profile_image_url",
         "verified",
         "verified_type",
+        "profile_banner_url",
+        "public_metrics",
       ],
     });
 
@@ -296,7 +297,9 @@ export async function handleOAuth2Callback(request: NextRequest) {
         name: userData.name,
         profileImageUrl: userData.profile_image_url || null,
         verified: userData.verified || false,
-        verifiedType: userData.verified_type || null
+        verifiedType: userData.verified_type || null,
+        followersCount: userData.public_metrics?.followers_count,
+        followingCount: userData.public_metrics?.following_count,
       },
       create: {
         userId: userData.id,
@@ -308,7 +311,9 @@ export async function handleOAuth2Callback(request: NextRequest) {
         profileImageUrl: userData.profile_image_url || null,
         verified: userData.verified || false,
         verifiedType: userData.verified_type || null,
-        createdAt: new Date().toISOString()
+        followersCount: userData.public_metrics?.followers_count,
+        followingCount: userData.public_metrics?.following_count,
+        createdAt: new Date().toISOString(),
       },
     });
 
