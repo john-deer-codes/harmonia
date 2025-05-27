@@ -66,9 +66,13 @@ const CreatePremiumSlotAuction = () => {
   const [userDetails, setUserDetails] = useState<{
     handle: string;
     profileImageUrl: string;
+    followersCount: number;
+    engagementRate: number;
   }>({
     handle: "",
     profileImageUrl: "https://avatar.iran.liara.run/public", // Default placeholder
+    followersCount: 0,
+    engagementRate: 0,
   });
 
   const [suggestedPrice, setSuggestedPrice] = useState(250);
@@ -154,6 +158,8 @@ const CreatePremiumSlotAuction = () => {
               profileImageUrl:
                 details.profileImageUrl ||
                 "https://avatar.iran.liara.run/public",
+              followersCount: details.followersCount,
+              engagementRate: details.engagementRate,
             });
           }
 
@@ -237,7 +243,9 @@ const CreatePremiumSlotAuction = () => {
 
       try {
         // Determine suggested price based on user's followers count
-        const followerCount = 0; // TODO: Fetch from DB
+        // TODO: Fetch from DB
+
+        const followerCount = userDetails.followersCount;
 
         // TODO: suggested price should be very dynamic
         if (followerCount > 100000) {
@@ -801,9 +809,14 @@ const CreatePremiumSlotAuction = () => {
               </h3>
               <div className="flex items-center text-sm text-neutral-400 mt-1">
                 <Users className="h-4 w-4 mr-1 text-blue-400" />
-                <span>Followers: {/* TODO: Add follower count */}</span>
+                <span>Followers: {userDetails.followersCount}</span>
                 <span className="mx-2">•</span>
-                <span>Engagement rate: {/* TODO: Add engagement rate */}</span>
+                <span>
+                  Engagement rate:{" "}
+                  {userDetails.engagementRate == 0
+                    ? "No data for now"
+                    : userDetails.engagementRate}
+                </span>
               </div>
             </div>
           </div>

@@ -16,6 +16,8 @@ interface TwitterUserDetails {
   timezone?: string;
   contentPreferences?: any;
   teamMemberships?: any[];
+  followersCount: number;
+  engagementRate: number;
   cachedAt?: number;
 }
 

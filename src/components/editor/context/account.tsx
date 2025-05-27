@@ -44,6 +44,8 @@ interface UserAccountType {
   timezone?: string;
   contentPreferences?: any;
   teamMemberships: TeamMembership[];
+  followersCount: number;
+  engagementRate: number;
   isLoading: boolean;
   error?: string;
   reloadUserData?: () => void;
@@ -95,6 +97,8 @@ export function UserAccountProvider({
     verifiedType: null,
     isLoading: true,
     teamMemberships: [],
+    followersCount: 0,
+    engagementRate: 0,
   });
 
   const fetchUserData = useCallback(async () => {
@@ -120,6 +124,8 @@ export function UserAccountProvider({
           timezone: cachedDetails.timezone,
           contentPreferences: cachedDetails.contentPreferences,
           teamMemberships: cachedDetails.teamMemberships!,
+          followersCount: cachedDetails.followersCount,
+          engagementRate: cachedDetails.engagementRate,
           isLoading: false,
         });
         return;
@@ -148,6 +154,8 @@ export function UserAccountProvider({
           timezone: profileData.timezone || "UTC",
           contentPreferences: profileData.contentPreferences,
           teamMemberships: profileData.teamMemberships,
+          followersCount: profileData.followersCount,
+          engagementRate: profileData.currentEngagementRate,
         };
 
         // Save to localStorage
@@ -176,7 +184,7 @@ export function UserAccountProvider({
       setUserAccount((prev) => ({ ...prev, isLoading: true }));
 
       // Skip cache check and fetch directly from API
-      const response = await fetch("/api/users/profile");
+      const response = await fetch("/api/users/profile?forceRefresh=true");
 
       if (!response.ok) {
         throw new Error("Failed to get user profile data");
@@ -197,6 +205,8 @@ export function UserAccountProvider({
         timezone: profileData.timezone || "UTC",
         contentPreferences: profileData.contentPreferences,
         teamMemberships: profileData.teamMemberships,
+        followersCount: profileData.followersCount,
+        engagementRate: profileData.currentEngagementRate,
       };
 
       // Update localStorage with fresh data
@@ -251,6 +261,8 @@ export function UserAccountProvider({
         verifiedType: null,
         isLoading: false,
         teamMemberships: [],
+        followersCount: 0,
+        engagementRate: 0,
       });
 
       // Navigate to homepage - you may need to import useRouter or handle this in the component

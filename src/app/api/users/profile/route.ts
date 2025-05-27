@@ -16,11 +16,10 @@ export async function GET(req: NextRequest) {
     const userId = userData.id;
 
     // Check if force refresh is requested
-    const forceRefresh =
-      req.nextUrl.searchParams.get("forceRefresh") === "true";
+    const forceRefresh = req.nextUrl.searchParams.get("forceRefresh") === "true";
 
     // Get user profile with team memberships and social account data
-    const userProfile = await prismaDb.user_tokens.findUnique({
+    const userProfileData = await prismaDb.user_tokens.findUnique({
       where: { userId },
       select: {
         userId: true,
@@ -58,8 +57,33 @@ export async function GET(req: NextRequest) {
             role: true,
           },
         },
+        followersCount: true,
+        followingCount: true,
+        engagement_aggregations: {
+          orderBy: { periodStart: "desc" },
+          take: 1, // Get most recent
+          select: {
+            avgEngagementRate: true,
+            engagementScore: true,
+            overallAttentionScore: true,
+          },
+        },
       },
     });
+
+    // Destructure and create clean userProfile
+    const { engagement_aggregations, ...userProfileDestructured } =
+      userProfileData || {};
+    const currentEngagementRate =
+      engagement_aggregations?.[0]?.avgEngagementRate || 0;
+    const engagementScore = engagement_aggregations?.[0]?.engagementScore || 0;
+
+    // Final userProfile object
+    const userProfile = {
+      ...userProfileDestructured,
+      currentEngagementRate,
+      engagementScore,
+    };
 
     if (!userProfile) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
