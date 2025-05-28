@@ -2144,6 +2144,66 @@ export class PrismaCampaignService {
     }
   }
 
+  // Add this method to your PrismaCampaignService class
+
+  /**
+   * Get won campaign bid with user record by campaign ID and creator ID
+   */
+  async getWonCampaignBidWithUser(
+    campaignId: string,
+    creatorId: string
+  ): Promise<any | null> {
+    try {
+      const wonBid = await this.prisma.won_campaign_bids.findFirst({
+        where: {
+          campaignId,
+          acceptedCreatorId: creatorId,
+        },
+        include: {
+          campaignCreator: {
+            select: {
+              userId: true,
+              name: true,
+              username: true,
+              profileImageUrl: true,
+              verified: true,
+              verifiedType: true,
+              timezone: true,
+            },
+          },
+          campaign: {
+            select: {
+              name: true,
+              description: true,
+              campaignType: true,
+              maxRevisions: true,
+              status: true,
+              endDate: true,
+            },
+          },
+          sharedDraft: {
+            select: {
+              id: true,
+              draftId: true,
+              status: true,
+              accessToken: true,
+              expiresAt: true,
+            },
+          },
+        },
+      });
+
+      if (!wonBid) {
+        return null;
+      }
+
+      return wonBid;
+    } catch (error) {
+      console.error("Error fetching won campaign bid with user:", error);
+      throw error;
+    }
+  }
+
   /**
    * Private helper method to transform campaign data
    */

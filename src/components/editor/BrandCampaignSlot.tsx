@@ -1,13 +1,28 @@
-// src/components/editor/BrandSlots.tsx
+// src/components/editor/BrandCampaignSlots.tsx
 
 import React, { useState, useEffect } from "react";
 import { useEditor } from "./context/Editor";
 import { useTeam } from "./context/TeamContext";
 import { Calendar, Clock, RefreshCw, User } from "lucide-react";
 import { tweetStorage } from "@/utils/localStorage";
-import { SoldSlotWithMetadata } from "@/lib/db/services/slot_service";
 import { useUserAccount } from "./context/account";
 import { Tweet } from "@/types/tweet";
+
+export interface CampaignSlotWithMetadata {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  expectedEngagement: number;
+  maxRevisions: number;
+  revisionsLeft: number;
+  description: string;
+  blockchainSlotId?: string;
+  buyerId: string;
+  brandId: string;
+  brandName: string;
+  brandImgUrl: string;
+  sharedDraftId?: string;
+}
 
 const BrandSlots: React.FC = () => {
   const { editorState, setSubmitModalOpen, hideEditor, loadDraft } =
@@ -21,7 +36,7 @@ const BrandSlots: React.FC = () => {
 
   const [isLoading, setIsLoading] = useState(true);
   const [slot, setSlot] = useState<
-    | (SoldSlotWithMetadata & {
+    | (CampaignSlotWithMetadata & {
         title: string;
       })
     | null
@@ -53,7 +68,7 @@ const BrandSlots: React.FC = () => {
           return;
         }
 
-        // If no slot ID is associated with the content
+        // If no campaign ID is associated with the content
         if (!contentCampaignId) {
           setSlot(null);
           setIsLoading(false);
@@ -61,9 +76,10 @@ const BrandSlots: React.FC = () => {
         }
 
         if (!slot) {
+          // TODO: reduce the number of calls when loaded;
           // Fetch the slot data from the API
           const response = await fetch(
-            `/api/auctions/won/${contentCampaignId}`
+            `/api/campaigns/won/${contentCampaignId}`
           );
 
           if (!response.ok) {
@@ -75,27 +91,29 @@ const BrandSlots: React.FC = () => {
             }
           } else {
             const data = await response.json();
+            console.log(" data lol lol", data);
 
-            const auctionData = data.auction;
-            const creatorData = data.creator;
+            const campaignData = data.campaign;
+            const creatorData = data.campaignCreator;
             const sharedDraftData = data.sharedDraft;
-            const slotData = data.slot;
+            if (campaignData.campaignType != "approval") {
+              return;
+            }
 
-            //
             setSlot({
               id: contentCampaignId,
-              slotDate: data.slotDate,
-              slotTime: data.slotTime,
-              expectedEngagement: slotData.expectedEngagement,
-              maxRevisions: data.maxRevisions,
+              startsAt: data.slotDate,
+              endsAt: campaignData.endDate,
+              expectedEngagement: data.expectedEngagement | 100,
+              maxRevisions: campaignData.maxRevisions,
               revisionsLeft: data.revisionsUsed,
-              title: auctionData.title,
-              description: auctionData.description,
-              creatorId: creatorData.userId,
-              creatorName: creatorData.name,
-              creatorImgUrl: creatorData.profileImageUrl,
+              title: campaignData.description,
+              description: campaignData.description,
+              brandId: creatorData.userId,
+              brandName: creatorData.name,
+              brandImgUrl: creatorData.profileImageUrl,
               sharedDraftId: sharedDraftData.draftId,
-            } as SoldSlotWithMetadata & {
+            } as CampaignSlotWithMetadata & {
               title: string;
             });
           }
@@ -116,7 +134,7 @@ const BrandSlots: React.FC = () => {
 
   const handleSlotSubmit = async () => {
     if (!slot) {
-      alert("Please select a creator slot");
+      alert("Please select a brand campaign slot");
       return;
     }
 
@@ -188,6 +206,7 @@ const BrandSlots: React.FC = () => {
       }
 
       // User submits content for review
+      // /api/campaigns/[id]/content
       const response = await fetch(`/api/auctions/won/${slot.id}`, {
         method: "PATCH",
         body: JSON.stringify({ isSubmitted: true }),
@@ -238,7 +257,7 @@ const BrandSlots: React.FC = () => {
     return (
       <div className="space-y-4">
         <div className="text-sm text-gray-500 text-center py-4">
-          This draft is not part of an auctioned slot
+          This draft doesn't need any approval to be published
         </div>
       </div>
     );
@@ -250,13 +269,11 @@ const BrandSlots: React.FC = () => {
       <div className="bg-gray-800/50 p-3 rounded-md space-y-2">
         <div className="flex items-center gap-4">
           <img
-            src={`${slot.creatorImgUrl}`}
-            alt={`${slot.creatorName}'s avatar`}
+            src={`${slot.brandImgUrl}`}
+            alt={`${slot.brandName}'s avatar`}
             className="w-8 h-8 rounded-full object-cover"
           />
-          <h4 className="font-medium text-gray-300">
-            {slot.creatorName}'s Slot
-          </h4>
+          <h4 className="font-medium text-gray-300">{slot.brandName}'s Slot</h4>
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-sm">
@@ -265,14 +282,14 @@ const BrandSlots: React.FC = () => {
             <span>Date:</span>
           </div>
           <div className="text-gray-300">
-            {new Date(slot.slotDate).toLocaleDateString()}
+            {new Date(slot.startsAt).toLocaleDateString()}
           </div>
 
           <div className="flex items-center gap-1 text-gray-400">
             <Clock className="w-3 h-3" />
             <span>Time:</span>
           </div>
-          <div className="text-gray-300">{slot.slotTime.toString()}</div>
+          <div className="text-gray-300">{slot.endsAt.toString()}</div>
 
           <div className="flex items-center gap-1 text-gray-400">
             <RefreshCw className="w-3 h-3" />
@@ -286,7 +303,7 @@ const BrandSlots: React.FC = () => {
             <User className="w-3 h-3" />
             <span>Brand:</span>
           </div>
-          <div className="text-gray-300">{slot.creatorName}</div>
+          <div className="text-gray-300">{slot.brandName}</div>
         </div>
 
         {slot.description && (

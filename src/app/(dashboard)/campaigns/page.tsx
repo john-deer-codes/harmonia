@@ -433,7 +433,7 @@ export default function CampaignMarketplace() {
       return;
     }
 
-    if (campaignType === "open") {
+    if (campaignType != "approval") {
       // For open campaigns
       // 1. Create a Draft Thread for the campaign on the backend;
 
@@ -454,6 +454,7 @@ export default function CampaignMarketplace() {
       }
     } else {
       // For approval-based campaigns, go to application form
+
       router.push(`/campaigns/${campaignId}/apply`);
     }
   };
@@ -1053,7 +1054,7 @@ export default function CampaignMarketplace() {
                       {campaign.campaignType === "open"
                         ? "Start Creating"
                         : campaign.campaignType === "bounty"
-                          ? "Join Bounty"
+                          ? "Start Creating for Bounty"
                           : "Apply Now"}
                     </Button>
                   ) : (
