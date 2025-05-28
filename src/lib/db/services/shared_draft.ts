@@ -303,7 +303,7 @@ export class PrismaSharedDraftsService {
       );
 
       // Get user information for the creator
-      const auctionBuyer = await this.prisma.user_tokens.findUnique({
+      const campaignAcceptedCreator = await this.prisma.user_tokens.findUnique({
         where: { userId: campaignCreatorId },
         select: {
           name: true,
@@ -312,7 +312,7 @@ export class PrismaSharedDraftsService {
         },
       });
 
-      if (!auctionBuyer) {
+      if (!campaignAcceptedCreator) {
         throw new Error("Creator not found");
       }
 
@@ -332,9 +332,9 @@ export class PrismaSharedDraftsService {
         creatorId: campaignCreatorId,
         accessToken,
         status: "draft",
-        authorName: auctionBuyer.name || auctionBuyer.username,
-        authorHandle: auctionBuyer.username,
-        authorProfileUrl: auctionBuyer.profileImageUrl ?? undefined,
+        authorName: campaignAcceptedCreator.name,
+        authorHandle: campaignAcceptedCreator.username,
+        authorProfileUrl: campaignAcceptedCreator.profileImageUrl ?? undefined,
         shareState: "active",
         campaignId: campaignId,
       };

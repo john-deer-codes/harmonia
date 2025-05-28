@@ -81,7 +81,7 @@ function TwitterEditorContent() {
       }
 
       if (draftStatus == "pending_approval") {
-        // TODO: for now;
+        // TODO: for now --need better fail safe ui;
         // need to let user know it's be submitted
         alert(
           "This draft has been submitted already for revision. Please wait for approval"

@@ -2,7 +2,7 @@ import {
   Campaign,
   CreateCampaignData,
 } from "@/hooks/helm/campaign-management-data-access";
-import { sharedDraftsService } from "@/lib/services";
+import { draftThreadsService, sharedDraftsService } from "@/lib/services";
 import { CampaignType, CampaignStatus } from "@prisma/client";
 import { PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
@@ -565,7 +565,9 @@ export class PrismaCampaignService {
   /**
    * Review a campaign application
    */
-  async reviewApplication(data: ReviewApplicationData): Promise<void> {
+  async reviewApplication(
+    data: ReviewApplicationData
+  ): Promise<string | undefined> {
     try {
       const now = new Date().toISOString();
 
@@ -593,6 +595,13 @@ export class PrismaCampaignService {
       if (data.status === "approved") {
         const campaign = await this.prisma.campaigns.findUnique({
           where: { id: application.campaignId },
+          include: {
+            owner: {
+              select: {
+                name: true,
+              },
+            },
+          },
         });
 
         if (!campaign) {
@@ -610,6 +619,59 @@ export class PrismaCampaignService {
             updatedAt: now,
           },
         });
+
+        // TODO: create content that they would use
+        // We'll need to create a default draft thread first
+        const creationDate = new Date().toISOString();
+
+        const draftId = `thread-${uuidv4()}`;
+        const tweetId = `tweet-${uuidv4()}`;
+
+        await this.prisma.$transaction(async (tx) => {
+          await tx.draft_threads.create({
+            data: {
+              id: draftId,
+              tweetIds: JSON.stringify([tweetId]),
+              createdAt: creationDate,
+              updatedAt: creationDate,
+              status: "draft",
+              tags: JSON.stringify([]),
+              userId: application.applicantId, // User is the owner of the draft;
+              scheduledFor: campaign.endDate,
+              teamId: null,
+              campaignId: campaign.id,
+            },
+          });
+
+          // then create tweet to attach to it;
+
+          await tx.draft_tweets.create({
+            data: {
+              id: tweetId,
+              threadId: draftId,
+              createdAt: creationDate,
+              updatedAt: creationDate,
+              status: "draft",
+              content: `This tweet is how you start writing for ${campaign.owner.name}'s Campaign Slot titled: ${campaign.description} that you won`,
+              tags: JSON.stringify([]),
+              userId: application.applicantId, // User is the owner of the draft;
+              scheduledFor: campaign.endDate,
+              teamId: null,
+              campaignId: campaign.id,
+            },
+          });
+
+          await this.createSharedDraftForWonCampaignApplication(
+            campaign.id,
+            campaign.ownerId,
+            application.applicantId,
+            application.id,
+            draftId,
+            campaign.maxRevisions
+          );
+        });
+
+        return draftId;
       }
     } catch (error) {
       console.error("Error reviewing application:", error);
@@ -2035,66 +2097,49 @@ export class PrismaCampaignService {
 
   async createSharedDraftForWonCampaignApplication(
     campaignId: string,
+    campaignOwnerId: string,
     userId: string,
-    draftId: string
+    applicationId: string,
+    draftId: string,
+    maxRevisions: number
   ): Promise<string | null> {
     try {
-      // Get the won campaign stuff;
+      // Create the shared draft
+      const sharedDraft =
+        await sharedDraftsService.createSharedDraftForWonCampaignBid(
+          draftId,
+          campaignOwnerId, // campaign owner
+          userId, // creator
+          campaignId
+        );
 
-      const wonCampaignBid = await this.prisma.campaigns.findUnique({
-        where: { id: campaignId },
-      });
-
-      // // Get the won bid with related data
-      // const wonBid = await this.prisma.won_bids.findUnique({
-      //   where: { id: wonBidId },
-      //   include: {
-      //     slot: true,
-      //   },
-      // });
-
-      if (!wonCampaignBid) {
-        throw new Error(`Won Campaign bid with ID ${wonCampaignBid} not found`);
-      }
-      // if (!wonBid) {
-      //   throw new Error(`Won bid with ID ${wonBidId} not found`);
-      // }
-
-      // // Create the shared draft
-      const sharedDraft = await sharedDraftsService.createSharedDraftForWonBid(
-        draftId,
-        wonCampaignBid.ownerId,
-        userId,
-        campaignId
-      );
-
-      // // Create the shared draft
-      // const sharedDraft = await sharedDraftsService.createSharedDraftForWonBid(
-      //   draftId,
-      //   wonBid.creatorId,
-      //   wonBid.buyerId,
-      //   wonBid.slotId
-      // );
-
-      // TODO
-      await this.prisma.won_campaign_bids.update({
-        where: {
-          campaignId_acceptedCreatorId: {
-            campaignId: campaignId,
-            acceptedCreatorId: userId,
-          },
-        },
+      const creationDate = new Date().toISOString();
+      // Create the won campaign bid record with all required fields
+      await this.prisma.won_campaign_bids.create({
         data: {
+          id: uuidv4(),
+          applicationId: applicationId,
+          campaignId: campaignId,
+          campaignOwnerId: campaignOwnerId,
+          acceptedCreatorId: userId,
+          maxRevisions: maxRevisions,
+          revisionsUsed: 0,
+          isSubmitted: false,
           sharedDraftId: sharedDraft.id,
+          status: "draft",
+          createdAt: creationDate,
+          updatedAt: creationDate,
         },
       });
 
-      // // Link the shared draft to the won bid
-      // await this.linkSharedDraftToWonBid(wonBidId, sharedDraft.id);
+      console.log(" shared draft token eh", sharedDraft.accessToken);
 
       return sharedDraft.accessToken;
     } catch (error) {
-      console.error("Error creating shared draft for won bid:", error);
+      console.error(
+        "Error creating shared draft for won campaign application:",
+        error
+      );
       return null;
     }
   }

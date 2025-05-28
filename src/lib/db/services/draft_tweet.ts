@@ -26,6 +26,7 @@ export class PrismaDraftTweetsService {
       teamId: tweet.teamId,
       checklist: tweet.checklist ? JSON.parse(tweet.checklist) : undefined,
       slotId: tweet.slotId || undefined,
+      campaignId: tweet.campaignId || undefined,
     };
   }
 

@@ -58,6 +58,7 @@ import Link from "next/link";
 import {
   Campaign,
   CampaignType,
+  useApplyToCampaign,
   useCampaigns,
 } from "@/hooks/helm/campaign-management-data-access";
 import { debounce } from "lodash";
@@ -102,6 +103,11 @@ const regions = [
 export default function CampaignMarketplace() {
   const router = useRouter();
   const { connected, publicKey } = useWallet();
+  const {
+    isPending: isCampaignApplicationPending,
+    data: campaignApplicationData,
+    mutateAsync: applyToCampaign,
+  } = useApplyToCampaign();
 
   // Main filters
   const [campaignType, setCampaignType] = useState<CampaignType | "all">("all");
@@ -322,7 +328,7 @@ export default function CampaignMarketplace() {
           ) || 0) /
             1_000_000;
 
-        console.log(" total payment", totalPayment);
+        // console.log(" total payment", totalPayment);
 
         const matchesPayment =
           totalPayment >= paymentRange[0] && totalPayment <= paymentRange[1];
@@ -349,17 +355,17 @@ export default function CampaignMarketplace() {
           selectedDifficulties.length === 0 ||
           selectedDifficulties.includes(campaign.difficulty || "medium");
 
-        console.log(
-          "say god",
-          matchesCategory,
-          matchesFeatured,
-          matchesTags,
-          matchesPayment,
-          matchesFollowers,
-          matchesContentTypes,
-          matchesRegion,
-          matchesDifficulty
-        );
+        // console.log(
+        //   "say god",
+        //   matchesCategory,
+        //   matchesFeatured,
+        //   matchesTags,
+        //   matchesPayment,
+        //   matchesFollowers,
+        //   matchesContentTypes,
+        //   matchesRegion,
+        //   matchesDifficulty
+        // );
 
         return (
           matchesCampaignType &&
@@ -418,15 +424,34 @@ export default function CampaignMarketplace() {
     ];
   }, [campaigns]);
 
-  const handleApply = (campaignId: string, campaignType: CampaignType) => {
+  const handleApply = async (
+    campaignId: string,
+    campaignType: CampaignType
+  ) => {
     if (!connected) {
       alert("Please connect your wallet to apply for campaigns");
       return;
     }
 
     if (campaignType === "open") {
-      // For open campaigns, go directly to content creation
-      router.push(`/campaigns/${campaignId}/create`);
+      // For open campaigns
+      // 1. Create a Draft Thread for the campaign on the backend;
+
+      const response = await applyToCampaign({
+        campaignId,
+        pitch: "",
+        engagementStats: [],
+      });
+
+      if (response) {
+        // console.log(response, "response from applying to campaign ");
+
+        // Go directly to content creation by
+        // pulling the contentId
+        const contentId = response.draftId;
+
+        router.push(`/content/compose/twitter?content=${contentId}`);
+      }
     } else {
       // For approval-based campaigns, go to application form
       router.push(`/campaigns/${campaignId}/apply`);

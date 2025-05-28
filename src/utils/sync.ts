@@ -1,6 +1,8 @@
 import { ThreadData, Tweet } from "@/types/tweet";
 import { tweetStorage } from "./localStorage";
 
+// TODO: need to improve this for pagination;
+// pull the last 10 updated stuff
 export async function syncAllDraftsFromServer() {
   try {
     const response = await fetch("/api/drafts");
@@ -11,7 +13,7 @@ export async function syncAllDraftsFromServer() {
 
     const data = await response.json();
 
-    // console.dir(data, { depth: null });
+    console.dir(data, { depth: null });
     // Process tweets
     if (data.tweets && Array.isArray(data.tweets)) {
       data.tweets.forEach((tweet: Tweet) => {

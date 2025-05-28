@@ -17,6 +17,7 @@ import { useTeam } from "./context/TeamContext";
 import { useUserAccount } from "./context/account";
 import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 import CreatorSlots from "./CreatorSlots";
+import BrandSlots from "./CampaignSlot";
 
 const formatTimeAgo = (date: Date): string => {
   const minutes = Math.floor((new Date().getTime() - date.getTime()) / 60000);
@@ -89,6 +90,14 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
   const { selectedTeamId, isTeamAdmin, teams } = useTeam();
   const { id: userId } = useUserAccount();
 
+  const [extraData, setExtraData] = useState<{
+    campaignId: string | undefined;
+    slotId: string | undefined;
+  }>({
+    campaignId: undefined,
+    slotId: undefined,
+  });
+
   const [draftData, setDraftData] = useState<DraftMetadata>({
     title: "Draft title...",
     createdAt: new Date(Date.now() - 13 * 60000),
@@ -121,7 +130,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
   useEffect(() => {
     const getContentData = async () => {
       const drafts =
-        activeTab === "scheduled" ? loadScheduledItem() : await loadDraft();
+        activeTab === "scheduled" ? loadScheduledItem() : loadDraft();
 
       if (!drafts) return;
 
@@ -129,6 +138,23 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
         "tweets" in drafts
           ? drafts.tweets.map((t) => t.content).join("\n")
           : drafts.content;
+
+      const campaignId =
+        "tweets" in drafts ? drafts.campaignId : drafts.campaignId;
+
+      const slotId = "tweets" in drafts ? drafts.slotId : drafts.slotId;
+
+      if (campaignId) {
+        setExtraData({
+          campaignId: campaignId,
+          slotId: undefined,
+        });
+      } else if (slotId) {
+        setExtraData({
+          campaignId: undefined,
+          slotId: slotId,
+        });
+      }
 
       const stats = calculateStats(content);
 
@@ -457,13 +483,26 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
         )}
 
       {/* Creator Slots Section */}
-      <CollapsibleSection
-        id="metadata-creator-slots"
-        title="Creator Slots"
-        defaultExpanded={true}
-      >
-        <CreatorSlots />
-      </CollapsibleSection>
+      {extraData.slotId && (
+        <CollapsibleSection
+          id="metadata-creator-slots"
+          title="Creator Slots"
+          defaultExpanded={true}
+        >
+          <CreatorSlots />
+        </CollapsibleSection>
+      )}
+
+      {/* Brand Slots Section */}
+      {extraData.campaignId && (
+        <CollapsibleSection
+          id="metadata-brand-slots"
+          title="Campaign Slots"
+          defaultExpanded={true}
+        >
+          <BrandSlots />
+        </CollapsibleSection>
+      )}
     </div>
   );
 };

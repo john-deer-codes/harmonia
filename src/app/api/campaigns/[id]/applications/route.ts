@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
 import { campaignService } from "@/lib/services";
 import { PaginationOptions } from "@/lib/db/services/campaign_service";
+import { prismaDb } from "@/lib/db/prisma_service";
 
 // GET /api/campaigns/[id]/applications - Get all applications for a campaign
 export async function GET(
@@ -122,35 +123,43 @@ export async function POST(
     // Parse request body
     const body = await request.json();
 
-    // Basic validation
-    if (!body.pitch || body.pitch.trim().length === 0) {
-      return NextResponse.json({ error: "Pitch is required" }, { status: 400 });
-    }
+    console.dir(" applicaiton body", body);
 
-    if (body.pitch.length > 1000) {
-      return NextResponse.json(
-        { error: "Pitch must be 1000 characters or less" },
-        { status: 400 }
-      );
-    }
-
-    // Validate media links if provided
-    if (body.mediaLinks && Array.isArray(body.mediaLinks)) {
-      if (body.mediaLinks.length > 10) {
+    if (campaign.campaignType != "approval") {
+    } else {
+      // Basic validation
+      if (!body.pitch || body.pitch.trim().length === 0) {
         return NextResponse.json(
-          { error: "Maximum 10 media links allowed" },
+          { error: "Pitch is required" },
           { status: 400 }
         );
       }
 
-      // Basic URL validation
-      const urlRegex = /^https?:\/\/.+/;
-      for (const link of body.mediaLinks) {
-        if (typeof link !== "string" || !urlRegex.test(link)) {
+      if (body.pitch.length > 1000) {
+        return NextResponse.json(
+          { error: "Pitch must be 1000 characters or less" },
+          { status: 400 }
+        );
+      }
+
+      // Validate media links if provided
+      if (body.mediaLinks && Array.isArray(body.mediaLinks)) {
+        if (body.mediaLinks.length > 10) {
           return NextResponse.json(
-            { error: "All media links must be valid URLs" },
+            { error: "Maximum 10 media links allowed" },
             { status: 400 }
           );
+        }
+
+        // Basic URL validation
+        const urlRegex = /^https?:\/\/.+/;
+        for (const link of body.mediaLinks) {
+          if (typeof link !== "string" || !urlRegex.test(link)) {
+            return NextResponse.json(
+              { error: "All media links must be valid URLs" },
+              { status: 400 }
+            );
+          }
         }
       }
     }
@@ -165,10 +174,36 @@ export async function POST(
         engagementStats: body.engagementStats || null,
       });
 
+      let draftId;
+
+      if (campaign.campaignType != "approval") {
+        //
+
+        // TODO: some calculations or not?
+        // but placeholder now
+        // Review application
+        const reviewStatus = "approved";
+        draftId = await campaignService.reviewApplication({
+          applicationId,
+          status: reviewStatus,
+          reviewedBy: campaign.ownerId,
+          rejectionReason: undefined,
+          agreedBaseFee: undefined,
+        });
+
+        if (!draftId) {
+          return NextResponse.json(
+            { error: "Failed to generate unique draft" },
+            { status: 400 }
+          );
+        }
+      }
+
       return NextResponse.json({
         success: true,
         applicationId,
         message: "Application submitted successfully",
+        draftId: draftId,
       });
     } catch (serviceError: any) {
       // Handle specific service errors

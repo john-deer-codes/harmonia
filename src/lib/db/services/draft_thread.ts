@@ -22,11 +22,14 @@ export class PrismaDraftThreadsService {
       teamId: thread.teamId,
       checklist: thread.checklist ? JSON.parse(thread.checklist) : undefined,
       slotId: thread.slotId || undefined,
+      campaignId: thread.campaignId || undefined,
     };
   }
 
   // Adapter method to convert Prisma tweet to DraftTweet
   private adaptDraftTweet(tweet: any): DraftTweet {
+    // console.dir(tweet, { depth: null });
+
     return {
       id: tweet.id,
       content: tweet.content,
@@ -40,6 +43,7 @@ export class PrismaDraftThreadsService {
       userId: tweet.userId,
       teamId: tweet.teamId,
       slotId: tweet.slotId || undefined,
+      campaignId: tweet.campaignId || undefined,
     };
   }
 
