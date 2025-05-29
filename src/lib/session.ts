@@ -59,6 +59,8 @@ export async function getUserData(request: NextRequest): Promise<{
     profile_image_url: string;
     verified: boolean;
     verified_type: string;
+    followerCount: number;
+    averageEngagement: number;
   };
 } | null> {
   const session = await getSession(request);

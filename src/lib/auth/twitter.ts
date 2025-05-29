@@ -298,7 +298,7 @@ export async function handleOAuth2Callback(request: NextRequest) {
         profileImageUrl: userData.profile_image_url || null,
         verified: userData.verified || false,
         verifiedType: userData.verified_type || null,
-        followersCount: userData.public_metrics?.followers_count,
+        followerCount: userData.public_metrics?.followers_count,
         followingCount: userData.public_metrics?.following_count,
       },
       create: {
@@ -311,7 +311,7 @@ export async function handleOAuth2Callback(request: NextRequest) {
         profileImageUrl: userData.profile_image_url || null,
         verified: userData.verified || false,
         verifiedType: userData.verified_type || null,
-        followersCount: userData.public_metrics?.followers_count,
+        followerCount: userData.public_metrics?.followers_count,
         followingCount: userData.public_metrics?.following_count,
         createdAt: new Date().toISOString(),
       },
