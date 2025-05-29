@@ -22,10 +22,8 @@ import {
   ArrowLeft,
   Check,
   ExternalLink,
-  HelpCircle,
   Loader2,
   TrendingUp,
-  Users,
   Clock,
   DollarSign,
   Sparkles,
@@ -35,9 +33,7 @@ import {
   Zap,
   UserCheck,
   Award,
-  Tag,
   FileText,
-  MapPin,
 } from "lucide-react";
 import { cn } from "@/utils/ts-merge";
 import {
@@ -47,34 +43,24 @@ import {
 } from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import toast from "react-hot-toast";
+import { TwitterUserDetails } from "@/utils/localStorage";
 
-// Form validation interface
+// Simplified form interface
 interface ApplicationFormData {
   pitch: string;
   mediaLinks: string[];
-  engagementStats: {
-    followerCount?: number;
-    averageEngagement?: number;
-    recentPostPerformance?: string;
-    audienceDemo?: string;
-  };
+  recentPostPerformance: string;
   acceptTerms: boolean;
   followRequirements: boolean;
-  portfolio: {
-    link1: string;
-    link2: string;
-    link3: string;
-  };
 }
 
-// Form validation errors
+// Simplified errors interface
 interface FormErrors {
   pitch?: string;
   mediaLinks?: string;
+  recentPostPerformance?: string;
   acceptTerms?: string;
   followRequirements?: string;
-  portfolio?: string;
-  engagementStats?: string;
 }
 
 export default function CampaignApplication({
@@ -83,7 +69,7 @@ export default function CampaignApplication({
   params: { id: string };
 }) {
   const router = useRouter();
-  const { connected, publicKey } = useWallet();
+  const { connected } = useWallet();
   const transactionToast = useTransactionToast();
 
   // Hooks for data fetching and mutations
@@ -102,60 +88,35 @@ export default function CampaignApplication({
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState<ApplicationFormData>({
     pitch: "",
-    mediaLinks: [],
-    engagementStats: {},
+    mediaLinks: ["", "", ""], // 3 portfolio links
+    recentPostPerformance: "",
     acceptTerms: false,
     followRequirements: false,
-    portfolio: {
-      link1: "",
-      link2: "",
-      link3: "",
-    },
   });
   const [errors, setErrors] = useState<FormErrors>({});
-  const [userProfile, setUserProfile] = useState<any>(null);
+  const [userProfile, setUserProfile] = useState<TwitterUserDetails | null>(
+    null
+  );
 
   // Load user profile from localStorage
   useEffect(() => {
-    const loadUserProfile = () => {
-      const userId = localStorage.getItem("helm_app_current_user_id");
-      if (userId) {
-        const userDetailsStr = localStorage.getItem(
-          `helm_app_${userId}_user_details`
-        );
-        if (userDetailsStr) {
-          try {
-            const userDetails = JSON.parse(userDetailsStr);
-            setUserProfile(userDetails);
+    if (!connected) return;
 
-            // Pre-fill engagement stats if available
-            setFormData((prev) => ({
-              ...prev,
-              engagementStats: {
-                followerCount: userDetails.followers_count || 0,
-                averageEngagement: userDetails.average_engagement || 0,
-                audienceDemo: userDetails.audience_type || "",
-              },
-            }));
-          } catch (e) {
-            console.error("Error parsing user details:", e);
-          }
-        }
-      }
-    };
+    const userId = localStorage.getItem("helm_app_current_user_id");
+    if (!userId) return;
 
-    if (connected) {
-      loadUserProfile();
+    const userDetailsStr = localStorage.getItem(
+      `helm_app_${userId}_user_details`
+    );
+    if (!userDetailsStr) return;
+
+    try {
+      const userDetails = JSON.parse(userDetailsStr);
+      setUserProfile(userDetails);
+    } catch (e) {
+      console.error("Error parsing user details:", e);
     }
   }, [connected]);
-
-  // // Redirect if not connected
-  // useEffect(() => {
-  //   if (!connected) {
-  //     toast.error("Please connect your wallet to apply for campaigns");
-  //     router.push(`/campaigns/${params.id}`);
-  //   }
-  // }, [connected, params.id, router]);
 
   // Check if user meets campaign requirements
   const meetsCampaignRequirements = () => {
@@ -164,8 +125,8 @@ export default function CampaignApplication({
     // Check minimum followers
     if (
       campaign.minFollowers > 0 &&
-      (!userProfile.followers_count ||
-        userProfile.followers_count < campaign.minFollowers)
+      (!userProfile.followerCount ||
+        userProfile.followerCount < campaign.minFollowers)
     ) {
       return false;
     }
@@ -180,37 +141,43 @@ export default function CampaignApplication({
 
   // Get campaign type info for display
   const getCampaignTypeInfo = (type: string) => {
-    switch (type) {
-      case "open":
-        return {
-          label: "Open Campaign",
-          description:
-            "Anyone eligible can join and create content immediately",
-          color: "bg-green-500/10 text-green-500 border-green-500/20",
-          icon: Zap,
-        };
-      case "approval":
-        return {
-          label: "Approval Required",
-          description: "Creators must apply and be approved before joining",
-          color: "bg-blue-500/10 text-blue-500 border-blue-500/20",
-          icon: UserCheck,
-        };
-      case "bounty":
-        return {
-          label: "Bounty Campaign",
-          description: "Contest-style campaign with ranked prizes",
-          color: "bg-purple-500/10 text-purple-500 border-purple-500/20",
-          icon: Award,
-        };
-      default:
-        return {
-          label: "Campaign",
-          description: "Standard campaign",
-          color: "bg-neutral-500/10 text-neutral-500 border-neutral-500/20",
-          icon: Target,
-        };
-    }
+    const types: Record<
+      string,
+      {
+        label: string;
+        description: string;
+        color: string;
+        icon: any;
+      }
+    > = {
+      open: {
+        label: "Open Campaign",
+        description: "Anyone eligible can join and create content immediately",
+        color: "bg-green-500/10 text-green-500 border-green-500/20",
+        icon: Zap,
+      },
+      approval: {
+        label: "Approval Required",
+        description: "Creators must apply and be approved before joining",
+        color: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+        icon: UserCheck,
+      },
+      bounty: {
+        label: "Bounty Campaign",
+        description: "Contest-style campaign with ranked prizes",
+        color: "bg-purple-500/10 text-purple-500 border-purple-500/20",
+        icon: Award,
+      },
+    };
+
+    return (
+      types[type] || {
+        label: "Campaign",
+        description: "Standard campaign",
+        color: "bg-neutral-500/10 text-neutral-500 border-neutral-500/20",
+        icon: Target,
+      }
+    );
   };
 
   // Calculate total potential earnings
@@ -247,22 +214,14 @@ export default function CampaignApplication({
           "Please provide a more detailed explanation (minimum 50 characters)";
       }
 
-      // Validate portfolio links
-      const portfolioLinks = Object.values(formData.portfolio).filter((link) =>
-        link.trim()
+      // Validate at least one portfolio link
+      const validLinks = formData.mediaLinks.filter(
+        (link) => link.trim() && /^https?:\/\/.+/.test(link)
       );
-      if (portfolioLinks.length === 0) {
-        newErrors.portfolio = "Please provide at least one portfolio link";
-      } else {
-        // Validate URL format
-        const urlPattern = /^https?:\/\/.+/;
-        const invalidLinks = portfolioLinks.filter(
-          (link) => !urlPattern.test(link)
-        );
-        if (invalidLinks.length > 0) {
-          newErrors.portfolio =
-            "Please provide valid URLs (starting with http:// or https://)";
-        }
+
+      if (validLinks.length === 0) {
+        newErrors.mediaLinks =
+          "Please provide at least one valid portfolio link";
       }
     }
 
@@ -286,44 +245,20 @@ export default function CampaignApplication({
   const handleInputChange = (field: keyof ApplicationFormData, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
 
-    // Clear errors for this field
-    if (errors[field]) {
+    // Clear errors for this field - only if it exists in FormErrors
+    if (field in errors && errors[field as keyof FormErrors]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
   };
 
-  // Handle portfolio link changes
-  const handlePortfolioChange = (
-    linkKey: keyof ApplicationFormData["portfolio"],
-    value: string
-  ) => {
-    setFormData((prev) => ({
-      ...prev,
-      portfolio: { ...prev.portfolio, [linkKey]: value },
-    }));
+  // Handle media link changes
+  const handleMediaLinkChange = (index: number, value: string) => {
+    const newMediaLinks = [...formData.mediaLinks];
+    newMediaLinks[index] = value;
+    setFormData((prev) => ({ ...prev, mediaLinks: newMediaLinks }));
 
-    if (errors.portfolio) {
-      setErrors((prev) => ({ ...prev, portfolio: undefined }));
-    }
-  };
-
-  // Handle engagement stats changes
-  const handleEngagementStatsChange = (field: string, value: any) => {
-    setFormData((prev) => ({
-      ...prev,
-      engagementStats: { ...prev.engagementStats, [field]: value },
-    }));
-  };
-
-  // Handle checkbox changes
-  const handleCheckboxChange = (
-    field: keyof ApplicationFormData,
-    checked: boolean
-  ) => {
-    setFormData((prev) => ({ ...prev, [field]: checked }));
-
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
+    if (errors.mediaLinks) {
+      setErrors((prev) => ({ ...prev, mediaLinks: undefined }));
     }
   };
 
@@ -345,17 +280,17 @@ export default function CampaignApplication({
     }
 
     try {
-      // Prepare media links array
-      const mediaLinks = Object.values(formData.portfolio)
-        .filter((link) => link.trim())
-        .concat(formData.mediaLinks.filter((link) => link.trim()));
+      // Filter out empty links
+      const validMediaLinks = formData.mediaLinks.filter((link) => link.trim());
 
       // Submit application
       await applyToCampaign({
         campaignId: params.id,
         pitch: formData.pitch,
-        mediaLinks,
-        engagementStats: formData.engagementStats,
+        mediaLinks: validMediaLinks,
+        engagementStats: {
+          recentPostPerformance: formData.recentPostPerformance,
+        },
       });
 
       toast.success("Application submitted successfully!");
@@ -421,7 +356,7 @@ export default function CampaignApplication({
   }
 
   // Check if user is the campaign owner
-  if (campaign.ownerId === userProfile?.user_id) {
+  if (campaign.ownerId === userProfile?.id) {
     return (
       <div className="min-h-screen bg-black text-white">
         <div className="container mx-auto py-8 max-w-5xl px-4">
@@ -490,6 +425,7 @@ export default function CampaignApplication({
 
   const campaignTypeInfo = getCampaignTypeInfo(campaign.campaignType);
   const TypeIcon = campaignTypeInfo.icon;
+  const requirementsMet = meetsCampaignRequirements();
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -638,13 +574,12 @@ export default function CampaignApplication({
                         <div
                           className={cn(
                             "h-4 w-4 rounded-full flex items-center justify-center text-xs",
-                            userProfile?.followers_count >=
-                              campaign.minFollowers
+                            userProfile!.followerCount >= campaign.minFollowers
                               ? "bg-green-500/20 text-green-400"
                               : "bg-red-500/20 text-red-400"
                           )}
                         >
-                          {userProfile?.followers_count >=
+                          {userProfile!.followerCount >=
                           campaign.minFollowers ? (
                             <Check className="h-3 w-3" />
                           ) : (
@@ -679,7 +614,7 @@ export default function CampaignApplication({
                       </div>
                     )}
 
-                    {!meetsCampaignRequirements() && (
+                    {!requirementsMet && (
                       <div className="bg-red-950/30 border border-red-800/50 rounded-lg p-3 mt-3">
                         <div className="flex items-start gap-2">
                           <AlertCircle className="h-4 w-4 text-red-400 mt-0.5 flex-shrink-0" />
@@ -818,138 +753,52 @@ export default function CampaignApplication({
                         </p>
 
                         <div className="space-y-3">
-                          {(["link1", "link2", "link3"] as const).map(
-                            (linkKey, index) => (
-                              <div key={linkKey}>
-                                <Input
-                                  placeholder={`Portfolio link ${index + 1} ${index === 0 ? "(required)" : "(optional)"}`}
-                                  value={formData.portfolio[linkKey]}
-                                  onChange={(e) =>
-                                    handlePortfolioChange(
-                                      linkKey,
-                                      e.target.value
-                                    )
-                                  }
-                                  className={cn(
-                                    "bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500",
-                                    errors.portfolio &&
-                                      "border-red-500 focus:border-red-500"
-                                  )}
-                                />
-                              </div>
-                            )
-                          )}
+                          {formData.mediaLinks.map((link, index) => (
+                            <div key={index}>
+                              <Input
+                                placeholder={`Portfolio link ${index + 1} ${index === 0 ? "(required)" : "(optional)"}`}
+                                value={link}
+                                onChange={(e) =>
+                                  handleMediaLinkChange(index, e.target.value)
+                                }
+                                className={cn(
+                                  "bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500",
+                                  errors.mediaLinks &&
+                                    "border-red-500 focus:border-red-500"
+                                )}
+                              />
+                            </div>
+                          ))}
                         </div>
 
-                        {errors.portfolio && (
+                        {errors.mediaLinks && (
                           <p className="text-red-400 text-sm">
-                            {errors.portfolio}
+                            {errors.mediaLinks}
                           </p>
                         )}
                       </div>
 
-                      {/* Engagement Stats */}
-                      <div className="space-y-4">
-                        <Label className="text-white">
-                          Your Stats (Optional)
+                      {/* Recent Performance */}
+                      <div className="space-y-2">
+                        <Label
+                          htmlFor="recentPerformance"
+                          className="text-white"
+                        >
+                          Recent Post Performance (Optional)
                         </Label>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div>
-                            <Label
-                              htmlFor="followerCount"
-                              className="text-neutral-300 text-sm"
-                            >
-                              Follower Count
-                            </Label>
-                            <Input
-                              id="followerCount"
-                              type="number"
-                              placeholder="e.g., 10000"
-                              value={
-                                formData.engagementStats.followerCount || ""
-                              }
-                              onChange={(e) =>
-                                handleEngagementStatsChange(
-                                  "followerCount",
-                                  parseInt(e.target.value) || undefined
-                                )
-                              }
-                              className="bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500"
-                            />
-                          </div>
-
-                          <div>
-                            <Label
-                              htmlFor="averageEngagement"
-                              className="text-neutral-300 text-sm"
-                            >
-                              Average Engagement Rate (%)
-                            </Label>
-                            <Input
-                              id="averageEngagement"
-                              type="number"
-                              step="0.1"
-                              placeholder="e.g., 4.5"
-                              value={
-                                formData.engagementStats.averageEngagement || ""
-                              }
-                              onChange={(e) =>
-                                handleEngagementStatsChange(
-                                  "averageEngagement",
-                                  parseFloat(e.target.value) || undefined
-                                )
-                              }
-                              className="bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <Label
-                            htmlFor="recentPerformance"
-                            className="text-neutral-300 text-sm"
-                          >
-                            Recent Post Performance
-                          </Label>
-                          <Textarea
-                            id="recentPerformance"
-                            placeholder="Describe your recent post performance, best-performing content types, etc."
-                            rows={3}
-                            value={
-                              formData.engagementStats.recentPostPerformance ||
-                              ""
-                            }
-                            onChange={(e) =>
-                              handleEngagementStatsChange(
-                                "recentPostPerformance",
-                                e.target.value
-                              )
-                            }
-                            className="bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500"
-                          />
-                        </div>
-
-                        <div>
-                          <Label
-                            htmlFor="audienceDemo"
-                            className="text-neutral-300 text-sm"
-                          >
-                            Audience Demographics
-                          </Label>
-                          <Input
-                            id="audienceDemo"
-                            placeholder="e.g., 18-34, tech-savvy professionals, global audience"
-                            value={formData.engagementStats.audienceDemo || ""}
-                            onChange={(e) =>
-                              handleEngagementStatsChange(
-                                "audienceDemo",
-                                e.target.value
-                              )
-                            }
-                            className="bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500"
-                          />
-                        </div>
+                        <Textarea
+                          id="recentPerformance"
+                          placeholder="Describe your recent post performance, best-performing content types, etc."
+                          rows={3}
+                          value={formData.recentPostPerformance}
+                          onChange={(e) =>
+                            handleInputChange(
+                              "recentPostPerformance",
+                              e.target.value
+                            )
+                          }
+                          className="bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500"
+                        />
                       </div>
 
                       {/* Campaign Guidelines Preview */}
@@ -1002,7 +851,7 @@ export default function CampaignApplication({
                                 Portfolio links:
                               </span>
                               <div className="mt-1 space-y-1">
-                                {Object.values(formData.portfolio)
+                                {formData.mediaLinks
                                   .filter((link) => link.trim())
                                   .map((link, index) => (
                                     <div
@@ -1023,30 +872,14 @@ export default function CampaignApplication({
                               </div>
                             </div>
 
-                            {(formData.engagementStats.followerCount ||
-                              formData.engagementStats.averageEngagement) && (
+                            {formData.recentPostPerformance && (
                               <div>
                                 <span className="text-neutral-400">
-                                  Your stats:
+                                  Recent performance:
                                 </span>
-                                <div className="mt-1 text-white">
-                                  {formData.engagementStats.followerCount && (
-                                    <span className="mr-4">
-                                      {formData.engagementStats.followerCount.toLocaleString()}{" "}
-                                      followers
-                                    </span>
-                                  )}
-                                  {formData.engagementStats
-                                    .averageEngagement && (
-                                    <span>
-                                      {
-                                        formData.engagementStats
-                                          .averageEngagement
-                                      }
-                                      % avg engagement
-                                    </span>
-                                  )}
-                                </div>
+                                <p className="text-white mt-1 bg-neutral-900 p-3 rounded-lg">
+                                  {formData.recentPostPerformance}
+                                </p>
                               </div>
                             )}
                           </div>
@@ -1059,7 +892,7 @@ export default function CampaignApplication({
                               id="followRequirements"
                               checked={formData.followRequirements}
                               onCheckedChange={(checked) =>
-                                handleCheckboxChange(
+                                handleInputChange(
                                   "followRequirements",
                                   checked === true
                                 )
@@ -1094,7 +927,7 @@ export default function CampaignApplication({
                               id="acceptTerms"
                               checked={formData.acceptTerms}
                               onCheckedChange={(checked) =>
-                                handleCheckboxChange(
+                                handleInputChange(
                                   "acceptTerms",
                                   checked === true
                                 )
@@ -1243,7 +1076,7 @@ export default function CampaignApplication({
                         </div>
 
                         {/* Requirements not met warning */}
-                        {!meetsCampaignRequirements() && (
+                        {!requirementsMet && (
                           <div className="bg-red-950/30 border border-red-800/50 rounded-xl p-4">
                             <div className="flex items-start gap-3">
                               <AlertCircle className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" />
@@ -1258,8 +1091,8 @@ export default function CampaignApplication({
                                 </p>
                                 <div className="mt-2 text-xs text-red-200">
                                   {campaign.minFollowers > 0 &&
-                                    (!userProfile?.followers_count ||
-                                      userProfile.followers_count <
+                                    (!userProfile?.followerCount ||
+                                      userProfile.followerCount <
                                         campaign.minFollowers) && (
                                       <p>
                                         • Need{" "}
@@ -1298,9 +1131,7 @@ export default function CampaignApplication({
                         className="bg-blue-500 hover:bg-blue-600 text-white rounded-full"
                         disabled={
                           !formData.pitch.trim() ||
-                          !Object.values(formData.portfolio).some((link) =>
-                            link.trim()
-                          )
+                          !formData.mediaLinks.some((link) => link.trim())
                         }
                       >
                         Continue
@@ -1325,7 +1156,7 @@ export default function CampaignApplication({
                         }
                         className={cn(
                           "rounded-full text-white",
-                          meetsCampaignRequirements()
+                          requirementsMet
                             ? "bg-blue-500 hover:bg-blue-600"
                             : "bg-amber-600 hover:bg-amber-700"
                         )}
@@ -1337,7 +1168,7 @@ export default function CampaignApplication({
                           </div>
                         ) : (
                           <>
-                            {meetsCampaignRequirements()
+                            {requirementsMet
                               ? "Submit Application"
                               : "Submit Anyway"}
                           </>
