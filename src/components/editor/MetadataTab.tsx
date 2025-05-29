@@ -154,6 +154,11 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
           campaignId: undefined,
           slotId: slotId,
         });
+      } else {
+        setExtraData({
+          campaignId: undefined,
+          slotId: undefined,
+        });
       }
 
       const stats = calculateStats(content);
