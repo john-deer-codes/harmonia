@@ -17,6 +17,7 @@ import {
   Coins,
   Copy,
   Edit,
+  Eye,
   ExternalLink,
   FileText,
   Info,
@@ -39,11 +40,12 @@ import {
   Tag,
 } from "lucide-react";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { BN } from "@coral-xyz/anchor";
 import { useHelmProgram } from "@/hooks/helm/helm-program-data-access";
 import {
   Campaign,
   useCampaign,
+  useCampaignApplications,
+  useReviewApplication,
 } from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 
@@ -66,8 +68,33 @@ export default function CampaignDetailPage({
   const [activeTab, setActiveTab] = useState("overview");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [campaignCreators, setCampaignCreators] = useState<any[]>([]);
+  // const [campaignCreators, setCampaignCreators] = useState<any[]>([]);
   const [contentSubmissions, setContentSubmissions] = useState<any[]>([]);
+
+  const [applicationsPage, setApplicationsPage] = useState(1);
+  const { data: applicationsData, isLoading: isLoadingApplications } =
+    useCampaignApplications({
+      campaignId: params.id,
+      page: applicationsPage,
+      limit: 10,
+    });
+
+  const reviewApplicationMutation = useReviewApplication();
+
+  // Add this after your existing data fetching hooks
+  const [creatorsPage, setCreatorsPage] = useState(1);
+  const { data: approvedCreatorsData, isLoading: isLoadingCreators } =
+    useCampaignApplications({
+      campaignId: params.id,
+      page: creatorsPage,
+      limit: 10,
+    });
+
+  // Filter for approved creators
+  const approvedCreators =
+    approvedCreatorsData?.data?.filter(
+      (app: any) => app.status === "approved"
+    ) || [];
 
   // Load user details from localStorage
   useEffect(() => {
@@ -481,6 +508,15 @@ export default function CampaignDetailPage({
                     Analytics
                   </TabsTrigger>
                 </>
+              )}
+
+              {campaignDetails.campaignType === "approval" && (
+                <TabsTrigger
+                  value="applications"
+                  className="h-12 px-4 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 data-[state=active]:text-blue-500 text-neutral-400 data-[state=active]:shadow-none bg-transparent"
+                >
+                  Applications
+                </TabsTrigger>
               )}
             </TabsList>
           </div>
@@ -1104,7 +1140,7 @@ export default function CampaignDetailPage({
                                       "Anonymous Creator"}
                                   </h3>
                                   <span className="text-sm text-neutral-400">
-                                    {submission.creatorHandle || "@creator"}
+                                    {submission.userName || "@creator"}
                                   </span>
                                 </div>
                                 <p className="text-sm text-neutral-400">
@@ -1301,124 +1337,190 @@ export default function CampaignDetailPage({
             <TabsContent value="creators">
               <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
                 <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
-                  <CardTitle className="text-lg text-white flex items-center">
-                    <Users className="h-4 w-4 mr-2 text-blue-400" />
-                    Campaign Creators
+                  <CardTitle className="text-lg text-white flex items-center justify-between">
+                    <div className="flex items-center">
+                      <Users className="h-4 w-4 mr-2 text-green-400" />
+                      Approved Creators
+                    </div>
+                    <div className="text-sm text-neutral-400">
+                      {approvedCreators.length} approved creators
+                    </div>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6">
-                  {campaignCreators.length === 0 ? (
+                  {isLoadingCreators ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-8 w-8 animate-spin text-green-500" />
+                    </div>
+                  ) : !approvedCreators.length ? (
                     <div className="text-center py-12 bg-neutral-950 rounded-lg border border-neutral-800">
                       <Users className="h-12 w-12 text-neutral-600 mx-auto mb-4" />
                       <h3 className="text-lg font-medium text-white mb-2">
-                        No Creators Yet
+                        No Approved Creators Yet
                       </h3>
                       <p className="text-neutral-400 mb-4">
-                        {campaignDetails.campaignType === "open"
-                          ? "Creators will appear here once they start creating content"
-                          : "Approved creators will be listed here"}
+                        Approved creators will appear here after you approve
+                        their applications
                       </p>
-                      <div className="flex flex-col sm:flex-row gap-2 justify-center">
-                        <Button
-                          variant="outline"
-                          onClick={handleShareCampaign}
-                          className="border-neutral-700 text-white hover:bg-neutral-800"
-                        >
-                          <Share2 className="mr-2 h-4 w-4" />
-                          Share Campaign
-                        </Button>
-                        {campaignDetails.campaignType === "approval" && (
-                          <Button
-                            onClick={() => setActiveTab("applications")}
-                            className="bg-blue-600 hover:bg-blue-700 text-white"
-                          >
-                            View Applications
-                          </Button>
-                        )}
-                      </div>
+                      <Button
+                        variant="outline"
+                        onClick={() => setActiveTab("applications")}
+                        className="border-neutral-700 text-white hover:bg-neutral-800"
+                      >
+                        <MessageSquare className="mr-2 h-4 w-4" />
+                        View Applications
+                      </Button>
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      {campaignCreators.map((creator) => (
+                      {approvedCreators.map((creator: any) => (
                         <div
                           key={creator.id}
-                          className="rounded-xl border border-neutral-800 bg-neutral-950 p-4 hover:bg-neutral-900 transition-colors"
+                          className="rounded-xl border border-neutral-800 bg-neutral-950 p-6"
                         >
-                          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                            <div className="flex items-start gap-3">
-                              <div className="h-12 w-12 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
-                                <span className="font-semibold text-blue-500">
-                                  {creator.name?.charAt(0) || "C"}
+                          <div className="flex flex-col md:flex-row justify-between gap-4">
+                            <div className="flex items-start gap-4 flex-1">
+                              <div className="h-12 w-12 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center">
+                                <span className="font-semibold text-green-500">
+                                  {creator.creatorName?.charAt(0) || "C"}
                                 </span>
                               </div>
-                              <div>
-                                <div className="flex items-center gap-2">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-2">
                                   <h3 className="font-semibold text-white">
-                                    {creator.name || "Creator"}
+                                    {creator.creatorName || "Creator"}
                                   </h3>
                                   <span className="text-sm text-neutral-400">
-                                    {creator.handle || "@creator"}
+                                    {creator.creatorHandle || "@creator"}
                                   </span>
                                   {creator.isVerified && (
                                     <div className="h-4 w-4 bg-blue-500 rounded-full flex items-center justify-center text-white">
                                       <Check className="h-3 w-3" />
                                     </div>
                                   )}
+                                  <Badge className="bg-green-500/10 text-green-400 border-green-500/20">
+                                    Approved
+                                  </Badge>
                                 </div>
-                                <p className="text-sm text-neutral-400 mt-1">
-                                  {(creator.followers || 0).toLocaleString()}{" "}
-                                  followers
-                                  {creator.joinedAt && (
-                                    <>
-                                      {" • "}Joined{" "}
-                                      {new Date(
-                                        creator.joinedAt
-                                      ).toLocaleDateString()}
-                                    </>
-                                  )}
-                                </p>
+                                <div className="text-sm text-neutral-400 mb-3">
+                                  {(
+                                    creator.followerCount || 0
+                                  ).toLocaleString()}{" "}
+                                  followers • Approved{" "}
+                                  {new Date(
+                                    creator.updatedAt || creator.createdAt
+                                  ).toLocaleDateString()}
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                  <div className="bg-neutral-900 rounded-lg p-3">
+                                    <div className="text-xs text-neutral-400 mb-1">
+                                      Base Fee
+                                    </div>
+                                    <div className="text-white font-medium">
+                                      $
+                                      {creator.agreedBaseFee ||
+                                        campaignDetails.baseFee}
+                                    </div>
+                                  </div>
+                                  <div className="bg-neutral-900 rounded-lg p-3">
+                                    <div className="text-xs text-neutral-400 mb-1">
+                                      Content Status
+                                    </div>
+                                    <div className="text-white font-medium">
+                                      {creator.contentSubmitted
+                                        ? "Submitted"
+                                        : "Pending"}
+                                    </div>
+                                  </div>
+                                  <div className="bg-neutral-900 rounded-lg p-3">
+                                    <div className="text-xs text-neutral-400 mb-1">
+                                      Payment Status
+                                    </div>
+                                    <div className="text-white font-medium">
+                                      {creator.paymentStatus || "Pending"}
+                                    </div>
+                                  </div>
+                                </div>
+                                {creator.pitch && (
+                                  <div className="bg-neutral-900 rounded-lg p-4 mb-4">
+                                    <h4 className="font-medium text-white mb-2">
+                                      Original Pitch:
+                                    </h4>
+                                    <p className="text-neutral-300 text-sm leading-relaxed">
+                                      {creator.pitch}
+                                    </p>
+                                  </div>
+                                )}
                               </div>
                             </div>
-
-                            <div className="flex items-center gap-4 md:gap-8">
-                              <div className="text-center">
-                                <p className="text-lg font-bold text-white">
-                                  {creator.contentCount || 0}
-                                </p>
-                                <p className="text-xs text-neutral-400 mt-1">
-                                  Posts
-                                </p>
-                              </div>
-                              <div className="text-center">
-                                <p className="text-lg font-bold text-white">
-                                  {creator.totalEngagement || 0}
-                                </p>
-                                <p className="text-xs text-neutral-400 mt-1">
-                                  Engagement
-                                </p>
-                              </div>
-                              <div className="text-center">
-                                <p className="text-lg font-bold text-white">
-                                  ${creator.earnings || 0}
-                                </p>
-                                <p className="text-xs text-neutral-400 mt-1">
-                                  Earned
-                                </p>
-                              </div>
-                              <Badge
-                                className={getStatusVariant(
-                                  creator.status || "active"
-                                )}
+                            <div className="flex flex-col gap-2 min-w-fit">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="bg-transparent border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+                                onClick={() => {
+                                  // Navigate to creator's profile or content
+                                  console.log(
+                                    "View creator details:",
+                                    creator.id
+                                  );
+                                }}
                               >
-                                {(creator.status || "active")
-                                  .charAt(0)
-                                  .toUpperCase() +
-                                  (creator.status || "active").slice(1)}
-                              </Badge>
+                                <Eye className="mr-2 h-4 w-4" />
+                                View Details
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="bg-transparent border border-blue-600/50 text-blue-400 hover:bg-blue-950/20"
+                                onClick={() => {
+                                  // Navigate to content tab filtered by this creator
+                                  setActiveTab("content");
+                                }}
+                              >
+                                <FileText className="mr-2 h-4 w-4" />
+                                View Content
+                              </Button>
                             </div>
                           </div>
                         </div>
                       ))}
+
+                      {/* Pagination for creators */}
+                      {approvedCreatorsData?.pagination &&
+                        approvedCreatorsData.pagination.totalPages > 1 && (
+                          <div className="flex justify-center gap-2 mt-6">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="bg-transparent border border-neutral-800 text-neutral-300"
+                              disabled={creatorsPage === 1}
+                              onClick={() =>
+                                setCreatorsPage((prev) => prev - 1)
+                              }
+                            >
+                              Previous
+                            </Button>
+                            <span className="text-neutral-400 text-sm px-3 py-2">
+                              Page {creatorsPage} of{" "}
+                              {approvedCreatorsData.pagination.totalPages}
+                            </span>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="bg-transparent border border-neutral-800 text-neutral-300"
+                              disabled={
+                                creatorsPage ===
+                                approvedCreatorsData.pagination.totalPages
+                              }
+                              onClick={() =>
+                                setCreatorsPage((prev) => prev + 1)
+                              }
+                            >
+                              Next
+                            </Button>
+                          </div>
+                        )}
                     </div>
                   )}
                 </CardContent>
@@ -1671,6 +1773,227 @@ export default function CampaignDetailPage({
                   </CardContent>
                 </Card>
               </div>
+            </TabsContent>
+          )}
+
+          {/* Applications Tab - Owner Only */}
+          {isOwner && campaignDetails.campaignType === "approval" && (
+            <TabsContent value="applications">
+              <Card className="bg-neutral-900 border-neutral-800 rounded-xl shadow-md overflow-hidden">
+                <CardHeader className="border-b border-neutral-800 bg-neutral-950/50 pb-4">
+                  <CardTitle className="text-lg text-white flex items-center justify-between">
+                    <div className="flex items-center">
+                      <MessageSquare className="h-4 w-4 mr-2 text-blue-400" />
+                      Creator Applications
+                    </div>
+                    <div className="text-sm text-neutral-400">
+                      {applicationsData?.pagination?.total || 0} total
+                      applications
+                    </div>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  {isLoadingApplications ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+                    </div>
+                  ) : !applicationsData?.data?.length ? (
+                    <div className="text-center py-12 bg-neutral-950 rounded-lg border border-neutral-800">
+                      <MessageSquare className="h-12 w-12 text-neutral-600 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-white mb-2">
+                        No Applications Yet
+                      </h3>
+                      <p className="text-neutral-400 mb-4">
+                        Creator applications will appear here when they apply
+                        for your campaign
+                      </p>
+                      <Button
+                        variant="outline"
+                        onClick={handleShareCampaign}
+                        className="border-neutral-700 text-white hover:bg-neutral-800"
+                      >
+                        <Share2 className="mr-2 h-4 w-4" />
+                        Share Campaign to Get Applications
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {applicationsData.data.map((application: any) => (
+                        <div
+                          key={application.id}
+                          className="rounded-xl border border-neutral-800 bg-neutral-950 p-6"
+                        >
+                          <div className="flex flex-col md:flex-row justify-between gap-4">
+                            <div className="flex items-start gap-4 flex-1">
+                              <div className="h-12 w-12 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
+                                <span className="font-semibold text-blue-500">
+                                  {application.creatorName?.charAt(0) || "C"}
+                                </span>
+                              </div>
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <h3 className="font-semibold text-white">
+                                    {application.creatorName || "Creator"}
+                                  </h3>
+                                  <span className="text-sm text-neutral-400">
+                                    {application.creatorHandle || "@creator"}
+                                  </span>
+                                  {application.isVerified && (
+                                    <div className="h-4 w-4 bg-blue-500 rounded-full flex items-center justify-center text-white">
+                                      <Check className="h-3 w-3" />
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="text-sm text-neutral-400 mb-3">
+                                  {(
+                                    application.followerCount || 0
+                                  ).toLocaleString()}{" "}
+                                  followers • Applied{" "}
+                                  {new Date(
+                                    application.createdAt
+                                  ).toLocaleDateString()}
+                                </div>
+                                <div className="bg-neutral-900 rounded-lg p-4 mb-4">
+                                  <h4 className="font-medium text-white mb-2">
+                                    Application Pitch:
+                                  </h4>
+                                  <p className="text-neutral-300 text-sm leading-relaxed">
+                                    {application.pitch || "No pitch provided"}
+                                  </p>
+                                </div>
+                                {application.mediaLinks &&
+                                  application.mediaLinks.length > 0 && (
+                                    <div className="mb-4">
+                                      <h4 className="font-medium text-white mb-2">
+                                        Portfolio Links:
+                                      </h4>
+                                      <div className="flex flex-wrap gap-2">
+                                        {application.mediaLinks.map(
+                                          (link: string, index: number) => (
+                                            <Button
+                                              key={index}
+                                              variant="outline"
+                                              size="sm"
+                                              className="bg-transparent border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+                                              onClick={() =>
+                                                window.open(link, "_blank")
+                                              }
+                                            >
+                                              <ExternalLink className="mr-2 h-3 w-3" />
+                                              Link {index + 1}
+                                            </Button>
+                                          )
+                                        )}
+                                      </div>
+                                    </div>
+                                  )}
+                              </div>
+                            </div>
+                            <div className="flex flex-col gap-2 min-w-fit">
+                              <Badge
+                                className={getStatusVariant(
+                                  application.status || "pending"
+                                )}
+                              >
+                                {(application.status || "pending")
+                                  .charAt(0)
+                                  .toUpperCase() +
+                                  (application.status || "pending").slice(1)}
+                              </Badge>
+                              {application.status === "pending" && (
+                                <div className="flex gap-2">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="bg-transparent border border-red-600/50 text-red-400 hover:bg-red-950/20"
+                                    onClick={() => {
+                                      if (
+                                        confirm(
+                                          "Are you sure you want to reject this application?"
+                                        )
+                                      ) {
+                                        reviewApplicationMutation.mutate({
+                                          campaignId: params.id,
+                                          applicationId: application.id,
+                                          status: "rejected",
+                                          rejectionReason:
+                                            "Not a good fit for this campaign",
+                                        });
+                                      }
+                                    }}
+                                  >
+                                    Reject
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    className="bg-blue-500 hover:bg-blue-600 text-white"
+                                    onClick={() => {
+                                      reviewApplicationMutation.mutate(
+                                        {
+                                          campaignId: params.id,
+                                          applicationId: application.id,
+                                          status: "approved",
+                                          agreedBaseFee:
+                                            campaignDetails.baseFee,
+                                        },
+                                        {
+                                          onSuccess: () => {
+                                            // This will refresh both applications and creators data
+                                            // since they use the same hook with different filters
+                                          },
+                                        }
+                                      );
+                                    }}
+                                  >
+                                    <Check className="mr-2 h-4 w-4" />
+                                    Approve
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+
+                      {/* Pagination */}
+                      {applicationsData?.pagination &&
+                        applicationsData.pagination.totalPages > 1 && (
+                          <div className="flex justify-center gap-2 mt-6">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="bg-transparent border border-neutral-800 text-neutral-300"
+                              disabled={applicationsPage === 1}
+                              onClick={() =>
+                                setApplicationsPage((prev) => prev - 1)
+                              }
+                            >
+                              Previous
+                            </Button>
+                            <span className="text-neutral-400 text-sm px-3 py-2">
+                              Page {applicationsPage} of{" "}
+                              {applicationsData.pagination.totalPages}
+                            </span>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="bg-transparent border border-neutral-800 text-neutral-300"
+                              disabled={
+                                applicationsPage ===
+                                applicationsData.pagination.totalPages
+                              }
+                              onClick={() =>
+                                setApplicationsPage((prev) => prev + 1)
+                              }
+                            >
+                              Next
+                            </Button>
+                          </div>
+                        )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </TabsContent>
           )}
         </Tabs>
