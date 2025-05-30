@@ -1,9 +1,8 @@
 // src/app/api/campaigns/[id]/applications/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
-import { campaignService } from "@/lib/services";
+import { campaignService, userTokensService } from "@/lib/services";
 import { PaginationOptions } from "@/lib/db/services/campaign_service";
-import { prismaDb } from "@/lib/db/prisma_service";
 
 // GET /api/campaigns/[id]/applications - Get all applications for a campaign
 export async function GET(
@@ -123,7 +122,33 @@ export async function POST(
     // Parse request body
     const body = await request.json();
 
-    console.dir(" applicaiton body", body);
+    console.dir(body, { depth: null });
+
+    const userFullDetails = await userTokensService.getUserDetailsById(
+      userData.userId
+    );
+    if (!userFullDetails) {
+      return NextResponse.json(
+        { error: "Something went wrong, sign in again" },
+        { status: 400 }
+      );
+    }
+
+    // Start with user input but override critical fields
+    let engagementStats = {
+      ...body.engagementStats, // user provided data
+
+      // Override with DB data (these can't be faked)
+      followerCount: userFullDetails?.followerCount || 0,
+      averageEngagement:
+        userFullDetails?.engagement_aggregations?.[0]?.avgEngagementRate || 0,
+      audienceDemo: userFullDetails?.audienceDemography,
+    };
+
+    body.engagementStats = engagementStats;
+
+    // console.dir(body, { depth: null });
+    // return;
 
     if (campaign.campaignType != "approval") {
     } else {

@@ -1,116 +1,117 @@
 import { notificationService } from "../services";
 import { Notification, NotificationType } from "../types/notifications";
 
+// TODO: dont delete
 // Helper function to create notifications
-export async function notifyUser({
-  userId,
-  type,
-  title,
-  content,
-  sourceId,
-  sourceType,
-  isImportant = false,
-  actorData = null,
-  teamId = null,
-  metadata = null,
-  expiresInDays = 30,
-}: {
-  userId: string;
-  type: NotificationType;
-  title: string;
-  content: string;
-  sourceId?: string;
-  sourceType?: string;
-  isImportant?: boolean;
-  actorData?: {
-    id: string;
-    name: string;
-    username: string;
-    profileUrl?: string;
-    isVerified?: boolean;
-  } | null;
-  teamId?: string | null;
-  metadata?: Record<string, any> | null;
-  expiresInDays?: number;
-}): Promise<string | null> {
-  try {
-    // Check user notification preferences
-    const prefs = await notificationService.getNotificationPreferences(userId);
+// export async function notifyUser({
+//   userId,
+//   type,
+//   title,
+//   content,
+//   sourceId,
+//   sourceType,
+//   isImportant = false,
+//   actorData = null,
+//   teamId = null,
+//   metadata = null,
+//   expiresInDays = 30,
+// }: {
+//   userId: string;
+//   type: NotificationType;
+//   title: string;
+//   content: string;
+//   sourceId?: string;
+//   sourceType?: string;
+//   isImportant?: boolean;
+//   actorData?: {
+//     id: string;
+//     name: string;
+//     username: string;
+//     profileUrl?: string;
+//     isVerified?: boolean;
+//   } | null;
+//   teamId?: string | null;
+//   metadata?: Record<string, any> | null;
+//   expiresInDays?: number;
+// }): Promise<string | null> {
+//   try {
+//     // Check user notification preferences
+//     const prefs = await notificationService.getNotificationPreferences(userId);
 
-    // If preferences exist and in-app notifications are disabled, don't create notification
-    if (prefs && !prefs.inAppNotifications) {
-      return null;
-    }
+//     // If preferences exist and in-app notifications are disabled, don't create notification
+//     if (prefs && !prefs.inAppNotifications) {
+//       return null;
+//     }
 
-    // Also check category-specific preferences
-    if (prefs) {
-      const typeCategory = getNotificationCategory(type);
-      const categoryPrefsMap: Record<string, keyof typeof prefs> = {
-        content: "contentNotifications",
-        campaigns: "campaignNotifications",
-        auctions: "auctionNotifications",
-        teams: "teamNotifications",
-      };
+//     // Also check category-specific preferences
+//     if (prefs) {
+//       const typeCategory = getNotificationCategory(type);
+//       const categoryPrefsMap: Record<string, keyof typeof prefs> = {
+//         content: "contentNotifications",
+//         campaigns: "campaignNotifications",
+//         auctions: "auctionNotifications",
+//         teams: "teamNotifications",
+//       };
 
-      const categoryPrefKey = categoryPrefsMap[typeCategory];
-      if (categoryPrefKey && prefs[categoryPrefKey] === false) {
-        return null;
-      }
+//       const categoryPrefKey = categoryPrefsMap[typeCategory];
+//       if (categoryPrefKey && prefs[categoryPrefKey] === false) {
+//         return null;
+//       }
 
-      // Check quiet hours
-      if (
-        prefs.quietHoursEnabled &&
-        prefs.quietHoursStart &&
-        prefs.quietHoursEnd &&
-        isInQuietHours(prefs.quietHoursStart, prefs.quietHoursEnd)
-      ) {
-        // Only create notification if it's important
-        if (!isImportant) {
-          return null;
-        }
-      }
-    }
+//       // Check quiet hours
+//       if (
+//         prefs.quietHoursEnabled &&
+//         prefs.quietHoursStart &&
+//         prefs.quietHoursEnd &&
+//         isInQuietHours(prefs.quietHoursStart, prefs.quietHoursEnd)
+//       ) {
+//         // Only create notification if it's important
+//         if (!isImportant) {
+//           return null;
+//         }
+//       }
+//     }
 
-    // Calculate expiration date
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + expiresInDays);
+//     // Calculate expiration date
+//     const expiresAt = new Date();
+//     expiresAt.setDate(expiresAt.getDate() + expiresInDays);
 
-    // Create the notification
-    const notificationData: Omit<Notification, "id"> = {
-      userId,
-      type,
-      title,
-      content,
-      sourceId,
-      sourceType,
-      isRead: false,
-      isPinned: false,
-      isImportant,
-      createdAt: new Date().toISOString(),
-      expiresAt: expiresAt.toISOString(),
-      metadata: metadata ?? undefined,
-      teamId: teamId || undefined,
-    };
+//     // Create the notification
+//     const notificationData: Omit<Notification, "id"> = {
+//       userId,
+//       type,
+//       title,
+//       content,
+//       sourceId,
+//       sourceType,
+//       isRead: false,
+//       isPinned: false,
+//       isImportant,
+//       createdAt: new Date().toISOString(),
+//       expiresAt: expiresAt.toISOString(),
+//       metadata: metadata ?? undefined,
+//       teamId: teamId || undefined,
+//     };
 
-    // Add actor data if provided
-    if (actorData) {
-      notificationData.actorId = actorData.id;
-      notificationData.actorName = actorData.name;
-      notificationData.actorUsername = actorData.username;
-      notificationData.actorProfileUrl = actorData.profileUrl;
-      notificationData.actorIsVerified = actorData.isVerified || false;
-    }
+//     // Add actor data if provided
+//     if (actorData) {
+//       notificationData.actorId = actorData.id;
+//       notificationData.actorName = actorData.name;
+//       notificationData.actorUsername = actorData.username;
+//       notificationData.actorProfileUrl = actorData.profileUrl;
+//       notificationData.actorIsVerified = actorData.isVerified || false;
+//     }
 
-    // Create notification
-    const notificationId =
-      await notificationService.createNotification(notificationData);
+//     // Create notification
+//     const notificationId =
+//       await notificationService.createNotification(notificationData);
 
-    return notificationId;
-  } catch (error) {
-    console.error("Error creating notification:", error);
-    return null;
-  }
-}
+//     return notificationId;
+//   } catch (error) {
+//     console.error("Error creating notification:", error);
+//     return null;
+//   }
+// }
 
 // Helper to determine notification category
 function getNotificationCategory(type: NotificationType): string {

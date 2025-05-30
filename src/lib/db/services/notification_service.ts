@@ -8,6 +8,12 @@ import {
 import { nanoid } from "nanoid";
 import { AuctionWithDetails } from "./auction_service";
 
+const SYSTEMID = "1894446219893620737";
+const SYSTEMUSERNAME = "useHarmonia";
+const SYSTEMPROFILEURL =
+  "https://pbs.twimg.com/profile_images/1923064809769078785/8ESm8uPf_normal.jpg";
+const SYSTEMNAME = "Harmonia";
+
 export class PrismaNotificationService {
   private prisma: PrismaClient;
 
@@ -143,10 +149,10 @@ export class PrismaNotificationService {
       isImportant: notification.isImportant,
       createdAt: notification.createdAt,
       expiresAt: notification.expiresAt || undefined,
-      actorId: notification.actorId || undefined,
-      actorName: notification.actorName || undefined,
-      actorUsername: notification.actorUsername || undefined,
-      actorProfileUrl: notification.actorProfileUrl || undefined,
+      actorId: notification.actorId!,
+      actorName: notification.actorName!,
+      actorUsername: notification.actorUsername!,
+      actorProfileUrl: notification.actorProfileUrl!,
       actorIsVerified: notification.actorIsVerified || undefined,
       teamId: notification.teamId || undefined,
     }));
@@ -302,7 +308,11 @@ export class PrismaNotificationService {
     userId: string,
     auctionId: string,
     amount: number,
-    auctionTitle: string
+    auctionTitle: string,
+    bidderId: string,
+    bidderUsername: string,
+    bidderProfileUrl: string,
+    bidderName: string
   ): Promise<void> {
     await this.createNotification({
       userId: userId,
@@ -315,13 +325,21 @@ export class PrismaNotificationService {
       isPinned: false,
       isImportant: true,
       createdAt: new Date().toISOString(),
+      actorId: bidderId,
+      actorName: bidderName,
+      actorProfileUrl: bidderProfileUrl,
+      actorUsername: bidderUsername,
     });
   }
 
   async createOutbidNotification(
     auction: AuctionWithDetails,
     userId: string,
-    newBidAmount: number
+    newBidAmount: number,
+    bidderId: string,
+    bidderUsername: string,
+    bidderProfileUrl: string,
+    bidderName: string
   ): Promise<void> {
     await this.createNotification({
       userId: userId,
@@ -334,6 +352,10 @@ export class PrismaNotificationService {
       isPinned: false,
       isImportant: true,
       createdAt: new Date().toISOString(),
+      actorId: bidderId,
+      actorName: bidderName,
+      actorProfileUrl: bidderProfileUrl,
+      actorUsername: bidderUsername,
     });
   }
 
@@ -360,6 +382,10 @@ export class PrismaNotificationService {
       isPinned: false,
       isImportant: true,
       createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -389,6 +415,10 @@ export class PrismaNotificationService {
       isPinned: false,
       isImportant: true,
       createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -406,6 +436,10 @@ export class PrismaNotificationService {
       isPinned: false,
       isImportant: false,
       createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -423,6 +457,10 @@ export class PrismaNotificationService {
       isPinned: false,
       isImportant: true,
       createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -441,6 +479,392 @@ export class PrismaNotificationService {
       isPinned: false,
       isImportant: true,
       createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      actorUsername: SYSTEMUSERNAME,
+    });
+  }
+
+  // Campaign created notification (for campaign owner)
+  async createCampaignCreatedNotification(
+    campaignId: string,
+    ownerId: string,
+    campaignName: string
+  ): Promise<void> {
+    await this.createNotification({
+      userId: ownerId,
+      type: "campaign_created",
+      title: `Campaign Created`,
+      content: `Your campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> has been successfully created and is now live.`,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: false,
+      createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      actorUsername: SYSTEMUSERNAME,
+    });
+  }
+
+  // Campaign updated notification (for campaign owner)
+  async createCampaignUpdatedNotification(
+    campaignId: string,
+    ownerId: string,
+    campaignName: string,
+    updatedFields: string[]
+  ): Promise<void> {
+    const fieldsText =
+      updatedFields.length > 1
+        ? `${updatedFields.slice(0, -1).join(", ")} and ${updatedFields.slice(-1)}`
+        : updatedFields[0];
+
+    await this.createNotification({
+      userId: ownerId,
+      type: "campaign_updated",
+      title: `Campaign Updated`,
+      content: `Your campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> has been updated. Changes: ${fieldsText}.`,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: false,
+      createdAt: new Date().toISOString(),
+      actorId: SYSTEMID, //TODO: Should be updater info
+      actorName: SYSTEMNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      actorUsername: SYSTEMUSERNAME,
+    });
+  }
+
+  // Campaign verified notification (for campaign owner)
+  async createCampaignVerifiedNotification(
+    campaignId: string,
+    ownerId: string,
+    campaignName: string
+  ): Promise<void> {
+    await this.createNotification({
+      userId: ownerId,
+      type: "campaign_verified",
+      title: `Campaign Verified`,
+      content: `Your campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> has been verified and is now accepting applications.`,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      actorUsername: SYSTEMUSERNAME,
+    });
+  }
+
+  // Creator joined campaign notification (for campaign owner)
+  async createCreatorJoinedNotification(
+    campaignId: string,
+    ownerId: string,
+    campaignName: string,
+    creatorName: string,
+    creatorId: string,
+    creatorProfileUrl: string,
+    creatorUsername: string
+  ): Promise<void> {
+    await this.createNotification({
+      userId: ownerId,
+      type: "creator_joined",
+      title: `New Creator Joined`,
+      content: `<a href='/profile/${creatorId}'>${creatorName}</a> has been approved and joined your campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>.`,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: creatorId,
+      actorName: creatorName,
+      actorProfileUrl: creatorProfileUrl,
+      actorUsername: creatorUsername,
+    });
+  }
+
+  // Payment processed notification (for creators)
+  async createPaymentProcessedNotification(
+    campaignId: string,
+    creatorId: string,
+    campaignName: string,
+    amount: number,
+    paymentType: "base" | "bonus" = "base"
+  ): Promise<void> {
+    const typeText = paymentType === "bonus" ? "bonus payment" : "base payment";
+
+    await this.createNotification({
+      userId: creatorId,
+      type: "payment_processed",
+      title: `Payment Processed`,
+      content: `Your ${typeText} of $${amount} for campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> has been processed.`,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      actorUsername: SYSTEMUSERNAME,
+    });
+  }
+
+  // Bonus paid notification (for creators)
+  async createBonusPaidNotification(
+    campaignId: string,
+    creatorId: string,
+    campaignName: string,
+    bonusAmount: number,
+    engagementMetric: string
+  ): Promise<void> {
+    await this.createNotification({
+      userId: creatorId,
+      type: "bonus_paid",
+      title: `Performance Bonus Earned!`,
+      content: `Congratulations! You've earned a $${bonusAmount} bonus for <a href='/campaigns/${campaignId}'>"${campaignName}"</a> based on your ${engagementMetric} performance.`,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      actorUsername: SYSTEMUSERNAME,
+    });
+  }
+
+  // Funds reclaimed notification (for campaign owners)
+  async createFundsReclaimedNotification(
+    campaignId: string,
+    ownerId: string,
+    campaignName: string,
+    reclaimedAmount: number
+  ): Promise<void> {
+    await this.createNotification({
+      userId: ownerId,
+      type: "funds_reclaimed",
+      title: `Campaign Funds Reclaimed`,
+      content: `$${reclaimedAmount} has been reclaimed from your campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> due to campaign completion or cancellation.`,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      actorUsername: SYSTEMUSERNAME,
+    });
+  }
+
+  // Campaign application received notification (for campaign owners)
+  async createCampaignApplicationNotification(
+    campaignId: string,
+    ownerId: string,
+    campaignName: string,
+    applicantName: string,
+    applicantId: string,
+    applicantUsername: string,
+    applicantProfileUrl: string
+  ): Promise<void> {
+    await this.createNotification({
+      userId: ownerId,
+      type: "creator_joined", // Using existing type as it's the closest match
+      title: `New Campaign Application`,
+      content: `<a href='/profile/${applicantId}'>${applicantName}</a> has applied to your campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>. <a href='/campaigns/${campaignId}/applications'>Review their application</a> to approve or reject.`,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: applicantId,
+      actorName: applicantName,
+      actorUsername: applicantUsername,
+      actorProfileUrl: applicantProfileUrl,
+    });
+  }
+
+  // Campaign application status notification (for creators)
+  async createApplicationStatusNotification(
+    campaignId: string,
+    creatorId: string,
+    campaignName: string,
+    status: "approved" | "rejected",
+    reviewerId: string,
+    reviewerName: string,
+    reviewerUsername: string,
+    reviewerProfileUrl: string,
+    rejectionReason?: string,
+    draftAccessToken?: string
+  ): Promise<void> {
+    const isApproved = status === "approved";
+    const title = isApproved ? "Application Approved!" : "Application Update";
+    let content = isApproved
+      ? `Congratulations! Your application for <a href='/campaigns/${campaignId}'>"${campaignName}"</a> has been approved.`
+      : `Your application for <a href='/campaigns/${campaignId}'>"${campaignName}"</a> was not accepted this time.`;
+
+    if (isApproved && draftAccessToken) {
+      content += ` <a href='/content/compose/twitter/?content=${draftAccessToken}'>Start creating your content</a>.`;
+    } else if (isApproved) {
+      content += ` You can now start creating content.`;
+    }
+
+    if (!isApproved && rejectionReason) {
+      content += ` Reason: ${rejectionReason}`;
+    }
+
+    await this.createNotification({
+      userId: creatorId,
+      type: isApproved ? "creator_joined" : "campaign_updated",
+      title,
+      content,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: reviewerId,
+      actorName: reviewerName,
+      actorUsername: reviewerUsername,
+      actorProfileUrl: reviewerProfileUrl,
+    });
+  }
+
+  // Content revision requested notification (for creators)
+  async createRevisionRequestedNotification(
+    campaignId: string,
+    creatorId: string,
+    campaignName: string,
+    contentId: string,
+    reviserId: string,
+    reviserName: string,
+    reviserUsername: string,
+    reviserProfileUrl: string,
+    revisionNote?: string
+  ): Promise<void> {
+    let content = `Revision requested for your content in campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>.`;
+
+    if (revisionNote) {
+      content += ` Note: ${revisionNote}`;
+    }
+
+    content += ` <a href='/content/edit/${contentId}'>Edit your content</a>.`;
+
+    await this.createNotification({
+      userId: creatorId,
+      type: "revision_requested",
+      title: `Content Revision Requested`,
+      content,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: reviserId,
+      actorName: reviserName,
+      actorUsername: reviserUsername,
+      actorProfileUrl: reviserProfileUrl,
+    });
+  }
+
+  // Content revision completed notification (for campaign owners)
+  async createRevisionCompletedNotification(
+    campaignId: string,
+    ownerId: string,
+    campaignName: string,
+    creatorName: string,
+    creatorId: string,
+    creatorProfileUrl: string,
+    creatorUsername: string,
+    contentId: string
+  ): Promise<void> {
+    await this.createNotification({
+      userId: ownerId,
+      type: "revision_completed",
+      title: `Content Revision Completed`,
+      content: `<a href='/profile/${creatorId}'>${creatorName}</a> has completed revisions for their content in campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>. <a href='/campaigns/${campaignId}/content/${contentId}'>Review the updated content</a>.`,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: creatorId,
+      actorName: creatorName,
+      actorProfileUrl: creatorProfileUrl,
+      actorUsername: creatorUsername,
+    });
+  }
+
+  // Campaign ended notification
+  async createCampaignEndedNotification(
+    campaignId: string,
+    userId: string,
+    campaignName: string,
+    isOwner: boolean = false
+  ): Promise<void> {
+    const title = isOwner ? "Campaign Ended" : "Campaign Completed";
+    const content = isOwner
+      ? `Your campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> has ended. Review final results and process payments.`
+      : `Campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> has ended. Thank you for your participation!`;
+
+    await this.createNotification({
+      userId,
+      type: "campaign_updated",
+      title,
+      content,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      actorUsername: SYSTEMUSERNAME,
+    });
+  }
+
+  // Campaign starting reminder notification
+  async createCampaignStartingReminderNotification(
+    campaignId: string,
+    creatorId: string,
+    campaignName: string,
+    startDate: string
+  ): Promise<void> {
+    await this.createNotification({
+      userId: creatorId,
+      type: "campaign_updated",
+      title: `Campaign Starting Soon`,
+      content: `Campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> starts in less than 24 hours. Make sure you're ready to create content!`,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      actorUsername: SYSTEMUSERNAME,
     });
   }
 }

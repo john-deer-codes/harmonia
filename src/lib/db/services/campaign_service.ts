@@ -2,7 +2,11 @@ import {
   Campaign,
   CreateCampaignData,
 } from "@/hooks/helm/campaign-management-data-access";
-import { draftThreadsService, sharedDraftsService } from "@/lib/services";
+import {
+  draftThreadsService,
+  notificationService,
+  sharedDraftsService,
+} from "@/lib/services";
 import { CampaignType, CampaignStatus } from "@prisma/client";
 import { PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
@@ -187,6 +191,13 @@ export class PrismaCampaignService {
           updatedAt: now,
         },
       });
+
+      // After successful campaign creation, before return
+      await notificationService.createCampaignCreatedNotification(
+        campaign.id,
+        data.ownerId,
+        data.name
+      );
 
       return campaign.id;
     } catch (error) {
@@ -507,6 +518,7 @@ export class PrismaCampaignService {
       // Check if campaign is still accepting applications
       const campaign = await this.prisma.campaigns.findUnique({
         where: { id: data.campaignId },
+        include: { owner: { select: { name: true } } },
       });
 
       if (!campaign) {
@@ -555,6 +567,23 @@ export class PrismaCampaignService {
         },
       });
 
+      // After successful application creation, before return
+
+      const applicant = await this.prisma.user_tokens.findUnique({
+        where: { userId: data.creatorId },
+        select: { name: true, username: true, profileImageUrl: true },
+      });
+
+      await notificationService.createCampaignApplicationNotification(
+        data.campaignId,
+        campaign.ownerId,
+        campaign.name,
+        applicant!.name, //TODO: this is very risky
+        data.creatorId,
+        applicant!.username,
+        applicant!.profileImageUrl || "" //TODO: fix this please
+      );
+
       return application.id;
     } catch (error) {
       console.error("Error applying to campaign:", error);
@@ -574,6 +603,15 @@ export class PrismaCampaignService {
       // Get the application
       const application = await this.prisma.campaign_applications.findUnique({
         where: { id: data.applicationId },
+        include: {
+          applicant: {
+            select: {
+              name: true,
+              username: true,
+              profileImageUrl: true,
+            },
+          },
+        },
       });
 
       if (!application) {
@@ -591,23 +629,25 @@ export class PrismaCampaignService {
         },
       });
 
-      // If approved, create a creator record
-      if (data.status === "approved") {
-        const campaign = await this.prisma.campaigns.findUnique({
-          where: { id: application.campaignId },
-          include: {
-            owner: {
-              select: {
-                name: true,
-              },
+      const campaign = await this.prisma.campaigns.findUnique({
+        where: { id: application.campaignId },
+        include: {
+          owner: {
+            select: {
+              name: true,
+              profileImageUrl: true,
+              username: true,
             },
           },
-        });
+        },
+      });
 
-        if (!campaign) {
-          throw new Error("Campaign not found");
-        }
+      if (!campaign) {
+        throw new Error("Campaign not found");
+      }
 
+      // If approved, create a creator record
+      if (data.status === "approved") {
         await this.prisma.campaign_creators.create({
           data: {
             id: uuidv4(),
@@ -661,17 +701,56 @@ export class PrismaCampaignService {
             },
           });
 
-          await this.createSharedDraftForWonCampaignApplication(
-            campaign.id,
+          const sharedDraftAccessToken =
+            await this.createSharedDraftForWonCampaignApplication(
+              campaign.id,
+              campaign.ownerId,
+              application.applicantId,
+              application.id,
+              draftId,
+              campaign.maxRevisions
+            );
+
+          // Add notification for campaign owner
+          await notificationService.createCreatorJoinedNotification(
+            application.campaignId,
             campaign.ownerId,
+            campaign.name,
+            application.applicant.name,
             application.applicantId,
-            application.id,
-            draftId,
-            campaign.maxRevisions
+            application.applicant.profileImageUrl!,
+            application.applicant.username
+          );
+
+          // Add notification for approved creator
+          await notificationService.createApplicationStatusNotification(
+            application.campaignId,
+            application.applicantId,
+            campaign.name,
+            "approved",
+            campaign.ownerId,
+            campaign.owner.name,
+            campaign.owner.username,
+            campaign.owner.profileImageUrl!, //TODO: risky
+            undefined,
+            sharedDraftAccessToken! //TODO; careful here
           );
         });
 
         return draftId;
+      } else {
+        // Add notification for rejected creator
+        await notificationService.createApplicationStatusNotification(
+          application.campaignId,
+          application.applicantId,
+          campaign.name,
+          "rejected",
+          campaign.ownerId,
+          campaign.owner.name,
+          campaign.owner.username,
+          campaign.owner.profileImageUrl!, //TODO: risky
+          data.rejectionReason
+        );
       }
     } catch (error) {
       console.error("Error reviewing application:", error);
@@ -704,73 +783,6 @@ export class PrismaCampaignService {
       if (!creator) {
         throw new Error("Creator not approved for this campaign");
       }
-
-      // // Create content record
-      // TODO:
-      // const content = await this.prisma.campaign_content.create({
-      //   data: {
-      //     id: uuidv4(),
-      //     campaignId: data.campaignId,
-      //     creatorId: creator.id,
-      //     type: data.type,
-      //     status: "pending_approval",
-      //     content: contentJson,
-      //     mediaMetadata: mediaMetadataJson,
-      //     createdAt: now,
-      //     updatedAt: now,
-      //   },
-      // });
-
-      // return content.id;
-
-      // // We'll need to create a default draft thread first
-      // const creationDate = new Date().toISOString();
-
-      // const draftId = `thread-${uuidv4()}`;
-      // const tweetId = `tweet-${uuidv4()}`;
-
-      // await tx.draft_threads.create({
-      //   data: {
-      //     id: draftId,
-      //     tweetIds: JSON.stringify([tweetId]),
-      //     createdAt: creationDate,
-      //     updatedAt: creationDate,
-      //     status: "draft",
-      //     tags: JSON.stringify([]),
-      //     userId: auction.highestBidderId, // User is the owner of the draft;
-      //     scheduledFor: scheduledFor,
-      //     teamId: null,
-      //     slotId: slot.id,
-      //   },
-      // });
-
-      // // then create tweet to attach to it;
-
-      // await tx.draft_tweets.create({
-      //   data: {
-      //     id: tweetId,
-      //     threadId: draftId,
-      //     createdAt: creationDate,
-      //     updatedAt: creationDate,
-      //     status: "draft",
-      //     content: `This tweet is how you start writing for ${slot.user.name}'s Auction Slot titled: ${auction.title} that you won`,
-      //     tags: JSON.stringify([]),
-      //     userId: auction.highestBidderId, // User is the owner of the draft;
-      //     teamId: null,
-      //     slotId: slot.id,
-      //     scheduledFor: scheduledFor,
-      //   },
-      // });
-
-      // // Now create the shared draft for this won bid and link it
-      // const sharedDraft = await sharedDraftsService.createSharedDraftForWonBid(
-      //   draftId,
-      //   auction.userId, // creator
-      //   auction.highestBidderId, // buyer
-      //   auction.slot.blockchainSlotId!,
-      //   undefined,
-      //   slot.id
-      // );
 
       return "";
     } catch (error) {
@@ -1421,8 +1433,20 @@ export class PrismaCampaignService {
       // Update the campaign
       await this.prisma.campaigns.update({
         where: { id: campaignId },
-        data: updateData,
+        data: {
+          ...updateData,
+          hasPendingNotifications: true,
+          pendingUpdateFields: JSON.stringify(Object.keys(updates)),
+        },
       });
+
+      // After successful update, before return
+      await notificationService.createCampaignUpdatedNotification(
+        campaignId,
+        ownerId,
+        campaign.name,
+        Object.keys(updates) // Pass the updated field names
+      );
     } catch (error) {
       console.error("Error updating campaign:", error);
       throw error;
@@ -2160,7 +2184,7 @@ export class PrismaCampaignService {
           acceptedCreatorId: creatorId,
         },
         include: {
-          campaignCreator: {
+          campaignOwner: {
             select: {
               userId: true,
               name: true,
@@ -2179,6 +2203,7 @@ export class PrismaCampaignService {
               maxRevisions: true,
               status: true,
               endDate: true,
+              startDate: true,
             },
           },
           sharedDraft: {
@@ -2200,6 +2225,178 @@ export class PrismaCampaignService {
       return wonBid;
     } catch (error) {
       console.error("Error fetching won campaign bid with user:", error);
+      throw error;
+    }
+  }
+
+  // Add these methods to your PrismaCampaignService class
+
+  /**
+   * Get campaigns that have pending notifications to send
+   */
+  async getCampaignsWithPendingNotifications(): Promise<
+    Array<{
+      id: string;
+      name: string;
+      pendingUpdateFields: string[];
+    }>
+  > {
+    try {
+      const campaigns = await this.prisma.campaigns.findMany({
+        where: {
+          hasPendingNotifications: true, // You'll need to add this field to schema
+          status: "active",
+        },
+        select: {
+          id: true,
+          name: true,
+          pendingUpdateFields: true, // You'll need to add this field to schema
+        },
+      });
+
+      return campaigns.map((campaign) => ({
+        id: campaign.id,
+        name: campaign.name,
+        pendingUpdateFields: campaign.pendingUpdateFields
+          ? JSON.parse(campaign.pendingUpdateFields)
+          : ["campaign details"],
+      }));
+    } catch (error) {
+      console.error(
+        "Error fetching campaigns with pending notifications:",
+        error
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Get approved creators for a campaign
+   */
+  async getApprovedCreatorsForCampaign(campaignId: string): Promise<
+    Array<{
+      creatorId: string;
+      name: string;
+    }>
+  > {
+    try {
+      const creators = await this.prisma.campaign_creators.findMany({
+        where: {
+          campaignId,
+          status: "active",
+        },
+        include: {
+          creator: {
+            select: {
+              userId: true,
+              name: true,
+            },
+          },
+        },
+      });
+
+      return creators.map((creator) => ({
+        creatorId: creator.creatorId,
+        name: creator.creator?.name || "Unknown Creator",
+      }));
+    } catch (error) {
+      console.error("Error fetching approved creators:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Clear pending notifications flag for a campaign
+   */
+  async clearPendingNotifications(campaignId: string): Promise<void> {
+    try {
+      await this.prisma.campaigns.update({
+        where: { id: campaignId },
+        data: {
+          hasPendingNotifications: false,
+          pendingUpdateFields: null,
+          updatedAt: new Date().toISOString(),
+        },
+      });
+    } catch (error) {
+      console.error("Error clearing pending notifications:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Find campaigns that have expired but are still active
+   */
+  async findExpiredActiveCampaigns(): Promise<string[]> {
+    try {
+      const now = new Date().toISOString();
+
+      const campaigns = await this.prisma.campaigns.findMany({
+        where: {
+          status: "active",
+          endDate: { lt: now },
+        },
+        select: { id: true },
+      });
+
+      return campaigns.map((c) => c.id);
+    } catch (error) {
+      console.error("Error finding expired campaigns:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Find campaigns starting in the next 24 hours
+   */
+  async findCampaignsStartingSoon(): Promise<
+    Array<{
+      id: string;
+      name: string;
+      startDate: string;
+    }>
+  > {
+    try {
+      const now = new Date();
+      const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+
+      const campaigns = await this.prisma.campaigns.findMany({
+        where: {
+          status: "active",
+          startDate: {
+            gte: now.toISOString(),
+            lte: tomorrow.toISOString(),
+          },
+          reminderSent: { not: true }, // You'll need to add this field
+        },
+        select: {
+          id: true,
+          name: true,
+          startDate: true,
+        },
+      });
+
+      return campaigns;
+    } catch (error) {
+      console.error("Error finding campaigns starting soon:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Mark reminder as sent for a campaign
+   */
+  async markReminderSent(campaignId: string): Promise<void> {
+    try {
+      await this.prisma.campaigns.update({
+        where: { id: campaignId },
+        data: {
+          reminderSent: true,
+          updatedAt: new Date().toISOString(),
+        },
+      });
+    } catch (error) {
+      console.error("Error marking reminder sent:", error);
       throw error;
     }
   }

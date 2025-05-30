@@ -94,7 +94,7 @@ const BrandSlots: React.FC = () => {
             console.log(" data lol lol", data);
 
             const campaignData = data.campaign;
-            const creatorData = data.campaignCreator;
+            const creatorData = data.campaignOwner;
             const sharedDraftData = data.sharedDraft;
             if (campaignData.campaignType != "approval") {
               return;
@@ -102,7 +102,7 @@ const BrandSlots: React.FC = () => {
 
             setSlot({
               id: contentCampaignId,
-              startsAt: data.slotDate,
+              startsAt: campaignData.startDate,
               endsAt: campaignData.endDate,
               expectedEngagement: data.expectedEngagement | 100,
               maxRevisions: campaignData.maxRevisions,
@@ -279,17 +279,19 @@ const BrandSlots: React.FC = () => {
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="flex items-center gap-1 text-gray-400">
             <Calendar className="w-3 h-3" />
-            <span>Date:</span>
+            <span>Starts:</span>
           </div>
           <div className="text-gray-300">
-            {new Date(slot.startsAt).toLocaleDateString()}
+            {new Date(parseInt(slot.startsAt)).toLocaleDateString()}
           </div>
 
           <div className="flex items-center gap-1 text-gray-400">
-            <Clock className="w-3 h-3" />
-            <span>Time:</span>
+            <Calendar className="w-3 h-3" />
+            <span>Ends:</span>
           </div>
-          <div className="text-gray-300">{slot.endsAt.toString()}</div>
+          <div className="text-gray-300">
+            {new Date(parseInt(slot.endsAt)).toLocaleDateString()}
+          </div>
 
           <div className="flex items-center gap-1 text-gray-400">
             <RefreshCw className="w-3 h-3" />

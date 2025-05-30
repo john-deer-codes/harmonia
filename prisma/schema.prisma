@@ -27,7 +27,7 @@ model user_tokens {
   profileImageUrl String? // Profile picture URL
   verified        Boolean @default(false) // Twitter verification status
   verifiedType    String? // Verification type (blue, government, etc.)
-  followersCount  Int     @default(0)
+  followerCount   Int     @default(0) @map("followersCount")
   followingCount  Int     @default(0)
   createdAt       String?
   slotConfig      String? // JSON string of slot configuration settings
@@ -39,6 +39,9 @@ model user_tokens {
   timezone            String? @default("UTC") // User's preferred timezone
   contentPreferences  Json? // Content preferences as JSON
   onboardingCompleted Boolean @default(false) // Tracks onboarding completion
+
+  // Metadata Details
+  audienceDemography String[]
 
   // Relationships - user's content
   draftThreads     draft_threads[] // User's draft thread posts
@@ -70,6 +73,7 @@ model user_tokens {
   engagement_aggregations engagement_aggregations[]
   ownedCampaignSlots      won_campaign_bids[]       @relation("campaignSlotOwner")
   creatorCampaignSlots    won_campaign_bids[]       @relation("campaignSlotCreator")
+  campaign_creators       campaign_creators[]       @relation("creatorProfile")
 }
 
 //==============================================================================
@@ -593,6 +597,11 @@ model campaigns {
   createdAt String // Creation timestamp
   updatedAt String // Last update timestamp
 
+  // for cron jobs
+  hasPendingNotifications Boolean @default(false)
+  pendingUpdateFields     String? //-- JSON string of updated field names
+  reminderSent            Boolean @default(false)
+
   // Relationships - owner & applicants/content
   owner            user_tokens             @relation("campaignOwner", fields: [ownerId], references: [userId], onDelete: Cascade)
   applications     campaign_applications[] // Applications to this campaign
@@ -618,10 +627,10 @@ model campaigns {
 
 /// Stores creator applications to campaigns
 model campaign_applications {
-  id              String  @id
+  id              String                    @id
   campaignId      String
   applicantId     String // Twitter ID of the creator
-  status          String // Status: pending, approved, rejected
+  status          CampaignApplicationStatus @default(pending) // Status: pending, approved, rejected
   pitch           String? // Creator's pitch for the campaign
   mediaLinks      String? // JSON array of portfolio links
   engagementStats String? // id  of engagement statistics
@@ -636,7 +645,7 @@ model campaign_applications {
   engagementMetrics       engagement_metrics[]
   engagement_aggregations engagement_aggregations[]
 
-  creator user_tokens        @relation(fields: [applicantId], references: [userId], onDelete: Cascade)
+  applicant user_tokens        @relation(fields: [applicantId], references: [userId], onDelete: Cascade)
   wonSlot won_campaign_bids?
 
   @@index([campaignId])
@@ -657,7 +666,8 @@ model campaign_creators {
   updatedAt       String
 
   // Relationships
-  campaign campaigns @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaign campaigns   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  creator  user_tokens @relation("creatorProfile", fields: [creatorId], references: [userId], onDelete: Cascade)
 
   @@index([campaignId])
   @@index([creatorId])
@@ -1186,6 +1196,12 @@ enum CampaignStatus {
   paused
   cancelled
   ended
+}
+
+enum CampaignApplicationStatus {
+  pending
+  approved
+  rejected
 }
 
 enum PaymentSource {

@@ -1,4 +1,8 @@
-import { notificationService, sharedDraftsService } from "@/lib/services";
+import {
+  notificationService,
+  sharedDraftsService,
+  userTokensService,
+} from "@/lib/services";
 import { PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
 
@@ -549,6 +553,9 @@ export class PrismaAuctionService {
           },
         });
 
+        const bidderDetails =
+          await userTokensService.getUserDetailsById(userId);
+
         // 4. If there was a previous highest bidder that's not the current bidder,
         // create an outbid notification for them
         if (previousHighestBidderId && previousHighestBidderId !== userId) {
@@ -558,7 +565,11 @@ export class PrismaAuctionService {
             await notificationService.createOutbidNotification(
               auctionDetails,
               previousHighestBidderId,
-              amount
+              amount,
+              bidderDetails?.userId!,
+              bidderDetails?.username!,
+              bidderDetails?.profileImageUrl!,
+              bidderDetails?.name!
             );
           }
         }
@@ -598,7 +609,11 @@ export class PrismaAuctionService {
             auctionData.userId,
             auctionId,
             amount,
-            auctionData.title
+            auctionData.title,
+            bidderDetails?.userId!,
+            bidderDetails?.username!,
+            bidderDetails?.profileImageUrl!,
+            bidderDetails?.name!
           );
         }
       });

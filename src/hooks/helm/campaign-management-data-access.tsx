@@ -823,7 +823,6 @@ export function useReviewApplication() {
 }
 
 // Get campaign content
-// Get campaign content
 export function useCampaignContent({
   campaignId,
   status,

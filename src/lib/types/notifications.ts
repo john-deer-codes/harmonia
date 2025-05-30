@@ -130,10 +130,10 @@ export interface Notification {
   isImportant: boolean;
   createdAt: string;
   expiresAt?: string;
-  actorId?: string;
-  actorName?: string;
-  actorUsername?: string;
-  actorProfileUrl?: string;
+  actorId: string;
+  actorName: string;
+  actorUsername: string;
+  actorProfileUrl: string;
   actorIsVerified?: boolean;
   teamId?: string;
 }
