@@ -134,6 +134,36 @@ export class PrismaUserTokensService {
       throw new Error("Failed to find user by access token");
     }
   }
+
+  async getUserDetailsById(userId: string) {
+    try {
+      const userTokens = await this.prisma.user_tokens.findUnique({
+        where: { userId },
+        omit: {
+          accessToken: true,
+          refreshToken: true,
+          expiresAt: true,
+          
+        },
+        include: {
+          engagement_aggregations: {
+            orderBy: { periodStart: "desc" },
+            take: 1, // Get most recent
+            select: {
+              avgEngagementRate: true,
+              engagementScore: true,
+              overallAttentionScore: true,
+            },
+          },
+        },
+      });
+
+      return userTokens;
+    } catch (error) {
+      console.error("Error fetching user by ID:", error);
+      throw new Error("Failed to fetch user");
+    }
+  }
 }
 
 // Helper function to create the service with a singleton-like approach
