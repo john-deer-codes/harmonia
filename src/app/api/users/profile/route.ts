@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
             role: true,
           },
         },
-        followersCount: true,
+        followerCount: true,
         followingCount: true,
         engagement_aggregations: {
           orderBy: { periodStart: "desc" },

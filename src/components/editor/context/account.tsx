@@ -31,7 +31,7 @@ interface TeamMembership {
   role: string;
 }
 
-interface UserAccountType {
+export interface UserAccountType {
   id: string;
   name: string;
   handle: string;
@@ -44,7 +44,7 @@ interface UserAccountType {
   timezone?: string;
   contentPreferences?: any;
   teamMemberships: TeamMembership[];
-  followersCount: number;
+  followerCount: number;
   engagementRate: number;
   isLoading: boolean;
   error?: string;
@@ -97,7 +97,7 @@ export function UserAccountProvider({
     verifiedType: null,
     isLoading: true,
     teamMemberships: [],
-    followersCount: 0,
+    followerCount: 0,
     engagementRate: 0,
   });
 
@@ -124,7 +124,7 @@ export function UserAccountProvider({
           timezone: cachedDetails.timezone,
           contentPreferences: cachedDetails.contentPreferences,
           teamMemberships: cachedDetails.teamMemberships!,
-          followersCount: cachedDetails.followersCount,
+          followerCount: cachedDetails.followerCount,
           engagementRate: cachedDetails.engagementRate,
           isLoading: false,
         });
@@ -154,7 +154,7 @@ export function UserAccountProvider({
           timezone: profileData.timezone || "UTC",
           contentPreferences: profileData.contentPreferences,
           teamMemberships: profileData.teamMemberships,
-          followersCount: profileData.followersCount,
+          followerCount: profileData.followersCount,
           engagementRate: profileData.currentEngagementRate,
         };
 
@@ -192,6 +192,8 @@ export function UserAccountProvider({
 
       const profileData = await response.json();
 
+      console.log(profileData);
+
       const userDetails = {
         id: profileData.userId,
         name: profileData.name,
@@ -205,7 +207,7 @@ export function UserAccountProvider({
         timezone: profileData.timezone || "UTC",
         contentPreferences: profileData.contentPreferences,
         teamMemberships: profileData.teamMemberships,
-        followersCount: profileData.followersCount,
+        followerCount: profileData.followerCount,
         engagementRate: profileData.currentEngagementRate,
       };
 
@@ -261,7 +263,7 @@ export function UserAccountProvider({
         verifiedType: null,
         isLoading: false,
         teamMemberships: [],
-        followersCount: 0,
+        followerCount: 0,
         engagementRate: 0,
       });
 

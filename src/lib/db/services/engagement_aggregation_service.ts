@@ -687,7 +687,7 @@ export class PrismaEngagementAggregationService {
       const user = await this.prisma.user_tokens.findUnique({
         where: { userId },
       });
-      const userFollowers = user?.followersCount || 0;
+      const userFollowers = user?.followerCount || 0;
 
       // Calculate performance scores
       const benchmarks = {

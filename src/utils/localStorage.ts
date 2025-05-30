@@ -3,7 +3,7 @@
 import { draftSync } from "@/lib/sync/draftSync";
 import { Tweet, Thread, ThreadWithTweets } from "@/types/tweet";
 
-interface TwitterUserDetails {
+export interface TwitterUserDetails {
   id: string;
   name: string;
   handle: string;
@@ -16,7 +16,7 @@ interface TwitterUserDetails {
   timezone?: string;
   contentPreferences?: any;
   teamMemberships?: any[];
-  followersCount: number;
+  followerCount: number;
   engagementRate: number;
   cachedAt?: number;
 }
