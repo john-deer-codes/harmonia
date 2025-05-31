@@ -17,7 +17,7 @@ import { useTeam } from "./context/TeamContext";
 import { useUserAccount } from "./context/account";
 import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 import CreatorSlots from "./CreatorSlots";
-import BrandSlots from "./BrandCampaignSlot";
+import BrandCampaignSlots from "./BrandCampaignSlot";
 
 const formatTimeAgo = (date: Date): string => {
   const minutes = Math.floor((new Date().getTime() - date.getTime()) / 60000);
@@ -505,7 +505,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
           title="Campaign Slots"
           defaultExpanded={true}
         >
-          <BrandSlots />
+          <BrandCampaignSlots />
         </CollapsibleSection>
       )}
     </div>

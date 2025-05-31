@@ -792,6 +792,159 @@ export class PrismaCampaignService {
   }
 
   /**
+   * Update campaign content submission status and handle shared draft status changes
+   */
+  async updateCampaignContentSubmissionStatus(
+    campaignId: string,
+    creatorId: string,
+    isSubmitted: boolean,
+    incrementRevision: boolean = false,
+    rejectionReason?: string
+  ): Promise<any> {
+    try {
+      const updateData: any = {
+        isSubmitted,
+        updatedAt: new Date().toISOString(),
+      };
+
+      let revisionsUsed = 0;
+
+      // If sending back for revisions, increment the revision count
+      if (incrementRevision) {
+        const current = await this.prisma.won_campaign_bids.findFirst({
+          where: { campaignId, acceptedCreatorId: creatorId },
+          select: { revisionsUsed: true, maxRevisions: true },
+        });
+
+        if (!current) {
+          throw new Error(
+            `Won campaign bid not found for campaign ${campaignId} and creator ${creatorId}`
+          );
+        }
+
+        if (current.revisionsUsed >= current.maxRevisions) {
+          throw new Error(
+            `Maximum revisions (${current.maxRevisions}) reached`
+          );
+        }
+
+        revisionsUsed = current.revisionsUsed;
+        updateData.revisionsUsed = { increment: 1 };
+      }
+
+      // Update status based on action
+      if (isSubmitted) {
+        updateData.status = "pending_approval";
+      } else if (incrementRevision) {
+        updateData.status = "draft";
+      }
+
+      const updatedWonCampaignBid = await this.prisma.won_campaign_bids.update({
+        where: {
+          campaignId_acceptedCreatorId: {
+            campaignId,
+            acceptedCreatorId: creatorId,
+          },
+        },
+        data: updateData,
+        include: {
+          campaign: {
+            select: {
+              name: true,
+              endDate: true,
+            },
+          },
+          campaignCreator: {
+            select: {
+              name: true,
+              username: true,
+              profileImageUrl: true,
+            },
+          },
+          campaignOwner: {
+            select: {
+              name: true,
+              username: true,
+              profileImageUrl: true,
+            },
+          },
+          sharedDraft: {
+            select: {
+              id: true,
+              draftId: true,
+              draftType: true,
+              accessToken: true,
+            },
+          },
+        },
+      });
+
+      // Update shared draft status if it exists
+      if (updatedWonCampaignBid.sharedDraft) {
+        if (isSubmitted) {
+          await this.prisma.shared_drafts.update({
+            where: { id: updatedWonCampaignBid.sharedDraft.id },
+            data: { status: "pending_approval" },
+          });
+        } else if (incrementRevision) {
+          await this.prisma.shared_drafts.update({
+            where: { id: updatedWonCampaignBid.sharedDraft.id },
+            data: { status: "draft" },
+          });
+        }
+
+        // Update draft content status
+        const { draftId, draftType } = updatedWonCampaignBid.sharedDraft;
+        const newStatus = incrementRevision
+          ? "draft"
+          : isSubmitted
+            ? "pending_approval"
+            : "draft";
+
+        if (draftType === "tweet") {
+          await this.prisma.draft_tweets.update({
+            where: { id: draftId },
+            data: {
+              status: newStatus,
+              updatedAt: new Date().toISOString(),
+            },
+          });
+        } else if (draftType === "thread") {
+          await this.prisma.draft_threads.update({
+            where: { id: draftId },
+            data: {
+              status: newStatus,
+              updatedAt: new Date().toISOString(),
+            },
+          });
+
+          // Update all tweets in the thread
+          const thread = await this.prisma.draft_threads.findUnique({
+            where: { id: draftId },
+            select: { tweetIds: true },
+          });
+
+          if (thread) {
+            const tweetIds = JSON.parse(thread.tweetIds);
+            await this.prisma.draft_tweets.updateMany({
+              where: { id: { in: tweetIds } },
+              data: {
+                status: newStatus,
+                updatedAt: new Date().toISOString(),
+              },
+            });
+          }
+        }
+      }
+
+      return updatedWonCampaignBid;
+    } catch (error) {
+      console.error("Error updating campaign submission status:", error);
+      throw error;
+    }
+  }
+
+  /**
    * Update content status (approve, reject, publish)
    */
   async updateContentStatus(data: UpdateContentStatusData): Promise<void> {

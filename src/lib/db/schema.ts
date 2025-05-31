@@ -22,9 +22,11 @@ export interface SharedDraft {
   authorProfileUrl?: string;
   shareState: "active" | "expired" | "revoked";
   slotId?: string;
-  campaignId?: string;
   auctionCreatorId?: string;
   auctionBuyerId?: string;
+  campaignId?: string;
+  campaignOwnerId?: string;
+  campaignCreatorId?: string;
 }
 
 export interface CommentMetadata {

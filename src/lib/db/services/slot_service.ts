@@ -639,6 +639,131 @@ export class PrismaSlotService {
   }
 
   /**
+   * Get won campaign bid details by campaign ID and accepted creator ID
+   * @param campaignId The ID of the campaign
+   * @param acceptedCreatorId The ID of the accepted creator
+   * @returns Won campaign bid details with related entities, or null if no won bid exists
+   */
+  async getWonCampaignBidDetails(
+    campaignId: string,
+    acceptedCreatorId: string
+  ): Promise<any> {
+    try {
+      const wonCampaignBid = await this.prisma.won_campaign_bids.findUnique({
+        where: {
+          campaignId_acceptedCreatorId: {
+            campaignId: campaignId,
+            acceptedCreatorId: acceptedCreatorId,
+          },
+        },
+        select: {
+          maxRevisions: true,
+          revisionsUsed: true,
+          isSubmitted: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+          campaign: {
+            select: {
+              name: true,
+              description: true,
+              contentGuidelines: true,
+              baseFee: true,
+            },
+          },
+          campaignOwnerId: true,
+          campaignOwner: {
+            select: {
+              name: true,
+              userId: true,
+              profileImageUrl: true,
+              verified: true,
+            },
+          },
+          sharedDraft: {
+            select: {
+              draftId: true,
+              accessToken: true,
+            },
+          },
+        },
+      });
+
+      if (!wonCampaignBid) {
+        return null;
+      }
+
+      return wonCampaignBid;
+    } catch (error) {
+      console.error("Error getting won campaign bid details:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get all won campaign bids for a specific campaign
+   * @param campaignId The ID of the campaign
+   * @returns Array of won campaign bid details with related entities
+   */
+  async getWonCampaignBidsByCampaignId(campaignId: string): Promise<any[]> {
+    try {
+      const wonCampaignBids = await this.prisma.won_campaign_bids.findMany({
+        where: {
+          campaignId: campaignId,
+        },
+        select: {
+          id: true,
+          acceptedCreatorId: true,
+          maxRevisions: true,
+          revisionsUsed: true,
+          isSubmitted: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+          campaign: {
+            select: {
+              name: true,
+              description: true,
+              contentGuidelines: true,
+              baseFee: true,
+            },
+          },
+          campaignOwner: {
+            select: {
+              name: true,
+              userId: true,
+              profileImageUrl: true,
+              verified: true,
+            },
+          },
+          campaignCreator: {
+            select: {
+              name: true,
+              username: true,
+              userId: true,
+              profileImageUrl: true,
+              verified: true,
+            },
+          },
+          sharedDraft: {
+            select: {
+              draftId: true,
+              accessToken: true,
+            },
+          },
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      });
+
+      return wonCampaignBids;
+    } catch (error) {
+      console.error("Error getting won campaign bids by campaign ID:", error);
+      throw error;
+    }
+  }
+  /**
    * Mark a won bid as completed (content has been finalized)
    * @param wonBidId The id of the won bid
    * @returns void

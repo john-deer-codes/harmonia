@@ -24,7 +24,7 @@ export async function GET(
     // First, get the shared draft info using the access token
     const sharedDraft = await sharedDraftsService.getSharedDraftByToken(token);
 
-    // console.log("the shared draft we got", sharedDraft);
+    console.log("the shared draft we got", sharedDraft);
 
     if (!sharedDraft) {
       return NextResponse.json(
@@ -37,9 +37,10 @@ export async function GET(
     const slotId = sharedDraft.slotId;
     const campaignId = sharedDraft.campaignId;
     const teamId = sharedDraft.campaignId; //TODO
+    const draftCreatorId = sharedDraft.creatorId;
 
     if (slotId) {
-      console.log(" i'm inside checkinf for slot id");
+      console.log(" i'm inside checkinf for creator auction slot id");
       // TODO: 1. check if it's for an auctioned slot
       console.log(" got into slot id check lmao");
       // Must be Authenticated to see this draft
@@ -52,6 +53,7 @@ export async function GET(
         );
       }
 
+      // Prevent watching over someone
       if (sharedDraft.status != "pending_approval") {
         return NextResponse.json(
           {
@@ -80,10 +82,52 @@ export async function GET(
       }
     } else if (campaignId) {
       // TODO: 2. check if it's for a campaign
+      console.log(" i'm inside checkinf for brand campaign slot id");
+
+      // Must be Authenticated to see this draft
+      if (!userData) {
+        return NextResponse.json(
+          {
+            error: "You need to be signed in to view this Draft",
+          },
+          { status: 401 }
+        );
+      }
+
+      // Prevent watching over someone
+      if (sharedDraft.status != "pending_approval") {
+        return NextResponse.json(
+          {
+            error:
+              "Please excercise patience, the Author is still working on this piece",
+          },
+          { status: 404 }
+        );
+      }
+
+      const wonCampaignBid = await slotService.getWonCampaignBidDetails(
+        campaignId,
+        draftCreatorId
+      );
+      if (!wonCampaignBid) {
+        return NextResponse.json(
+          { error: "Won bid not found" },
+          { status: 404 }
+        );
+      }
+
+      // Check authorization -
+      // both buyer and creator can view
+      if (
+        sharedDraft.campaignCreatorId! !== userData.userId &&
+        sharedDraft.campaignOwnerId !== userData.userId
+      ) {
+        return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
+      }
     } else if (teamId) {
       // TODO: 3. check if it's for a Team
     } else {
-      // TODO: 3. check for normal sharing
+      // TODO: 4. check for normal sharing
     }
 
     // Get the author's information from user_tokens

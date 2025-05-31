@@ -50,6 +50,7 @@ export class PrismaSharedDraftsService {
       },
       include: {
         won_bids: true,
+        campaignSlot: true,
       },
     });
 
@@ -69,9 +70,11 @@ export class PrismaSharedDraftsService {
           authorProfileUrl: draft.authorProfileUrl || undefined,
           shareState: draft.shareState as "active" | "expired" | "revoked",
           slotId: draft.slotId || undefined,
-          campaignId: draft.campaignId || undefined,
           auctionCreatorId: draft.won_bids?.creatorId,
           auctionBuyerId: draft.won_bids?.buyerId,
+          campaignId: draft.campaignId || undefined,
+          campaignCreatorId: draft.campaignSlot?.acceptedCreatorId,
+          campaignOwnerId: draft.campaignSlot?.campaignOwnerId,
         }
       : null;
   }
@@ -269,11 +272,13 @@ export class PrismaSharedDraftsService {
         creatorId: auctionBuyerId,
         accessToken,
         status: "draft",
-        authorName: auctionBuyer.name || auctionBuyer.username,
+        authorName: auctionBuyer.name,
         authorHandle: auctionBuyer.username,
         authorProfileUrl: auctionBuyer.profileImageUrl ?? undefined,
         shareState: "active",
         slotId,
+        auctionBuyerId,
+        auctionCreatorId,
       };
 
       // Create the shared draft in the database
@@ -337,6 +342,8 @@ export class PrismaSharedDraftsService {
         authorProfileUrl: campaignAcceptedCreator.profileImageUrl ?? undefined,
         shareState: "active",
         campaignId: campaignId,
+        campaignCreatorId: campaignCreatorId,
+        campaignOwnerId: campaignOwnerId,
       };
 
       // Create the shared draft in the database

@@ -592,6 +592,274 @@ export class PrismaNotificationService {
     });
   }
 
+  /**
+   * Campaign content submitted notification (for campaign owners)
+   */
+  async createCampaignContentSubmittedNotification(
+    campaignId: string,
+    campaignOwnerId: string,
+    campaignName: string,
+    creatorName: string,
+    creatorId: string,
+    creatorUsername: string,
+    creatorProfileUrl: string,
+    sharedDraftAccessToken?: string
+  ): Promise<void> {
+    let content = `${creatorName} has submitted content for your campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>.`;
+
+    if (sharedDraftAccessToken) {
+      content += ` <a href='/shared/${sharedDraftAccessToken}'>Review the submitted content</a>.`;
+    }
+
+    await this.createNotification({
+      userId: campaignOwnerId,
+      type: "content_submitted",
+      title: "Campaign Content Submitted",
+      content,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: creatorId,
+      actorName: creatorName,
+      actorUsername: creatorUsername,
+      actorProfileUrl: creatorProfileUrl,
+    });
+  }
+
+  /**
+   * Campaign content revision requested notification (for creators)
+   */
+  async createCampaignRevisionRequestedNotification(
+    campaignId: string,
+    creatorId: string,
+    campaignName: string,
+    campaignOwnerName: string,
+    campaignOwnerId: string,
+    campaignOwnerUsername: string,
+    campaignOwnerProfileUrl: string,
+    revisionsUsed: number,
+    maxRevisions: number,
+    rejectionReason?: string,
+    sharedDraftAccessToken?: string
+  ): Promise<void> {
+    let content = `${campaignOwnerName} has requested revisions for your content in campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>.`;
+
+    content += ` <span style="display: inline-block; margin-top: 8px; font-weight: medium; color: #e7e9ea;">Revisions remaining: <span style="color: #1da1f2;">${maxRevisions - revisionsUsed}</span></span>`;
+
+    if (rejectionReason) {
+      content += ` <div style="margin-top: 12px; margin-bottom: 12px; padding: 12px; border-radius: 12px; background-color: #16181c; border: 1px solid #2f3336; color: #e7e9ea; font-size: 14px;">${rejectionReason}</div>`;
+    }
+
+    if (sharedDraftAccessToken) {
+      content += ` <a href='/content/compose/twitter/?content=${sharedDraftAccessToken}' style="display: inline-block; background-color: #1da1f2; color: white; padding: 10px 16px; border-radius: 9999px; text-decoration: none; font-weight: medium; font-size: 14px; text-align: center; transition: background-color 0.2s;">Edit your content</a>`;
+    }
+
+    await this.createNotification({
+      userId: creatorId,
+      type: "revision_requested",
+      title: "Campaign Content Revision Requested",
+      content,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: campaignOwnerId,
+      actorName: campaignOwnerName,
+      actorUsername: campaignOwnerUsername,
+      actorProfileUrl: campaignOwnerProfileUrl,
+      metadata: {
+        rejectionReason,
+        revisionsUsed,
+        maxRevisions,
+      },
+    });
+  }
+
+  /**
+   * Campaign content approved and scheduled notification (for creators)
+   */
+  async createCampaignContentApprovedNotification(
+    campaignId: string,
+    creatorId: string,
+    campaignName: string,
+    campaignOwnerName: string,
+    campaignOwnerId: string,
+    campaignOwnerUsername: string,
+    campaignOwnerProfileUrl: string,
+    scheduledFor: string
+  ): Promise<void> {
+    const scheduledDate = new Date(scheduledFor).toLocaleDateString();
+
+    const content = `Congratulations! ${campaignOwnerName} has approved your content for campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> and it has been scheduled for publication on ${scheduledDate}.`;
+
+    await this.createNotification({
+      userId: creatorId,
+      type: "content_approved",
+      title: "Campaign Content Approved & Scheduled",
+      content,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: campaignOwnerId,
+      actorName: campaignOwnerName,
+      actorUsername: campaignOwnerUsername,
+      actorProfileUrl: campaignOwnerProfileUrl,
+      metadata: {
+        scheduledFor,
+      },
+    });
+  }
+
+  /**
+   * Campaign content published notification (for both creators and campaign owners)
+   */
+  async createCampaignContentPublishedNotification(
+    campaignId: string,
+    userId: string,
+    campaignName: string,
+    creatorName: string,
+    isForCreator: boolean = true,
+    twitterPostIds?: string[]
+  ): Promise<void> {
+    const title = isForCreator
+      ? "Your Campaign Content is Live!"
+      : "Campaign Content Published";
+
+    let content = isForCreator
+      ? `Your content for campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> has been successfully published to Twitter.`
+      : `${creatorName}'s content for campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> has been published to Twitter.`;
+
+    if (twitterPostIds && twitterPostIds.length > 0) {
+      const twitterLinks = twitterPostIds
+        .map(
+          (id) =>
+            `<a href='https://twitter.com/i/web/status/${id}' target='_blank'>View post</a>`
+        )
+        .join(", ");
+      content += ` ${twitterLinks}`;
+    }
+
+    await this.createNotification({
+      userId,
+      type: "content_published",
+      title,
+      content,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorUsername: SYSTEMUSERNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      metadata: {
+        twitterPostIds,
+      },
+    });
+  }
+
+  /**
+   * Campaign deadline reminder notification (for creators)
+   */
+  async createCampaignDeadlineReminderNotification(
+    campaignId: string,
+    creatorId: string,
+    campaignName: string,
+    deadlineDate: string,
+    daysRemaining: number
+  ): Promise<void> {
+    const urgencyLevel =
+      daysRemaining <= 1
+        ? "urgent"
+        : daysRemaining <= 3
+          ? "important"
+          : "normal";
+
+    let title = "Campaign Deadline Reminder";
+    if (daysRemaining <= 1) {
+      title = "⚠️ Campaign Deadline Tomorrow!";
+    } else if (daysRemaining <= 3) {
+      title = "📅 Campaign Deadline Approaching";
+    }
+
+    const content = `Campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> ends in ${daysRemaining} day${daysRemaining !== 1 ? "s" : ""}. ${daysRemaining <= 1 ? "Please submit your content as soon as possible!" : "Make sure to submit your content before the deadline."}`;
+
+    await this.createNotification({
+      userId: creatorId,
+      type: "campaign_updated",
+      title,
+      content,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: daysRemaining <= 1,
+      isImportant: daysRemaining <= 3,
+      createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorUsername: SYSTEMUSERNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      metadata: {
+        daysRemaining,
+        urgencyLevel,
+      },
+    });
+  }
+
+  /**
+   * Campaign metrics updated notification (for creators when performance bonuses are involved)
+   */
+  async createCampaignMetricsUpdatedNotification(
+    campaignId: string,
+    creatorId: string,
+    campaignName: string,
+    currentEngagement: number,
+    targetEngagement: number,
+    progressPercentage: number,
+    bonusEligible: boolean = false
+  ): Promise<void> {
+    let title = "Campaign Performance Update";
+    let content = `Your content performance for campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> has been updated. Current engagement: ${currentEngagement}, Progress: ${progressPercentage}%`;
+
+    if (bonusEligible) {
+      title = "🎉 Performance Bonus Milestone Reached!";
+      content = `Excellent work! Your content for campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> has reached ${progressPercentage}% of the target engagement. You're eligible for performance bonuses!`;
+    }
+
+    await this.createNotification({
+      userId: creatorId,
+      type: "metrics_updated",
+      title,
+      content,
+      sourceId: campaignId,
+      sourceType: "campaign",
+      isRead: false,
+      isPinned: bonusEligible,
+      isImportant: bonusEligible,
+      createdAt: new Date().toISOString(),
+      actorId: SYSTEMID,
+      actorName: SYSTEMNAME,
+      actorUsername: SYSTEMUSERNAME,
+      actorProfileUrl: SYSTEMPROFILEURL,
+      metadata: {
+        currentEngagement,
+        targetEngagement,
+        progressPercentage,
+        bonusEligible,
+      },
+    });
+  }
+
   // Payment processed notification (for creators)
   async createPaymentProcessedNotification(
     campaignId: string,
