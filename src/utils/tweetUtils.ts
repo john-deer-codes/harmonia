@@ -1,7 +1,7 @@
-import { TweetStatus } from "../types/tweet";
+import { DraftStatus } from "../types/tweet";
 
 export type Tab = "drafts" | "scheduled" | "published";
 
-export function mapTabToTweetStatus(tab: Tab): TweetStatus {
-  return tab === "drafts" ? "draft" : (tab as TweetStatus);
+export function mapTabToTweetStatus(tab: Tab): DraftStatus {
+  return tab === "drafts" ? "draft" : (tab as DraftStatus);
 }

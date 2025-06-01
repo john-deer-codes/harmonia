@@ -7,7 +7,7 @@ import React, {
   useCallback,
   useEffect,
 } from "react";
-import { Tweet, Thread, ThreadWithTweets, TweetStatus } from "@/types/tweet";
+import { Tweet, Thread, ThreadWithTweets, DraftStatus } from "@/types/tweet";
 import { v4 as uuidv4 } from "uuid";
 import { tweetStorage } from "@/utils/localStorage";
 
@@ -19,7 +19,7 @@ type EditorState = {
   isVisible: boolean;
   selectedDraftId: string | null;
   selectedDraftType: "tweet" | "thread" | null;
-  selectedItemStatus?: TweetStatus;
+  selectedItemStatus?: DraftStatus;
 };
 
 type EditorContextType = {

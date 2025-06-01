@@ -1,6 +1,6 @@
 // src/types/tweet.ts
 
-export type TweetStatus =
+export type DraftStatus =
   | "draft"
   | "pending_approval"
   | "approved"
@@ -25,7 +25,7 @@ export interface Tweet {
   id: string;
   content: string;
   createdAt: Date;
-  status: TweetStatus;
+  status: DraftStatus;
   scheduledFor?: Date;
   threadId?: string;
   position?: number;
@@ -42,7 +42,7 @@ export interface Thread {
   id: string;
   tweetIds: string[];
   createdAt: Date;
-  status: TweetStatus;
+  status: DraftStatus;
   scheduledFor?: Date;
   tags?: Tag[];
   lastSaved?: string;

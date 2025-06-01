@@ -5,7 +5,7 @@ import {
   Tweet,
   Thread,
   UnifiedTweetComposerProps,
-  TweetStatus,
+  DraftStatus,
   TaggedUser,
 } from "@/types/tweet";
 import MediaUpload from "./media/MediaUpload";
@@ -1597,7 +1597,7 @@ export default function PlayGround({
         mediaIds: [],
       },
       createdAt: new Date(),
-      status: "draft" as TweetStatus,
+      status: "draft" as DraftStatus,
       threadId: pageContent.threadId,
       position: index + 1,
       teamId: selectedTeamId || undefined,
@@ -2168,21 +2168,22 @@ export default function PlayGround({
                     index === 0 ? "What's happening?" : "Add to thread..."
                   }
                   className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
-                    tweet.status == "pending_approval" ? "cursor-not-allowed" : ""
+                    tweet.status == "pending_approval"
+                      ? "cursor-not-allowed"
+                      : ""
                   }`}
                   // Add new handlers
                   onSplitContent={(beforeCursor, afterCursor) =>
-                    activeTab === "drafts"  &&
+                    activeTab === "drafts" &&
                     handleSplitContent(index, beforeCursor, afterCursor)
                   }
                   onNavigateUp={() => handleNavigateUp(index)}
                   onNavigateDown={() => handleNavigateDown(index)}
                   onMergeWithPrevious={() =>
-                    activeTab === "drafts" &&
-                    handleMergeWithPrevious(index)
+                    activeTab === "drafts" && handleMergeWithPrevious(index)
                   }
                   // Keep original handlers
-                  readOnly={activeTab !== "drafts" }
+                  readOnly={activeTab !== "drafts"}
                   ref={(el) => {
                     setTextAreaRef(el, index);
                     if (el) {
@@ -2202,13 +2203,13 @@ export default function PlayGround({
                           : handleRemoveMedia(index, mediaIndex);
                       }}
                       getMediaUrl={getMediaFile}
-                      isDraft={activeTab === "drafts" }
+                      isDraft={activeTab === "drafts"}
                       onUpdateTaggedUsers={(mediaId, users) => {
-                        if (activeTab !== "drafts" ) return;
+                        if (activeTab !== "drafts") return;
                         handleUpdateTaggedUsers(mediaId, users);
                       }}
                       onUpdateDescriptions={(descriptions) => {
-                        if (activeTab !== "drafts" ) return;
+                        if (activeTab !== "drafts") return;
                         handleUpdateDescriptions(descriptions);
                       }}
                       taggedUsers={tweet.media.taggedUsers || {}}
@@ -2240,7 +2241,7 @@ export default function PlayGround({
                     <MediaUpload
                       onUpload={(files) => handleMediaUpload(index, files)}
                       maxFiles={4 - (tweet.media?.mediaIds?.length || 0)}
-                      disabled={activeTab != "drafts" }
+                      disabled={activeTab != "drafts"}
                     />
 
                     {activeTab === "drafts" && (

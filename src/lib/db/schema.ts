@@ -4,7 +4,7 @@ import {
   Thread,
   TaggedUser,
   ChecklistItem,
-  TweetStatus,
+  DraftStatus,
 } from "@/types/tweet";
 
 export interface SharedDraft {
@@ -14,7 +14,7 @@ export interface SharedDraft {
   createdAt: string;
   expiresAt: string;
   canComment: boolean;
-  status: TweetStatus;
+  status: DraftStatus;
   creatorId: string;
   accessToken: string;
   authorName: string;
@@ -143,7 +143,7 @@ export interface ContentApproval {
   contentId: string;
   blockchainId: string;
   submittedAt: string;
-  status: "pending" | "approved" | "rejected";
+  status: DraftStatus;
   requiredApprovals: number;
   currentApprovals: number;
   approvers?: string[]; // JSON serialized array of public keys

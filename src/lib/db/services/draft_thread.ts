@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { DraftThread, DraftTweet } from "../schema";
-import { TweetStatus } from "@/types/tweet";
+import { DraftStatus } from "@/types/tweet";
 
 export class PrismaDraftThreadsService {
   private prisma: PrismaClient;
@@ -48,10 +48,10 @@ export class PrismaDraftThreadsService {
   }
 
   // Convert status string to TweetStatus
-  private convertStatus(status: string): TweetStatus {
-    const validStatuses: TweetStatus[] = ["draft", "scheduled", "published"];
-    return validStatuses.includes(status as TweetStatus)
-      ? (status as TweetStatus)
+  private convertStatus(status: string): DraftStatus {
+    const validStatuses: DraftStatus[] = ["draft", "scheduled", "published"];
+    return validStatuses.includes(status as DraftStatus)
+      ? (status as DraftStatus)
       : "draft";
   }
 

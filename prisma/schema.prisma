@@ -327,7 +327,7 @@ model content_approvals {
   contentId            String // ID of the content being approved
   blockchainId         String // On-chain content identifier (hash)
   submittedAt          String // Submission timestamp
-  status               String // Status: pending/approved/rejected
+  status               DraftStatus
   requiredApprovals    Int // Number of approvals required
   currentApprovals     Int // Current approval count
   approvers            String? // JSON array of approver IDs

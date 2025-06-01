@@ -1,4 +1,5 @@
 // /lib/db/services/team_invite.ts
+import { notificationService } from "@/lib/services";
 import { PrismaClient } from "@prisma/client";
 import { nanoid } from "nanoid";
 
@@ -52,6 +53,9 @@ export class PrismaTeamInvitesService {
     await this.prisma.$transaction(async (tx) => {
       const invite = await tx.team_invites.findUnique({
         where: { token },
+        include: {
+          team: true,
+        },
       });
 
       if (!invite || invite.status !== "pending") {
@@ -63,6 +67,15 @@ export class PrismaTeamInvitesService {
       const isExisting = await this.isExistingMember(invite.teamId, userId);
       if (isExisting) {
         throw new Error("Already a member of this team");
+      }
+
+      // Get the user who is accepting the invite
+      const acceptingUser = await tx.user_tokens.findUnique({
+        where: { userId },
+      });
+
+      if (!acceptingUser) {
+        throw new Error("User not found");
       }
 
       // Update invite status
@@ -85,9 +98,28 @@ export class PrismaTeamInvitesService {
           joinedAt: new Date().toISOString(),
         },
       });
+
+      // Send notification to team admin (teamId is the admin's userId)
+      await notificationService.createNotification({
+        userId: invite.teamId, // Team admin's user ID
+        type: "team_joined",
+        title: "New Team Member Joined",
+        content: `<a href='/profile/${userId}'>${acceptingUser.name}</a> has joined ${invite.team.name}.`,
+        sourceId: invite.teamId,
+        sourceType: "team",
+        isRead: false,
+        isPinned: false,
+        isImportant: true,
+        createdAt: new Date().toISOString(),
+        actorId: userId,
+        actorName: acceptingUser.name,
+        actorUsername: acceptingUser.username,
+        actorProfileUrl: acceptingUser.profileImageUrl || "",
+        actorIsVerified: acceptingUser.verified,
+        teamId: invite.teamId,
+      });
     });
   }
-
   // Get all pending invites for a team
   async getTeamPendingInvites(teamId: string) {
     return this.prisma.team_invites.findMany({

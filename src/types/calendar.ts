@@ -1,6 +1,6 @@
 // /types/calendar.ts
 
-import { TweetStatus } from "./tweet";
+import { DraftStatus } from "./tweet";
 
 export type CalendarViewType = "week" | "month";
 
@@ -63,7 +63,7 @@ export interface CalendarEvent {
   tags?: string[];
   isEmptySlot?: boolean;
   isDeletable?: boolean;
-  status?: TweetStatus
+  status?: DraftStatus;
 }
 
 export interface DragPosition {

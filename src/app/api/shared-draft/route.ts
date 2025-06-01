@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sharedDraftsService } from "@/lib/services";
 import { nanoid } from "nanoid";
 import { getSession } from "@/lib/session";
-import { TweetStatus } from "@/types/tweet";
+import { DraftStatus } from "@/types/tweet";
 import { TwitterSessionData } from "@/types/twitter";
 
 // GET /api/shared-draft/info?draftId={draftId} - Get existing share info
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
       createdAt: new Date().toISOString(),
       expiresAt: expiresAt.toISOString(),
       canComment: Boolean(canComment),
-      status: "draft" as TweetStatus,
+      status: "draft" as DraftStatus,
       creatorId: userData.id,
       accessToken: nanoid(32),
       shareState: "active" as const,

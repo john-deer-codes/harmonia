@@ -1,5 +1,5 @@
 // /lib/db/services/content_approval.ts
-import { PrismaClient } from "@prisma/client";
+import { DraftStatus, PrismaClient } from "@prisma/client";
 import { ContentApproval } from "../schema";
 import { nanoid } from "nanoid";
 
@@ -68,7 +68,7 @@ export class PrismaContentApprovalsService {
   // Update approval status
   async updateApprovalStatus(
     id: string,
-    status: "pending" | "approved" | "rejected",
+    status: DraftStatus,
     updates: Partial<ContentApproval> = {}
   ): Promise<void> {
     await this.prisma.content_approvals.update({

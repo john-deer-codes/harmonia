@@ -1,6 +1,6 @@
 // /components/purgatory/Columns.tsx
 import { ColumnDef } from "@tanstack/react-table";
-import { Tweet, Thread, ThreadWithTweets, TweetStatus } from "@/types/tweet";
+import { Tweet, Thread, ThreadWithTweets, DraftStatus } from "@/types/tweet";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -36,7 +36,7 @@ export interface ScheduledItemBase {
   tags: string[];
   content: string;
   readingTime: string;
-  status: TweetStatus;
+  status: DraftStatus;
   createdAt: Date;
   lastModified?: Date;
   shareLink?: string;
@@ -187,7 +187,7 @@ export const columns: ColumnDef<ScheduledItem>[] = [
       );
     },
     cell: ({ row }) => {
-      const status = row.getValue("status") as TweetStatus;
+      const status = row.getValue("status") as DraftStatus;
 
       // Define status badge styling
       let badgeVariant: "default" | "secondary" | "destructive" | "outline" =

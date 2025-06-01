@@ -7,7 +7,7 @@ import { useEditor } from "@/components/editor/context/Editor";
 import { hashThread, hashTweet } from "@/components/editor/utils";
 import { tweetStorage } from "@/utils/localStorage";
 import { useUserAccount } from "@/components/editor/context/account";
-import { TweetStatus, Thread, Tweet } from "@/types/tweet";
+import { DraftStatus, Thread, Tweet } from "@/types/tweet";
 
 interface SubmissionModalProps {
   isOpen: boolean;
@@ -142,7 +142,7 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
           id: contentId,
           tweetIds: threadData.tweets.map((t) => t.id),
           createdAt: threadData.createdAt || new Date(),
-          status: "pending_approval" as TweetStatus,
+          status: "pending_approval" as DraftStatus,
           teamId: selectedTeamId,
           isSubmitted: true,
         };
@@ -150,7 +150,7 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
         // Update tweets in thread
         const updatedTweets = threadData.tweets.map((tweet) => ({
           ...tweet,
-          status: "pending_approval" as TweetStatus,
+          status: "pending_approval" as DraftStatus,
           teamId: selectedTeamId,
           isSubmitted: true,
         }));
@@ -214,7 +214,7 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
         // Create updated tweet object with pending_approval status
         const updatedTweet = {
           ...tweet,
-          status: "pending_approval" as TweetStatus,
+          status: "pending_approval" as DraftStatus,
           teamId: selectedTeamId,
           isSubmitted: true,
         };

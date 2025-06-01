@@ -7,7 +7,7 @@ import {
   SharedDraftInfo,
   CommentMetadata,
 } from "../schema";
-import { TweetStatus } from "@/types/tweet";
+import { DraftStatus } from "@/types/tweet";
 
 export class PrismaSharedDraftsService {
   private prisma: PrismaClient;
@@ -34,7 +34,6 @@ export class PrismaSharedDraftsService {
         shareState: draft.shareState,
         slotId: draft.slotId,
         campaignId: draft.campaignId,
-        
       },
     });
   }
@@ -65,7 +64,7 @@ export class PrismaSharedDraftsService {
           createdAt: draft.createdAt,
           expiresAt: draft.expiresAt,
           canComment: draft.canComment,
-          status: draft.status as TweetStatus,
+          status: draft.status as DraftStatus,
           creatorId: draft.creatorId,
           accessToken: draft.accessToken,
           authorName: draft.authorName,

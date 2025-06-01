@@ -9,7 +9,7 @@ import {
   sharedDraftsService,
 } from "@/lib/services";
 import { nanoid } from "nanoid";
-import { TweetStatus } from "@/types/tweet";
+import { DraftStatus } from "@/types/tweet";
 
 /**
  * POST - Submit content for team approval
@@ -51,9 +51,9 @@ export async function POST(req: NextRequest) {
     // Determine if it's a tweet or thread and fetch it
     let content;
     let threadData;
-    console.log("=========");
-    console.dir({ type, id, teamId, contentHash }, { depth: null });
-    console.log("=========");
+    // console.log("=========");
+    // console.dir({ type, id, teamId, contentHash }, { depth: null });
+    // console.log("=========");
 
     if (type === "tweet") {
       content = await draftTweetsService.getDraftTweet(id, userData.userId);
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
       contentId: id,
       blockchainId: finalContentHash,
       submittedAt: new Date().toISOString(),
-      status: "pending",
+      status: "pending_approval",
       requiredApprovals: 1, // Simplified to 1 required approval
       currentApprovals: 0,
       approvers: [],
@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
         createdAt: new Date().toISOString(),
         expiresAt: expiresAt.toISOString(),
         canComment: true, // Allow reviewers to comment
-        status: "pending_approval" as TweetStatus,
+        status: "pending_approval" as DraftStatus,
         creatorId: userData.userId,
         accessToken: sharedDraftToken,
         shareState: "active" as const,
