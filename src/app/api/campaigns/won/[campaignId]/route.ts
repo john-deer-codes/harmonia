@@ -426,8 +426,6 @@ export async function PATCH(
           wonCampaignBid.campaign.name,
           wonCampaignBid.campaignCreator.name,
           wonCampaignBid.acceptedCreatorId,
-          wonCampaignBid.campaignCreator.username,
-          wonCampaignBid.campaignCreator.profileImageUrl || "",
           wonCampaignBid.sharedDraft?.accessToken
         );
       }
@@ -440,8 +438,6 @@ export async function PATCH(
           wonCampaignBid.campaign.name,
           wonCampaignBid.campaignOwner.name,
           wonCampaignBid.campaignOwnerId,
-          wonCampaignBid.campaignOwner.username,
-          wonCampaignBid.campaignOwner.profileImageUrl || "",
           updatedWonCampaignBid.revisionsUsed,
           updatedWonCampaignBid.maxRevisions,
           rejectionReason,
@@ -457,8 +453,6 @@ export async function PATCH(
           wonCampaignBid.campaign.name,
           wonCampaignBid.campaignOwner.name,
           wonCampaignBid.campaignOwnerId,
-          wonCampaignBid.campaignOwner.username,
-          wonCampaignBid.campaignOwner.profileImageUrl || "",
           wonCampaignBid.campaign.endDate
         );
       }

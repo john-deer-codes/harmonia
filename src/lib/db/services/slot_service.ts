@@ -607,9 +607,6 @@ export class PrismaSlotService {
           isImportant: true,
           createdAt: new Date().toISOString(),
           actorId: updatedWonBid.buyerId,
-          actorName: updatedWonBid.buyer.name,
-          actorUsername: updatedWonBid.buyer.username,
-          actorProfileUrl: updatedWonBid.buyer.profileImageUrl!,
         });
       } else if (incrementRevision) {
         // Content was sent back for revisions - notify the buyer
@@ -625,9 +622,6 @@ export class PrismaSlotService {
           isImportant: true,
           createdAt: new Date().toISOString(),
           actorId: updatedWonBid.creatorId,
-          actorName: updatedWonBid.creator.name,
-          actorUsername: updatedWonBid.creator.username,
-          actorProfileUrl: updatedWonBid.creator.profileImageUrl!,
         });
       }
 

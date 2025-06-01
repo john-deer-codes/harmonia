@@ -9,10 +9,6 @@ import { nanoid } from "nanoid";
 import { AuctionWithDetails } from "./auction_service";
 
 const SYSTEMID = "1894446219893620737";
-const SYSTEMUSERNAME = "useHarmonia";
-const SYSTEMPROFILEURL =
-  "https://pbs.twimg.com/profile_images/1923064809769078785/8ESm8uPf_normal.jpg";
-const SYSTEMNAME = "Harmonia";
 
 export class PrismaNotificationService {
   private prisma: PrismaClient;
@@ -23,7 +19,14 @@ export class PrismaNotificationService {
 
   // Create a new notification
   async createNotification(
-    notification: Omit<Notification, "id">
+    notification: Omit<
+      Notification,
+      | "id"
+      | "actorName"
+      | "actorProfileUrl"
+      | "actorUsername"
+      | "actorIsVerified"
+    >
   ): Promise<string> {
     const id = nanoid();
 
@@ -45,10 +48,6 @@ export class PrismaNotificationService {
         createdAt: notification.createdAt || new Date().toISOString(),
         expiresAt: notification.expiresAt,
         actorId: notification.actorId,
-        actorName: notification.actorName,
-        actorUsername: notification.actorUsername,
-        actorProfileUrl: notification.actorProfileUrl,
-        actorIsVerified: notification.actorIsVerified,
         teamId: notification.teamId,
       },
     });
@@ -120,9 +119,26 @@ export class PrismaNotificationService {
     // Get total count for pagination
     const total = await this.prisma.notifications.count({ where });
 
-    // Get notifications
+    // Get notifications with actor data via join
     const results = await this.prisma.notifications.findMany({
       where,
+      include: {
+        actor: {
+          select: {
+            userId: true,
+            username: true,
+            name: true,
+            profileImageUrl: true,
+            verified: true,
+          },
+        },
+        team: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
       orderBy: [
         { isPinned: "desc" },
         { isImportant: "desc" },
@@ -149,11 +165,11 @@ export class PrismaNotificationService {
       isImportant: notification.isImportant,
       createdAt: notification.createdAt,
       expiresAt: notification.expiresAt || undefined,
-      actorId: notification.actorId!,
-      actorName: notification.actorName!,
-      actorUsername: notification.actorUsername!,
-      actorProfileUrl: notification.actorProfileUrl!,
-      actorIsVerified: notification.actorIsVerified || undefined,
+      actorId: notification.actorId || "",
+      actorName: notification.actor?.name || "",
+      actorUsername: notification.actor?.username || "",
+      actorProfileUrl: notification.actor?.profileImageUrl || "",
+      actorIsVerified: notification.actor?.verified || false,
       teamId: notification.teamId || undefined,
     }));
 
@@ -309,10 +325,7 @@ export class PrismaNotificationService {
     auctionId: string,
     amount: number,
     auctionTitle: string,
-    bidderId: string,
-    bidderUsername: string,
-    bidderProfileUrl: string,
-    bidderName: string
+    bidderId: string
   ): Promise<void> {
     await this.createNotification({
       userId: userId,
@@ -326,9 +339,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: bidderId,
-      actorName: bidderName,
-      actorProfileUrl: bidderProfileUrl,
-      actorUsername: bidderUsername,
     });
   }
 
@@ -336,10 +346,7 @@ export class PrismaNotificationService {
     auction: AuctionWithDetails,
     userId: string,
     newBidAmount: number,
-    bidderId: string,
-    bidderUsername: string,
-    bidderProfileUrl: string,
-    bidderName: string
+    bidderId: string
   ): Promise<void> {
     await this.createNotification({
       userId: userId,
@@ -353,9 +360,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: bidderId,
-      actorName: bidderName,
-      actorProfileUrl: bidderProfileUrl,
-      actorUsername: bidderUsername,
     });
   }
 
@@ -383,9 +387,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
-      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -416,9 +417,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
-      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -437,9 +435,6 @@ export class PrismaNotificationService {
       isImportant: false,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
-      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -458,9 +453,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
-      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -480,9 +472,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
-      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -504,9 +493,6 @@ export class PrismaNotificationService {
       isImportant: false,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
-      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -534,9 +520,6 @@ export class PrismaNotificationService {
       isImportant: false,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID, //TODO: Should be updater info
-      actorName: SYSTEMNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
-      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -558,9 +541,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
-      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -570,9 +550,7 @@ export class PrismaNotificationService {
     ownerId: string,
     campaignName: string,
     creatorName: string,
-    creatorId: string,
-    creatorProfileUrl: string,
-    creatorUsername: string
+    creatorId: string
   ): Promise<void> {
     await this.createNotification({
       userId: ownerId,
@@ -586,9 +564,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: creatorId,
-      actorName: creatorName,
-      actorProfileUrl: creatorProfileUrl,
-      actorUsername: creatorUsername,
     });
   }
 
@@ -601,8 +576,6 @@ export class PrismaNotificationService {
     campaignName: string,
     creatorName: string,
     creatorId: string,
-    creatorUsername: string,
-    creatorProfileUrl: string,
     sharedDraftAccessToken?: string
   ): Promise<void> {
     let content = `${creatorName} has submitted content for your campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>.`;
@@ -623,9 +596,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: creatorId,
-      actorName: creatorName,
-      actorUsername: creatorUsername,
-      actorProfileUrl: creatorProfileUrl,
     });
   }
 
@@ -638,8 +608,6 @@ export class PrismaNotificationService {
     campaignName: string,
     campaignOwnerName: string,
     campaignOwnerId: string,
-    campaignOwnerUsername: string,
-    campaignOwnerProfileUrl: string,
     revisionsUsed: number,
     maxRevisions: number,
     rejectionReason?: string,
@@ -669,9 +637,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: campaignOwnerId,
-      actorName: campaignOwnerName,
-      actorUsername: campaignOwnerUsername,
-      actorProfileUrl: campaignOwnerProfileUrl,
       metadata: {
         rejectionReason,
         revisionsUsed,
@@ -689,8 +654,6 @@ export class PrismaNotificationService {
     campaignName: string,
     campaignOwnerName: string,
     campaignOwnerId: string,
-    campaignOwnerUsername: string,
-    campaignOwnerProfileUrl: string,
     scheduledFor: string
   ): Promise<void> {
     const scheduledDate = new Date(parseInt(scheduledFor)).toLocaleDateString();
@@ -709,9 +672,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: campaignOwnerId,
-      actorName: campaignOwnerName,
-      actorUsername: campaignOwnerUsername,
-      actorProfileUrl: campaignOwnerProfileUrl,
       metadata: {
         scheduledFor,
       },
@@ -759,9 +719,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorUsername: SYSTEMUSERNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
       metadata: {
         twitterPostIds,
       },
@@ -775,7 +732,6 @@ export class PrismaNotificationService {
     campaignId: string,
     creatorId: string,
     campaignName: string,
-    deadlineDate: string,
     daysRemaining: number
   ): Promise<void> {
     const urgencyLevel =
@@ -806,9 +762,6 @@ export class PrismaNotificationService {
       isImportant: daysRemaining <= 3,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorUsername: SYSTEMUSERNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
       metadata: {
         daysRemaining,
         urgencyLevel,
@@ -848,9 +801,6 @@ export class PrismaNotificationService {
       isImportant: bonusEligible,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorUsername: SYSTEMUSERNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
       metadata: {
         currentEngagement,
         targetEngagement,
@@ -882,9 +832,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
-      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -908,9 +855,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
-      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -933,9 +877,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
-      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -945,9 +886,7 @@ export class PrismaNotificationService {
     ownerId: string,
     campaignName: string,
     applicantName: string,
-    applicantId: string,
-    applicantUsername: string,
-    applicantProfileUrl: string
+    applicantId: string
   ): Promise<void> {
     await this.createNotification({
       userId: ownerId,
@@ -961,9 +900,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: applicantId,
-      actorName: applicantName,
-      actorUsername: applicantUsername,
-      actorProfileUrl: applicantProfileUrl,
     });
   }
 
@@ -974,9 +910,6 @@ export class PrismaNotificationService {
     campaignName: string,
     status: "approved" | "rejected",
     reviewerId: string,
-    reviewerName: string,
-    reviewerUsername: string,
-    reviewerProfileUrl: string,
     rejectionReason?: string,
     draftAccessToken?: string
   ): Promise<void> {
@@ -1008,9 +941,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: reviewerId,
-      actorName: reviewerName,
-      actorUsername: reviewerUsername,
-      actorProfileUrl: reviewerProfileUrl,
     });
   }
 
@@ -1021,8 +951,6 @@ export class PrismaNotificationService {
     campaignName: string,
     creatorName: string,
     creatorId: string,
-    creatorProfileUrl: string,
-    creatorUsername: string,
     contentId: string
   ): Promise<void> {
     await this.createNotification({
@@ -1037,9 +965,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: creatorId,
-      actorName: creatorName,
-      actorProfileUrl: creatorProfileUrl,
-      actorUsername: creatorUsername,
     });
   }
 
@@ -1067,9 +992,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
-      actorUsername: SYSTEMUSERNAME,
     });
   }
 
@@ -1078,7 +1000,6 @@ export class PrismaNotificationService {
     campaignId: string,
     creatorId: string,
     campaignName: string,
-    startDate: string
   ): Promise<void> {
     await this.createNotification({
       userId: creatorId,
@@ -1092,9 +1013,6 @@ export class PrismaNotificationService {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
-      actorName: SYSTEMNAME,
-      actorProfileUrl: SYSTEMPROFILEURL,
-      actorUsername: SYSTEMUSERNAME,
     });
   }
 }

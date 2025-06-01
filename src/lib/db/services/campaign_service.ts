@@ -579,9 +579,7 @@ export class PrismaCampaignService {
         campaign.ownerId,
         campaign.name,
         applicant!.name, //TODO: this is very risky
-        data.creatorId,
-        applicant!.username,
-        applicant!.profileImageUrl || "" //TODO: fix this please
+        data.creatorId
       );
 
       return application.id;
@@ -717,9 +715,7 @@ export class PrismaCampaignService {
             campaign.ownerId,
             campaign.name,
             application.applicant.name,
-            application.applicantId,
-            application.applicant.profileImageUrl!,
-            application.applicant.username
+            application.applicantId
           );
 
           // Add notification for approved creator
@@ -729,9 +725,6 @@ export class PrismaCampaignService {
             campaign.name,
             "approved",
             campaign.ownerId,
-            campaign.owner.name,
-            campaign.owner.username,
-            campaign.owner.profileImageUrl!, //TODO: risky
             undefined,
             sharedDraftAccessToken! //TODO; careful here
           );
@@ -746,9 +739,6 @@ export class PrismaCampaignService {
           campaign.name,
           "rejected",
           campaign.ownerId,
-          campaign.owner.name,
-          campaign.owner.username,
-          campaign.owner.profileImageUrl!, //TODO: risky
           data.rejectionReason
         );
       }
@@ -2281,7 +2271,6 @@ export class PrismaCampaignService {
     maxRevisions: number
   ): Promise<string | null> {
     try {
-
       // Create the shared draft
       const sharedDraft =
         await sharedDraftsService.createSharedDraftForWonCampaignBid(

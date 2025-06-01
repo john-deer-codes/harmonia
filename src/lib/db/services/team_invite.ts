@@ -112,10 +112,6 @@ export class PrismaTeamInvitesService {
         isImportant: true,
         createdAt: new Date().toISOString(),
         actorId: userId,
-        actorName: acceptingUser.name,
-        actorUsername: acceptingUser.username,
-        actorProfileUrl: acceptingUser.profileImageUrl || "",
-        actorIsVerified: acceptingUser.verified,
         teamId: invite.teamId,
       });
     });

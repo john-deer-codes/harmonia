@@ -180,6 +180,36 @@ export class PrismaDraftTweetsService {
   }
 
   // Add methods for handling approval outcomes
+  async requestRevisionForTweet(id: string): Promise<void> {
+    try {
+      // First find the tweet to make sure it exists
+      const tweet = await this.prisma.draft_tweets.findUnique({
+        where: {
+          id,
+        },
+      });
+
+      if (!tweet) {
+        throw new Error(`Tweet with ID ${id} not found`);
+      }
+
+      // Now update using just the id without userId constraint
+      await this.prisma.draft_tweets.update({
+        where: {
+          id,
+        },
+        data: {
+          status: "draft",
+          updatedAt: new Date().toISOString(),
+        },
+      });
+    } catch (error) {
+      console.error(`Error approving tweet ${id}:`, error);
+      throw error;
+    }
+  }
+
+  // Add methods for handling approval outcomes
   async approveTweet(id: string, userId: string): Promise<void> {
     try {
       // First find the tweet to make sure it exists

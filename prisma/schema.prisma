@@ -74,6 +74,7 @@ model user_tokens {
   ownedCampaignSlots      won_campaign_bids[]       @relation("campaignSlotOwner")
   creatorCampaignSlots    won_campaign_bids[]       @relation("campaignSlotCreator")
   campaign_creators       campaign_creators[]       @relation("creatorProfile")
+  actorNotifications      notifications[]           @relation("notificationActor")
 }
 
 //==============================================================================
@@ -695,12 +696,16 @@ model notifications {
   createdAt   String // ISO date string
   expiresAt   String? // Optional expiration timestamp
 
-  // Actor data (stored directly to avoid extra joins)
-  actorId         String?
-  actorName       String?
-  actorUsername   String?
-  actorProfileUrl String?
-  actorIsVerified Boolean? @default(false)
+  // // Actor data (stored directly to avoid extra joins)
+  // actorId         String?
+  // actorName       String?
+  // actorUsername   String?
+  // actorProfileUrl String?
+  // actorIsVerified Boolean? @default(false)
+
+  // Replace with proper relationship:
+  actorId String?
+  actor   user_tokens? @relation("notificationActor", fields: [actorId], references: [userId], onDelete: SetNull)
 
   // Relationships
   user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)

@@ -168,10 +168,6 @@ export async function POST(req: NextRequest) {
       isImportant: true,
       createdAt: new Date().toISOString(),
       actorId: userData.userId,
-      actorName: userData.userData.name,
-      actorUsername: userData.userData.username,
-      actorProfileUrl: userData.userData.profile_image_url || "",
-      actorIsVerified: userData.userData.verified || false,
       teamId: teamId,
     });
 
@@ -352,8 +348,6 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (approve) {
-      //
-      // Handle approval
       if (contentType === "tweet") {
         await draftTweetsService.approveTweet(draftId, userData.userId);
       } else if (contentType === "thread") {
@@ -364,74 +358,44 @@ export async function PATCH(req: NextRequest) {
           { status: 400 }
         );
       }
-      //   // Update approval record
-      //   await contentApprovalsService.updateApprovalStatus(
-      //     approval.id,
-      //     "approved",
-      //     {
-      //       currentApprovals: 1,
-      //       approvers: [userData.userId],
-      //     }
-      //   );
-      return NextResponse.json({
-        success: true,
-        message: `${contentType} approved successfully`,
-        status: "approved",
-      });
-    } else {
-      // // If sending back for revisions, set status back to "draft"
-      // await this.prisma.shared_drafts.update({
+
+      // TODO:
+      // Update approval record
+      // await contentApprovalsService.updateApprovalStatus(
+      //   approval.id,
+      //   "approved",
+      //   {
+      //     currentApprovals: 1,
+      //     approvers: [userData.userId],
+      //   }
+      // );
+
+      // await prisma.shared_drafts.update({
+      // If sending back for revisions, set status back to "draft"
       //   where: { id: updatedWonBid.sharedDraft.id },
       //   data: {
       //     status: "draft",
       //   },
       // });
-      // if (draftType === "tweet") {
-      //   // Update tweet status back to draft
-      //   await this.prisma.draft_tweets.update({
-      //     where: { id: draftId },
-      //     data: {
-      //       status: "draft",
-      //       updatedAt: new Date().toISOString(),
-      //     },
-      //   });
-      // } else if (draftType === "thread") {
-      //   // Update thread status back to draft
-      //   await this.prisma.draft_threads.update({
-      //     where: { id: draftId },
-      //     data: {
-      //       status: "draft",
-      //       updatedAt: new Date().toISOString(),
-      //     },
-      //   });
-      //   // Also update all tweets in the thread
-      //   const thread = await this.prisma.draft_threads.findUnique({
-      //     where: { id: draftId },
-      //     select: { tweetIds: true },
-      //   });
-      //   if (thread) {
-      //     // Parse the JSON array of tweet IDs
-      //     const tweetIds = JSON.parse(thread.tweetIds);
-      //     // Update all tweets in the thread to draft status
-      //     await this.prisma.draft_tweets.updateMany({
-      //       where: {
-      //         id: { in: tweetIds },
-      //       },
-      //       data: {
-      //         status: "draft",
-      //         updatedAt: new Date().toISOString(),
-      //       },
-      //     });
-      //   }
-      // }
+      return NextResponse.json({
+        success: true,
+        message: `${contentType} approved successfully`,
+        status: "approved",
+      });
+    } else if (sendBackForRevisions) {
+      if (contentType === "tweet") {
+        await draftTweetsService.requestRevisionForTweet(draftId);
+      } else if (contentType === "thread") {
+        await draftThreadsService.requestRevisionForThread(draftId);
+      }
       // // Content was sent back for revisions - notify the buyer
       // await notificationService.createNotification({
-      //   userId: updatedWonBid.buyerId,
+      //   userId: userData.userId,
       //   type: "revision_requested",
       //   title: "Revision Requested",
       //   content: `The creator has requested revisions for your content in auctioned slot <a href='/slots/${updatedWonBid.auction.id}' style="color: #1da1f2; text-decoration: none; font-weight: medium;">${updatedWonBid.auction.title}</a>. <span style="display: inline-block; margin-top: 8px; font-weight: medium; color: #e7e9ea;">Revisions remaining: <span style="color: #1da1f2;">${updatedWonBid.maxRevisions - updatedWonBid.revisionsUsed}</span></span>. <div style="margin-top: 12px; margin-bottom: 12px; padding: 12px; border-radius: 12px; background-color: #16181c; border: 1px solid #2f3336; color: #e7e9ea; font-size: 14px;">${rejectionReason}</div> <a href='/content/compose/twitter/?content=${updatedWonBid.sharedDraftId}' style="display: inline-block; background-color: #1da1f2; color: white; padding: 10px 16px; border-radius: 9999px; text-decoration: none; font-weight: medium; font-size: 14px; text-align: center; transition: background-color 0.2s;">Access the draft here</a>`,
-      //   sourceId: updatedWonBid.auction.id,
-      //   sourceType: "auction",
+      //   sourceId: draftId,
+      //   sourceType: "teamf",
       //   isRead: false,
       //   isPinned: false,
       //   isImportant: true,
@@ -464,12 +428,11 @@ export async function PATCH(req: NextRequest) {
       //     status: "rejected",
       //     reason: rejectionReason,
       //   });
-      // } else {
-      //   return NextResponse.json(
-      //     { error: "Invalid action. Use 'approve' or 'reject'." },
-      //     { status: 400 }
-      //   );
-      // }
+    } else {
+      return NextResponse.json(
+        { error: "Invalid action. Use 'approve' or 'reject'." },
+        { status: 400 }
+      );
     }
   } catch (error) {
     console.error("Error handling approval action:", error);

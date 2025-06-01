@@ -1,5 +1,6 @@
 import { DraftStatus, PrismaClient } from "@prisma/client";
 import { DraftThread, DraftTweet } from "../schema";
+import { notificationService } from "@/lib/services";
 // import { DraftStatus } from "@/types/tweet";
 
 export class PrismaDraftThreadsService {
@@ -364,12 +365,16 @@ export class PrismaDraftThreadsService {
     });
   }
 
-  async requestRevisionForThread(id: string, userId: string): Promise<void> {
+  async requestRevisionForThread(id: string): Promise<void> {
     try {
-      // First find the thread to get the correct userId
-      const thread = await this.prisma.draft_threads.findUnique({
+      // Now update using just the id without userId constraint
+      const thread = await this.prisma.draft_threads.update({
         where: {
           id,
+        },
+        data: {
+          status: "draft",
+          updatedAt: new Date().toISOString(),
         },
       });
 
@@ -377,14 +382,16 @@ export class PrismaDraftThreadsService {
         throw new Error(`Thread with ID ${id} not found`);
       }
 
-      // Now update using just the id without userId constraint
-      await this.prisma.draft_threads.update({
+      // Parse the JSON array of tweet IDs
+      const tweetIds = JSON.parse(thread.tweetIds);
+
+      // Update all tweets in the thread to draft status
+      await this.prisma.draft_tweets.updateMany({
         where: {
-          id,
+          id: { in: tweetIds },
         },
         data: {
-          status: "pending_approval",
-          approvedAt: new Date().toISOString(),
+          status: "draft",
           updatedAt: new Date().toISOString(),
         },
       });

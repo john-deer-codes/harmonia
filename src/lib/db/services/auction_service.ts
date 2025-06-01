@@ -569,10 +569,7 @@ export class PrismaAuctionService {
               auctionDetails,
               previousHighestBidderId,
               amount,
-              bidderDetails?.userId!,
-              bidderDetails?.username!,
-              bidderDetails?.profileImageUrl!,
-              bidderDetails?.name!
+              bidderDetails?.userId!
             );
           }
         }
@@ -613,10 +610,7 @@ export class PrismaAuctionService {
             auctionId,
             amount,
             auctionData.title,
-            bidderDetails?.userId!,
-            bidderDetails?.username!,
-            bidderDetails?.profileImageUrl!,
-            bidderDetails?.name!
+          bidderDetails?.userId!
           );
         }
       });

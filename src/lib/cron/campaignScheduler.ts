@@ -166,7 +166,6 @@ export async function checkCampaignsStartingSoon() {
             campaign.id,
             creator.creatorId,
             campaign.name,
-            campaign.startDate
           )
         );
 
