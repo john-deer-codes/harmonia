@@ -3,7 +3,7 @@ import {
   sharedDraftsService,
   userTokensService,
 } from "@/lib/services";
-import { PrismaClient } from "@prisma/client";
+import { AuctionStatus, PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
 
 export interface AuctionWithDetails {
@@ -70,7 +70,7 @@ export interface UpdateAuctionInput {
   description?: string;
   category?: string;
   basePrice?: number;
-  status?: string;
+  status?: AuctionStatus;
   highestBid?: number;
   highestBidderId?: string;
   blockchainTxId?: string;
@@ -459,7 +459,10 @@ export class PrismaAuctionService {
   /**
    * Update an auction's status
    */
-  async updateAuctionStatus(auctionId: string, status: string): Promise<void> {
+  async updateAuctionStatus(
+    auctionId: string,
+    status: AuctionStatus
+  ): Promise<void> {
     try {
       await this.prisma.auctions.update({
         where: { id: auctionId },

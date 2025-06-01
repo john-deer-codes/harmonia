@@ -7,6 +7,8 @@ import {
   contentApprovalsService,
   teamInvitesService,
   sharedDraftsService,
+  notificationService,
+  userTokensService,
 } from "@/lib/services";
 import { nanoid } from "nanoid";
 import { DraftStatus } from "@/types/tweet";
@@ -114,16 +116,23 @@ export async function POST(req: NextRequest) {
     }
 
     // Create or get existing shared draft for review
-    let sharedDraft = await sharedDraftsService.getSharedDraftInfo(id);
+    let sharedDraft = await sharedDraftsService.getSharedDraftInfoByDraftId(id);
     let sharedDraftToken = sharedDraft?.accessToken;
 
-    // If no shared draft exists, create one
-    if (!sharedDraft) {
-      // Set expiration to 2 weeks from now
+    if (sharedDraft) {
+      await sharedDraftsService.updateSharedDraftForApproval(
+        sharedDraft.id,
+        teamId,
+        "pending_approval",
+        false,
+        "active"
+      );
+      sharedDraftToken = sharedDraft.accessToken;
+    } else {
+      // Create new shared draft (existing code)
       const expiresAt = new Date();
       expiresAt.setDate(expiresAt.getDate() + 14);
 
-      // Create shared draft with review capabilities
       sharedDraftToken = nanoid(32);
 
       const newSharedDraft = {
@@ -132,7 +141,7 @@ export async function POST(req: NextRequest) {
         draftType: type,
         createdAt: new Date().toISOString(),
         expiresAt: expiresAt.toISOString(),
-        canComment: true, // Allow reviewers to comment
+        canComment: true,
         status: "pending_approval" as DraftStatus,
         creatorId: userData.userId,
         accessToken: sharedDraftToken,
@@ -140,10 +149,31 @@ export async function POST(req: NextRequest) {
         authorName: userData.userData.name,
         authorHandle: userData.userData.username,
         authorProfileUrl: userData.userData.profile_image_url,
+        teamId: teamId,
       };
 
       await sharedDraftsService.createSharedDraft(newSharedDraft);
     }
+
+    // Send notification to team admin
+    await notificationService.createNotification({
+      userId: teamId, // Team admin's user ID
+      type: "content_submitted",
+      title: "Content Submitted for Approval",
+      content: `<a href='/profile/${userData.userId}'>${userData.userData.name}</a> has submitted ${type === "tweet" ? "a tweet" : "a thread"} for your approval. <a href='/shared/${sharedDraftToken}'>Review the content</a>.`,
+      sourceId: id,
+      sourceType: "content",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: userData.userId,
+      actorName: userData.userData.name,
+      actorUsername: userData.userData.username,
+      actorProfileUrl: userData.userData.profile_image_url || "",
+      actorIsVerified: userData.userData.verified || false,
+      teamId: teamId,
+    });
 
     // Construct base URL for shared links
     const baseUrl =
@@ -219,9 +249,8 @@ export async function GET(req: NextRequest) {
         const approval = await contentApprovalsService.getApprovalByContentId(
           tweet.id
         );
-        const sharedDraft = await sharedDraftsService.getSharedDraftInfo(
-          tweet.id
-        );
+        const sharedDraft =
+          await sharedDraftsService.getSharedDraftInfoByDraftId(tweet.id);
 
         // Construct base URL for shared links
         const baseUrl =
@@ -243,9 +272,10 @@ export async function GET(req: NextRequest) {
         const approval = await contentApprovalsService.getApprovalByContentId(
           threadData.thread.id
         );
-        const sharedDraft = await sharedDraftsService.getSharedDraftInfo(
-          threadData.thread.id
-        );
+        const sharedDraft =
+          await sharedDraftsService.getSharedDraftInfoByDraftId(
+            threadData.thread.id
+          );
 
         // Construct base URL for shared links
         const baseUrl =
@@ -289,10 +319,19 @@ export async function PATCH(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { action, contentId, contentType, teamId, rejectionReason } = body;
+    const {
+      draftId,
+      contentType,
+      teamId,
+      sendBackForRevisions,
+      rejectionReason,
+      approve,
+    } = body;
+
+    console.dir(body, { depth: null });
 
     // Validate request
-    if (!action || !contentId || !contentType || !teamId) {
+    if (!draftId || !teamId || !contentType) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 }
@@ -307,98 +346,130 @@ export async function PATCH(req: NextRequest) {
 
     if (!isAdmin) {
       return NextResponse.json(
-        { error: "Only team admins can approve or reject content" },
+        { error: "Only team admins can approve or request for revision" },
         { status: 403 }
       );
     }
 
-    // Get the approval record
-    const approval =
-      await contentApprovalsService.getApprovalByContentId(contentId);
-    if (!approval) {
-      return NextResponse.json(
-        { error: "No approval record found for this content" },
-        { status: 404 }
-      );
-    }
-
-    if (action === "approve") {
+    if (approve) {
+      //
       // Handle approval
       if (contentType === "tweet") {
-        await draftTweetsService.approveTweet(contentId, userData.userId);
+        await draftTweetsService.approveTweet(draftId, userData.userId);
       } else if (contentType === "thread") {
-        await draftThreadsService.approveThread(contentId, userData.userId);
+        await draftThreadsService.approveThread(draftId, userData.userId);
       } else {
         return NextResponse.json(
           { error: "Invalid content type" },
           { status: 400 }
         );
       }
-
-      // Update approval record
-      await contentApprovalsService.updateApprovalStatus(
-        approval.id,
-        "approved",
-        {
-          currentApprovals: 1,
-          approvers: [userData.userId],
-        }
-      );
-
+      //   // Update approval record
+      //   await contentApprovalsService.updateApprovalStatus(
+      //     approval.id,
+      //     "approved",
+      //     {
+      //       currentApprovals: 1,
+      //       approvers: [userData.userId],
+      //     }
+      //   );
       return NextResponse.json({
         success: true,
         message: `${contentType} approved successfully`,
         status: "approved",
       });
-    } else if (action === "reject") {
-      // Ensure there's a rejection reason
-      if (!rejectionReason) {
-        return NextResponse.json(
-          { error: "Rejection reason is required" },
-          { status: 400 }
-        );
-      }
-
-      // Handle rejection
-      if (contentType === "tweet") {
-        await draftTweetsService.rejectTweet(
-          contentId,
-          userData.userId,
-          rejectionReason
-        );
-      } else if (contentType === "thread") {
-        await draftThreadsService.rejectThread(
-          contentId,
-          userData.userId,
-          rejectionReason
-        );
-      } else {
-        return NextResponse.json(
-          { error: "Invalid content type" },
-          { status: 400 }
-        );
-      }
-
-      // Update approval record
-      await contentApprovalsService.updateApprovalStatus(
-        approval.id,
-        "rejected",
-        {
-          rejectionReason,
-        }
-      );
-
-      return NextResponse.json({
-        success: true,
-        message: `${contentType} rejected successfully`,
-        status: "rejected",
-        reason: rejectionReason,
-      });
     } else {
-      return NextResponse.json(
-        { error: "Invalid action. Use 'approve' or 'reject'." },
-        { status: 400 }
-      );
+      // // If sending back for revisions, set status back to "draft"
+      // await this.prisma.shared_drafts.update({
+      //   where: { id: updatedWonBid.sharedDraft.id },
+      //   data: {
+      //     status: "draft",
+      //   },
+      // });
+      // if (draftType === "tweet") {
+      //   // Update tweet status back to draft
+      //   await this.prisma.draft_tweets.update({
+      //     where: { id: draftId },
+      //     data: {
+      //       status: "draft",
+      //       updatedAt: new Date().toISOString(),
+      //     },
+      //   });
+      // } else if (draftType === "thread") {
+      //   // Update thread status back to draft
+      //   await this.prisma.draft_threads.update({
+      //     where: { id: draftId },
+      //     data: {
+      //       status: "draft",
+      //       updatedAt: new Date().toISOString(),
+      //     },
+      //   });
+      //   // Also update all tweets in the thread
+      //   const thread = await this.prisma.draft_threads.findUnique({
+      //     where: { id: draftId },
+      //     select: { tweetIds: true },
+      //   });
+      //   if (thread) {
+      //     // Parse the JSON array of tweet IDs
+      //     const tweetIds = JSON.parse(thread.tweetIds);
+      //     // Update all tweets in the thread to draft status
+      //     await this.prisma.draft_tweets.updateMany({
+      //       where: {
+      //         id: { in: tweetIds },
+      //       },
+      //       data: {
+      //         status: "draft",
+      //         updatedAt: new Date().toISOString(),
+      //       },
+      //     });
+      //   }
+      // }
+      // // Content was sent back for revisions - notify the buyer
+      // await notificationService.createNotification({
+      //   userId: updatedWonBid.buyerId,
+      //   type: "revision_requested",
+      //   title: "Revision Requested",
+      //   content: `The creator has requested revisions for your content in auctioned slot <a href='/slots/${updatedWonBid.auction.id}' style="color: #1da1f2; text-decoration: none; font-weight: medium;">${updatedWonBid.auction.title}</a>. <span style="display: inline-block; margin-top: 8px; font-weight: medium; color: #e7e9ea;">Revisions remaining: <span style="color: #1da1f2;">${updatedWonBid.maxRevisions - updatedWonBid.revisionsUsed}</span></span>. <div style="margin-top: 12px; margin-bottom: 12px; padding: 12px; border-radius: 12px; background-color: #16181c; border: 1px solid #2f3336; color: #e7e9ea; font-size: 14px;">${rejectionReason}</div> <a href='/content/compose/twitter/?content=${updatedWonBid.sharedDraftId}' style="display: inline-block; background-color: #1da1f2; color: white; padding: 10px 16px; border-radius: 9999px; text-decoration: none; font-weight: medium; font-size: 14px; text-align: center; transition: background-color 0.2s;">Access the draft here</a>`,
+      //   sourceId: updatedWonBid.auction.id,
+      //   sourceType: "auction",
+      //   isRead: false,
+      //   isPinned: false,
+      //   isImportant: true,
+      //   createdAt: new Date().toISOString(),
+      //   actorId: updatedWonBid.creatorId,
+      //   actorName: updatedWonBid.creator.name,
+      //   actorUsername: updatedWonBid.creator.username,
+      //   actorProfileUrl: updatedWonBid.creator.profileImageUrl!,
+      // });
+      // // Get the approval record
+      // const approval =
+      //   await contentApprovalsService.getApprovalByContentId(contentId);
+      // if (!approval) {
+      //   return NextResponse.json(
+      //     { error: "No approval record found for this content" },
+      //     { status: 404 }
+      //   );
+      // }
+      //   // Update approval record
+      //   await contentApprovalsService.updateApprovalStatus(
+      //     approval.id,
+      //     "rejected",
+      //     {
+      //       rejectionReason,
+      //     }
+      //   );
+      //   return NextResponse.json({
+      //     success: true,
+      //     message: `${contentType} rejected successfully`,
+      //     status: "rejected",
+      //     reason: rejectionReason,
+      //   });
+      // } else {
+      //   return NextResponse.json(
+      //     { error: "Invalid action. Use 'approve' or 'reject'." },
+      //     { status: 400 }
+      //   );
+      // }
     }
   } catch (error) {
     console.error("Error handling approval action:", error);

@@ -28,7 +28,7 @@ export class PrismaPublishedContentService {
         publishedAt: new Date().toISOString(),
         twitterIds: JSON.stringify([twitterId]), // Store as JSON array even for single tweets
         transactionHash: transactionHash || null,
-        status: "success",
+        status: "published",
         slotId: slotId || null, // Store the slotId if provided
       },
     });
@@ -50,7 +50,7 @@ export class PrismaPublishedContentService {
         ? "failed"
         : twitterIds.length < expectedCount
           ? "partial"
-          : "success";
+          : "published";
 
     await this.prisma.published_content.create({
       data: {

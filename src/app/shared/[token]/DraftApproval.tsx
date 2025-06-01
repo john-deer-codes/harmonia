@@ -120,10 +120,10 @@ const DraftApproval = ({
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            action: "approve",
-            contentId: draftId,
-            contentType: contentType,
-            teamId: teamId,
+            draftId,
+            approve: true,
+            contentType,
+            teamId,
           }),
         });
 
@@ -224,10 +224,10 @@ const DraftApproval = ({
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            action: "requestRevision",
-            contentId: draftId,
-            contentType: contentType,
+            draftId,
             teamId: teamId,
+            contentType,
+            sendBackForRevisions: true,
             rejectionReason: reason,
           }),
         });

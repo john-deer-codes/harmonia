@@ -21,12 +21,18 @@ export interface SharedDraft {
   authorHandle: string;
   authorProfileUrl?: string;
   shareState: "active" | "expired" | "revoked";
+  // Auctioned Slot
   slotId?: string;
   auctionCreatorId?: string;
   auctionBuyerId?: string;
+
+  // Brand Campaign slot
   campaignId?: string;
   campaignOwnerId?: string;
   campaignCreatorId?: string;
+
+  // Team Id if for team approval
+  teamId?: string;
 }
 
 export interface CommentMetadata {

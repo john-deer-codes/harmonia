@@ -18,6 +18,7 @@ import { CommentForm } from "@/components/comments/CommentForm";
 import DraftApproval from "./DraftApproval";
 import { Loader2 } from "lucide-react";
 import { TwitterUserData } from "@/types/twitter";
+import { TeamMembership } from "@/components/editor/context/account";
 
 export default function SharedDraftPage() {
   const params = useParams();
@@ -180,40 +181,27 @@ export default function SharedDraftPage() {
 
         // 3.  Check if it's a Team Draft
         if (sharedDraftData.draft.teamId) {
-          //
           // Extract creator ID
-
-          console.log(" just start checking the team draft id and present");
-
           const creatorId = sharedDraftData.draft.userId;
 
           // Extract the status and teamId based on content type
-          // setTeamId(sharedDraftData.draft.teamId);
-          // Directly check if the user is a team admin using the members API
-          const membersResponse = await fetch(`/api/team/members`);
-          if (!membersResponse.ok) {
-            setHasAuthority(false);
-            setIsLoadingApprovalSection(false);
-            // TODO:
-            setTeamId("");
-            return;
-          }
-          const membersData = await membersResponse.json();
-          console.log("Team membership data:", membersData);
+          setTeamId(sharedDraftData.draft.teamId);
 
           // Only set isAdmin to true if:
           // 1. The user is a team admin
           // 2. The user is NOT the creator of the draft
-          const isUserAdmin = membersData.userRole === "admin";
+          const isUserAdmin = userData.id == sharedDraftData.draft.teamId;
           const isCreator = userData.id === creatorId;
 
           setHasAuthority(isUserAdmin && !isCreator);
 
-          console.log("Admin status check:", {
-            isUserAdmin,
-            isCreator,
-            canApprove: isUserAdmin && !isCreator,
-          });
+          // console.log("Admin status check:", {
+          //   isUserAdmin,
+          //   isCreator,
+          //   canApprove: isUserAdmin && !isCreator,
+          // });
+
+          return;
         }
 
         // 4. If it's a Normal Draft

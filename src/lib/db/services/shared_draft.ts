@@ -34,6 +34,8 @@ export class PrismaSharedDraftsService {
         shareState: draft.shareState,
         slotId: draft.slotId,
         campaignId: draft.campaignId,
+        teamId: draft.teamId,
+        status: draft.status,
       },
     });
   }
@@ -77,8 +79,36 @@ export class PrismaSharedDraftsService {
           campaignId: draft.campaignId || undefined,
           campaignCreatorId: draft.campaignSlot?.acceptedCreatorId,
           campaignOwnerId: draft.campaignSlot?.campaignOwnerId,
+          teamId: draft.teamId || undefined,
         }
       : null;
+  }
+
+  // Update existing shared draft for approval workflow
+  async updateSharedDraftForApproval(
+    id: string,
+    teamId: string,
+    status: DraftStatus,
+    extendExpiration: boolean = true,
+    shareState: string = "active"
+  ): Promise<void> {
+    const updateData: any = {
+      canComment: true,
+      shareState,
+      status,
+      teamId,
+    };
+
+    if (extendExpiration) {
+      updateData.expiresAt = new Date(
+        Date.now() + 14 * 24 * 60 * 60 * 1000
+      ).toISOString();
+    }
+
+    await this.prisma.shared_drafts.update({
+      where: { id },
+      data: updateData,
+    });
   }
 
   // Add a comment to a shared draft
@@ -186,7 +216,9 @@ export class PrismaSharedDraftsService {
   }
 
   // Get existing shared draft info
-  async getSharedDraftInfo(draftId: string): Promise<SharedDraftInfo | null> {
+  async getSharedDraftInfoByDraftId(
+    draftId: string
+  ): Promise<SharedDraftInfo | null> {
     const draft = await this.prisma.shared_drafts.findFirst({
       where: {
         draftId,

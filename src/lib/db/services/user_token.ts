@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, TwitterVerificationStatus } from "@prisma/client";
 import { UserTokens, TokenData } from "../schema";
 
 export class PrismaUserTokensService {
@@ -30,6 +30,7 @@ export class PrismaUserTokensService {
           username: tokens.username,
           name: tokens.name,
           profileImageUrl: tokens.profileImageUrl || null,
+          verifiedType: TwitterVerificationStatus.none,
         },
       });
     } catch (error) {
@@ -143,7 +144,6 @@ export class PrismaUserTokensService {
           accessToken: true,
           refreshToken: true,
           expiresAt: true,
-          
         },
         include: {
           engagement_aggregations: {

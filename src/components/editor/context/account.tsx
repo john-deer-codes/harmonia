@@ -14,7 +14,7 @@ import Image from "next/image";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-interface TeamMembership {
+export interface TeamMembership {
   team: {
     id: string;
     name: string;

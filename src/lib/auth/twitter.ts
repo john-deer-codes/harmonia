@@ -4,6 +4,7 @@ import { getSession } from "../session";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prismaDb } from "../db/prisma_service";
+import { TwitterVerificationStatus } from "@prisma/client";
 
 interface OAuth2State {
   oauth1Token: string;
@@ -297,7 +298,7 @@ export async function handleOAuth2Callback(request: NextRequest) {
         name: userData.name,
         profileImageUrl: userData.profile_image_url || null,
         verified: userData.verified || false,
-        verifiedType: userData.verified_type || null,
+        verifiedType: userData.verified_type,
         followerCount: userData.public_metrics?.followers_count,
         followingCount: userData.public_metrics?.following_count,
       },
@@ -310,7 +311,7 @@ export async function handleOAuth2Callback(request: NextRequest) {
         name: userData.name,
         profileImageUrl: userData.profile_image_url || null,
         verified: userData.verified || false,
-        verifiedType: userData.verified_type || null,
+        verifiedType: userData.verified_type || TwitterVerificationStatus.none,
         followerCount: userData.public_metrics?.followers_count,
         followingCount: userData.public_metrics?.following_count,
         createdAt: new Date().toISOString(),

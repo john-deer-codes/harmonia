@@ -22,7 +22,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Missing draftId" }, { status: 400 });
     }
 
-    const shareInfo = await sharedDraftsService.getSharedDraftInfo(draftId);
+    const shareInfo =
+      await sharedDraftsService.getSharedDraftInfoByDraftId(draftId);
 
     return NextResponse.json({ shareInfo });
   } catch (error) {
@@ -56,7 +57,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Check for existing active share
-    const existingShare = await sharedDraftsService.getSharedDraftInfo(draftId);
+    const existingShare =
+      await sharedDraftsService.getSharedDraftInfoByDraftId(draftId);
 
     if (existingShare) {
       // Update settings if they changed
@@ -121,7 +123,8 @@ export async function DELETE(req: NextRequest) {
     }
 
     const { draftId } = await req.json();
-    const shareInfo = await sharedDraftsService.getSharedDraftInfo(draftId);
+    const shareInfo =
+      await sharedDraftsService.getSharedDraftInfoByDraftId(draftId);
 
     if (shareInfo) {
       await sharedDraftsService.revokeSharedDraft(shareInfo.id);

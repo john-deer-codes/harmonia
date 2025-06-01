@@ -18,17 +18,17 @@ generator client {
 /// Stores user authentication tokens and profile information
 /// This model is the central user identity for the application
 model user_tokens {
-  userId          String  @id // Twitter user ID
-  accessToken     String  @unique // OAuth 2.0 access token
+  userId          String                    @id // Twitter user ID
+  accessToken     String                    @unique // OAuth 2.0 access token
   refreshToken    String // OAuth 2.0 refresh token
   expiresAt       String // Token expiration timestamp
   username        String // Twitter handle (without @)
   name            String // Display name
   profileImageUrl String? // Profile picture URL
-  verified        Boolean @default(false) // Twitter verification status
-  verifiedType    String? // Verification type (blue, government, etc.)
-  followerCount   Int     @default(0) @map("followersCount")
-  followingCount  Int     @default(0)
+  verified        Boolean                   @default(false) // Twitter verification status
+  verifiedType    TwitterVerificationStatus // Verification type (blue, government, etc.)
+  followerCount   Int                       @default(0) @map("followersCount")
+  followingCount  Int                       @default(0)
   createdAt       String?
   slotConfig      String? // JSON string of slot configuration settings
 
@@ -82,12 +82,12 @@ model user_tokens {
 
 /// Stores draft tweets (single posts) with editing metadata
 model draft_tweets {
-  id            String  @id // Unique identifier for draft tweet
+  id            String      @id // Unique identifier for draft tweet
   content       String // Tweet text content
   mediaMetadata String? // JSON string of media info (images/videos)
   createdAt     String // Creation timestamp
   updatedAt     String // Last update timestamp
-  status        String // Status: draft/pending_approval/approved/rejected
+  status        DraftStatus
   scheduledFor  String? // ISO date string for auction start
   threadId      String? // Parent thread ID if part of thread
   position      Int? // Position in thread (0-based)
@@ -132,11 +132,11 @@ model draft_tweets {
 
 /// Stores draft threads (multiple connected tweets) with metadata
 model draft_threads {
-  id           String  @id // Unique identifier for thread
+  id           String      @id // Unique identifier for thread
   tweetIds     String // JSON array of tweet IDs in thread
   createdAt    String // Creation timestamp
   updatedAt    String // Last update timestamp
-  status       String // Status: draft/pending_approval/approved/rejected
+  status       DraftStatus
   tags         String? // JSON array of content tags/categories
   checklist    String? // JSON array of checklist items
   slotId       String? // Optional reference to a user_slot
@@ -177,13 +177,13 @@ model draft_threads {
 
 /// Stores scheduled tweets for future publication
 model scheduled_tweets {
-  id            String  @id // Unique identifier for scheduled tweet
+  id            String         @id // Unique identifier for scheduled tweet
   content       String // Tweet text content
   mediaMetadata String? // JSON string of media info
   scheduledFor  String // Publication date/time
   threadId      String? // Parent thread ID if part of thread
   position      Int? // Position in thread (0-based)
-  status        String // Status: scheduled/published/failed
+  status        ScheduleStatus
   createdAt     String // Creation timestamp
   error         String? // Error message if publication failed
   slotId        String? // Optional reference to a user_slot
@@ -213,10 +213,10 @@ model scheduled_tweets {
 
 /// Stores scheduled threads for future publication
 model scheduled_threads {
-  id           String  @id // Unique identifier for scheduled thread
+  id           String         @id // Unique identifier for scheduled thread
   tweetIds     String // JSON array of tweet IDs in thread
   scheduledFor String // Publication date/time
-  status       String // Status: scheduled/published/failed
+  status       ScheduleStatus
   createdAt    String // Creation timestamp
   error        String? // Error message if publication failed
   slotId       String? // Optional reference to a user_slot
@@ -250,21 +250,23 @@ model scheduled_threads {
 
 /// Stores drafts shared for feedback/review
 model shared_drafts {
-  id         String  @id // Unique identifier for shared draft
+  id         String      @id // Unique identifier for shared draft
   draftId    String // ID of the shared draft tweet/thread
-  draftType  String // Type: "tweet" or "thread"
+  draftType  ContentType
   createdAt  String // Creation timestamp
   expiresAt  String // Expiration timestamp
-  canComment Boolean @default(false) // Whether comments are allowed
+  canComment Boolean     @default(false) // Whether comments are allowed
 
-  status     String  @default("draft") // Status: draft/pending_approval/approved/rejected/scheduled/published;
+  status     DraftStatus @default(draft)
   // LOL
   slotId     String? // Optional reference to a user_slot
   campaignId String? // Optional reference to a campaign
 
+  teamId String? // Team that created this shared draft (if any)
+
   // Access & authentication
-  accessToken String @unique // Unique token for accessing shared draft
-  shareState  String @default("active") // State: active/expired/revoked
+  accessToken String          @unique // Unique token for accessing shared draft
+  shareState  DraftShareState @default(active)
 
   // Author information
   creatorId        String // User who created the shared draft
@@ -278,12 +280,14 @@ model shared_drafts {
   won_bids won_bids?
 
   // Add these two relationship fields:
-  slot         user_slots?        @relation(fields: [slotId], references: [id], onDelete: SetNull)
-  campaign     campaigns?         @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  slot     user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  campaign campaigns?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  team     teams?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
   campaignSlot won_campaign_bids?
 
   // Indexes for query optimization
-  @@index([draftId]) // For retrieving shared draft info
+  @@index([teamId]) // For retrieving team's shared drafts  @@index([draftId]) // For retrieving shared draft info
   @@index([accessToken]) // For accessing via token
   @@index([creatorId]) // For retrieving user's shared drafts
   @@index([slotId]) // For retrieving shared drafts associated with a slot
@@ -322,13 +326,13 @@ model shared_draft_comments {
 
 /// Stores content approval records for team workflows
 model content_approvals {
-  id                   String  @id // Unique identifier for approval record
-  contentType          String // Type: "tweet" or "thread"
+  id                   String      @id // Unique identifier for approval record
+  contentType          ContentType // Type: "tweet" or "thread"
   contentId            String // ID of the content being approved
   blockchainId         String // On-chain content identifier (hash)
   submittedAt          String // Submission timestamp
   status               DraftStatus
-  requiredApprovals    Int // Number of approvals required
+  requiredApprovals    Int         @default(1) // Number of approvals required
   currentApprovals     Int // Current approval count
   approvers            String? // JSON array of approver IDs
   rejectionReason      String? // Reason for rejection
@@ -361,14 +365,15 @@ model teams {
   campaigns               campaigns[]
   notifications           notifications[]
   engagement_aggregations engagement_aggregations[]
+  shared_drafts           shared_drafts[]
 }
 
 /// Stores team membership information
 model team_members {
-  id       String @id // Unique identifier for membership record
+  id       String   @id // Unique identifier for membership record
   teamId   String // Team ID
   userId   String // User ID
-  role     String // Role: "admin" or "creator"
+  role     TeamRole
   joinedAt String // Join timestamp
 
   // Relationships
@@ -383,12 +388,12 @@ model team_members {
 
 /// Stores team invitations
 model team_invites {
-  id        String @id // Unique identifier for invitation
+  id        String           @id // Unique identifier for invitation
   teamId    String // Team ID
   email     String // Invitee's email address
-  role      String // Assigned role: "admin" or "creator"
-  token     String @unique // Unique invitation token
-  status    String // Status: pending/accepted/expired/revoked
+  role      TeamRole
+  token     String           @unique // Unique invitation token
+  status    TeamInviteStatus
   createdAt String // Creation timestamp
   expiresAt String // Expiration timestamp
 
@@ -412,13 +417,13 @@ model team_invites {
 
 /// Stores records of successfully published content to Twitter
 model published_content {
-  id              String  @id // Unique identifier
+  id              String        @id // Unique identifier
   sourceId        String // Original draft tweet/thread ID
-  contentType     String // Type: "tweet" or "thread"
+  contentType     ContentType
   publishedAt     String // Publication timestamp (ISO format)
   twitterIds      String // JSON array of Twitter post IDs
   transactionHash String? // Blockchain verification hash (if available)
-  status          String // Status: success/partial/failed
+  status          PublishStatus
   slotId          String? // Optional reference to a user_slot
 
   // Relationships - ownership & team
@@ -441,18 +446,18 @@ model published_content {
 
 /// Stores user slot information for scheduling
 model user_slots {
-  id                 String  @id // Unique identifier
+  id                 String     @id // Unique identifier
   userId             String // User who owns this slot
   day                String // Day of week: Sunday, Monday, etc.
   startTime          String // Time in 24h format: "09:00", "14:30", etc.
   tag                String? // Tag ID if assigned
-  isRecurring        Boolean @default(true) // Whether slot repeats weekly
+  isRecurring        Boolean    @default(true) // Whether slot repeats weekly
   specificDate       String? // ISO date string for one-off slots
-  status             String  @default("available") // Status: available, auctioned, filled, completed
+  status             SlotStatus @default(available)
   auctionId          String? // Blockchain auction ID when applicable
-  blockchainSlotId   String? @unique // Reference to blockchain content slot if created
+  blockchainSlotId   String?    @unique // Reference to blockchain content slot if created
   expectedEngagement Float? // Expected engagement rate for this slot
-  maxRevisions       Int     @default(3) // Maximum number of revisions allowed
+  maxRevisions       Int        @default(3) // Maximum number of revisions allowed
   createdAt          String // Creation timestamp
   updatedAt          String // Last update timestamp
 
@@ -493,7 +498,7 @@ model user_tags {
 
 // Auctions model for content slot auctions
 model auctions {
-  id              String  @id // Blockchain auction ID
+  id              String        @id // Blockchain auction ID
   userId          String // Creator who owns this auction
   slotId          String // Reference to the slot being auctioned
   title           String // Auction title
@@ -504,12 +509,12 @@ model auctions {
   endsAt          String? // ISO date string for auction end
   duration        Float // Duration in hours
   visibility      String // public or invite
-  nftRequired     Boolean @default(false) // Whether NFT is required to bid
+  nftRequired     Boolean       @default(false) // Whether NFT is required to bid
   nftCollectionId String? // Blockchain NFT collection ID if required
   maxRevisions    Int // Maximum number of content revisions
   highestBid      Float? // Current highest bid amount
   highestBidderId String? // User ID of highest bidder
-  status          String  @default("inactive") // Status: inactive, active, ended, cancelled, completed
+  status          AuctionStatus @default(inactive)
   blockchainTxId  String? // Blockchain transaction ID for this auction
   escrowAccount   String? // Escrow account for handling payments
   createdAt       String // Creation timestamp
@@ -530,12 +535,12 @@ model auctions {
 
 // Bids model to track auction bids
 model bids {
-  id             String  @id // Blockchain bid ID
+  id             String    @id // Blockchain bid ID
   auctionId      String // Reference to the auction
   userId         String // User who placed the bid
   amount         Float // Bid amount in USD
   blockchainTxId String? // Blockchain transaction ID for this bid
-  status         String // Status: active, outbid, refunded, won
+  status         BidStatus // Status: active, outbid, refunded, won
   createdAt      String // Creation timestamp
   updatedAt      String // Last update timestamp
 
@@ -655,13 +660,13 @@ model campaign_applications {
 
 /// Stores approved creators for campaigns
 model campaign_creators {
-  id              String  @id
+  id              String        @id
   campaignId      String
   creatorId       String // Twitter ID of the creator
   status          String // Status: active, completed, removed
   agreedBaseFee   Float // Agreed base fee (may differ from campaign default)
   contractAddress String? // On-chain creator contract address if applicable
-  paymentStatus   String  @default("pending") // Status: pending, partial, completed
+  paymentStatus   PaymentStatus @default(pending)
   createdAt       String
   updatedAt       String
 
@@ -808,13 +813,13 @@ model won_campaign_bids {
 }
 
 model creator_payouts {
-  id            String  @id
+  id            String        @id
   userId        String
   amount        Float // Amount of this payout
-  type          String // "campaign_base", "campaign_bonus", "auction", "token_sale", etc.
-  status        String // "pending", "processing", "completed"
+  type          String
+  status        PaymentStatus
   sourceId      String // ID of campaign, auction, etc. that generated this
-  sourceType    String // "campaign", "auction", "token_sale", etc.
+  sourceType    PaymentSource
   createdAt     String
   completedAt   String? // When payment was completed
   paymentAmount Float? // Final payment amount
@@ -830,16 +835,16 @@ model creator_payouts {
 }
 
 model bonus_progress {
-  id              String  @id
+  id              String           @id
   campaignId      String
   contentId       String // ID of the draft_tweet or draft_thread
-  contentType     String // "tweet" or "thread"
+  contentType     ContentType
   creatorId       String // Creator user ID
   currentProgress Int // Current progress percentage (0-100)
-  targetMetric    String // What metric to track ("engagement", "likes", etc.)
+  targetMetric    EngagementMetric // What metric to track ("engagement", "likes", etc.)
   targetValue     Int // Target value to reach
   currentValue    Int // Current value
-  isCompleted     Boolean @default(false)
+  isCompleted     Boolean          @default(false)
   updatedAt       String
 
   // Relationships
@@ -854,7 +859,7 @@ model bonus_progress {
 model engagement_metrics {
   id          String      @id
   contentId   String // ID of the tweet/thread
-  contentType ContentType // "tweet" or "thread"
+  contentType ContentType
   twitterId   String // Actual Twitter post ID
 
   // === PUBLIC METRICS (Available for any tweet) ===
@@ -1142,6 +1147,18 @@ model engagement_aggregations {
   @@index([contentType, avgEngagementRate])
 }
 
+enum TeamRole {
+  admin
+  creator
+}
+
+enum TwitterVerificationStatus {
+  none
+  blue
+  government
+  business
+}
+
 enum ContentType {
   tweet
   thread
@@ -1154,10 +1171,30 @@ enum DraftStatus {
   rejected
   scheduled
   published
+  published_failed
+}
+
+enum DraftShareState {
+  active
+  expired
+  revoked
+}
+
+enum TeamInviteStatus {
+  pending
+  accepted
+  expired
+  revoked
+}
+
+enum ScheduleStatus {
+  scheduled
+  published
+  failed
 }
 
 enum PublishStatus {
-  success
+  published
   partial
   failed
 }
@@ -1167,6 +1204,7 @@ enum SlotStatus {
   auctioned
   filled
   completed
+  deleted
 }
 
 enum AuctionStatus {
@@ -1205,6 +1243,12 @@ enum CampaignApplicationStatus {
 }
 
 enum PaymentSource {
+  campaign
+  auction
+  token_sale
+}
+
+enum PaymentType {
   campaign_base
   campaign_bonus
   auction
@@ -1213,8 +1257,16 @@ enum PaymentSource {
 
 enum PaymentStatus {
   pending
+  partial
   processing
   completed
+}
+
+enum EngagementMetric {
+  likes
+  comments
+  reposts
+  impressions
 }
 
 // Enhanced enum for comprehensive timeframes

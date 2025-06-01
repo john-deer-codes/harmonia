@@ -1,6 +1,6 @@
-import { PrismaClient } from "@prisma/client";
+import { DraftStatus, PrismaClient } from "@prisma/client";
 import { DraftThread, DraftTweet } from "../schema";
-import { DraftStatus } from "@/types/tweet";
+// import { DraftStatus } from "@/types/tweet";
 
 export class PrismaDraftThreadsService {
   private prisma: PrismaClient;
@@ -36,7 +36,7 @@ export class PrismaDraftThreadsService {
       media: tweet.mediaMetadata ? JSON.parse(tweet.mediaMetadata) : undefined,
       createdAt: tweet.createdAt,
       updatedAt: tweet.updatedAt,
-      status: this.convertStatus(tweet.status),
+      status: tweet.status,
       threadId: tweet.threadId || undefined,
       position: tweet.position || undefined,
       tags: tweet.tags ? JSON.parse(tweet.tags) : [],
@@ -47,13 +47,18 @@ export class PrismaDraftThreadsService {
     };
   }
 
-  // Convert status string to TweetStatus
-  private convertStatus(status: string): DraftStatus {
-    const validStatuses: DraftStatus[] = ["draft", "scheduled", "published"];
-    return validStatuses.includes(status as DraftStatus)
-      ? (status as DraftStatus)
-      : "draft";
-  }
+  // // Convert status string to TweetStatus
+  // private convertStatus(status: string): DraftStatus {
+  //   const validStatuses: DraftStatus[] = [
+  //     "draft",
+  //     "scheduled",
+  //     "published",
+  //     "published_failed",
+  //   ];
+  //   return validStatuses.includes(status as DraftStatus)
+  //     ? (status as DraftStatus)
+  //     : "draft";
+  // }
 
   // Save a draft thread with its tweets
   async saveDraftThread(
@@ -359,7 +364,36 @@ export class PrismaDraftThreadsService {
     });
   }
 
-  // Add these methods as well for consistency with the tweet service
+  async requestRevisionForThread(id: string, userId: string): Promise<void> {
+    try {
+      // First find the thread to get the correct userId
+      const thread = await this.prisma.draft_threads.findUnique({
+        where: {
+          id,
+        },
+      });
+
+      if (!thread) {
+        throw new Error(`Thread with ID ${id} not found`);
+      }
+
+      // Now update using just the id without userId constraint
+      await this.prisma.draft_threads.update({
+        where: {
+          id,
+        },
+        data: {
+          status: "pending_approval",
+          approvedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      });
+    } catch (error) {
+      console.error(`Error approving thread ${id}:`, error);
+      throw error;
+    }
+  }
+
   async approveThread(id: string, userId: string): Promise<void> {
     try {
       // First find the thread to get the correct userId

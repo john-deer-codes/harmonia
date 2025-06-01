@@ -96,7 +96,8 @@ export async function GET(req: NextRequest) {
     }
 
     // Get shared draft info if it exists
-    const sharedDraft = await sharedDraftsService.getSharedDraftInfo(contentId);
+    const sharedDraft =
+      await sharedDraftsService.getSharedDraftInfoByDraftId(contentId);
 
     // Construct base URL for shared links
     const baseUrl =

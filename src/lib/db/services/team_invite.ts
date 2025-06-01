@@ -1,6 +1,6 @@
 // /lib/db/services/team_invite.ts
 import { notificationService } from "@/lib/services";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, TeamRole } from "@prisma/client";
 import { nanoid } from "nanoid";
 
 export class PrismaTeamInvitesService {
@@ -28,7 +28,7 @@ export class PrismaTeamInvitesService {
   async createInvite(invite: {
     teamId: string;
     email: string;
-    role: string;
+    role: TeamRole;
     token: string;
     createdBy: string;
     expiresAt: string;
@@ -242,7 +242,7 @@ export class PrismaTeamInvitesService {
   }
 
   // Update member role
-  async updateMemberRole(memberId: string, role: string): Promise<void> {
+  async updateMemberRole(memberId: string, role: TeamRole): Promise<void> {
     await this.prisma.team_members.update({
       where: { id: memberId },
       data: { role },

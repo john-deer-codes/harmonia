@@ -35,7 +35,8 @@ export async function GET(req: NextRequest) {
           where: {
             userId: creatorId,
             status: "pending_approval",
-            ...statusFilter,
+
+            // ...statusFilter,
           },
           orderBy: {
             updatedAt: "desc",
@@ -54,8 +55,8 @@ export async function GET(req: NextRequest) {
         tx.draft_threads.findMany({
           where: {
             userId: creatorId,
-            status: "pending_approval",
-            ...statusFilter,
+            status: "published",
+            // ...statusFilter,
           },
           orderBy: {
             updatedAt: "desc",

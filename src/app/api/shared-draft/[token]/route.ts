@@ -24,7 +24,7 @@ export async function GET(
     // First, get the shared draft info using the access token
     const sharedDraft = await sharedDraftsService.getSharedDraftByToken(token);
 
-    // console.log("the shared draft we got", sharedDraft);
+    console.log("the shared draft we got", sharedDraft);
 
     if (!sharedDraft) {
       return NextResponse.json(
@@ -36,7 +36,7 @@ export async function GET(
     // Iterate through the 4 modes;
     const slotId = sharedDraft.slotId;
     const campaignId = sharedDraft.campaignId;
-    const teamId = sharedDraft.campaignId; //TODO
+    const draftTeamId = sharedDraft.teamId; //TODO
     const draftCreatorId = sharedDraft.creatorId;
 
     if (slotId) {
@@ -141,8 +141,48 @@ export async function GET(
       ) {
         return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
       }
-    } else if (teamId) {
+    } else if (draftTeamId) {
       // TODO: 3. check if it's for a Team
+      console.log(" i'm inside checking for team id");
+
+      // Must be Authenticated to see this draft
+      if (!userData) {
+        return NextResponse.json(
+          {
+            error: "You need to be signed in to view this Draft",
+          },
+          { status: 401 }
+        );
+      }
+
+      // Prevent watching over someone
+      if (sharedDraft.status != "pending_approval") {
+        console.log("halo", draftCreatorId, userData.userId);
+        if (draftCreatorId == userData.userId) {
+          return NextResponse.json(
+            {
+              error: "Submit this content from the content editor for review",
+            },
+            { status: 404 }
+          );
+        }
+        return NextResponse.json(
+          {
+            error:
+              "Please excercise patience, the Author is still working on this piece",
+          },
+          { status: 404 }
+        );
+      }
+
+      // Check authorization -
+      // both admin and creator can view
+      if (
+        draftCreatorId !== userData.userId &&
+        draftTeamId !== userData.userId
+      ) {
+        return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
+      }
     } else {
       // TODO: 4. check for normal sharing
     }
