@@ -6,7 +6,7 @@ import { tweetStorage } from "@/utils/localStorage";
 interface PendingSync {
   id: string;
   type: "tweet" | "thread";
-  lastModified: Date;
+  lastSaved: Date;
   priority: number; // Higher number means higher priority
   forceSync?: boolean; // New flag to force sync regardless of status
 }
@@ -281,7 +281,7 @@ class DraftSyncService {
     this.pendingSyncs.set(syncKey, {
       id,
       type,
-      lastModified: new Date(),
+      lastSaved: new Date(),
       priority,
       forceSync,
     });

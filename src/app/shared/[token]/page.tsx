@@ -156,7 +156,7 @@ export default function SharedDraftPage() {
           return;
         }
 
-        // 1.  check if it's a Slot Draft
+        // 1.  check if it's a Auctioned Slot Draft
         if (sharedDraftData.slotId) {
           if (sharedDraftData.creatorId == userData.id) {
             setHasAuthority(true);
@@ -164,19 +164,18 @@ export default function SharedDraftPage() {
             setHasAuthority(false);
           }
 
-          console.log("just finished checking the slot draft id and present");
           return;
         }
 
-        // TODO:
-        // 2. check if it's a Campaign Draft
+        // 2. check if it's a Brand Campaign Slot Draft
         if (sharedDraftData.campaignId) {
-          //
-          console.log(
-            " just finished checking the campaign draft id and present"
-          );
+          if (sharedDraftData.campaignOwnerId == userData.id) {
+            setHasAuthority(true);
+          } else {
+            setHasAuthority(false);
+          }
 
-          throw " this is a  campaign draft nigga";
+          return;
         }
 
         // 3.  Check if it's a Team Draft
@@ -354,6 +353,7 @@ export default function SharedDraftPage() {
                 contentType={isThread ? "thread" : "tweet"}
                 teamId={teamId ?? undefined}
                 slotId={sharedDraftData.slotId}
+                campaignId={sharedDraftData.campaignId}
               />
             </div>
           </CardContent>

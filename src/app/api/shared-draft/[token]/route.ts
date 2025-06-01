@@ -55,6 +55,15 @@ export async function GET(
 
       // Prevent watching over someone
       if (sharedDraft.status != "pending_approval") {
+        console.log("halo", draftCreatorId, userData.userId);
+        if (draftCreatorId == userData.userId) {
+          return NextResponse.json(
+            {
+              error: "Submit this content from the content editor for review",
+            },
+            { status: 404 }
+          );
+        }
         return NextResponse.json(
           {
             error:
@@ -96,6 +105,15 @@ export async function GET(
 
       // Prevent watching over someone
       if (sharedDraft.status != "pending_approval") {
+        console.log("halo", draftCreatorId, userData.userId);
+        if (draftCreatorId == userData.userId) {
+          return NextResponse.json(
+            {
+              error: "Submit this content from the content editor for review",
+            },
+            { status: 404 }
+          );
+        }
         return NextResponse.json(
           {
             error:
@@ -104,7 +122,6 @@ export async function GET(
           { status: 404 }
         );
       }
-
       const wonCampaignBid = await slotService.getWonCampaignBidDetails(
         campaignId,
         draftCreatorId
@@ -264,6 +281,8 @@ export async function GET(
       buyerId: sharedDraft.auctionBuyerId,
       slotId: sharedDraft.slotId,
       campaignId: sharedDraft.campaignId,
+      campaignOwnerId: sharedDraft.campaignOwnerId,
+      campaignCreatorId: sharedDraft.campaignCreatorId,
     });
   } catch (error) {
     console.error("Error fetching shared draft:", error);

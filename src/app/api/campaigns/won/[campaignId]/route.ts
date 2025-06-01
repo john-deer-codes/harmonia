@@ -65,6 +65,13 @@ export async function PATCH(
     const { isSubmitted, sendBackForRevisions, rejectionReason, approve } =
       body;
 
+    console.log({
+      isSubmitted,
+      sendBackForRevisions,
+      rejectionReason,
+      approve,
+    });
+
     // Get the won campaign bid with all necessary details
     const wonCampaignBid = await prismaDb.won_campaign_bids.findFirst({
       where: {
@@ -153,6 +160,21 @@ export async function PATCH(
       updateData.isSubmitted = isSubmitted;
       if (isSubmitted) {
         updateData.status = "pending_approval";
+
+        if (wonCampaignBid.sharedDraft) {
+          try {
+            await prismaDb.shared_drafts.update({
+              where: { accessToken: wonCampaignBid.sharedDraft.accessToken },
+              data: { status: "pending_approval" },
+            });
+          } catch (error) {
+            console.error(
+              "Error updating shared draft status on submission:",
+              error
+            );
+            // Don't fail the main operation if this fails, but log the error
+          }
+        }
       }
     }
 
@@ -169,6 +191,62 @@ export async function PATCH(
       updateData.isSubmitted = false;
       updateData.status = "draft";
       incrementRevision = true;
+
+      // Update draft content status back to draft when revisions are requested
+      if (wonCampaignBid.sharedDraft) {
+        try {
+          const sharedDraftData = await prismaDb.shared_drafts.findUnique({
+            where: { accessToken: wonCampaignBid.sharedDraft.accessToken },
+            select: {
+              id: true,
+              draftId: true,
+              draftType: true,
+            },
+          });
+
+          if (sharedDraftData) {
+            // Update the shared draft status back to draft
+            await prismaDb.shared_drafts.update({
+              where: { id: sharedDraftData.id },
+              data: { status: "draft" },
+            });
+
+            // Handle thread revisions
+            if (sharedDraftData.draftType === "thread") {
+              // Update the draft thread status to draft
+              await prismaDb.draft_threads.update({
+                where: { id: sharedDraftData.draftId },
+                data: { status: "draft" },
+              });
+
+              // Get all tweets in the thread and update their status
+              const threadTweets = await prismaDb.draft_tweets.findMany({
+                where: { threadId: sharedDraftData.draftId },
+              });
+
+              // Update all tweets in the thread to draft status
+              for (const tweet of threadTweets) {
+                await prismaDb.draft_tweets.update({
+                  where: { id: tweet.id },
+                  data: { status: "draft" },
+                });
+              }
+            } else if (sharedDraftData.draftType === "tweet") {
+              // Handle single tweet revisions
+              await prismaDb.draft_tweets.update({
+                where: { id: sharedDraftData.draftId },
+                data: { status: "draft" },
+              });
+            }
+          }
+        } catch (error) {
+          console.error(
+            "Error updating draft content status during revision:",
+            error
+          );
+          // Don't fail the main operation if this fails, but log the error
+        }
+      }
     }
 
     // Handle approval and scheduling
@@ -367,7 +445,7 @@ export async function PATCH(
           updatedWonCampaignBid.revisionsUsed,
           updatedWonCampaignBid.maxRevisions,
           rejectionReason,
-          wonCampaignBid.sharedDraft?.accessToken
+          wonCampaignBid.sharedDraft?.draftId
         );
       }
 

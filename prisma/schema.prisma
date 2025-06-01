@@ -646,7 +646,7 @@ model campaign_applications {
   engagement_aggregations engagement_aggregations[]
 
   applicant user_tokens        @relation(fields: [applicantId], references: [userId], onDelete: Cascade)
-  wonSlot won_campaign_bids?
+  wonSlot   won_campaign_bids?
 
   @@index([campaignId])
   @@index([applicantId])
@@ -783,7 +783,7 @@ model won_campaign_bids {
   applicationId     String      @unique // Reference to the campaign application
   campaignId        String // Reference to the campaign
   campaignOwnerId   String // Campaign owner (brand) user ID
-  acceptedCreatorId String      @unique // Accepted creator user ID
+  acceptedCreatorId String // Accepted creator user ID
   maxRevisions      Int // Maximum number of revisions allowed
   revisionsUsed     Int         @default(0) // Number of revisions already used
   isSubmitted       Boolean     @default(false) // Whether content has been submitted

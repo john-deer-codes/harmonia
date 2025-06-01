@@ -238,48 +238,99 @@ export class TweetStorageService {
     immediate: boolean = false
   ): Promise<boolean> {
     const lockKey = `save_thread_${thread.id}`;
+    let lockAcquired = false;
+
+    // Store original state for potential rollback
+    let originalThreads: Thread[] = [];
+    let originalTweets: Tweet[] = [];
+    let rollbackNeeded = false;
 
     try {
-      // Acquire a lock for this operation
-      const lockAcquired = await this.acquireLock(lockKey);
+      // Acquire a lock for this operation with extended timeout for complex operations
+      const lockTimeout = Math.max(10000, tweets.length * 1000); // Minimum 10s, +1s per tweet
+      lockAcquired = await this.acquireLock(lockKey, lockTimeout);
+
       if (!lockAcquired) {
         console.warn(
           `Concurrent operation detected for thread ${thread.id}, retrying...`
         );
-        // Wait a bit and retry
-        await new Promise((resolve) => setTimeout(resolve, 100));
+        // Wait a bit and retry once
+        await new Promise((resolve) => setTimeout(resolve, 200));
         return this.saveThread(thread, tweets, immediate);
       }
 
-      const threads = this.getThreads();
+      // Validate input data
+      if (!thread.id || !Array.isArray(tweets)) {
+        throw new Error("Invalid thread data: missing id or tweets array");
+      }
+
+      // Check localStorage quota before proceeding
+      const estimatedSize = JSON.stringify({ thread, tweets }).length;
+      if (estimatedSize > 5 * 1024 * 1024) {
+        // 5MB limit
+        throw new Error("Thread data too large for localStorage");
+      }
+
+      // Store original state for rollback
+      originalThreads = [...this.getThreads()];
+      originalTweets = [...this.getTweets()];
+
+      const threads = [...originalThreads]; // Work with copies
+      const existingTweets = [...originalTweets];
       const threadIndex = threads.findIndex((t) => t.id === thread.id);
 
-      // Ensure consistent teamId across thread and tweets
-      const determineTeamId = () => {
-        // First check if thread has a teamId
-        if (thread.teamId) return thread.teamId;
+      // Improved teamId resolution with clear precedence
+      const determineTeamId = (): string | undefined => {
+        // 1. Explicit thread teamId takes highest precedence
+        if (thread.teamId) {
+          console.log(`Using thread teamId: ${thread.teamId}`);
+          return thread.teamId;
+        }
 
-        // Then check if existing thread has a teamId
-        if (threadIndex >= 0 && threads[threadIndex].teamId)
+        // 2. Existing thread teamId (preserve existing state)
+        if (threadIndex >= 0 && threads[threadIndex].teamId) {
+          console.log(
+            `Using existing thread teamId: ${threads[threadIndex].teamId}`
+          );
           return threads[threadIndex].teamId;
+        }
 
-        // Then check if any tweets have a teamId
-        const tweetsWithTeamId = tweets.filter((t) => t.teamId);
-        if (tweetsWithTeamId.length > 0) return tweetsWithTeamId[0].teamId;
+        // 3. Check for consistent teamId across all tweets
+        const tweetTeamIds = tweets
+          .map((t) => t.teamId)
+          .filter(Boolean)
+          .filter((id, index, arr) => arr.indexOf(id) === index); // unique values
 
-        // No teamId found anywhere
+        if (tweetTeamIds.length === 1) {
+          console.log(`Using consistent tweet teamId: ${tweetTeamIds[0]}`);
+          return tweetTeamIds[0];
+        }
+
+        // 4. If multiple different teamIds in tweets, log warning and use thread's original
+        if (tweetTeamIds.length > 1) {
+          console.warn(
+            `Inconsistent teamIds in tweets: ${tweetTeamIds.join(", ")}`
+          );
+          return threadIndex >= 0 ? threads[threadIndex].teamId : undefined;
+        }
+
+        // 5. No teamId found anywhere
         return undefined;
       };
 
       // Get consistent teamId
       const consistentTeamId = determineTeamId();
 
-      // Update thread with consistent teamId
-      const updatedThread = {
+      // Update thread with consistent teamId and validation
+      const updatedThread: Thread = {
         ...thread,
         teamId: consistentTeamId,
+        tweetIds: tweets.map((t) => t.id), // Ensure tweetIds are consistent
+        createdAt: thread.createdAt || new Date(),
+        lastSaved: new Date().toISOString(),
       };
 
+      // Update or add thread
       if (threadIndex >= 0) {
         threads[threadIndex] = {
           ...threads[threadIndex],
@@ -289,62 +340,252 @@ export class TweetStorageService {
         threads.push(updatedThread);
       }
 
-      // Save thread to localStorage with namespace
-      localStorage.setItem(
-        this.getNamespacedKey("threads"),
-        JSON.stringify(threads)
-      );
-      this.lastSave = Date.now();
-
-      // Create tweets with consistent teamId
-      const updatedTweets = tweets.map((tweet) => ({
-        ...tweet,
-        threadId: thread.id,
-        status: tweet.status,
-        teamId: consistentTeamId,
-      }));
-
-      // Save associated tweets to localStorage,
-      // preserving media metadata
-      const savePromises = updatedTweets.map(async (tweet) => {
-        // Get existing tweet to preserve any media metadata
-        const existingTweets = this.getTweets();
+      // Create tweets with consistent teamId and proper media handling
+      const updatedTweets = tweets.map((tweet, index) => {
         const existingTweet = existingTweets.find((t) => t.id === tweet.id);
 
-        return this.saveTweet(
-          {
-            ...tweet,
-            media: tweet.media || existingTweet?.media,
-          },
-          false // Don't force immediate sync for individual tweets
-        );
+        // Proper media preservation - check for actual content, not just truthiness
+        const preservedMedia =
+          tweet.media ||
+          (existingTweet?.media && Object.keys(existingTweet.media).length > 0
+            ? existingTweet.media
+            : undefined);
+
+        return {
+          ...tweet,
+          threadId: thread.id,
+          position: tweet.position ?? index, // Ensure position is set
+          status: tweet.status || "draft",
+          teamId: consistentTeamId,
+          createdAt: tweet.createdAt || new Date(),
+          lastSaved: new Date().toISOString(),
+          media: preservedMedia,
+        };
       });
-      await Promise.all(savePromises);
 
-      // Queue thread for backend sync if needed
-      if (thread.status === "draft" || immediate) {
-        // draftSync.queueForSync(thread.id, "thread");
-        draftSync.queueForSync(thread.id, "thread", 0, immediate);
+      // Validate tweet positions are unique and sequential
+      const positions = updatedTweets
+        .map((t) => t.position)
+        .filter((p) => p !== undefined);
+      if (new Set(positions).size !== positions.length) {
+        console.warn("Duplicate tweet positions detected, auto-correcting...");
+        updatedTweets.forEach((tweet, index) => {
+          tweet.position = index;
+        });
+      }
 
-        // Only force immediate sync if explicitly requested
-        if (immediate) {
-          console.log(" forcing sync right now");
-          console.log(" ehm, this is crazy", thread.status);
-          await draftSync.forceSyncNow();
+      // ATOMIC OPERATION: Save thread first
+      try {
+        const threadsJson = JSON.stringify(threads);
+        localStorage.setItem(this.getNamespacedKey("threads"), threadsJson);
+        rollbackNeeded = true; // Mark that we need to rollback if tweets fail
+      } catch (error) {
+        throw new Error(`Failed to save thread to localStorage: ${error}`);
+      }
+
+      // Update tweets in the main tweets array
+      let updatedAllTweets = [...existingTweets];
+
+      for (const tweet of updatedTweets) {
+        const existingIndex = updatedAllTweets.findIndex(
+          (t) => t.id === tweet.id
+        );
+        if (existingIndex >= 0) {
+          updatedAllTweets[existingIndex] = tweet;
+        } else {
+          updatedAllTweets.push(tweet);
         }
       }
 
+      // ATOMIC OPERATION: Save all tweets
+      try {
+        const tweetsJson = JSON.stringify(updatedAllTweets);
+        localStorage.setItem(this.getNamespacedKey("tweets"), tweetsJson);
+        rollbackNeeded = false; // Success, no rollback needed
+      } catch (error) {
+        // Rollback thread save
+        localStorage.setItem(
+          this.getNamespacedKey("threads"),
+          JSON.stringify(originalThreads)
+        );
+        throw new Error(`Failed to save tweets to localStorage: ${error}`);
+      }
+
+      this.lastSave = Date.now();
+
+      // Backend sync with improved error handling
+      if (thread.status === "draft" || immediate) {
+        try {
+          // Queue thread for sync
+          draftSync.queueForSync(thread.id, "thread", 0, immediate);
+
+          // Queue individual tweets for sync (with slight delay to ensure order)
+          updatedTweets.forEach((tweet, index) => {
+            draftSync.queueForSync(tweet.id, "tweet", index * 100, false);
+          });
+
+          // Force immediate sync if requested
+          if (immediate) {
+            console.log("Forcing immediate sync for thread:", thread.id);
+            await draftSync.forceSyncNow();
+            console.log("Immediate sync completed for thread:", thread.id);
+          }
+        } catch (syncError) {
+          console.error(
+            "Backend sync failed, but local save succeeded:",
+            syncError
+          );
+          // Don't fail the entire operation for sync errors
+          // The data is safely stored locally
+        }
+      }
+
+      console.log(
+        `Successfully saved thread ${thread.id} with ${updatedTweets.length} tweets`
+      );
       return true;
     } catch (error) {
       console.error("Error saving thread:", error);
+
+      // Attempt rollback if needed
+      if (rollbackNeeded) {
+        try {
+          localStorage.setItem(
+            this.getNamespacedKey("threads"),
+            JSON.stringify(originalThreads)
+          );
+          localStorage.setItem(
+            this.getNamespacedKey("tweets"),
+            JSON.stringify(originalTweets)
+          );
+          console.log("Rollback completed successfully");
+        } catch (rollbackError) {
+          console.error("Rollback failed:", rollbackError);
+        }
+      }
+
       return false;
     } finally {
       // Always release the lock
-      this.releaseLock(lockKey);
+      if (lockAcquired) {
+        this.releaseLock(lockKey);
+      }
     }
   }
+  // public async saveThread(
+  //   thread: Thread,
+  //   tweets: Tweet[],
+  //   immediate: boolean = false
+  // ): Promise<boolean> {
+  //   const lockKey = `save_thread_${thread.id}`;
+
+  //   try {
+  //     // Acquire a lock for this operation
+  //     const lockAcquired = await this.acquireLock(lockKey);
+  //     if (!lockAcquired) {
+  //       console.warn(
+  //         `Concurrent operation detected for thread ${thread.id}, retrying...`
+  //       );
+  //       // Wait a bit and retry
+  //       await new Promise((resolve) => setTimeout(resolve, 100));
+  //       return this.saveThread(thread, tweets, immediate);
+  //     }
+
+  //     const threads = this.getThreads();
+  //     const threadIndex = threads.findIndex((t) => t.id === thread.id);
+
+  //     // Ensure consistent teamId across thread and tweets
+  //     const determineTeamId = () => {
+  //       // First check if thread has a teamId
+  //       if (thread.teamId) return thread.teamId;
+
+  //       // Then check if existing thread has a teamId
+  //       if (threadIndex >= 0 && threads[threadIndex].teamId)
+  //         return threads[threadIndex].teamId;
+
+  //       // Then check if any tweets have a teamId
+  //       const tweetsWithTeamId = tweets.filter((t) => t.teamId);
+  //       if (tweetsWithTeamId.length > 0) return tweetsWithTeamId[0].teamId;
+
+  //       // No teamId found anywhere
+  //       return undefined;
+  //     };
+
+  //     // Get consistent teamId
+  //     const consistentTeamId = determineTeamId();
+
+  //     // Update thread with consistent teamId
+  //     const updatedThread = {
+  //       ...thread,
+  //       teamId: consistentTeamId,
+  //     };
+
+  //     if (threadIndex >= 0) {
+  //       threads[threadIndex] = {
+  //         ...threads[threadIndex],
+  //         ...updatedThread,
+  //       };
+  //     } else {
+  //       threads.push(updatedThread);
+  //     }
+
+  //     // Save thread to localStorage with namespace
+  //     localStorage.setItem(
+  //       this.getNamespacedKey("threads"),
+  //       JSON.stringify(threads)
+  //     );
+  //     this.lastSave = Date.now();
+
+  //     // Create tweets with consistent teamId
+  //     const updatedTweets = tweets.map((tweet) => ({
+  //       ...tweet,
+  //       threadId: thread.id,
+  //       status: tweet.status,
+  //       teamId: consistentTeamId,
+  //     }));
+
+  //     // Save associated tweets to localStorage,
+  //     // preserving media metadata
+  //     const savePromises = updatedTweets.map(async (tweet) => {
+  //       // Get existing tweet to preserve any media metadata
+  //       const existingTweets = this.getTweets();
+  //       const existingTweet = existingTweets.find((t) => t.id === tweet.id);
+
+  //       return this.saveTweet(
+  //         {
+  //           ...tweet,
+  //           media: tweet.media || existingTweet?.media,
+  //         },
+  //         false // Don't force immediate sync for individual tweets
+  //       );
+  //     });
+  //     await Promise.all(savePromises);
+
+  //     // Queue thread for backend sync if needed
+  //     if (thread.status === "draft" || immediate) {
+  //       // draftSync.queueForSync(thread.id, "thread");
+  //       draftSync.queueForSync(thread.id, "thread", 0, immediate);
+
+  //       // Only force immediate sync if explicitly requested
+  //       if (immediate) {
+  //         console.log(" forcing sync right now");
+  //         console.log(" ehm, this is crazy", thread.status);
+  //         await draftSync.forceSyncNow();
+  //       }
+  //     }
+
+  //     return true;
+  //   } catch (error) {
+  //     console.error("Error saving thread:", error);
+  //     return false;
+  //   } finally {
+  //     // Always release the lock
+  //     this.releaseLock(lockKey);
+  //   }
+  // }
 
   // Add methods to filter by team
+
   getTweetsByTeam(teamId: string | null): Tweet[] {
     try {
       const tweets = this.getTweets();

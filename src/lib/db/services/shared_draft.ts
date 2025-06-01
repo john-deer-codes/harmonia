@@ -32,6 +32,9 @@ export class PrismaSharedDraftsService {
         authorHandle: draft.authorHandle,
         authorProfileUrl: draft.authorProfileUrl || null,
         shareState: draft.shareState,
+        slotId: draft.slotId,
+        campaignId: draft.campaignId,
+        
       },
     });
   }
@@ -295,16 +298,15 @@ export class PrismaSharedDraftsService {
     draftId: string,
     campaignOwnerId: string,
     campaignCreatorId: string,
-    campaignBlockchainId: string,
-    expirationDays: number = 30,
-    campaignId?: string
+    campaignId: string,
+    expirationDays: number = 30
   ): Promise<SharedDraft> {
     try {
       // Generate a unique access token based on the three IDs
       const accessToken = this.generateUniqueToken(
         campaignOwnerId,
         campaignCreatorId,
-        campaignBlockchainId
+        campaignId
       );
 
       // Get user information for the creator
@@ -325,6 +327,8 @@ export class PrismaSharedDraftsService {
       const now = new Date();
       const expiresAt = new Date(now);
       expiresAt.setDate(expiresAt.getDate() + expirationDays);
+
+      console.log(" shared draft creating with", campaignId);
 
       // Create shared draft object
       const sharedDraft: SharedDraft = {

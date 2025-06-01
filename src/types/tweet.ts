@@ -31,7 +31,6 @@ export interface Tweet {
   position?: number;
   lastSaved?: string;
   tags?: Tag[];
-  // lastModified?: string;
   teamId?: string;
   media?: TweetMedia;
   checklist?: ChecklistItem[];
@@ -99,7 +98,6 @@ export interface Comment {
   resolvedAt?: string;
   resolvedBy?: string;
 }
-
 
 export interface DraftResponse {
   draft: Tweet | ThreadWithTweets;

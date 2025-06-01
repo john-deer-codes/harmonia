@@ -102,7 +102,7 @@ const BrandCampaignSlots: React.FC = () => {
             }
           } else {
             const data = await response.json();
-            console.log(" data lol lol", data);
+            // console.log(" data lol lol", data);
 
             const campaignData = data.campaign;
             const creatorData = data.campaignOwner;
@@ -196,13 +196,13 @@ const BrandCampaignSlots: React.FC = () => {
           )!;
           return {
             ...eachTweetInThread,
+            campaignId: campaignSlot.id,
             status: "pending_approval",
             lastSaved: Date.now().toString(),
           } as Tweet;
         });
 
-        console.dir(updatedThreadTweets);
-        // return;
+        console.dir(updatedThreadTweets, { depth: null });
 
         console.log("retrieved campaign slot id", campaignSlot.id);
 
@@ -230,7 +230,6 @@ const BrandCampaignSlots: React.FC = () => {
 
       const updatedWonBid = await response.json();
       console.log("Revisions incremented:", updatedWonBid);
-      // alert(`Content submitted to ${campaignSlot.brandName}'s campaign slot`);
 
       hideEditor();
     } catch (err) {

@@ -1014,43 +1014,7 @@ export class PrismaNotificationService {
     });
   }
 
-  // Content revision requested notification (for creators)
-  async createRevisionRequestedNotification(
-    campaignId: string,
-    creatorId: string,
-    campaignName: string,
-    contentId: string,
-    reviserId: string,
-    reviserName: string,
-    reviserUsername: string,
-    reviserProfileUrl: string,
-    revisionNote?: string
-  ): Promise<void> {
-    let content = `Revision requested for your content in campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>.`;
-
-    if (revisionNote) {
-      content += ` Note: ${revisionNote}`;
-    }
-
-    content += ` <a href='/content/edit/${contentId}'>Edit your content</a>.`;
-
-    await this.createNotification({
-      userId: creatorId,
-      type: "revision_requested",
-      title: `Content Revision Requested`,
-      content,
-      sourceId: campaignId,
-      sourceType: "campaign",
-      isRead: false,
-      isPinned: false,
-      isImportant: true,
-      createdAt: new Date().toISOString(),
-      actorId: reviserId,
-      actorName: reviserName,
-      actorUsername: reviserUsername,
-      actorProfileUrl: reviserProfileUrl,
-    });
-  }
+ 
 
   // Content revision completed notification (for campaign owners)
   async createRevisionCompletedNotification(

@@ -2281,6 +2281,7 @@ export class PrismaCampaignService {
     maxRevisions: number
   ): Promise<string | null> {
     try {
+
       // Create the shared draft
       const sharedDraft =
         await sharedDraftsService.createSharedDraftForWonCampaignBid(

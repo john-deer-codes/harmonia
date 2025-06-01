@@ -83,8 +83,31 @@ const DraftApproval = ({
       //  TODO
       // 2. Approval for campaign
       if (campaignId) {
-        //
-        return;
+        // TODO: display a popup
+
+        // 1. Let the user know once approved
+        //  it will scheduled and published at the appropriate time
+
+        const response = await fetch(`/api/campaigns/won/${campaignId}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            approve: true,
+            // Do not include isSubmitted or sendBackForRevisions since we're approving
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || "Failed to approve content");
+        }
+
+        const data = await response.json();
+
+        console.log("data");
+        return data;
       }
 
       //  TODO Approval for Team
@@ -163,6 +186,30 @@ const DraftApproval = ({
       // 2. Request Revision for campaign
       if (campaignId) {
         //
+        setTxStatus("pending");
+        setError(null);
+
+        // Creator sends back for revisions (increments revision count)
+        const response = await fetch(`/api/campaigns/won/${campaignId}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            sendBackForRevisions: true,
+            rejectionReason: reason,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || "Failed to approve content");
+        }
+
+        setTxStatus("success");
+        setCompletedAction("requestRevision");
+        setRejectDialogOpen(false);
+        setStatus("requestedRevision");
         return;
       }
 
