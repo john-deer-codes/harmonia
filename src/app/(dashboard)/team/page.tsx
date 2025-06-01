@@ -38,6 +38,7 @@ import { InviteMemberModal } from "@/components/team/InviteMemberModal";
 import { TeamRole } from "@/types/team";
 import { EmailPreview } from "@/components/email/EmailPreview";
 import toast from "react-hot-toast";
+import { cn } from "@/utils/ts-merge";
 
 interface PendingInvite {
   id: string;
@@ -106,33 +107,51 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
       open={isOpen}
       onOpenChange={(open) => !isLoading && !open && onClose()}
     >
-      <DialogContent className="sm:max-w-md max-w-[95vw] mx-auto">
-        <DialogHeader>
-          <DialogTitle>Confirm Removal</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="sm:max-w-md max-w-[95vw] mx-auto rounded-xl border border-neutral-800 bg-black shadow-lg">
+        <DialogHeader className="space-y-3">
+          <DialogTitle className="flex items-center text-xl font-semibold text-white">
+            <Trash2 className="mr-2 h-5 w-5 text-red-400" />
+            Remove Team Member
+          </DialogTitle>
+          <DialogDescription className="text-neutral-400">
             Are you sure you want to remove the team member with public key{" "}
-            <span className="font-mono break-words">{memberKey}</span>? This
-            action cannot be undone.
+            <span className="font-mono break-words text-blue-400">
+              {memberKey}
+            </span>
+            ? This action cannot be undone.
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="flex space-x-2 justify-end sm:justify-end flex-col sm:flex-row gap-2">
-          <Button
-            variant="outline"
+
+        {/* Twitter-style warning container */}
+        <div className="relative my-2 overflow-hidden rounded-lg bg-neutral-900 p-4 border border-neutral-800">
+          <div className="text-sm text-neutral-300">
+            This will permanently remove the member from your team and revoke
+            their access.
+          </div>
+        </div>
+
+        <DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button
             onClick={onClose}
             disabled={isLoading}
-            className="w-full sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 sm:w-auto"
           >
             Cancel
-          </Button>
-          <Button
-            variant="destructive"
+          </button>
+          <button
             onClick={onConfirm}
             disabled={isLoading}
-            className="w-full sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70 sm:w-auto"
           >
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Remove Member
-          </Button>
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Removing...
+              </>
+            ) : (
+              "Remove Member"
+            )}
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -167,53 +186,83 @@ const AddMemberModal: React.FC<AddMemberModalProps> = ({
       open={isOpen}
       onOpenChange={(open) => !isLoading && !open && onClose()}
     >
-      <DialogContent className="sm:max-w-md max-w-[95vw] mx-auto">
-        <DialogHeader>
-          <DialogTitle>Add New Team Member</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="sm:max-w-md max-w-[95vw] mx-auto rounded-xl border border-neutral-800 bg-black shadow-lg">
+        <DialogHeader className="space-y-3">
+          <DialogTitle className="flex items-center text-xl font-semibold text-white">
+            <UserPlus className="mr-2 h-5 w-5 text-blue-400" />
+            Add New Team Member
+          </DialogTitle>
+          <DialogDescription className="text-neutral-400">
             Enter the public key and role for the new team member.
           </DialogDescription>
         </DialogHeader>
+
         <div className="space-y-4 py-4">
-          <Input
-            placeholder="Solana Public Key"
-            value={newMemberKey}
-            onChange={(e) => setNewMemberKey(e.target.value)}
-            disabled={isLoading}
-          />
-          <Select
-            value={newMemberRole}
-            onValueChange={(value: "admin" | "creator") =>
-              setNewMemberRole(value)
-            }
-            disabled={isLoading}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select role" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="admin">Admin</SelectItem>
-              <SelectItem value="creator">Creator</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-neutral-300">
+              Solana Public Key
+            </label>
+            <Input
+              placeholder="Enter public key..."
+              value={newMemberKey}
+              onChange={(e) => setNewMemberKey(e.target.value)}
+              disabled={isLoading}
+              className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-neutral-300">Role</label>
+            <Select
+              value={newMemberRole}
+              onValueChange={(value: "admin" | "creator") =>
+                setNewMemberRole(value)
+              }
+              disabled={isLoading}
+            >
+              <SelectTrigger className="bg-neutral-900 border-neutral-700 text-white focus:border-blue-500 focus:ring-blue-500">
+                <SelectValue placeholder="Select role" />
+              </SelectTrigger>
+              <SelectContent className="bg-neutral-900 border-neutral-700">
+                <SelectItem
+                  value="admin"
+                  className="text-white hover:bg-neutral-800"
+                >
+                  Admin
+                </SelectItem>
+                <SelectItem
+                  value="creator"
+                  className="text-white hover:bg-neutral-800"
+                >
+                  Creator
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-        <DialogFooter className="flex sm:justify-end flex-col sm:flex-row gap-2">
-          <Button
-            variant="outline"
+
+        <DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button
             onClick={onClose}
             disabled={isLoading}
-            className="w-full sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 sm:w-auto"
           >
             Cancel
-          </Button>
-          <Button
+          </button>
+          <button
             onClick={handleSubmit}
-            disabled={isLoading}
-            className="w-full sm:w-auto"
+            disabled={isLoading || !newMemberKey}
+            className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70 sm:w-auto"
           >
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Add Member
-          </Button>
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Adding...
+              </>
+            ) : (
+              "Add Member"
+            )}
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -366,8 +415,10 @@ export default function TeamManagementPage() {
 
       setTeamMembers([...teamMembers, newMember]);
       setShowAddMember(false);
+      toast.success("Team member added successfully!");
     } catch (error) {
       console.error("Error adding member:", error);
+      toast.error("Failed to add team member");
     } finally {
       setIsAddingMember(false);
     }
@@ -388,9 +439,10 @@ export default function TeamManagementPage() {
       // If successful, update the local state
       setTeamMembers(teamMembers.filter((member) => member.id !== memberId));
       setDeleteModal({ isOpen: false, memberId: "", memberKey: "" });
+      toast.success("Team member removed successfully!");
     } catch (error) {
       console.error("Error removing member:", error);
-      // You might want to add error notification here
+      toast.error("Failed to remove team member");
     } finally {
       setIsDeletingMember(false);
     }
@@ -400,6 +452,7 @@ export default function TeamManagementPage() {
     // Check if team ID is available
     if (!currentTeamId) {
       console.error("No team ID available");
+      toast.error("Team ID not available");
       return;
     }
 
@@ -436,12 +489,15 @@ export default function TeamManagementPage() {
           },
         ]);
         setShowInviteMember(false);
+        toast.success("Invitation sent successfully!");
       } else {
         // Handle error
         console.error("Failed to send invite:", data.error);
+        toast.error(data.error || "Failed to send invitation");
       }
     } catch (error) {
       console.error("Error sending invite:", error);
+      toast.error("Failed to send invitation");
     } finally {
       setIsInviting(false);
     }
@@ -450,440 +506,520 @@ export default function TeamManagementPage() {
   const [showEmailPreview, setShowEmailPreview] = useState(false);
 
   return (
-    <div className="p-3 md:p-6 space-y-6">
-      {/* Header with responsive design */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h1 className="text-2xl md:text-3xl font-bold">Team Management</h1>
+    <div className="min-h-screen bg-black text-white">
+      <div className="p-3 md:p-6 space-y-6">
+        {/* Header with responsive design */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold text-white">
+              Team Management
+            </h1>
+            <p className="text-neutral-400 mt-1">
+              Manage your team members and invitations
+            </p>
+          </div>
 
-        {/* Desktop buttons */}
-        <div className="hidden sm:flex gap-2">
-          <Button
-            onClick={() => setShowAddMember(true)}
-            className="flex items-center gap-2"
-          >
-            <UserPlus className="w-4 h-4" />
-            Add Member
-          </Button>
-          <Button
-            onClick={() => setShowInviteMember(true)}
-            className="flex items-center gap-2"
-            variant="outline"
-          >
-            <Mail className="w-4 h-4" />
-            Invite Member
-          </Button>
-          <Button
-            onClick={() => setShowEmailPreview(true)}
-            variant="ghost"
-            className="flex items-center gap-2"
-          >
-            <Eye className="w-4 h-4" />
-            Preview Email
-          </Button>
-        </div>
-
-        {/* Mobile menu button */}
-        <div className="sm:hidden flex w-full justify-end">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShowMobileMenu(!showMobileMenu)}
-            className="flex items-center gap-2"
-          >
-            <Menu className="w-4 h-4" />
-            Menu
-          </Button>
-        </div>
-
-        {/* Mobile menu */}
-        {showMobileMenu && (
-          <div className="sm:hidden w-full flex flex-col gap-2">
-            <Button
-              onClick={() => {
-                setShowAddMember(true);
-                setShowMobileMenu(false);
-              }}
-              className="flex items-center gap-2 w-full justify-start"
+          {/* Desktop buttons */}
+          <div className="hidden sm:flex gap-3">
+            {/* <button
+              disabled={true}
+              onClick={() => setShowAddMember(true)}
+              className="inline-flex items-center gap-2 rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black"
             >
               <UserPlus className="w-4 h-4" />
               Add Member
-            </Button>
-            <Button
-              onClick={() => {
-                setShowInviteMember(true);
-                setShowMobileMenu(false);
-              }}
-              className="flex items-center gap-2 w-full justify-start"
-              variant="outline"
+            </button> */}
+
+            {/* TODO: to be removed when dms ready */}
+            <button
+              onClick={() => setShowInviteMember(true)}
+              className="inline-flex items-center gap-2 rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black"
             >
               <Mail className="w-4 h-4" />
               Invite Member
-            </Button>
-            <Button
-              onClick={() => {
-                setShowEmailPreview(true);
-                setShowMobileMenu(false);
-              }}
-              variant="ghost"
-              className="flex items-center gap-2 w-full justify-start"
+            </button>
+            {/* <button
+              onClick={() => setShowInviteMember(true)}
+              className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black"
+            >
+              <Mail className="w-4 h-4" />
+              Invite Member
+            </button> */}
+            <button
+              onClick={() => setShowEmailPreview(true)}
+              className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-transparent px-4 py-2.5 text-sm font-medium text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black"
             >
               <Eye className="w-4 h-4" />
               Preview Email
-            </Button>
+            </button>
           </div>
-        )}
-      </div>
 
-      <EmailPreview
-        isOpen={showEmailPreview}
-        onClose={() => setShowEmailPreview(false)}
-      />
+          {/* Mobile menu button */}
+          <div className="sm:hidden flex w-full justify-end">
+            <button
+              onClick={() => setShowMobileMenu(!showMobileMenu)}
+              className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900"
+            >
+              <Menu className="w-4 h-4" />
+              Menu
+            </button>
+          </div>
 
-      {/* Pending Invites Section - Responsive layout */}
-      {pendingInvites.length > 0 && (
-        <Card>
-          <CardContent className="pt-6">
-            <h2 className="text-xl font-semibold mb-4">Pending Invites</h2>
-
-            {/* Desktop view */}
-            <div className="hidden md:block overflow-x-auto">
-              <div className="rounded-lg border border-border min-w-full">
-                <div className="grid grid-cols-5 gap-4 p-4 bg-muted/50 border-b text-sm font-medium text-muted-foreground">
-                  <div>Email</div>
-                  <div>Role</div>
-                  <div>Sent</div>
-                  <div>Expires</div>
-                  <div>Invite Link</div>
-                </div>
-                <div className="divide-y divide-border">
-                  {pendingInvites.map((invite) => (
-                    <div
-                      key={invite.id}
-                      className="grid grid-cols-5 gap-4 p-4 items-center hover:bg-gray-50/5"
-                    >
-                      <div className="truncate">{invite.email}</div>
-                      <div>
-                        <Badge
-                          variant={
-                            invite.role === "admin" ? "default" : "secondary"
-                          }
-                        >
-                          {invite.role}
-                        </Badge>
-                      </div>
-                      <div className="text-sm text-gray-500">
-                        {invite.sentAt.toLocaleDateString()}
-                      </div>
-                      <div className="text-sm text-gray-500">
-                        {invite.expiresAt.toLocaleDateString()}
-                      </div>
-                      <div className="flex items-center">
-                        <div className="relative flex-1 truncate text-xs font-mono bg-muted p-2 rounded mr-2">
-                          {invite.inviteLink}
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() =>
-                            invite.inviteLink &&
-                            copyInviteLink(invite.inviteLink, invite.id)
-                          }
-                          className="flex-shrink-0"
-                        >
-                          {copiedLinkId === invite.id ? (
-                            <Check className="h-4 w-4 text-green-500" />
-                          ) : (
-                            <Copy className="h-4 w-4" />
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Mobile view - Card style */}
-            <div className="md:hidden space-y-4">
-              {pendingInvites.map((invite) => (
-                <div
-                  key={invite.id}
-                  className="border border-border rounded-lg p-4 space-y-3"
-                >
-                  <div className="flex justify-between items-center">
-                    <div className="font-medium">{invite.email}</div>
-                    <Badge
-                      variant={
-                        invite.role === "admin" ? "default" : "secondary"
-                      }
-                    >
-                      {invite.role}
-                    </Badge>
-                  </div>
-
-                  <div className="grid grid-cols-2 text-sm">
-                    <div className="text-muted-foreground">Sent:</div>
-                    <div>{invite.sentAt.toLocaleDateString()}</div>
-
-                    <div className="text-muted-foreground">Expires:</div>
-                    <div>{invite.expiresAt.toLocaleDateString()}</div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="text-muted-foreground text-sm">
-                      Invite Link:
-                    </div>
-                    <div className="flex items-center">
-                      <div className="relative flex-1 truncate text-xs font-mono bg-muted p-2 rounded mr-2">
-                        {invite.inviteLink}
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          invite.inviteLink &&
-                          copyInviteLink(invite.inviteLink, invite.id)
-                        }
-                        className="flex-shrink-0"
-                      >
-                        {copiedLinkId === invite.id ? (
-                          <Check className="h-4 w-4 text-green-500" />
-                        ) : (
-                          <Copy className="h-4 w-4" />
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Existing team members card */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-            <div className="relative w-full md:w-96">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 h-4 w-4" />
-              <Input
-                placeholder="Search by handle or key..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <div className="flex items-center gap-2 w-full md:w-auto">
-              <Filter className="h-4 w-4 text-gray-500" />
-              <Select
-                value={roleFilter}
-                onValueChange={(value: "all" | "admin" | "creator") =>
-                  setRoleFilter(value)
-                }
+          {/* Mobile menu */}
+          {showMobileMenu && (
+            <div className="sm:hidden w-full flex flex-col gap-2 p-4 rounded-lg bg-neutral-900 border border-neutral-800">
+              {/* <button
+                onClick={() => {
+                  setShowAddMember(true);
+                  setShowMobileMenu(false);
+                }}
+                className="inline-flex items-center gap-2 rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 w-full justify-center"
               >
-                <SelectTrigger className="w-full md:w-[180px]">
-                  <SelectValue placeholder="Filter by role" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Roles</SelectItem>
-                  <SelectItem value="admin">Admins</SelectItem>
-                  <SelectItem value="creator">Creators</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+                <UserPlus className="w-4 h-4" />
+                Add Member
+              </button> */}
 
-          {/* Desktop view for team members */}
-          <div className="hidden md:block overflow-x-auto">
-            <div className="rounded-lg border border-border min-w-full">
-              <div className="grid grid-cols-6 gap-4 p-4 bg-muted/50 border-b text-sm font-medium text-muted-foreground">
-                <div>Twitter Handle</div>
-                <div>Public Key</div>
-                <div>Role</div>
-                <div>Added</div>
-                <div>Last Active</div>
-                <div>Actions</div>
+              {/* TODO: to be removed when done with DMs */}
+              <button
+                onClick={() => {
+                  setShowInviteMember(true);
+                  setShowMobileMenu(false);
+                }}
+                className="inline-flex items-center gap-2 rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 w-full justify-center"
+              >
+                <Mail className="w-4 h-4" />
+                Invite Member
+              </button>
+              {/* <button
+                onClick={() => {
+                  setShowInviteMember(true);
+                  setShowMobileMenu(false);
+                }}
+                className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800 w-full justify-center"
+              >
+                <Mail className="w-4 h-4" />
+                Invite Member
+              </button> */}
+              <button
+                onClick={() => {
+                  setShowEmailPreview(true);
+                  setShowMobileMenu(false);
+                }}
+                className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-transparent px-4 py-2.5 text-sm font-medium text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-300 w-full justify-center"
+              >
+                <Eye className="w-4 h-4" />
+                Preview Email
+              </button>
+            </div>
+          )}
+        </div>
+
+        <EmailPreview
+          isOpen={showEmailPreview}
+          onClose={() => setShowEmailPreview(false)}
+        />
+
+        {/* Pending Invites Section - Responsive layout */}
+        {pendingInvites.length > 0 && (
+          <div className="rounded-xl border border-neutral-800 bg-neutral-950 shadow-lg">
+            <div className="p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <Mail className="h-5 w-5 text-blue-400" />
+                <h2 className="text-xl font-semibold text-white">
+                  Pending Invites
+                </h2>
+                <Badge
+                  variant="secondary"
+                  className="bg-neutral-800 text-neutral-300"
+                >
+                  {pendingInvites.length}
+                </Badge>
               </div>
 
-              <div className="divide-y divide-border">
-                {isLoading ? (
-                  <div className="p-8 text-center text-gray-500">
-                    <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2" />
-                    Loading team members...
+              {/* Desktop view */}
+              <div className="hidden md:block">
+                <div className="rounded-lg border border-neutral-800 overflow-hidden">
+                  <div className="grid grid-cols-5 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
+                    <div>Email</div>
+                    <div>Role</div>
+                    <div>Sent</div>
+                    <div>Expires</div>
+                    <div>Invite Link</div>
                   </div>
-                ) : (
-                  <>
-                    {filteredMembers.map((member) => (
+                  <div className="divide-y divide-neutral-800">
+                    {pendingInvites.map((invite) => (
                       <div
-                        key={member.id}
-                        className="grid grid-cols-6 gap-4 p-4 items-center hover:bg-gray-50/5"
+                        key={invite.id}
+                        className="grid grid-cols-5 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors"
                       >
-                        <div className="text-sm text-gray-500">
-                          {member.handle}
-                        </div>
-                        <div className="font-mono text-sm truncate">
-                          {member.publicKey
-                            ? `${member.publicKey.slice(0, 6)}...${member.publicKey.slice(-4)}`
-                            : "Not added yet"}
+                        <div className="truncate text-white">
+                          {invite.email}
                         </div>
                         <div>
                           <Badge
                             variant={
-                              member.role === "admin" ? "default" : "secondary"
+                              invite.role === "admin" ? "default" : "secondary"
                             }
+                            className={cn(
+                              invite.role === "admin"
+                                ? "bg-blue-500 text-white hover:bg-blue-600"
+                                : "bg-neutral-700 text-neutral-300 hover:bg-neutral-600"
+                            )}
                           >
-                            {member.role}
+                            {invite.role}
                           </Badge>
                         </div>
-                        <div className="text-sm text-gray-500">
-                          {member.addedAt.toLocaleDateString()}
+                        <div className="text-sm text-neutral-400">
+                          {invite.sentAt.toLocaleDateString()}
                         </div>
-                        <div className="text-sm text-gray-500">
-                          {member.lastActive.toLocaleDateString()}
+                        <div className="text-sm text-neutral-400">
+                          {invite.expiresAt.toLocaleDateString()}
                         </div>
                         <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
+                          <div className="flex-1 truncate text-xs font-mono bg-neutral-900 p-2 rounded border border-neutral-700 text-neutral-300">
+                            {invite.inviteLink}
+                          </div>
+                          <button
                             onClick={() =>
-                              setDeleteModal({
-                                isOpen: true,
-                                memberId: member.id,
-                                memberKey: member.publicKey!,
-                              })
+                              invite.inviteLink &&
+                              copyInviteLink(invite.inviteLink, invite.id)
                             }
-                            className="text-red-400 hover:text-red-500"
+                            className="flex-shrink-0 p-2 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-900 hover:text-neutral-300 transition-colors"
                           >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                          <Button variant="outline" size="sm">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
+                            {copiedLinkId === invite.id ? (
+                              <Check className="h-4 w-4 text-green-400" />
+                            ) : (
+                              <Copy className="h-4 w-4" />
+                            )}
+                          </button>
                         </div>
                       </div>
                     ))}
-
-                    {filteredMembers.length === 0 && !isLoading && (
-                      <div className="p-8 text-center text-gray-500">
-                        No team members found matching your filters
-                      </div>
-                    )}
-                  </>
-                )}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
 
-          {/* Mobile view for team members - Card style */}
-          <div className="md:hidden">
-            {isLoading ? (
-              <div className="p-8 text-center text-gray-500">
-                <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2" />
-                Loading team members...
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {filteredMembers.map((member) => (
+              {/* Mobile view - Card style */}
+              <div className="md:hidden space-y-4">
+                {pendingInvites.map((invite) => (
                   <div
-                    key={member.id}
-                    className="border border-border rounded-lg p-4 space-y-3"
+                    key={invite.id}
+                    className="border border-neutral-800 rounded-lg p-4 space-y-3 bg-neutral-900"
                   >
                     <div className="flex justify-between items-center">
-                      <div className="font-medium">{member.handle}</div>
+                      <div className="font-medium text-white">
+                        {invite.email}
+                      </div>
                       <Badge
                         variant={
-                          member.role === "admin" ? "default" : "secondary"
+                          invite.role === "admin" ? "default" : "secondary"
                         }
+                        className={cn(
+                          invite.role === "admin"
+                            ? "bg-blue-500 text-white"
+                            : "bg-neutral-700 text-neutral-300"
+                        )}
                       >
-                        {member.role}
+                        {invite.role}
                       </Badge>
                     </div>
 
-                    <div className="space-y-2">
-                      <div className="text-sm text-muted-foreground">
-                        Public Key:
-                      </div>
-                      <div className="font-mono text-sm bg-muted p-2 rounded truncate">
-                        {member.publicKey || "Not added yet"}
-                      </div>
-                    </div>
-
                     <div className="grid grid-cols-2 text-sm">
-                      <div className="text-muted-foreground">Added:</div>
-                      <div>{member.addedAt.toLocaleDateString()}</div>
+                      <div className="text-neutral-400">Sent:</div>
+                      <div className="text-neutral-300">
+                        {invite.sentAt.toLocaleDateString()}
+                      </div>
 
-                      <div className="text-muted-foreground">Last Active:</div>
-                      <div>{member.lastActive.toLocaleDateString()}</div>
+                      <div className="text-neutral-400">Expires:</div>
+                      <div className="text-neutral-300">
+                        {invite.expiresAt.toLocaleDateString()}
+                      </div>
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          setDeleteModal({
-                            isOpen: true,
-                            memberId: member.id,
-                            memberKey: member.publicKey!,
-                          })
-                        }
-                        className="text-red-400 hover:text-red-500"
-                      >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Remove
-                      </Button>
-                      <Button variant="outline" size="sm">
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
+                    <div className="space-y-2">
+                      <div className="text-neutral-400 text-sm">
+                        Invite Link:
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 truncate text-xs font-mono bg-neutral-800 p-2 rounded border border-neutral-700 text-neutral-300">
+                          {invite.inviteLink}
+                        </div>
+                        <button
+                          onClick={() =>
+                            invite.inviteLink &&
+                            copyInviteLink(invite.inviteLink, invite.id)
+                          }
+                          className="flex-shrink-0 p-2 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-800 hover:text-neutral-300 transition-colors"
+                        >
+                          {copiedLinkId === invite.id ? (
+                            <Check className="h-4 w-4 text-green-400" />
+                          ) : (
+                            <Copy className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
-
-                {filteredMembers.length === 0 && !isLoading && (
-                  <div className="p-8 text-center text-gray-500 border border-dashed border-border rounded-lg">
-                    No team members found matching your filters
-                  </div>
-                )}
               </div>
-            )}
+            </div>
           </div>
-        </CardContent>
-      </Card>
+        )}
 
-      {/* Add the new invite modal */}
-      <InviteMemberModal
-        isOpen={showInviteMember}
-        onClose={() => setShowInviteMember(false)}
-        onInvite={handleInviteMember}
-        isLoading={isInviting}
-      />
+        {/* Existing team members card */}
+        <div className="rounded-xl border border-neutral-800 bg-neutral-950 shadow-lg">
+          <div className="p-6">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+              <div className="relative w-full md:w-96">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-500 h-4 w-4" />
+                <Input
+                  placeholder="Search by handle or key..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
+                />
+              </div>
+              <div className="flex items-center gap-2 w-full md:w-auto">
+                <Filter className="h-4 w-4 text-neutral-500" />
+                <Select
+                  value={roleFilter}
+                  onValueChange={(value: "all" | "admin" | "creator") =>
+                    setRoleFilter(value)
+                  }
+                >
+                  <SelectTrigger className="w-full md:w-[180px] bg-neutral-900 border-neutral-700 text-white focus:border-blue-500 focus:ring-blue-500">
+                    <SelectValue placeholder="Filter by role" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-neutral-900 border-neutral-700">
+                    <SelectItem
+                      value="all"
+                      className="text-white hover:bg-neutral-800"
+                    >
+                      All Roles
+                    </SelectItem>
+                    <SelectItem
+                      value="admin"
+                      className="text-white hover:bg-neutral-800"
+                    >
+                      Admins
+                    </SelectItem>
+                    <SelectItem
+                      value="creator"
+                      className="text-white hover:bg-neutral-800"
+                    >
+                      Creators
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
 
-      <AddMemberModal
-        isOpen={showAddMember}
-        onClose={() => setShowAddMember(false)}
-        onAdd={handleAddMember}
-        isLoading={isAddingMember}
-      />
+            {/* Desktop view for team members */}
+            <div className="hidden md:block">
+              <div className="rounded-lg border border-neutral-800 overflow-hidden">
+                <div className="grid grid-cols-6 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
+                  <div>Twitter Handle</div>
+                  <div>Public Key</div>
+                  <div>Role</div>
+                  <div>Added</div>
+                  <div>Last Active</div>
+                  <div>Actions</div>
+                </div>
 
-      <DeleteConfirmationModal
-        isOpen={deleteModal.isOpen}
-        onClose={() =>
-          setDeleteModal({ isOpen: false, memberId: "", memberKey: "" })
-        }
-        onConfirm={() => handleRemoveMember(deleteModal.memberId)}
-        memberKey={deleteModal.memberKey}
-        isLoading={isDeletingMember}
-      />
-      {/* <DeleteConfirmationModal
-        isOpen={deleteModal.isOpen}
-        onClose={() =>
-          setDeleteModal({ isOpen: false, memberId: "", memberKey: "" })
-        }
-        onConfirm={() => handleRemoveMember(deleteModal.memberId)}
-        memberKey={deleteModal.memberKey}
-        isLoading={isDeletingMember}
-      /> */}
+                <div className="divide-y divide-neutral-800">
+                  {isLoading ? (
+                    <div className="p-8 text-center text-neutral-400">
+                      <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-blue-400" />
+                      Loading team members...
+                    </div>
+                  ) : (
+                    <>
+                      {filteredMembers.map((member) => (
+                        <div
+                          key={member.id}
+                          className="grid grid-cols-6 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors"
+                        >
+                          <div className="text-sm text-white font-medium">
+                            @{member.handle}
+                          </div>
+                          <div className="font-mono text-sm text-neutral-300 truncate">
+                            {member.publicKey
+                              ? `${member.publicKey.slice(0, 6)}...${member.publicKey.slice(-4)}`
+                              : "Not added yet"}
+                          </div>
+                          <div>
+                            <Badge
+                              variant={
+                                member.role === "admin"
+                                  ? "default"
+                                  : "secondary"
+                              }
+                              className={cn(
+                                member.role === "admin"
+                                  ? "bg-blue-500 text-white hover:bg-blue-600"
+                                  : "bg-neutral-700 text-neutral-300 hover:bg-neutral-600"
+                              )}
+                            >
+                              {member.role}
+                            </Badge>
+                          </div>
+                          <div className="text-sm text-neutral-400">
+                            {member.addedAt.toLocaleDateString()}
+                          </div>
+                          <div className="text-sm text-neutral-400">
+                            {member.lastActive.toLocaleDateString()}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() =>
+                                setDeleteModal({
+                                  isOpen: true,
+                                  memberId: member.id,
+                                  memberKey: member.publicKey!,
+                                })
+                              }
+                              className="p-2 rounded-lg border border-neutral-700 bg-black text-red-400 hover:bg-red-950 hover:border-red-700 transition-colors"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                            <button className="p-2 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-900 hover:text-neutral-300 transition-colors">
+                              <MoreVertical className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+
+                      {filteredMembers.length === 0 && !isLoading && (
+                        <div className="p-8 text-center">
+                          <div className="text-neutral-400 mb-2">
+                            No team members found
+                          </div>
+                          <div className="text-sm text-neutral-500">
+                            Try adjusting your search or filter criteria
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile view for team members - Card style */}
+            <div className="md:hidden">
+              {isLoading ? (
+                <div className="p-8 text-center text-neutral-400">
+                  <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-blue-400" />
+                  Loading team members...
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredMembers.map((member) => (
+                    <div
+                      key={member.id}
+                      className="border border-neutral-800 rounded-lg p-4 space-y-3 bg-neutral-900"
+                    >
+                      <div className="flex justify-between items-center">
+                        <div className="font-medium text-white">
+                          @{member.handle}
+                        </div>
+                        <Badge
+                          variant={
+                            member.role === "admin" ? "default" : "secondary"
+                          }
+                          className={cn(
+                            member.role === "admin"
+                              ? "bg-blue-500 text-white"
+                              : "bg-neutral-700 text-neutral-300"
+                          )}
+                        >
+                          {member.role}
+                        </Badge>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="text-sm text-neutral-400">
+                          Public Key:
+                        </div>
+                        <div className="font-mono text-sm bg-neutral-800 p-2 rounded truncate text-neutral-300 border border-neutral-700">
+                          {member.publicKey || "Not added yet"}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 text-sm">
+                        <div className="text-neutral-400">Added:</div>
+                        <div className="text-neutral-300">
+                          {member.addedAt.toLocaleDateString()}
+                        </div>
+
+                        <div className="text-neutral-400">Last Active:</div>
+                        <div className="text-neutral-300">
+                          {member.lastActive.toLocaleDateString()}
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
+                        <button
+                          onClick={() =>
+                            setDeleteModal({
+                              isOpen: true,
+                              memberId: member.id,
+                              memberKey: member.publicKey!,
+                            })
+                          }
+                          className="inline-flex items-center gap-2 rounded-full border border-red-700 bg-red-950 px-3 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-900 hover:text-red-300"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          Remove
+                        </button>
+                        <button className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-3 py-2 text-sm font-medium text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-300">
+                          <MoreVertical className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+
+                  {filteredMembers.length === 0 && !isLoading && (
+                    <div className="p-8 text-center border border-dashed border-neutral-700 rounded-lg bg-neutral-900/30">
+                      <div className="text-neutral-400 mb-2">
+                        No team members found
+                      </div>
+                      <div className="text-sm text-neutral-500">
+                        Try adjusting your search or filter criteria
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Add the new invite modal */}
+        <InviteMemberModal
+          isOpen={showInviteMember}
+          onClose={() => setShowInviteMember(false)}
+          onInvite={handleInviteMember}
+          isLoading={isInviting}
+        />
+
+        <AddMemberModal
+          isOpen={showAddMember}
+          onClose={() => setShowAddMember(false)}
+          onAdd={handleAddMember}
+          isLoading={isAddingMember}
+        />
+
+        <DeleteConfirmationModal
+          isOpen={deleteModal.isOpen}
+          onClose={() =>
+            setDeleteModal({ isOpen: false, memberId: "", memberKey: "" })
+          }
+          onConfirm={() => handleRemoveMember(deleteModal.memberId)}
+          memberKey={deleteModal.memberKey}
+          isLoading={isDeletingMember}
+        />
+      </div>
     </div>
   );
 }

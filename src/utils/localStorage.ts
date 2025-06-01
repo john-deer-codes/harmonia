@@ -590,11 +590,12 @@ export class TweetStorageService {
     try {
       const tweets = this.getTweets();
 
-      if (!teamId) return tweets; // Return all if no teamId specified
+      if (!teamId || teamId === "all") {
+        return tweets; // Return all tweets
+      }
 
-      return tweets.filter(
-        (tweet) => teamId === "all" || tweet.teamId === teamId || !tweet.teamId
-      );
+      // Only return tweets that explicitly belong to the team
+      return tweets.filter((tweet) => tweet.teamId === teamId);
     } catch (error) {
       console.error("Error getting tweets by team:", error);
       return [];
@@ -605,12 +606,14 @@ export class TweetStorageService {
     try {
       const threads = this.getThreads();
 
-      if (!teamId) return threads; // Return all if no teamId specified
+      // Return all if no teamId specified
+      if (!teamId || teamId === "all") {
+        return threads; // Return all threads
+      }
 
-      return threads.filter(
-        (thread) =>
-          teamId === "all" || thread.teamId === teamId || !thread.teamId
-      );
+      // Only return threads that explicitly belong to the team
+
+      return threads.filter((thread) => thread.teamId === teamId);
     } catch (error) {
       console.error("Error getting threads by team:", error);
       return [];

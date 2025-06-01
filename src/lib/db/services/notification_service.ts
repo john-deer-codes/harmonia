@@ -695,7 +695,7 @@ export class PrismaNotificationService {
   ): Promise<void> {
     const scheduledDate = new Date(parseInt(scheduledFor)).toLocaleDateString();
 
-    const content = `Congratulations! ${campaignOwnerName} has approved your content for campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a> and it has been scheduled for publication on ${scheduledDate}.`;
+    const content = `Congratulations! ${campaignOwnerName} has approved your content for campaign <a href='/campaigns/${campaignId}'>${campaignName}</a> and it has been scheduled for publication on ${scheduledDate}.`;
 
     await this.createNotification({
       userId: creatorId,

@@ -110,7 +110,7 @@ export default function EditorSidebar() {
       }
 
       // If user is admin of selected team, also show pending approval content
-      if (isTeamAdmin(selectedTeamId!) && selectedTeamId) {
+      if (selectedTeamId && isTeamAdmin(selectedTeamId)) {
         const pendingApproval = [
           ...tweets.filter(
             (t) =>
@@ -120,8 +120,7 @@ export default function EditorSidebar() {
           ),
           ...threads.filter(
             (t) =>
-              t.status === "pending_approval" &&
-              t.teamId === selectedTeamId
+              t.status === "pending_approval" && t.teamId === selectedTeamId
           ),
         ];
 
