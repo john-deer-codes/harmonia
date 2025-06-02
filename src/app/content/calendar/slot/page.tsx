@@ -24,6 +24,8 @@ import { slotStorage, Slot, Tag, SlotManagerConfig } from "@/utils/slotStorage";
 import { slotApiService } from "@/utils/slotApiService";
 import debounce from "lodash/debounce";
 
+const MAX_TAB_LENGTH = 10;
+
 const getTimezoneInfo = (timezoneName: string) => {
   try {
     const now = new Date();
@@ -861,8 +863,8 @@ const SchedulingPage: React.FC = () => {
 
   // Add a new tag
   const addTag = async () => {
-    if (tags.length >= 10) {
-      alert("You can only create up to 10 tags.");
+    if (tags.length >= MAX_TAB_LENGTH) {
+      alert(`You can only create up to ${MAX_TAB_LENGTH} tags.`);
       return;
     }
 
@@ -1213,7 +1215,7 @@ const SchedulingPage: React.FC = () => {
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg font-semibold">Tags</h2>
 
-              {tags.length < 10 && (
+              {tags.length < MAX_TAB_LENGTH && (
                 <button
                   className="bg-blue-500 hover:bg-blue-600 text-white py-1.5 px-3 rounded-full text-sm flex items-center transition-colors"
                   onClick={() => setShowTagForm(!showTagForm)}
@@ -1328,9 +1330,9 @@ const SchedulingPage: React.FC = () => {
               )}
             </div>
 
-            {tags.length >= 10 && (
+            {tags.length >= MAX_TAB_LENGTH && (
               <p className="text-amber-500 text-xs mt-2">
-                You've reached the maximum limit of 10 tags.
+                {`You've reached the maximum limit of ${MAX_TAB_LENGTH} tags.`}
               </p>
             )}
           </div>

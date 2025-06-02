@@ -1,4 +1,4 @@
-// /components/calendar/WeekView.tsx
+// /components/calendar/WeekView.tsx (Updated with redesigned slot cards)
 import React, { memo, useCallback, useState, useEffect, useRef } from "react";
 import {
   format,
@@ -19,7 +19,9 @@ import { Card } from "../ui/card";
 import { cn } from "@/utils/ts-merge";
 import { useMousePosition } from "./hooks/useMousePosition";
 import { useSlotTypes } from "./hooks/useSlotTypes";
-import { MessageSquare, Share2 } from "lucide-react";
+import { useCalendarSlots } from "./hooks/useCalendarSlots";
+import { MessageSquare, Share2, Clock, Calendar } from "lucide-react";
+import SlotIndicator from "./SlotIndicator";
 
 const MAX_VISIBLE_EVENTS = 3;
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
@@ -66,16 +68,13 @@ const EventCard: React.FC<EventCardProps> = ({
   index,
   totalEvents,
 }) => {
-  // Check if this is a published event
   const isPublished = event.status === "published";
-
-  // Determine style based on type or published status
   const styleKey = isPublished ? "published" : event.type || "default";
 
   return (
     <Card
       key={event.id}
-      draggable={!isPublished} // Only allow dragging if not published
+      draggable={!isPublished}
       onDragStart={!isPublished ? (e) => onDragStart(event, e) : undefined}
       onDragEnd={onDragEnd}
       onClick={(e) => {
@@ -89,7 +88,6 @@ const EventCard: React.FC<EventCardProps> = ({
         event.isEmptySlot
           ? "border-dashed border-neutral-700 bg-neutral-900/50"
           : EVENT_TYPE_STYLES[styleKey] || EVENT_TYPE_STYLES.default,
-        // Add staggered positioning to create a stack effect
         "group"
       )}
       style={{
@@ -104,7 +102,6 @@ const EventCard: React.FC<EventCardProps> = ({
           {event.title}
         </div>
 
-        {/* Event type indicator */}
         {event.type && (
           <div
             className={`w-2 h-2 rounded-full flex-shrink-0 mt-1`}
@@ -121,14 +118,12 @@ const EventCard: React.FC<EventCardProps> = ({
         )}
       </div>
 
-      {/* Event metadata/icons */}
       <div className="flex items-center justify-between mt-1 text-[10px] text-gray-400">
         <div className="flex items-center space-x-1">
           {event.type === "thread" && <MessageSquare className="w-3 h-3" />}
           {event.status === "published" && <Share2 className="w-3 h-3" />}
         </div>
 
-        {/* Tags display */}
         {event.tags && event.tags.length > 0 && (
           <div className="flex gap-1 mt-0.5 flex-wrap">
             {event.tags.slice(0, 2).map((tag) => (
@@ -146,7 +141,6 @@ const EventCard: React.FC<EventCardProps> = ({
         )}
       </div>
 
-      {/* Hover details that appear on hover */}
       <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-center items-center text-center p-2">
         <p className="text-xs font-medium text-white">{event.title}</p>
         <p className="text-[10px] text-gray-300 mt-0.5">
@@ -207,7 +201,7 @@ const StackedEvents: React.FC<StackedEventsProps> = ({
   );
 };
 
-// Drag preview component that follows the cursor during drag operations
+// Drag preview component
 const DragPreview = memo(
   ({ event, position }: { event: CalendarEvent; position: DragPosition }) => (
     <div
@@ -236,30 +230,149 @@ const DragPreview = memo(
 
 DragPreview.displayName = "DragPreview";
 
-// Slot type indicator component
-const SlotTypeIndicator = ({
-  date,
-  slotTypeManager,
-}: {
-  date: Date;
-  slotTypeManager: ReturnType<typeof useSlotTypes>;
-}) => {
-  const slotTypes = slotTypeManager.getSlotTypesForDate(date);
+// Types for slot data
+interface SlotInfo {
+  id: string;
+  startTime: string;
+  isRecurring: boolean;
+  tagInfo?: {
+    name: string;
+    color: string;
+  };
+}
 
-  if (slotTypes.length === 0) return null;
+interface SlotGroup {
+  tagInfo?: {
+    name: string;
+    color: string;
+  };
+  slots: SlotInfo[];
+  count: number;
+}
+
+// New consolidated slot card component
+interface SlotCardProps {
+  slots: SlotInfo[];
+  hasEvents: boolean;
+  onSlotClick: () => void;
+}
+
+const SlotCard: React.FC<SlotCardProps> = ({
+  slots,
+  hasEvents,
+  onSlotClick,
+}) => {
+  if (slots.length === 0) return null;
+
+  // Group slots by tag to reduce redundancy
+  const slotsByTag = slots.reduce(
+    (acc, slot) => {
+      const tagName = slot.tagInfo?.name || "Open";
+      if (!acc[tagName]) {
+        acc[tagName] = {
+          tagInfo: slot.tagInfo,
+          slots: [],
+          count: 0,
+        };
+      }
+      acc[tagName].slots.push(slot);
+      acc[tagName].count++;
+      return acc;
+    },
+    {} as Record<string, SlotGroup>
+  );
+
+  const tagGroups: SlotGroup[] = Object.values(slotsByTag);
+  const totalSlots = slots.length;
 
   return (
-    <div className="absolute top-0.5 right-1 flex -space-x-1">
-      {slotTypes.map((type, index) => (
-        <div
-          key={type.id}
-          className="w-3 h-3 rounded-full border border-black"
-          style={{
-            backgroundColor: type.color,
-            zIndex: slotTypes.length - index,
-          }}
-        />
-      ))}
+    <div className="absolute top-1 right-1 z-20 max-w-[180px]">
+      <div
+        className="bg-gradient-to-br from-neutral-900/95 to-neutral-800/95 backdrop-blur-sm 
+                   border border-neutral-700/60 rounded-xl p-3 shadow-lg cursor-pointer
+                   hover:shadow-xl hover:border-neutral-600/70 transition-all duration-200
+                   hover:scale-[1.02] group"
+        onClick={onSlotClick}
+      >
+        {/* Header with total count */}
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-blue-400" />
+            <span className="text-xs font-semibold text-neutral-200">
+              {totalSlots} Slot{totalSlots > 1 ? "s" : ""}
+            </span>
+          </div>
+          {hasEvents && (
+            <div
+              className="w-2 h-2 rounded-full bg-green-400 ring-2 ring-green-400/30"
+              title="Has scheduled content"
+            />
+          )}
+        </div>
+
+        {/* Slot groups */}
+        <div className="space-y-2">
+          {tagGroups.slice(0, 3).map((group, index) => (
+            <div key={index} className="flex items-center justify-between">
+              {/* Left side - Tag info */}
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div
+                  className="w-2.5 h-2.5 rounded-full flex-shrink-0 ring-1 ring-white/20"
+                  style={{ backgroundColor: group.tagInfo?.color || "#6B7280" }}
+                />
+                <span
+                  className="text-xs font-medium truncate"
+                  style={{ color: group.tagInfo?.color || "#9CA3AF" }}
+                >
+                  {group.tagInfo?.name || "Open"}
+                </span>
+              </div>
+
+              {/* Right side - Time and count */}
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {group.count > 1 && (
+                  <span className="text-xs text-neutral-400 font-medium">
+                    ×{group.count}
+                  </span>
+                )}
+                <div className="flex items-center gap-1">
+                  <span className="w-3 h-3"></span>
+                  <span className="text-xs font-mono text-neutral-300">
+                    {group.slots[0].startTime}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {/* Show more indicator */}
+          {tagGroups.length > 3 && (
+            <div className="text-center pt-1 border-t border-neutral-700/50">
+              <span className="text-xs text-neutral-400 font-medium">
+                +{tagGroups.length - 3} more
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Status indicator */}
+        <div className="mt-2 pt-2 border-t border-neutral-700/50">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-neutral-400">
+              {hasEvents ? "Content scheduled" : "Available"}
+            </span>
+            <div className="flex items-center gap-1">
+              {slots.some((slot) => !slot.isRecurring) && (
+                <div
+                  className="w-1.5 h-1.5 rounded-full bg-amber-400 ring-1 ring-amber-400/30"
+                  title="Contains one-off slots"
+                />
+              )}
+              <div className="w-1 h-1 rounded-full bg-neutral-500 group-hover:bg-blue-400 transition-colors" />
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
@@ -282,18 +395,21 @@ export default function WeekView({
   const weekStart = startOfWeek(currentDate);
   const currentTimeRef = useRef<HTMLDivElement>(null);
 
+  const {
+    getSlotsForDate,
+    getSlotForDateTime,
+    loading: slotsLoading,
+  } = useCalendarSlots();
+
   // Scroll to current time on initial render
   useEffect(() => {
     if (currentTimeRef.current) {
       const now = new Date();
       const hours = now.getHours();
       const minutes = now.getMinutes();
-      const hourHeight = 80; // Match the h-20 classes
-
-      // Calculate scroll position: add a small offset to see upcoming events
+      const hourHeight = 80;
       const scrollPosition = (hours + minutes / 60) * hourHeight - 200;
 
-      // Smooth scroll to position
       window.scrollTo({
         top: Math.max(0, scrollPosition),
         behavior: "smooth",
@@ -319,13 +435,11 @@ export default function WeekView({
 
   // Drag and drop handlers
   const handleDragStart = (event: CalendarEvent, e: React.DragEvent) => {
-    // Don't allow dragging published events
     if (event.status === "published") return;
 
     setDraggingEvent(event);
     setIsDragging(true);
 
-    // Use empty image for custom drag preview
     const dragImage = new Image();
     dragImage.src =
       "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
@@ -343,16 +457,13 @@ export default function WeekView({
       newStart.setHours(hour);
       newStart.setMinutes(new Date(draggingEvent.start).getMinutes());
 
-      // Check slot type compatibility
       const slotTypes = slotTypeManager.getSlotTypesForDate(newStart);
       const isCompatible =
         slotTypes.length === 0 ||
         slotTypes.some((type) => type.id === draggingEvent.type);
 
-      // Proceed with the drop, but we could show a warning here
       onEventDrop(draggingEvent, newStart);
 
-      // Reset drag state
       setDraggingEvent(null);
       setDragTarget(null);
       setIsDragging(false);
@@ -369,7 +480,6 @@ export default function WeekView({
   const now = new Date();
   const currentHour = now.getHours();
   const currentMinutes = now.getMinutes();
-  const currentTimePosition = currentHour + currentMinutes / 60;
 
   return (
     <div className="flex flex-1 overflow-hidden bg-black">
@@ -391,32 +501,59 @@ export default function WeekView({
         {DAYS.map((day) => {
           const date = addDays(weekStart, day);
           const isCurrentDay = isToday(date);
-          const isPastDay = isPast(addDays(date, 1)); // Check if this day is in the past
+          const isPastDay = isPast(addDays(date, 1));
+          const daySlots = getSlotsForDate(date);
 
           return (
             <div
               key={day}
               className={cn(
-                "border-b border-r border-neutral-800/70 px-2 py-1",
+                "border-b border-r border-neutral-800/70 px-2 py-2 relative",
                 isCurrentDay && "bg-[#1D9BF0]/10",
                 isPastDay && !isCurrentDay && "bg-neutral-900/30"
               )}
             >
-              <div
-                className={cn(
-                  "text-sm font-medium",
-                  isCurrentDay ? "text-[#1D9BF0]" : "text-neutral-300"
+              <div className="flex items-center justify-between">
+                <div>
+                  <div
+                    className={cn(
+                      "text-sm font-medium",
+                      isCurrentDay ? "text-[#1D9BF0]" : "text-neutral-300"
+                    )}
+                  >
+                    {format(date, "EEE")}
+                  </div>
+                  <div
+                    className={cn(
+                      "text-lg font-semibold",
+                      isCurrentDay ? "text-[#1D9BF0]" : "text-neutral-300"
+                    )}
+                  >
+                    {format(date, "d")}
+                  </div>
+                </div>
+
+                {/* Simplified day header slot indicators */}
+                {!slotsLoading && daySlots.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    <div className="flex gap-1">
+                      {daySlots.slice(0, 4).map((slot) => (
+                        <div
+                          key={slot.id}
+                          className="w-2 h-2 rounded-full ring-1 ring-white/20"
+                          style={{
+                            backgroundColor: slot.tagInfo?.color || "#6B7280",
+                          }}
+                        />
+                      ))}
+                      {daySlots.length > 4 && (
+                        <span className="text-xs text-neutral-400">
+                          +{daySlots.length - 4}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 )}
-              >
-                {format(date, "EEE")}
-              </div>
-              <div
-                className={cn(
-                  "text-xs",
-                  isCurrentDay ? "text-[#1D9BF0]" : "text-neutral-500"
-                )}
-              >
-                {format(date, "d")}
               </div>
             </div>
           );
@@ -431,10 +568,15 @@ export default function WeekView({
               date.setHours(hour);
 
               const isCurrentDay = isToday(date);
-              const isPastTime = isPast(addMinutes(date, 30)); // Consider past if 30min in the past
+              const isPastTime = isPast(addMinutes(date, 30));
               const isCurrentTimeSlot = isCurrentDay && hour === currentHour;
 
-              // Get slot types for this date
+              const allSlotsForDate: SlotInfo[] = getSlotsForDate(date);
+              const slotsAtThisHour = allSlotsForDate.filter((slot) => {
+                const slotHour = parseInt(slot.startTime.split(":")[0], 10);
+                return slotHour === hour;
+              });
+
               const slotTypes = slotTypeManager.getSlotTypesForDate(date);
               const hasSlotTypes = slotTypes.length > 0;
 
@@ -442,7 +584,7 @@ export default function WeekView({
                 <div
                   key={`${day}-${hour}`}
                   className={cn(
-                    "h-20 border-b border-r border-neutral-800/50 relative transition-colors duration-150",
+                    "h-20 border-b border-r border-neutral-800/50 relative transition-colors duration-150 group",
                     isCurrentDay && "bg-[#1D9BF0]/5",
                     isPastTime && "bg-neutral-900/20",
                     isCurrentTimeSlot && "bg-[#1D9BF0]/10",
@@ -462,7 +604,23 @@ export default function WeekView({
                   onDrop={() => handleDrop(day, hour)}
                   ref={isCurrentTimeSlot ? currentTimeRef : undefined}
                 >
-                  {/* Current time indicator for the current day */}
+                  {/* 15-minute subdivision lines */}
+                  <div className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                    <div
+                      className="absolute left-0 right-0 h-px bg-neutral-700/60"
+                      style={{ top: "25%" }}
+                    />
+                    <div
+                      className="absolute left-0 right-0 h-px bg-neutral-600/70"
+                      style={{ top: "50%" }}
+                    />
+                    <div
+                      className="absolute left-0 right-0 h-px bg-neutral-700/60"
+                      style={{ top: "75%" }}
+                    />
+                  </div>
+
+                  {/* Current time indicator */}
                   {isCurrentDay && hour === currentHour && (
                     <div
                       className="absolute left-0 right-0 h-0.5 bg-red-500 z-10"
@@ -472,11 +630,14 @@ export default function WeekView({
                     />
                   )}
 
-                  {/* Slot type indicator */}
-                  <SlotTypeIndicator
-                    date={date}
-                    slotTypeManager={slotTypeManager}
-                  />
+                  {/* New consolidated slot card */}
+                  {!slotsLoading && slotsAtThisHour.length > 0 && (
+                    <SlotCard
+                      slots={slotsAtThisHour}
+                      hasEvents={slotEvents.length > 0}
+                      onSlotClick={() => onSlotClick(date)}
+                    />
+                  )}
 
                   {/* Event stack */}
                   {slotEvents.length > 0 && (

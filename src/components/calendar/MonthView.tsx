@@ -17,7 +17,8 @@ import { Card } from "../ui/card";
 import { cn } from "@/utils/ts-merge";
 import { useMousePosition } from "./hooks/useMousePosition";
 import { useSlotTypes } from "./hooks/useSlotTypes";
-import { MessageSquare, Share2 } from "lucide-react";
+import { useCalendarSlots } from "./hooks/useCalendarSlots";
+import { MessageSquare, Share2, Clock, Calendar } from "lucide-react";
 
 const MAX_VISIBLE_EVENTS = 3;
 
@@ -29,6 +30,26 @@ interface MonthViewProps {
   onSlotClick: (start: Date) => void;
   timezone: string;
   slotTypeManager: ReturnType<typeof useSlotTypes>;
+}
+
+// Types for slot data
+interface SlotInfo {
+  id: string;
+  startTime: string;
+  isRecurring: boolean;
+  tagInfo?: {
+    name: string;
+    color: string;
+  };
+}
+
+interface SlotGroup {
+  tagInfo?: {
+    name: string;
+    color: string;
+  };
+  slots: SlotInfo[];
+  count: number;
 }
 
 // Twitter-inspired color scheme
@@ -62,16 +83,13 @@ const EventCard: React.FC<EventCardProps> = ({
   index,
   totalEvents,
 }) => {
-  // Check if this is a published event
   const isPublished = event.status === "published";
-
-  // Determine style based on type or published status
   const styleKey = isPublished ? "published" : event.type || "default";
 
   return (
     <Card
       key={event.id}
-      draggable={!isPublished} // Only allow dragging if not published
+      draggable={!isPublished}
       onDragStart={!isPublished ? (e) => onDragStart(event, e) : undefined}
       onDragEnd={onDragEnd}
       onClick={(e) => {
@@ -85,7 +103,6 @@ const EventCard: React.FC<EventCardProps> = ({
         event.isEmptySlot
           ? "border-dashed border-neutral-700 bg-neutral-900/50"
           : EVENT_TYPE_STYLES[styleKey] || EVENT_TYPE_STYLES.default,
-        // Add staggered positioning to create a stack effect
         "group"
       )}
       style={{
@@ -100,7 +117,6 @@ const EventCard: React.FC<EventCardProps> = ({
           {event.title}
         </div>
 
-        {/* Event type indicator */}
         <div className="flex items-center space-x-1">
           {event.type === "thread" && (
             <MessageSquare className="w-3 h-3 text-[#7856FF]" />
@@ -111,7 +127,6 @@ const EventCard: React.FC<EventCardProps> = ({
         </div>
       </div>
 
-      {/* Tags - only show on hover to save space */}
       {event.tags && event.tags.length > 0 && (
         <div className="absolute bottom-1 left-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
           <div className="flex gap-1 flex-wrap">
@@ -211,30 +226,112 @@ const DragPreview = memo(
 
 DragPreview.displayName = "DragPreview";
 
-// Slot type indicator for day cells
-const SlotTypeIndicator = ({
-  date,
-  slotTypeManager,
-}: {
-  date: Date;
-  slotTypeManager: ReturnType<typeof useSlotTypes>;
+// New consolidated slot card component for month view
+interface MonthSlotCardProps {
+  slots: SlotInfo[];
+  hasEvents: boolean;
+  onSlotClick: () => void;
+}
+
+const MonthSlotCard: React.FC<MonthSlotCardProps> = ({
+  slots,
+  hasEvents,
+  onSlotClick,
 }) => {
-  const slotTypes = slotTypeManager.getSlotTypesForDate(date);
+  if (slots.length === 0) return null;
 
-  if (slotTypes.length === 0) return null;
+  // Group slots by tag to reduce redundancy
+  const slotsByTag = slots.reduce(
+    (acc, slot) => {
+      const tagName = slot.tagInfo?.name || "Open";
+      if (!acc[tagName]) {
+        acc[tagName] = {
+          tagInfo: slot.tagInfo,
+          slots: [],
+          count: 0,
+        };
+      }
+      acc[tagName].slots.push(slot);
+      acc[tagName].count++;
+      return acc;
+    },
+    {} as Record<string, SlotGroup>
+  );
 
+  const tagGroups: SlotGroup[] = Object.values(slotsByTag);
+  const totalSlots = slots.length;
+
+  // For month view, we want a more compact display
   return (
-    <div className="absolute top-0.5 right-1 flex -space-x-1">
-      {slotTypes.map((type, index) => (
-        <div
-          key={type.id}
-          className="w-2.5 h-2.5 rounded-full border border-black"
-          style={{
-            backgroundColor: type.color,
-            zIndex: slotTypes.length - index,
-          }}
-        />
-      ))}
+    <div className="w-full">
+      <div
+        className="bg-gradient-to-br from-neutral-900/90 to-neutral-800/90 backdrop-blur-sm 
+                   border border-neutral-700/50 rounded-lg p-2 shadow-md cursor-pointer
+                   hover:shadow-lg hover:border-neutral-600/60 transition-all duration-200
+                   hover:scale-[1.02] group text-center"
+        onClick={onSlotClick}
+      >
+        {/* Compact header */}
+        <div className="flex items-center justify-center gap-1.5 mb-1.5 ">
+          <Calendar className="w-3 h-3 text-blue-400 flex-shrink-0" />
+          <span className="text-xs font-semibold text-neutral-200">
+            {totalSlots}
+          </span>
+          {hasEvents && (
+            <div
+              className="w-1.5 h-1.5 rounded-full bg-green-400 ring-1 ring-green-400/30"
+              title="Has scheduled content"
+            />
+          )}
+        </div>
+
+        {/* Compact tag display - show only first 2 tags */}
+        <div className="space-y-1">
+          {tagGroups.slice(0, 2).map((group, index) => (
+            <div
+              key={index}
+              className="flex items-center justify-center gap-1.5"
+            >
+              <div
+                className="w-2 h-2 rounded-full flex-shrink-0 ring-1 ring-white/15"
+                style={{ backgroundColor: group.tagInfo?.color || "#6B7280" }}
+              />
+              <span
+                className="text-xs font-medium truncate max-w-[60px]"
+                style={{ color: group.tagInfo?.color || "#9CA3AF" }}
+                title={group.tagInfo?.name || "Open"}
+              >
+                {group.tagInfo?.name || "Open"}
+              </span>
+              {group.count > 1 && (
+                <span className="text-xs text-neutral-400">×{group.count}</span>
+              )}
+            </div>
+          ))}
+
+          {/* Show more indicator */}
+          {tagGroups.length > 2 && (
+            <div className="text-xs text-neutral-500 font-medium">
+              +{tagGroups.length - 2} more
+            </div>
+          )}
+        </div>
+
+        {/* Status bar */}
+        <div className="mt-1.5 pt-1.5 border-t border-neutral-700/40">
+          <div className="flex items-center justify-center gap-1">
+            <span className="text-xs text-neutral-400">
+              {hasEvents ? "Scheduled" : "Available"}
+            </span>
+            {slots.some((slot) => !slot.isRecurring) && (
+              <div
+                className="w-1 h-1 rounded-full bg-amber-400 ring-1 ring-amber-400/30"
+                title="Contains one-off slots"
+              />
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
@@ -254,7 +351,8 @@ export default function MonthView({
   const [isDragging, setIsDragging] = useState(false);
   const mousePosition = useMousePosition();
 
-  // Calculate month start and end, including days from previous/next months
+  const { getSlotsForDate, loading: slotsLoading } = useCalendarSlots();
+
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
   const calendarStart = startOfWeek(monthStart);
@@ -304,18 +402,15 @@ export default function MonthView({
       const originalDate = new Date(draggingEvent.start);
       const newStart = new Date(targetDate);
 
-      // Preserve the original time
       newStart.setHours(originalDate.getHours());
       newStart.setMinutes(originalDate.getMinutes());
       newStart.setSeconds(originalDate.getSeconds());
 
-      // Check slot type compatibility
       const slotTypes = slotTypeManager.getSlotTypesForDate(newStart);
       const isCompatible =
         slotTypes.length === 0 ||
         slotTypes.some((type) => type.id === draggingEvent.type);
 
-      // Allow the drop but could show a warning
       onEventDrop(draggingEvent, newStart);
 
       setDraggingEvent(null);
@@ -345,15 +440,14 @@ export default function MonthView({
       {/* Calendar grid */}
       {days.map((day, index) => {
         const dayEvents = getEventsForDay(day);
+        const daySlots: SlotInfo[] = getSlotsForDate(day);
         const isCurrentMonth = isSameMonth(day, currentDate);
         const isCurrentDay = isToday(day);
         const isPastDay = isPast(day);
 
-        // Get slot types for this date
         const slotTypes = slotTypeManager.getSlotTypesForDate(day);
         const hasSlotTypes = slotTypes.length > 0;
 
-        // Check if this is the drag target
         const isDragTarget = dragTargetDay && isSameDay(day, dragTargetDay);
 
         return (
@@ -375,7 +469,7 @@ export default function MonthView({
               borderTopColor: hasSlotTypes ? slotTypes[0].color : undefined,
             }}
           >
-            <div className="flex justify-between items-start">
+            <div className="flex justify-between items-start mb-2">
               <span
                 className={cn(
                   "text-sm font-medium",
@@ -386,10 +480,34 @@ export default function MonthView({
                 {format(day, "d")}
               </span>
 
-              {/* Slot type indicator */}
-              <SlotTypeIndicator date={day} slotTypeManager={slotTypeManager} />
+              {/* New consolidated slot card in top right */}
+              {!slotsLoading && daySlots.length > 0 && (
+                <div className="min-w-16">
+                  <MonthSlotCard
+                    slots={daySlots}
+                    hasEvents={dayEvents.length > 0}
+                    onSlotClick={() => onSlotClick(day)}
+                  />
+                </div>
+              )}
             </div>
 
+            {/* Show empty state if no events but has slots */}
+            {dayEvents.length === 0 && daySlots.length > 0 && (
+              <div className="text-center py-2">
+                <div className="flex items-center justify-center text-neutral-500 text-xs">
+                  <Clock className="w-3 h-3 mr-1" />
+                  <span>
+                    {daySlots.length} slot{daySlots.length > 1 ? "s" : ""}
+                  </span>
+                </div>
+                <div className="text-xs text-neutral-600 mt-1">
+                  No content scheduled
+                </div>
+              </div>
+            )}
+
+            {/* Events */}
             <div className="mt-2 space-y-1 relative min-h-[60px]">
               {dayEvents.length > 0 && (
                 <StackedEvents
