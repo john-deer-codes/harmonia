@@ -184,9 +184,9 @@ export class PrismaTeamInvitesService {
   }
 
   // Cleanup expired invites
-  async cleanupExpiredInvites(): Promise<void> {
+  async cleanupExpiredInvites(): Promise<number> {
     const now = new Date().toISOString();
-    await this.prisma.team_invites.updateMany({
+    const result = await this.prisma.team_invites.updateMany({
       where: {
         status: "pending",
         expiresAt: {
@@ -197,6 +197,8 @@ export class PrismaTeamInvitesService {
         status: "expired",
       },
     });
+
+    return result.count;
   }
 
   // Get all teams a user is a member of
