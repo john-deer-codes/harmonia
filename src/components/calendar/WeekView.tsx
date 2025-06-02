@@ -11,7 +11,7 @@ import {
 } from "date-fns";
 import {
   CalendarEvent,
-  CalendarEventType,
+  ContentType,
   DragPosition,
   DragTarget,
 } from "@/types/calendar";
@@ -19,7 +19,6 @@ import { Card } from "../ui/card";
 import { cn } from "@/utils/ts-merge";
 import { useMousePosition } from "./hooks/useMousePosition";
 import { useSlotTypes } from "./hooks/useSlotTypes";
-import SlotTypeBadge from "./SlotTypeBadge";
 import { MessageSquare, Share2 } from "lucide-react";
 
 const MAX_VISIBLE_EVENTS = 3;
@@ -30,7 +29,7 @@ interface WeekViewProps {
   events: CalendarEvent[];
   currentDate: Date;
   onEventClick: (event: CalendarEvent) => void;
-  onEventDrop: (event: CalendarEvent, start: Date, end: Date) => void;
+  onEventDrop: (event: CalendarEvent, start: Date) => void;
   onSlotClick: (start: Date) => void;
   timezone: string;
   slotTypeManager: ReturnType<typeof useSlotTypes>;
@@ -46,10 +45,7 @@ interface EventCardProps {
 }
 
 // Event type styles with Twitter-inspired colors
-const EVENT_TYPE_STYLES: Record<
-  CalendarEventType | string | "default",
-  string
-> = {
+const EVENT_TYPE_STYLES: Record<ContentType | string | "default", string> = {
   default: "bg-[#1D9BF0]/20 border-[#1D9BF0]/40 hover:bg-[#1D9BF0]/30",
   community: "bg-[#00BA7C]/20 border-[#00BA7C]/40 hover:bg-[#00BA7C]/30",
   educational: "bg-[#7856FF]/20 border-[#7856FF]/40 hover:bg-[#7856FF]/30",
@@ -347,11 +343,6 @@ export default function WeekView({
       newStart.setHours(hour);
       newStart.setMinutes(new Date(draggingEvent.start).getMinutes());
 
-      // Keep duration the same
-      const duration =
-        draggingEvent.end.getTime() - draggingEvent.start.getTime();
-      const newEnd = new Date(newStart.getTime() + duration);
-
       // Check slot type compatibility
       const slotTypes = slotTypeManager.getSlotTypesForDate(newStart);
       const isCompatible =
@@ -359,7 +350,7 @@ export default function WeekView({
         slotTypes.some((type) => type.id === draggingEvent.type);
 
       // Proceed with the drop, but we could show a warning here
-      onEventDrop(draggingEvent, newStart, newEnd);
+      onEventDrop(draggingEvent, newStart);
 
       // Reset drag state
       setDraggingEvent(null);

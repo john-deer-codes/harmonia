@@ -12,11 +12,7 @@ import {
   endOfWeek,
   isPast,
 } from "date-fns";
-import {
-  CalendarEvent,
-  CalendarEventType,
-  DragPosition,
-} from "@/types/calendar";
+import { CalendarEvent, ContentType, DragPosition } from "@/types/calendar";
 import { Card } from "../ui/card";
 import { cn } from "@/utils/ts-merge";
 import { useMousePosition } from "./hooks/useMousePosition";
@@ -29,17 +25,14 @@ interface MonthViewProps {
   events: CalendarEvent[];
   currentDate: Date;
   onEventClick: (event: CalendarEvent) => void;
-  onEventDrop: (event: CalendarEvent, start: Date, end: Date) => void;
+  onEventDrop: (event: CalendarEvent, start: Date) => void;
   onSlotClick: (start: Date) => void;
   timezone: string;
   slotTypeManager: ReturnType<typeof useSlotTypes>;
 }
 
 // Twitter-inspired color scheme
-const EVENT_TYPE_STYLES: Record<
-  CalendarEventType | string | "default",
-  string
-> = {
+const EVENT_TYPE_STYLES: Record<ContentType | string | "default", string> = {
   default: "bg-[#1D9BF0]/20 border-[#1D9BF0]/40 hover:bg-[#1D9BF0]/30",
   community: "bg-[#00BA7C]/20 border-[#00BA7C]/40 hover:bg-[#00BA7C]/30",
   educational: "bg-[#7856FF]/20 border-[#7856FF]/40 hover:bg-[#7856FF]/30",
@@ -316,10 +309,6 @@ export default function MonthView({
       newStart.setMinutes(originalDate.getMinutes());
       newStart.setSeconds(originalDate.getSeconds());
 
-      const duration =
-        draggingEvent.end.getTime() - draggingEvent.start.getTime();
-      const newEnd = new Date(newStart.getTime() + duration);
-
       // Check slot type compatibility
       const slotTypes = slotTypeManager.getSlotTypesForDate(newStart);
       const isCompatible =
@@ -327,7 +316,7 @@ export default function MonthView({
         slotTypes.some((type) => type.id === draggingEvent.type);
 
       // Allow the drop but could show a warning
-      onEventDrop(draggingEvent, newStart, newEnd);
+      onEventDrop(draggingEvent, newStart);
 
       setDraggingEvent(null);
       setDragTargetDay(null);

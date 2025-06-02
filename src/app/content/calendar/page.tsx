@@ -80,7 +80,6 @@ export default function CalendarPage() {
       title:
         tweet.content.slice(0, 50) + (tweet.content.length > 50 ? "..." : ""),
       start: new Date(tweet.scheduledFor!),
-      end: new Date(tweet.scheduledFor!),
       type: "tweet",
       tags: tweet.tags?.map((tag) => tag.name) || [],
       isDeletable: true,
@@ -99,7 +98,6 @@ export default function CalendarPage() {
           (firstTweet.content.length > 40 ? "..." : "")
         : `Thread (${thread.tweetIds.length} tweets)`,
       start: new Date(thread.scheduledFor!),
-      end: new Date(thread.scheduledFor!),
       type: "thread",
       tags: thread.tags?.map((tag) => tag.name) || [],
       isDeletable: true,
@@ -171,12 +169,11 @@ export default function CalendarPage() {
   };
 
   // Handle drag and drop rescheduling
-  const handleEventDrop = (event: CalendarEvent, start: Date, end: Date) => {
+  const handleEventDrop = (event: CalendarEvent, start: Date) => {
     // Create an updated event with the new dates
     const updatedEvent = {
       ...event,
       start,
-      end: start, // For tweets/threads, end time is same as start
     };
 
     // Use the update handler to save the change

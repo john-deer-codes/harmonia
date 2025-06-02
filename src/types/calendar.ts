@@ -4,21 +4,10 @@ import { DraftStatus } from "./tweet";
 
 export type CalendarViewType = "week" | "month";
 
-export interface CalendarEvent {
-  id: string;
-  title: string;
-  start: Date;
-  end: Date;
-  type: CalendarEventType;
-  tags?: string[];
-  isEmptySlot?: boolean;
-  isDeletable?: boolean;
-}
-
 export interface CalendarViewProps {
   events: CalendarEvent[];
   onEventClick: (event: CalendarEvent) => void;
-  onEventDrop: (event: CalendarEvent, start: Date, end: Date) => void;
+  onEventDrop: (event: CalendarEvent, start: Date) => void;
   onSlotClick: (start: Date) => void;
   onEventCreate: (event: Partial<CalendarEvent>) => void;
   onEventUpdate: (event: CalendarEvent) => void;
@@ -46,20 +35,13 @@ export interface DraggedEventMetadata {
   eventType: string;
 }
 
-export type CalendarEventType =
-  | "community"
-  | "educational"
-  | "meme"
-  | "challenge"
-  | "tweet"
-  | "thread";
+export type ContentType = "tweet" | "thread";
 
 export interface CalendarEvent {
   id: string;
   title: string;
   start: Date;
-  end: Date;
-  type: CalendarEventType;
+  type?: ContentType;
   tags?: string[];
   isEmptySlot?: boolean;
   isDeletable?: boolean;

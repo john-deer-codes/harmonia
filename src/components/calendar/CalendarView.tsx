@@ -20,7 +20,6 @@ import {
 } from "date-fns";
 import WeekView from "./WeekView";
 import MonthView from "./MonthView";
-import EventModal from "./EventModal";
 import { Button } from "../ui/button";
 import ConfirmDialog from "../editor/ConfirmDialog";
 import KeyboardShortcutsDialog from "@/components/keyboard/KeyboardShortcutsDialog";
@@ -315,7 +314,7 @@ export default function CalendarView({
           />
         )}
 
-        <EventModal
+        {/* <EventModal
           isOpen={showEventModal}
           onClose={() => {
             setShowEventModal(false);
@@ -327,7 +326,7 @@ export default function CalendarView({
           event={selectedEvent}
           defaultDate={selectedDate}
           slotTypeManager={slotTypeManager}
-        />
+        /> */}
 
         {/* Deletion Confirmation Dialog */}
         <ConfirmDialog

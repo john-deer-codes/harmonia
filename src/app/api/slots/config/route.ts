@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
+export const dynamic = "force-dynamic";
 
 // PUT - Update user configuration
 export async function PUT(req: NextRequest) {
