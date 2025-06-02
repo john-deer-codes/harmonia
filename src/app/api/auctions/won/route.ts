@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     const includeExpired = searchParams.get("includeExpired") === "true";
 
     // Get auctions won by the user with the includeExpired parameter
-    const wonAuctions = await slotService.getWonSlotsByUser(
+    const wonAuctions = await slotService.getWonAuctionedSlotsByUser(
       userData.userId,
       includeExpired
     );

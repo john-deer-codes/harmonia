@@ -73,7 +73,8 @@ export async function GET(
         );
       }
 
-      const wonBid = await slotService.getWonBidDetailsBySlotId(slotId);
+      const wonBid =
+        await slotService.getWonAuctionedSlotBidDetailsBySlotId(slotId);
       if (!wonBid) {
         return NextResponse.json(
           { error: "Won bid not found" },

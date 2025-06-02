@@ -18,17 +18,17 @@ generator client {
 /// Stores user authentication tokens and profile information
 /// This model is the central user identity for the application
 model user_tokens {
-  userId          String                    @id // Twitter user ID
-  accessToken     String                    @unique // OAuth 2.0 access token
+  userId          String  @id // Twitter user ID
+  accessToken     String  @unique // OAuth 2.0 access token
   refreshToken    String // OAuth 2.0 refresh token
   expiresAt       String // Token expiration timestamp
   username        String // Twitter handle (without @)
   name            String // Display name
   profileImageUrl String? // Profile picture URL
-  verified        Boolean                   @default(false) // Twitter verification status
-  verifiedType    TwitterVerificationStatus // Verification type (blue, government, etc.)
-  followerCount   Int                       @default(0) @map("followersCount")
-  followingCount  Int                       @default(0)
+  verified        Boolean @default(false) // Twitter verification status
+  verifiedType    String? // Verification type (blue, government, etc.)
+  followerCount   Int     @default(0) @map("followersCount")
+  followingCount  Int     @default(0)
   createdAt       String?
   slotConfig      String? // JSON string of slot configuration settings
 
@@ -696,13 +696,6 @@ model notifications {
   createdAt   String // ISO date string
   expiresAt   String? // Optional expiration timestamp
 
-  // // Actor data (stored directly to avoid extra joins)
-  // actorId         String?
-  // actorName       String?
-  // actorUsername   String?
-  // actorProfileUrl String?
-  // actorIsVerified Boolean? @default(false)
-
   // Replace with proper relationship:
   actorId String?
   actor   user_tokens? @relation("notificationActor", fields: [actorId], references: [userId], onDelete: SetNull)
@@ -1155,13 +1148,6 @@ model engagement_aggregations {
 enum TeamRole {
   admin
   creator
-}
-
-enum TwitterVerificationStatus {
-  none
-  blue
-  government
-  business
 }
 
 enum ContentType {

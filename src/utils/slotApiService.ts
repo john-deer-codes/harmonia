@@ -1,12 +1,5 @@
 // utils/slotApiService.ts
-import { Slot, Tag, SlotManagerConfig } from "./slotStorage";
-
-// Complete data structure to save
-export interface SlotManagerData {
-  slots: Slot[];
-  tags: Tag[];
-  config: SlotManagerConfig;
-}
+import { Slot, Tag, SlotManagerConfig, SlotManagerData } from "./slotStorage";
 
 export class SlotApiService {
   private static instance: SlotApiService;
@@ -27,50 +20,133 @@ export class SlotApiService {
   private prepareDataForSubmission(data: SlotManagerData): SlotManagerData {
     const now = new Date().toISOString();
 
-    // Ensure all slots have createdAt and updatedAt
+    // Ensure all slots have required fields and proper structure
     const preparedSlots = data.slots.map((slot) => ({
-      ...slot,
+      id: slot.id,
+      day: slot.day,
+      startTime: slot.startTime,
+      tag: slot.tag || undefined,
+      isRecurring: slot.isRecurring !== false, // Default to true
+      specificDate: slot.specificDate || undefined,
       createdAt: slot.createdAt || now,
       updatedAt: now,
     }));
 
-    // Ensure all tags have createdAt and updatedAt
+    // Ensure all tags have required fields
     const preparedTags = data.tags.map((tag) => ({
-      ...tag,
+      id: tag.id,
+      name: tag.name.trim(),
+      color: tag.color.toUpperCase(),
       createdAt: tag.createdAt || now,
       updatedAt: now,
     }));
 
+    // Ensure config has proper structure
+    const preparedConfig: SlotManagerConfig = {
+      timezone: data.config.timezone || "America > New York",
+      naturalPosting: Boolean(data.config.naturalPosting),
+    };
+
     return {
       slots: preparedSlots,
       tags: preparedTags,
-      config: data.config,
+      config: preparedConfig,
     };
+  }
+
+  /**
+   * Validate response data from API
+   */
+  private validateResponseData(data: any): SlotManagerData | null {
+    try {
+      if (!data || typeof data !== "object") {
+        console.error("Invalid response data structure");
+        return null;
+      }
+
+      // Validate slots array
+      const slots = Array.isArray(data.slots) ? data.slots : [];
+      const validSlots: Slot[] = slots
+        .filter((slot: Slot) => slot && typeof slot === "object")
+        .map((slot: Slot) => ({
+          id: slot.id || "",
+          day: slot.day || "Monday",
+          startTime: slot.startTime || "09:00",
+          tag: slot.tag || undefined,
+          isRecurring: slot.isRecurring !== false,
+          specificDate: slot.specificDate || undefined,
+          createdAt: slot.createdAt || new Date().toISOString(),
+          updatedAt: slot.updatedAt || new Date().toISOString(),
+        }))
+        .filter((slot: Slot) => slot.id && slot.day && slot.startTime);
+
+      // Validate tags array
+      const tags = Array.isArray(data.tags) ? data.tags : [];
+      const validTags: Tag[] = tags
+        .filter((tag: Tag) => tag && typeof tag === "object")
+        .map((tag: Tag) => ({
+          id: tag.id || "",
+          name: tag.name || "Untitled",
+          color: tag.color || "#1D9BF0",
+          createdAt: tag.createdAt || new Date().toISOString(),
+          updatedAt: tag.updatedAt || new Date().toISOString(),
+        }))
+        .filter((tag: Tag) => tag.id && tag.name && tag.color);
+
+      // Validate config
+      const config: SlotManagerConfig = {
+        timezone: data.config?.timezone || "America > New York",
+        naturalPosting: Boolean(data.config?.naturalPosting),
+      };
+
+      return {
+        slots: validSlots,
+        tags: validTags,
+        config,
+      };
+    } catch (error) {
+      console.error("Error validating response data:", error);
+      return null;
+    }
   }
 
   // Fetch all slot data from the server
   async fetchSlotData(): Promise<SlotManagerData | null> {
     try {
-      const response = await fetch(`${this.API_BASE_URL}`);
+      const response = await fetch(`${this.API_BASE_URL}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
 
       if (!response.ok) {
+        if (response.status === 404) {
+          // No data found, return empty structure
+          return {
+            slots: [],
+            tags: [],
+            config: { timezone: "America > New York", naturalPosting: false },
+          };
+        }
         throw new Error(`Failed to fetch slot data: ${response.statusText}`);
       }
 
-      return await response.json();
+      const data = await response.json();
+      return this.validateResponseData(data);
     } catch (error) {
       console.error("Error fetching slot data:", error);
       return null;
     }
   }
 
-  // Save all slot data to the server
+  // // Save all slot data to the server
   async saveSlotData(data: SlotManagerData): Promise<boolean> {
     try {
       // Prepare data with all required fields
       const preparedData = this.prepareDataForSubmission(data);
 
-      const response = await fetch(`${this.API_BASE_URL}`, {
+      const response = await fetch(`${this.API_BASE_URL}/all`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -79,7 +155,10 @@ export class SlotApiService {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to save slot data: ${response.statusText}`);
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to save slot data: ${response.statusText} - ${errorText}`
+        );
       }
 
       return true;
@@ -92,13 +171,34 @@ export class SlotApiService {
   // Fetch a single slot
   async fetchSlot(slotId: string): Promise<Slot | null> {
     try {
-      const response = await fetch(`${this.API_BASE_URL}/${slotId}`);
+      const response = await fetch(`${this.API_BASE_URL}/${slotId}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
 
       if (!response.ok) {
         throw new Error(`Failed to fetch slot: ${response.statusText}`);
       }
 
-      return await response.json();
+      const slot = await response.json();
+
+      // Validate single slot
+      if (!slot || !slot.id) {
+        return null;
+      }
+
+      return {
+        id: slot.id,
+        day: slot.day,
+        startTime: slot.startTime,
+        tag: slot.tag || undefined,
+        isRecurring: slot.isRecurring !== false,
+        specificDate: slot.specificDate || undefined,
+        createdAt: slot.createdAt || new Date().toISOString(),
+        updatedAt: slot.updatedAt || new Date().toISOString(),
+      };
     } catch (error) {
       console.error(`Error fetching slot ${slotId}:`, error);
       return null;
@@ -108,16 +208,24 @@ export class SlotApiService {
   // Update a single slot
   async updateSlot(slotId: string, slotData: Partial<Slot>): Promise<boolean> {
     try {
+      const updateData = {
+        ...slotData,
+        updatedAt: new Date().toISOString(),
+      };
+
       const response = await fetch(`${this.API_BASE_URL}/${slotId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(slotData),
+        body: JSON.stringify(updateData),
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to update slot: ${response.statusText}`);
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to update slot: ${response.statusText} - ${errorText}`
+        );
       }
 
       return true;
@@ -150,42 +258,64 @@ export class SlotApiService {
     slotData: Omit<Slot, "id" | "createdAt" | "updatedAt">
   ): Promise<Slot | null> {
     try {
-      const response = await fetch(`${this.API_BASE_URL}`, {
+      const now = new Date().toISOString();
+      const newSlot = {
+        ...slotData,
+        id: `slot_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      const response = await fetch(`${this.API_BASE_URL}/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          slots: [slotData],
-          tags: [],
-          config: {},
-        }),
+        body: JSON.stringify(newSlot),
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to create slot: ${response.statusText}`);
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to create slot: ${response.statusText} - ${errorText}`
+        );
       }
 
       const result = await response.json();
-      return result.slots?.[0] || null;
+      return result || newSlot;
     } catch (error) {
       console.error(`Error creating slot:`, error);
       return null;
     }
   }
 
-  // Similar methods for tags
+  // Tag-related methods
   async fetchTag(tagId: string): Promise<Tag | null> {
     try {
-      const response = await fetch(
-        `${this.API_BASE_URL.replace("slots", "tags")}/${tagId}`
-      );
+      const response = await fetch(`${this.API_BASE_URL}/tag/${tagId}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
 
       if (!response.ok) {
         throw new Error(`Failed to fetch tag: ${response.statusText}`);
       }
 
-      return await response.json();
+      const tag = await response.json();
+
+      if (!tag || !tag.id) {
+        return null;
+      }
+
+      return {
+        id: tag.id,
+        name: tag.name,
+        color: tag.color,
+        createdAt: tag.createdAt || new Date().toISOString(),
+        updatedAt: tag.updatedAt || new Date().toISOString(),
+      };
     } catch (error) {
       console.error(`Error fetching tag ${tagId}:`, error);
       return null;
@@ -197,22 +327,31 @@ export class SlotApiService {
     tagData: Omit<Tag, "id" | "createdAt" | "updatedAt">
   ): Promise<Tag | null> {
     try {
-      const response = await fetch(
-        `${this.API_BASE_URL.replace("slots", "tags")}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(tagData),
-        }
-      );
+      const now = new Date().toISOString();
+      const newTag = {
+        ...tagData,
+        id: `tag_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      const response = await fetch(`${this.API_BASE_URL}/tag`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(newTag),
+      });
 
       if (!response.ok) {
-        throw new Error(`Failed to create tag: ${response.statusText}`);
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to create tag: ${response.statusText} - ${errorText}`
+        );
       }
 
-      return await response.json();
+      const result = await response.json();
+      return result || newTag;
     } catch (error) {
       console.error(`Error creating tag:`, error);
       return null;
@@ -221,19 +360,24 @@ export class SlotApiService {
 
   async updateTag(tagId: string, tagData: Partial<Tag>): Promise<boolean> {
     try {
-      const response = await fetch(
-        `${this.API_BASE_URL.replace("slots", "tags")}/${tagId}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(tagData),
-        }
-      );
+      const updateData = {
+        ...tagData,
+        updatedAt: new Date().toISOString(),
+      };
+
+      const response = await fetch(`${this.API_BASE_URL}/tag/${tagId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updateData),
+      });
 
       if (!response.ok) {
-        throw new Error(`Failed to update tag: ${response.statusText}`);
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to update tag: ${response.statusText} - ${errorText}`
+        );
       }
 
       return true;
@@ -245,12 +389,9 @@ export class SlotApiService {
 
   async deleteTag(tagId: string): Promise<boolean> {
     try {
-      const response = await fetch(
-        `${this.API_BASE_URL.replace("slots", "tags")}/${tagId}`,
-        {
-          method: "DELETE",
-        }
-      );
+      const response = await fetch(`${this.API_BASE_URL}/tag/${tagId}`, {
+        method: "DELETE",
+      });
 
       if (!response.ok) {
         throw new Error(`Failed to delete tag: ${response.statusText}`);
@@ -275,12 +416,58 @@ export class SlotApiService {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to save config: ${response.statusText}`);
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to save config: ${response.statusText} - ${errorText}`
+        );
       }
 
       return true;
     } catch (error) {
       console.error("Error saving config:", error);
+      return false;
+    }
+  }
+
+  // Bulk operations for efficiency
+  async bulkUpdateSlots(slots: Slot[]): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.API_BASE_URL}/bulk`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ slots }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to bulk update slots: ${response.statusText}`);
+      }
+
+      return true;
+    } catch (error) {
+      console.error("Error bulk updating slots:", error);
+      return false;
+    }
+  }
+
+  async bulkDeleteSlots(slotIds: string[]): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.API_BASE_URL}/bulk`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ slotIds }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to bulk delete slots: ${response.statusText}`);
+      }
+
+      return true;
+    } catch (error) {
+      console.error("Error bulk deleting slots:", error);
       return false;
     }
   }

@@ -1,4 +1,4 @@
-// /app/api/slots/[id]/auction/route.ts:
+// /app/api/slots/[slotId]/auction/route.ts:
 
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
@@ -6,7 +6,7 @@ import { prismaDb } from "@/lib/db/prisma_service";
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { slotId: string } }
 ) {
   try {
     const userData = await getUserData(req);
@@ -25,7 +25,7 @@ export async function POST(
     // Check if slot exists and belongs to user
     const existingSlot = await prismaDb.user_slots.findUnique({
       where: {
-        id: params.id,
+        id: params.slotId,
         userId: userData.userId,
       },
     });
@@ -36,7 +36,7 @@ export async function POST(
 
     // Update the slot with auction data
     await prismaDb.user_slots.update({
-      where: { id: params.id },
+      where: { id: params.slotId },
       data: {
         status: "auctioned",
         auctionId,

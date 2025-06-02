@@ -1,4 +1,4 @@
-// /app/api/slots/[id]/blockchain/route.ts:
+// /app/api/slots/[slotId]/blockchain/route.ts:
 
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
@@ -6,7 +6,7 @@ import { slotService } from "@/lib/services";
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { slotId: string } }
 ) {
   try {
     const userData = await getUserData(req);
@@ -23,7 +23,7 @@ export async function POST(
     }
 
     // Update the slot with the blockchain ID
-    await slotService.linkSlotToBlockchain(params.id, blockchainSlotId);
+    await slotService.linkSlotToBlockchain(params.slotId, blockchainSlotId);
 
     return NextResponse.json({ success: true });
   } catch (error) {

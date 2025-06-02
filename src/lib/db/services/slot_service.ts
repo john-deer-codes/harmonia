@@ -188,7 +188,7 @@ export class PrismaSlotService {
    * @param includeExpired Whether to include slots with dates in the past
    * @returns Array of won slots with metadata
    */
-  async getWonSlotsByUser(
+  async getWonAuctionedSlotsByUser(
     userId: string,
     includeExpired: boolean = false
   ): Promise<Array<SoldSlotWithMetadata>> {
@@ -267,7 +267,7 @@ export class PrismaSlotService {
    * @param wonBidId The id of the won bid
    * @param sharedDraftId The id of the shared draft to link
    */
-  async linkSharedDraftToWonBid(
+  async linkSharedDraftToWonAuctionedSlotBid(
     wonBidId: string,
     sharedDraftId: string
   ): Promise<void> {
@@ -291,7 +291,9 @@ export class PrismaSlotService {
    * @returns The updated won bid with new revision count
    * @throws Error if maximum revisions have been exceeded
    */
-  async incrementRevisionCount(wonBidId: string): Promise<{
+  async incrementRevisionCountForWonAuctionedSlotBid(
+    wonBidId: string
+  ): Promise<{
     revisionsUsed: number;
     maxRevisions: number;
   }> {
@@ -340,7 +342,7 @@ export class PrismaSlotService {
    * @param wonBidId The id of the won bid
    * @returns Detailed won bid information with related entities
    */
-  async getWonBidDetails(wonBidId: string): Promise<any> {
+  async getWonAuctionedSlotBidDetails(wonBidId: string): Promise<any> {
     try {
       const wonBid = await this.prisma.won_bids.findUnique({
         where: { id: wonBidId },
@@ -384,7 +386,7 @@ export class PrismaSlotService {
    * @param slotId The ID of the slot to get won bid details for
    * @returns Won bid details with related entities, or null if no won bid exists
    */
-  async getWonBidDetailsBySlotId(slotId: string): Promise<any> {
+  async getWonAuctionedSlotBidDetailsBySlotId(slotId: string): Promise<any> {
     try {
       const wonBid = await this.prisma.won_bids.findUnique({
         where: {
@@ -435,7 +437,7 @@ export class PrismaSlotService {
     }
   }
 
-  async createSharedDraftForWonSlotBid(
+  async createSharedDraftForWonAuctionedSlotBid(
     wonBidId: string,
     draftId: string
   ): Promise<string | null> {
@@ -461,7 +463,7 @@ export class PrismaSlotService {
       );
 
       // Link the shared draft to the won bid
-      await this.linkSharedDraftToWonBid(wonBidId, sharedDraft.id);
+      await this.linkSharedDraftToWonAuctionedSlotBid(wonBidId, sharedDraft.id);
 
       return sharedDraft.accessToken;
     } catch (error) {
@@ -474,7 +476,7 @@ export class PrismaSlotService {
    * Submit content for review or send back for revisions
    */
 
-  async updateSubmissionStatus(
+  async updateSubmissionStatusForWonAuctionedSlotBid(
     slotId: string,
     isSubmitted: boolean,
     incrementRevision: boolean = false,
@@ -757,6 +759,7 @@ export class PrismaSlotService {
       throw error;
     }
   }
+
   /**
    * Mark a won bid as completed (content has been finalized)
    * @param wonBidId The id of the won bid

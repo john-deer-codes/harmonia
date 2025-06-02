@@ -22,7 +22,9 @@ export async function GET(
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const wonAuctions = await slotService.getWonBidDetailsBySlotId(params.id);
+    const wonAuctions = await slotService.getWonAuctionedSlotBidDetailsBySlotId(
+      params.id
+    );
 
     // need to check that
     // it's in fact user's own;
@@ -52,7 +54,9 @@ export async function PATCH(
     const { isSubmitted, sendBackForRevisions, rejectionReason, approve } =
       body;
 
-    const wonBid = await slotService.getWonBidDetailsBySlotId(params.id);
+    const wonBid = await slotService.getWonAuctionedSlotBidDetailsBySlotId(
+      params.id
+    );
     if (!wonBid) {
       return NextResponse.json({ error: "Won bid not found" }, { status: 404 });
     }
@@ -235,12 +239,13 @@ export async function PATCH(
       }
     }
 
-    const updatedWonBid = await slotService.updateSubmissionStatus(
-      params.id,
-      updateIsSubmitted,
-      incrementRevision,
-      rejectionReason
-    );
+    const updatedWonBid =
+      await slotService.updateSubmissionStatusForWonAuctionedSlotBid(
+        params.id,
+        updateIsSubmitted,
+        incrementRevision,
+        rejectionReason
+      );
 
     return NextResponse.json(updatedWonBid);
   } catch (error: any) {
