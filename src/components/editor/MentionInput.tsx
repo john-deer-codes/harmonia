@@ -17,6 +17,17 @@ interface User {
   profileImageUrl?: string;
 }
 
+const isValidUrl = (text: string): boolean => {
+  // Simple but effective URL detection
+  const urlRegex = /^(https?:\/\/|www\.)[^\s]+\.[^\s]{2,}$/i;
+
+  // Also catch common patterns without protocol
+  const domainRegex =
+    /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.(com|org|net|edu|gov|mil|int|co|io|ly|me|tv|cc|tk|ml|ga|cf|ru)$/i;
+
+  return urlRegex.test(text) || domainRegex.test(text);
+};
+
 // Mock users for demonstration
 const MOCK_USERS: User[] = [
   {
@@ -131,12 +142,15 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
     const [formattedContent, setFormattedContent] = useState<
       (string | JSX.Element)[]
     >([]);
-    const [mentionPopup, setMentionPopup] = useState<MentionPopup>({
+    const [mentionPopup, setMentionPopup] = useState<
+      MentionPopup & { isLoading: boolean }
+    >({
       isVisible: false,
       query: "",
       position: { top: 0, left: 0 },
       users: [],
       selectedIndex: 0,
+      isLoading: false,
     });
 
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -154,12 +168,31 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
 
     const isValidUsername = (username: string): boolean => {
       const name = username.startsWith("@") ? username.substring(1) : username;
+
+      // Check for possessive form (username ending with 's or ')
+      if (name.endsWith("'s") || name.endsWith("'")) {
+        const baseUsername = name.endsWith("'s")
+          ? name.slice(0, -2)
+          : name.slice(0, -1);
+        const usernameRegex = /^[a-zA-Z][a-zA-Z0-9_]{3,14}$/;
+        return usernameRegex.test(baseUsername);
+      }
+
+      // Regular username validation
       const usernameRegex = /^[a-zA-Z][a-zA-Z0-9_]{3,14}$/;
       return usernameRegex.test(name);
     };
 
     const isValidHashtag = (hashtag: string): boolean => {
       const tag = hashtag.startsWith("#") ? hashtag.substring(1) : hashtag;
+
+      // Must be 1-100 characters, contain at least one letter, no spaces
+      if (tag.length < 1 || tag.length > 100) return false;
+
+      // Must contain at least one letter
+      if (!/[a-zA-Z]/.test(tag)) return false;
+
+      // Only alphanumeric and underscores allowed
       const hashtagRegex = /^[a-zA-Z0-9_]+$/;
       return hashtagRegex.test(tag);
     };
@@ -183,7 +216,6 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
           if (willExceedLimit) {
             const remainingChars = maxLength - currentLength;
             if (remainingChars > 0) {
-              // Split the word at the limit
               const normalPart = word.slice(0, remainingChars);
               const exceededPart = word.slice(remainingChars);
               element = (
@@ -193,7 +225,6 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
                 </span>
               );
             } else {
-              // Whole word is over the limit
               element = (
                 <span
                   key={`${word}-${lineIndex}-${index}`}
@@ -215,6 +246,15 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
               </span>
             );
           } else if (word.startsWith("#")) {
+            element = (
+              <span
+                key={`${word}-${lineIndex}-${index}`}
+                className={isValidHashtag(word) ? TWITTER_BLUE : "text-red-300"}
+              >
+                {word}
+              </span>
+            );
+          } else if (isValidUrl(word)) {
             element = (
               <span
                 key={`${word}-${lineIndex}-${index}`}
@@ -248,8 +288,13 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
     const debouncedSearch = useCallback(
       debounce(async (query: string) => {
         if (query.length > 0) {
+          setMentionPopup((prev) => ({ ...prev, isLoading: true }));
           const results = await searchUsers(query);
-          setMentionPopup((prev) => ({ ...prev, users: results }));
+          setMentionPopup((prev) => ({
+            ...prev,
+            users: results,
+            isLoading: false,
+          }));
         }
       }, 300),
       []
@@ -525,43 +570,53 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
         </div>
 
         {/* Mention popup - simple fixed positioning below content */}
-        {mentionPopup.isVisible && mentionPopup.users.length > 0 && (
+        {mentionPopup.isVisible && (
           <div
             className="absolute z-10 bg-black border border-gray-700 rounded-lg shadow-lg overflow-hidden"
             style={{
-              top: "100%", // Position below the textarea
+              top: "100%",
               left: 0,
               right: 0,
               width: "100%",
-              maxHeight: "200px", // Limit height on mobile
-              marginTop: "4px", // Small gap between text and popup
+              maxHeight: "200px",
+              marginTop: "4px",
             }}
           >
-            <ul className="py-1">
-              {mentionPopup.users.map((user, index) => (
-                <li
-                  key={user.id}
-                  className={`px-3 py-2 flex items-center cursor-pointer hover:bg-gray-800 ${
-                    index === mentionPopup.selectedIndex ? "bg-gray-800" : ""
-                  }`}
-                  onClick={() => handleMentionClick(user.username)}
-                >
-                  {user.profileImageUrl && (
-                    <img
-                      src={user.profileImageUrl}
-                      alt={user.name}
-                      className="w-8 h-8 rounded-full mr-2"
-                    />
-                  )}
-                  <div>
-                    <div className="font-medium">{user.name}</div>
-                    <div className="text-gray-400 text-sm">
-                      @{user.username}
+            {mentionPopup.isLoading ? (
+              <div className="px-3 py-4 text-center text-gray-400">
+                Searching...
+              </div>
+            ) : mentionPopup.users.length > 0 ? (
+              <ul className="py-1">
+                {mentionPopup.users.map((user, index) => (
+                  <li
+                    key={user.id}
+                    className={`px-3 py-2 flex items-center cursor-pointer hover:bg-gray-800 ${
+                      index === mentionPopup.selectedIndex ? "bg-gray-800" : ""
+                    }`}
+                    onClick={() => handleMentionClick(user.username)}
+                  >
+                    {user.profileImageUrl && (
+                      <img
+                        src={user.profileImageUrl}
+                        alt={user.name}
+                        className="w-8 h-8 rounded-full mr-2"
+                      />
+                    )}
+                    <div>
+                      <div className="font-medium">{user.name}</div>
+                      <div className="text-gray-400 text-sm">
+                        @{user.username}
+                      </div>
                     </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="px-3 py-4 text-center text-gray-400">
+                No users found for "{mentionPopup.query}"
+              </div>
+            )}
           </div>
         )}
       </div>
