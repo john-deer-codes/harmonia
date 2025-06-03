@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Tweet } from "@/types/tweet";
 import MediaPreview from "@/components/editor/media/MediaPreview";
+import MentionInput from "./MentionInput";
 
 interface ReadOnlyTweetViewerProps {
   tweets: Tweet[];
@@ -74,8 +75,13 @@ const ReadOnlyTweetViewer = ({
                   </div>
                 </div>
 
-                <div className="w-full bg-transparent text-white mt-2 whitespace-pre-wrap min-h-[60px] font-normal">
-                  {tweet.content}
+                <div className="mt-2">
+                  <MentionInput
+                    value={tweet.content}
+                    onChange={() => {}} // No-op since it's display only
+                    displayOnly={true}
+                    className="text-white font-normal"
+                  />
                 </div>
 
                 {tweet.media?.mediaIds && tweet.media?.mediaIds.length > 0 && (
@@ -84,7 +90,7 @@ const ReadOnlyTweetViewer = ({
                       onRemove={() => undefined}
                       mediaIds={tweet.media?.mediaIds}
                       getMediaUrl={async (mediaId: string) => {
-                        console.log(" the string i'm getting is :", mediaId)
+                        console.log(" the string i'm getting is :", mediaId);
                         return mediaId;
                       }}
                       isDraft={false}

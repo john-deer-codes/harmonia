@@ -107,6 +107,7 @@ interface MentionInputProps {
   onNavigateUp?: () => void;
   onNavigateDown?: () => void;
   onMergeWithPrevious?: () => void;
+  displayOnly?: boolean;
 }
 
 interface MentionPopup {
@@ -136,6 +137,7 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       onNavigateUp,
       onNavigateDown,
       onMergeWithPrevious,
+      displayOnly = false,
     },
     ref
   ) => {
@@ -543,34 +545,36 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
 
     return (
       <div className="relative w-full" ref={wrapperRef}>
-        <textarea
-          ref={setRefs}
-          value={value}
-          onChange={handleChange}
-          onFocus={onFocus}
-          onKeyDown={handleKeyDown} // Use our enhanced handler
-          placeholder={placeholder}
-          className={`w-full bg-transparent border-none resize-none focus:ring-0 focus:outline-none text-transparent caret-white ${className}`}
-          readOnly={readOnly}
-          spellCheck={false}
-          style={{
-            height: value.trim() ? "auto" : DEFAULT_TEXTAREA_HEIGHT,
-            minHeight: DEFAULT_TEXTAREA_HEIGHT,
-          }}
-        />
+        {!displayOnly && (
+          <textarea
+            ref={setRefs}
+            value={value}
+            onChange={handleChange}
+            onFocus={onFocus}
+            onKeyDown={handleKeyDown}
+            placeholder={placeholder}
+            className={`w-full bg-transparent border-none resize-none focus:ring-0 focus:outline-none text-transparent caret-white ${className}`}
+            readOnly={readOnly}
+            spellCheck={false}
+            style={{
+              height: value.trim() ? "auto" : DEFAULT_TEXTAREA_HEIGHT,
+              minHeight: DEFAULT_TEXTAREA_HEIGHT,
+            }}
+          />
+        )}
         <div
-          className={`absolute inset-0 pointer-events-none whitespace-pre-wrap break-words ${className}`}
-          style={{ minHeight: DEFAULT_TEXTAREA_HEIGHT }}
+          className={`${displayOnly ? "" : "absolute inset-0"} pointer-events-none whitespace-pre-wrap break-words ${className}`}
+          style={displayOnly ? {} : { minHeight: DEFAULT_TEXTAREA_HEIGHT }}
         >
-          {formattedContent.length > 0 ? (
-            formattedContent
-          ) : (
-            <span className="text-gray-400">{placeholder}</span>
-          )}
+          {formattedContent.length > 0
+            ? formattedContent
+            : !displayOnly && (
+                <span className="text-gray-400">{placeholder}</span>
+              )}
         </div>
 
-        {/* Mention popup - simple fixed positioning below content */}
-        {mentionPopup.isVisible && (
+        {/* Mention popup - only show when not in display mode */}
+        {!displayOnly && mentionPopup.isVisible && (
           <div
             className="absolute z-10 bg-black border border-gray-700 rounded-lg shadow-lg overflow-hidden"
             style={{
