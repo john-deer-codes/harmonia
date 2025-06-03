@@ -7,7 +7,7 @@ import {
   sharedDraftsService,
   sharedDraftCommentsService,
   slotService,
-} from "@/lib/services";
+} from "@/lib/db/services";
 import { getMediaUrls } from "@/utils/mediaUrl";
 import { getUserData } from "@/lib/session";
 

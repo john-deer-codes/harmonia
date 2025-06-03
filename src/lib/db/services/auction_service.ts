@@ -2,7 +2,7 @@ import {
   notificationService,
   sharedDraftsService,
   userTokensService,
-} from "@/lib/services";
+} from "@/lib/db/services";
 import { AuctionStatus, PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
 
@@ -610,7 +610,7 @@ export class PrismaAuctionService {
             auctionId,
             amount,
             auctionData.title,
-          bidderDetails?.userId!
+            bidderDetails?.userId!
           );
         }
       });

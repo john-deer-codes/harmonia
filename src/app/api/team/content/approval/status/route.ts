@@ -9,7 +9,7 @@ import {
   contentApprovalsService,
   sharedDraftsService,
   teamInvitesService,
-} from "@/lib/services";
+} from "@/lib/db/services";
 
 /**
  * GET - Check the approval status of content

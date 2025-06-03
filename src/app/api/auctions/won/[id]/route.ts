@@ -5,7 +5,7 @@ import {
   scheduledThreadsService,
   scheduledTweetsService,
   slotService,
-} from "@/lib/services";
+} from "@/lib/db/services";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { ScheduledThread, ScheduledTweet } from "@/lib/db/schema";
 export const dynamic = "force-dynamic";

@@ -5,7 +5,7 @@ import {
   TaggedUser,
   ChecklistItem,
   DraftStatus,
-} from "@/types/tweet";
+} from "@/types/drafts";
 
 export interface SharedDraft {
   id: string;

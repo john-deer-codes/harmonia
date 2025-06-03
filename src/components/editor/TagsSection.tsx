@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Tagify from "@yaireo/tagify";
 import "@yaireo/tagify/dist/tagify.css";
-import { Tag } from "@/types/tweet";
+import { Tag } from "@/types/drafts";
 import { useEditor } from "./context/Editor";
 import { tweetStorage } from "@/utils/localStorage";
 import { ChevronDown, ChevronRight } from "lucide-react";

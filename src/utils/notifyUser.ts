@@ -1,4 +1,4 @@
-import { notificationService } from "../services";
+import { notificationService } from "../lib/db/services";
 import { Notification, NotificationType } from "../types/notifications";
 
 // TODO: dont delete

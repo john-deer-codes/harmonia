@@ -1,6 +1,6 @@
 // src/features/editor/storage/index.ts
 
-import { Tweet, Thread, StoredMedia } from "@/types/tweet";
+import { Tweet, Thread, StoredMedia } from "@/types/drafts";
 
 export type SaveableData = Tweet | Thread | StoredMedia;
 

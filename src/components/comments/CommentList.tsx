@@ -3,7 +3,7 @@ import { Lock } from "lucide-react";
 import { Card, CardContent, CardHeader } from "../ui/card";
 import { Button } from "../ui/button";
 import { CommentItem } from "./CommentItem";
-import { Comment } from "@/types/tweet";
+import { Comment } from "@/types/drafts";
 
 interface CommentListProps {
   comments: Comment[];

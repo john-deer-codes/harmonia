@@ -7,7 +7,7 @@ import {
   SharedDraftInfo,
   CommentMetadata,
 } from "../schema";
-import { DraftStatus } from "@/types/tweet";
+import { DraftStatus } from "@/types/drafts";
 
 export class PrismaSharedDraftsService {
   private prisma: PrismaClient;

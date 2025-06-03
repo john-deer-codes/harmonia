@@ -1,6 +1,6 @@
 // src/components/editor/SidebarItem.tsx
 import React, { useState, useRef, useEffect } from "react";
-import { Tweet, Thread } from "@/types/tweet";
+import { Tweet, Thread } from "@/types/drafts";
 import ConfirmDialog from "./ConfirmDialog";
 import { tweetStorage } from "@/utils/localStorage";
 import SharedDraftModal from "./SharedDraftModal";

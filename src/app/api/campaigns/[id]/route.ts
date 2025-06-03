@@ -1,7 +1,7 @@
 // src/app/api/campaigns/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
-import { campaignService } from "@/lib/services";
+import { campaignService } from "@/lib/db/services";
 import type { CampaignStatus } from "@prisma/client";
 
 // GET /api/campaigns/[id] - Get a specific campaign

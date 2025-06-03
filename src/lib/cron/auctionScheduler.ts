@@ -1,7 +1,7 @@
 // /lib/cron/auctionScheduler.ts
 import cron from "node-cron";
 import { logToFile, logError } from "../../utils/logger";
-import { auctionService, notificationService } from "../services";
+import { auctionService, notificationService } from "../db/services";
 
 /**
  * Check for auctions that have ended based on their end time

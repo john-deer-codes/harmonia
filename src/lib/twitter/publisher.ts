@@ -1,7 +1,7 @@
 // Update to /lib/twitter/publisher.ts
 import { ScheduledTweet, ScheduledThread, TokenData } from "../db/schema";
 import { TwitterApi } from "twitter-api-v2";
-import { userTokensService, publishedContentService } from "../services";
+import { userTokensService, publishedContentService } from "../db/services";
 import { getMediaIdsTuple } from "../twitter";
 import { fileStorage } from "../storage";
 

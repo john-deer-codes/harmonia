@@ -8,7 +8,7 @@ import {
   scheduledTweetsService,
   userTokensService,
   sharedDraftCommentsService,
-} from "@/lib/services";
+} from "@/lib/db/services";
 import { getUserFromSession } from "@/lib/session";
 
 export async function DELETE(

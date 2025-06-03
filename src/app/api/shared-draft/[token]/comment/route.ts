@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   sharedDraftCommentsService,
   sharedDraftsService,
-} from "@/lib/services";
+} from "@/lib/db/services";
 import { nanoid } from "nanoid";
 import { getUserFromSession } from "@/lib/session";
 

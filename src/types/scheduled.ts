@@ -1,5 +1,5 @@
 // /types/scheduled.ts
-import { Tweet, Thread } from "./tweet";
+import { Tweet, Thread } from "./drafts";
 
 export type ScheduledItemType = "tweet" | "thread";
 

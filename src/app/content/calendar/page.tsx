@@ -6,7 +6,7 @@ import { tweetStorage } from "@/utils/localStorage";
 import { KeyboardProvider } from "@/contexts/keyboard-context";
 import { CalendarEvent } from "@/types/calendar";
 import { Loader2 } from "lucide-react";
-import { Tweet, Thread } from "@/types/tweet";
+import { Tweet, Thread } from "@/types/drafts";
 import { Toast } from "@/components/ui/toast";
 
 export default function CalendarPage() {

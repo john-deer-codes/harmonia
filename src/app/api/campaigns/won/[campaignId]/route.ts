@@ -6,7 +6,7 @@ import {
   notificationService,
   scheduledThreadsService,
   scheduledTweetsService,
-} from "@/lib/services";
+} from "@/lib/db/services";
 import { getUserData } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
 

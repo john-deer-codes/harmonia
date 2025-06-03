@@ -1,7 +1,7 @@
 // /app/api/cron/expired-auctions/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { logToFile, logError } from "../../../../utils/logger";
-import { auctionService } from "../../../../lib/services";
+import { auctionService } from "../../../../lib/db/services";
 
 /**
  * Check for auctions that have ended based on their end time

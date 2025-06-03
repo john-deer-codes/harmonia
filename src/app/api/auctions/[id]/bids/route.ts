@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
-import { auctionService } from "@/lib/services";
+import { auctionService } from "@/lib/db/services";
 
 // GET /api/auctions/:id/bids - Get bids for an auction
 export async function GET(

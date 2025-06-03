@@ -3,7 +3,7 @@ import { PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
 import { PublicKey } from "@solana/web3.js";
 import { BN } from "@coral-xyz/anchor";
-import { notificationService, sharedDraftsService } from "@/lib/services";
+import { notificationService, sharedDraftsService } from "@/lib/db/services";
 
 export interface SlotWithMeta {
   id: string;

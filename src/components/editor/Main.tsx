@@ -7,7 +7,7 @@ import {
   UnifiedTweetComposerProps,
   DraftStatus,
   TaggedUser,
-} from "@/types/tweet";
+} from "@/types/drafts";
 import MediaUpload from "./media/MediaUpload";
 import MediaPreview from "./media/MediaPreview";
 import ThreadPreview from "./ThreadPreview";

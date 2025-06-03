@@ -1,3 +1,4 @@
+// // // // https://claude.ai/chat/a52de07f-0212-47d6-afca-b6cc1fd37e6e
 // // Update to app/api/twitter/post/route.ts
 // import { getSession } from "@/lib/session";
 // import {
@@ -282,9 +283,9 @@ import {
   uploadTwitterMedia,
   getMediaIdsTuple,
 } from "@/lib/twitter";
-import { TweetMedia } from "@/types/tweet";
+import { TweetMedia } from "@/types/drafts";
 import { NextRequest, NextResponse } from "next/server";
-import { userTokensService } from "@/lib/services";
+import { userTokensService } from "@/lib/db/services";
 
 interface TweetData {
   content: string;

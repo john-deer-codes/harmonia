@@ -1,5 +1,5 @@
 // /lib/db/services/team_invite.ts
-import { notificationService } from "@/lib/services";
+import { notificationService } from "@/lib/db/services";
 import { PrismaClient, TeamRole } from "@prisma/client";
 import { nanoid } from "nanoid";
 

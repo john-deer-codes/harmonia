@@ -6,7 +6,7 @@ import {
   draftThreadsService,
   notificationService,
   sharedDraftsService,
-} from "@/lib/services";
+} from "@/lib/db/services";
 import { CampaignType, CampaignStatus } from "@prisma/client";
 import { PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";

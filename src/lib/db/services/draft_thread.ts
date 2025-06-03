@@ -1,6 +1,6 @@
 import { DraftStatus, PrismaClient } from "@prisma/client";
 import { DraftThread, DraftTweet } from "../schema";
-import { notificationService } from "@/lib/services";
+import { notificationService } from "@/lib/db/services";
 // import { DraftStatus } from "@/types/tweet";
 
 export class PrismaDraftThreadsService {

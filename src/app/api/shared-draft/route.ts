@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sharedDraftsService } from "@/lib/services";
+import { sharedDraftsService } from "@/lib/db/services";
 import { nanoid } from "nanoid";
 import { getSession } from "@/lib/session";
-import { DraftStatus } from "@/types/tweet";
+import { DraftStatus } from "@/types/drafts";
 import { TwitterSessionData } from "@/types/twitter";
 
 // GET /api/shared-draft/info?draftId={draftId} - Get existing share info

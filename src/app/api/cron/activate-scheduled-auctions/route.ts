@@ -1,7 +1,10 @@
 // /app/api/cron/activate-scheduled-auctions/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { logToFile, logError } from "../../../../utils/logger";
-import { auctionService, notificationService } from "../../../../lib/services";
+import {
+  auctionService,
+  notificationService,
+} from "../../../../lib/db/services";
 
 export async function POST(request: NextRequest) {
   try {

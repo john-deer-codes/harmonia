@@ -1,7 +1,7 @@
 // app/api/auctions/won/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
-import { slotService } from "@/lib/services";
+import { slotService } from "@/lib/db/services";
 export const dynamic = "force-dynamic";
 
 // GET /api/auctions/won - Get auctions won by the authenticated user

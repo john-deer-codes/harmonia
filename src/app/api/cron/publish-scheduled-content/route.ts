@@ -5,7 +5,7 @@ import { logToFile, logError } from "../../../../utils/logger";
 import {
   scheduledThreadsService,
   scheduledTweetsService,
-} from "../../../../lib/services";
+} from "../../../../lib/db/services";
 import { ScheduledThread, ScheduledTweet } from "@/lib/db/schema";
 
 export async function POST(request: NextRequest) {

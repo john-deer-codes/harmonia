@@ -1,7 +1,7 @@
 // src/app/api/campaigns/[id]/content/[contentId]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
-import { campaignService } from "@/lib/services";
+import { campaignService } from "@/lib/db/services";
 
 // PATCH /api/campaigns/[id]/content/[contentId] - Update content status
 export async function PATCH(

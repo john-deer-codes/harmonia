@@ -1,6 +1,6 @@
 // /components/purgatory/Columns.tsx
 import { ColumnDef } from "@tanstack/react-table";
-import { Tweet, Thread, ThreadWithTweets, DraftStatus } from "@/types/tweet";
+import { Tweet, Thread, ThreadWithTweets, DraftStatus } from "@/types/drafts";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import {

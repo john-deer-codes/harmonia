@@ -1,7 +1,7 @@
 // src/app/api/campaigns/[id]/applications/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
-import { campaignService, userTokensService } from "@/lib/services";
+import { campaignService, userTokensService } from "@/lib/db/services";
 import { PaginationOptions } from "@/lib/db/services/campaign_service";
 
 // GET /api/campaigns/[id]/applications - Get all applications for a campaign

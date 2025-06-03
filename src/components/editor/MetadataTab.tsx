@@ -9,7 +9,7 @@ import {
   ChevronRight,
   WandSparkles,
 } from "lucide-react";
-import { DraftMetadata, Tag } from "@/types/tweet";
+import { DraftMetadata, Tag } from "@/types/drafts";
 import { UnifiedChecklist } from "./UnifiedChecklist";
 import { cn } from "@/utils/ts-merge";
 import TagsSection from "./TagsSection";

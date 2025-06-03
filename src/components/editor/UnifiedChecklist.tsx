@@ -4,7 +4,7 @@ import React, { useState, useRef, KeyboardEvent, useEffect } from "react";
 import { Check, X, Plus, ChevronDown, ChevronRight } from "lucide-react";
 import { useEditor } from "./context/Editor";
 import { tweetStorage } from "@/utils/localStorage";
-import { ChecklistItem } from "@/types/tweet";
+import { ChecklistItem } from "@/types/drafts";
 import { v4 as uuidv4 } from "uuid";
 import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 

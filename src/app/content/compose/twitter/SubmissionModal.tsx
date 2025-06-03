@@ -7,7 +7,7 @@ import { useEditor } from "@/components/editor/context/Editor";
 import { hashThread, hashTweet } from "@/components/editor/utils";
 import { tweetStorage } from "@/utils/localStorage";
 import { useUserAccount } from "@/components/editor/context/account";
-import { DraftStatus, Thread, Tweet } from "@/types/tweet";
+import { DraftStatus, Thread, Tweet } from "@/types/drafts";
 
 interface SubmissionModalProps {
   isOpen: boolean;

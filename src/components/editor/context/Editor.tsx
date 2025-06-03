@@ -7,7 +7,7 @@ import React, {
   useCallback,
   useEffect,
 } from "react";
-import { Tweet, Thread, ThreadWithTweets, DraftStatus } from "@/types/tweet";
+import { Tweet, Thread, ThreadWithTweets, DraftStatus } from "@/types/drafts";
 import { v4 as uuidv4 } from "uuid";
 import { tweetStorage } from "@/utils/localStorage";
 

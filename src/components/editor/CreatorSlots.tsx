@@ -7,7 +7,7 @@ import { Calendar, Clock, RefreshCw, User } from "lucide-react";
 import { tweetStorage } from "@/utils/localStorage";
 import { SoldSlotWithMetadata } from "@/lib/db/services/slot_service";
 import { useUserAccount } from "./context/account";
-import { Tweet } from "@/types/tweet";
+import { Tweet } from "@/types/drafts";
 
 const CreatorSlots: React.FC = () => {
   const { editorState, setSubmitModalOpen, hideEditor } = useEditor();

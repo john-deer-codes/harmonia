@@ -1,6 +1,6 @@
 // /lib/sync/draftSync.ts
 
-import { Tweet, ThreadWithTweets } from "@/types/tweet";
+import { Tweet, ThreadWithTweets } from "@/types/drafts";
 import { tweetStorage } from "@/utils/localStorage";
 
 interface PendingSync {

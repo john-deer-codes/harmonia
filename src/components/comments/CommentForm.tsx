@@ -3,7 +3,7 @@ import React from "react";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CommentMetadata } from "@/types/tweet";
+import { CommentMetadata } from "@/types/drafts";
 
 interface CommentFormProps {
   selectedText: CommentMetadata;
@@ -39,7 +39,9 @@ export const CommentForm: React.FC<CommentFormProps> = ({
         <CardContent className="space-y-4 pb-6">
           <Input
             value={newComment}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewComment(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+              setNewComment(e.target.value)
+            }
             placeholder="Share your thoughts..."
             className="w-full h-24 resize-none rounded-xl"
           />

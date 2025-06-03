@@ -6,7 +6,7 @@ import {
   scheduledThreadsService,
   scheduledTweetsService,
   userTokensService,
-} from "@/lib/services";
+} from "@/lib/db/services";
 import { cookies } from "next/headers";
 import { prismaDb } from "@/lib/db/prisma_service";
 

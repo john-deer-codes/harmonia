@@ -33,7 +33,7 @@ import {
   GitPullRequest,
   MessageSquare,
 } from "lucide-react";
-import { NotificationIconType } from "@/lib/types/notifications";
+import { NotificationIconType } from "@/types/notifications";
 
 interface NotificationIconProps {
   type: NotificationIconType;

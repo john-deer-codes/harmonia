@@ -1,4 +1,4 @@
-//  src/lib/types/notifications.ts
+//  src/types/notifications.ts
 
 // Notification types
 export type NotificationType =

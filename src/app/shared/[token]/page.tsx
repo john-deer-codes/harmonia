@@ -9,7 +9,7 @@ import {
   DraftResponse,
   CommentMetadata,
   Comment,
-} from "@/types/tweet";
+} from "@/types/drafts";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ReadOnlyTweetViewer from "../../../components/editor/ReadOnlyTweetViewer";

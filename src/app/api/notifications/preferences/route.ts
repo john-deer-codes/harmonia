@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { notificationService } from "@/lib/services";
+import { notificationService } from "@/lib/db/services";
 import { getUserData } from "@/lib/session";
 
 // GET /api/notifications/preferences - Get user notification preferences

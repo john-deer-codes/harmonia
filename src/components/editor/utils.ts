@@ -1,5 +1,5 @@
 import { sha3_256 } from "js-sha3";
-import { Tweet } from "@/types/tweet";
+import { Tweet } from "@/types/drafts";
 
 // Add this function above handleSubmitForReview
 export const generateContentHash = (content: string): string => {

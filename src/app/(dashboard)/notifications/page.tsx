@@ -18,7 +18,7 @@ import { cn } from "@/utils/ts-merge";
 import { useRouter } from "next/navigation";
 import { NotificationItem } from "@/components/NotificationItem";
 import { useNotifications } from "@/hooks/useNotifications";
-import { NotificationCategory } from "@/lib/types/notifications";
+import { NotificationCategory } from "@/types/notifications";
 
 const NotificationsPage = () => {
   const {

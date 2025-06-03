@@ -1,7 +1,7 @@
 // /app/api/team/members/[memberId]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
-import { teamInvitesService } from "@/lib/services";
+import { teamInvitesService } from "@/lib/db/services";
 import { prismaDb } from "@/lib/db/prisma_service";
 
 // Update member role

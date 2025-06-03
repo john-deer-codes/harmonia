@@ -1,4 +1,4 @@
-import { DraftStatus } from "../types/tweet";
+import { DraftStatus } from "../types/drafts";
 
 export type Tab = "drafts" | "scheduled" | "published";
 

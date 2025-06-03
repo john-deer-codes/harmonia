@@ -1,4 +1,4 @@
-import { ThreadData, Tweet } from "@/types/tweet";
+import { ThreadData, Tweet } from "@/types/drafts";
 import { tweetStorage } from "./localStorage";
 
 // TODO: need to improve this for pagination;

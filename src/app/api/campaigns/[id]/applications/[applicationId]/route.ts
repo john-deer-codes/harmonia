@@ -1,7 +1,7 @@
 // src/app/api/campaigns/[id]/applications/[applicationId]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
-import { campaignService } from "@/lib/services";
+import { campaignService } from "@/lib/db/services";
 
 // PATCH /api/campaigns/[id]/applications/[applicationId] - Review an application
 export async function PATCH(

@@ -1,64 +1,59 @@
-import { prismaDb } from "../db/prisma_service";
+import { prismaDb } from "../prisma_service";
 import {
   createDraftTweetsService,
   PrismaDraftTweetsService,
-} from "../db/services/draft_tweet";
+} from "./draft_tweet";
 import {
   createDraftThreadsService,
   PrismaDraftThreadsService,
-} from "../db/services/draft_thread";
-import {
-  createUserTokensService,
-  PrismaUserTokensService,
-} from "../db/services/user_token";
+} from "./draft_thread";
+import { createUserTokensService, PrismaUserTokensService } from "./user_token";
 import {
   createScheduledTweetsService,
   PrismaScheduledTweetsService,
-} from "../db/services/scheduled_tweets";
+} from "./scheduled_tweets";
 import {
   createScheduledThreadsService,
   PrismaScheduledThreadsService,
-} from "../db/services/scheduled_threads";
+} from "./scheduled_threads";
 import {
   createSharedDraftsService,
   PrismaSharedDraftsService,
-} from "../db/services/shared_draft";
+} from "./shared_draft";
 import {
   createSharedDraftCommentsService,
   PrismaSharedDraftCommentsService,
-} from "../db/services/shared_draft_comment";
+} from "./shared_draft_comment";
 import {
   createContentApprovalsService,
   PrismaContentApprovalsService,
-} from "../db/services/content_approval";
+} from "./content_approval";
 import {
   createTeamInvitesService,
   PrismaTeamInvitesService,
-} from "../db/services/team_invite";
+} from "./team_invite";
 import {
   createPublishedContentService,
   PrismaPublishedContentService,
-} from "../db/services/published_content";
+} from "./published_content";
 import {
   createNotificationService,
   PrismaNotificationService,
-} from "../db/services/notification_service";
-import {
-  createAuctionService,
-  PrismaAuctionService,
-} from "../db/services/auction_service";
-import {
-  createSlotService,
-  PrismaSlotService,
-} from "../db/services/slot_service";
+} from "./notification_service";
+import { createAuctionService, PrismaAuctionService } from "./auction_service";
+import { createSlotService, PrismaSlotService } from "./slot_service";
 import {
   createCampaignService,
   PrismaCampaignService,
-} from "../db/services/campaign_service";
+} from "./campaign_service";
 import {
   PrismaEngagementAggregationService,
   createEngagementAggregationService,
-} from "../db/services/engagement_aggregation_service";
+} from "./engagement_aggregation_service";
+import {
+  PrismaTwitterUserPoolService,
+  createTwitterUserPoolService,
+} from "./twitter_user_pool_service";
 
 // Service instances
 let draftTweetsService: PrismaDraftTweetsService;
@@ -76,6 +71,7 @@ let notificationService: PrismaNotificationService;
 let auctionService: PrismaAuctionService;
 let slotService: PrismaSlotService;
 let engagementAggregationService: PrismaEngagementAggregationService;
+let twitterUserPoolService: PrismaTwitterUserPoolService;
 
 // Initialize all services
 function initializeServices() {
@@ -124,6 +120,9 @@ function initializeServices() {
   if (!engagementAggregationService) {
     engagementAggregationService = createEngagementAggregationService(prismaDb);
   }
+  if (!twitterUserPoolService) {
+    twitterUserPoolService = createTwitterUserPoolService(prismaDb);
+  }
 }
 
 // Initialize services on module import
@@ -146,6 +145,7 @@ export {
   auctionService,
   slotService,
   engagementAggregationService,
+  twitterUserPoolService,
 };
 
 // Types export
@@ -165,4 +165,5 @@ export type {
   PrismaAuctionService,
   PrismaSlotService,
   PrismaEngagementAggregationService,
+  PrismaTwitterUserPoolService,
 };

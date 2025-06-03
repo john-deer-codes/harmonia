@@ -7,7 +7,7 @@ import {
   draftThreadsService,
   userTokensService,
   teamInvitesService,
-} from "@/lib/services";
+} from "@/lib/db/services";
 import { fileStorage } from "@/lib/storage";
 
 export async function POST(req: NextRequest) {

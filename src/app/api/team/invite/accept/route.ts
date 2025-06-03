@@ -1,7 +1,7 @@
 // /app/api/team/invite/accept/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { verifyInviteToken } from "@/utils/jwt";
-import { teamInvitesService } from "@/lib/services";
+import { teamInvitesService } from "@/lib/db/services";
 import { getUserData } from "@/lib/session";
 
 export async function POST(req: NextRequest) {

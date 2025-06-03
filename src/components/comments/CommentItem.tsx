@@ -1,7 +1,7 @@
 // components/CommentItem.tsx
 import { CheckCircle, Trash2 } from "lucide-react";
 import { Button } from "../ui/button";
-import { Comment } from "@/types/tweet";
+import { Comment } from "@/types/drafts";
 
 interface CommentItemProps {
   comment: Comment;

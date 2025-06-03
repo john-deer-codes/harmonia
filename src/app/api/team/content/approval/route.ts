@@ -9,9 +9,9 @@ import {
   sharedDraftsService,
   notificationService,
   userTokensService,
-} from "@/lib/services";
+} from "@/lib/db/services";
 import { nanoid } from "nanoid";
-import { DraftStatus } from "@/types/tweet";
+import { DraftStatus } from "@/types/drafts";
 
 /**
  * POST - Submit content for team approval

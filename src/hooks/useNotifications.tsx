@@ -5,7 +5,7 @@ import {
   Notification,
   NotificationCategory,
   NotificationFilters,
-} from "@/lib/types/notifications";
+} from "@/types/notifications";
 
 interface NotificationsPagination {
   page: number;

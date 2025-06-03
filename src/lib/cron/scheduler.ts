@@ -6,7 +6,7 @@ import {
   scheduledThreadsService,
   scheduledTweetsService,
   teamInvitesService,
-} from "../services";
+} from "../db/services";
 
 export function startScheduler() {
   cron.schedule("* * * * *", async () => {
@@ -101,7 +101,6 @@ export function startScheduler() {
 
   logToFile("Tweet scheduler started");
 }
-
 
 export function startCleanupJobs() {
   // Run every hour

@@ -4,7 +4,7 @@ import {
   Notification,
   NotificationPreferences,
   NotificationType,
-} from "@/lib/types/notifications";
+} from "@/types/notifications";
 import { nanoid } from "nanoid";
 import { AuctionWithDetails } from "./auction_service";
 
@@ -999,7 +999,7 @@ export class PrismaNotificationService {
   async createCampaignStartingReminderNotification(
     campaignId: string,
     creatorId: string,
-    campaignName: string,
+    campaignName: string
   ): Promise<void> {
     await this.createNotification({
       userId: creatorId,

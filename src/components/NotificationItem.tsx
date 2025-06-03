@@ -9,10 +9,7 @@ import {
   Bell,
 } from "lucide-react";
 import { cn } from "@/utils/ts-merge";
-import {
-  Notification,
-  notificationTypeToIconMap,
-} from "@/lib/types/notifications";
+import { Notification, notificationTypeToIconMap } from "@/types/notifications";
 import { NotificationIcon } from "./NotificationIcon";
 import { formatDistanceToNow } from "date-fns";
 

@@ -2,7 +2,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
-import { userTokensService } from "@/lib/services";
+import { userTokensService } from "@/lib/db/services";
 import { TwitterApi } from "twitter-api-v2";
 
 export async function POST(request: NextRequest) {
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
       expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
     });
   } catch (error) {
-    console.error("Error refreshing token:", error);
+    console.error("Error refreshing token lol:", error);
     return NextResponse.json(
       {
         error: "Failed to refresh token",

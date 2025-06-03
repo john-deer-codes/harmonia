@@ -2,7 +2,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
-import { slotService } from "@/lib/services";
+import { slotService } from "@/lib/db/services";
 
 export async function POST(
   req: NextRequest,

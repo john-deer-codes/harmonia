@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Tweet } from "@/types/tweet";
+import { Tweet } from "@/types/drafts";
 import MediaPreview from "@/components/editor/media/MediaPreview";
 import MentionInput from "./MentionInput";
 

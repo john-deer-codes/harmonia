@@ -1,7 +1,7 @@
 // src/app/api/campaigns/[id]/content/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
-import { campaignService } from "@/lib/services";
+import { campaignService } from "@/lib/db/services";
 import { PaginationOptions } from "@/lib/db/services/campaign_service";
 
 // GET /api/campaigns/[id]/content - Get content for a campaign

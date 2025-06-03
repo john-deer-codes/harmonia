@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { tweetStorage } from "@/utils/localStorage";
 import { useUserAccount } from "./context/account";
-import { Tweet } from "@/types/tweet";
+import { Tweet } from "@/types/drafts";
 
 export interface CampaignSlotWithMetadata {
   id: string;

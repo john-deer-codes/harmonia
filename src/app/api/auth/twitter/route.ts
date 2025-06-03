@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { TwitterApi } from "twitter-api-v2";
 import { getSession } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
+import { TWITTER_SCOPES } from "@/lib/auth/twitter";
 
 // Store states temporarily (in production, use Redis or similar)
 const STATE_STORE = new Map<string, any>();
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
     } = oauth2Client.generateOAuth2AuthLink(
       `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/twitter/oauth2/callback`,
       {
-        scope: ["tweet.read", "tweet.write", "users.read", "offline.access"],
+        scope: TWITTER_SCOPES,
       }
     );
 
@@ -73,3 +74,12 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+// // app/api/auth/twitter/route.ts
+// export const dynamic = "force-dynamic";
+// import { initiateTwitterAuth } from "@/lib/auth/twitter";
+// import { NextRequest } from "next/server";
+
+// export async function GET(request: NextRequest) {
+//   return initiateTwitterAuth(request);
+// }

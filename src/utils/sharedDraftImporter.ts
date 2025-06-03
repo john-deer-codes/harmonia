@@ -1,4 +1,4 @@
-import { Tweet, Thread, ThreadWithTweets } from "@/types/tweet";
+import { Tweet, Thread, ThreadWithTweets } from "@/types/drafts";
 import { tweetStorage } from "@/utils/localStorage";
 import { v4 as uuidv4 } from "uuid";
 

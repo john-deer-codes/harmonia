@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { notificationService } from "@/lib/services";
+import { notificationService } from "@/lib/db/services";
 import { getUserData } from "@/lib/session";
 
 // POST /api/notifications/action - Handle notification actions (pin, mark important, delete)

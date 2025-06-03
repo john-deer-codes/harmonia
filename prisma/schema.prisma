@@ -1270,3 +1270,45 @@ enum AggregationTimeframe {
   yearly // Annual summaries
   custom // Custom date ranges
 }
+
+/// Stores all Twitter users in a shared pool for tagging
+model twitter_users {
+  id                String   @id // Twitter user ID
+  username          String   @unique // Twitter handle (without @)
+  name              String // Display name
+  profile_image_url String? // Profile picture URL
+  verified          Boolean  @default(false) // Twitter verification status
+  verified_type     String? // Verification type (blue, government, etc.)
+  follower_count    Int      @default(0) // Number of followers
+  following_count   Int      @default(0) // Number of following
+  created_at        DateTime @default(now()) // When added to pool
+  updated_at        DateTime @updatedAt // Last updated
+
+  // Relationships - users who have this user as follower/following
+  followers_of user_connections[] @relation("ConnectedUser")
+
+  // Indexes for efficient queries
+  @@index([username]) // For username searches
+  @@index([updated_at]) // For incremental sync
+  @@index([verified]) // For prioritizing verified users
+  @@index([follower_count]) // For sorting by popularity
+}
+
+/// Stores follower/following relationships
+model user_connections {
+  id           String   @id @default(cuid())
+  user_id      String // The user who has followers/following
+  connected_id String // The follower/following user ID
+  type         String // "follower" or "following"
+  created_at   DateTime @default(now()) // When connection was established
+
+  // Relationships
+  connected_user twitter_users @relation("ConnectedUser", fields: [connected_id], references: [id], onDelete: Cascade)
+
+  // Ensure unique connections
+  @@unique([user_id, connected_id, type])
+  // Indexes for efficient queries
+  @@index([user_id, type]) // For getting user's followers/following
+  @@index([connected_id]) // For reverse lookups
+  @@index([created_at]) // For chronological ordering
+}

@@ -1,7 +1,7 @@
 // /utils/localStorage.ts
 
 import { draftSync } from "@/lib/sync/draftSync";
-import { Tweet, Thread, ThreadWithTweets } from "@/types/tweet";
+import { Tweet, Thread, ThreadWithTweets } from "@/types/drafts";
 
 export interface TwitterUserDetails {
   id: string;

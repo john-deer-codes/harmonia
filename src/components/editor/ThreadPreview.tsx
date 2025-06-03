@@ -1,7 +1,7 @@
 // src/components/ThreadPreview.tsx
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Tweet } from "@/types/tweet";
+import { Tweet } from "@/types/drafts";
 import Image from "next/image";
 import { useUserAccount } from "./context/account";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
@@ -102,44 +102,45 @@ export default function ThreadPreview({
                       </div>
                       <span className="text-gray-500">{userHandle}</span>
                     </div>
-                      <span className="text-gray-500">{tweet.status}</span>
+                    <span className="text-gray-500">{tweet.status}</span>
                   </div>
 
                   <div className="mt-2 whitespace-pre-wrap text-white">
                     {tweet.content || "Empty tweet"}
                   </div>
 
-                  {tweet.media?.mediaIds && tweet.media?.mediaIds.length > 0 && (
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      {tweet.media?.mediaIds.map((mediaId, mediaIndex) => {
-                        const url = mediaUrls[mediaId];
-                        if (!url) return null;
+                  {tweet.media?.mediaIds &&
+                    tweet.media?.mediaIds.length > 0 && (
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        {tweet.media?.mediaIds.map((mediaId, mediaIndex) => {
+                          const url = mediaUrls[mediaId];
+                          if (!url) return null;
 
-                        return (
-                          <div
-                            key={mediaId}
-                            className="aspect-video bg-gray-800 rounded-lg overflow-hidden"
-                          >
-                            {isImageUrl(url) ? (
-                              <Image
-                                src={url}
-                                alt={`Media ${mediaIndex + 1}`}
-                                className="w-full h-full object-cover"
-                                width={48}
-                                height={48}
-                              />
-                            ) : (
-                              <video
-                                src={url}
-                                className="w-full h-full object-cover"
-                                controls={false}
-                              />
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
+                          return (
+                            <div
+                              key={mediaId}
+                              className="aspect-video bg-gray-800 rounded-lg overflow-hidden"
+                            >
+                              {isImageUrl(url) ? (
+                                <Image
+                                  src={url}
+                                  alt={`Media ${mediaIndex + 1}`}
+                                  className="w-full h-full object-cover"
+                                  width={48}
+                                  height={48}
+                                />
+                              ) : (
+                                <video
+                                  src={url}
+                                  className="w-full h-full object-cover"
+                                  controls={false}
+                                />
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
 
                   <div className="mt-3 flex items-center space-x-6 text-gray-500">
                     <button className="hover:text-blue-400">💬 0</button>

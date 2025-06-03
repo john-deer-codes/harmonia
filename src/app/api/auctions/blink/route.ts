@@ -30,7 +30,7 @@ import {
   SYSVAR_RENT_PUBKEY,
   Keypair,
 } from "@solana/web3.js";
-import { auctionService } from "@/lib/services";
+import { auctionService } from "@/lib/db/services";
 
 const blockchainId = BLOCKCHAIN_IDS.devnet;
 const connection = new Connection("https://api.devnet.solana.com");

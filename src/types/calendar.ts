@@ -1,6 +1,6 @@
 // /types/calendar.ts
 
-import { DraftStatus } from "./tweet";
+import { DraftStatus } from "./drafts";
 
 export type CalendarViewType = "week" | "month";
 

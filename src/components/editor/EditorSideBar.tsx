@@ -1,7 +1,7 @@
 // src/components/editor/EditorSideBar.tsx
 
 import { useKeyboard } from "@/contexts/keyboard-context";
-import { Tweet, Thread } from "@/types/tweet";
+import { Tweet, Thread } from "@/types/drafts";
 import { tweetStorage } from "@/utils/localStorage";
 import {
   ChevronDown,

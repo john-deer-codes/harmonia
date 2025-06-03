@@ -1,7 +1,7 @@
 // /lib/cron/campaignScheduler.ts
 import cron from "node-cron";
 import { logToFile, logError } from "../../utils/logger";
-import { campaignService, notificationService } from "../services";
+import { campaignService, notificationService } from "../db/services";
 
 /**
  * Process pending campaign update notifications
@@ -165,7 +165,7 @@ export async function checkCampaignsStartingSoon() {
           notificationService.createCampaignStartingReminderNotification(
             campaign.id,
             creator.creatorId,
-            campaign.name,
+            campaign.name
           )
         );
 
