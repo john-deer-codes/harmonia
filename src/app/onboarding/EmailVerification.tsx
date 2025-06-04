@@ -23,7 +23,6 @@ const EmailVerification = ({
 
   const handleVerificationSuccess = () => {
     setStatus("verified");
-    toast.success("Email verified successfully!");
 
     // Force update the localStorage cache with the verified email status
     const userId = localStorage.getItem("helm_app_current_user_id");

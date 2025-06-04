@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
         result = await notificationService.toggleImportance(id);
         break;
       case "delete":
-        result = await notificationService.deleteNotification(id);
+        result = await notificationService.deleteNotification(id, userData.userId);
         break;
       default:
         return NextResponse.json(

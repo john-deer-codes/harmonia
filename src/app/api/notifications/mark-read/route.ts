@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
       await notificationService.markAllAsRead(userData.userId);
       return NextResponse.json({ success: true });
     } else if (id) {
-      await notificationService.markAsRead(id);
+      await notificationService.markAsRead(id, userData.userId);
       return NextResponse.json({ success: true });
     } else {
       return NextResponse.json(
