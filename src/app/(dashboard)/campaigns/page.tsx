@@ -559,7 +559,9 @@ export default function CampaignMarketplace() {
                 placeholder="Search campaigns, brands, or keywords"
                 className="pl-10 bg-neutral-950 border-neutral-800 text-white focus:border-blue-500 focus:ring-blue-500"
                 value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  setSearchInput(e.target.value)
+                }
               />
             </div>
             <div className="flex gap-2">

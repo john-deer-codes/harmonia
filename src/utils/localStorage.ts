@@ -476,8 +476,9 @@ export class TweetStorageService {
   getTweetsByTeam(teamId: string | null): Tweet[] {
     try {
       const tweets = this.getTweets();
+      const userId = this.getCurrentUserId();
 
-      if (!teamId || teamId === "all") {
+      if (!teamId || teamId === "all" || teamId == userId) {
         return tweets; // Return all tweets
       }
 
@@ -492,9 +493,10 @@ export class TweetStorageService {
   getThreadsByTeam(teamId: string | null): Thread[] {
     try {
       const threads = this.getThreads();
+      const userId = this.getCurrentUserId();
 
       // Return all if no teamId specified
-      if (!teamId || teamId === "all") {
+      if (!teamId || teamId === "all" || teamId == userId) {
         return threads; // Return all threads
       }
 

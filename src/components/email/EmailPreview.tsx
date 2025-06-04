@@ -76,7 +76,7 @@ export const EmailPreview: React.FC<EmailPreviewProps> = ({
                 <Input
                   id={key}
                   value={value}
-                  onChange={(e) => handleParamChange(key, e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleParamChange(key, e.target.value)}
                 />
               </div>
             ))}

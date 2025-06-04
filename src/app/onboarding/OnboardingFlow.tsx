@@ -320,7 +320,7 @@ const OnboardingFlow = ({ user }: { user: TwitterUserData }) => {
               type="email"
               placeholder="Enter your email"
               value={state.email || ""}
-              onChange={(e) => updateEmail(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateEmail(e.target.value)}
               className="w-full bg-gray-800"
             />
           </div>

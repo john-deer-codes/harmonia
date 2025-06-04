@@ -644,7 +644,9 @@ export default function CreateCampaignPage() {
                   id="campaign-name"
                   placeholder="Summer Product Launch"
                   value={campaignName}
-                  onChange={(e) => setCampaignName(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setCampaignName(e.target.value)
+                  }
                   className="bg-neutral-900 border-neutral-700 text-white"
                 />
               </div>
@@ -661,7 +663,9 @@ export default function CreateCampaignPage() {
                   placeholder="Describe your campaign goals and what you're looking for..."
                   rows={4}
                   value={campaignDescription}
-                  onChange={(e) => setCampaignDescription(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                    setCampaignDescription(e.target.value)
+                  }
                   className="bg-neutral-900 border-neutral-700 text-white resize-none"
                 />
               </div>
@@ -678,7 +682,9 @@ export default function CreateCampaignPage() {
                   placeholder="Specific requirements for creators (hashtags, messaging, etc.)"
                   rows={3}
                   value={contentGuidelines}
-                  onChange={(e) => setContentGuidelines(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                    setContentGuidelines(e.target.value)
+                  }
                   className="bg-neutral-900 border-neutral-700 text-white resize-none"
                 />
               </div>
@@ -689,8 +695,10 @@ export default function CreateCampaignPage() {
                   <Input
                     placeholder="Add a tag..."
                     value={newTag}
-                    onChange={(e) => setNewTag(e.target.value)}
-                    onKeyDown={(e) => {
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      setNewTag(e.target.value)
+                    }
+                    onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
                         handleAddTag();
@@ -744,7 +752,7 @@ export default function CreateCampaignPage() {
                       id="campaign-budget"
                       type="number"
                       value={campaignBudget}
-                      onChange={(e) =>
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                         setCampaignBudget(Number(e.target.value))
                       }
                       className="bg-neutral-900 border-neutral-700 text-white pl-10"
@@ -1020,7 +1028,9 @@ export default function CreateCampaignPage() {
                               <Input
                                 type="number"
                                 value={prize.amount}
-                                onChange={(e) =>
+                                onChange={(
+                                  e: React.ChangeEvent<HTMLInputElement>
+                                ) =>
                                   updatePrizeAmount(
                                     prize.rank,
                                     Number(e.target.value)
@@ -1142,7 +1152,9 @@ export default function CreateCampaignPage() {
                         id="base-fee"
                         type="number"
                         value={baseFee}
-                        onChange={(e) => setBaseFee(Number(e.target.value))}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                          setBaseFee(Number(e.target.value))
+                        }
                         className="bg-neutral-900 border-neutral-700 text-white pl-10"
                       />
                     </div>
@@ -1592,7 +1604,7 @@ export default function CreateCampaignPage() {
                         id="exclusivity-days"
                         type="number"
                         value={exclusivityDays}
-                        onChange={(e) =>
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                           setExclusivityDays(Number(e.target.value))
                         }
                         className="bg-neutral-900 border-neutral-700 text-white pl-10"

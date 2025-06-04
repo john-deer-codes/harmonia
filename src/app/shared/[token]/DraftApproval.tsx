@@ -378,7 +378,9 @@ const DraftApproval = ({
             <Textarea
               placeholder="Enter rejection reason..."
               value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                setRejectReason(e.target.value)
+              }
               className="min-h-[100px] bg-gray-800 border border-gray-700 text-gray-200 placeholder:text-gray-500 focus:border-blue-500 focus:ring-blue-500"
             />
           </div>

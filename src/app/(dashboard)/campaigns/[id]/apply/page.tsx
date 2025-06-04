@@ -727,9 +727,9 @@ export default function CampaignApplication({
                           placeholder="Explain why you'd be a great creator for this campaign. Include your experience with similar content, your audience, and how you plan to approach this project..."
                           rows={5}
                           value={formData.pitch}
-                          onChange={(e) =>
-                            handleInputChange("pitch", e.target.value)
-                          }
+                          onChange={(
+                            e: React.ChangeEvent<HTMLTextAreaElement>
+                          ) => handleInputChange("pitch", e.target.value)}
                           className={cn(
                             "bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500",
                             errors.pitch &&
@@ -758,7 +758,9 @@ export default function CampaignApplication({
                               <Input
                                 placeholder={`Portfolio link ${index + 1} ${index === 0 ? "(required)" : "(optional)"}`}
                                 value={link}
-                                onChange={(e) =>
+                                onChange={(
+                                  e: React.ChangeEvent<HTMLInputElement>
+                                ) =>
                                   handleMediaLinkChange(index, e.target.value)
                                 }
                                 className={cn(
@@ -791,7 +793,9 @@ export default function CampaignApplication({
                           placeholder="Describe your recent post performance, best-performing content types, etc."
                           rows={3}
                           value={formData.recentPostPerformance}
-                          onChange={(e) =>
+                          onChange={(
+                            e: React.ChangeEvent<HTMLTextAreaElement>
+                          ) =>
                             handleInputChange(
                               "recentPostPerformance",
                               e.target.value

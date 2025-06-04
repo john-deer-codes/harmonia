@@ -43,7 +43,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
             type="email"
             placeholder="team@member.com"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
             disabled={isLoading}
           />
           <Select

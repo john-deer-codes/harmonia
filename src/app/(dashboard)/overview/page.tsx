@@ -120,7 +120,7 @@ export default function CreatorDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
 
   const handleBrowseCampaigns = () => {
-    router.push("/campaigns/marketplace");
+    router.push("/campaigns/");
   };
 
   const handleEditContent = (contentId: string) => {

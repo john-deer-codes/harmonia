@@ -205,7 +205,7 @@ const AddMemberModal: React.FC<AddMemberModalProps> = ({
             <Input
               placeholder="Enter public key..."
               value={newMemberKey}
-              onChange={(e) => setNewMemberKey(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewMemberKey(e.target.value)}
               disabled={isLoading}
               className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
             />
@@ -775,7 +775,7 @@ export default function TeamManagementPage() {
                 <Input
                   placeholder="Search by handle or key..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
                   className="pl-10 bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
                 />
               </div>

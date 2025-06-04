@@ -699,15 +699,15 @@ export class PrismaCampaignService {
             },
           });
 
-          const sharedDraftAccessToken =
-            await this.createSharedDraftForWonCampaignApplication(
-              campaign.id,
-              campaign.ownerId,
-              application.applicantId,
-              application.id,
-              draftId,
-              campaign.maxRevisions
-            );
+          // const sharedDraftAccessToken =
+          await this.createSharedDraftForWonCampaignApplication(
+            campaign.id,
+            campaign.ownerId,
+            application.applicantId,
+            application.id,
+            draftId,
+            campaign.maxRevisions
+          );
 
           // Add notification for campaign owner
           await notificationService.createCreatorJoinedNotification(
@@ -726,7 +726,7 @@ export class PrismaCampaignService {
             "approved",
             campaign.ownerId,
             undefined,
-            sharedDraftAccessToken! //TODO; careful here
+            draftId
           );
         });
 

@@ -358,7 +358,9 @@ export default function PaymentsPage() {
                       placeholder="Search transactions..."
                       className="pl-10 bg-neutral-800 border-neutral-700 focus:border-blue-500 rounded-full text-neutral-300"
                       value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        setSearchQuery(e.target.value)
+                      }
                     />
                   </div>
 
@@ -520,7 +522,9 @@ export default function PaymentsPage() {
                                   variant="ghost"
                                   size="icon"
                                   className="rounded-full text-neutral-400 hover:text-white hover:bg-neutral-800"
-                                  onClick={(e) => {
+                                  onClick={(
+                                    e: React.MouseEvent<HTMLButtonElement>
+                                  ) => {
                                     e.stopPropagation();
                                     handleCopyTxHash(tx.txHash);
                                   }}
@@ -531,7 +535,9 @@ export default function PaymentsPage() {
                                   variant="ghost"
                                   size="icon"
                                   className="rounded-full text-neutral-400 hover:text-white hover:bg-neutral-800"
-                                  onClick={(e) => {
+                                  onClick={(
+                                    e: React.MouseEvent<HTMLButtonElement>
+                                  ) => {
                                     e.stopPropagation();
                                     handleViewOnExplorer(tx.txHash);
                                   }}
