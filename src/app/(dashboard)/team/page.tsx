@@ -86,6 +86,16 @@ interface TeamMemberData {
   };
 }
 
+interface UserTeam {
+  id: string;
+  name: string;
+  description?: string;
+  role: "admin" | "creator";
+  memberCount: number;
+  createdAt: Date;
+  isCurrentTeam: boolean;
+}
+
 interface DeleteConfirmationModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -293,6 +303,7 @@ export default function TeamManagementPage() {
   const [showInviteMember, setShowInviteMember] = useState(false);
   const [isInviting, setIsInviting] = useState(false);
   const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>([]);
+  const [userTeams, setUserTeams] = useState<UserTeam[]>([]);
 
   // Function to copy invite link to clipboard
   const copyInviteLink = async (inviteLink: string, inviteId: string) => {
@@ -362,6 +373,29 @@ export default function TeamManagementPage() {
         );
 
         setPendingInvites(formattedInvites);
+
+        // TODO: Check team i'm part of;
+
+        // Fetch user's teams
+        const userTeamsResponse = await fetch("/api/users/teams");
+        if (!userTeamsResponse.ok)
+          throw new Error("Failed to fetch user teams");
+        const userTeamsData = await userTeamsResponse.json();
+
+        // Transform teams data
+        const formattedUserTeams = userTeamsData.map((team: any) => ({
+          id: team.id,
+          name: team.name,
+          description: team.description || "", // Add fallback since it's not in your API
+          role: team.role,
+          memberCount: team.memberCount,
+          createdAt: new Date(team.createdAt),
+          isCurrentTeam: team.id === teamId, // Compare with current team ID
+          recentMembers: team.recentMembers,
+          pendingInvites: team.pendingInvites,
+        }));
+
+        setUserTeams(formattedUserTeams);
       } catch (error) {
         console.error("Error fetching team data:", error);
       } finally {
@@ -504,7 +538,6 @@ export default function TeamManagementPage() {
     }
   };
 
-
   return (
     <div className="min-h-screen bg-black text-white">
       <div className="p-3 md:p-6 space-y-6">
@@ -545,7 +578,6 @@ export default function TeamManagementPage() {
               <Mail className="w-4 h-4" />
               Invite Member
             </button> */}
-        
           </div>
 
           {/* Mobile menu button */}
@@ -594,7 +626,6 @@ export default function TeamManagementPage() {
                 <Mail className="w-4 h-4" />
                 Invite Member
               </button> */}
-             
             </div>
           )}
         </div>
@@ -745,6 +776,161 @@ export default function TeamManagementPage() {
             </div>
           </div>
         )}
+
+        {/* User Teams Section */}
+        <div className="rounded-xl border border-neutral-800 bg-neutral-950 shadow-lg">
+          <div className="p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="h-5 w-5 text-green-400">
+                <svg fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z" />
+                </svg>
+              </div>
+              <h2 className="text-xl font-semibold text-white">My Teams</h2>
+              <Badge
+                variant="secondary"
+                className="bg-neutral-800 text-neutral-300"
+              >
+                {userTeams.length}
+              </Badge>
+            </div>
+
+            {userTeams.length === 0 ? (
+              <div className="p-8 text-center border border-dashed border-neutral-700 rounded-lg bg-neutral-900/30">
+                <div className="text-neutral-400 mb-2">No teams found</div>
+                <div className="text-sm text-neutral-500">
+                  You're not part of any teams yet
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Desktop view */}
+                <div className="hidden md:block">
+                  <div className="rounded-lg border border-neutral-800 overflow-hidden">
+                    <div className="grid grid-cols-5 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
+                      <div>Team Name</div>
+                      <div>Description</div>
+                      <div>Your Role</div>
+                      <div>Members</div>
+                      <div>Actions</div>
+                    </div>
+                    <div className="divide-y divide-neutral-800">
+                      {userTeams.map((team) => (
+                        <div
+                          key={team.id}
+                          className={cn(
+                            "grid grid-cols-5 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors",
+                            team.isCurrentTeam &&
+                              "bg-blue-950/20 border-l-4 border-l-blue-500"
+                          )}
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className="font-medium text-white">
+                              {team.name}
+                            </div>
+                            {team.isCurrentTeam && (
+                              <Badge className="bg-blue-500 text-white text-xs">
+                                Current
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="text-sm text-neutral-400 truncate">
+                            {team.description || "No description"}
+                          </div>
+                          <div>
+                            <Badge
+                              variant={
+                                team.role === "admin" ? "default" : "secondary"
+                              }
+                              className={cn(
+                                team.role === "admin"
+                                  ? "bg-blue-500 text-white"
+                                  : "bg-neutral-700 text-neutral-300"
+                              )}
+                            >
+                              {team.role}
+                            </Badge>
+                          </div>
+                          <div className="text-sm text-neutral-300">
+                            {team.memberCount} members
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {!team.isCurrentTeam && (
+                              <button className="text-xs px-3 py-1 rounded-full bg-blue-500 text-white hover:bg-blue-600 transition-colors">
+                                Switch
+                              </button>
+                            )}
+                            <button className="p-2 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-900 hover:text-neutral-300 transition-colors">
+                              <Eye className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Mobile view */}
+                <div className="md:hidden space-y-4">
+                  {userTeams.map((team) => (
+                    <div
+                      key={team.id}
+                      className={cn(
+                        "border border-neutral-800 rounded-lg p-4 space-y-3 bg-neutral-900",
+                        team.isCurrentTeam && "border-blue-500 bg-blue-950/10"
+                      )}
+                    >
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <div className="font-medium text-white">
+                              {team.name}
+                            </div>
+                            {team.isCurrentTeam && (
+                              <Badge className="bg-blue-500 text-white text-xs">
+                                Current
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="text-sm text-neutral-400 mt-1">
+                            {team.description || "No description"}
+                          </div>
+                        </div>
+                        <Badge
+                          variant={
+                            team.role === "admin" ? "default" : "secondary"
+                          }
+                          className={cn(
+                            team.role === "admin"
+                              ? "bg-blue-500 text-white"
+                              : "bg-neutral-700 text-neutral-300"
+                          )}
+                        >
+                          {team.role}
+                        </Badge>
+                      </div>
+
+                      <div className="text-sm text-neutral-400">
+                        {team.memberCount} members
+                      </div>
+
+                      <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
+                        {!team.isCurrentTeam && (
+                          <button className="text-xs px-3 py-2 rounded-full bg-blue-500 text-white hover:bg-blue-600 transition-colors">
+                            Switch Team
+                          </button>
+                        )}
+                        <button className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-3 py-2 text-sm font-medium text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-300">
+                          <Eye className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
 
         {/* Existing team members card */}
         <div className="rounded-xl border border-neutral-800 bg-neutral-950 shadow-lg">
