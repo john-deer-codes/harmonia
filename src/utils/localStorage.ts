@@ -283,7 +283,7 @@ export class TweetStorageService {
       const determineTeamId = (): string | undefined => {
         // 1. Explicit thread teamId takes highest precedence
         if (thread.teamId) {
-          console.log(`Using thread teamId: ${thread.teamId}`);
+          // console.log(`Using thread teamId: ${thread.teamId}`);
           return thread.teamId;
         }
 
@@ -440,9 +440,9 @@ export class TweetStorageService {
         }
       }
 
-      console.log(
-        `Successfully saved thread ${thread.id} with ${updatedTweets.length} tweets`
-      );
+      // console.log(
+      //   `Successfully saved thread ${thread.id} with ${updatedTweets.length} tweets`
+      // );
       return true;
     } catch (error) {
       console.error("Error saving thread:", error);

@@ -46,6 +46,10 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { cn } from "@/utils/ts-merge";
+import {
+  useCampaignApplications,
+  useUserApplications,
+} from "@/hooks/helm/campaign-management-data-access";
 
 // Creator Mock Data
 const creatorEarningsSummary = {
@@ -54,43 +58,6 @@ const creatorEarningsSummary = {
   pending: 400,
   lifetimeEarnings: 5600,
 };
-
-const appliedCampaigns = [
-  {
-    id: "app1",
-    campaignId: "1",
-    campaignName: "Summer Product Launch",
-    brandName: "Fashion Brand",
-    brandLogo: "https://avatar.iran.liara.run/public",
-    appliedAt: "2025-06-10",
-    status: "approved",
-    baseFee: 200,
-    bonusFee: 100,
-  },
-  {
-    id: "app2",
-    campaignId: "2",
-    campaignName: "Crypto Education Series",
-    brandName: "BlockChain Inc",
-    brandLogo: "https://avatar.iran.liara.run/public",
-    appliedAt: "2025-06-11",
-    status: "applied",
-    baseFee: 500,
-    bonusFee: 250,
-  },
-  {
-    id: "app3",
-    campaignId: "3",
-    campaignName: "Fitness Challenge",
-    brandName: "FitLife",
-    brandLogo: "https://avatar.iran.liara.run/public",
-    appliedAt: "2025-06-05",
-    status: "rejected",
-    baseFee: 300,
-    bonusFee: 150,
-    rejectionReason: "Looking for creators with more fitness-focused content",
-  },
-];
 
 const createdContent = [
   {
@@ -131,6 +98,7 @@ const createdContent = [
   },
 ];
 
+// // // Brand Stuffs
 // Brand Mock Data
 const brandCampaigns = [
   {
@@ -224,6 +192,12 @@ export default function UnifiedDashboard() {
   const [activeRole, setActiveRole] = useState("creator");
   const [creatorTab, setCreatorTab] = useState("overview");
   const [brandTab, setBrandTab] = useState("overview");
+  const {
+    data: userApplications,
+    isLoading,
+    error,
+    refetch,
+  } = useUserApplications({});
 
   // Brand calculations
   const totalBudget = brandCampaigns.reduce(
@@ -350,12 +324,13 @@ export default function UnifiedDashboard() {
             >
               <Rocket className="h-4 w-4" />
               Creator
-              {appliedCampaigns.filter((a) => a.status === "approved").length >
-                0 && (
+              {userApplications!?.data.filter((a) => a.status === "approved")
+                .length > 0 && (
                 <Badge className="bg-green-500/20 text-green-400 text-xs">
                   {
-                    appliedCampaigns.filter((a) => a.status === "approved")
-                      .length
+                    userApplications!?.data.filter(
+                      (a) => a.status === "approved"
+                    ).length
                   }
                 </Badge>
               )}
@@ -541,7 +516,7 @@ export default function UnifiedDashboard() {
                       </Button>
                     </div>
 
-                    {appliedCampaigns.length === 0 ? (
+                    {userApplications!?.data.length === 0 ? (
                       <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
                         <CardContent className="flex flex-col items-center justify-center p-8">
                           <p className="text-neutral-400 mb-3">
@@ -557,101 +532,109 @@ export default function UnifiedDashboard() {
                       </Card>
                     ) : (
                       <div className="space-y-4">
-                        {appliedCampaigns.slice(0, 2).map((application) => {
-                          const status = getStatusBadge(application.status);
+                        {userApplications!?.data
+                          .slice(0, 3)
+                          .map((application) => {
+                            const status = getStatusBadge(application.status);
 
-                          return (
-                            <Card
-                              key={application.id}
-                              className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden hover:border-neutral-700 transition-all"
-                            >
-                              <CardContent className="p-4">
-                                <div className="flex items-start gap-3">
-                                  {application.brandLogo ? (
-                                    <div className="h-12 w-12 rounded-full bg-neutral-800 flex items-center justify-center overflow-hidden border border-neutral-700">
-                                      <img
-                                        src={application.brandLogo}
-                                        alt={application.brandName}
-                                        className="h-full w-full object-cover"
-                                      />
-                                    </div>
-                                  ) : (
-                                    <div className="h-12 w-12 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
-                                      <span className="font-semibold text-blue-400">
-                                        {application.brandName.charAt(0)}
-                                      </span>
-                                    </div>
-                                  )}
+                            return (
+                              <Card
+                                key={application.id}
+                                className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden hover:border-neutral-700 transition-all"
+                              >
+                                <CardContent className="p-4">
+                                  <div className="flex items-start gap-3">
+                                    {application.campaign.owner
+                                      .profileImageUrl ? (
+                                      <div className="h-12 w-12 rounded-full bg-neutral-800 flex items-center justify-center overflow-hidden border border-neutral-700">
+                                        <img
+                                          src={
+                                            application.campaign.owner
+                                              .profileImageUrl
+                                          }
+                                          alt={application.campaign.owner.name}
+                                          className="h-full w-full object-cover"
+                                        />
+                                      </div>
+                                    ) : (
+                                      <div className="h-12 w-12 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
+                                        <span className="font-semibold text-blue-400">
+                                          {application.campaign.owner.name.charAt(
+                                            0
+                                          )}
+                                        </span>
+                                      </div>
+                                    )}
 
-                                  <div className="flex-1">
-                                    <div className="flex justify-between items-start">
-                                      <div>
-                                        <h3 className="font-semibold text-white">
-                                          {application.campaignName}
-                                        </h3>
-                                        <p className="text-sm text-neutral-400">
-                                          {application.brandName}
-                                        </p>
+                                    <div className="flex-1">
+                                      <div className="flex justify-between items-start">
+                                        <div>
+                                          <h3 className="font-semibold text-white">
+                                            {application.campaign.name}
+                                          </h3>
+                                          <p className="text-sm text-neutral-400">
+                                            {application.campaign.owner.name}
+                                          </p>
+                                        </div>
+                                        <Badge
+                                          variant={status.variant}
+                                          className={`flex items-center text-xs px-2 py-1 ${status.className}`}
+                                        >
+                                          {status.icon}
+                                          {status.text}
+                                        </Badge>
                                       </div>
-                                      <Badge
-                                        variant={status.variant}
-                                        className={`flex items-center text-xs px-2 py-1 ${status.className}`}
-                                      >
-                                        {status.icon}
-                                        {status.text}
-                                      </Badge>
-                                    </div>
-                                    <div className="mt-3 flex justify-between items-center">
-                                      <div
-                                        className="text-sm"
-                                        suppressHydrationWarning
-                                      >
-                                        <span className="text-neutral-400">
-                                          <Calendar className="inline-block mr-1 h-3 w-3" />
-                                          Applied:
-                                        </span>{" "}
-                                        {new Date(
-                                          application.appliedAt
-                                        ).toLocaleDateString()}
-                                      </div>
-                                      <div className="text-sm font-medium text-blue-400">
-                                        <CircleDollarSign className="inline-block mr-1 h-3 w-3" />
-                                        $
-                                        {application.baseFee +
-                                          application.bonusFee}{" "}
-                                        max
+                                      <div className="mt-3 flex justify-between items-center">
+                                        <div
+                                          className="text-sm"
+                                          suppressHydrationWarning
+                                        >
+                                          <span className="text-neutral-400">
+                                            <Calendar className="inline-block mr-1 h-3 w-3" />
+                                            Applied:
+                                          </span>{" "}
+                                          {new Date(
+                                            application.createdAt
+                                          ).toLocaleDateString()}
+                                        </div>
+                                        <div className="text-sm font-medium text-blue-400">
+                                          {/* <CircleDollarSign className="inline-block mr-1 h-3 w-3" /> */}
+                                          $
+                                          {(application.campaign.baseFee +
+                                            application.campaign.bonusFee) /
+                                            1_000_000}{" "}
+                                        </div>
                                       </div>
                                     </div>
                                   </div>
-                                </div>
 
-                                {application.status === "rejected" &&
-                                  application.rejectionReason && (
-                                    <div className="mt-3 text-sm p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400">
-                                      <AlertTriangle className="inline-block mr-2 h-4 w-4" />
-                                      {application.rejectionReason}
+                                  {application.status === "rejected" &&
+                                    application.rejectionReason && (
+                                      <div className="mt-3 text-sm p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400">
+                                        <AlertTriangle className="inline-block mr-2 h-4 w-4" />
+                                        {application.rejectionReason}
+                                      </div>
+                                    )}
+
+                                  {application.status === "approved" && (
+                                    <div className="mt-3 flex justify-end">
+                                      <Button
+                                        className="rounded-full bg-blue-500 hover:bg-blue-600 text-white transition-all"
+                                        onClick={() =>
+                                          router.push(
+                                            `/content/compose/twitter?content=${application.campaign.draftId}`
+                                          )
+                                        }
+                                      >
+                                        <FileText className="mr-2 h-4 w-4" />
+                                        Create Content
+                                      </Button>
                                     </div>
                                   )}
-
-                                {application.status === "approved" && (
-                                  <div className="mt-3 flex justify-end">
-                                    <Button
-                                      className="rounded-full bg-blue-500 hover:bg-blue-600 text-white transition-all"
-                                      onClick={() =>
-                                        router.push(
-                                          `/campaigns/${application.campaignId}/create`
-                                        )
-                                      }
-                                    >
-                                      <FileText className="mr-2 h-4 w-4" />
-                                      Create Content
-                                    </Button>
-                                  </div>
-                                )}
-                              </CardContent>
-                            </Card>
-                          );
-                        })}
+                                </CardContent>
+                              </Card>
+                            );
+                          })}
                       </div>
                     )}
                   </div>
@@ -851,7 +834,7 @@ export default function UnifiedDashboard() {
                   All Applications
                 </h2>
 
-                {appliedCampaigns.length === 0 ? (
+                {userApplications!?.data.length === 0 ? (
                   <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
                     <CardContent className="flex flex-col items-center justify-center p-8">
                       <p className="text-neutral-400 mb-3">
@@ -867,7 +850,7 @@ export default function UnifiedDashboard() {
                   </Card>
                 ) : (
                   <div className="grid gap-4">
-                    {appliedCampaigns.map((application) => {
+                    {userApplications!?.data.map((application) => {
                       const status = getStatusBadge(application.status);
 
                       return (
@@ -878,28 +861,33 @@ export default function UnifiedDashboard() {
                           <CardContent className="p-4">
                             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                               <div className="flex items-start gap-3">
-                                {application.brandLogo ? (
+                                {application.campaign.owner.profileImageUrl ? (
                                   <div className="h-12 w-12 rounded-full bg-neutral-800 flex items-center justify-center overflow-hidden border border-neutral-700">
                                     <img
-                                      src={application.brandLogo}
-                                      alt={application.brandName}
+                                      src={
+                                        application.campaign.owner
+                                          .profileImageUrl
+                                      }
+                                      alt={application.campaign.owner.name}
                                       className="h-full w-full object-cover"
                                     />
                                   </div>
                                 ) : (
                                   <div className="h-12 w-12 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
                                     <span className="font-semibold text-blue-400">
-                                      {application.brandName.charAt(0)}
+                                      {application.campaign.owner.name.charAt(
+                                        0
+                                      )}
                                     </span>
                                   </div>
                                 )}
 
                                 <div>
                                   <h3 className="font-semibold text-white">
-                                    {application.campaignName}
+                                    {application.campaign.name}
                                   </h3>
                                   <p className="text-sm text-neutral-400">
-                                    {application.brandName}
+                                    {application.campaign.owner.name}
                                   </p>
                                   <p className="text-sm mt-1">
                                     <span className="text-neutral-400">
@@ -907,7 +895,7 @@ export default function UnifiedDashboard() {
                                       Applied:
                                     </span>{" "}
                                     {new Date(
-                                      application.appliedAt
+                                      application.createdAt
                                     ).toLocaleDateString()}
                                   </p>
                                 </div>
@@ -919,7 +907,7 @@ export default function UnifiedDashboard() {
                                     Base Fee
                                   </p>
                                   <p className="font-medium text-white">
-                                    ${application.baseFee}
+                                    ${application.campaign.baseFee / 1_000_000}
                                   </p>
                                 </div>
                                 <div className="text-center bg-neutral-800 px-3 py-2 rounded-lg">
@@ -927,7 +915,7 @@ export default function UnifiedDashboard() {
                                     Potential Bonus
                                   </p>
                                   <p className="font-medium text-white">
-                                    ${application.bonusFee}
+                                    ${application.campaign.bonusFee / 1_000_000}
                                   </p>
                                 </div>
                                 <Badge
@@ -939,6 +927,7 @@ export default function UnifiedDashboard() {
                                 </Badge>
                               </div>
 
+                              {/* TODO: need to fix this one yes */}
                               {application.status === "approved" && (
                                 <Button
                                   className="rounded-full bg-blue-500 hover:bg-blue-600 text-white transition-all mt-2 lg:mt-0"
@@ -1361,7 +1350,7 @@ export default function UnifiedDashboard() {
                       </h3>
                       <p className="text-sm text-neutral-300">
                         ${creatorEarningsSummary.thisMonth} earned this month •{" "}
-                        {appliedCampaigns.length} applications
+                        {userApplications!?.data.length} applications
                       </p>
                     </div>
                   </div>

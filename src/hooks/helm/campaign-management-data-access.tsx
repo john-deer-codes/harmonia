@@ -1476,44 +1476,127 @@ export function useReclaimRemainingFunds() {
   });
 }
 
-// Get user's applications across all campaigns
-export function useUserApplications({
-  userId,
-  page = 1,
-  limit = 20,
-}: {
-  userId: string;
+interface UserApplicationsParams {
   page?: number;
   limit?: number;
-}) {
+  orderBy?: "createdAt" | "updatedAt";
+  orderDirection?: "asc" | "desc";
+}
+
+interface ApplicationData {
+  id: string;
+  campaignId: string;
+  applicantId: string;
+  status: "pending" | "approved" | "rejected";
+  pitch?: string;
+  mediaLinks: string[];
+  engagementStats: any;
+  createdAt: string;
+  updatedAt: string;
+  reviewedAt?: string;
+  rejectionReason?: string;
+  campaign: {
+    id: string;
+    name: string;
+    description: string;
+    baseFee: number;
+    bonusFee: number;
+    status: string;
+    endDate: string;
+    owner: {
+      name: string;
+      profileImageUrl: string;
+      username: string;
+    };
+    draftId: string;
+  };
+}
+
+interface PaginatedApplicationsResponse {
+  data: ApplicationData[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+  };
+}
+
+// Get user's applications across all campaigns
+export function useUserApplications({
+  page = 1,
+  limit = 20,
+  orderBy = "createdAt",
+  orderDirection = "desc",
+}: UserApplicationsParams) {
   const { cluster } = useCluster();
 
-  return useQuery({
-    queryKey: ["helm", "user-applications", { cluster, userId, page, limit }],
+  return useQuery<PaginatedApplicationsResponse>({
+    queryKey: [
+      "helm",
+      "user-applications",
+      {
+        cluster,
+        page,
+        limit,
+        orderBy,
+        orderDirection,
+      },
+    ],
     queryFn: async () => {
-      try {
-        if (!userId) return { data: [], pagination: {} };
+      const userId = localStorage.getItem("helm_app_current_user_id");
 
-        const params = new URLSearchParams({
-          page: page.toString(),
-          limit: limit.toString(),
-        });
-
-        const response = await fetch(
-          `/api/users/${userId}/applications?${params.toString()}`
-        );
-        if (!response.ok) {
-          throw new Error("Failed to fetch user applications");
-        }
-
-        const data = await response.json();
-        return data;
-      } catch (error) {
-        console.error("Failed to fetch user applications:", error);
-        throw error;
+      if (!userId) {
+        return {
+          data: [],
+          pagination: {
+            page: 1,
+            limit: 20,
+            total: 0,
+            totalPages: 0,
+            hasNext: false,
+            hasPrev: false,
+          },
+        };
       }
+
+      const params = new URLSearchParams({
+        userId,
+        page: page.toString(),
+        limit: limit.toString(),
+        orderBy,
+        orderDirection,
+      });
+
+      const response = await fetch(
+        `/api/campaigns/applications?${params.toString()}`
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.error ||
+            `HTTP ${response.status}: Failed to fetch user applications`
+        );
+      }
+
+      const result = await response.json();
+      console.log(" from users applied to campaigns");
+      console.dir(result, { depth: null });
+      return result;
     },
-    enabled: !!userId,
+    enabled: true,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
+    retry: (failureCount, error) => {
+      // Don't retry on 4xx errors
+      if (error instanceof Error && error.message.includes("HTTP 4")) {
+        return false;
+      }
+      return failureCount < 3;
+    },
   });
 }
 

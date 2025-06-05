@@ -1372,27 +1372,65 @@ export class PrismaCampaignService {
         skip,
         take: limit,
         orderBy: { [orderBy]: orderDirection },
+
         include: {
           campaign: {
             select: {
               id: true,
               name: true,
-              description: true,
               baseFee: true,
               status: true,
-              endDate: true,
+              enablePerformanceBonus: true,
+              engagementMetrics: true,
+              prizes: true,
+              owner: {
+                select: {
+                  name: true,
+                  username: true,
+                  profileImageUrl: true,
+                },
+              },
             },
           },
+          wonSlot: {
+            select: {
+              sharedDraft: {
+                select: {
+                  draftId: true,
+                },
+              },
+            },
+          },
+        },
+        omit: {
+          engagementStats: true,
+          mediaLinks: true,
+          pitch: true,
+          reviewedAt: true,
+          campaignId: true,
         },
       });
 
       // Transform application data
       const transformedApplications = applications.map((app) => ({
         ...app,
-        mediaLinks: app.mediaLinks ? JSON.parse(app.mediaLinks) : [],
-        engagementStats: app.engagementStats
-          ? JSON.parse(app.engagementStats)
-          : null,
+        campaign: {
+          ...app.campaign,
+          bonusFee: app.campaign.enablePerformanceBonus
+            ? JSON.parse(app.campaign.engagementMetrics!).reduce(
+                (sum: number, current: any) => sum + current.threshold,
+                0
+              ) * 1_000_000 //TODO: to be removed later
+            : 0 +
+              (app.campaign.prizes
+                ? JSON.parse(app.campaign.prizes!)[0].amount
+                : 0),
+
+          engagementMetrics: undefined,
+          prizes: undefined,
+          draftId: app.wonSlot?.sharedDraft?.draftId,
+        },
+        wonSlot: undefined,
       }));
 
       const totalPages = Math.ceil(total / limit);
