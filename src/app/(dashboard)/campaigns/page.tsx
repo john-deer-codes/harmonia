@@ -215,7 +215,7 @@ export default function CampaignMarketplace() {
   const pagination = useMemo(() => {
     return (
       campaignsResponse?.pagination || {
-        currentPage: 1,
+        page: 1,
         totalPages: 1,
         totalCount: campaigns.length,
       }
@@ -1119,7 +1119,7 @@ export default function CampaignMarketplace() {
               variant="outline"
               size="icon"
               onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-              disabled={pagination.currentPage === 1}
+              disabled={pagination.page === 1}
               className="border-neutral-700 text-white hover:bg-neutral-800 disabled:opacity-50"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -1134,15 +1134,15 @@ export default function CampaignMarketplace() {
                   pageNum = i + 1;
                 } else {
                   // Smart pagination
-                  if (pagination.currentPage <= 3) {
+                  if (pagination.page <= 3) {
                     pageNum = i + 1;
                   } else if (
-                    pagination.currentPage >=
+                    pagination.page >=
                     pagination.totalPages - 2
                   ) {
                     pageNum = pagination.totalPages - 4 + i;
                   } else {
-                    pageNum = pagination.currentPage - 2 + i;
+                    pageNum = pagination.page - 2 + i;
                   }
                 }
 
@@ -1150,11 +1150,11 @@ export default function CampaignMarketplace() {
                   <Button
                     key={pageNum}
                     variant={
-                      pagination.currentPage === pageNum ? "default" : "outline"
+                      pagination.page === pageNum ? "default" : "outline"
                     }
                     onClick={() => setCurrentPage(pageNum)}
                     className={
-                      pagination.currentPage === pageNum
+                      pagination.page === pageNum
                         ? "bg-blue-600 hover:bg-blue-700 text-white"
                         : "border-neutral-700 text-white hover:bg-neutral-800"
                     }
@@ -1166,7 +1166,7 @@ export default function CampaignMarketplace() {
             )}
 
             {pagination.totalPages > 5 &&
-              pagination.currentPage < pagination.totalPages - 2 && (
+              pagination.page < pagination.totalPages - 2 && (
                 <>
                   <span className="flex items-center text-neutral-500">
                     ...
@@ -1189,7 +1189,7 @@ export default function CampaignMarketplace() {
                   Math.min(prev + 1, pagination.totalPages)
                 )
               }
-              disabled={pagination.currentPage === pagination.totalPages}
+              disabled={pagination.page === pagination.totalPages}
               className="border-neutral-700 text-white hover:bg-neutral-800 disabled:opacity-50"
             >
               <ChevronRight className="h-4 w-4" />

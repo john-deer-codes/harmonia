@@ -1,6 +1,7 @@
 import { campaignService } from "@/lib/db/services";
 import { getUserData } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
 
     // Extract query parameters
-    const userId = userData.userId
+    const userId = userData.userId;
     const page = parseInt(searchParams.get("page") || "1");
     const limit = parseInt(searchParams.get("limit") || "20");
     const orderBy = searchParams.get("orderBy") || "createdAt";

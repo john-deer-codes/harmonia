@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -48,6 +48,7 @@ import {
 import { cn } from "@/utils/ts-merge";
 import {
   useCampaignApplications,
+  useCampaigns,
   useUserApplications,
 } from "@/hooks/helm/campaign-management-data-access";
 
@@ -98,46 +99,7 @@ const createdContent = [
   },
 ];
 
-// // // Brand Stuffs
-// Brand Mock Data
-const brandCampaigns = [
-  {
-    id: "1",
-    name: "Summer Product Launch",
-    status: "active",
-    createdAt: "2025-06-01",
-    budget: 2000,
-    spent: 600,
-    applicants: 15,
-    approvedCreators: 4,
-    pendingContent: 2,
-    publishedContent: 3,
-  },
-  {
-    id: "2",
-    name: "Crypto Education Series",
-    status: "active",
-    createdAt: "2025-06-05",
-    budget: 5000,
-    spent: 1500,
-    applicants: 28,
-    approvedCreators: 6,
-    pendingContent: 3,
-    publishedContent: 7,
-  },
-  {
-    id: "3",
-    name: "Spring Collection",
-    status: "completed",
-    createdAt: "2025-03-15",
-    budget: 3000,
-    spent: 3000,
-    applicants: 32,
-    approvedCreators: 10,
-    pendingContent: 0,
-    publishedContent: 15,
-  },
-];
+// // // // Brand Stuffs
 
 const pendingApplications = [
   {
@@ -198,23 +160,63 @@ export default function UnifiedDashboard() {
     error,
     refetch,
   } = useUserApplications({});
+  const [currentUserId, setCurrentUserId] = useState<string>("");
+
+  // Load user details from localStorage
+  useEffect(() => {
+    const userId = localStorage.getItem("helm_app_current_user_id");
+    setCurrentUserId(userId || "");
+  }, []);
+
+  const campaignFilters = useMemo(() => {
+    const filters: any = {
+      activeOnly: false,
+      page: 1,
+      limit: 20,
+      orderBy: "createdAt",
+      orderDirection: "desc",
+    };
+
+    if (currentUserId) {
+      filters.ownerId = currentUserId;
+    }
+
+    return filters;
+  }, [currentUserId]);
+
+  // Use the campaigns hook
+  const { data: brandCampaigns, isLoading: isbrandCampaignsLoading } =
+    useCampaigns(campaignFilters);
 
   // Brand calculations
-  const totalBudget = brandCampaigns.reduce(
-    (sum, campaign) => sum + campaign.budget,
-    0
-  );
-  const totalSpent = brandCampaigns.reduce(
-    (sum, campaign) => sum + campaign.spent,
-    0
-  );
-  const activeCampaigns = brandCampaigns.filter(
-    (c) => c.status === "active"
-  ).length;
-  const totalCreators = brandCampaigns.reduce(
-    (sum, campaign) => sum + campaign.approvedCreators,
-    0
-  );
+  const totalBudget =
+    brandCampaigns != null
+      ? brandCampaigns!?.data.reduce(
+          (sum, campaign) => sum + campaign.budget,
+          0
+        )
+      : 0;
+
+  const totalSpent =
+    brandCampaigns != null
+      ? brandCampaigns!?.data.reduce(
+          (sum, campaign) => sum + campaign.budget * 0.5, //TODO: fix later
+          0
+        )
+      : 0;
+
+  const activeCampaigns =
+    brandCampaigns != null
+      ? brandCampaigns!?.data.filter((c) => c.status === "active").length
+      : 0;
+
+  const totalCreators =
+    brandCampaigns != null
+      ? brandCampaigns!?.data.reduce(
+          (sum, campaign) => sum + (campaign.approvedCreatorCount ?? 0),
+          0
+        )
+      : 0;
 
   // Navigation handlers
   const handleBrowseCampaigns = () => {
@@ -1436,7 +1438,7 @@ export default function UnifiedDashboard() {
                     Your Campaigns
                   </h2>
                   <div className="grid gap-4">
-                    {brandCampaigns.map((campaign) => (
+                    {brandCampaigns?.data.map((campaign) => (
                       <Card
                         key={campaign.id}
                         className="bg-neutral-800 border border-neutral-700 rounded-xl overflow-hidden hover:border-neutral-600 transition-all"
@@ -1485,7 +1487,8 @@ export default function UnifiedDashboard() {
                                   Spent
                                 </p>
                                 <p className="font-medium text-white">
-                                  ${campaign.spent.toLocaleString()}
+                                  {/* TODO: need to fix budget */}$
+                                  {(campaign.budget * 0.5).toLocaleString()}
                                 </p>
                               </div>
                               <div className="text-center">
@@ -1493,7 +1496,7 @@ export default function UnifiedDashboard() {
                                   Creators
                                 </p>
                                 <p className="font-medium text-white">
-                                  {campaign.approvedCreators}
+                                  {campaign.approvedCreatorCount}
                                 </p>
                               </div>
                               <div className="text-center">
@@ -1501,7 +1504,7 @@ export default function UnifiedDashboard() {
                                   Content
                                 </p>
                                 <p className="font-medium text-white">
-                                  {campaign.publishedContent}
+                                  {campaign.contentCount}
                                 </p>
                               </div>
                             </div>
@@ -1608,7 +1611,7 @@ export default function UnifiedDashboard() {
                                   </span>
                                   <span className="text-white">
                                     {
-                                      brandCampaigns.find(
+                                      brandCampaigns?.data.find(
                                         (c) => c.id === application.campaignId
                                       )?.name
                                     }
@@ -1702,7 +1705,7 @@ export default function UnifiedDashboard() {
                                     </span>
                                     <Badge className="bg-blue-500/20 text-blue-300 border border-blue-500/30 ml-auto">
                                       {
-                                        brandCampaigns.find(
+                                        brandCampaigns?.data.find(
                                           (c) => c.id === content.campaignId
                                         )?.name
                                       }

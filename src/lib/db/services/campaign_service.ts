@@ -50,6 +50,10 @@ export interface CampaignFilters {
   hasAvailableSlots?: boolean;
   excludeApplied?: string; // Exclude campaigns user has already applied to
   excludeOwned?: string; // Exclude campaigns owned by this user
+
+  // Count Filters
+  countCreators?: string;
+  countSubmittedContent?: string;
 }
 
 export interface PaginationOptions {
@@ -2349,7 +2353,6 @@ export class PrismaCampaignService {
     }
   }
 
-  // Add this method to your PrismaCampaignService class
 
   /**
    * Get won campaign bid with user record by campaign ID and creator ID
@@ -2409,8 +2412,6 @@ export class PrismaCampaignService {
       throw error;
     }
   }
-
-  // Add these methods to your PrismaCampaignService class
 
   /**
    * Get campaigns that have pending notifications to send
@@ -2601,21 +2602,35 @@ export class PrismaCampaignService {
       : [];
     const prizes = campaign.prizes ? JSON.parse(campaign.prizes) : [];
 
-    // Get counts for applications, approved creators, and content
-    const [applicationCount, approvedCreatorCount, contentCount] =
-      await Promise.all([
-        this.prisma.campaign_applications.count({
-          where: { campaignId: campaign.id },
-        }),
-        this.prisma.campaign_creators.count({
-          where: { campaignId: campaign.id },
-        }),
-        // TODO
-        0,
-        // this.prisma.campaign_content.count({
-        //   where: { campaignId: campaign.id },
-        // }),
-      ]);
+    // Get counts for applications, approved creators, submitted content, and won slots
+    const [
+      applicationCount,
+      approvedCreatorCount,
+      submittedContentCount,
+      // wonSlotsCount,
+    ] = await Promise.all([
+      this.prisma.campaign_applications.count({
+        where: { campaignId: campaign.id },
+      }),
+      // Count accepted/approved creators from campaign_creators table
+      this.prisma.campaign_creators.count({
+        where: {
+          campaignId: campaign.id,
+          status: "active",
+        },
+      }),
+      // Count submitted content from won_campaign_bids
+      this.prisma.won_campaign_bids.count({
+        where: {
+          campaignId: campaign.id,
+          isSubmitted: true,
+        },
+      }),
+      // // Optional: Get total won slots count
+      // this.prisma.won_campaign_bids.count({
+      //   where: { campaignId: campaign.id },
+      // }),
+    ]);
 
     // Calculate computed fields
 
@@ -2652,7 +2667,7 @@ export class PrismaCampaignService {
       prizes: campaign.campaignType === "bounty" ? prizes : undefined,
       applicationCount,
       approvedCreatorCount,
-      contentCount,
+      contentCount: submittedContentCount,
       isActive,
       daysRemaining,
       availableSlots,

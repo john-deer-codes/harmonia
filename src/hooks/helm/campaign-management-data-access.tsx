@@ -15,6 +15,7 @@ import toast from "react-hot-toast";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { useCluster } from "@/components/cluster/cluster-data-access";
 import { useHelmProgram } from "./helm-program-data-access";
+import { PaginatedResponse } from "@/lib/db/services/campaign_service";
 
 // Campaign Types
 type CampaignDifficulty = "easy" | "medium" | "hard";
@@ -116,6 +117,42 @@ export interface CreateCampaignData {
   configHash: string;
   blockchainCampaignId?: string;
   teamId?: string;
+}
+
+interface UserApplicationsParams {
+  page?: number;
+  limit?: number;
+  orderBy?: "createdAt" | "updatedAt";
+  orderDirection?: "asc" | "desc";
+}
+
+interface ApplicationData {
+  id: string;
+  campaignId: string;
+  applicantId: string;
+  status: "pending" | "approved" | "rejected";
+  pitch?: string;
+  mediaLinks: string[];
+  engagementStats: any;
+  createdAt: string;
+  updatedAt: string;
+  reviewedAt?: string;
+  rejectionReason?: string;
+  campaign: {
+    id: string;
+    name: string;
+    description: string;
+    baseFee: number;
+    bonusFee: number;
+    status: string;
+    endDate: string;
+    owner: {
+      name: string;
+      profileImageUrl: string;
+      username: string;
+    };
+    draftId: string;
+  };
 }
 
 // Generate a hash for campaign config verification
@@ -234,6 +271,9 @@ const mapApiCampaignToUiCampaign = (apiCampaign: any): Campaign => {
     region: apiCampaign.region || "global",
     requirements: apiCampaign.requirements || [],
     contentExamples: apiCampaign.contentExamples || [],
+    applicationCount: apiCampaign.applicationCount,
+    approvedCreatorCount: apiCampaign.approvedCreatorCount,
+    submittedContentCount: apiCampaign.submittedContentCount,
   };
 };
 
@@ -283,19 +323,23 @@ export function useCampaigns(filters?: {
         }
 
         const data = await response.json();
+        console.log(" data from pulling campaign");
+        console.dir(data, { depth: null });
 
         // Handle paginated response
         if (data.data && data.pagination) {
           return {
             ...data,
             data: data.data.map(mapApiCampaignToUiCampaign) as Campaign[],
-          };
+          } as PaginatedResponse<Campaign>;
         }
 
-        // Handle direct array response
-        return Array.isArray(data)
-          ? (data.map(mapApiCampaignToUiCampaign) as Campaign[])
-          : ([] as Campaign[]);
+        // TODO: please check this;
+
+        // // Handle direct array response
+        // return Array.isArray(data)
+        //   ? (data.map(mapApiCampaignToUiCampaign) as Campaign[])
+        //   : ([] as Campaign[]);
       } catch (error) {
         console.error("Failed to fetch campaigns:", error);
         throw error;
@@ -1476,54 +1520,6 @@ export function useReclaimRemainingFunds() {
   });
 }
 
-interface UserApplicationsParams {
-  page?: number;
-  limit?: number;
-  orderBy?: "createdAt" | "updatedAt";
-  orderDirection?: "asc" | "desc";
-}
-
-interface ApplicationData {
-  id: string;
-  campaignId: string;
-  applicantId: string;
-  status: "pending" | "approved" | "rejected";
-  pitch?: string;
-  mediaLinks: string[];
-  engagementStats: any;
-  createdAt: string;
-  updatedAt: string;
-  reviewedAt?: string;
-  rejectionReason?: string;
-  campaign: {
-    id: string;
-    name: string;
-    description: string;
-    baseFee: number;
-    bonusFee: number;
-    status: string;
-    endDate: string;
-    owner: {
-      name: string;
-      profileImageUrl: string;
-      username: string;
-    };
-    draftId: string;
-  };
-}
-
-interface PaginatedApplicationsResponse {
-  data: ApplicationData[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-    hasNext: boolean;
-    hasPrev: boolean;
-  };
-}
-
 // Get user's applications across all campaigns
 export function useUserApplications({
   page = 1,
@@ -1533,7 +1529,7 @@ export function useUserApplications({
 }: UserApplicationsParams) {
   const { cluster } = useCluster();
 
-  return useQuery<PaginatedApplicationsResponse>({
+  return useQuery<PaginatedResponse<ApplicationData>>({
     queryKey: [
       "helm",
       "user-applications",
@@ -1583,8 +1579,8 @@ export function useUserApplications({
       }
 
       const result = await response.json();
-      console.log(" from users applied to campaigns");
-      console.dir(result, { depth: null });
+      // console.log(" from users applied to campaigns");
+      // console.dir(result, { depth: null });
       return result;
     },
     enabled: true,
