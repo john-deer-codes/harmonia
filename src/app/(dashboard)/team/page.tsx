@@ -36,7 +36,6 @@ import {
 } from "lucide-react";
 import { InviteMemberModal } from "@/components/team/InviteMemberModal";
 import { TeamRole } from "@/types/team";
-import { EmailPreview } from "@/components/email/EmailPreview";
 import toast from "react-hot-toast";
 import { cn } from "@/utils/ts-merge";
 
@@ -205,7 +204,9 @@ const AddMemberModal: React.FC<AddMemberModalProps> = ({
             <Input
               placeholder="Enter public key..."
               value={newMemberKey}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewMemberKey(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                setNewMemberKey(e.target.value)
+              }
               disabled={isLoading}
               className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
             />
@@ -503,7 +504,6 @@ export default function TeamManagementPage() {
     }
   };
 
-  const [showEmailPreview, setShowEmailPreview] = useState(false);
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -545,13 +545,7 @@ export default function TeamManagementPage() {
               <Mail className="w-4 h-4" />
               Invite Member
             </button> */}
-            <button
-              onClick={() => setShowEmailPreview(true)}
-              className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-transparent px-4 py-2.5 text-sm font-medium text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black"
-            >
-              <Eye className="w-4 h-4" />
-              Preview Email
-            </button>
+        
           </div>
 
           {/* Mobile menu button */}
@@ -600,24 +594,10 @@ export default function TeamManagementPage() {
                 <Mail className="w-4 h-4" />
                 Invite Member
               </button> */}
-              <button
-                onClick={() => {
-                  setShowEmailPreview(true);
-                  setShowMobileMenu(false);
-                }}
-                className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-transparent px-4 py-2.5 text-sm font-medium text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-300 w-full justify-center"
-              >
-                <Eye className="w-4 h-4" />
-                Preview Email
-              </button>
+             
             </div>
           )}
         </div>
-
-        <EmailPreview
-          isOpen={showEmailPreview}
-          onClose={() => setShowEmailPreview(false)}
-        />
 
         {/* Pending Invites Section - Responsive layout */}
         {pendingInvites.length > 0 && (
@@ -775,7 +755,9 @@ export default function TeamManagementPage() {
                 <Input
                   placeholder="Search by handle or key..."
                   value={searchQuery}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setSearchQuery(e.target.value)
+                  }
                   className="pl-10 bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
                 />
               </div>
