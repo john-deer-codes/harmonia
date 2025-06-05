@@ -7,7 +7,11 @@ import {
   notificationService,
   sharedDraftsService,
 } from "@/lib/db/services";
-import { CampaignType, CampaignStatus } from "@prisma/client";
+import {
+  CampaignType,
+  CampaignStatus,
+  CampaignApplicationStatus,
+} from "@prisma/client";
 import { PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
 
@@ -2353,7 +2357,6 @@ export class PrismaCampaignService {
     }
   }
 
-
   /**
    * Get won campaign bid with user record by campaign ID and creator ID
    */
@@ -2579,6 +2582,389 @@ export class PrismaCampaignService {
       });
     } catch (error) {
       console.error("Error marking reminder sent:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get all pending applications for campaigns owned by a user
+   */
+  async getUserCampaignApplications(
+    userId: string,
+    filters: {
+      status?: CampaignApplicationStatus | CampaignApplicationStatus[];
+      campaignId?: string;
+      searchTerm?: string; // Search in applicant name or campaign name
+      minFollowers?: number;
+      maxFollowers?: number;
+      verifiedOnly?: boolean;
+    } = {},
+    pagination: PaginationOptions = {}
+  ): Promise<
+    PaginatedResponse<{
+      // Application info
+      id: string;
+      campaignId: string;
+      status: CampaignApplicationStatus;
+      pitch?: string;
+      mediaLinks: string[];
+      engagementStats: any;
+      createdAt: string;
+      updatedAt: string;
+      reviewedAt?: string;
+      rejectionReason?: string;
+
+      // Applicant info
+      applicant: {
+        userId: string;
+        username: string;
+        name: string;
+        profileImageUrl?: string;
+        verified: boolean;
+        verifiedType?: string;
+        followerCount: number;
+        followingCount: number;
+        email?: string;
+        timezone?: string;
+      };
+
+      // Campaign info
+      campaign: {
+        id: string;
+        name: string;
+        description: string;
+        campaignType: CampaignType;
+        baseFee: number;
+        budget: number;
+        startDate: string;
+        endDate: string;
+        status: CampaignStatus;
+        maxCreators?: number;
+        minFollowers: number;
+        verifiedOnly: boolean;
+        tags: string[];
+        creatorCategories: string[];
+        enablePerformanceBonus: boolean;
+        engagementMetrics: any[];
+        prizes?: any[];
+        applicationCount: number;
+        approvedCreatorCount: number;
+        availableSlots?: number;
+        daysRemaining: number;
+        isActive: boolean;
+      };
+
+      // Additional useful data
+      campaignProgress: {
+        totalApplications: number;
+        pendingApplications: number;
+        approvedApplications: number;
+        rejectedApplications: number;
+        approvalRate: number; // percentage
+      };
+    }>
+  > {
+    try {
+      const {
+        page = 1,
+        limit = 20,
+        orderBy = "createdAt",
+        orderDirection = "desc",
+      } = pagination;
+
+      const skip = (page - 1) * limit;
+
+      // Build where clause for applications
+      const applicationWhere: any = {
+        campaign: {
+          ownerId: userId, // Only campaigns owned by this user
+        },
+      };
+
+      // Status filter
+      if (filters.status) {
+        if (Array.isArray(filters.status)) {
+          applicationWhere.status = { in: filters.status };
+        } else {
+          applicationWhere.status = filters.status;
+        }
+      } else {
+        // Default to pending applications
+        applicationWhere.status = "pending";
+      }
+
+      // Campaign filter
+      if (filters.campaignId) {
+        applicationWhere.campaignId = filters.campaignId;
+      }
+
+      // Search filter (applicant name or campaign name)
+      if (filters.searchTerm) {
+        applicationWhere.OR = [
+          {
+            applicant: {
+              name: { contains: filters.searchTerm, mode: "insensitive" },
+            },
+          },
+          {
+            applicant: {
+              username: { contains: filters.searchTerm, mode: "insensitive" },
+            },
+          },
+          {
+            campaign: {
+              name: { contains: filters.searchTerm, mode: "insensitive" },
+            },
+          },
+        ];
+      }
+
+      // Follower filters
+      if (filters.minFollowers !== undefined) {
+        applicationWhere.applicant = {
+          ...applicationWhere.applicant,
+          followerCount: {
+            ...applicationWhere.applicant?.followerCount,
+            gte: filters.minFollowers,
+          },
+        };
+      }
+
+      if (filters.maxFollowers !== undefined) {
+        applicationWhere.applicant = {
+          ...applicationWhere.applicant,
+          followerCount: {
+            ...applicationWhere.applicant?.followerCount,
+            lte: filters.maxFollowers,
+          },
+        };
+      }
+
+      // Verified filter
+      if (filters.verifiedOnly !== undefined) {
+        applicationWhere.applicant = {
+          ...applicationWhere.applicant,
+          verified: filters.verifiedOnly,
+        };
+      }
+
+      // Get total count
+      const total = await this.prisma.campaign_applications.count({
+        where: applicationWhere,
+      });
+
+      // Get applications with related data
+      const applications = await this.prisma.campaign_applications.findMany({
+        where: applicationWhere,
+        skip,
+        take: limit,
+        orderBy: { [orderBy]: orderDirection },
+        include: {
+          applicant: {
+            select: {
+              userId: true,
+              username: true,
+              name: true,
+              profileImageUrl: true,
+              verified: true,
+              verifiedType: true,
+              followerCount: true,
+              followingCount: true,
+              email: true,
+              timezone: true,
+            },
+          },
+          campaign: {
+            select: {
+              id: true,
+              name: true,
+              description: true,
+              campaignType: true,
+              baseFee: true,
+              budget: true,
+              startDate: true,
+              endDate: true,
+              status: true,
+              maxCreators: true,
+              minFollowers: true,
+              verifiedOnly: true,
+              tags: true,
+              creatorCategories: true,
+              enablePerformanceBonus: true,
+              engagementMetrics: true,
+              prizes: true,
+              ownerId: true,
+            },
+          },
+        },
+      });
+
+      // Get campaign statistics for each unique campaign
+      const campaignIds = [
+        ...new Set(applications.map((app) => app.campaignId)),
+      ];
+      const campaignStats = await Promise.all(
+        campaignIds.map(async (campaignId) => {
+          const [
+            totalApplications,
+            pendingApplications,
+            approvedApplications,
+            rejectedApplications,
+            approvedCreatorCount,
+          ] = await Promise.all([
+            this.prisma.campaign_applications.count({
+              where: { campaignId },
+            }),
+            this.prisma.campaign_applications.count({
+              where: { campaignId, status: "pending" },
+            }),
+            this.prisma.campaign_applications.count({
+              where: { campaignId, status: "approved" },
+            }),
+            this.prisma.campaign_applications.count({
+              where: { campaignId, status: "rejected" },
+            }),
+            this.prisma.campaign_creators.count({
+              where: { campaignId, status: "active" },
+            }),
+          ]);
+
+          const approvalRate =
+            totalApplications > 0
+              ? (approvedApplications / totalApplications) * 100
+              : 0;
+
+          return {
+            campaignId,
+            totalApplications,
+            pendingApplications,
+            approvedApplications,
+            rejectedApplications,
+            approvedCreatorCount,
+            approvalRate: Math.round(approvalRate * 100) / 100, // Round to 2 decimal places
+          };
+        })
+      );
+
+      // Create a map for quick lookup of campaign stats
+      const statsMap = new Map(
+        campaignStats.map((stat) => [stat.campaignId, stat])
+      );
+
+      // Transform the applications data
+      const transformedApplications = await Promise.all(
+        applications.map(async (app) => {
+          const now = new Date();
+          const endDate = new Date(app.campaign.endDate);
+          const daysRemaining = Math.max(
+            0,
+            Math.ceil(
+              (endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
+            )
+          );
+
+          const isActive =
+            app.campaign.status === "active" &&
+            new Date(app.campaign.startDate) <= now &&
+            endDate >= now;
+
+          const stats = statsMap.get(app.campaignId);
+          const availableSlots = app.campaign.maxCreators
+            ? Math.max(
+                0,
+                app.campaign.maxCreators - (stats?.approvedCreatorCount || 0)
+              )
+            : undefined;
+
+          return {
+            // Application info
+            id: app.id,
+            campaignId: app.campaignId,
+            status: app.status,
+            pitch: app.pitch || undefined,
+            mediaLinks: app.mediaLinks ? JSON.parse(app.mediaLinks) : [],
+            engagementStats: app.engagementStats
+              ? JSON.parse(app.engagementStats)
+              : null,
+            createdAt: app.createdAt,
+            updatedAt: app.updatedAt,
+            reviewedAt: app.reviewedAt || undefined,
+            rejectionReason: app.rejectionReason || undefined,
+
+            // Applicant info
+            applicant: {
+              userId: app.applicant.userId,
+              username: app.applicant.username,
+              name: app.applicant.name,
+              profileImageUrl: app.applicant.profileImageUrl || undefined,
+              verified: app.applicant.verified,
+              verifiedType: app.applicant.verifiedType || undefined,
+              followerCount: app.applicant.followerCount,
+              followingCount: app.applicant.followingCount,
+              email: app.applicant.email || undefined,
+              timezone: app.applicant.timezone || undefined,
+            },
+
+            // Campaign info
+            campaign: {
+              id: app.campaign.id,
+              name: app.campaign.name,
+              description: app.campaign.description,
+              campaignType: app.campaign.campaignType,
+              baseFee: app.campaign.baseFee,
+              budget: app.campaign.budget,
+              startDate: app.campaign.startDate,
+              endDate: app.campaign.endDate,
+              status: app.campaign.status,
+              maxCreators: app.campaign.maxCreators || undefined,
+              minFollowers: app.campaign.minFollowers,
+              verifiedOnly: app.campaign.verifiedOnly,
+              tags: app.campaign.tags ? JSON.parse(app.campaign.tags) : [],
+              creatorCategories: app.campaign.creatorCategories
+                ? JSON.parse(app.campaign.creatorCategories)
+                : [],
+              enablePerformanceBonus: app.campaign.enablePerformanceBonus,
+              engagementMetrics: app.campaign.engagementMetrics
+                ? JSON.parse(app.campaign.engagementMetrics)
+                : [],
+              prizes:
+                app.campaign.campaignType === "bounty" && app.campaign.prizes
+                  ? JSON.parse(app.campaign.prizes)
+                  : undefined,
+              applicationCount: stats?.totalApplications || 0,
+              approvedCreatorCount: stats?.approvedCreatorCount || 0,
+              availableSlots,
+              daysRemaining,
+              isActive,
+            },
+
+            // Campaign progress
+            campaignProgress: {
+              totalApplications: stats?.totalApplications || 0,
+              pendingApplications: stats?.pendingApplications || 0,
+              approvedApplications: stats?.approvedApplications || 0,
+              rejectedApplications: stats?.rejectedApplications || 0,
+              approvalRate: stats?.approvalRate || 0,
+            },
+          };
+        })
+      );
+
+      const totalPages = Math.ceil(total / limit);
+
+      return {
+        data: transformedApplications,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages,
+          hasNext: page < totalPages,
+          hasPrev: page > 1,
+        },
+      };
+    } catch (error) {
+      console.error("Error fetching user campaign applications:", error);
       throw error;
     }
   }

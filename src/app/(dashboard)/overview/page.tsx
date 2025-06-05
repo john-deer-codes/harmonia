@@ -49,7 +49,9 @@ import { cn } from "@/utils/ts-merge";
 import {
   useCampaignApplications,
   useCampaigns,
+  useReviewApplication,
   useUserApplications,
+  useUserCampaignApplications,
 } from "@/hooks/helm/campaign-management-data-access";
 
 // Creator Mock Data
@@ -101,28 +103,28 @@ const createdContent = [
 
 // // // // Brand Stuffs
 
-const pendingApplications = [
-  {
-    id: "app1",
-    campaignId: "1",
-    creatorName: "Alex Style",
-    creatorHandle: "@alexstyle",
-    creatorAvatar: "/creators/alex.jpg",
-    followers: 15000,
-    appliedAt: "2025-06-10",
-    previousWork: "https://twitter.com/alexstyle/status/1234567890",
-  },
-  {
-    id: "app2",
-    campaignId: "1",
-    creatorName: "Fashion Forward",
-    creatorHandle: "@fashionforward",
-    creatorAvatar: "/creators/fashion.jpg",
-    followers: 22000,
-    appliedAt: "2025-06-11",
-    previousWork: "https://twitter.com/fashionforward/status/9876543210",
-  },
-];
+// const pendingApplications = [
+//   {
+//     id: "app1",
+//     campaignId: "1",
+//     creatorName: "Alex Style",
+//     creatorHandle: "@alexstyle",
+//     creatorAvatar: "/creators/alex.jpg",
+//     followers: 15000,
+//     appliedAt: "2025-06-10",
+//     previousWork: "https://twitter.com/alexstyle/status/1234567890",
+//   },
+//   {
+//     id: "app2",
+//     campaignId: "1",
+//     creatorName: "Fashion Forward",
+//     creatorHandle: "@fashionforward",
+//     creatorAvatar: "/creators/fashion.jpg",
+//     followers: 22000,
+//     appliedAt: "2025-06-11",
+//     previousWork: "https://twitter.com/fashionforward/status/9876543210",
+//   },
+// ];
 
 const pendingContent = [
   {
@@ -161,12 +163,40 @@ export default function UnifiedDashboard() {
     refetch,
   } = useUserApplications({});
   const [currentUserId, setCurrentUserId] = useState<string>("");
+  const reviewApplicationMutation = useReviewApplication();
+
+  const {
+    data: brandCampaignApplications,
+    isLoading: isBrandCampaignApplicationsLoading,
+    error: BrandCampaignApplicationserror,
+  } = useUserCampaignApplications({
+    userId: currentUserId,
+    status: "pending",
+    page: 1,
+    limit: 20,
+  });
 
   // Load user details from localStorage
   useEffect(() => {
     const userId = localStorage.getItem("helm_app_current_user_id");
     setCurrentUserId(userId || "");
   }, []);
+
+  //   useEffect(() => {
+  //   if (reviewApplicationMutation.isSuccess) {
+  //     toast({
+  //       title: "Application reviewed",
+  //       description: "The application has been processed successfully.",
+  //     });
+  //   }
+  //   if (reviewApplicationMutation.isError) {
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to process application. Please try again.",
+  //       variant: "destructive",
+  //     });
+  //   }
+  // }, [reviewApplicationMutation.isSuccess, reviewApplicationMutation.isError]);
 
   const campaignFilters = useMemo(() => {
     const filters: any = {
@@ -233,15 +263,6 @@ export default function UnifiedDashboard() {
 
   const handleViewContent = (contentId: string) => {
     router.push(`/content/${contentId}`);
-  };
-
-  // Brand action handlers
-  const handleApproveApplication = async (applicationId: string) => {
-    console.log(`Approving application ${applicationId}`);
-  };
-
-  const handleRejectApplication = async (applicationId: string) => {
-    console.log(`Rejecting application ${applicationId}`);
   };
 
   const handleApproveContent = async (contentId: string) => {
@@ -343,9 +364,11 @@ export default function UnifiedDashboard() {
             >
               <Sparkles className="h-4 w-4" />
               Brand
-              {pendingApplications.length + pendingContent.length > 0 && (
-                <Badge className="bg-blue-500/20 text-blue-400 text-xs">
-                  {pendingApplications.length + pendingContent.length}
+              {brandCampaignApplications!?.data.length + pendingContent.length >
+                0 && (
+                <Badge className="bg-blue-500/20 text-blue-400 text-xs animate-pulse">
+                  {brandCampaignApplications!?.data.length +
+                    pendingContent.length}
                 </Badge>
               )}
             </TabsTrigger>
@@ -373,75 +396,93 @@ export default function UnifiedDashboard() {
             </div>
 
             {/* Creator Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
-                <CardContent className="pt-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-neutral-400">This Month</p>
-                      <p className="text-2xl font-bold text-white">
-                        ${creatorEarningsSummary.thisMonth}
-                      </p>
+            {isLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                {[...Array(4)].map((_, i) => (
+                  <Card
+                    key={i}
+                    className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden"
+                  >
+                    <CardContent className="pt-6">
+                      <div className="animate-pulse">
+                        <div className="h-4 bg-neutral-700 rounded w-20 mb-2"></div>
+                        <div className="h-8 bg-neutral-700 rounded w-16"></div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
+                  <CardContent className="pt-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-neutral-400">This Month</p>
+                        <p className="text-2xl font-bold text-white">
+                          ${creatorEarningsSummary.thisMonth}
+                        </p>
+                      </div>
+                      <div className="bg-blue-500/20 p-2 rounded-full">
+                        <CircleDollarSign className="h-5 w-5 text-blue-400" />
+                      </div>
                     </div>
-                    <div className="bg-blue-500/20 p-2 rounded-full">
-                      <CircleDollarSign className="h-5 w-5 text-blue-400" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
 
-              <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
-                <CardContent className="pt-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-neutral-400">Last Month</p>
-                      <p className="text-2xl font-bold text-white">
-                        ${creatorEarningsSummary.lastMonth}
-                      </p>
+                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
+                  <CardContent className="pt-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-neutral-400">Last Month</p>
+                        <p className="text-2xl font-bold text-white">
+                          ${creatorEarningsSummary.lastMonth}
+                        </p>
+                      </div>
+                      <div className="bg-blue-500/20 p-2 rounded-full">
+                        <CircleDollarSign className="h-5 w-5 text-blue-400" />
+                      </div>
                     </div>
-                    <div className="bg-blue-500/20 p-2 rounded-full">
-                      <CircleDollarSign className="h-5 w-5 text-blue-400" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
 
-              <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
-                <CardContent className="pt-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-neutral-400">
-                        Pending Earnings
-                      </p>
-                      <p className="text-2xl font-bold text-white">
-                        ${creatorEarningsSummary.pending}
-                      </p>
+                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
+                  <CardContent className="pt-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-neutral-400">
+                          Pending Earnings
+                        </p>
+                        <p className="text-2xl font-bold text-white">
+                          ${creatorEarningsSummary.pending}
+                        </p>
+                      </div>
+                      <div className="bg-amber-500/20 p-2 rounded-full">
+                        <Clock className="h-5 w-5 text-amber-400" />
+                      </div>
                     </div>
-                    <div className="bg-amber-500/20 p-2 rounded-full">
-                      <Clock className="h-5 w-5 text-amber-400" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
 
-              <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
-                <CardContent className="pt-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-neutral-400">
-                        Lifetime Earnings
-                      </p>
-                      <p className="text-2xl font-bold text-white">
-                        ${creatorEarningsSummary.lifetimeEarnings}
-                      </p>
+                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
+                  <CardContent className="pt-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-neutral-400">
+                          Lifetime Earnings
+                        </p>
+                        <p className="text-2xl font-bold text-white">
+                          ${creatorEarningsSummary.lifetimeEarnings}
+                        </p>
+                      </div>
+                      <div className="bg-green-500/20 p-2 rounded-full">
+                        <TrendingUp className="h-5 w-5 text-green-400" />
+                      </div>
                     </div>
-                    <div className="bg-green-500/20 p-2 rounded-full">
-                      <TrendingUp className="h-5 w-5 text-green-400" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
 
             {/* Brand Summary for Creator */}
             <Card className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-500/20 rounded-xl mb-6">
@@ -836,18 +877,31 @@ export default function UnifiedDashboard() {
                   All Applications
                 </h2>
 
-                {userApplications!?.data.length === 0 ? (
+                {userApplications?.data.length === 0 ? (
                   <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
                     <CardContent className="flex flex-col items-center justify-center p-8">
+                      <div className="animate-bounce mb-4">
+                        <Search className="h-12 w-12 text-blue-400" />
+                      </div>
                       <p className="text-neutral-400 mb-3">
                         No applications yet
                       </p>
-                      <Button
-                        onClick={handleBrowseCampaigns}
-                        className="rounded-full bg-blue-500 hover:bg-blue-600 text-white"
-                      >
-                        Browse Campaigns
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={handleBrowseCampaigns}
+                          className="rounded-full bg-blue-500 hover:bg-blue-600 text-white"
+                        >
+                          Browse Campaigns
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => refetch()}
+                          className="rounded-full border-neutral-700"
+                        >
+                          <RefreshCcw className="mr-2 h-4 w-4" />
+                          Refresh
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 ) : (
@@ -1264,79 +1318,97 @@ export default function UnifiedDashboard() {
             </div>
 
             {/* Brand Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-neutral-400 mb-1">
-                        Active Campaigns
-                      </p>
-                      <p className="text-2xl font-bold text-white">
-                        {activeCampaigns}
-                      </p>
+            {isLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                {[...Array(4)].map((_, i) => (
+                  <Card
+                    key={i}
+                    className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden"
+                  >
+                    <CardContent className="pt-6">
+                      <div className="animate-pulse">
+                        <div className="h-4 bg-neutral-700 rounded w-20 mb-2"></div>
+                        <div className="h-8 bg-neutral-700 rounded w-16"></div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-neutral-400 mb-1">
+                          Active Campaigns
+                        </p>
+                        <p className="text-2xl font-bold text-white">
+                          {activeCampaigns}
+                        </p>
+                      </div>
+                      <div className="bg-blue-500/10 p-3 rounded-full">
+                        <RefreshCcw className="h-5 w-5 text-blue-400" />
+                      </div>
                     </div>
-                    <div className="bg-blue-500/10 p-3 rounded-full">
-                      <RefreshCcw className="h-5 w-5 text-blue-400" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
 
-              <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-neutral-400 mb-1">
-                        Total Budget
-                      </p>
-                      <p className="text-2xl font-bold text-white">
-                        ${totalBudget.toLocaleString()}
-                      </p>
+                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-neutral-400 mb-1">
+                          Total Budget
+                        </p>
+                        <p className="text-2xl font-bold text-white">
+                          ${totalBudget.toLocaleString()}
+                        </p>
+                      </div>
+                      <div className="bg-blue-500/10 p-3 rounded-full">
+                        <CircleDollarSign className="h-5 w-5 text-blue-400" />
+                      </div>
                     </div>
-                    <div className="bg-blue-500/10 p-3 rounded-full">
-                      <CircleDollarSign className="h-5 w-5 text-blue-400" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
 
-              <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-neutral-400 mb-1">
-                        Budget Spent
-                      </p>
-                      <p className="text-2xl font-bold text-white">
-                        ${totalSpent.toLocaleString()}
-                      </p>
+                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-neutral-400 mb-1">
+                          Budget Spent
+                        </p>
+                        <p className="text-2xl font-bold text-white">
+                          ${totalSpent.toLocaleString()}
+                        </p>
+                      </div>
+                      <div className="bg-green-500/10 p-3 rounded-full">
+                        <CircleDollarSign className="h-5 w-5 text-green-400" />
+                      </div>
                     </div>
-                    <div className="bg-green-500/10 p-3 rounded-full">
-                      <CircleDollarSign className="h-5 w-5 text-green-400" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
 
-              <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-neutral-400 mb-1">
-                        Active Creators
-                      </p>
-                      <p className="text-2xl font-bold text-white">
-                        {totalCreators}
-                      </p>
+                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-neutral-400 mb-1">
+                          Active Creators
+                        </p>
+                        <p className="text-2xl font-bold text-white">
+                          {totalCreators}
+                        </p>
+                      </div>
+                      <div className="bg-blue-500/10 p-3 rounded-full">
+                        <Users className="h-5 w-5 text-blue-400" />
+                      </div>
                     </div>
-                    <div className="bg-blue-500/10 p-3 rounded-full">
-                      <Users className="h-5 w-5 text-blue-400" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
 
             {/* Creator Summary for Brand */}
             <Card className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 rounded-xl mb-6">
@@ -1396,9 +1468,9 @@ export default function UnifiedDashboard() {
                     >
                       <div className="flex items-center">
                         Applications
-                        {pendingApplications.length > 0 && (
+                        {brandCampaignApplications!?.data.length > 0 && (
                           <Badge className="ml-2 bg-blue-500 text-white">
-                            {pendingApplications.length}
+                            {brandCampaignApplications!?.data.length}
                           </Badge>
                         )}
                       </div>
@@ -1559,7 +1631,7 @@ export default function UnifiedDashboard() {
                     Pending Applications
                   </h2>
 
-                  {pendingApplications.length === 0 ? (
+                  {brandCampaignApplications!?.data.length === 0 ? (
                     <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-8 text-center">
                       <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-neutral-700 mb-4">
                         <Users className="h-8 w-8 text-neutral-400" />
@@ -1574,7 +1646,7 @@ export default function UnifiedDashboard() {
                     </div>
                   ) : (
                     <div className="grid gap-4">
-                      {pendingApplications.map((application) => (
+                      {brandCampaignApplications!?.data.map((application) => (
                         <Card
                           key={application.id}
                           className="bg-neutral-800 border border-neutral-700 rounded-xl overflow-hidden hover:border-neutral-600 transition-all"
@@ -1583,22 +1655,22 @@ export default function UnifiedDashboard() {
                             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                               <div className="flex items-center gap-3">
                                 <div className="h-12 w-12 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 font-bold">
-                                  {application.creatorName.charAt(0)}
+                                  {application.applicant.name.charAt(0)}
                                 </div>
                                 <div>
                                   <div className="flex items-center gap-2">
                                     <h3 className="font-semibold text-white">
-                                      {application.creatorName}
+                                      {application.applicant.name}
                                     </h3>
                                     <span className="text-sm text-neutral-400">
-                                      {application.creatorHandle}
+                                      {application.applicant.username}
                                     </span>
                                   </div>
                                   <p className="text-sm text-neutral-300 mt-1">
-                                    {application.followers.toLocaleString()}{" "}
+                                    {application.applicant.followerCount.toLocaleString()}{" "}
                                     followers • Applied{" "}
                                     {new Date(
-                                      application.appliedAt
+                                      application.createdAt
                                     ).toLocaleDateString()}
                                   </p>
                                 </div>
@@ -1622,7 +1694,7 @@ export default function UnifiedDashboard() {
                                     Previous Work:{" "}
                                   </span>
                                   <a
-                                    href={application.previousWork}
+                                    href={application.mediaLinks[0]}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-blue-400 hover:text-blue-300 flex items-center gap-1"
@@ -1636,22 +1708,72 @@ export default function UnifiedDashboard() {
                               <div className="flex items-center gap-2 ml-auto">
                                 <Button
                                   variant="outline"
-                                  onClick={() =>
-                                    handleRejectApplication(application.id)
-                                  }
+                                  onClick={() => {
+                                    if (
+                                      confirm(
+                                        "Are you sure you want to reject this application?"
+                                      )
+                                    ) {
+                                      reviewApplicationMutation.mutate(
+                                        {
+                                          campaignId: application.campaign.id,
+                                          applicationId: application.id,
+                                          status: "rejected",
+                                          rejectionReason:
+                                            "Not a good fit for this campaign",
+                                        },
+                                        {
+                                          onSuccess: () => {
+                                            // Force refresh of applications data
+                                            refetch();
+                                          },
+                                        }
+                                      );
+                                    }
+                                  }}
+                                  disabled={reviewApplicationMutation.isPending}
                                   className="rounded-full border border-neutral-700 bg-transparent text-white hover:bg-neutral-700"
                                 >
-                                  <X className="mr-2 h-4 w-4" />
-                                  Decline
+                                  {reviewApplicationMutation.isPending ? (
+                                    <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <X className="mr-2 h-4 w-4" />
+                                  )}
+                                  {reviewApplicationMutation.isPending
+                                    ? "Processing..."
+                                    : "Decline"}
                                 </Button>
                                 <Button
-                                  onClick={() =>
-                                    handleApproveApplication(application.id)
-                                  }
+                                  onClick={() => {
+                                    reviewApplicationMutation.mutate(
+                                      {
+                                        campaignId: application.campaignId,
+                                        applicationId: application.id,
+                                        status: "approved",
+                                        agreedBaseFee:
+                                          application.campaign.baseFee,
+                                      },
+                                      {
+                                        onSuccess: () => {
+                                          refetch();
+
+                                          // This will refresh both applications and creators data
+                                          // since they use the same hook with different filters
+                                        },
+                                      }
+                                    );
+                                  }}
+                                  disabled={reviewApplicationMutation.isPending}
                                   className="rounded-full bg-blue-500 hover:bg-blue-600 text-white"
                                 >
-                                  <Check className="mr-2 h-4 w-4" />
-                                  Approve
+                                  {reviewApplicationMutation.isPending ? (
+                                    <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <Check className="mr-2 h-4 w-4" />
+                                  )}
+                                  {reviewApplicationMutation.isPending
+                                    ? "Processing..."
+                                    : "Approve"}
                                 </Button>
                               </div>
                             </div>

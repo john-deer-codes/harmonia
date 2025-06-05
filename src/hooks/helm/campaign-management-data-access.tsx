@@ -323,8 +323,8 @@ export function useCampaigns(filters?: {
         }
 
         const data = await response.json();
-        console.log(" data from pulling campaign");
-        console.dir(data, { depth: null });
+        // console.log(" data from pulling campaign");
+        // console.dir(data, { depth: null });
 
         // Handle paginated response
         if (data.data && data.pagination) {
@@ -1758,6 +1758,185 @@ export function useCampaignApplication({
       }
     },
     enabled: !!campaignId && !!applicationId,
+  });
+}
+
+// Add this to your existing campaign-management-data-access.tsx file
+
+// Types for the user campaign applications
+interface UserCampaignApplicationsParams {
+  userId: string;
+  status?: "pending" | "approved" | "rejected";
+  campaignId?: string;
+  searchTerm?: string;
+  minFollowers?: number;
+  maxFollowers?: number;
+  verifiedOnly?: boolean;
+  page?: number;
+  limit?: number;
+  orderBy?: "createdAt" | "updatedAt";
+  orderDirection?: "asc" | "desc";
+}
+
+interface CampaignApplicationData {
+  // Application info
+  id: string;
+  campaignId: string;
+  status: "pending" | "approved" | "rejected";
+  pitch?: string;
+  mediaLinks: string[];
+  engagementStats: any;
+  createdAt: string;
+  updatedAt: string;
+  reviewedAt?: string;
+  rejectionReason?: string;
+
+  // Applicant info
+  applicant: {
+    userId: string;
+    username: string;
+    name: string;
+    profileImageUrl?: string;
+    verified: boolean;
+    verifiedType?: string;
+    followerCount: number;
+    followingCount: number;
+    email?: string;
+    timezone?: string;
+  };
+
+  // Campaign info
+  campaign: {
+    id: string;
+    name: string;
+    description: string;
+    campaignType: CampaignType;
+    baseFee: number;
+    budget: number;
+    startDate: string;
+    endDate: string;
+    status: CampaignStatus;
+    maxCreators?: number;
+    minFollowers: number;
+    verifiedOnly: boolean;
+    tags: string[];
+    creatorCategories: string[];
+    enablePerformanceBonus: boolean;
+    engagementMetrics: any[];
+    prizes?: any[];
+    applicationCount: number;
+    approvedCreatorCount: number;
+    availableSlots?: number;
+    daysRemaining: number;
+    isActive: boolean;
+  };
+
+  // Campaign progress
+  campaignProgress: {
+    totalApplications: number;
+    pendingApplications: number;
+    approvedApplications: number;
+    rejectedApplications: number;
+    approvalRate: number;
+  };
+}
+
+// Get all campaign applications for campaigns owned by a user
+export function useUserCampaignApplications({
+  userId,
+  status = "pending",
+  campaignId,
+  searchTerm,
+  minFollowers,
+  maxFollowers,
+  verifiedOnly,
+  page = 1,
+  limit = 20,
+  orderBy = "createdAt",
+  orderDirection = "desc",
+}: UserCampaignApplicationsParams) {
+  const { cluster } = useCluster();
+
+  return useQuery<PaginatedResponse<CampaignApplicationData>>({
+    queryKey: [
+      "helm",
+      "user-campaign-applications",
+      {
+        cluster,
+        userId,
+        status,
+        campaignId,
+        searchTerm,
+        minFollowers,
+        maxFollowers,
+        verifiedOnly,
+        page,
+        limit,
+        orderBy,
+        orderDirection,
+      },
+    ],
+    queryFn: async () => {
+      if (!userId) {
+        return {
+          data: [],
+          pagination: {
+            page: 1,
+            limit: 20,
+            total: 0,
+            totalPages: 0,
+            hasNext: false,
+            hasPrev: false,
+          },
+        };
+      }
+
+      const params = new URLSearchParams({
+        userId,
+        page: page.toString(),
+        limit: limit.toString(),
+        orderBy,
+        orderDirection,
+      });
+
+      // Add optional filters
+      if (status) params.append("status", status);
+      if (campaignId) params.append("campaignId", campaignId);
+      if (searchTerm) params.append("searchTerm", searchTerm);
+      if (minFollowers !== undefined)
+        params.append("minFollowers", minFollowers.toString());
+      if (maxFollowers !== undefined)
+        params.append("maxFollowers", maxFollowers.toString());
+      if (verifiedOnly !== undefined)
+        params.append("verifiedOnly", verifiedOnly.toString());
+
+      const response = await fetch(
+        `/api/campaigns/owner/applications?${params.toString()}`
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.error ||
+            `HTTP ${response.status}: Failed to fetch user campaign applications`
+        );
+      }
+
+      const result = await response.json();
+      console.log(" a brand unapproved campaign applications");
+      console.dir(result, { depth: null });
+      return result;
+    },
+    enabled: !!userId,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    retry: (failureCount, error) => {
+      // Don't retry on 4xx errors
+      if (error instanceof Error && error.message.includes("HTTP 4")) {
+        return false;
+      }
+      return failureCount < 3;
+    },
   });
 }
 // // src/hooks/helm/campaign-management-data-access.tsx
