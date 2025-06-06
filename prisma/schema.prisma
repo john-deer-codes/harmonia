@@ -63,18 +63,22 @@ model user_tokens {
   notification_preferences notification_preferences[]
   notifications            notifications[]
 
-  createdSlots            won_bids[]                @relation("slotCreator")
-  boughtSlots             won_bids[]                @relation("slotBuyer")
-  campaign_applications   campaign_applications[]
-  creator_payouts         creator_payouts[]
-  bonus_progress          bonus_progress[]
-  engagement_metrics      engagement_metrics[]
-  ownedCampaigns          campaigns[]               @relation("campaignOwner")
-  engagement_aggregations engagement_aggregations[]
-  ownedCampaignSlots      won_campaign_bids[]       @relation("campaignSlotOwner")
-  creatorCampaignSlots    won_campaign_bids[]       @relation("campaignSlotCreator")
-  campaign_creators       campaign_creators[]       @relation("creatorProfile")
-  actorNotifications      notifications[]           @relation("notificationActor")
+  createdSlots                 won_bids[]                     @relation("slotCreator")
+  boughtSlots                  won_bids[]                     @relation("slotBuyer")
+  campaign_applications        campaign_applications[]
+  engagement_metrics           engagement_metrics[]
+  ownedCampaigns               campaigns[]                    @relation("campaignOwner")
+  engagement_aggregations      engagement_aggregations[]
+  ownedCampaignSlots           won_campaign_bids[]            @relation("campaignSlotOwner")
+  creatorCampaignSlots         won_campaign_bids[]            @relation("campaignSlotCreator")
+  campaign_creators            campaign_creators[]            @relation("creatorProfile")
+  actorNotifications           notifications[]                @relation("notificationActor")
+  transactions                 transactions[]
+  subscriptions                subscriptions[]
+  subscription_usage           subscription_usage[]
+  payment_methods              payment_methods[]
+  financial_monthly_aggregates financial_monthly_aggregates[]
+  transaction_disputes         transaction_disputes[]
 }
 
 //==============================================================================
@@ -356,17 +360,19 @@ model teams {
   updatedAt String // Last update timestamp
 
   // Relationships - members & content
-  members                 team_members[] // Team members
-  invites                 team_invites[] // Pending team invitations
-  draft_tweets            draft_tweets[] // Team's draft tweets
-  draft_threads           draft_threads[] // Team's draft threads
-  scheduled_tweets        scheduled_tweets[] // Team's scheduled tweets
-  scheduled_threads       scheduled_threads[] // Team's scheduled threads
-  published_content       published_content[]
-  campaigns               campaigns[]
-  notifications           notifications[]
-  engagement_aggregations engagement_aggregations[]
-  shared_drafts           shared_drafts[]
+  members                      team_members[] // Team members
+  invites                      team_invites[] // Pending team invitations
+  draft_tweets                 draft_tweets[] // Team's draft tweets
+  draft_threads                draft_threads[] // Team's draft threads
+  scheduled_tweets             scheduled_tweets[] // Team's scheduled tweets
+  scheduled_threads            scheduled_threads[] // Team's scheduled threads
+  published_content            published_content[]
+  campaigns                    campaigns[]
+  notifications                notifications[]
+  engagement_aggregations      engagement_aggregations[]
+  shared_drafts                shared_drafts[]
+  transactions                 transactions[]
+  financial_monthly_aggregates financial_monthly_aggregates[]
 }
 
 /// Stores team membership information
@@ -565,6 +571,7 @@ model campaigns {
   description            String // Campaign description
   contentGuidelines      String? // Additional content guidelines
   budget                 Float // Total campaign budget in USDC
+  spent                  Float        @default(0) // Total campaign budget in USDC
   startDate              String // Start date in ISO format
   endDate                String // End date in ISO format
   tags                   String? // JSON array of campaign tags
@@ -619,11 +626,11 @@ model campaigns {
   teamId                  String?
   team                    teams?                    @relation(fields: [teamId], references: [id], onDelete: SetNull)
   notifications           notifications[]
-  bonus_progress          bonus_progress[]
   engagement_metrics      engagement_metrics[]
   shared_drafts           shared_drafts[]
   engagement_aggregations engagement_aggregations[]
   campaignSlots           won_campaign_bids[]
+  transactions            transactions[]
 
   @@index([ownerId])
   @@index([status])
@@ -808,50 +815,6 @@ model won_campaign_bids {
   @@index([campaignOwnerId])
   @@index([acceptedCreatorId])
   @@index([status])
-}
-
-model creator_payouts {
-  id            String        @id
-  userId        String
-  amount        Float // Amount of this payout
-  type          String
-  status        PaymentStatus
-  sourceId      String // ID of campaign, auction, etc. that generated this
-  sourceType    PaymentSource
-  createdAt     String
-  completedAt   String? // When payment was completed
-  paymentAmount Float? // Final payment amount
-  paymentTxHash String? // Payment transaction hash
-
-  // Relationship to user
-  user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([type])
-  @@index([status])
-  @@index([sourceType, sourceId])
-}
-
-model bonus_progress {
-  id              String           @id
-  campaignId      String
-  contentId       String // ID of the draft_tweet or draft_thread
-  contentType     ContentType
-  creatorId       String // Creator user ID
-  currentProgress Int // Current progress percentage (0-100)
-  targetMetric    EngagementMetric // What metric to track ("engagement", "likes", etc.)
-  targetValue     Int // Target value to reach
-  currentValue    Int // Current value
-  isCompleted     Boolean          @default(false)
-  updatedAt       String
-
-  // Relationships
-  campaign campaigns   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  creator  user_tokens @relation(fields: [creatorId], references: [userId], onDelete: Cascade)
-
-  @@index([campaignId])
-  @@index([creatorId])
-  @@index([contentId, contentType])
 }
 
 model engagement_metrics {
@@ -1144,6 +1107,588 @@ model engagement_aggregations {
   @@index([userId, overallAttentionScore])
   @@index([contentType, avgEngagementRate])
 }
+
+//==============================================================================
+// COMPREHENSIVE FINANCIAL SYSTEM - REVENUE & PAYOUTS
+//==============================================================================
+
+/// Universal transaction model for all money movements
+model transactions {
+  id     String @id
+  userId String
+
+  // Transaction Classification
+  type      TransactionType // subscription, platform_fee, payout, auction_fee, etc.
+  direction TransactionDirection // inbound (revenue), outbound (payout)
+  category  TransactionCategory // recurring, one_time, bonus, penalty, etc.
+
+  // Financial Details
+  grossAmount   Float // Original amount before any fees
+  netAmount     Float // Final amount after fees/taxes
+  platformFee   Float @default(0) // Platform's cut
+  processingFee Float @default(0) // Payment processor fee
+  taxAmount     Float @default(0) // Tax amount if applicable
+
+  // Source & Context
+  sourceId   String? // ID of subscription, campaign, auction, etc.
+  sourceType TransactionSource? // subscription, campaign, auction, etc.
+
+  // Related Entities (for easier querying)
+  subscriptionId String? // Direct reference to subscription
+  campaignId     String? // Direct reference to campaign
+  auctionId      String? // Direct reference to auction
+  teamId         String? // Team context if applicable
+
+  // Status & Processing
+  status   TransactionStatus
+  priority TransactionPriority @default(normal)
+
+  // Temporal Tracking
+  periodStart  DateTime? // Start of billing/earning period
+  periodEnd    DateTime? // End of billing/earning period
+  scheduledFor DateTime? // When transaction should be processed
+  processedAt  DateTime? // When transaction was initiated
+  completedAt  DateTime? // When transaction was confirmed
+  failsAt      DateTime? // When transaction expires if not processed
+
+  // Payment Processing
+  paymentMethodId String? // Reference to payment method used
+  paymentProvider String? // stripe, paypal, crypto, etc.
+  externalTxId    String? // External payment processor transaction ID
+  stripeInvoiceId String? // Stripe invoice ID for subscriptions
+
+  // Failure & Retry Handling
+  failureReason String? // Reason for transaction failure
+  retryCount    Int       @default(0) // Number of retry attempts
+  maxRetries    Int       @default(3) // Maximum retry attempts
+  nextRetryAt   DateTime? // When to retry failed transaction
+
+  // Currency & Localization
+  currency     String @default("USD") // USD, EUR, etc.
+  exchangeRate Float? // Exchange rate used if currency conversion
+
+  // Metadata
+  description   String // Human-readable description
+  internalNotes String? // Internal admin notes
+  metadata      Json? // Additional structured data
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  user          user_tokens      @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  subscription  subscriptions?   @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  campaign      campaigns?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  team          teams?           @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  paymentMethod payment_methods? @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
+
+  // Link to disputes
+  disputes transaction_disputes[]
+
+  // Indexes for efficient queries
+  @@index([userId, direction, status])
+  @@index([userId, type, scheduledFor])
+  @@index([subscriptionId, status])
+  @@index([campaignId, direction])
+  @@index([status, scheduledFor])
+  @@index([type, direction, completedAt])
+  @@index([paymentProvider, externalTxId])
+  // Compound indexes for aggregations
+  @@index([userId, direction, type, completedAt])
+  @@index([type, status, completedAt])
+}
+
+/// User subscription plans and billing
+model subscriptions {
+  id     String @id
+  userId String
+
+  // Plan Details
+  planId   String // Reference to subscription plan
+  planName String // Plan name for historical tracking
+  planType SubscriptionType // free, basic, pro, enterprise, etc.
+
+  // Billing Configuration
+  billingInterval BillingInterval // monthly, quarterly, yearly
+  amount          Float // Base subscription amount
+  currency        String          @default("USD")
+
+  // Billing Cycle
+  currentPeriodStart DateTime // Start of current billing period
+  currentPeriodEnd   DateTime // End of current billing period
+  nextBillingDate    DateTime? // When next payment is due
+
+  // Status & Lifecycle
+  status             SubscriptionStatus
+  trialEndsAt        DateTime? // When trial period ends
+  canceledAt         DateTime? // When subscription was canceled
+  cancellationReason String? // Why subscription was canceled
+  pausedAt           DateTime? // When subscription was paused
+  resumesAt          DateTime? // When paused subscription resumes
+
+  // Payment Processing
+  defaultPaymentMethodId String? // Default payment method for this subscription
+  lastPaymentDate        DateTime? // Last successful payment
+  lastPaymentAmount      Float? // Amount of last payment
+  failedPaymentCount     Int       @default(0) // Consecutive failed payments
+
+  // Features & Limits
+  features Json? // Enabled features for this subscription
+  limits   Json? // Usage limits (posts per month, team members, etc.)
+  addOns   Json? // Additional purchased features
+
+  // Promo & Discounts
+  promoCode       String? // Applied promo code
+  discountPercent Float? // Discount percentage applied
+  discountAmount  Float? // Fixed discount amount
+  discountEndsAt  DateTime? // When discount expires
+
+  // External Integration
+  stripeCustomerId     String? // Stripe customer ID
+  stripeSubscriptionId String? @unique // Stripe subscription ID
+  paypalSubscriptionId String? @unique // PayPal subscription ID
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  user                 user_tokens          @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  plan                 subscription_plans   @relation(fields: [planId], references: [id])
+  defaultPaymentMethod payment_methods?     @relation(fields: [defaultPaymentMethodId], references: [id], onDelete: SetNull)
+  transactions         transactions[] // All billing transactions for this subscription
+  usageRecords         subscription_usage[] // Usage tracking
+
+  @@index([userId, status])
+  @@index([status, nextBillingDate])
+  @@index([planId, status])
+  @@index([stripeSubscriptionId])
+  @@index([paypalSubscriptionId])
+}
+
+/// Subscription plan definitions
+model subscription_plans {
+  id String @id
+
+  // Plan Identity
+  name        String // "Basic", "Pro", "Enterprise"
+  slug        String  @unique // "basic", "pro", "enterprise"
+  description String?
+
+  // Pricing
+  monthlyPrice Float
+  yearlyPrice  Float? // Optional yearly pricing
+  currency     String @default("USD")
+
+  // Plan Features
+  features Json // Available features as JSON
+  limits   Json // Usage limits as JSON
+
+  // Availability
+  isActive  Boolean @default(true)
+  isPublic  Boolean @default(true) // Whether shown in public pricing
+  sortOrder Int     @default(0) // Display order
+
+  // Metadata
+  metadata  Json? // Additional plan configuration
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  subscriptions subscriptions[]
+
+  @@index([isActive, isPublic])
+  @@index([sortOrder])
+}
+
+/// Track subscription usage for billing and limits
+model subscription_usage {
+  id             String @id @default(cuid())
+  subscriptionId String
+  userId         String
+
+  // Usage Period
+  periodStart DateTime
+  periodEnd   DateTime
+  periodKey   String // "2024-03" for easy querying
+
+  // Usage Metrics
+  postsCreated     Int @default(0)
+  threadsCreated   Int @default(0)
+  scheduledPosts   Int @default(0)
+  teamMembers      Int @default(0)
+  campaignsCreated Int @default(0)
+  auctionsCreated  Int @default(0)
+
+  // Feature Usage
+  aiAssistUsage  Int   @default(0) // AI writing assistant usage
+  analyticsViews Int   @default(0) // Analytics dashboard views
+  apiCalls       Int   @default(0) // API usage
+  storageUsed    Float @default(0) // Storage in MB
+
+  // Overage Tracking
+  overageCharges Float @default(0) // Additional charges for usage overages
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  subscription subscriptions @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  user         user_tokens   @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([subscriptionId, periodKey])
+  @@index([userId, periodStart])
+  @@index([subscriptionId, periodStart])
+}
+
+/// Enhanced payment methods supporting both revenue and payouts
+model payment_methods {
+  id     String @id
+  userId String
+
+  // Method Details
+  type       PaymentMethodType // bank, paypal, stripe, crypto, etc.
+  provider   String // stripe, paypal, coinbase, etc.
+  externalId String? // External provider's ID for this method
+
+  // Usage Classification
+  canReceivePayouts Boolean @default(false) // Can be used for receiving money
+  canMakePayments   Boolean @default(true) // Can be used for making payments
+
+  // Display Info
+  displayName String // User-friendly name
+  lastFour    String? // Last 4 digits for cards/accounts
+  brand       String? // visa, mastercard, etc.
+
+  // Status & Verification
+  isDefault  Boolean @default(false)
+  isVerified Boolean @default(false)
+  isActive   Boolean @default(true)
+
+  // Payment-specific fields
+  cardExpMonth Int? // For credit cards
+  cardExpYear  Int? // For credit cards
+
+  // Payout-specific fields
+  bankName      String? // For bank accounts
+  accountType   String? // checking, savings
+  routingNumber String? // For US bank accounts
+  swiftCode     String? // For international transfers
+
+  // Crypto-specific
+  walletAddress String? // For crypto payments
+  network       String? // ethereum, polygon, etc.
+
+  // Metadata
+  metadata   Json? // Provider-specific data
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  // Relationships
+  user          user_tokens     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  transactions  transactions[] // All transactions using this method
+  subscriptions subscriptions[] // Subscriptions using this as default method
+
+  @@index([userId, isDefault])
+  @@index([userId, isActive])
+  @@index([type, provider])
+  @@index([canReceivePayouts])
+  @@index([canMakePayments])
+}
+
+/// Monthly financial aggregations for efficient reporting
+model financial_monthly_aggregates {
+  id     String  @id @default(cuid())
+  userId String?
+  teamId String? // For team-level aggregations
+
+  // Time Period
+  year      Int
+  month     Int // 1-12
+  periodKey String // "2024-03" for easy querying
+
+  // === REVENUE (Money Coming In) ===
+  subscriptionRevenue Float @default(0) // Subscription payments
+  platformFeeRevenue  Float @default(0) // Platform fees from transactions
+  auctionFeeRevenue   Float @default(0) // Auction listing/success fees
+  oveargeRevenue      Float @default(0) // Usage overage charges
+  totalRevenue        Float @default(0) // Sum of all revenue
+
+  // === PAYOUTS (Money Going Out) ===
+  creatorPayouts Float @default(0) // Payments to creators
+  bonusPayouts   Float @default(0) // Performance bonuses
+  refundsIssued  Float @default(0) // Refunds given
+  totalPayouts   Float @default(0) // Sum of all payouts
+
+  // === NET FINANCIAL POSITION ===
+  netIncome    Float @default(0) // Revenue - Payouts
+  platformFees Float @default(0) // Fees paid to payment processors
+
+  // === TRANSACTION COUNTS ===
+  subscriptionCount Int @default(0) // Number of subscription payments
+  payoutCount       Int @default(0) // Number of creator payouts
+  refundCount       Int @default(0) // Number of refunds
+  totalTransactions Int @default(0) // Total transaction count
+
+  // === SUCCESS METRICS ===
+  successfulRevenue  Float @default(0) // Successfully collected revenue
+  failedRevenue      Float @default(0) // Failed revenue collection
+  successfulPayouts  Float @default(0) // Successfully sent payouts
+  failedPayouts      Float @default(0) // Failed payouts
+  revenueSuccessRate Float @default(0) // % of successful revenue collection
+  payoutSuccessRate  Float @default(0) // % of successful payouts
+
+  // === SUBSCRIPTION METRICS ===
+  newSubscriptions      Int   @default(0) // New subscriptions this month
+  canceledSubscriptions Int   @default(0) // Canceled subscriptions
+  activeSubscriptions   Int   @default(0) // Active subscriptions at month end
+  subscriptionChurnRate Float @default(0) // Churn rate percentage
+  avgRevenuePerUser     Float @default(0) // ARPU
+
+  // === PENDING TRANSACTIONS ===
+  pendingRevenue Float @default(0) // Pending subscription charges
+  pendingPayouts Float @default(0) // Pending creator payouts
+
+  // Metadata
+  computedAt DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  isComplete Boolean  @default(false) // Whether month is finalized
+
+  // Relationships
+  user user_tokens? @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  team teams?       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year, month, teamId])
+  @@index([userId, periodKey])
+  @@index([teamId, periodKey])
+  @@index([year, month])
+  @@index([totalRevenue])
+  @@index([netIncome])
+  @@index([isComplete])
+}
+
+/// Transaction dispute/issue tracking
+model transaction_disputes {
+  id            String @id
+  transactionId String
+  userId        String
+
+  // Dispute Details
+  type     DisputeType // chargeback, refund_request, billing_dispute, etc.
+  status   DisputeStatus       @default(open)
+  priority TransactionPriority @default(normal)
+
+  // Description
+  reason      String
+  description String?
+  evidence    Json? // Supporting documents/data
+
+  // Resolution
+  resolution String?
+  resolvedAt DateTime?
+  resolvedBy String? // Admin user ID
+
+  // Financial Impact
+  disputeAmount    Float
+  resolutionAmount Float? // Final settlement amount
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  transaction transactions @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  user        user_tokens  @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([type, status])
+  @@index([priority, createdAt])
+}
+
+/// Promo codes and discounts
+model promo_codes {
+  id String @id
+
+  // Code Details
+  code        String  @unique // The actual promo code
+  name        String // Internal name
+  description String?
+
+  // Discount Configuration
+  discountType  DiscountType // percentage, fixed_amount, free_trial
+  discountValue Float // Percentage (0-100) or fixed amount
+
+  // Applicability
+  planIds         String[] // Which plans this applies to (empty = all plans)
+  firstTimeOnly   Boolean          @default(false) // Only for first-time subscribers
+  billingInterval BillingInterval? // Specific billing interval (null = any)
+
+  // Usage Limits
+  maxUses        Int? // Maximum number of uses (null = unlimited)
+  currentUses    Int  @default(0) // Current usage count
+  maxUsesPerUser Int  @default(1) // Max uses per user
+
+  // Validity Period
+  validFrom  DateTime? // When code becomes valid
+  validUntil DateTime? // When code expires
+
+  // Status
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([code])
+  @@index([isActive, validFrom, validUntil])
+}
+
+//==============================================================================
+// ENHANCED ENUMS
+//==============================================================================
+
+enum TransactionType {
+  // Revenue (Inbound)
+  subscription_fee
+  setup_fee
+  overage_charge
+  platform_fee
+  auction_fee
+  campaign_fee
+
+  // Payouts (Outbound)  
+  creator_payout
+  campaign_payout
+  auction_payout
+  bonus_payout
+  referral_payout
+
+  // Adjustments
+  refund
+  chargeback
+  adjustment
+  penalty
+}
+
+enum TransactionDirection {
+  inbound // Money coming to platform (revenue)
+  outbound // Money leaving platform (payouts)
+}
+
+enum TransactionCategory {
+  recurring // Monthly subscriptions, etc.
+  one_time // Single payments
+  bonus // Performance bonuses
+  penalty // Fees/penalties
+  adjustment // Manual adjustments
+}
+
+enum TransactionStatus {
+  pending // Created but not yet processed
+  processing // Being processed by payment provider
+  completed // Successfully processed
+  failed // Processing failed
+  canceled // Manually canceled
+  refunded // Money returned
+  disputed // Under dispute
+}
+
+enum TransactionPriority {
+  urgent // Process immediately
+  normal // Standard processing
+  low // Can be delayed
+}
+
+enum TransactionSource {
+  subscription
+  campaign
+  auction
+  manual_adjustment
+  platform_fee
+  overage
+}
+
+enum SubscriptionType {
+  free
+  basic
+  pro
+  enterprise
+  custom
+}
+
+enum SubscriptionStatus {
+  active
+  trialing
+  past_due
+  canceled
+  unpaid
+  paused
+  incomplete
+  incomplete_expired
+}
+
+enum BillingInterval {
+  monthly
+  quarterly
+  yearly
+  weekly // For special cases
+}
+
+enum PaymentMethodType {
+  credit_card
+  debit_card
+  bank_account
+  paypal
+  stripe_connect
+  crypto_wallet
+  check
+  wire_transfer
+  apple_pay
+  google_pay
+}
+
+enum DisputeType {
+  chargeback
+  refund_request
+  billing_dispute
+  unauthorized_charge
+  technical_issue
+  service_dispute
+  other
+}
+
+enum DisputeStatus {
+  open
+  under_review
+  pending_evidence
+  escalated
+  resolved
+  closed
+}
+
+enum DiscountType {
+  percentage // 20% off
+  fixed_amount // $10 off
+  free_trial // Extended trial period
+  free_months // Free months
+}
+
+//==============================================================================
+// ADDITIONAL RELATIONSHIPS TO EXISTING MODELS
+//==============================================================================
+
+// Add these to your existing user_tokens model:
+// transactions            transactions[]
+// subscriptions           subscriptions[]
+// subscription_usage      subscription_usage[]
+// payment_methods         payment_methods[]
+// financial_aggregates    financial_monthly_aggregates[]
+// transaction_disputes    transaction_disputes[]
+
+// Add these to your existing teams model:
+// transactions            transactions[]
+// financial_aggregates    financial_monthly_aggregates[]
+
+// Add these to your existing campaigns model:
+// transactions            transactions[]
 
 enum TeamRole {
   admin
