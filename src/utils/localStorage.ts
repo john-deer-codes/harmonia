@@ -1,5 +1,6 @@
-// /utils/localStorage.ts
+// /utils/localStorage.ts 
 
+import Dexie, { Table } from "dexie";
 import { draftSync } from "@/lib/sync/draftSync";
 import { Tweet, Thread, ThreadWithTweets } from "@/types/drafts";
 
@@ -21,15 +22,52 @@ export interface TwitterUserDetails {
   cachedAt?: number;
 }
 
+// Database schema interfaces
+interface DBTweet extends Tweet {
+  userId: string; // Add userId for namespacing
+}
+
+interface DBThread extends Thread {
+  userId: string; // Add userId for namespacing
+}
+
+interface DBUserDetails extends TwitterUserDetails {
+  userId: string; // Primary key for user details
+}
+
+interface DBCurrentUser {
+  id: string; // Always "current"
+  userId: string;
+}
+
+// Dexie Database class
+class TweetDatabase extends Dexie {
+  tweets!: Table<DBTweet>;
+  threads!: Table<DBThread>;
+  userDetails!: Table<DBUserDetails>;
+  currentUser!: Table<DBCurrentUser>;
+
+  constructor() {
+    super("HelmTweetDatabase");
+
+    this.version(1).stores({
+      tweets: "++id, userId, threadId, status, createdAt, teamId, position",
+      threads: "++id, userId, status, createdAt, teamId",
+      userDetails: "++userId, cachedAt",
+      currentUser: "++id",
+    });
+  }
+}
+
 export class TweetStorageService {
   private static instance: TweetStorageService;
-  private readonly BASE_KEY = "helm_app";
-  private readonly USER_KEY = `${this.BASE_KEY}_current_user_id`;
-  private readonly LOCK_KEY = `${this.BASE_KEY}_operation_lock`;
+  private db: TweetDatabase;
   private lastSave: number = Date.now();
   private operationLocks: Map<string, boolean> = new Map();
 
-  private constructor() {}
+  private constructor() {
+    this.db = new TweetDatabase();
+  }
 
   static getInstance(): TweetStorageService {
     if (!TweetStorageService.instance) {
@@ -39,22 +77,32 @@ export class TweetStorageService {
   }
 
   // Helper method to get the current user ID
-  private getCurrentUserId(): string | null {
-    return localStorage.getItem(this.USER_KEY);
+  async getCurrentUserId(): Promise<string | null> {
+    try {
+      const currentUser = await this.db.currentUser.get("current");
+      return currentUser?.userId || null;
+    } catch (error) {
+      console.error("Error getting current user ID:", error);
+      return null;
+    }
   }
 
   // Helper method to set the current user ID
-  public setCurrentUserId(userId: string): void {
-    localStorage.setItem(this.USER_KEY, userId);
+  public async setCurrentUserId(userId: string): Promise<void> {
+    try {
+      await this.db.currentUser.put({ id: "current", userId });
+    } catch (error) {
+      console.error("Error setting current user ID:", error);
+    }
   }
 
-  // Generate namespaced keys for user data
-  private getNamespacedKey(key: string): string {
-    const userId = this.getCurrentUserId();
+  // Helper method to ensure user is logged in
+  private async ensureUserLoggedIn(): Promise<string> {
+    const userId = await this.getCurrentUserId();
     if (!userId) {
       throw new Error("No user ID found. User must be logged in.");
     }
-    return `${this.BASE_KEY}_${userId}_${key}`;
+    return userId;
   }
 
   // Create a locking mechanism for critical operations
@@ -62,42 +110,36 @@ export class TweetStorageService {
     operationKey: string,
     timeoutMs: number = 5000
   ): Promise<boolean> {
-    const lockKey = `${this.LOCK_KEY}_${operationKey}`;
-
     // Check if the operation is already locked
-    if (this.operationLocks.get(lockKey)) {
+    if (this.operationLocks.get(operationKey)) {
       return false;
     }
 
     // Set the lock
-    this.operationLocks.set(lockKey, true);
+    this.operationLocks.set(operationKey, true);
 
     // Set a timeout to release the lock
     setTimeout(() => {
-      this.operationLocks.delete(lockKey);
+      this.operationLocks.delete(operationKey);
     }, timeoutMs);
 
     return true;
   }
 
   private releaseLock(operationKey: string): void {
-    const lockKey = `${this.LOCK_KEY}_${operationKey}`;
-    this.operationLocks.delete(lockKey);
+    this.operationLocks.delete(operationKey);
   }
 
-  getUserDetails(): TwitterUserDetails | null {
+  async getUserDetails(): Promise<TwitterUserDetails | null> {
     try {
-      const userId = this.getCurrentUserId();
+      const userId = await this.getCurrentUserId();
       if (!userId) return null;
 
-      const details = localStorage.getItem(
-        this.getNamespacedKey("user_details")
-      );
-      if (details) {
-        const parsedDetails = JSON.parse(details);
-        if (parsedDetails && Object.keys(parsedDetails).length > 0) {
-          return parsedDetails;
-        }
+      const details = await this.db.userDetails.get(userId);
+      if (details && Object.keys(details).length > 0) {
+        // Remove userId from the returned object
+        const { userId: _, ...userDetails } = details;
+        return userDetails;
       }
       return null;
     } catch (error) {
@@ -106,69 +148,130 @@ export class TweetStorageService {
     }
   }
 
-  saveUserDetails(details: TwitterUserDetails) {
+  async saveUserDetails(details: TwitterUserDetails): Promise<void> {
     try {
       if (!details.id) {
         throw new Error("User ID is required");
       }
 
       // Set this user as the current user
-      this.setCurrentUserId(details.id);
+      await this.setCurrentUserId(details.id);
 
-      const dataToStore = {
+      const dataToStore: DBUserDetails = {
         ...details,
+        userId: details.id,
         cachedAt: Date.now(),
       };
 
-      localStorage.setItem(
-        this.getNamespacedKey("user_details"),
-        JSON.stringify(dataToStore)
-      );
+      await this.db.userDetails.put(dataToStore);
     } catch (error) {
       console.error("Error saving user details:", error);
     }
   }
 
-  getTweets(): Tweet[] {
+  /**
+   * Logs out the current user without deleting their data
+   * This preserves all tweets, threads, and user details for future login
+   */
+  async logout(): Promise<void> {
     try {
-      const tweets = localStorage.getItem(this.getNamespacedKey("tweets"));
-      return tweets ? JSON.parse(tweets) : [];
+      // Clear only the current user reference
+      await this.db.currentUser.where("id").equals("current").delete();
+
+      // Optional: Clear any session-specific data if you have it
+      // For example, if you store temporary auth tokens or session state
+
+      console.log("User logged out successfully - data preserved");
+    } catch (error) {
+      console.error("Error during logout:", error);
+      throw error;
+    }
+  }
+
+  async getTweets(): Promise<Tweet[]> {
+    try {
+      const userId = await this.getCurrentUserId();
+      if (!userId) return [];
+
+      const dbTweets = await this.db.tweets
+        .where("userId")
+        .equals(userId)
+        .toArray();
+
+      // Remove userId from the returned objects
+      return dbTweets.map(({ userId: _, ...tweet }) => tweet);
     } catch (error) {
       console.error("Error getting tweets:", error);
       return [];
     }
   }
 
-  getThreads(): Thread[] {
+  async getThreads(): Promise<Thread[]> {
     try {
-      const threads = localStorage.getItem(this.getNamespacedKey("threads"));
-      return threads ? JSON.parse(threads) : [];
+      const userId = await this.getCurrentUserId();
+      if (!userId) return [];
+
+      const dbThreads = await this.db.threads
+        .where("userId")
+        .equals(userId)
+        .toArray();
+
+      // Remove userId from the returned objects
+      return dbThreads.map(({ userId: _, ...thread }) => thread);
     } catch (error) {
       console.error("Error getting threads:", error);
       return [];
     }
   }
 
-  getThreadWithTweets(threadId: string): ThreadWithTweets | null {
-    const thread = this.getThreads().find((t) => t.id === threadId);
-    if (!thread) return null;
+  async getThreadWithTweets(
+    threadId: string
+  ): Promise<ThreadWithTweets | null> {
+    try {
+      const userId = await this.getCurrentUserId();
+      if (!userId) return null;
 
-    const tweets = this.getTweets()
-      .filter((t) => t.threadId === threadId)
-      .sort((a, b) => (a.position || 0) - (b.position || 0));
+      const dbThread = await this.db.threads
+        .where({ id: threadId, userId })
+        .first();
+      if (!dbThread) return null;
 
-    return {
-      ...thread,
-      tweets,
-    };
+      const dbTweets = await this.db.tweets
+        .where({ threadId, userId })
+        .sortBy("position");
+
+      // Remove userId from the returned objects
+      const { userId: _, ...thread } = dbThread;
+      const tweets = dbTweets.map(({ userId: __, ...tweet }) => tweet);
+
+      return {
+        ...thread,
+        tweets,
+      };
+    } catch (error) {
+      console.error("Error getting thread with tweets:", error);
+      return null;
+    }
   }
 
-  getThreadPreview(threadId: string): Tweet | null {
-    const tweets = this.getTweets()
-      .filter((t) => t.threadId === threadId)
-      .sort((a, b) => (a.position || 0) - (b.position || 0));
+  async getThreadPreview(threadId: string): Promise<Tweet | null> {
+    try {
+      const userId = await this.getCurrentUserId();
+      if (!userId) return null;
 
-    return tweets[0] || null;
+      const dbTweets = await this.db.tweets
+        .where({ threadId, userId })
+        .sortBy("position");
+
+      if (!dbTweets || dbTweets.length === 0) return null;
+
+      // Remove userId from the returned object
+      const { userId: _, ...tweet } = dbTweets[0];
+      return tweet;
+    } catch (error) {
+      console.error("Error getting thread preview:", error);
+      return null;
+    }
   }
 
   public async saveTweet(
@@ -189,31 +292,24 @@ export class TweetStorageService {
         return this.saveTweet(tweet, immediate);
       }
 
-      const tweets = this.getTweets();
-      const index = tweets.findIndex((t) => t.id === tweet.id);
+      const userId = await this.ensureUserLoggedIn();
+      const existingTweet = await this.db.tweets
+        .where({ id: tweet.id, userId })
+        .first();
 
-      if (index >= 0) {
-        tweets[index] = {
-          ...tweets[index],
-          ...tweet,
-          // Make sure media is properly preserved and merged
-          media: tweet.media || tweets[index].media,
-        };
-      } else {
-        tweets.push(tweet);
-      }
+      const tweetToSave: DBTweet = {
+        ...tweet,
+        userId,
+        // Make sure media is properly preserved and merged
+        media: tweet.media || existingTweet?.media,
+      };
 
-      // Always save to localStorage with namespace
-      localStorage.setItem(
-        this.getNamespacedKey("tweets"),
-        JSON.stringify(tweets)
-      );
+      await this.db.tweets.put(tweetToSave);
       this.lastSave = Date.now();
 
       // Queue for backend sync if it's a draft or if we need immediate sync
       if (tweet.status === "draft" || immediate) {
-        // draftSync.queueForSync(tweet.id, "tweet");
-        draftSync.queueForSync(tweet.id, "tweet", 0, immediate);
+        await draftSync.queueForSync(tweet.id, "tweet", 0, immediate);
 
         // Only force immediate sync if explicitly requested
         if (immediate) {
@@ -228,7 +324,6 @@ export class TweetStorageService {
     } finally {
       // Always release the lock
       this.releaseLock(lockKey);
-      // console.log(" hey, finally release this lock");
     }
   }
 
@@ -239,11 +334,6 @@ export class TweetStorageService {
   ): Promise<boolean> {
     const lockKey = `save_thread_${thread.id}`;
     let lockAcquired = false;
-
-    // Store original state for potential rollback
-    let originalThreads: Thread[] = [];
-    let originalTweets: Tweet[] = [];
-    let rollbackNeeded = false;
 
     try {
       // Acquire a lock for this operation with extended timeout for complex operations
@@ -264,35 +354,22 @@ export class TweetStorageService {
         throw new Error("Invalid thread data: missing id or tweets array");
       }
 
-      // Check localStorage quota before proceeding
-      const estimatedSize = JSON.stringify({ thread, tweets }).length;
-      if (estimatedSize > 5 * 1024 * 1024) {
-        // 5MB limit
-        throw new Error("Thread data too large for localStorage");
-      }
-
-      // Store original state for rollback
-      originalThreads = [...this.getThreads()];
-      originalTweets = [...this.getTweets()];
-
-      const threads = [...originalThreads]; // Work with copies
-      const existingTweets = [...originalTweets];
-      const threadIndex = threads.findIndex((t) => t.id === thread.id);
+      const userId = await this.ensureUserLoggedIn();
+      const existingThread = await this.db.threads
+        .where({ id: thread.id, userId })
+        .first();
 
       // Improved teamId resolution with clear precedence
       const determineTeamId = (): string | undefined => {
         // 1. Explicit thread teamId takes highest precedence
         if (thread.teamId) {
-          // console.log(`Using thread teamId: ${thread.teamId}`);
           return thread.teamId;
         }
 
         // 2. Existing thread teamId (preserve existing state)
-        if (threadIndex >= 0 && threads[threadIndex].teamId) {
-          console.log(
-            `Using existing thread teamId: ${threads[threadIndex].teamId}`
-          );
-          return threads[threadIndex].teamId;
+        if (existingThread?.teamId) {
+          console.log(`Using existing thread teamId: ${existingThread.teamId}`);
+          return existingThread.teamId;
         }
 
         // 3. Check for consistent teamId across all tweets
@@ -311,7 +388,7 @@ export class TweetStorageService {
           console.warn(
             `Inconsistent teamIds in tweets: ${tweetTeamIds.join(", ")}`
           );
-          return threadIndex >= 0 ? threads[threadIndex].teamId : undefined;
+          return existingThread?.teamId;
         }
 
         // 5. No teamId found anywhere
@@ -322,94 +399,78 @@ export class TweetStorageService {
       const consistentTeamId = determineTeamId();
 
       // Update thread with consistent teamId and validation
-      const updatedThread: Thread = {
+      const updatedThread: DBThread = {
         ...thread,
+        userId,
         teamId: consistentTeamId,
         tweetIds: tweets.map((t) => t.id), // Ensure tweetIds are consistent
         createdAt: thread.createdAt || new Date(),
         lastSaved: new Date().toISOString(),
       };
 
-      // Update or add thread
-      if (threadIndex >= 0) {
-        threads[threadIndex] = {
-          ...threads[threadIndex],
-          ...updatedThread,
-        };
-      } else {
-        threads.push(updatedThread);
-      }
+      // Use transaction for atomic operation
+      await this.db.transaction(
+        "rw",
+        this.db.threads,
+        this.db.tweets,
+        async () => {
+          // Save thread
+          await this.db.threads.put(updatedThread);
 
-      // Create tweets with consistent teamId and proper media handling
-      const updatedTweets = tweets.map((tweet, index) => {
-        const existingTweet = existingTweets.find((t) => t.id === tweet.id);
+          // Create tweets with consistent teamId and proper media handling
+          const updatedTweets = tweets.map((tweet, index) => {
+            // Get existing tweet for media preservation
+            const existingTweet = this.db.tweets
+              .where({ id: tweet.id, userId })
+              .first();
 
-        // Proper media preservation - check for actual content, not just truthiness
-        const preservedMedia =
-          tweet.media ||
-          (existingTweet?.media && Object.keys(existingTweet.media).length > 0
-            ? existingTweet.media
-            : undefined);
+            return {
+              ...tweet,
+              userId,
+              threadId: thread.id,
+              position: tweet.position ?? index, // Ensure position is set
+              status: tweet.status || "draft",
+              teamId: consistentTeamId,
+              createdAt: tweet.createdAt || new Date(),
+              lastSaved: new Date().toISOString(),
+              // Proper media preservation will be handled by individual tweet saves
+            };
+          });
 
-        return {
-          ...tweet,
-          threadId: thread.id,
-          position: tweet.position ?? index, // Ensure position is set
-          status: tweet.status || "draft",
-          teamId: consistentTeamId,
-          createdAt: tweet.createdAt || new Date(),
-          lastSaved: new Date().toISOString(),
-          media: preservedMedia,
-        };
-      });
+          // Validate tweet positions are unique and sequential
+          const positions = updatedTweets
+            .map((t) => t.position)
+            .filter((p) => p !== undefined);
+          if (new Set(positions).size !== positions.length) {
+            console.warn(
+              "Duplicate tweet positions detected, auto-correcting..."
+            );
+            updatedTweets.forEach((tweet, index) => {
+              tweet.position = index;
+            });
+          }
 
-      // Validate tweet positions are unique and sequential
-      const positions = updatedTweets
-        .map((t) => t.position)
-        .filter((p) => p !== undefined);
-      if (new Set(positions).size !== positions.length) {
-        console.warn("Duplicate tweet positions detected, auto-correcting...");
-        updatedTweets.forEach((tweet, index) => {
-          tweet.position = index;
-        });
-      }
+          // Save all tweets
+          for (const tweet of updatedTweets) {
+            const existingTweet = await this.db.tweets
+              .where({ id: tweet.id, userId })
+              .first();
 
-      // ATOMIC OPERATION: Save thread first
-      try {
-        const threadsJson = JSON.stringify(threads);
-        localStorage.setItem(this.getNamespacedKey("threads"), threadsJson);
-        rollbackNeeded = true; // Mark that we need to rollback if tweets fail
-      } catch (error) {
-        throw new Error(`Failed to save thread to localStorage: ${error}`);
-      }
+            const tweetToSave: DBTweet = {
+              ...tweet,
+              // Preserve existing media if new tweet doesn't have media
+              media:
+                tweet.media ||
+                (existingTweet?.media &&
+                Object.keys(existingTweet.media).length > 0
+                  ? existingTweet.media
+                  : undefined),
+            };
 
-      // Update tweets in the main tweets array
-      let updatedAllTweets = [...existingTweets];
-
-      for (const tweet of updatedTweets) {
-        const existingIndex = updatedAllTweets.findIndex(
-          (t) => t.id === tweet.id
-        );
-        if (existingIndex >= 0) {
-          updatedAllTweets[existingIndex] = tweet;
-        } else {
-          updatedAllTweets.push(tweet);
+            await this.db.tweets.put(tweetToSave);
+          }
         }
-      }
-
-      // ATOMIC OPERATION: Save all tweets
-      try {
-        const tweetsJson = JSON.stringify(updatedAllTweets);
-        localStorage.setItem(this.getNamespacedKey("tweets"), tweetsJson);
-        rollbackNeeded = false; // Success, no rollback needed
-      } catch (error) {
-        // Rollback thread save
-        localStorage.setItem(
-          this.getNamespacedKey("threads"),
-          JSON.stringify(originalThreads)
-        );
-        throw new Error(`Failed to save tweets to localStorage: ${error}`);
-      }
+      );
 
       this.lastSave = Date.now();
 
@@ -417,11 +478,11 @@ export class TweetStorageService {
       if (thread.status === "draft" || immediate) {
         try {
           // Queue thread for sync
-          draftSync.queueForSync(thread.id, "thread", 0, immediate);
+          await draftSync.queueForSync(thread.id, "thread", 0, immediate);
 
           // Queue individual tweets for sync (with slight delay to ensure order)
-          updatedTweets.forEach((tweet, index) => {
-            draftSync.queueForSync(tweet.id, "tweet", index * 100, false);
+          tweets.forEach(async (tweet, index) => {
+            await draftSync.queueForSync(tweet.id, "tweet", index * 100, false);
           });
 
           // Force immediate sync if requested
@@ -440,30 +501,9 @@ export class TweetStorageService {
         }
       }
 
-      // console.log(
-      //   `Successfully saved thread ${thread.id} with ${updatedTweets.length} tweets`
-      // );
       return true;
     } catch (error) {
       console.error("Error saving thread:", error);
-
-      // Attempt rollback if needed
-      if (rollbackNeeded) {
-        try {
-          localStorage.setItem(
-            this.getNamespacedKey("threads"),
-            JSON.stringify(originalThreads)
-          );
-          localStorage.setItem(
-            this.getNamespacedKey("tweets"),
-            JSON.stringify(originalTweets)
-          );
-          console.log("Rollback completed successfully");
-        } catch (rollbackError) {
-          console.error("Rollback failed:", rollbackError);
-        }
-      }
-
       return false;
     } finally {
       // Always release the lock
@@ -473,36 +513,50 @@ export class TweetStorageService {
     }
   }
 
-  getTweetsByTeam(teamId: string | null): Tweet[] {
+  async getTweetsByTeam(teamId: string | null): Promise<Tweet[]> {
     try {
-      const tweets = this.getTweets();
-      const userId = this.getCurrentUserId();
+      const userId = await this.getCurrentUserId();
+      if (!userId) return [];
 
-      if (!teamId || teamId === "all" || teamId == userId) {
-        return tweets; // Return all tweets
+      let dbTweets: DBTweet[];
+
+      if (!teamId || teamId === "all" || teamId === userId) {
+        dbTweets = await this.db.tweets
+          .where("userId")
+          .equals(userId)
+          .toArray();
+      } else {
+        // Only return tweets that explicitly belong to the team
+        dbTweets = await this.db.tweets.where({ userId, teamId }).toArray();
       }
 
-      // Only return tweets that explicitly belong to the team
-      return tweets.filter((tweet) => tweet.teamId === teamId);
+      // Remove userId from the returned objects
+      return dbTweets.map(({ userId: _, ...tweet }) => tweet);
     } catch (error) {
       console.error("Error getting tweets by team:", error);
       return [];
     }
   }
 
-  getThreadsByTeam(teamId: string | null): Thread[] {
+  async getThreadsByTeam(teamId: string | null): Promise<Thread[]> {
     try {
-      const threads = this.getThreads();
-      const userId = this.getCurrentUserId();
+      const userId = await this.getCurrentUserId();
+      if (!userId) return [];
 
-      // Return all if no teamId specified
-      if (!teamId || teamId === "all" || teamId == userId) {
-        return threads; // Return all threads
+      let dbThreads: DBThread[];
+
+      if (!teamId || teamId === "all" || teamId === userId) {
+        dbThreads = await this.db.threads
+          .where("userId")
+          .equals(userId)
+          .toArray();
+      } else {
+        // Only return threads that explicitly belong to the team
+        dbThreads = await this.db.threads.where({ userId, teamId }).toArray();
       }
 
-      // Only return threads that explicitly belong to the team
-
-      return threads.filter((thread) => thread.teamId === teamId);
+      // Remove userId from the returned objects
+      return dbThreads.map(({ userId: _, ...thread }) => thread);
     } catch (error) {
       console.error("Error getting threads by team:", error);
       return [];
@@ -524,11 +578,8 @@ export class TweetStorageService {
         return this.deleteTweet(tweetId);
       }
 
-      const tweets = this.getTweets().filter((t) => t.id !== tweetId);
-      localStorage.setItem(
-        this.getNamespacedKey("tweets"),
-        JSON.stringify(tweets)
-      );
+      const userId = await this.ensureUserLoggedIn();
+      await this.db.tweets.where({ id: tweetId, userId }).delete();
 
       // Send delete request to backend immediately
       try {
@@ -565,16 +616,17 @@ export class TweetStorageService {
         return this.deleteThread(threadId);
       }
 
-      const threads = this.getThreads().filter((t) => t.id !== threadId);
-      localStorage.setItem(
-        this.getNamespacedKey("threads"),
-        JSON.stringify(threads)
-      );
+      const userId = await this.ensureUserLoggedIn();
 
-      const tweets = this.getTweets().filter((t) => t.threadId !== threadId);
-      localStorage.setItem(
-        this.getNamespacedKey("tweets"),
-        JSON.stringify(tweets)
+      // Use transaction for atomic operation
+      await this.db.transaction(
+        "rw",
+        this.db.threads,
+        this.db.tweets,
+        async () => {
+          await this.db.threads.where({ id: threadId, userId }).delete();
+          await this.db.tweets.where({ threadId, userId }).delete();
+        }
       );
 
       // Send delete request to backend immediately
@@ -598,18 +650,28 @@ export class TweetStorageService {
   }
 
   // Clear all data for the current user
-  clearUserData() {
+  async clearUserData(): Promise<void> {
     try {
-      const userId = this.getCurrentUserId();
+      const userId = await this.getCurrentUserId();
       if (!userId) return;
 
-      // Clear all namespaced data
-      localStorage.removeItem(this.getNamespacedKey("user_details"));
-      localStorage.removeItem(this.getNamespacedKey("tweets"));
-      localStorage.removeItem(this.getNamespacedKey("threads"));
+      // Use transaction for atomic operation
+      await this.db.transaction(
+        "rw",
+        this.db.tweets,
+        this.db.threads,
+        this.db.userDetails,
+        this.db.currentUser,
+        async () => {
+          // Clear all namespaced data
+          await this.db.tweets.where("userId").equals(userId).delete();
+          await this.db.threads.where("userId").equals(userId).delete();
+          await this.db.userDetails.where("userId").equals(userId).delete();
 
-      // Clear current user reference
-      localStorage.removeItem(this.USER_KEY);
+          // Clear current user reference
+          await this.db.currentUser.where("id").equals("current").delete();
+        }
+      );
     } catch (error) {
       console.error("Error clearing user data:", error);
     }

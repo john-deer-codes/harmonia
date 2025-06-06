@@ -32,11 +32,15 @@ export default function JoinTeamPage() {
     // Return cleanup function that runs when navigating away
     return () => {
       // Clear cached user details to force a refresh
-      const userDetails = tweetStorage.getUserDetails();
-      if (userDetails) {
-        userDetails.cachedAt = 0;
-        tweetStorage.saveUserDetails(userDetails);
-      }
+      tweetStorage
+        .getUserDetails()
+        .then(async (userDetails) => {
+          if (userDetails) {
+            userDetails.cachedAt = 0;
+            await tweetStorage.saveUserDetails(userDetails);
+          }
+        })
+        .catch(console.error);
 
       // Reload user data to update team memberships
       reloadUserData?.();
@@ -73,10 +77,10 @@ export default function JoinTeamPage() {
 
       if (response.ok) {
         // Force refresh user data again after acceptance
-        const userDetails = tweetStorage.getUserDetails();
+        const userDetails = await tweetStorage.getUserDetails();
         if (userDetails) {
           userDetails.cachedAt = 0;
-          tweetStorage.saveUserDetails(userDetails);
+          await tweetStorage.saveUserDetails(userDetails);
         }
 
         await reloadUserData?.();

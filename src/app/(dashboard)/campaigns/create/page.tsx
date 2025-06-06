@@ -76,6 +76,7 @@ import {
 import { USDCMINT } from "@/utils/helm";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { nanoid } from "nanoid";
+import { tweetStorage } from "@/utils/localStorage";
 
 export default function CreateCampaignPage() {
   const { publicKey, connected } = useWallet();
@@ -232,12 +233,15 @@ export default function CreateCampaignPage() {
 
   // Generate a unique campaign ID when component mounts
   useEffect(() => {
-    if (publicKey) {
-      setCampaignId(nanoid());
+    const fetchUserId = async () => {
+      if (publicKey) {
+        const userId = await tweetStorage.getCurrentUserId();
 
-      const userId = localStorage.getItem("helm_app_current_user_id");
-      setTwitterId(userId || "");
-    }
+        setTwitterId(userId || "");
+      }
+    };
+
+    fetchUserId();
   }, [publicKey]);
 
   // Calculate form progress based on active tab

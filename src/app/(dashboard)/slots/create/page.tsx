@@ -32,6 +32,7 @@ import { useTwitterAccount } from "@/hooks/helm/helm-data-access";
 import toast from "react-hot-toast";
 import { BN } from "@coral-xyz/anchor";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import { tweetStorage } from "@/utils/localStorage";
 
 function dateTimeToBlockchainFormat(date: string, time: string): BN {
   const [hours, minutes] = time.split(":").map(Number);
@@ -66,12 +67,12 @@ const CreatePremiumSlotAuction = () => {
   const [userDetails, setUserDetails] = useState<{
     handle: string;
     profileImageUrl: string;
-    followersCount: number;
+    followerCount: number;
     engagementRate: number;
   }>({
     handle: "",
     profileImageUrl: "https://avatar.iran.liara.run/public", // Default placeholder
-    followersCount: 0,
+    followerCount: 0,
     engagementRate: 0,
   });
 
@@ -143,22 +144,19 @@ const CreatePremiumSlotAuction = () => {
     const loadUserData = async () => {
       setLoading(true);
 
-      const userId = localStorage.getItem("helm_app_current_user_id");
+      const userId = await tweetStorage.getCurrentUserId();
       setTwitterId(userId || "");
 
       if (userId) {
         try {
-          const userDetailsStr = localStorage.getItem(
-            `helm_app_${userId}_user_details`
-          );
-          if (userDetailsStr) {
-            const details = JSON.parse(userDetailsStr);
+          const details = await tweetStorage.getUserDetails();
+          if (details) {
             setUserDetails({
               handle: details.handle || "",
               profileImageUrl:
                 details.profileImageUrl ||
                 "https://avatar.iran.liara.run/public",
-              followersCount: details.followersCount,
+              followerCount: details.followerCount,
               engagementRate: details.engagementRate,
             });
           }
@@ -245,7 +243,7 @@ const CreatePremiumSlotAuction = () => {
         // Determine suggested price based on user's followers count
         // TODO: Fetch from DB
 
-        const followerCount = userDetails.followersCount;
+        const followerCount = userDetails.followerCount;
 
         // TODO: suggested price should be very dynamic
         if (followerCount > 100000) {
@@ -809,7 +807,7 @@ const CreatePremiumSlotAuction = () => {
               </h3>
               <div className="flex items-center text-sm text-neutral-400 mt-1">
                 <Users className="h-4 w-4 mr-1 text-blue-400" />
-                <span>Followers: {userDetails.followersCount}</span>
+                <span>Followers: {userDetails.followerCount}</span>
                 <span className="mx-2">•</span>
                 <span>
                   Engagement rate:{" "}

@@ -20,17 +20,19 @@ export default function CalendarPage() {
 
   // Load scheduled content and set up auto-refresh
   useEffect(() => {
-    const loadScheduledContent = () => {
+    const loadScheduledContent = async () => {
       try {
         setLoading(true);
 
         // Get standalone scheduled tweets (those without threadId)
-        const tweets = tweetStorage
-          .getTweets()
-          .filter((t) => t.scheduledFor && !t.threadId);
+        const tweets = (await tweetStorage.getTweets()).filter(
+          (t) => t.scheduledFor && !t.threadId
+        );
 
         // Get threads with scheduled dates
-        const threads = tweetStorage.getThreads().filter((t) => t.scheduledFor);
+        const threads = (await tweetStorage.getThreads()).filter(
+          (t) => t.scheduledFor
+        );
 
         // Convert standalone tweets to calendar events
         const tweetEvents: CalendarEvent[] = tweets.map((tweet) =>
@@ -38,8 +40,8 @@ export default function CalendarPage() {
         );
 
         // Convert threads to calendar events
-        const threadEvents: CalendarEvent[] = threads.map((thread) =>
-          mapThreadToEvent(thread)
+        const threadEvents: CalendarEvent[] = await Promise.all(
+          threads.map((thread) => mapThreadToEvent(thread))
         );
 
         // Combine all events and sort by date
@@ -88,8 +90,8 @@ export default function CalendarPage() {
   };
 
   // Convert a thread to a calendar event
-  const mapThreadToEvent = (thread: Thread): CalendarEvent => {
-    const firstTweet = tweetStorage.getThreadPreview(thread.id);
+  const mapThreadToEvent = async (thread: Thread): Promise<CalendarEvent> => {
+    const firstTweet = await tweetStorage.getThreadPreview(thread.id);
 
     return {
       id: thread.id,
@@ -115,22 +117,20 @@ export default function CalendarPage() {
   };
 
   // Handle rescheduling events
-  const handleEventUpdate = (updatedEvent: CalendarEvent) => {
-    // Check if this is a scheduled tweet or thread by ID lookup
-    const tweet = tweetStorage
-      .getTweets()
-      .find((t) => t.id === updatedEvent.id);
-    const thread = tweetStorage
-      .getThreads()
-      .find((t) => t.id === updatedEvent.id);
-
+  const handleEventUpdate = async (updatedEvent: CalendarEvent) => {
     try {
+      const tweets = await tweetStorage.getTweets();
+      const threads = await tweetStorage.getThreads();
+
+      const tweet = tweets.find((t) => t.id === updatedEvent.id);
+      const thread = threads.find((t) => t.id === updatedEvent.id);
+
       if (tweet) {
         const updatedTweet = {
           ...tweet,
           scheduledFor: updatedEvent.start,
         };
-        tweetStorage.saveTweet(updatedTweet, true);
+        await tweetStorage.saveTweet(updatedTweet, true);
 
         setToast({
           message: "Tweet rescheduled successfully",
@@ -141,11 +141,8 @@ export default function CalendarPage() {
           ...thread,
           scheduledFor: updatedEvent.start,
         };
-        // Get the tweets for this thread
-        const threadTweets = tweetStorage
-          .getTweets()
-          .filter((t) => t.threadId === thread.id);
-        tweetStorage.saveThread(updatedThread, threadTweets, true);
+        const threadTweets = tweets.filter((t) => t.threadId === thread.id);
+        await tweetStorage.saveThread(updatedThread, threadTweets, true);
 
         setToast({
           message: "Thread rescheduled successfully",
@@ -153,7 +150,6 @@ export default function CalendarPage() {
         });
       }
 
-      // Update the events array with the updated event
       setEvents((prev) =>
         prev.map((event) =>
           event.id === updatedEvent.id ? updatedEvent : event
@@ -181,24 +177,21 @@ export default function CalendarPage() {
   };
 
   // Handle unscheduling (removing schedule but keeping as draft)
-  const handleEventDelete = (eventToDelete: CalendarEvent) => {
+  const handleEventDelete = async (eventToDelete: CalendarEvent) => {
     try {
-      // Check if this is a scheduled tweet or thread by ID lookup
-      const tweet = tweetStorage
-        .getTweets()
-        .find((t) => t.id === eventToDelete.id);
-      const thread = tweetStorage
-        .getThreads()
-        .find((t) => t.id === eventToDelete.id);
+      const tweets = await tweetStorage.getTweets();
+      const threads = await tweetStorage.getThreads();
+
+      const tweet = tweets.find((t) => t.id === eventToDelete.id);
+      const thread = threads.find((t) => t.id === eventToDelete.id);
 
       if (tweet) {
-        // Unschedule by setting to draft status and removing scheduledFor
         const updatedTweet = {
           ...tweet,
           status: "draft" as const,
           scheduledFor: undefined,
         };
-        tweetStorage.saveTweet(updatedTweet, true);
+        await tweetStorage.saveTweet(updatedTweet, true);
 
         setToast({
           message: "Tweet unscheduled and moved to drafts",
@@ -210,11 +203,8 @@ export default function CalendarPage() {
           status: "draft" as const,
           scheduledFor: undefined,
         };
-        // Get thread tweets to save them together
-        const threadTweets = tweetStorage
-          .getTweets()
-          .filter((t) => t.threadId === thread.id);
-        tweetStorage.saveThread(updatedThread, threadTweets, true);
+        const threadTweets = tweets.filter((t) => t.threadId === thread.id);
+        await tweetStorage.saveThread(updatedThread, threadTweets, true);
 
         setToast({
           message: "Thread unscheduled and moved to drafts",
@@ -222,7 +212,6 @@ export default function CalendarPage() {
         });
       }
 
-      // Remove from events array
       setEvents((prev) =>
         prev.filter((event) => event.id !== eventToDelete.id)
       );

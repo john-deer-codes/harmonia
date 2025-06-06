@@ -40,17 +40,27 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   children,
 }) => {
   // Get initial expanded state from localStorage, fallback to defaultExpanded
-  const [isExpanded, setIsExpanded] = useState(() => {
-    if (typeof window === "undefined") return defaultExpanded;
-    return collapsibleSectionManager.getSectionExpanded(id, defaultExpanded);
-  });
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+
+  useEffect(() => {
+    const loadInitialState = async () => {
+      if (typeof window !== "undefined") {
+        const expanded = await collapsibleSectionManager.getSectionExpanded(
+          id,
+          defaultExpanded
+        );
+        setIsExpanded(expanded);
+      }
+    };
+    loadInitialState();
+  }, [id, defaultExpanded]);
 
   // Update localStorage when expanded state changes
-  const toggleExpanded = () => {
+  const toggleExpanded = async () => {
     const newExpandedState = !isExpanded;
     setIsExpanded(newExpandedState);
     if (typeof window !== "undefined") {
-      collapsibleSectionManager.setSectionExpanded(id, newExpandedState);
+      await collapsibleSectionManager.setSectionExpanded(id, newExpandedState);
     }
   };
 
@@ -130,7 +140,9 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
   useEffect(() => {
     const getContentData = async () => {
       const drafts =
-        activeTab === "scheduled" ? loadScheduledItem() : loadDraft();
+        activeTab === "scheduled"
+          ? await loadScheduledItem()
+          : await loadDraft();
 
       if (!drafts) return;
 

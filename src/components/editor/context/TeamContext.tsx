@@ -15,6 +15,7 @@ interface TeamContextType {
   selectedTeamId: string | null;
   setSelectedTeamId: (teamId: string | null) => void;
   isTeamAdmin: (teamId: string) => boolean;
+  isLoadingSelectedTeam: boolean;
 }
 
 const TeamContext = createContext<TeamContextType | undefined>(undefined);
@@ -22,15 +23,42 @@ const TeamContext = createContext<TeamContextType | undefined>(undefined);
 export function TeamProvider({ children }: { children: React.ReactNode }) {
   const { id: userId, teamMemberships } = useUserAccount();
   const [teams, setTeams] = useState<Team[]>([]);
-  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    return userPreferencesManager.getSelectedTeam();
-  });
+  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [isLoadingSelectedTeam, setIsLoadingSelectedTeam] = useState(true);
 
-  const setSelectedTeamIdWithStorage = (teamId: string | null) => {
+  // Load initial selected team from preferences
+  useEffect(() => {
+    const loadSelectedTeam = async () => {
+      if (typeof window === "undefined") {
+        setIsLoadingSelectedTeam(false);
+        return;
+      }
+
+      try {
+        const savedTeamId = await userPreferencesManager.getSelectedTeam();
+        setSelectedTeamId(savedTeamId);
+      } catch (error) {
+        console.error("Failed to load selected team:", error);
+        // If loading fails, we'll fall back to default behavior
+      } finally {
+        setIsLoadingSelectedTeam(false);
+      }
+    };
+
+    loadSelectedTeam();
+  }, []);
+
+  const setSelectedTeamIdWithStorage = async (teamId: string | null) => {
     setSelectedTeamId(teamId);
+
     if (teamId && typeof window !== "undefined") {
-      userPreferencesManager.setSelectedTeam(teamId);
+      try {
+        await userPreferencesManager.setSelectedTeam(teamId);
+      } catch (error) {
+        console.error("Failed to save selected team:", error);
+        // The UI state is already updated, so we don't revert it
+        // But you might want to show a toast notification here
+      }
     }
   };
 
@@ -49,12 +77,12 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
 
       setTeams([...memberTeams]);
 
-      // Default to user's personal team if no team is selected
-      if (!selectedTeamId) {
+      // Default to user's personal team if no team is selected and we're done loading
+      if (!selectedTeamId && !isLoadingSelectedTeam) {
         setSelectedTeamId(userId);
       }
     }
-  }, [userId, teamMemberships, selectedTeamId]);
+  }, [userId, teamMemberships, selectedTeamId, isLoadingSelectedTeam]);
 
   // Function to check if user is admin of a team
   const isTeamAdmin = (teamId: string): boolean => {
@@ -71,6 +99,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
         selectedTeamId,
         setSelectedTeamId: setSelectedTeamIdWithStorage,
         isTeamAdmin,
+        isLoadingSelectedTeam,
       }}
     >
       {children}

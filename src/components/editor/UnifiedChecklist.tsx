@@ -13,14 +13,22 @@ export const UnifiedChecklist: React.FC = () => {
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [currentInput, setCurrentInput] = useState("");
   // Use collapsibleSectionManager to get the initial state and default to true if not found
-  const [isExpanded, setIsExpanded] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return collapsibleSectionManager.getSectionExpanded(
-      "metadata-checklist",
-      false
-    );
-  });
+  const [isExpanded, setIsExpanded] = useState(false);
+
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const loadInitialState = async () => {
+      if (typeof window !== "undefined") {
+        const expanded = await collapsibleSectionManager.getSectionExpanded(
+          "metadata-checklist",
+          false
+        );
+        setIsExpanded(expanded);
+      }
+    };
+    loadInitialState();
+  }, []);
 
   // Load checklist items from the current content
   useEffect(() => {
@@ -55,7 +63,7 @@ export const UnifiedChecklist: React.FC = () => {
   const saveChecklistItems = async (updatedItems: ChecklistItem[]) => {
     if (editorState.selectedDraftId) {
       try {
-        const content = loadDraft();
+        const content = await loadDraft();
 
         if (!content) return;
 
@@ -66,7 +74,7 @@ export const UnifiedChecklist: React.FC = () => {
             checklist: updatedItems,
           };
 
-          tweetStorage.saveThread(thread, content.tweets, true);
+          await tweetStorage.saveThread(thread, content.tweets, true);
         } else {
           // It's a single tweet - update tweet checklist
           const tweet = {
@@ -74,7 +82,7 @@ export const UnifiedChecklist: React.FC = () => {
             checklist: updatedItems,
           };
 
-          tweetStorage.saveTweet(tweet, true);
+          await tweetStorage.saveTweet(tweet, true);
         }
 
         // Refresh sidebar to show updated content
@@ -125,12 +133,12 @@ export const UnifiedChecklist: React.FC = () => {
     saveChecklistItems(updatedItems);
   };
 
-  const toggleExpand = () => {
+  const toggleExpand = async () => {
     const newExpandedState = !isExpanded;
     setIsExpanded(newExpandedState);
     // Save expanded state to localStorage
     if (typeof window !== "undefined") {
-      collapsibleSectionManager.setSectionExpanded(
+      await collapsibleSectionManager.setSectionExpanded(
         "metadata-checklist",
         newExpandedState
       );

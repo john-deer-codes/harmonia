@@ -57,8 +57,8 @@ export const useCalendarSlots = () => {
       setError(null);
 
       // First try localStorage for immediate display
-      const storedSlots = slotStorage.getSlots();
-      const storedTags = slotStorage.getTags();
+      const storedSlots = await slotStorage.getSlots();
+      const storedTags = await slotStorage.getTags();
 
       if (storedSlots.length > 0 || storedTags.length > 0) {
         setSlots(storedSlots.map(convertSlotToCalendarSlot));

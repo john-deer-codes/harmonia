@@ -262,9 +262,9 @@ const SchedulingPage: React.FC = () => {
 
       try {
         // First try to load from localStorage for immediate display
-        const storedSlots = slotStorage.getSlots();
-        const storedTags = slotStorage.getTags();
-        const storedConfig = slotStorage.getConfig();
+        const storedSlots = await slotStorage.getSlots();
+        const storedTags = await slotStorage.getTags();
+        const storedConfig = await slotStorage.getConfig();
 
         if (storedSlots.length > 0 || storedTags.length > 0) {
           setSlots(storedSlots);

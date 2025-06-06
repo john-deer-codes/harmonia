@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { tweetStorage } from "@/utils/localStorage";
 import { useUserAccount } from "./context/account";
-import { Tweet } from "@/types/drafts";
+import { Thread, Tweet } from "@/types/drafts";
 
 export interface CampaignSlotWithMetadata {
   id: string;
@@ -39,8 +39,25 @@ const BrandCampaignSlots: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { selectedTeamId } = useTeam();
-  const allTweets = tweetStorage.getTweets();
-  const allThreads = tweetStorage.getThreads();
+  const [allTweets, setAllTweets] = useState<Tweet[]>([]);
+  const [allThreads, setAllThreads] = useState<Thread[]>([]);
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [tweets, threads] = await Promise.all([
+          await tweetStorage.getTweets(),
+          await tweetStorage.getThreads(),
+        ]);
+        setAllTweets(tweets);
+        setAllThreads(threads);
+      } catch (error) {
+        console.error("Failed to load tweets/threads:", error);
+      }
+    };
+
+    loadData();
+  }, []);
 
   const [isLoading, setIsLoading] = useState(true);
   const [campaignSlot, setCampaignSlot] = useState<
@@ -61,7 +78,7 @@ const BrandCampaignSlots: React.FC = () => {
         // Get the content campaign slot ID based on the selected draft
         let contentCampaignId: string | undefined;
 
-        const drafts = loadDraft();
+        const drafts = await loadDraft();
         if (drafts) {
           contentCampaignId =
             "tweets" in drafts ? drafts.campaignId : drafts.campaignId;
@@ -143,7 +160,7 @@ const BrandCampaignSlots: React.FC = () => {
     };
 
     fetchCampaignSlotData();
-  }, [selectedTeamId, editorState.selectedDraftId]);
+  }, [selectedTeamId, editorState.selectedDraftId, allTweets, allThreads]);
 
   const handleCampaignSlotSubmit = async () => {
     if (!campaignSlot) {

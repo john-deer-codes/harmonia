@@ -113,7 +113,7 @@ const cleanupMediaAndDeleteTweet = async (
     );
 
     // Delete from localStorage
-    tweetStorage.deleteTweet(tweetId);
+    await tweetStorage.deleteTweet(tweetId);
   } catch (error) {
     console.error("Error cleaning up tweet:", error);
     throw error;
@@ -132,11 +132,12 @@ const cleanupMediaAndDeleteThread = async (threadId: string) => {
     );
 
     if (!response.ok) {
+      // TODO: better ux please
       throw new Error("Failed to delete thread from backend");
     }
 
     // Clean up all media from the thread's tweets from IndexedDB
-    const thread = tweetStorage.getThreadWithTweets(threadId);
+    const thread = await tweetStorage.getThreadWithTweets(threadId);
     if (thread) {
       await Promise.allSettled(
         thread.tweets
@@ -146,7 +147,7 @@ const cleanupMediaAndDeleteThread = async (threadId: string) => {
     }
 
     // Delete from localStorage
-    tweetStorage.deleteThread(threadId);
+    await tweetStorage.deleteThread(threadId);
   } catch (error) {
     console.error("Error cleaning up thread:", error);
     throw error;
@@ -268,7 +269,7 @@ export default function PlayGround({
     });
   };
 
-  const handleTweetChange = (index: number, newContent: string) => {
+  const handleTweetChange = async (index: number, newContent: string) => {
     if (activeTab != "drafts") return;
 
     // Don't allow editing submitted content
@@ -310,9 +311,9 @@ export default function PlayGround({
         status: "draft",
         teamId: threadTeamId,
       };
-      tweetStorage.saveThread(thread, updatedThreadTweets, false);
+      await tweetStorage.saveThread(thread, updatedThreadTweets, false);
     } else {
-      tweetStorage.saveTweet(newTweets[0], false);
+      await tweetStorage.saveTweet(newTweets[0], false);
     }
 
     setContentChanged(true);
@@ -361,7 +362,7 @@ export default function PlayGround({
           tweets: [resetTweet],
         }));
 
-        tweetStorage.saveTweet(resetTweet, true);
+        await tweetStorage.saveTweet(resetTweet, true);
       } else if (
         pageContent.tweets.length === 2 &&
         pageContent.isThread &&
@@ -381,7 +382,7 @@ export default function PlayGround({
         await cleanupMediaAndDeleteThread(pageContent.threadId);
 
         // Save the remaining tweet as standalone
-        tweetStorage.saveTweet(remainingTweet, true);
+        await tweetStorage.saveTweet(remainingTweet, true);
 
         // Update state
         setPageContent((prev) => ({
@@ -419,7 +420,7 @@ export default function PlayGround({
         }));
 
         // Save updated thread and tweets
-        tweetStorage.saveThread(thread, updatedTweets, true);
+        await tweetStorage.saveThread(thread, updatedTweets, true);
       } else {
         // For standalone tweets
         await cleanupMediaAndDeleteTweet(tweetToDelete.id, mediaToDelete);
@@ -577,10 +578,10 @@ export default function PlayGround({
           createdAt: new Date(),
           status: "draft",
         };
-        tweetStorage.saveThread(thread, finalTweets, true);
+        await tweetStorage.saveThread(thread, finalTweets, true);
       } else {
         // For single tweet
-        tweetStorage.saveTweet(finalTweets[0], true);
+        await tweetStorage.saveTweet(finalTweets[0], true);
       }
     } catch (error) {
       console.error("Error handling uploads:", error);
@@ -644,9 +645,9 @@ export default function PlayGround({
           createdAt: new Date(),
           status: "draft",
         };
-        tweetStorage.saveThread(thread, newTweets, true);
+        await tweetStorage.saveThread(thread, newTweets, true);
       } else {
-        tweetStorage.saveTweet(newTweets[0], true);
+        await tweetStorage.saveTweet(newTweets[0], true);
       }
 
       return;
@@ -704,9 +705,9 @@ export default function PlayGround({
             createdAt: new Date(),
             status: "draft",
           };
-          tweetStorage.saveThread(thread, newTweets, true);
+          await tweetStorage.saveThread(thread, newTweets, true);
         } else {
-          tweetStorage.saveTweet(newTweets[0], true);
+          await tweetStorage.saveTweet(newTweets[0], true);
         }
       } catch (error) {
         console.error("Error removing media:", error);
@@ -715,16 +716,15 @@ export default function PlayGround({
     }
   };
 
-  const addTweetToThread = (index: number) => {
+  const addTweetToThread = async (index: number) => {
     if (activeTab !== "drafts") return;
 
     console.log(" the selected team is: ", selectedTeamId);
 
     // Check if thread is submitted
     if (pageContent.isThread && pageContent.threadId) {
-      const thread = tweetStorage
-        .getThreads()
-        .find((t) => t.id === pageContent.threadId);
+      const threads = await tweetStorage.getThreads();
+      const thread = threads.find((t) => t.id === pageContent.threadId);
       if (thread?.status == "pending_approval") {
         alert(
           "This thread has been submitted for approval and cannot be modified."
@@ -778,7 +778,11 @@ export default function PlayGround({
           status: "draft",
           teamId: threadTeamId,
         };
-        tweetStorage.saveThread(thread, [updatedFirstTweet, newTweet], true);
+        await tweetStorage.saveThread(
+          thread,
+          [updatedFirstTweet, newTweet],
+          true
+        );
       } else {
         // For existing threads, add new tweet and reindex positions
         // Get consistent teamId from existing thread
@@ -827,7 +831,7 @@ export default function PlayGround({
           teamId: threadTeamId,
         };
 
-        tweetStorage.saveThread(thread, reindexedTweets, true);
+        await tweetStorage.saveThread(thread, reindexedTweets, true);
       }
 
       refreshSidebar();
@@ -915,7 +919,7 @@ export default function PlayGround({
         });
 
         if (!scheduleResponse.ok) {
-          tweetStorage.saveThread(
+          await tweetStorage.saveThread(
             thread,
             pageContent.tweets.map((t) => ({
               ...t,
@@ -951,7 +955,7 @@ export default function PlayGround({
           }),
         });
 
-        console.log(scheduleResponse);
+        console.log(await scheduleResponse.json());
 
         if (!scheduleResponse.ok) {
           // Save to localStorage for UI
@@ -1034,7 +1038,7 @@ export default function PlayGround({
           createdAt: new Date(),
           status: "published",
         };
-        tweetStorage.saveThread(
+        await tweetStorage.saveThread(
           thread,
           pageContent.tweets.map((t) => ({
             ...t,
@@ -1043,7 +1047,7 @@ export default function PlayGround({
           true
         );
       } else {
-        tweetStorage.saveTweet(
+        await tweetStorage.saveTweet(
           { ...pageContent.tweets[0], status: "published" as const },
           true
         );
@@ -1066,7 +1070,7 @@ export default function PlayGround({
     }
   };
 
-  const handleSaveAsDraft = () => {
+  const handleSaveAsDraft = async () => {
     if (pageContent.isThread && pageContent.threadId) {
       const thread: Thread = {
         id: pageContent.threadId,
@@ -1074,9 +1078,9 @@ export default function PlayGround({
         createdAt: new Date(),
         status: "draft",
       };
-      tweetStorage.saveThread(thread, pageContent.tweets, true); // true for immediate sync
+      await tweetStorage.saveThread(thread, pageContent.tweets, true); // true for immediate sync
     } else {
-      tweetStorage.saveTweet(pageContent.tweets[0], true); // true for immediate sync
+      await tweetStorage.saveTweet(pageContent.tweets[0], true); // true for immediate sync
     }
 
     hideEditor();
@@ -1114,7 +1118,7 @@ export default function PlayGround({
     });
   };
 
-  const handleRepurpose = () => {
+  const handleRepurpose = async () => {
     if (pageContent.isThread && pageContent.threadId) {
       const [newThread, newTweets] = repurposeThread(
         {
@@ -1125,10 +1129,10 @@ export default function PlayGround({
         },
         pageContent.tweets
       );
-      tweetStorage.saveThread(newThread, newTweets, true);
+      await tweetStorage.saveThread(newThread, newTweets, true);
     } else {
       const newTweet = repurposeTweet(pageContent.tweets[0]);
-      tweetStorage.saveTweet(newTweet, true);
+      await tweetStorage.saveTweet(newTweet, true);
     }
 
     hideEditor();
@@ -1163,7 +1167,9 @@ export default function PlayGround({
           const isScheduled =
             editorState.selectedItemStatus === "scheduled" ||
             editorState.selectedItemStatus === "published";
-          const content = isScheduled ? loadScheduledItem() : loadDraft();
+          const content = isScheduled
+            ? await loadScheduledItem()
+            : await loadDraft();
 
           // Wait a tick to ensure state is synchronized
           await new Promise((resolve) => setTimeout(resolve, 0));
@@ -1210,7 +1216,7 @@ export default function PlayGround({
             threadId: undefined,
             tweets: [newTweet],
           });
-          tweetStorage.saveTweet(newTweet, true);
+          await tweetStorage.saveTweet(newTweet, true);
           refreshSidebar();
         }
       } catch (error) {
@@ -1233,66 +1239,69 @@ export default function PlayGround({
   ]);
 
   useEffect(() => {
-    if (!isLoading && pageContent.tweets.length > 0 && contentChanged) {
-      // Only run if content changed
-      setSaveState((prev) => ({
-        ...prev,
-        isProcessing: true,
-        pendingOperations: prev.pendingOperations + 1,
-        lastSaveAttempt: new Date(),
-      }));
+    const updateIfContentChange = async () => {
+      if (!isLoading && pageContent.tweets.length > 0 && contentChanged) {
+        // Only run if content changed
+        setSaveState((prev) => ({
+          ...prev,
+          isProcessing: true,
+          pendingOperations: prev.pendingOperations + 1,
+          lastSaveAttempt: new Date(),
+        }));
 
-      try {
-        if (pageContent.isThread && pageContent.threadId) {
-          const firstTweet = pageContent.tweets[0];
+        try {
+          if (pageContent.isThread && pageContent.threadId) {
+            const firstTweet = pageContent.tweets[0];
 
-          // Determine consistent teamId
-          const threadTeamId =
-            selectedTeamId ||
-            pageContent.tweets.find((t) => t.teamId)?.teamId ||
-            undefined;
+            // Determine consistent teamId
+            const threadTeamId =
+              selectedTeamId ||
+              pageContent.tweets.find((t) => t.teamId)?.teamId ||
+              undefined;
 
-          // Apply consistent teamId to all tweets
-          const updatedTweets = pageContent.tweets.map((tweet) => ({
-            ...tweet,
-            teamId: threadTeamId,
+            // Apply consistent teamId to all tweets
+            const updatedTweets = pageContent.tweets.map((tweet) => ({
+              ...tweet,
+              teamId: threadTeamId,
+            }));
+
+            const thread: Thread = {
+              id: pageContent.threadId,
+              tweetIds: updatedTweets.map((t) => t.id),
+              createdAt: firstTweet.createdAt,
+              status: firstTweet.status,
+              scheduledFor: firstTweet.scheduledFor,
+              teamId: threadTeamId,
+            };
+
+            // Save to localStorage and queue for backend sync
+            await tweetStorage.saveThread(thread, updatedTweets);
+          } else {
+            // Save to localStorage and queue for backend sync
+            await tweetStorage.saveTweet(pageContent.tweets[0]);
+          }
+
+          setSaveState((prev) => ({
+            ...prev,
+            isProcessing: false,
+            pendingOperations: Math.max(0, prev.pendingOperations - 1),
+            lastSuccessfulSave: new Date(),
+            errorCount: 0,
           }));
-
-          const thread: Thread = {
-            id: pageContent.threadId,
-            tweetIds: updatedTweets.map((t) => t.id),
-            createdAt: firstTweet.createdAt,
-            status: firstTweet.status,
-            scheduledFor: firstTweet.scheduledFor,
-            teamId: threadTeamId,
-          };
-
-          // Save to localStorage and queue for backend sync
-          tweetStorage.saveThread(thread, updatedTweets);
-        } else {
-          // Save to localStorage and queue for backend sync
-          tweetStorage.saveTweet(pageContent.tweets[0]);
+          refreshSidebar();
+          setContentChanged(false);
+        } catch (error) {
+          setSaveState((prev) => ({
+            ...prev,
+            isProcessing: false,
+            errorCount: prev.errorCount + 1,
+            pendingOperations: Math.max(0, prev.pendingOperations - 1),
+          }));
+          console.error("Error saving tweets:", error);
         }
-
-        setSaveState((prev) => ({
-          ...prev,
-          isProcessing: false,
-          pendingOperations: Math.max(0, prev.pendingOperations - 1),
-          lastSuccessfulSave: new Date(),
-          errorCount: 0,
-        }));
-        refreshSidebar();
-        setContentChanged(false);
-      } catch (error) {
-        setSaveState((prev) => ({
-          ...prev,
-          isProcessing: false,
-          errorCount: prev.errorCount + 1,
-          pendingOperations: Math.max(0, prev.pendingOperations - 1),
-        }));
-        console.error("Error saving tweets:", error);
       }
-    }
+    };
+    updateIfContentChange();
   }, [
     pageContent.tweets,
     pageContent.isThread,
@@ -1347,9 +1356,9 @@ export default function PlayGround({
   // keyboard shortcuts
   // useEffect for publishing and scheduling
   useEffect(() => {
-    const handlePublish = () => {
+    const handlePublish = async () => {
       if (isValidToPublish) {
-        handlePublish();
+        await handlePublish();
       }
     };
 
@@ -1359,7 +1368,7 @@ export default function PlayGround({
       }
     };
 
-    const handleKeyDown = (e: KeyboardEvent) => {
+    const handleKeyDown = async (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey) {
         switch (e.key) {
           case "s":
@@ -1368,7 +1377,7 @@ export default function PlayGround({
             break;
           case "p":
             e.preventDefault();
-            handlePublish();
+            await handlePublish();
             break;
         }
       }
@@ -1549,10 +1558,10 @@ export default function PlayGround({
               createdAt: new Date(),
               status: "draft",
             };
-            tweetStorage.saveThread(thread, newTweets, true);
+            await tweetStorage.saveThread(thread, newTweets, true);
           } else {
             // For single tweet
-            tweetStorage.saveTweet(newTweets[0], true);
+            await tweetStorage.saveTweet(newTweets[0], true);
           }
         } catch (error) {
           console.error("Error uploading media:", error);
@@ -1569,7 +1578,7 @@ export default function PlayGround({
   );
 
   // Handle splitting content on Shift+Enter
-  const handleSplitContent = (
+  const handleSplitContent = async (
     index: number,
     beforeCursor: string,
     afterCursor: string
@@ -1644,7 +1653,7 @@ export default function PlayGround({
         tweets: updatedTweets,
       });
 
-      tweetStorage.saveThread(thread, updatedTweets, true);
+      await tweetStorage.saveThread(thread, updatedTweets, true);
     } else {
       // Convert single tweet to thread
       const newThreadId = `thread-${uuidv4()}`;
@@ -1673,7 +1682,7 @@ export default function PlayGround({
         tweets: newTweets,
       });
 
-      tweetStorage.saveThread(thread, newTweets, true);
+      await tweetStorage.saveThread(thread, newTweets, true);
     }
 
     // Focus the new input field and place cursor at beginning
@@ -1715,7 +1724,7 @@ export default function PlayGround({
     }
   };
 
-  const handleMergeWithPrevious = (index: number) => {
+  const handleMergeWithPrevious = async (index: number) => {
     // Can't merge the first tweet or submitted tweets
     if (
       index === 0 ||
@@ -1765,9 +1774,8 @@ export default function PlayGround({
 
       // Remove the thread and save as single tweet
       if (pageContent.threadId) {
-        cleanupMediaAndDeleteThread(pageContent.threadId).then(() => {
-          tweetStorage.saveTweet(singleTweet, true);
-        });
+        await cleanupMediaAndDeleteThread(pageContent.threadId);
+        await tweetStorage.saveTweet(singleTweet, true);
       }
     } else if (pageContent.isThread && pageContent.threadId) {
       // Update thread with new arrangement
@@ -1785,7 +1793,7 @@ export default function PlayGround({
         tweets: newTweets,
       });
 
-      tweetStorage.saveThread(thread, newTweets, true);
+      await tweetStorage.saveThread(thread, newTweets, true);
     }
 
     // Focus the previous input and set cursor at the join point
@@ -1805,7 +1813,10 @@ export default function PlayGround({
     refreshSidebar();
   };
 
-  const handleUpdateTaggedUsers = (mediaId: string, users: TaggedUser[]) => {
+  const handleUpdateTaggedUsers = async (
+    mediaId: string,
+    users: TaggedUser[]
+  ) => {
     setMediaTaggedUsers((prev) => ({
       ...prev,
       [mediaId]: users,
@@ -1840,13 +1851,13 @@ export default function PlayGround({
         createdAt: new Date(),
         status: "draft",
       };
-      tweetStorage.saveThread(thread, newTweets, false);
+      await tweetStorage.saveThread(thread, newTweets, false);
     } else {
-      tweetStorage.saveTweet(newTweets[0], false);
+      await tweetStorage.saveTweet(newTweets[0], false);
     }
   };
 
-  const handleUpdateDescriptions = (descriptions: {
+  const handleUpdateDescriptions = async (descriptions: {
     [mediaId: string]: string;
   }) => {
     setMediaDescriptions((prev) => ({
@@ -1883,9 +1894,9 @@ export default function PlayGround({
         createdAt: new Date(),
         status: "draft",
       };
-      tweetStorage.saveThread(thread, newTweets, false);
+      await tweetStorage.saveThread(thread, newTweets, false);
     } else {
-      tweetStorage.saveTweet(newTweets[0], false);
+      await tweetStorage.saveTweet(newTweets[0], false);
     }
   };
 
@@ -1961,9 +1972,9 @@ export default function PlayGround({
             createdAt: new Date(),
             status: "draft",
           };
-          tweetStorage.saveThread(thread, newTweets, true);
+          await tweetStorage.saveThread(thread, newTweets, true);
         } else {
-          tweetStorage.saveTweet(newTweets[0], true);
+          await tweetStorage.saveTweet(newTweets[0], true);
         }
       } catch (error) {
         console.error("Error retrying upload:", error);
@@ -2291,7 +2302,7 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
         ) : activeTab === "scheduled" ? (
           activeTab === "scheduled" && (
             <button
-              onClick={() => {
+              onClick={async () => {
                 // Convert to draft
                 const updatedTweets = pageContent.tweets.map((tweet) => ({
                   ...tweet,
@@ -2306,9 +2317,9 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
                     createdAt: new Date(),
                     status: "draft",
                   };
-                  tweetStorage.saveThread(thread, updatedTweets, true);
+                  await tweetStorage.saveThread(thread, updatedTweets, true);
                 } else {
-                  tweetStorage.saveTweet(updatedTweets[0], true);
+                  await tweetStorage.saveTweet(updatedTweets[0], true);
                 }
 
                 hideEditor();

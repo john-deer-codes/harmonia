@@ -16,15 +16,19 @@ export async function syncAllDraftsFromServer() {
     console.dir(data, { depth: null });
     // Process tweets
     if (data.tweets && Array.isArray(data.tweets)) {
-      data.tweets.forEach((tweet: Tweet) => {
-        tweetStorage.saveTweet(tweet, false);
+      data.tweets.forEach(async (tweet: Tweet) => {
+        await tweetStorage.saveTweet(tweet, false);
       });
     }
 
     // Process threads
     if (data.threads && Array.isArray(data.threads)) {
-      data.threads.forEach((threadData: ThreadData) => {
-        tweetStorage.saveThread(threadData.thread, threadData.tweets, false);
+      data.threads.forEach(async (threadData: ThreadData) => {
+        await tweetStorage.saveThread(
+          threadData.thread,
+          threadData.tweets,
+          false
+        );
       });
     }
 

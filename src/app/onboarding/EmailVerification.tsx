@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, ArrowRight, CheckCircle2, RefreshCcw } from "lucide-react";
 import { VerificationStatus } from "@/types/onboarding";
 import toast from "react-hot-toast";
+import { tweetStorage } from "@/utils/localStorage";
 
 interface EmailVerificationProps {
   email: string;
@@ -24,25 +25,31 @@ const EmailVerification = ({
   const handleVerificationSuccess = () => {
     setStatus("verified");
 
-    // Force update the localStorage cache with the verified email status
-    const userId = localStorage.getItem("helm_app_current_user_id");
-    if (userId) {
-      const userDetailsKey = `helm_app_${userId}_user_details`;
-      const storedDetails = localStorage.getItem(userDetailsKey);
+    const handleVerification = async () => {
+      // Force update the localStorage cache with the verified email status
+      const userId = await tweetStorage.getCurrentUserId();
+      if (userId) {
+        const parsedDetails = await tweetStorage.getUserDetails();
 
-      if (storedDetails) {
-        try {
-          const parsedDetails = JSON.parse(storedDetails);
-          parsedDetails.email = email;
-          parsedDetails.emailVerified = true;
-          parsedDetails.cachedAt = Date.now();
+        if (parsedDetails) {
+          try {
+            // const parsedDetails = JSON.parse(storedDetails);
+            parsedDetails.email = email;
+            parsedDetails.emailVerified = true;
+            parsedDetails.cachedAt = Date.now();
 
-          localStorage.setItem(userDetailsKey, JSON.stringify(parsedDetails));
-        } catch (e) {
-          console.error("Error updating local storage after verification:", e);
+            await tweetStorage.saveUserDetails(parsedDetails);
+          } catch (e) {
+            console.error(
+              "Error updating local storage after verification:",
+              e
+            );
+          }
         }
       }
-    }
+    };
+
+    handleVerification();
 
     setTimeout(() => {
       onVerified();

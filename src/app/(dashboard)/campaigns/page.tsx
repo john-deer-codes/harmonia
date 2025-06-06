@@ -62,6 +62,7 @@ import {
   useCampaigns,
 } from "@/hooks/helm/campaign-management-data-access";
 import { debounce } from "lodash";
+import { tweetStorage } from "@/utils/localStorage";
 
 // Categories for filtering
 const categories = [
@@ -163,8 +164,13 @@ export default function CampaignMarketplace() {
 
   // Load user details from localStorage
   useEffect(() => {
-    const userId = localStorage.getItem("helm_app_current_user_id");
-    setCurrentUserId(userId || "");
+    const fetchUserId = async () => {
+      const userId = await tweetStorage.getCurrentUserId();
+
+      setCurrentUserId(userId || "");
+    };
+
+    fetchUserId();
   }, []);
 
   // Build filters for the campaigns hook
@@ -1136,10 +1142,7 @@ export default function CampaignMarketplace() {
                   // Smart pagination
                   if (pagination.page <= 3) {
                     pageNum = i + 1;
-                  } else if (
-                    pagination.page >=
-                    pagination.totalPages - 2
-                  ) {
+                  } else if (pagination.page >= pagination.totalPages - 2) {
                     pageNum = pagination.totalPages - 4 + i;
                   } else {
                     pageNum = pagination.page - 2 + i;

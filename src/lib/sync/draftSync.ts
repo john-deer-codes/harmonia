@@ -61,9 +61,9 @@ class DraftSyncService {
 
           // Process based on type
           if (sync.type === "tweet") {
-            const tweet = tweetStorage
-              .getTweets()
-              .find((t) => t.id === sync.id);
+            const tweet = (await tweetStorage.getTweets()).find(
+              (t) => t.id === sync.id
+            );
 
             if (tweet && !tweet.threadId) {
               // Check status unless forceSync is true
@@ -72,7 +72,9 @@ class DraftSyncService {
               }
             } else if (tweet && tweet.threadId) {
               // If it has a threadId, we should sync the entire thread instead
-              const thread = tweetStorage.getThreadWithTweets(tweet.threadId);
+              const thread = await tweetStorage.getThreadWithTweets(
+                tweet.threadId
+              );
 
               if (
                 thread &&
@@ -82,15 +84,15 @@ class DraftSyncService {
               }
             }
           } else {
-            const thread = tweetStorage
-              .getThreads()
-              .find((t) => t.id === sync.id);
+            const thread = (await tweetStorage.getThreads()).find(
+              (t) => t.id === sync.id
+            );
 
             if (
               thread &&
               (sync.forceSync || thread.status !== "pending_approval")
             ) {
-              const threadWithTweets = tweetStorage.getThreadWithTweets(
+              const threadWithTweets = await tweetStorage.getThreadWithTweets(
                 thread.id
               );
               if (threadWithTweets) {
@@ -191,11 +193,13 @@ class DraftSyncService {
 
       // For tweets, compare timestamps directly
       if (type === "tweet") {
-        const localTweet = tweetStorage.getTweets().find((t) => t.id === id);
+        const localTweet = (await tweetStorage.getTweets()).find(
+          (t) => t.id === id
+        );
 
         if (!localTweet) {
           // If not in local storage, save the server version
-          tweetStorage.saveTweet(serverData, false);
+          await tweetStorage.saveTweet(serverData, false);
           return true;
         }
 
@@ -207,17 +211,21 @@ class DraftSyncService {
 
         // If server is newer, update local
         if (serverTime > localTime) {
-          tweetStorage.saveTweet(serverData, false);
+          await tweetStorage.saveTweet(serverData, false);
           return true;
         }
       }
       // For threads, handle the thread and its tweets
       else if (type === "thread") {
-        const localThread = tweetStorage.getThreadWithTweets(id);
+        const localThread = await tweetStorage.getThreadWithTweets(id);
 
         if (!localThread) {
           // If not in local storage, save the server version
-          tweetStorage.saveThread(serverData.thread, serverData.tweets, false);
+          await tweetStorage.saveThread(
+            serverData.thread,
+            serverData.tweets,
+            false
+          );
           return true;
         }
 
@@ -230,7 +238,11 @@ class DraftSyncService {
         // If server is newer, update local
         if (serverTime > localTime) {
           console.log(" server data tweets", serverData.tweets);
-          tweetStorage.saveThread(serverData.thread, serverData.tweets, false);
+          await tweetStorage.saveThread(
+            serverData.thread,
+            serverData.tweets,
+            false
+          );
           return true;
         }
       }
@@ -242,7 +254,7 @@ class DraftSyncService {
     }
   }
 
-  queueForSync(
+  async queueForSync(
     id: string,
     type: "tweet" | "thread",
     priority: number = 0,
@@ -252,12 +264,14 @@ class DraftSyncService {
     if (!forceSync) {
       // Don't queue for sync if it's pending approval or submitted
       if (type === "tweet") {
-        const tweet = tweetStorage.getTweets().find((t) => t.id === id);
+        const tweet = (await tweetStorage.getTweets()).find((t) => t.id === id);
         if (tweet && tweet.status === "pending_approval") {
           return;
         }
       } else if (type === "thread") {
-        const thread = tweetStorage.getThreads().find((t) => t.id === id);
+        const thread = (await tweetStorage.getThreads()).find(
+          (t) => t.id === id
+        );
         if (thread && thread.status === "pending_approval") {
           console.log("Skipping sync for submitted/pending thread:", id);
           return;

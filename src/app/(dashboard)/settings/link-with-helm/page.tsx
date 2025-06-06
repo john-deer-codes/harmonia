@@ -18,6 +18,7 @@ import {
   useTwitterAccount,
 } from "@/hooks/helm/helm-data-access";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import { tweetStorage } from "@/utils/localStorage";
 
 const LinkWithHelmPage = () => {
   const router = useRouter();
@@ -60,19 +61,14 @@ const LinkWithHelmPage = () => {
   useEffect(() => {
     const loadUserData = async () => {
       setIsLoading(true);
-      const userId = localStorage.getItem("helm_app_current_user_id");
+      const userId = await tweetStorage.getCurrentUserId();
 
       if (userId) {
         setTwitterId(userId);
 
         try {
-          // Get user details
-          const userDetailsStr = localStorage.getItem(
-            `helm_app_${userId}_user_details`
-          );
-
-          if (userDetailsStr) {
-            const details = JSON.parse(userDetailsStr);
+          const details = await tweetStorage.getUserDetails();
+          if (details) {
             setUserDetails({
               handle: details.handle || "",
               profileImageUrl:

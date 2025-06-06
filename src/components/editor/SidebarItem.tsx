@@ -1,5 +1,6 @@
 // src/components/editor/SidebarItem.tsx
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import { useCallback } from "react";
 import { Tweet, Thread } from "@/types/drafts";
 import ConfirmDialog from "./ConfirmDialog";
 import { tweetStorage } from "@/utils/localStorage";
@@ -25,16 +26,37 @@ export function SidebarItem({
   const menuRef = useRef<HTMLDivElement>(null);
   const isThread = "tweetIds" in item;
   const [showShareModal, setShowShareModal] = useState(false);
+  const [preview, setPreview] = useState("");
 
   // Get preview content
   // - first tweet for threads, or the tweet content itself
   // console.log(" inside sidebar; is thread?", isThread);
-  const preview = isThread
-    ? tweetStorage.getThreadPreview(item.id)?.content || ""
-    : (item as Tweet).content;
+  // const preview = isThread
+  //   ? tweetStorage.getThreadPreview(item.id)?.content || ""
+  //   : (item as Tweet).content;
 
-  const truncatedPreview =
-    preview.slice(0, 80) + (preview.length > 80 ? "..." : "");
+  const loadPreview = async () => {
+    try {
+      const previewContent = isThread
+        ? (await tweetStorage.getThreadPreview(item.id))?.content || ""
+        : (item as Tweet).content;
+      setPreview(previewContent);
+    } catch (error) {
+      console.error("Failed to load preview:", error);
+      setPreview("");
+    }
+  };
+
+  useEffect(() => {
+    loadPreview();
+  }, [item.id, isThread, item]); // This will re-run when item changes
+
+  // const truncatedPreview =
+  //   preview.slice(0, 80) + (preview.length > 80 ? "..." : "");
+  const truncatedPreview = useMemo(
+    () => preview.slice(0, 80) + (preview.length > 80 ? "..." : ""),
+    [preview]
+  );
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -47,17 +69,21 @@ export function SidebarItem({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleConfirmDelete = () => {
-    if (isThread) {
-      tweetStorage.deleteThread(item.id);
-    } else {
-      tweetStorage.deleteTweet(item.id);
+  const handleConfirmDelete = async () => {
+    try {
+      if (isThread) {
+        await tweetStorage.deleteThread(item.id);
+      } else {
+        await tweetStorage.deleteTweet(item.id);
+      }
+      if (isThread) {
+        hideEditor();
+      }
+      setShowMenu(false);
+      onDelete(item.id);
+    } catch (error) {
+      console.error("Failed to delete:", error);
     }
-    if (isThread) {
-      hideEditor();
-    }
-    setShowMenu(false);
-    onDelete(item.id);
   };
 
   const handleShare = (e: React.MouseEvent) => {

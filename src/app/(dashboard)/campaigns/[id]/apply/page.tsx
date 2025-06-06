@@ -43,7 +43,7 @@ import {
 } from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import toast from "react-hot-toast";
-import { TwitterUserDetails } from "@/utils/localStorage";
+import { tweetStorage, TwitterUserDetails } from "@/utils/localStorage";
 
 // Simplified form interface
 interface ApplicationFormData {
@@ -102,20 +102,24 @@ export default function CampaignApplication({
   useEffect(() => {
     if (!connected) return;
 
-    const userId = localStorage.getItem("helm_app_current_user_id");
-    if (!userId) return;
+    const fetchUserProfile = async () => {
+      const userId = await tweetStorage.getCurrentUserId();
 
-    const userDetailsStr = localStorage.getItem(
-      `helm_app_${userId}_user_details`
-    );
-    if (!userDetailsStr) return;
+      if (!userId) return;
 
-    try {
-      const userDetails = JSON.parse(userDetailsStr);
-      setUserProfile(userDetails);
-    } catch (e) {
-      console.error("Error parsing user details:", e);
-    }
+      const userDetails = await tweetStorage.getUserDetails();
+
+      if (!userDetails) return;
+
+      try {
+        // const userDetails = JSON.parse(userDetailsStr);
+        setUserProfile(userDetails);
+      } catch (e) {
+        console.error("Error parsing user details:", e);
+      }
+    };
+
+    fetchUserProfile();
   }, [connected]);
 
   // Check if user meets campaign requirements

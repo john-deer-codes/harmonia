@@ -104,7 +104,7 @@ export function UserAccountProvider({
   const fetchUserData = useCallback(async () => {
     try {
       // First check localStorage
-      const cachedDetails = tweetStorage.getUserDetails();
+      const cachedDetails = await tweetStorage.getUserDetails();
 
       if (
         cachedDetails &&
@@ -159,7 +159,7 @@ export function UserAccountProvider({
         };
 
         // Save to localStorage
-        tweetStorage.saveUserDetails(userDetails);
+        await tweetStorage.saveUserDetails(userDetails);
 
         setUserAccount({
           ...userDetails,
@@ -212,7 +212,7 @@ export function UserAccountProvider({
       };
 
       // Update localStorage with fresh data
-      tweetStorage.saveUserDetails(userDetails);
+      await tweetStorage.saveUserDetails(userDetails);
 
       setUserAccount({
         ...userDetails,
@@ -231,6 +231,7 @@ export function UserAccountProvider({
     }
   }, []);
 
+  // In the logout function, replace the localStorage clearing with:
   const logout = useCallback(async () => {
     try {
       // Call the logout endpoint
@@ -245,12 +246,11 @@ export function UserAccountProvider({
         throw new Error("Logout failed");
       }
 
-      // Clear local storage auth data
-      const userId = localStorage.getItem("helm_app_current_user_id");
+      // Clear IndexedDB data and localStorage auth data
+      const userId = await tweetStorage.getCurrentUserId();
+
       if (userId) {
-        const userDetailsKey = `helm_app_${userId}_user_details`;
-        localStorage.removeItem(userDetailsKey);
-        localStorage.removeItem("helm_app_current_user_id");
+        await tweetStorage.logout();
       }
 
       // Reset user account state
@@ -267,7 +267,7 @@ export function UserAccountProvider({
         engagementRate: 0,
       });
 
-      // Navigate to homepage - you may need to import useRouter or handle this in the component
+      // Navigate to homepage
       window.location.href = "/";
     } catch (error) {
       console.error("Error logging out:", error);
@@ -279,36 +279,37 @@ export function UserAccountProvider({
     fetchUserData();
   }, [fetchUserData]);
 
-  useEffect(() => {
-    const checkAndRefreshToken = async () => {
-      const tokens = localStorage.getItem("twitter_tokens");
-      if (!tokens) return;
+  // useEffect(() => {
+  //   const checkAndRefreshToken = async () => {
+  //  TODO: pull from  local storage
 
-      const parsedTokens = JSON.parse(tokens);
-      const expiresAt = parsedTokens.expiresAt;
+  //     if (!tokens) return;
 
-      // If token expires in less than 5 minutes, refresh it
-      if (Date.now() >= expiresAt - 5 * 60 * 1000) {
-        try {
-          const response = await fetch("/api/auth/twitter/refresh", {
-            method: "POST",
-          });
+  //     const parsedTokens = JSON.parse(tokens);
+  //     const expiresAt = parsedTokens.expiresAt;
 
-          if (response.ok) {
-            const newTokens = await response.json();
-            localStorage.setItem("twitter_tokens", JSON.stringify(newTokens));
-          }
-        } catch (error) {
-          console.error("Error refreshing token:", error);
-        }
-      }
-    };
+  //     // If token expires in less than 5 minutes, refresh it
+  //     if (Date.now() >= expiresAt - 5 * 60 * 1000) {
+  //       try {
+  //         const response = await fetch("/api/auth/twitter/refresh", {
+  //           method: "POST",
+  //         });
 
-    checkAndRefreshToken();
-    const interval = setInterval(checkAndRefreshToken, 4 * 60 * 1000); // Check every 4 minutes
+  //         if (response.ok) {
+  //           const newTokens = await response.json();
+  //  TODO: save to local storage
+  //         }
+  //       } catch (error) {
+  //         console.error("Error refreshing token:", error);
+  //       }
+  //     }
+  //   };
 
-    return () => clearInterval(interval);
-  }, []);
+  //   checkAndRefreshToken();
+  //   const interval = setInterval(checkAndRefreshToken, 4 * 60 * 1000); // Check every 4 minutes
+
+  //   return () => clearInterval(interval);
+  // }, []);
 
   const getAvatar = () => {
     if (userAccount.isLoading) return <LoadingAvatar />;

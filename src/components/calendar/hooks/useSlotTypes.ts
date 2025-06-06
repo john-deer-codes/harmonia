@@ -1,6 +1,6 @@
 // /components/calendar/hooks/useSlotTypes.ts
 import { useState, useEffect } from "react";
-import { format, isSameDay } from "date-fns";
+import { configStorage } from "@/utils/configStorage";
 
 export type SlotType = {
   id: string;
@@ -14,93 +14,107 @@ export type DaySlotConfig = {
 };
 
 export const useSlotTypes = () => {
-  // Default slot types
-  const [slotTypes, setSlotTypes] = useState<SlotType[]>([
-    { id: "tweet", name: "Tweet", color: "#1D9BF0" },
-    { id: "thread", name: "Thread", color: "#7856FF" },
-    { id: "motivation", name: "Motivation", color: "#F91880" },
-    { id: "news", name: "News", color: "#FFD400" },
-    { id: "educational", name: "Educational", color: "#00BA7C" },
-  ]);
+  const [slotTypes, setSlotTypes] = useState<SlotType[]>([]);
+  const [dayConfigs, setDayConfigs] = useState<DaySlotConfig[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Default day configurations (empty for all days)
-  const [dayConfigs, setDayConfigs] = useState<DaySlotConfig[]>(
-    Array.from({ length: 7 }, (_, i) => ({
-      dayOfWeek: i,
-      slotTypes: [],
-    }))
-  );
-
-  // Load configs from localStorage on mount
+  // Load configs from IndexedDB on mount
   useEffect(() => {
-    try {
-      const savedSlotTypes = localStorage.getItem("calendar_slot_types");
-      const savedDayConfigs = localStorage.getItem("calendar_day_configs");
+    const loadConfigs = async () => {
+      try {
+        setIsLoading(true);
+        const [loadedSlotTypes, loadedDayConfigs] = await Promise.all([
+          configStorage.getSlotTypes(),
+          configStorage.getDaySlotConfigs(),
+        ]);
 
-      if (savedSlotTypes) {
-        setSlotTypes(JSON.parse(savedSlotTypes));
+        setSlotTypes(loadedSlotTypes);
+        setDayConfigs(loadedDayConfigs);
+      } catch (error) {
+        console.error("Error loading slot type configurations:", error);
+        // Set defaults on error
+        setSlotTypes([
+          { id: "tweet", name: "Tweet", color: "#1D9BF0" },
+          { id: "thread", name: "Thread", color: "#7856FF" },
+          { id: "motivation", name: "Motivation", color: "#F91880" },
+          { id: "news", name: "News", color: "#FFD400" },
+          { id: "educational", name: "Educational", color: "#00BA7C" },
+        ]);
+        setDayConfigs(
+          Array.from({ length: 7 }, (_, i) => ({
+            dayOfWeek: i,
+            slotTypes: [],
+          }))
+        );
+      } finally {
+        setIsLoading(false);
       }
+    };
 
-      if (savedDayConfigs) {
-        setDayConfigs(JSON.parse(savedDayConfigs));
-      }
-    } catch (error) {
-      console.error("Error loading slot type configurations:", error);
-    }
+    loadConfigs();
   }, []);
 
-  // Save to localStorage when configs change
+  // Save to IndexedDB when configs change
   useEffect(() => {
-    try {
-      localStorage.setItem("calendar_slot_types", JSON.stringify(slotTypes));
-      localStorage.setItem("calendar_day_configs", JSON.stringify(dayConfigs));
-    } catch (error) {
-      console.error("Error saving slot type configurations:", error);
-    }
-  }, [slotTypes, dayConfigs]);
+    if (isLoading) return; // Don't save during initial load
+
+    const saveConfigs = async () => {
+      try {
+        await Promise.all([
+          configStorage.saveSlotTypes(slotTypes),
+          configStorage.saveDaySlotConfigs(dayConfigs),
+        ]);
+      } catch (error) {
+        console.error("Error saving slot type configurations:", error);
+      }
+    };
+
+    saveConfigs();
+  }, [slotTypes, dayConfigs, isLoading]);
 
   // Add a new slot type
-  const addSlotType = (slotType: Omit<SlotType, "id">) => {
+  const addSlotType = async (slotType: Omit<SlotType, "id">) => {
     const newSlotType = {
       ...slotType,
       id: `slot-${Date.now()}`,
     };
-    setSlotTypes((prev) => [...prev, newSlotType]);
+    const updatedSlotTypes = [...slotTypes, newSlotType];
+    setSlotTypes(updatedSlotTypes);
     return newSlotType.id;
   };
 
   // Edit a slot type
-  const updateSlotType = (
+  const updateSlotType = async (
     id: string,
     updates: Partial<Omit<SlotType, "id">>
   ) => {
-    setSlotTypes((prev) =>
-      prev.map((type) => (type.id === id ? { ...type, ...updates } : type))
+    const updatedSlotTypes = slotTypes.map((type) =>
+      type.id === id ? { ...type, ...updates } : type
     );
+    setSlotTypes(updatedSlotTypes);
   };
 
   // Delete a slot type
-  const deleteSlotType = (id: string) => {
-    setSlotTypes((prev) => prev.filter((type) => type.id !== id));
+  const deleteSlotType = async (id: string) => {
+    const updatedSlotTypes = slotTypes.filter((type) => type.id !== id);
+    setSlotTypes(updatedSlotTypes);
 
     // Also remove this slot type from any day configurations
-    setDayConfigs((prev) =>
-      prev.map((config) => ({
-        ...config,
-        slotTypes: config.slotTypes.filter((typeId) => typeId !== id),
-      }))
-    );
+    const updatedDayConfigs = dayConfigs.map((config) => ({
+      ...config,
+      slotTypes: config.slotTypes.filter((typeId) => typeId !== id),
+    }));
+    setDayConfigs(updatedDayConfigs);
   };
 
   // Set slot types for a specific day of week
-  const setDaySlotTypes = (dayOfWeek: number, slotTypeIds: string[]) => {
-    setDayConfigs((prev) =>
-      prev.map((config) =>
-        config.dayOfWeek === dayOfWeek
-          ? { ...config, slotTypes: slotTypeIds.slice(0, 3) } // Max 3 types per day
-          : config
-      )
+  const setDaySlotTypes = async (dayOfWeek: number, slotTypeIds: string[]) => {
+    const updatedDayConfigs = dayConfigs.map((config) =>
+      config.dayOfWeek === dayOfWeek
+        ? { ...config, slotTypes: slotTypeIds.slice(0, 3) } // Max 3 types per day
+        : config
     );
+    setDayConfigs(updatedDayConfigs);
   };
 
   // Get slot types for a specific date
@@ -132,6 +146,7 @@ export const useSlotTypes = () => {
   return {
     slotTypes,
     dayConfigs,
+    isLoading,
     addSlotType,
     updateSlotType,
     deleteSlotType,

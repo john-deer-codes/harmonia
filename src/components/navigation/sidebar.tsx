@@ -24,6 +24,7 @@ import {
   IconBrandCampaignmonitor,
   IconNotification,
 } from "@tabler/icons-react";
+import { configStorage } from "@/utils/configStorage";
 
 const navigationItems = [
   {
@@ -97,21 +98,32 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Load collapsed state from localStorage on component mount
+  // Load collapsed state from IndexedDB on component mount
   useEffect(() => {
-    const savedCollapsed = localStorage.getItem("sidebarCollapsed");
-    if (savedCollapsed !== null) {
-      setCollapsed(JSON.parse(savedCollapsed));
-    }
+    const loadCollapsedState = async () => {
+      try {
+        const savedCollapsed = await configStorage.getSidebarCollapsed();
+        setCollapsed(savedCollapsed);
+      } catch (error) {
+        console.error("Error loading sidebar collapsed state:", error);
+      }
+    };
+    loadCollapsedState();
   }, []);
 
-  // Save collapsed state to localStorage when it changes
+  // Save collapsed state to IndexedDB when it changes
   useEffect(() => {
-    localStorage.setItem("sidebarCollapsed", JSON.stringify(collapsed));
-    // Notify parent component about collapse state change
-    if (onCollapseChange) {
-      onCollapseChange(collapsed);
-    }
+    const saveCollapsedState = async () => {
+      try {
+        await configStorage.setSidebarCollapsed(collapsed);
+        if (onCollapseChange) {
+          onCollapseChange(collapsed);
+        }
+      } catch (error) {
+        console.error("Error saving sidebar collapsed state:", error);
+      }
+    };
+    saveCollapsedState();
   }, [collapsed, onCollapseChange]);
 
   const toggleSidebar = () => {

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { LogOut, Loader2 } from "lucide-react";
 import { cn } from "@/utils/ts-merge";
+import { tweetStorage } from "@/utils/localStorage";
 
 interface LogoutModalProps {
   isOpen: boolean;
@@ -42,11 +43,10 @@ const LogoutModal = ({ isOpen, onClose, className }: LogoutModalProps) => {
 
       // Clear local storage auth data (but not content)
       // We're careful to only remove auth-related data
-      const userId = localStorage.getItem("helm_app_current_user_id");
+      const userId = await tweetStorage.getCurrentUserId();
+
       if (userId) {
-        const userDetailsKey = `helm_app_${userId}_user_details`;
-        localStorage.removeItem(userDetailsKey);
-        localStorage.removeItem("helm_app_current_user_id");
+        await tweetStorage.logout();
       }
 
       // Redirect to login page

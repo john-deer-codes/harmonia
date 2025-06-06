@@ -44,11 +44,13 @@ export default function EditorSidebar() {
   const { teams, selectedTeamId, setSelectedTeamId, isTeamAdmin } = useTeam();
 
   // Filter items based on search query
-  const filteredItems = items.filter((item) => {
+  const filteredItems = items.filter(async (item) => {
     const content =
       "content" in item
         ? item.content.toLowerCase()
-        : tweetStorage.getThreadPreview(item.id)?.content.toLowerCase() || "";
+        : (
+            await tweetStorage.getThreadPreview(item.id)
+          )?.content.toLowerCase() || "";
     return content.includes(searchQuery.toLowerCase());
   });
 
@@ -61,28 +63,30 @@ export default function EditorSidebar() {
   }, [userId]);
 
   useEffect(() => {
-    if (editorState.selectedDraftId) {
-      const draft = tweetStorage
-        .getTweets()
-        .find((t) => t.id === editorState.selectedDraftId);
-      setCurrentDraft(draft || null);
-    } else {
-      setCurrentDraft(null);
-    }
+    const fetchDraft = async () => {
+      if (editorState.selectedDraftId) {
+        const tweets = await tweetStorage.getTweets();
+        const draft = tweets.find((t) => t.id === editorState.selectedDraftId);
+        setCurrentDraft(draft || null);
+      } else {
+        setCurrentDraft(null);
+      }
+    };
+    fetchDraft();
   }, [editorState.selectedDraftId, refreshCounter]);
 
   useEffect(() => {
-    const loadItems = () => {
+    const loadItems = async () => {
       let filtered: (Tweet | Thread)[] = [];
 
       // Get tweets and threads filtered by team
       const tweets = selectedTeamId
-        ? tweetStorage.getTweetsByTeam(selectedTeamId)
-        : tweetStorage.getTweets();
+        ? await tweetStorage.getTweetsByTeam(selectedTeamId)
+        : await tweetStorage.getTweets();
 
       const threads = selectedTeamId
-        ? tweetStorage.getThreadsByTeam(selectedTeamId)
-        : tweetStorage.getThreads();
+        ? await tweetStorage.getThreadsByTeam(selectedTeamId)
+        : await tweetStorage.getThreads();
 
       // Also filter by status
       switch (activeTab) {

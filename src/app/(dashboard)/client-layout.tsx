@@ -10,6 +10,7 @@ import {
   useUserAccount,
 } from "@/components/editor/context/account";
 import { syncAllDraftsFromServer } from "@/utils/sync";
+import { configStorage } from "@/utils/configStorage";
 
 function ApplicationContainer({ children }: { children: React.ReactNode }) {
   const userAccount = useUserAccount();
@@ -22,10 +23,11 @@ function ApplicationContainer({ children }: { children: React.ReactNode }) {
 
   // Load sidebar collapsed state from localStorage
   useEffect(() => {
-    const savedCollapsed = localStorage.getItem("sidebarCollapsed");
-    if (savedCollapsed !== null) {
-      setSidebarCollapsed(JSON.parse(savedCollapsed));
-    }
+    const fetchSideBarCollapsedState = async () => {
+      setSidebarCollapsed(await configStorage.getSidebarCollapsed());
+    };
+
+    fetchSideBarCollapsedState();
   }, []);
 
   // Close sidebar on larger screen changes

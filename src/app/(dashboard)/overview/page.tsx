@@ -53,6 +53,7 @@ import {
   useUserApplications,
   useUserCampaignApplications,
 } from "@/hooks/helm/campaign-management-data-access";
+import { tweetStorage } from "@/utils/localStorage";
 
 // Creator Mock Data
 const creatorEarningsSummary = {
@@ -178,8 +179,13 @@ export default function UnifiedDashboard() {
 
   // Load user details from localStorage
   useEffect(() => {
-    const userId = localStorage.getItem("helm_app_current_user_id");
-    setCurrentUserId(userId || "");
+    const fetchUserId = async () => {
+      const userId = await tweetStorage.getCurrentUserId();
+
+      setCurrentUserId(userId || "");
+    };
+
+    fetchUserId();
   }, []);
 
   //   useEffect(() => {

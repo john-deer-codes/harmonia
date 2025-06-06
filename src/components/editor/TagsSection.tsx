@@ -314,10 +314,20 @@ const TagsSection: React.FC = () => {
   const { editorState, loadDraft, activeTab, refreshSidebar } = useEditor();
   const [contentTags, setContentTags] = React.useState<Tag[]>([]);
   // Use collapsibleSectionManager to get the initial state and default to true if not found
-  const [isExpanded, setIsExpanded] = useState(() => {
-    if (typeof window === "undefined") return true;
-    return collapsibleSectionManager.getSectionExpanded("metadata-tags", true);
-  });
+  const [isExpanded, setIsExpanded] = useState(true);
+
+  useEffect(() => {
+    const loadInitialState = async () => {
+      if (typeof window !== "undefined") {
+        const expanded = await collapsibleSectionManager.getSectionExpanded(
+          "metadata-tags",
+          true
+        );
+        setIsExpanded(expanded);
+      }
+    };
+    loadInitialState();
+  }, []);
 
   // Load tags from the current content
   useEffect(() => {
@@ -394,7 +404,7 @@ const TagsSection: React.FC = () => {
     // Save the updated tags to the content
     if (editorState.selectedDraftId) {
       try {
-        const content = loadDraft();
+        const content = await loadDraft();
 
         if (!content) return;
 
@@ -405,7 +415,7 @@ const TagsSection: React.FC = () => {
             tags: newTags,
           };
 
-          tweetStorage.saveThread(thread, content.tweets, true);
+          await tweetStorage.saveThread(thread, content.tweets, true);
         } else {
           // It's a single tweet - update tweet tags
           const tweet = {
@@ -413,7 +423,7 @@ const TagsSection: React.FC = () => {
             tags: newTags,
           };
 
-          tweetStorage.saveTweet(tweet, true);
+          await tweetStorage.saveTweet(tweet, true);
         }
 
         // Refresh sidebar to show updated tags
@@ -424,12 +434,12 @@ const TagsSection: React.FC = () => {
     }
   };
 
-  const toggleExpanded = () => {
+  const toggleExpanded = async () => {
     const newExpandedState = !isExpanded;
     setIsExpanded(newExpandedState);
     // Save expanded state to localStorage
     if (typeof window !== "undefined") {
-      collapsibleSectionManager.setSectionExpanded(
+      await collapsibleSectionManager.setSectionExpanded(
         "metadata-tags",
         newExpandedState
       );

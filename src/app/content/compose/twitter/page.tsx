@@ -70,9 +70,9 @@ function TwitterEditorContent() {
       let newDraftId: string = token;
       let draftType: "thread" = "thread";
 
-      const draftStatus = tweetStorage
-        .getThreads()
-        .find((t) => t.id === newDraftId)?.status;
+      const draftStatus = (await tweetStorage.getThreads()).find(
+        (t) => t.id === newDraftId
+      )?.status;
 
       // console.log("the draft status", draftStatus);
 

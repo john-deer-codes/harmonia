@@ -27,7 +27,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
     return () => window.removeEventListener("keydown", handleEscape);
   }, [onClose]);
 
-  const handleSearch = (query: string) => {
+  const handleSearch = async (query: string) => {
     setSearchQuery(query);
 
     if (!query.trim()) {
@@ -38,14 +38,14 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
     const normalizedQuery = query.toLowerCase();
 
     // Search tweets
-    const tweets = tweetStorage.getTweets().filter(
+    const tweets = (await tweetStorage.getTweets()).filter(
       (tweet) =>
         tweet.content.toLowerCase().includes(normalizedQuery) && !tweet.threadId // Only standalone tweets
     );
 
     // Search threads
-    const threads = tweetStorage.getThreads().filter((thread) => {
-      const firstTweet = tweetStorage.getThreadPreview(thread.id);
+    const threads = (await tweetStorage.getThreads()).filter(async (thread) => {
+      const firstTweet = await tweetStorage.getThreadPreview(thread.id);
       return firstTweet?.content.toLowerCase().includes(normalizedQuery);
     });
 
@@ -119,8 +119,10 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                     Threads
                   </h3>
                   <div className="space-y-2">
-                    {results.threads.map((thread) => {
-                      const preview = tweetStorage.getThreadPreview(thread.id);
+                    {results.threads.map(async (thread) => {
+                      const preview = await tweetStorage.getThreadPreview(
+                        thread.id
+                      );
                       return (
                         <div
                           key={thread.id}

@@ -7,7 +7,7 @@ import { Calendar, Clock, RefreshCw, User } from "lucide-react";
 import { tweetStorage } from "@/utils/localStorage";
 import { SoldSlotWithMetadata } from "@/lib/db/services/slot_service";
 import { useUserAccount } from "./context/account";
-import { Tweet } from "@/types/drafts";
+import { Thread, Tweet } from "@/types/drafts";
 
 const CreatorSlots: React.FC = () => {
   const { editorState, setSubmitModalOpen, hideEditor } = useEditor();
@@ -15,8 +15,26 @@ const CreatorSlots: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { selectedTeamId } = useTeam();
-  const allTweets = tweetStorage.getTweets();
-  const allThreads = tweetStorage.getThreads();
+
+  const [allTweets, setAllTweets] = useState<Tweet[]>([]);
+  const [allThreads, setAllThreads] = useState<Thread[]>([]);
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [tweets, threads] = await Promise.all([
+          await tweetStorage.getTweets(),
+          await tweetStorage.getThreads(),
+        ]);
+        setAllTweets(tweets);
+        setAllThreads(threads);
+      } catch (error) {
+        console.error("Failed to load tweets/threads:", error);
+      }
+    };
+
+    loadData();
+  }, []);
 
   const [isLoading, setIsLoading] = useState(true);
   const [slot, setSlot] = useState<
@@ -115,7 +133,7 @@ const CreatorSlots: React.FC = () => {
     };
 
     fetchSlotData();
-  }, [selectedTeamId, editorState.selectedDraftId]);
+  }, [selectedTeamId, editorState.selectedDraftId, allTweets, allThreads]);
 
   const handleSlotSubmit = async () => {
     if (!slot) {

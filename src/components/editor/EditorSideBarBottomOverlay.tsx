@@ -8,7 +8,7 @@ import {
   Settings,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 
 export default function EditorSideBarBottomOverlay({
@@ -16,13 +16,22 @@ export default function EditorSideBarBottomOverlay({
 }: {
   isVisible: boolean;
 }) {
-  const [isExpanded, setIsExpanded] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return collapsibleSectionManager.getSectionExpanded(
-      "sidebar-bottom-menu",
-      false
-    );
-  });
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  // ADD THIS after the useState declaration:
+  useEffect(() => {
+    const loadInitialState = async () => {
+      if (typeof window !== "undefined") {
+        const expanded = await collapsibleSectionManager.getSectionExpanded(
+          "sidebar-bottom-menu",
+          false
+        );
+        setIsExpanded(expanded);
+      }
+    };
+    loadInitialState();
+  }, []);
+
   return (
     <div
       className={`
@@ -34,11 +43,11 @@ export default function EditorSideBarBottomOverlay({
     >
       {/* Toggle button row - always visible when sidebar is shown */}
       <button
-        onClick={() => {
+        onClick={async () => {
           const newExpandedState = !isExpanded;
           setIsExpanded(newExpandedState);
           if (typeof window !== "undefined") {
-            collapsibleSectionManager.setSectionExpanded(
+            await collapsibleSectionManager.setSectionExpanded(
               "sidebar-bottom-menu",
               newExpandedState
             );
