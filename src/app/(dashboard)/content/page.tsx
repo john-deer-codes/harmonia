@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
+  CardFooter,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import ActivityPage from "@/components/activity/ActivityPage";
 
 // Type definitions
 interface PendingPost {
@@ -333,6 +335,37 @@ export default function ContentStudioPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Divider and Activity Calendar Section */}
+      <div className="border-t border-neutral-200 dark:border-neutral-800 my-8" />
+      <Card className="bg-black border border-neutral-800 rounded-2xl shadow-xl overflow-hidden">
+        <CardHeader className="bg-gradient-to-r from-orange-400/20 to-orange-600/10 p-6">
+          <CardTitle className="text-xl font-bold text-orange-400 flex items-center gap-2">
+            <Calendar className="h-6 w-6 text-orange-400" />
+            Your Activity Calendar
+          </CardTitle>
+          <CardDescription className="text-neutral-400 mt-1">
+            Track your posts, drafts, and streaks. Stay consistent and celebrate
+            your progress!
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          {/* Optionally, you could show a mini version or a summary here, or just the button */}
+          {/* <ActivityPage /> */}
+        </CardContent>
+        <CardFooter className="flex justify-end bg-gradient-to-r from-orange-400/10 to-orange-600/10">
+          <Link href="/activity" passHref legacyBehavior>
+            <Button
+              variant="outline"
+              className="group relative overflow-hidden border-orange-400 text-orange-400 hover:bg-orange-500 hover:text-white transition-all duration-300 rounded-full px-6 py-2 shadow-lg flex items-center gap-2"
+            >
+              <span className="absolute left-0 top-0 w-full h-full bg-gradient-to-r from-orange-400 via-orange-500 to-orange-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-0" />
+              <Calendar className="h-5 w-5 z-10" />
+              <span className="z-10 font-semibold">View Full Activity</span>
+            </Button>
+          </Link>
+        </CardFooter>
+      </Card>
     </div>
   );
 }
