@@ -698,7 +698,7 @@ export class PrismaCampaignService {
               createdAt: creationDate,
               updatedAt: creationDate,
               status: "draft",
-              content: `This tweet is how you start writing for ${campaign.owner.name}'s Campaign Slot titled: ${campaign.description} that you won`,
+              content: `This tweet is how you start writing for ${campaign.owner.name}'s Campaign Slot titled: ${campaign.name} that you won`,
               tags: JSON.stringify([]),
               userId: application.applicantId, // User is the owner of the draft;
               scheduledFor: campaign.endDate,
