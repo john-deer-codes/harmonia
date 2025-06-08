@@ -16,7 +16,7 @@ import { useTransactionToast } from "@/components/ui/ui-layout";
 import { useCluster } from "@/components/cluster/cluster-data-access";
 import { useHelmProgram } from "./helm-program-data-access";
 import { PaginatedResponse } from "@/lib/db/services/campaign_service";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 
 // Campaign Types
 type CampaignDifficulty = "easy" | "medium" | "hard";
@@ -1543,7 +1543,7 @@ export function useUserApplications({
       },
     ],
     queryFn: async () => {
-      const userId = await tweetStorage.getCurrentUserId();
+      const userId = await draftStorage.getCurrentUserId();
 
       if (!userId) {
         return {

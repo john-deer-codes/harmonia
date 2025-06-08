@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, ArrowRight, CheckCircle2, RefreshCcw } from "lucide-react";
 import { VerificationStatus } from "@/types/onboarding";
 import toast from "react-hot-toast";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 
 interface EmailVerificationProps {
   email: string;
@@ -27,9 +27,9 @@ const EmailVerification = ({
 
     const handleVerification = async () => {
       // Force update the localStorage cache with the verified email status
-      const userId = await tweetStorage.getCurrentUserId();
+      const userId = await draftStorage.getCurrentUserId();
       if (userId) {
-        const parsedDetails = await tweetStorage.getUserDetails();
+        const parsedDetails = await draftStorage.getUserDetails();
 
         if (parsedDetails) {
           try {
@@ -38,7 +38,7 @@ const EmailVerification = ({
             parsedDetails.emailVerified = true;
             parsedDetails.cachedAt = Date.now();
 
-            await tweetStorage.saveUserDetails(parsedDetails);
+            await draftStorage.saveUserDetails(parsedDetails);
           } catch (e) {
             console.error(
               "Error updating local storage after verification:",

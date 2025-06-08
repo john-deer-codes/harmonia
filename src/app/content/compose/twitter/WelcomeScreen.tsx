@@ -2,7 +2,7 @@
 
 import { useEditor } from "@/components/editor/context/Editor";
 import { useTeam } from "@/components/editor/context/TeamContext";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 import { PenSquare, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -58,8 +58,12 @@ export default function WelcomeScreen() {
     try {
       setIsLoading(true);
 
-      const allTweets = await tweetStorage.getTweets();
-      const allThreads = await tweetStorage.getThreads();
+      const allTweets = await draftStorage.getTweets();
+      const allThreads = await draftStorage.getThreads();
+
+      console.log("=======");
+      console.dir(allTweets, { depth: null });
+      console.dir(allThreads, { depth: null });
 
       // Filter by team ID if selected
       const teamTweets = selectedTeamId

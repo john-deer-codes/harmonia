@@ -1,5 +1,5 @@
 import { Tweet, Thread, ThreadWithTweets } from "@/types/drafts";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 import { v4 as uuidv4 } from "uuid";
 
 // Convert shared draft date strings to Date objects
@@ -26,7 +26,7 @@ export const importSharedTweet = async (sharedTweet: any): Promise<string> => {
   });
 
   // Save to local storage
-  await tweetStorage.saveTweet(tweet, true);
+  await draftStorage.saveTweet(tweet, true);
 
   return newId;
 };
@@ -64,7 +64,7 @@ export const importSharedThread = async (
   });
 
   // Save to local storage
-  await tweetStorage.saveThread(thread, newTweets, true);
+  await draftStorage.saveThread(thread, newTweets, true);
 
   return newThreadId;
 };

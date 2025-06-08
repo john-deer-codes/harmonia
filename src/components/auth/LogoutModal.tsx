@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { LogOut, Loader2 } from "lucide-react";
 import { cn } from "@/utils/ts-merge";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 
 interface LogoutModalProps {
   isOpen: boolean;
@@ -43,10 +43,10 @@ const LogoutModal = ({ isOpen, onClose, className }: LogoutModalProps) => {
 
       // Clear local storage auth data (but not content)
       // We're careful to only remove auth-related data
-      const userId = await tweetStorage.getCurrentUserId();
+      const userId = await draftStorage.getCurrentUserId();
 
       if (userId) {
-        await tweetStorage.logout();
+        await draftStorage.logout();
       }
 
       // Redirect to login page

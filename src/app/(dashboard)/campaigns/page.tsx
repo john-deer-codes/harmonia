@@ -62,7 +62,7 @@ import {
   useCampaigns,
 } from "@/hooks/helm/campaign-management-data-access";
 import { debounce } from "lodash";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 
 // Categories for filtering
 const categories = [
@@ -165,7 +165,7 @@ export default function CampaignMarketplace() {
   // Load user details from localStorage
   useEffect(() => {
     const fetchUserId = async () => {
-      const userId = await tweetStorage.getCurrentUserId();
+      const userId = await draftStorage.getCurrentUserId();
 
       setCurrentUserId(userId || "");
     };

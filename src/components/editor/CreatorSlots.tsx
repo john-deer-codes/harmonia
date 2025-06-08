@@ -4,10 +4,11 @@ import React, { useState, useEffect } from "react";
 import { useEditor } from "./context/Editor";
 import { useTeam } from "./context/TeamContext";
 import { Calendar, Clock, RefreshCw, User } from "lucide-react";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 import { SoldSlotWithMetadata } from "@/lib/db/services/slot_service";
 import { useUserAccount } from "./context/account";
 import { Thread, Tweet } from "@/types/drafts";
+import { useDraftStorage } from "@/hooks/useDraftStorage";
 
 const CreatorSlots: React.FC = () => {
   const { editorState, setSubmitModalOpen, hideEditor } = useEditor();
@@ -19,12 +20,14 @@ const CreatorSlots: React.FC = () => {
   const [allTweets, setAllTweets] = useState<Tweet[]>([]);
   const [allThreads, setAllThreads] = useState<Thread[]>([]);
 
+  const { saveTweet, saveThread } = useDraftStorage();
+
   useEffect(() => {
     const loadData = async () => {
       try {
         const [tweets, threads] = await Promise.all([
-          await tweetStorage.getTweets(),
-          await tweetStorage.getThreads(),
+          await draftStorage.getTweets(),
+          await draftStorage.getThreads(),
         ]);
         setAllTweets(tweets);
         setAllThreads(threads);
@@ -159,7 +162,7 @@ const CreatorSlots: React.FC = () => {
         console.log("the content", content);
         console.log("retrieved slot id", slot.id);
 
-        await tweetStorage.saveTweet(
+        await saveTweet(
           {
             ...content,
             slotId: slot.id,
@@ -196,7 +199,7 @@ const CreatorSlots: React.FC = () => {
 
         console.log("retrieved slot id", slot.id);
 
-        await tweetStorage.saveThread(
+        await saveThread(
           {
             ...content,
             slotId: slot.id,

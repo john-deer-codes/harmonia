@@ -1,15 +1,11 @@
 // src/components/editor/TagsSection.tsx
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import Tagify from "@yaireo/tagify";
 import "@yaireo/tagify/dist/tagify.css";
 import { Tag } from "@/types/drafts";
-import { useEditor } from "./context/Editor";
-import { tweetStorage } from "@/utils/localStorage";
-import { ChevronDown, ChevronRight } from "lucide-react";
-import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 
-// Define our custom tag data structure
+// Define our custom tag data structure that extends Tagify's base TagData
 interface CustomTagData extends Tagify.TagData {
   emoji?: string;
   color?: string;
@@ -19,17 +15,34 @@ interface CustomTagData extends Tagify.TagData {
 interface TagsInputProps {
   tags: Tag[];
   onChange?: (tags: Tag[]) => void;
+  disabled?: boolean;
 }
 
-// Type for our suggestions
+// Type for our suggestions - keep it simple
 interface TagSuggestion {
   value: string;
   emoji: string;
 }
 
-const TagsInput: React.FC<TagsInputProps> = ({ tags, onChange }) => {
+// Debounce utility
+function debounce<T extends (...args: any[]) => void>(fn: T, delay: number) {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  return (...args: Parameters<T>) => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
+}
+
+const TagsInput: React.FC<TagsInputProps> = ({
+  tags,
+  onChange,
+  disabled = false,
+}) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const tagifyRef = useRef<Tagify<CustomTagData> | null>(null);
+  const isUpdatingTags = useRef(false);
+  // Store last tags to compare
+  const lastTagsRef = useRef<Tag[]>(tags);
 
   // Predefined suggestions with categories
   const tagSuggestions: TagSuggestion[] = [
@@ -41,7 +54,7 @@ const TagsInput: React.FC<TagsInputProps> = ({ tags, onChange }) => {
     { value: "SEO", emoji: "🔍" },
     { value: "Analytics", emoji: "📊" },
 
-    // Development relatedcallbacks:
+    // Development related
     { value: "Web Development", emoji: "💻" },
     { value: "API Integration", emoji: "🔌" },
     { value: "Mobile App", emoji: "📱" },
@@ -100,11 +113,20 @@ const TagsInput: React.FC<TagsInputProps> = ({ tags, onChange }) => {
     return matchingKey ? emojiMap[matchingKey] : "🏷️";
   };
 
+  // Debounced onChange to batch rapid changes
+  const debouncedOnChange = useCallback(
+    debounce((newTags: Tag[]) => {
+      onChange?.(newTags);
+    }, 300),
+    [onChange]
+  );
+
+  // Initialize Tagify only once
   useEffect(() => {
-    if (!inputRef.current) return;
+    if (!inputRef.current || tagifyRef.current) return;
 
     // Custom template for rendering tags
-    const tagTemplate = (tagData: CustomTagData) => {
+    const tagTemplate = function (tagData: CustomTagData) {
       return `
         <tag 
           title="${tagData.value}"
@@ -121,8 +143,23 @@ const TagsInput: React.FC<TagsInputProps> = ({ tags, onChange }) => {
       `;
     };
 
-    // Initialize Tagify with enhanced settings
-    tagifyRef.current = new Tagify(inputRef.current, {
+    const dropdownItemTemplate = function (tagData: CustomTagData) {
+      return `
+        <div class='tagify__dropdown__item ${tagData.class || ""}'>
+          <span>${tagData.emoji} ${tagData.value}</span>
+        </div>
+      `;
+    };
+
+    // Convert suggestions to match CustomTagData structure
+    const whitelist: CustomTagData[] = tagSuggestions.map((suggestion) => ({
+      value: suggestion.value,
+      emoji: suggestion.emoji,
+      color: generatePastelColor(),
+    }));
+
+    // Initialize Tagify with correct typing
+    const tagifySettings: Partial<Tagify.TagifySettings<CustomTagData>> = {
       maxTags: 5,
       enforceWhitelist: false,
       skipInvalid: true,
@@ -135,16 +172,10 @@ const TagsInput: React.FC<TagsInputProps> = ({ tags, onChange }) => {
         position: "text",
         highlightFirst: true,
       },
-      whitelist: tagSuggestions,
+      whitelist: whitelist,
       templates: {
         tag: tagTemplate,
-        dropdownItem: function (tagData: CustomTagData) {
-          return `
-            <div class='tagify__dropdown__item ${tagData.class || ""}'>
-              <span>${tagData.emoji} ${tagData.value}</span>
-            </div>
-          `;
-        },
+        dropdownItem: dropdownItemTemplate,
       },
       transformTag: function (tagData: CustomTagData) {
         const suggestion = tagSuggestions.find(
@@ -154,24 +185,26 @@ const TagsInput: React.FC<TagsInputProps> = ({ tags, onChange }) => {
         tagData.emoji = suggestion?.emoji || getTagEmoji(tagData.value);
       },
       callbacks: {
-        add: function (e) {
+        add: function (e: CustomEvent) {
+          if (isUpdatingTags.current) return;
           const tagify = e.detail.tagify as Tagify<CustomTagData>;
           const newTags = tagify.value;
-          onChange?.(
+          debouncedOnChange(
             newTags.map((tag) => ({
-              id: tag.id || String(Math.random()),
+              id: tag.id || `tag-${Date.now()}-${Math.random()}`,
               name: tag.value,
               color: tag.color,
               emoji: tag.emoji,
             }))
           );
         },
-        remove: function (e) {
+        remove: function (e: CustomEvent) {
+          if (isUpdatingTags.current) return;
           const tagify = e.detail.tagify as Tagify<CustomTagData>;
           const newTags = tagify.value;
-          onChange?.(
+          debouncedOnChange(
             newTags.map((tag) => ({
-              id: tag.id || String(Math.random()),
+              id: tag.id || `tag-${Date.now()}-${Math.random()}`,
               name: tag.value,
               color: tag.color,
               emoji: tag.emoji,
@@ -179,294 +212,104 @@ const TagsInput: React.FC<TagsInputProps> = ({ tags, onChange }) => {
           );
         },
       },
-    });
+    };
 
-    // Set initial tags with colors and emojis
-    const initialTags = tags.map((tag) => ({
-      value: tag.name,
-      id: tag.id,
-      color: tag.color || generatePastelColor(),
-      emoji: tag.emoji || getTagEmoji(tag.name),
-    }));
+    tagifyRef.current = new Tagify<CustomTagData>(
+      inputRef.current,
+      tagifySettings
+    );
 
-    if (tagifyRef.current) {
-      tagifyRef.current.addTags(initialTags);
+    // Set initial disabled state
+    if (disabled && tagifyRef.current.DOM.scope) {
+      tagifyRef.current.DOM.scope.setAttribute("readonly", "true");
+      tagifyRef.current.DOM.scope.classList.add("tagify--disabled");
     }
 
     return () => {
-      tagifyRef.current?.destroy();
+      if (tagifyRef.current) {
+        tagifyRef.current.destroy();
+        tagifyRef.current = null;
+      }
     };
-  }, [tags]); // Added tags to dependency array so it refreshes when tags change
+  }, [debouncedOnChange]); // Add debouncedOnChange to deps
+
+  // Only update Tagify if tags prop is different from current Tagify value
+  useEffect(() => {
+    if (!tagifyRef.current) return;
+    // Deep compare tags
+    const tagifyCurrent = tagifyRef.current.value || [];
+    const tagsToCompare = (tags || []).map((t) => ({
+      id: t.id,
+      name: t.name,
+      color: t.color,
+      emoji: t.emoji,
+    }));
+    const tagifyToCompare = tagifyCurrent.map((t: any) => ({
+      id: t.id,
+      name: t.value,
+      color: t.color,
+      emoji: t.emoji,
+    }));
+    const isEqual =
+      tagsToCompare.length === tagifyToCompare.length &&
+      tagsToCompare.every(
+        (t, i) =>
+          t.id === tagifyToCompare[i].id &&
+          t.name === tagifyToCompare[i].name &&
+          t.color === tagifyToCompare[i].color &&
+          t.emoji === tagifyToCompare[i].emoji
+      );
+    if (isEqual) return;
+    isUpdatingTags.current = true;
+    try {
+      tagifyRef.current.removeAllTags();
+      if (tags && tags.length > 0) {
+        const initialTags: CustomTagData[] = tags.map((tag) => ({
+          value: tag.name,
+          id: tag.id,
+          color: tag.color || generatePastelColor(),
+          emoji: tag.emoji || getTagEmoji(tag.name),
+        }));
+        tagifyRef.current.addTags(initialTags);
+      }
+    } catch (error) {
+      console.error("Error updating Tagify tags:", error);
+    } finally {
+      isUpdatingTags.current = false;
+    }
+  }, [tags]);
+
+  // Update disabled state using DOM manipulation since setDisabled doesn't exist
+  useEffect(() => {
+    if (tagifyRef.current && tagifyRef.current.DOM.scope) {
+      if (disabled) {
+        tagifyRef.current.DOM.scope.setAttribute("readonly", "true");
+        tagifyRef.current.DOM.scope.classList.add("tagify--disabled");
+        // Disable input
+        if (tagifyRef.current.DOM.input) {
+          tagifyRef.current.DOM.input.setAttribute("disabled", "true");
+        }
+      } else {
+        tagifyRef.current.DOM.scope.removeAttribute("readonly");
+        tagifyRef.current.DOM.scope.classList.remove("tagify--disabled");
+        // Enable input
+        if (tagifyRef.current.DOM.input) {
+          tagifyRef.current.DOM.input.removeAttribute("disabled");
+        }
+      }
+    }
+  }, [disabled]);
 
   return (
     <div className="space-y-2">
       <input
         ref={inputRef}
         className="w-full bg-transparent border-none rounded-lg"
-        placeholder="Type to add tags..."
+        placeholder={disabled ? "Read-only" : "Type to add tags..."}
       />
     </div>
   );
 };
 
-// Enhanced styles with focus/hover states and dropdown styling
-const tagifyStyles = `
-  .tagify {
-    --tags-hover-border-color: rgb(55 65 81);
-    --tags-focus-border-color: rgb(59 130 246);
-    --tag-bg: transparent;
-    --tag-text-color: inherit;
-    --tag-text-color--edit: inherit;
-    --tag-pad: 0.5em 0.75em;
-    --tag-inset-shadow-size: 1.35em;
-    --tag-border-radius: 9999px;
-    background: transparent;
-    transition: all 0.2s ease;
-    border-radius: 0.5rem; /* Add this for rounded corners */
-    border-color: rgba(75, 85, 99, 0.2); /* Make border very faint */
-  }
-
-  .tagify:hover {
-  --tags-border-color: rgba(75, 85, 99, 0.3);
-}
-
-  .tagify.tagify--focus {
-  --tags-border-color: rgba(59, 130, 246, 0.4);
-  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.4);
-}
-
-  .tagify__tag {
-    margin: 2px 4px 2px 0;
-    transition: transform 0.15s ease;
-  }
-
-  .tagify__tag:hover {
-    transform: scale(1.05);
-  }
-
-  .tagify__tag>div {
-    border-radius: 9999px;
-    padding: 0.25em 0.75em;
-  }
-
-  .tagify__tag>div::before {
-    box-shadow: 0 0 0 var(--tag-inset-shadow-size) var(--tag-bg) inset;
-    opacity: 0.8;
-    transition: opacity 0.2s ease;
-  }
-
-  .tagify__tag:hover>div::before {
-    opacity: 1;
-  }
-
-  .tagify__tag__removeBtn {
-    color: rgb(75 85 99);
-    opacity: 0.75;
-    transition: all 0.2s ease;
-  }
-
-  .tagify__tag__removeBtn:hover {
-    color: rgb(156 163 175);
-    opacity: 1;
-    background: rgba(0,0,0,0.05);
-  }
-
-  .tagify__input {
-    color: inherit;
-  }
-
-  .tagify__input::before {
-    color: rgb(107 114 128);
-    opacity: 0.7;
-  }
-
-  .tagify__dropdown {
-    background: rgb(17 24 39);
-    border: 1px solid rgb(55 65 81);
-    border-radius: 0.5rem;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  }
-
-  .tagify__dropdown__wrapper {
-    border: none;
-    padding: 0.5rem 0;
-  }
-
-  .tagify__dropdown__item {
-    padding: 0.5rem 1rem;
-    border-radius: 0.25rem;
-    margin: 0 0.5rem;
-    color: rgb(209 213 219);
-    transition: all 0.2s ease;
-  }
-
-  .tagify__dropdown__item--active {
-    background: rgba(59, 130, 246, 0.1);
-    color: rgb(59 130 246);
-  }
-
-  .tagify__dropdown__item:hover {
-    background: rgba(55, 65, 81, 0.5);
-  }
-`;
-
-const TagsSection: React.FC = () => {
-  const { editorState, loadDraft, activeTab, refreshSidebar } = useEditor();
-  const [contentTags, setContentTags] = React.useState<Tag[]>([]);
-  // Use collapsibleSectionManager to get the initial state and default to true if not found
-  const [isExpanded, setIsExpanded] = useState(true);
-
-  useEffect(() => {
-    const loadInitialState = async () => {
-      if (typeof window !== "undefined") {
-        const expanded = await collapsibleSectionManager.getSectionExpanded(
-          "metadata-tags",
-          true
-        );
-        setIsExpanded(expanded);
-      }
-    };
-    loadInitialState();
-  }, []);
-
-  // Load tags from the current content
-  useEffect(() => {
-    const loadContentTags = async () => {
-      // Only attempt to load if we have a selected draft
-      if (editorState.selectedDraftId) {
-        try {
-          const content = await loadDraft();
-
-          if (!content) return;
-
-          // Check if it's a thread or single tweet
-          if ("tweets" in content) {
-            // It's a thread
-            const tags =
-              (content.tags
-                ?.map((tagName, idx) => {
-                  // Convert string tag to Tag object if needed
-                  if (typeof tagName === "string") {
-                    return {
-                      id: `tag-${idx}-${Date.now()}`,
-                      name: tagName,
-                    };
-                  } else if (typeof tagName === "object") {
-                    return tagName as Tag;
-                  }
-                  return null;
-                })
-                .filter(Boolean) as Tag[]) || [];
-
-            setContentTags(tags);
-          } else {
-            // It's a single tweet
-            const tags =
-              (content.tags
-                ?.map((tagName, idx) => {
-                  // Convert string tag to Tag object if needed
-                  if (typeof tagName === "string") {
-                    return {
-                      id: `tag-${idx}-${Date.now()}`,
-                      name: tagName,
-                    };
-                  } else if (typeof tagName === "object") {
-                    return tagName as Tag;
-                  }
-                  return null;
-                })
-                .filter(Boolean) as Tag[]) || [];
-
-            setContentTags(tags);
-          }
-        } catch (error) {
-          console.error("Error loading tags:", error);
-        }
-      }
-    };
-
-    loadContentTags();
-  }, [editorState.selectedDraftId, loadDraft, activeTab]);
-
-  useEffect(() => {
-    const styleEl = document.createElement("style");
-    styleEl.innerHTML = tagifyStyles;
-    document.head.appendChild(styleEl);
-
-    return () => {
-      styleEl.remove();
-    };
-  }, []);
-
-  const handleTagsChange = async (newTags: Tag[]) => {
-    setContentTags(newTags);
-
-    // Save the updated tags to the content
-    if (editorState.selectedDraftId) {
-      try {
-        const content = await loadDraft();
-
-        if (!content) return;
-
-        if ("tweets" in content) {
-          // It's a thread - update thread tags
-          const thread = {
-            ...content,
-            tags: newTags,
-          };
-
-          await tweetStorage.saveThread(thread, content.tweets, true);
-        } else {
-          // It's a single tweet - update tweet tags
-          const tweet = {
-            ...content,
-            tags: newTags,
-          };
-
-          await tweetStorage.saveTweet(tweet, true);
-        }
-
-        // Refresh sidebar to show updated tags
-        refreshSidebar();
-      } catch (error) {
-        console.error("Error saving tags:", error);
-      }
-    }
-  };
-
-  const toggleExpanded = async () => {
-    const newExpandedState = !isExpanded;
-    setIsExpanded(newExpandedState);
-    // Save expanded state to localStorage
-    if (typeof window !== "undefined") {
-      await collapsibleSectionManager.setSectionExpanded(
-        "metadata-tags",
-        newExpandedState
-      );
-    }
-  };
-
-  return (
-    <div className="border-b border-gray-800">
-      <div
-        className="flex items-center justify-between p-4 cursor-pointer"
-        onClick={toggleExpanded}
-      >
-        <h3 className="text-sm font-medium text-gray-400">Tags</h3>
-        {isExpanded ? (
-          <ChevronDown size={16} className="text-gray-400" />
-        ) : (
-          <ChevronRight size={16} className="text-gray-400" />
-        )}
-      </div>
-
-      {isExpanded && (
-        <div className="px-4 pb-4">
-          <TagsInput tags={contentTags} onChange={handleTagsChange} />
-        </div>
-      )}
-    </div>
-  );
-};
-
-export default TagsSection;
+// export default TagsSection;
+export { TagsInput };

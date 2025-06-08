@@ -48,7 +48,7 @@ import {
   useReviewApplication,
 } from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 
 export default function CampaignDetailPage({
   params,
@@ -102,13 +102,13 @@ export default function CampaignDetailPage({
     const loadUserData = async () => {
       setLoading(true);
 
-      const userId = await tweetStorage.getCurrentUserId();
+      const userId = await draftStorage.getCurrentUserId();
 
       setTwitterId(userId || "");
 
       if (userId) {
         try {
-          const userDetails = await tweetStorage.getUserDetails();
+          const userDetails = await draftStorage.getUserDetails();
 
           // Additional user data loading logic can go here
         } catch (e) {

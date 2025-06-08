@@ -1,11 +1,8 @@
 // src/components/editor/EditorSideBar.tsx
-
 import { useKeyboard } from "@/contexts/keyboard-context";
 import { Tweet, Thread } from "@/types/drafts";
-import { tweetStorage } from "@/utils/localStorage";
 import {
   ChevronDown,
-  Plus,
   Search,
   ChevronLeft,
   Calendar,
@@ -19,6 +16,8 @@ import Image from "next/image";
 import EditorSideBarBottomOverlay from "./EditorSideBarBottomOverlay";
 import Link from "next/link";
 import { useTeam } from "./context/TeamContext";
+import { useDraftStorage } from "@/hooks/useDraftStorage";
+import { SyncStatus } from "../ui/SyncStatus";
 
 export default function EditorSidebar() {
   const {
@@ -27,13 +26,21 @@ export default function EditorSidebar() {
     editorState,
     showEditor,
     hideEditor,
-    refreshCounter,
     isSidebarVisible,
     toggleSidebar,
   } = useEditor();
-  const [isCreatingNew, setIsCreatingNew] = useState(false);
-  const [items, setItems] = useState<(Tweet | Thread)[]>([]);
-  const [currentDraft, setCurrentDraft] = useState<Tweet | null>(null);
+
+  // Use our new storage hook
+  const {
+    tweets,
+    threads,
+    isLoading,
+    currentUserId,
+    syncStatus,
+    triggerSync,
+    setTeamFilter,
+  } = useDraftStorage();
+
   const [searchQuery, setSearchQuery] = useState("");
   const { name, handle, profileImageUrl, id: userId } = useUserAccount();
   const { showSearch, setShowSearch } = useKeyboard();
@@ -43,119 +50,93 @@ export default function EditorSidebar() {
   const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { teams, selectedTeamId, setSelectedTeamId, isTeamAdmin } = useTeam();
 
-  // Filter items based on search query
-  const filteredItems = items.filter(async (item) => {
-    const content =
-      "content" in item
-        ? item.content.toLowerCase()
-        : (
-            await tweetStorage.getThreadPreview(item.id)
-          )?.content.toLowerCase() || "";
-    return content.includes(searchQuery.toLowerCase());
-  });
+  // ================== Data Processing ==================
 
+  // Combine and filter items based on active tab and search
+  const filteredItems = (() => {
+    let items: (Tweet | Thread)[] = [];
+
+    // Combine tweets and threads
+    const standaloneTweets = tweets.filter((tweet) => !tweet.threadId);
+    items = [...standaloneTweets, ...threads];
+
+    // Filter by status based on active tab
+    switch (activeTab) {
+      case "drafts":
+        items = items.filter((item) => {
+          // For drafts, show user's content and pending approval if admin
+          if (item.status === "draft") return true;
+          if (
+            item.status === "pending_approval" &&
+            selectedTeamId &&
+            isTeamAdmin(selectedTeamId)
+          ) {
+            return item.teamId === selectedTeamId;
+          }
+          return false;
+        });
+        break;
+      case "scheduled":
+        items = items.filter((item) => item.status === "scheduled");
+        break;
+      case "published":
+        items = items.filter((item) => item.status === "published");
+        break;
+    }
+
+    // Apply search filter
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      items = items.filter((item) => {
+        if ("content" in item) {
+          // It's a tweet
+          return item.content.toLowerCase().includes(query);
+        } else {
+          // It's a thread - we'd need to check the first tweet's content
+          // For now, just check if we have tweetIds
+          return item.tweetIds.length > 0;
+        }
+      });
+    }
+
+    // Sort by creation date (newest first)
+    return items.sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  })();
+
+  // ================== Effects ==================
+
+  // Update team filter when selectedTeamId changes
   useEffect(() => {
-    // Initialize the selected team
-    // to the user's account by default
-    if (!selectedTeamId) {
+    setTeamFilter(selectedTeamId);
+  }, [selectedTeamId, setTeamFilter]);
+
+  // Initialize the selected team to the user's account by default
+  useEffect(() => {
+    if (!selectedTeamId && userId) {
       setSelectedTeamId(userId);
     }
-  }, [userId]);
+  }, [userId, selectedTeamId, setSelectedTeamId]);
 
-  useEffect(() => {
-    const fetchDraft = async () => {
-      if (editorState.selectedDraftId) {
-        const tweets = await tweetStorage.getTweets();
-        const draft = tweets.find((t) => t.id === editorState.selectedDraftId);
-        setCurrentDraft(draft || null);
-      } else {
-        setCurrentDraft(null);
-      }
-    };
-    fetchDraft();
-  }, [editorState.selectedDraftId, refreshCounter]);
+  // ================== Event Handlers ==================
 
-  useEffect(() => {
-    const loadItems = async () => {
-      let filtered: (Tweet | Thread)[] = [];
-
-      // Get tweets and threads filtered by team
-      const tweets = selectedTeamId
-        ? await tweetStorage.getTweetsByTeam(selectedTeamId)
-        : await tweetStorage.getTweets();
-
-      const threads = selectedTeamId
-        ? await tweetStorage.getThreadsByTeam(selectedTeamId)
-        : await tweetStorage.getThreads();
-
-      // Also filter by status
-      switch (activeTab) {
-        case "drafts":
-          // For drafts, only show user's own unsubmitted content
-          filtered = [
-            ...tweets.filter((t) => t.status === "draft" && !t.threadId),
-            ...threads.filter((t) => t.status === "draft"),
-          ];
-          break;
-        case "scheduled":
-          // For scheduled content, show all scheduled content for the team
-          filtered = [
-            ...tweets.filter((t) => t.status === "scheduled" && !t.threadId),
-            ...threads.filter((t) => t.status === "scheduled"),
-          ];
-          break;
-        case "published":
-          // For published content, show all published content for the team
-          filtered = [
-            ...tweets.filter((t) => t.status === "published" && !t.threadId),
-            ...threads.filter((t) => t.status === "published"),
-          ];
-          break;
-      }
-
-      // If user is admin of selected team, also show pending approval content
-      if (selectedTeamId && isTeamAdmin(selectedTeamId)) {
-        const pendingApproval = [
-          ...tweets.filter(
-            (t) =>
-              t.status === "pending_approval" &&
-              !t.threadId &&
-              t.teamId === selectedTeamId
-          ),
-          ...threads.filter(
-            (t) =>
-              t.status === "pending_approval" && t.teamId === selectedTeamId
-          ),
-        ];
-
-        filtered = [...filtered, ...pendingApproval];
-      }
-
-      setItems(
-        filtered.sort(
-          (a, b) =>
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        )
-      );
-    };
-
-    loadItems();
-  }, [activeTab, refreshCounter, selectedTeamId, isTeamAdmin]);
-
-  const createNewDraft = () => {
-    const emptyDraft = items.find(
-      (item) =>
-        !("tweetIds" in item) &&
-        !item.content?.trim() &&
-        (!item.media?.mediaIds || item.media?.mediaIds.length === 0)
+  const createNewDraft = async () => {
+    // Check if there's an empty draft we can reuse
+    const emptyDraft = tweets.find(
+      (tweet) =>
+        !tweet.threadId &&
+        !tweet.content?.trim() &&
+        (!tweet.media?.mediaIds || tweet.media?.mediaIds.length === 0) &&
+        tweet.status === "draft"
     );
 
     if (emptyDraft) {
-      showEditor(emptyDraft.id, "tweet");
+      await showEditor(emptyDraft.id, "tweet");
     } else {
-      showEditor();
+      await showEditor(); // Create new
     }
-    setIsCreatingNew(false);
   };
 
   const handleItemClick = async (item: Tweet | Thread) => {
@@ -173,7 +154,7 @@ export default function EditorSidebar() {
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     // Then show new selection
-    showEditor(item.id, type);
+    await showEditor(item.id, type);
   };
 
   const handleDropdownToggle = () => {
@@ -189,13 +170,19 @@ export default function EditorSidebar() {
   };
 
   const handleDropdownMouseLeave = () => {
-    // Set a delay before closing the dropdown
     dropdownTimeoutRef.current = setTimeout(() => {
       setIsDropdownOpen(false);
-    }, 300); // 300ms delay before closing
+    }, 300);
   };
 
-  // Add useEffect for handling clicks outside the dropdown to close it
+  const handleTeamChange = (teamId: string) => {
+    setSelectedTeamId(teamId);
+    hideEditor(); // Close any open editor when switching teams
+    setIsDropdownOpen(false);
+  };
+
+  // ================== Cleanup ==================
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -215,6 +202,8 @@ export default function EditorSidebar() {
     };
   }, []);
 
+  // ================== Render ==================
+
   return (
     <div
       className={`transition-all duration-300 bg-black max-h-full ${
@@ -223,8 +212,10 @@ export default function EditorSidebar() {
     >
       {isSidebarVisible && (
         <>
+          {/* Header */}
           <div className="p-4 border-b border-gray-800">
             <div className="flex items-center justify-between">
+              {/* User Avatar */}
               <div className="w-10 h-10 rounded-full">
                 {profileImageUrl ? (
                   <Image
@@ -240,7 +231,7 @@ export default function EditorSidebar() {
                 )}
               </div>
 
-              {/* Account dropdown with improved UX */}
+              {/* Team/Account dropdown */}
               <div
                 className="relative"
                 ref={dropdownRef}
@@ -287,7 +278,6 @@ export default function EditorSidebar() {
                     <div className="py-1">
                       {teams.length > 0 ? (
                         teams.map((team) => {
-                          // Determine if this team is selected
                           const isSelected = selectedTeamId === team.id;
                           return (
                             <div
@@ -299,11 +289,7 @@ export default function EditorSidebar() {
                               role="menuitem"
                               tabIndex={0}
                               key={team.id}
-                              onClick={() => {
-                                setSelectedTeamId(team.id);
-                                hideEditor();
-                                setIsDropdownOpen(false);
-                              }}
+                              onClick={() => handleTeamChange(team.id)}
                               title={team.name}
                             >
                               {isSelected && (
@@ -334,6 +320,7 @@ export default function EditorSidebar() {
                 )}
               </div>
 
+              {/* Controls */}
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setShowSearch(true)}
@@ -351,6 +338,15 @@ export default function EditorSidebar() {
                 </button>
               </div>
             </div>
+
+            {/* Sync Status */}
+            {/* <div className="mt-3">
+              <SyncStatus
+                {...syncStatus}
+                onRetrySync={triggerSync}
+                className="justify-start"
+              />
+            </div> */}
           </div>
 
           {/* Navigation Tabs */}
@@ -359,7 +355,7 @@ export default function EditorSidebar() {
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`flex-1 py-2 font-medium text-center justify-evenly overflow-x-hidden  ${
+                className={`flex-1 py-2 font-medium text-center justify-evenly overflow-x-hidden ${
                   activeTab === tab
                     ? "text-blue-400 border-b-2 border-blue-400 rounded-none"
                     : "text-gray-400 hover:text-gray-300"
@@ -370,115 +366,61 @@ export default function EditorSidebar() {
             ))}
           </nav>
 
-          {/* Content Area: Two parts - scrollable content and fixed bottom nav */}
+          {/* Content Area */}
           <div className="flex flex-col h-screen">
-            {/* Top section with New Draft button when on drafts tab */}
+            {/* New Draft button (only for drafts tab) */}
             {activeTab === "drafts" && (
               <section
-                className={`
-                  flex-shrink-0
-                  flex justify-between items-center
-                  p-4 cursor-pointer hover:bg-gray-900
-                  transition-all duration-200 border-b border-gray-800
-                `}
-                onClick={() => {
-                  if (
-                    currentDraft &&
-                    !currentDraft.threadId &&
-                    !currentDraft.content.trim() &&
-                    (!currentDraft.media?.mediaIds ||
-                      currentDraft.media?.mediaIds.length === 0)
-                  ) {
-                    showEditor(currentDraft?.id, "tweet");
-                    return;
-                  }
-                  createNewDraft();
-                }}
-                onMouseEnter={() => setIsCreatingNew(true)}
-                onMouseLeave={() => setIsCreatingNew(false)}
+                className="flex-shrink-0 flex justify-between items-center p-4 cursor-pointer hover:bg-gray-900 transition-all duration-200 border-b border-gray-800"
+                onClick={createNewDraft}
               >
                 <div className="flex items-center space-x-2">
-                  <div
-                    className={`
-                      flex items-center justify-center
-                      w-6 h-6 rounded-full
-                      ${isCreatingNew ? "bg-blue-500" : "bg-gray-700"}
-                      transition-all duration-200
-                    `}
-                  >
+                  <div className="flex items-center justify-center w-6 h-6 rounded-full bg-gray-700 hover:bg-blue-500 transition-all duration-200">
                     <span className="text-white text-lg">+</span>
                   </div>
-                  <span
-                    className={`
-                      font-medium
-                      ${isCreatingNew ? "text-blue-500" : "text-gray-300"}
-                      transition-all duration-200
-                    `}
-                  >
+                  <span className="font-medium text-gray-300 hover:text-blue-500 transition-all duration-200">
                     New Draft
                   </span>
-                </div>
-                <div
-                  className={`
-                    transform transition-transform duration-200
-                    ${isCreatingNew ? "rotate-180" : "rotate-0"}
-                  `}
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className={`
-                      ${isCreatingNew ? "text-blue-500" : "text-gray-500"}
-                      transition-all duration-200
-                    `}
-                  >
-                    <path
-                      d="M8 3L14 9L12.5 10.5L8 6L3.5 10.5L2 9L8 3Z"
-                      fill="currentColor"
-                    />
-                  </svg>
                 </div>
               </section>
             )}
 
-            {/* Middle scrollable content area */}
+            {/* Calendar link for scheduled */}
+            {activeTab === "scheduled" && (
+              <Link
+                href="/content/calendar"
+                className="group flex justify-between items-center p-4 hover:bg-gray-900 transition-all duration-200 border-b border-gray-800"
+              >
+                <div className="flex items-center space-x-2">
+                  <Calendar className="w-5 h-5 text-gray-400" />
+                  <span className="text-gray-300">View Calendar</span>
+                </div>
+                <span className="text-gray-500 group-hover:translate-x-1 transition-transform duration-200">
+                  →
+                </span>
+              </Link>
+            )}
+
+            {/* Items list */}
             <div className="flex-1 overflow-y-auto pb-96">
-              {activeTab === "scheduled" && (
-                <Link
-                  href="/content/calendar"
-                  className="group flex justify-between items-center p-4 hover:bg-gray-900 transition-all duration-200 border-b border-gray-800"
-                >
-                  <div className="flex items-center space-x-2">
-                    <Calendar className="w-5 h-5 text-gray-400" />
-                    <span className="text-gray-300">View Calendar</span>
-                  </div>
-                  <span className="text-gray-500 group-hover:translate-x-1 transition-transform duration-200">
-                    →
-                  </span>
-                </Link>
-              )}
-              {items.length === 0 ? (
+              {filteredItems.length === 0 ? (
                 <div className="text-center text-gray-500 py-8">
-                  No {activeTab === "drafts" ? activeTab : `${activeTab} post`}{" "}
+                  No {activeTab === "drafts" ? activeTab : `${activeTab} posts`}{" "}
                   available
                 </div>
               ) : (
-                items.map((item) => (
+                filteredItems.map((item) => (
                   <SidebarItem
                     key={item.id}
                     item={item}
                     isSelected={editorState.selectedDraftId === item.id}
-                    onClick={async () => await handleItemClick(item)}
+                    onClick={() => handleItemClick(item)}
                     onDelete={(id) => {
                       if (editorState.selectedDraftId === id) {
                         hideEditor();
                       }
-                      setItems((prevItems) =>
-                        prevItems.filter((item) => item.id !== id)
-                      );
+                      // The deletion will be handled by the SidebarItem component
+                      // and the storage hook will automatically refresh the data
                     }}
                   />
                 ))

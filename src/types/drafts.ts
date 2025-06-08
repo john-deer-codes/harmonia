@@ -1,4 +1,4 @@
-// src/types/tweet.ts
+// src/types/draft.ts
 
 export type DraftStatus =
   | "draft"

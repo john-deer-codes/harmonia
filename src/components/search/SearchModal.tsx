@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Search, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Tweet, Thread } from "@/types/drafts";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -38,14 +38,14 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
     const normalizedQuery = query.toLowerCase();
 
     // Search tweets
-    const tweets = (await tweetStorage.getTweets()).filter(
+    const tweets = (await draftStorage.getTweets()).filter(
       (tweet) =>
         tweet.content.toLowerCase().includes(normalizedQuery) && !tweet.threadId // Only standalone tweets
     );
 
     // Search threads
-    const threads = (await tweetStorage.getThreads()).filter(async (thread) => {
-      const firstTweet = await tweetStorage.getThreadPreview(thread.id);
+    const threads = (await draftStorage.getThreads()).filter(async (thread) => {
+      const firstTweet = await draftStorage.getThreadPreview(thread.id);
       return firstTweet?.content.toLowerCase().includes(normalizedQuery);
     });
 
@@ -120,7 +120,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                   </h3>
                   <div className="space-y-2">
                     {results.threads.map(async (thread) => {
-                      const preview = await tweetStorage.getThreadPreview(
+                      const preview = await draftStorage.getThreadPreview(
                         thread.id
                       );
                       return (

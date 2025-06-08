@@ -1,26 +1,35 @@
 // /lib/sync/draftSync.ts
+import { draftStorage } from "@/utils/localStorage";
 
-import { Tweet, ThreadWithTweets } from "@/types/drafts";
-import { tweetStorage } from "@/utils/localStorage";
-
-interface PendingSync {
-  id: string;
-  type: "tweet" | "thread";
-  lastSaved: Date;
-  priority: number; // Higher number means higher priority
-  forceSync?: boolean; // New flag to force sync regardless of status
+interface SyncResult {
+  success: boolean;
+  error?: string;
+  needsRefresh?: boolean; // Server has newer version
 }
 
-class DraftSyncService {
+interface BackendResponse {
+  success: boolean;
+  data?: any;
+  conflict?: boolean; // Server version is newer
+  serverVersion?: number;
+  error?: string;
+}
+
+export class DraftSyncService {
   private static instance: DraftSyncService;
-  private pendingSyncs: Map<string, PendingSync> = new Map();
-  private syncInterval: NodeJS.Timeout | null = null;
-  private SYNC_INTERVAL = 30 * 1000; // 30 secs in milliseconds
-  private isSyncing = false;
-  private syncQueue: Array<string> = []; // Queue of operation IDs
+  private isOnline = true;
+  private syncInProgress = false;
+  private syncTimer: NodeJS.Timeout | null = null;
+  private immediateSyncRequested = false;
+
+  // Configurable intervals
+  private readonly SYNC_INTERVAL = 30000; // 30 seconds
+  private readonly RETRY_DELAYS = [1000, 5000, 15000, 60000]; // Exponential backoff
+  private readonly MAX_RETRY_ATTEMPTS = 4;
 
   private constructor() {
-    this.startSyncInterval();
+    this.initializeNetworkListener();
+    this.startPeriodicSync();
   }
 
   static getInstance(): DraftSyncService {
@@ -30,126 +39,171 @@ class DraftSyncService {
     return DraftSyncService.instance;
   }
 
-  private startSyncInterval() {
-    if (this.syncInterval) {
-      clearInterval(this.syncInterval);
+  // ================== Network Management ==================
+
+  private initializeNetworkListener(): void {
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", () => {
+        this.isOnline = true;
+        this.triggerImmediateSync();
+      });
+
+      window.addEventListener("offline", () => {
+        this.isOnline = false;
+      });
+
+      this.isOnline = navigator.onLine;
+    }
+  }
+
+  // ================== Sync Orchestration ==================
+
+  private startPeriodicSync(): void {
+    if (this.syncTimer) {
+      clearInterval(this.syncTimer);
     }
 
-    this.syncInterval = setInterval(() => {
-      this.syncPendingDrafts();
+    this.syncTimer = setInterval(() => {
+      this.performSync();
     }, this.SYNC_INTERVAL);
   }
 
-  private async syncPendingDrafts() {
-    if (this.isSyncing || this.pendingSyncs.size === 0) return;
+  async triggerImmediateSync(): Promise<void> {
+    this.immediateSyncRequested = true;
 
-    this.isSyncing = true;
-
-    try {
-      // Sort syncs by priority (descending)
-      const syncsArray = Array.from(this.pendingSyncs.values()).sort(
-        (a, b) => b.priority - a.priority
-      );
-
-      // Process high priority items first
-      for (const sync of syncsArray) {
-        const syncKey = `${sync.type}_${sync.id}`;
-
-        try {
-          // Add to sync queue to track ongoing operations
-          this.syncQueue.push(syncKey);
-
-          // Process based on type
-          if (sync.type === "tweet") {
-            const tweet = (await tweetStorage.getTweets()).find(
-              (t) => t.id === sync.id
-            );
-
-            if (tweet && !tweet.threadId) {
-              // Check status unless forceSync is true
-              if (sync.forceSync || tweet.status !== "pending_approval") {
-                await this.syncTweetToBackend(tweet);
-              }
-            } else if (tweet && tweet.threadId) {
-              // If it has a threadId, we should sync the entire thread instead
-              const thread = await tweetStorage.getThreadWithTweets(
-                tweet.threadId
-              );
-
-              if (
-                thread &&
-                (sync.forceSync || thread.status !== "pending_approval")
-              ) {
-                await this.syncThreadToBackend(thread);
-              }
-            }
-          } else {
-            const thread = (await tweetStorage.getThreads()).find(
-              (t) => t.id === sync.id
-            );
-
-            if (
-              thread &&
-              (sync.forceSync || thread.status !== "pending_approval")
-            ) {
-              const threadWithTweets = await tweetStorage.getThreadWithTweets(
-                thread.id
-              );
-              if (threadWithTweets) {
-                await this.syncThreadToBackend(threadWithTweets);
-              }
-            }
-          }
-
-          // Remove from pending syncs after successful processing
-          this.pendingSyncs.delete(syncKey);
-        } catch (error) {
-          console.error(`Error syncing ${sync.type} ${sync.id}:`, error);
-          // Do not remove from pending syncs - will retry next cycle
-        } finally {
-          // Always remove from sync queue
-          const index = this.syncQueue.indexOf(syncKey);
-          if (index !== -1) this.syncQueue.splice(index, 1);
-        }
-      }
-    } catch (error) {
-      console.error("Error in sync process:", error);
-    } finally {
-      this.isSyncing = false;
+    if (!this.syncInProgress) {
+      await this.performSync();
     }
   }
 
-  private async syncTweetToBackend(tweet: Tweet) {
+  private async performSync(): Promise<void> {
+    if (!this.isOnline || this.syncInProgress) {
+      return;
+    }
+
+    this.syncInProgress = true;
+
     try {
-      const response = await fetch("/api/drafts", {
+      const pendingSyncs = await draftStorage.getPendingSyncs();
+
+      if (pendingSyncs.length === 0 && !this.immediateSyncRequested) {
+        return;
+      }
+
+      console.log(`Starting sync: ${pendingSyncs.length} operations pending`);
+
+      // Process syncs in priority order
+      for (const syncOp of pendingSyncs) {
+        try {
+          await this.processSyncOperation(syncOp);
+        } catch (error) {
+          console.error(`Sync failed for ${syncOp.type} ${syncOp.id}:`, error);
+          await draftStorage.markSyncFailed(syncOp.id, true);
+        }
+      }
+
+      this.immediateSyncRequested = false;
+    } catch (error) {
+      console.error("Sync process failed:", error);
+    } finally {
+      this.syncInProgress = false;
+    }
+  }
+
+  private async processSyncOperation(syncOp: any): Promise<void> {
+    // Skip if too many attempts
+    if (syncOp.attempts >= this.MAX_RETRY_ATTEMPTS) {
+      console.warn(`Max attempts reached for ${syncOp.type} ${syncOp.id}`);
+      return;
+    }
+
+    // Apply exponential backoff for retries
+    if (syncOp.attempts > 0 && syncOp.lastAttempt) {
+      const timeSinceLastAttempt = Date.now() - syncOp.lastAttempt;
+      const requiredDelay =
+        this.RETRY_DELAYS[syncOp.attempts - 1] ||
+        this.RETRY_DELAYS[this.RETRY_DELAYS.length - 1];
+
+      if (timeSinceLastAttempt < requiredDelay) {
+        return; // Too soon to retry
+      }
+    }
+
+    let result: SyncResult;
+
+    switch (syncOp.operation) {
+      case "create":
+      case "update":
+        if (syncOp.type === "tweet") {
+          result = await this.syncTweet(syncOp.id);
+        } else {
+          result = await this.syncThread(syncOp.id);
+        }
+        break;
+
+      case "delete":
+        result = await this.deleteDraft(syncOp.id, syncOp.type);
+        break;
+
+      default:
+        throw new Error(`Unknown sync operation: ${syncOp.operation}`);
+    }
+
+    if (result.success) {
+      await draftStorage.markSyncComplete(syncOp.id);
+      console.log(`✅ Synced ${syncOp.type} ${syncOp.id}`);
+    } else if (result.needsRefresh) {
+      // Server has newer version - we should refresh from server
+      console.log(`🔄 Refreshing ${syncOp.type} ${syncOp.id} from server`);
+      await this.refreshFromServer(syncOp.id, syncOp.type);
+      await draftStorage.markSyncComplete(syncOp.id);
+    } else {
+      await draftStorage.markSyncFailed(syncOp.id, true);
+      console.error(
+        `❌ Sync failed for ${syncOp.type} ${syncOp.id}:`,
+        result.error
+      );
+    }
+  }
+
+  // ================== Individual Sync Operations ==================
+
+  private async syncTweet(tweetId: string): Promise<SyncResult> {
+    try {
+      const tweet = await draftStorage.getTweet(tweetId);
+      if (!tweet) {
+        return { success: true }; // Already deleted locally
+      }
+
+      const response = await this.apiCall("/api/drafts", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: "tweet",
           data: tweet,
+          clientVersion: Date.now(), // Send our version
         }),
       });
 
-      if (!response.ok) {
-        throw new Error(`Failed to sync tweet: ${response.statusText}`);
-      }
-
-      return true;
+      return this.handleSyncResponse(response);
     } catch (error) {
-      console.error("Error syncing tweet to backend:", error);
-      throw error;
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
     }
   }
 
-  private async syncThreadToBackend(threadWithTweets: ThreadWithTweets) {
+  private async syncThread(threadId: string): Promise<SyncResult> {
     try {
-      const response = await fetch("/api/drafts", {
+      const threadWithTweets = await draftStorage.getThreadWithTweets(threadId);
+      if (!threadWithTweets) {
+        return { success: true }; // Already deleted locally
+      }
+
+      const response = await this.apiCall("/api/drafts", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: "thread",
           data: {
@@ -160,168 +214,164 @@ class DraftSyncService {
             scheduledFor: threadWithTweets.scheduledFor,
             tags: threadWithTweets.tags,
             tweets: threadWithTweets.tweets,
+            teamId: threadWithTweets.teamId,
           },
+          clientVersion: Date.now(),
         }),
       });
 
-      if (!response.ok) {
-        throw new Error(`Failed to sync thread: ${response.statusText}`);
-      }
-
-      return true;
+      return this.handleSyncResponse(response);
     } catch (error) {
-      console.error("Error syncing thread to backend:", error);
-      throw error;
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
     }
   }
 
-  // Add this new method to your DraftSyncService class
-  async fetchLatestDraft(
+  private async deleteDraft(
     id: string,
     type: "tweet" | "thread"
-  ): Promise<boolean> {
+  ): Promise<SyncResult> {
     try {
-      // Fetch the latest version from the backend
-      const response = await fetch(`/api/drafts?type=${type}&id=${id}`);
+      const response = await this.apiCall(`/api/drafts?type=${type}&id=${id}`, {
+        method: "DELETE",
+      });
+
+      // For deletes, any 2xx or 404 is considered success
+      if (response.ok || response.status === 404) {
+        return { success: true };
+      }
+
+      const data = await response.json().catch(() => ({}));
+      return {
+        success: false,
+        error: data.error || `HTTP ${response.status}`,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
+    }
+  }
+
+  // ================== Response Handling ==================
+
+  private async handleSyncResponse(response: Response): Promise<SyncResult> {
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      return {
+        success: false,
+        error: errorData.error || `HTTP ${response.status}`,
+      };
+    }
+
+    return { success: true };
+
+    const data: BackendResponse = await response.json();
+
+    if (data.conflict) {
+      // Server has a newer version
+      return {
+        success: false,
+        needsRefresh: true,
+      };
+    }
+
+    return { success: data.success };
+  }
+
+  private async refreshFromServer(
+    id: string,
+    type: "tweet" | "thread"
+  ): Promise<void> {
+    try {
+      const response = await this.apiCall(`/api/drafts?type=${type}&id=${id}`);
 
       if (!response.ok) {
-        console.error(`Failed to fetch latest ${type}: ${response.statusText}`);
-        return false;
+        throw new Error(`Failed to fetch from server: ${response.status}`);
       }
 
       const serverData = await response.json();
 
-      // For tweets, compare timestamps directly
       if (type === "tweet") {
-        const localTweet = (await tweetStorage.getTweets()).find(
-          (t) => t.id === id
+        await draftStorage.saveTweet(serverData, false);
+      } else {
+        await draftStorage.saveThread(
+          serverData.thread,
+          serverData.tweets,
+          false
         );
-
-        if (!localTweet) {
-          // If not in local storage, save the server version
-          await tweetStorage.saveTweet(serverData, false);
-          return true;
-        }
-
-        // Compare timestamps - server data has updatedAt, local has lastModified
-        const serverTime = new Date(serverData.updatedAt).getTime();
-        const localTime = localTweet.lastSaved
-          ? new Date(localTweet.lastSaved).getTime()
-          : new Date(localTweet.createdAt).getTime();
-
-        // If server is newer, update local
-        if (serverTime > localTime) {
-          await tweetStorage.saveTweet(serverData, false);
-          return true;
-        }
       }
-      // For threads, handle the thread and its tweets
-      else if (type === "thread") {
-        const localThread = await tweetStorage.getThreadWithTweets(id);
-
-        if (!localThread) {
-          // If not in local storage, save the server version
-          await tweetStorage.saveThread(
-            serverData.thread,
-            serverData.tweets,
-            false
-          );
-          return true;
-        }
-
-        // Compare timestamps
-        const serverTime = new Date(serverData.thread.updatedAt).getTime();
-        const localTime = localThread.lastSaved
-          ? new Date(localThread.lastSaved).getTime()
-          : new Date(localThread.createdAt).getTime();
-
-        // If server is newer, update local
-        if (serverTime > localTime) {
-          console.log(" server data tweets", serverData.tweets);
-          await tweetStorage.saveThread(
-            serverData.thread,
-            serverData.tweets,
-            false
-          );
-          return true;
-        }
-      }
-
-      return false; // No updates needed
     } catch (error) {
-      console.error(`Error fetching latest ${type}:`, error);
-      return false;
+      console.error(`Failed to refresh ${type} ${id} from server:`, error);
+      throw error;
     }
   }
 
-  async queueForSync(
-    id: string,
-    type: "tweet" | "thread",
-    priority: number = 0,
-    forceSync: boolean = false
-  ) {
-    // Only check status if not forcing sync
-    if (!forceSync) {
-      // Don't queue for sync if it's pending approval or submitted
-      if (type === "tweet") {
-        const tweet = (await tweetStorage.getTweets()).find((t) => t.id === id);
-        if (tweet && tweet.status === "pending_approval") {
-          return;
-        }
-      } else if (type === "thread") {
-        const thread = (await tweetStorage.getThreads()).find(
-          (t) => t.id === id
-        );
-        if (thread && thread.status === "pending_approval") {
-          console.log("Skipping sync for submitted/pending thread:", id);
-          return;
-        }
-      }
+  // ================== Utility Methods ==================
+
+  private async apiCall(url: string, options?: RequestInit): Promise<Response> {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+
+    try {
+      const response = await fetch(url, {
+        ...options,
+        signal: controller.signal,
+      });
+
+      return response;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  // ================== Public Interface ==================
+
+  async getCurrentSyncStatus(): Promise<{
+    isOnline: boolean;
+    syncInProgress: boolean;
+    pending: number;
+    failed: number;
+    lastSync?: number;
+  }> {
+    const stats = await draftStorage.getSyncStatus();
+
+    return {
+      isOnline: this.isOnline,
+      syncInProgress: this.syncInProgress,
+      ...stats,
+    };
+  }
+
+  // Force sync specific item
+  async forceSyncItem(id: string, type: "tweet" | "thread"): Promise<void> {
+    if (!this.isOnline) {
+      throw new Error("Cannot sync while offline");
     }
 
-    const syncKey = `${type}_${id}`;
-
-    // If already in queue, update the priority if the new one is higher
-    const existingSync = this.pendingSyncs.get(syncKey);
-    if (existingSync && existingSync.priority >= priority) {
-      // Update forceSync flag if needed
-      if (forceSync && !existingSync.forceSync) {
-        existingSync.forceSync = true;
-        this.pendingSyncs.set(syncKey, existingSync);
-      }
-      return;
-    }
-
-    this.pendingSyncs.set(syncKey, {
+    const syncOp = {
       id,
       type,
-      lastSaved: new Date(),
-      priority,
-      forceSync,
-    });
+      operation: "update" as const,
+      timestamp: Date.now(),
+      attempts: 0,
+      priority: 10, // Highest priority
+    };
+
+    await this.processSyncOperation(syncOp);
   }
 
-  async forceSyncNow(): Promise<void> {
-    // If already syncing, wait a bit for it to complete
-    if (this.isSyncing) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      return this.forceSyncNow();
-    }
-
-    return this.syncPendingDrafts();
-  }
-
-  isCurrentlySyncing(id: string, type: "tweet" | "thread"): boolean {
-    const syncKey = `${type}_${id}`;
-    return this.syncQueue.includes(syncKey);
-  }
-
-  destroy() {
-    if (this.syncInterval) {
-      clearInterval(this.syncInterval);
-      this.syncInterval = null;
+  // Clean up resources
+  destroy(): void {
+    if (this.syncTimer) {
+      clearInterval(this.syncTimer);
+      this.syncTimer = null;
     }
   }
 }
 
+// Export singleton
 export const draftSync = DraftSyncService.getInstance();

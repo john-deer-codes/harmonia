@@ -32,7 +32,7 @@ import { useTwitterAccount } from "@/hooks/helm/helm-data-access";
 import toast from "react-hot-toast";
 import { BN } from "@coral-xyz/anchor";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 
 function dateTimeToBlockchainFormat(date: string, time: string): BN {
   const [hours, minutes] = time.split(":").map(Number);
@@ -144,12 +144,12 @@ const CreatePremiumSlotAuction = () => {
     const loadUserData = async () => {
       setLoading(true);
 
-      const userId = await tweetStorage.getCurrentUserId();
+      const userId = await draftStorage.getCurrentUserId();
       setTwitterId(userId || "");
 
       if (userId) {
         try {
-          const details = await tweetStorage.getUserDetails();
+          const details = await draftStorage.getUserDetails();
           if (details) {
             setUserDetails({
               handle: details.handle || "",

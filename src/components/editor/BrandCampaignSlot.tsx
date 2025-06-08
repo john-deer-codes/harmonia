@@ -12,9 +12,10 @@ import {
   RefreshCw,
   User,
 } from "lucide-react";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 import { useUserAccount } from "./context/account";
 import { Thread, Tweet } from "@/types/drafts";
+import { useDraftStorage } from "@/hooks/useDraftStorage";
 
 export interface CampaignSlotWithMetadata {
   id: string;
@@ -42,12 +43,14 @@ const BrandCampaignSlots: React.FC = () => {
   const [allTweets, setAllTweets] = useState<Tweet[]>([]);
   const [allThreads, setAllThreads] = useState<Thread[]>([]);
 
+  const { saveTweet, saveThread } = useDraftStorage();
+
   useEffect(() => {
     const loadData = async () => {
       try {
         const [tweets, threads] = await Promise.all([
-          await tweetStorage.getTweets(),
-          await tweetStorage.getThreads(),
+          await draftStorage.getTweets(),
+          await draftStorage.getThreads(),
         ]);
         setAllTweets(tweets);
         setAllThreads(threads);
@@ -186,7 +189,7 @@ const BrandCampaignSlots: React.FC = () => {
         console.log("the content", content);
         console.log("retrieved campaign slot id", campaignSlot.id);
 
-        await tweetStorage.saveTweet(
+        await saveTweet(
           {
             ...content,
             campaignId: campaignSlot.id,
@@ -223,7 +226,7 @@ const BrandCampaignSlots: React.FC = () => {
 
         console.log("retrieved campaign slot id", campaignSlot.id);
 
-        await tweetStorage.saveThread(
+        await saveThread(
           {
             ...content,
             campaignId: campaignSlot.id,

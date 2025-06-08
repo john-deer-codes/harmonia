@@ -43,7 +43,7 @@ import {
 } from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import toast from "react-hot-toast";
-import { tweetStorage, TwitterUserDetails } from "@/utils/localStorage";
+import { draftStorage, TwitterUserDetails } from "@/utils/localStorage";
 
 // Simplified form interface
 interface ApplicationFormData {
@@ -103,11 +103,11 @@ export default function CampaignApplication({
     if (!connected) return;
 
     const fetchUserProfile = async () => {
-      const userId = await tweetStorage.getCurrentUserId();
+      const userId = await draftStorage.getCurrentUserId();
 
       if (!userId) return;
 
-      const userDetails = await tweetStorage.getUserDetails();
+      const userDetails = await draftStorage.getUserDetails();
 
       if (!userDetails) return;
 

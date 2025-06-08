@@ -1,27 +1,37 @@
 // src/components/editor/MetadataTab.tsx
-
 import React, { useState, useEffect, useCallback } from "react";
 import { useEditor } from "./context/Editor";
-import { tweetStorage } from "@/utils/localStorage";
+import { useDraftStorage } from "@/hooks/useDraftStorage";
 import {
   FileCheck,
   ChevronDown,
   ChevronRight,
   WandSparkles,
+  Loader2,
 } from "lucide-react";
 import { DraftMetadata, Tag } from "@/types/drafts";
 import { UnifiedChecklist } from "./UnifiedChecklist";
 import { cn } from "@/utils/ts-merge";
-import TagsSection from "./TagsSection";
 import { useTeam } from "./context/TeamContext";
 import { useUserAccount } from "./context/account";
 import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 import CreatorSlots from "./CreatorSlots";
 import BrandCampaignSlots from "./BrandCampaignSlot";
+import { TagsInput } from "./TagsSection";
 
 const formatTimeAgo = (date: Date): string => {
-  const minutes = Math.floor((new Date().getTime() - date.getTime()) / 60000);
-  return `${minutes}m ago`;
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMinutes = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  if (diffMinutes < 1) return "Just now";
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffDays < 7) return `${diffDays}d ago`;
+
+  return date.toLocaleDateString();
 };
 
 interface CollapsibleSectionProps {
@@ -39,35 +49,51 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   className,
   children,
 }) => {
-  // Get initial expanded state from localStorage, fallback to defaultExpanded
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const loadInitialState = async () => {
       if (typeof window !== "undefined") {
-        const expanded = await collapsibleSectionManager.getSectionExpanded(
-          id,
-          defaultExpanded
-        );
-        setIsExpanded(expanded);
+        try {
+          const expanded = await collapsibleSectionManager.getSectionExpanded(
+            id,
+            defaultExpanded
+          );
+          setIsExpanded(expanded);
+        } catch (error) {
+          console.error("Error loading section state:", error);
+          setIsExpanded(defaultExpanded);
+        } finally {
+          setIsLoading(false);
+        }
+      } else {
+        setIsLoading(false);
       }
     };
     loadInitialState();
   }, [id, defaultExpanded]);
 
-  // Update localStorage when expanded state changes
   const toggleExpanded = async () => {
     const newExpandedState = !isExpanded;
     setIsExpanded(newExpandedState);
+
     if (typeof window !== "undefined") {
-      await collapsibleSectionManager.setSectionExpanded(id, newExpandedState);
+      try {
+        await collapsibleSectionManager.setSectionExpanded(
+          id,
+          newExpandedState
+        );
+      } catch (error) {
+        console.error("Error saving section state:", error);
+      }
     }
   };
 
   return (
     <div className={cn("border-b border-gray-800", className)}>
       <div
-        className="flex items-center justify-between p-4 cursor-pointer"
+        className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-800/50 transition-colors"
         onClick={toggleExpanded}
       >
         <h3 className="text-sm font-medium text-gray-400">{title}</h3>
@@ -97,8 +123,11 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
     hideEditor,
     refreshSidebar,
   } = useEditor();
+  const { saveTweet, saveThread } = useDraftStorage();
+
   const { selectedTeamId, isTeamAdmin, teams } = useTeam();
   const { id: userId } = useUserAccount();
+  const { syncStatus } = useDraftStorage();
 
   const [extraData, setExtraData] = useState<{
     campaignId: string | undefined;
@@ -110,98 +139,152 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
 
   const [draftData, setDraftData] = useState<DraftMetadata>({
     title: "Draft title...",
-    createdAt: new Date(Date.now() - 13 * 60000),
-    lastEdited: new Date(Date.now() - tweetStorage.getLastSaveTime()),
+    createdAt: new Date(),
+    lastEdited: new Date(),
     tags: [],
     stats: {
-      wordCount: 50,
-      characterCount: 284,
-      readingTime: "16s",
+      wordCount: 0,
+      characterCount: 0,
+      readingTime: "0s",
       threadLength: 0,
     },
   });
 
+  const [currentContent, setCurrentContent] = useState<string>("");
+  const [isGeneratingTitle, setIsGeneratingTitle] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
   const calculateStats = useCallback(
-    (content: string): DraftMetadata["stats"] => {
-      const words = content.trim().split(/\s+/).length;
+    (content: string, threadLength: number = 1): DraftMetadata["stats"] => {
+      const trimmedContent = content.trim();
+      const words = trimmedContent ? trimmedContent.split(/\s+/).length : 0;
       const chars = content.length;
-      const readingTime = `${Math.ceil(words / 200)}m`;
+      const readingTimeMinutes = Math.ceil(words / 200);
+      const readingTime =
+        readingTimeMinutes < 1
+          ? `${Math.ceil(words / 3)}s`
+          : `${readingTimeMinutes}m`;
 
       return {
         wordCount: words,
         characterCount: chars,
         readingTime,
-        threadLength: 1,
+        threadLength,
       };
     },
-    [editorState.selectedDraftType]
+    []
   );
+
+  const generateTitle = useCallback(async (content: string) => {
+    if (!content.trim()) return;
+
+    setIsGeneratingTitle(true);
+    try {
+      // TODO: Replace with actual AI title generation API call
+      const response = await fetch("/api/ai/generate-title", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to generate title");
+      }
+
+      const { title } = await response.json();
+
+      setDraftData((prev) => ({
+        ...prev,
+        title: title || "Generated Title",
+      }));
+    } catch (error) {
+      console.error("Error generating title:", error);
+      // Fallback: Use first few words of content
+      const fallbackTitle = content.split(" ").slice(0, 5).join(" ") + "...";
+      setDraftData((prev) => ({
+        ...prev,
+        title: fallbackTitle,
+      }));
+    } finally {
+      setIsGeneratingTitle(false);
+    }
+  }, []);
 
   useEffect(() => {
     const getContentData = async () => {
-      const drafts =
-        activeTab === "scheduled"
-          ? await loadScheduledItem()
-          : await loadDraft();
+      try {
+        setIsLoading(true);
 
-      if (!drafts) return;
+        const drafts =
+          activeTab === "scheduled" || activeTab === "published"
+            ? await loadScheduledItem()
+            : await loadDraft();
 
-      const content =
-        "tweets" in drafts
-          ? drafts.tweets.map((t) => t.content).join("\n")
-          : drafts.content;
+        if (!drafts) {
+          setIsLoading(false);
+          return;
+        }
 
-      const campaignId =
-        "tweets" in drafts ? drafts.campaignId : drafts.campaignId;
+        let content = "";
+        let threadLength = 1;
+        let tags: Tag[] = [];
+        let campaignId: string | undefined;
+        let slotId: string | undefined;
 
-      const slotId = "tweets" in drafts ? drafts.slotId : drafts.slotId;
+        if ("tweets" in drafts) {
+          // It's a thread
+          content = drafts.tweets.map((t: any) => t.content).join("\n");
+          threadLength = drafts.tweets.length;
+          tags = drafts.tags || [];
+          campaignId = drafts.campaignId;
+          slotId = drafts.slotId;
+        } else {
+          // It's a single tweet
+          content = drafts.content;
+          threadLength = 1;
+          tags = drafts.tags || [];
+          campaignId = drafts.campaignId;
+          slotId = drafts.slotId;
+        }
 
-      if (campaignId) {
+        // Store the current content for title generation
+        setCurrentContent(content);
+
+        // Set extra data for campaign/slot information
         setExtraData({
-          campaignId: campaignId,
-          slotId: undefined,
+          campaignId,
+          slotId,
         });
-      } else if (slotId) {
-        setExtraData({
-          campaignId: undefined,
-          slotId: slotId,
+
+        const stats = calculateStats(content, threadLength);
+
+        // Process tags - ensure they're Tag objects
+        const processedTags = tags.map((tag, idx) => {
+          if (typeof tag === "string") {
+            return { id: `tag-${idx}`, name: tag };
+          }
+          return tag as Tag;
         });
-      } else {
-        setExtraData({
-          campaignId: undefined,
-          slotId: undefined,
+
+        // Use the draft's own lastSaved field, fallback to createdAt
+        const lastEditedTime = drafts.lastSaved
+          ? new Date(drafts.lastSaved)
+          : new Date(drafts.createdAt);
+
+        setDraftData({
+          title:
+            content.split(" ").slice(0, 5).join(" ") + "..." ||
+            "Untitled Draft",
+          createdAt: new Date(drafts.createdAt),
+          lastEdited: lastEditedTime,
+          tags: processedTags,
+          stats,
         });
+      } catch (error) {
+        console.error("Error loading content data:", error);
+      } finally {
+        setIsLoading(false);
       }
-
-      const stats = calculateStats(content);
-
-      if ("tweets" in drafts) {
-        stats.threadLength = drafts.tweets.length;
-      }
-
-      // Process tags - convert string tags to Tag objects if needed
-      const tags =
-        "tweets" in drafts
-          ? drafts.tags?.map((tag, idx) => {
-              if (typeof tag === "string") {
-                return { id: `tag-${idx}`, name: tag };
-              }
-              return tag as Tag;
-            }) || []
-          : drafts.tags?.map((tag, idx) => {
-              if (typeof tag === "string") {
-                return { id: `tag-${idx}`, name: tag };
-              }
-              return tag as Tag;
-            }) || [];
-
-      setDraftData({
-        title: "Draft title...",
-        createdAt: new Date(drafts.createdAt),
-        lastEdited: new Date(),
-        tags: tags,
-        stats: stats,
-      });
     };
 
     getContentData();
@@ -214,6 +297,42 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
     refreshCounter,
     calculateStats,
   ]);
+
+  const handleTagsChange = useCallback(
+    async (newTags: Tag[]) => {
+      // Optimistically update UI
+      setDraftData((prev) => ({ ...prev, tags: newTags }));
+      try {
+        const content =
+          activeTab === "scheduled" || activeTab === "published"
+            ? await loadScheduledItem()
+            : await loadDraft();
+
+        if (!content) return;
+
+        if ("tweets" in content) {
+          await saveThread({ ...content, tags: newTags }, content.tweets, true);
+        } else {
+          await saveTweet({ ...content, tags: newTags }, true);
+        }
+        // Optionally, re-set tags from backend if needed (not strictly necessary)
+        // setDraftData((prev) => ({ ...prev, tags: newTags }));
+        refreshSidebar();
+      } catch (error) {
+        // Rollback if save fails
+        console.error("Error saving tags:", error);
+        // Optionally, reload tags from backend here
+      }
+    },
+    [
+      activeTab,
+      loadDraft,
+      loadScheduledItem,
+      saveThread,
+      saveTweet,
+      refreshSidebar,
+    ]
+  );
 
   return (
     <div
@@ -229,40 +348,60 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
         title="Draft Details"
         defaultExpanded={true}
       >
-        <div className="flex justify-between w-full">
+        <div className="flex justify-between items-start gap-2 w-full">
           <input
             type="text"
-            placeholder={draftData.title}
-            className="text-xl font-medium bg-transparent border-0 outline-none w-full focus:outline-none focus:ring-0"
+            value={draftData.title}
+            onChange={(e) =>
+              setDraftData((prev) => ({ ...prev, title: e.target.value }))
+            }
+            placeholder="Draft title..."
+            className="text-xl font-medium bg-transparent border-0 outline-none w-full focus:outline-none focus:ring-0 text-white placeholder-gray-500"
           />
-
           <button
-            onClick={async () => {
-              //
-              setDraftData((prev) => {
-                // set is loading
-                // await an ai work here;
-                return {
-                  ...prev,
-                  title: "Lol",
-                };
-                // set is not loading
-              });
+            onClick={() => {
+              if (currentContent.trim()) {
+                generateTitle(currentContent);
+              }
             }}
+            disabled={isGeneratingTitle || !currentContent.trim()}
+            className="p-1 hover:bg-gray-700 rounded transition-colors disabled:opacity-50"
+            title="Generate title with AI"
           >
-            {/* TODO need to make this load on click */}
-            <WandSparkles className="w-4 h-4"></WandSparkles>
+            {isGeneratingTitle ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <WandSparkles className="w-4 h-4 text-purple-400" />
+            )}
           </button>
         </div>
-        <div className="flex flex-col space-y-1 text-sm text-gray-500 mt-1">
+
+        <div className="flex flex-col space-y-1 text-sm text-gray-500 mt-3">
           <div className="flex justify-between w-full">
             <span>Created</span>
             <span>{formatTimeAgo(draftData.createdAt)}</span>
           </div>
           <div className="flex justify-between w-full">
             <span>Last edited</span>
-            <span>{formatTimeAgo(draftData.lastEdited)}</span>
+            <span className="flex items-center gap-2">
+              {formatTimeAgo(draftData.lastEdited)}
+              {syncStatus.pending > 0 && (
+                <span
+                  className="w-2 h-2 bg-orange-400 rounded-full animate-pulse"
+                  title="Sync pending"
+                />
+              )}
+              {syncStatus.failed > 0 && (
+                <span
+                  className="w-2 h-2 bg-red-400 rounded-full"
+                  title="Sync failed"
+                />
+              )}
+            </span>
           </div>
+          {syncStatus.pending > 0 && (
+            <div className="text-xs text-orange-400">Saving changes...</div>
+          )}
         </div>
       </CollapsibleSection>
 
@@ -275,33 +414,49 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
         <div className="space-y-2">
           <div className="flex justify-between items-center">
             <span className="text-sm text-gray-500">Words</span>
-            <span className="font-medium text-gray-500">
+            <span className="font-medium text-gray-300">
               {draftData.stats.wordCount}
             </span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-sm text-gray-500">Characters</span>
-            <span className="font-medium text-gray-500">
+            <span className="font-medium text-gray-300">
               {draftData.stats.characterCount}
             </span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-sm text-gray-500">Reading time</span>
-            <span className="font-medium text-gray-500">
+            <span className="font-medium text-gray-300">
               {draftData.stats.readingTime}
             </span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-sm text-gray-500">No. of Tweets</span>
-            <span className="font-medium text-gray-500">
+            <span className="font-medium text-gray-300">
               {draftData.stats.threadLength}
             </span>
           </div>
         </div>
       </CollapsibleSection>
 
-      {/* Tags Section - Using the TagsSection component */}
-      <TagsSection />
+      {/* Tags Section */}
+      {/* <TagsSection /> */}
+      <CollapsibleSection
+        id="metadata-tags"
+        title="Tags"
+        defaultExpanded={true}
+      >
+        <TagsInput
+          tags={draftData.tags}
+          onChange={handleTagsChange}
+          disabled={activeTab !== "drafts"}
+        />
+        {activeTab !== "drafts" && (
+          <p className="text-xs text-gray-500 mt-2">
+            Switch to draft mode to edit tags
+          </p>
+        )}
+      </CollapsibleSection>
 
       {/* Team Information Section */}
       <CollapsibleSection
@@ -313,14 +468,14 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
           <div className="flex justify-between items-center">
             <span className="text-sm text-gray-500">Selected Team</span>
             <span className="font-medium text-gray-300">
-              {teams.find((t) => t.id === selectedTeamId)?.name || "Personal"}
+              {teams?.find((t) => t.id === selectedTeamId)?.name || "Personal"}
             </span>
           </div>
           {selectedTeamId && selectedTeamId !== userId && (
             <div className="flex justify-between items-center">
               <span className="text-sm text-gray-500">Role</span>
               <span className="font-medium text-gray-300">
-                {teams.find((t) => t.id === selectedTeamId)?.role || "Member"}
+                {teams?.find((t) => t.id === selectedTeamId)?.role || "Member"}
               </span>
             </div>
           )}
@@ -381,7 +536,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
           ) : (
             <button
               onClick={() => setSubmitModalOpen(true)}
-              className="px-4 py-2 bg-blue-500 text-white rounded-full hover:bg-blue-600 flex items-center justify-center gap-2 w-full"
+              className="px-4 py-2 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-colors flex items-center justify-center gap-2 w-full"
             >
               <FileCheck size={18} />
               Submit for review
@@ -391,7 +546,8 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       )}
 
       {/* Approval Actions - Only shown for team admins on pending content */}
-      {isTeamAdmin(selectedTeamId!) &&
+      {selectedTeamId &&
+        isTeamAdmin(selectedTeamId) &&
         editorState.selectedItemStatus === "pending_approval" && (
           <CollapsibleSection
             id="metadata-admin-actions"
@@ -400,12 +556,11 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
           >
             <div className="flex gap-3">
               <button
-                className="px-3 py-2 bg-green-600 text-white rounded-full hover:bg-green-700 flex-1"
+                className="px-3 py-2 bg-green-600 text-white rounded-full hover:bg-green-700 transition-colors flex-1"
                 onClick={async () => {
                   try {
                     const contentId = editorState.selectedDraftId;
                     const contentType = editorState.selectedDraftType;
-
                     if (!contentId || !contentType || !selectedTeamId) return;
 
                     const response = await fetch("/api/team/content/approval", {
@@ -425,7 +580,6 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
                       throw new Error("Failed to approve content");
                     }
 
-                    // Success - close editor and refresh sidebar
                     alert("Content approved successfully");
                     hideEditor();
                     refreshSidebar();
@@ -443,7 +597,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
                 Approve
               </button>
               <button
-                className="px-3 py-2 bg-red-600 text-white rounded-full hover:bg-red-700 flex-1"
+                className="px-3 py-2 bg-red-600 text-white rounded-full hover:red-700 transition-colors flex-1"
                 onClick={async () => {
                   try {
                     const reason = prompt(
@@ -457,7 +611,6 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
 
                     const contentId = editorState.selectedDraftId;
                     const contentType = editorState.selectedDraftType;
-
                     if (!contentId || !contentType || !selectedTeamId) return;
 
                     const response = await fetch("/api/team/content/approval", {
@@ -478,7 +631,6 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
                       throw new Error("Failed to reject content");
                     }
 
-                    // Success - close editor and refresh sidebar
                     alert("Content rejected successfully");
                     hideEditor();
                     refreshSidebar();

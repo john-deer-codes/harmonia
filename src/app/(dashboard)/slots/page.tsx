@@ -28,7 +28,7 @@ import { usePlatformConfig } from "@/hooks/helm/slot-auction-data-access";
 import { formatDate } from "@/utils/dataTransformers";
 import { USDCMINT } from "@/utils/helm";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 
 type TabType = "all" | "ending-soon" | AuctionCategory | "nft-gated";
 
@@ -58,7 +58,7 @@ const PremiumSlotMarketplace: React.FC = () => {
     const loadUserData = async () => {
       setLoading(true);
 
-      const userId = await tweetStorage.getCurrentUserId();
+      const userId = await draftStorage.getCurrentUserId();
       setTwitterId(userId || "");
 
       setLoading(false);

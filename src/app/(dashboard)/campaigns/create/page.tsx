@@ -76,7 +76,7 @@ import {
 import { USDCMINT } from "@/utils/helm";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { nanoid } from "nanoid";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 
 export default function CreateCampaignPage() {
   const { publicKey, connected } = useWallet();
@@ -235,7 +235,7 @@ export default function CreateCampaignPage() {
   useEffect(() => {
     const fetchUserId = async () => {
       if (publicKey) {
-        const userId = await tweetStorage.getCurrentUserId();
+        const userId = await draftStorage.getCurrentUserId();
 
         setTwitterId(userId || "");
       }

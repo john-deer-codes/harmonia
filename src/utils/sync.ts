@@ -1,5 +1,5 @@
 import { ThreadData, Tweet } from "@/types/drafts";
-import { tweetStorage } from "./localStorage";
+import { draftStorage } from "./localStorage";
 
 // TODO: need to improve this for pagination;
 // pull the last 10 updated stuff
@@ -17,14 +17,14 @@ export async function syncAllDraftsFromServer() {
     // Process tweets
     if (data.tweets && Array.isArray(data.tweets)) {
       data.tweets.forEach(async (tweet: Tweet) => {
-        await tweetStorage.saveTweet(tweet, false);
+        await draftStorage.saveTweet(tweet, false);
       });
     }
 
     // Process threads
     if (data.threads && Array.isArray(data.threads)) {
       data.threads.forEach(async (threadData: ThreadData) => {
-        await tweetStorage.saveThread(
+        await draftStorage.saveThread(
           threadData.thread,
           threadData.tweets,
           false

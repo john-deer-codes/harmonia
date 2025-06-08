@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 import { useUserAccount } from "@/components/editor/context/account";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 
 interface InviteStatus {
   valid: boolean;
@@ -32,12 +32,12 @@ export default function JoinTeamPage() {
     // Return cleanup function that runs when navigating away
     return () => {
       // Clear cached user details to force a refresh
-      tweetStorage
+      draftStorage
         .getUserDetails()
         .then(async (userDetails) => {
           if (userDetails) {
             userDetails.cachedAt = 0;
-            await tweetStorage.saveUserDetails(userDetails);
+            await draftStorage.saveUserDetails(userDetails);
           }
         })
         .catch(console.error);
@@ -77,10 +77,10 @@ export default function JoinTeamPage() {
 
       if (response.ok) {
         // Force refresh user data again after acceptance
-        const userDetails = await tweetStorage.getUserDetails();
+        const userDetails = await draftStorage.getUserDetails();
         if (userDetails) {
           userDetails.cachedAt = 0;
-          await tweetStorage.saveUserDetails(userDetails);
+          await draftStorage.saveUserDetails(userDetails);
         }
 
         await reloadUserData?.();

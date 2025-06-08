@@ -20,7 +20,7 @@ class TweetMediaDB extends Dexie {
   mediaFiles!: Table<StoredMedia>;
 
   constructor() {
-    super("HelmTweetDatabase");
+    super("HelmDraftDatabase");
 
     this.version(1).stores({
       mediaFiles: "id, lastModified",

@@ -23,7 +23,7 @@ import EmailVerification from "./EmailVerification";
 import PreferencesStep from "./PreferencesStep";
 import { TwitterUserData } from "@/types/twitter";
 import { configStorage } from "@/utils/configStorage";
-import { tweetStorage, TwitterUserDetails } from "@/utils/localStorage";
+import { draftStorage, TwitterUserDetails } from "@/utils/localStorage";
 
 // Helper function to create the user's team
 
@@ -303,7 +303,7 @@ const OnboardingFlow = ({ user }: { user: TwitterUserData }) => {
 
             // Update localStorage with fresh data
             if (typeof window !== "undefined") {
-              const userId = await tweetStorage.getCurrentUserId();
+              const userId = await draftStorage.getCurrentUserId();
               if (userId) {
                 const userDetails = {
                   id: freshUserData.userId,
@@ -324,7 +324,7 @@ const OnboardingFlow = ({ user }: { user: TwitterUserData }) => {
                   cachedAt: Date.now(),
                 } as TwitterUserDetails;
 
-                await tweetStorage.saveUserDetails(userDetails);
+                await draftStorage.saveUserDetails(userDetails);
               }
             }
           }

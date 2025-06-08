@@ -24,7 +24,7 @@ import { PromptCategoriesModal } from "@/components/WritingPrompt/PromptCategori
 import { PromptExamplesModal } from "@/components/WritingPrompt/PromptExamplesModal";
 import { useSearchParams } from "next/navigation";
 import SharedDraftLoaded from "@/components/notification/SharedDraftLoaded";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 
 function TwitterEditorContent() {
   const {
@@ -70,7 +70,7 @@ function TwitterEditorContent() {
       let newDraftId: string = token;
       let draftType: "thread" = "thread";
 
-      const draftStatus = (await tweetStorage.getThreads()).find(
+      const draftStatus = (await draftStorage.getThreads()).find(
         (t) => t.id === newDraftId
       )?.status;
 
@@ -214,7 +214,7 @@ function TwitterEditorContent() {
         className={`
           hidden md:block fixed right-0 top-0 w-80 h-screen border-l bg-black  border-gray-800 
           transition-transform duration-300 ease-in-out
-          ${isMetadataTabVisible ? "translate-x-0" : "translate-x-full"}
+          ${isMetadataTabVisible && editorState.selectedDraftId ? "translate-x-0" : "translate-x-full"}
         `}
       >
         <MetadataTab />

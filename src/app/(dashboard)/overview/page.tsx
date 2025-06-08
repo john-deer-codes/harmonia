@@ -53,7 +53,7 @@ import {
   useUserApplications,
   useUserCampaignApplications,
 } from "@/hooks/helm/campaign-management-data-access";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 
 // Creator Mock Data
 const creatorEarningsSummary = {
@@ -180,7 +180,7 @@ export default function UnifiedDashboard() {
   // Load user details from localStorage
   useEffect(() => {
     const fetchUserId = async () => {
-      const userId = await tweetStorage.getCurrentUserId();
+      const userId = await draftStorage.getCurrentUserId();
 
       setCurrentUserId(userId || "");
     };

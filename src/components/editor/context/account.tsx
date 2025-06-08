@@ -9,7 +9,7 @@ import {
   useCallback,
 } from "react";
 import { User, UserSquare2, Loader2 } from "lucide-react";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 import Image from "next/image";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -104,7 +104,7 @@ export function UserAccountProvider({
   const fetchUserData = useCallback(async () => {
     try {
       // First check localStorage
-      const cachedDetails = await tweetStorage.getUserDetails();
+      const cachedDetails = await draftStorage.getUserDetails();
 
       if (
         cachedDetails &&
@@ -159,7 +159,7 @@ export function UserAccountProvider({
         };
 
         // Save to localStorage
-        await tweetStorage.saveUserDetails(userDetails);
+        await draftStorage.saveUserDetails(userDetails);
 
         setUserAccount({
           ...userDetails,
@@ -212,7 +212,7 @@ export function UserAccountProvider({
       };
 
       // Update localStorage with fresh data
-      await tweetStorage.saveUserDetails(userDetails);
+      await draftStorage.saveUserDetails(userDetails);
 
       setUserAccount({
         ...userDetails,
@@ -247,10 +247,10 @@ export function UserAccountProvider({
       }
 
       // Clear IndexedDB data and localStorage auth data
-      const userId = await tweetStorage.getCurrentUserId();
+      const userId = await draftStorage.getCurrentUserId();
 
       if (userId) {
-        await tweetStorage.logout();
+        await draftStorage.logout();
       }
 
       // Reset user account state

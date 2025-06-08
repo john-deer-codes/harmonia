@@ -204,6 +204,9 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       const retLines = text.split("\n");
       const formattedText: (string | JSX.Element)[] = [];
 
+      // Regex to match trailing punctuation (comma, period, exclamation, question, colon, semicolon)
+      const trailingPunctRegex = /([@#][\w'’]+)([.,!?;:]*)$/;
+
       retLines.forEach((retLine, lineIndex) => {
         const words = retLine.split(" ");
         const contentLength = words.length;
@@ -214,6 +217,19 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
           const spaceLength = index !== contentLength - 1 ? 1 : 0;
           const newLineLength = lineIndex !== retLines.length - 1 ? 1 : 0;
           const willExceedLimit = currentLength + wordLength > maxLength;
+
+          // Split off trailing punctuation for handles, hashtags, and URLs
+          let mainPart = word;
+          let trailingPunct = "";
+          let match = null;
+
+          if (word.startsWith("@") || word.startsWith("#")) {
+            match = word.match(trailingPunctRegex);
+            if (match) {
+              mainPart = match[1];
+              trailingPunct = match[2];
+            }
+          }
 
           if (willExceedLimit) {
             const remainingChars = maxLength - currentLength;
@@ -236,25 +252,41 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
                 </span>
               );
             }
-          } else if (word.startsWith("@")) {
+          } else if (mainPart.startsWith("@")) {
             element = (
-              <span
-                key={`${word}-${lineIndex}-${index}`}
-                className={
-                  isValidUsername(word) ? TWITTER_BLUE : "text-red-300"
-                }
-              >
-                {word}
-              </span>
+              <>
+                <span
+                  key={`${mainPart}-${lineIndex}-${index}`}
+                  className={
+                    isValidUsername(mainPart) ? TWITTER_BLUE : "text-red-300"
+                  }
+                >
+                  {mainPart}
+                </span>
+                {trailingPunct && (
+                  <span key={`punct-${mainPart}-${lineIndex}-${index}`}>
+                    {trailingPunct}
+                  </span>
+                )}
+              </>
             );
-          } else if (word.startsWith("#")) {
+          } else if (mainPart.startsWith("#")) {
             element = (
-              <span
-                key={`${word}-${lineIndex}-${index}`}
-                className={isValidHashtag(word) ? TWITTER_BLUE : "text-red-300"}
-              >
-                {word}
-              </span>
+              <>
+                <span
+                  key={`${mainPart}-${lineIndex}-${index}`}
+                  className={
+                    isValidHashtag(mainPart) ? TWITTER_BLUE : "text-red-300"
+                  }
+                >
+                  {mainPart}
+                </span>
+                {trailingPunct && (
+                  <span key={`punct-${mainPart}-${lineIndex}-${index}`}>
+                    {trailingPunct}
+                  </span>
+                )}
+              </>
             );
           } else if (isValidUrl(word)) {
             element = (

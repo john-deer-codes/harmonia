@@ -5,9 +5,10 @@ import { AlertTriangle } from "lucide-react";
 import { useTeam } from "@/components/editor/context/TeamContext";
 import { useEditor } from "@/components/editor/context/Editor";
 import { hashThread, hashTweet } from "@/components/editor/utils";
-import { tweetStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/localStorage";
 import { useUserAccount } from "@/components/editor/context/account";
 import { DraftStatus } from "@/types/drafts";
+import { useDraftStorage } from "@/hooks/useDraftStorage";
 
 interface SubmissionModalProps {
   isOpen: boolean;
@@ -34,6 +35,7 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
     type: null,
     isThread: false,
   });
+  const { saveTweet, saveThread } = useDraftStorage();
 
   // Sync with editor state when modal opens
   useEffect(() => {
@@ -42,8 +44,8 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
         setError(null);
         try {
           // Get the current content from localStorage to ensure we're working with the most up-to-date state
-          const allTweets = await tweetStorage.getTweets();
-          const allThreads = await tweetStorage.getThreads();
+          const allTweets = await draftStorage.getTweets();
+          const allThreads = await draftStorage.getThreads();
 
           // First check if the selected draft is in a thread
           const selectedTweet = allTweets.find(
@@ -118,7 +120,7 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
 
       // Prepare to submit but don't modify local storage yet
       if (contentType === "thread") {
-        const threadData = await tweetStorage.getThreadWithTweets(contentId);
+        const threadData = await draftStorage.getThreadWithTweets(contentId);
         if (!threadData) {
           throw new Error("Thread not found");
         }
@@ -165,13 +167,13 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
         }
 
         // API call succeeded, now update local storage
-        await tweetStorage.saveThread(updatedThread, updatedTweets, true);
+        await saveThread(updatedThread, updatedTweets, true);
         const responseData = await response.json();
         console.log("Submission succeeded:", responseData);
         //
       } else {
         // Handle single tweet
-        const tweets = await tweetStorage.getTweets();
+        const tweets = await draftStorage.getTweets();
         const tweet = tweets.find((t) => t.id === contentId);
         if (!tweet) {
           throw new Error("Tweet not found");
@@ -207,7 +209,7 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
         }
 
         // API call succeeded, now update local storage
-        await tweetStorage.saveTweet(updatedTweet, true);
+        await saveTweet(updatedTweet, true);
         const responseData = await response.json();
         console.log("Submission succeeded:", responseData);
       }

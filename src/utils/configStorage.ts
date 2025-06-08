@@ -107,7 +107,7 @@ class ConfigDatabase extends Dexie {
 
   constructor() {
     // super("HelmConfigDatabase");
-    super("HelmTweetDatabase");
+    super("HelmDraftDatabase");
 
     this.version(1).stores({
       // Slot management

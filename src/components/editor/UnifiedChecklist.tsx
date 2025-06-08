@@ -3,7 +3,7 @@
 import React, { useState, useRef, KeyboardEvent, useEffect } from "react";
 import { Check, X, Plus, ChevronDown, ChevronRight } from "lucide-react";
 import { useEditor } from "./context/Editor";
-import { tweetStorage } from "@/utils/localStorage";
+import { useDraftStorage } from "@/hooks/useDraftStorage";
 import { ChecklistItem } from "@/types/drafts";
 import { v4 as uuidv4 } from "uuid";
 import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
@@ -16,6 +16,7 @@ export const UnifiedChecklist: React.FC = () => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const { saveTweet, saveThread } = useDraftStorage();
 
   useEffect(() => {
     const loadInitialState = async () => {
@@ -74,7 +75,7 @@ export const UnifiedChecklist: React.FC = () => {
             checklist: updatedItems,
           };
 
-          await tweetStorage.saveThread(thread, content.tweets, true);
+          await saveThread(thread, content.tweets, true);
         } else {
           // It's a single tweet - update tweet checklist
           const tweet = {
@@ -82,7 +83,7 @@ export const UnifiedChecklist: React.FC = () => {
             checklist: updatedItems,
           };
 
-          await tweetStorage.saveTweet(tweet, true);
+          await saveTweet(tweet, true);
         }
 
         // Refresh sidebar to show updated content
