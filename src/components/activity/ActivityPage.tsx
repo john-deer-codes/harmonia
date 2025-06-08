@@ -9,6 +9,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { cn } from "@/utils/ts-merge";
+import { useDraftStorage } from "@/hooks/useDraftStorage";
 
 type ActivityType = "post" | "draft" | "none";
 
@@ -101,105 +102,6 @@ const getWATDateString = (date: Date): string => {
   return watDate.toISOString().split("T")[0];
 };
 
-// Mock data generator function unchanged
-const generateMockData = (
-  timeRange: "month" | "3months" | "6months" | "year"
-): ActivityData[] => {
-  const data: ActivityData[] = [];
-
-  // Create a date object for WAT (GMT+1)
-  const now = new Date();
-  const watNow = convertToWAT(now);
-
-  // Calculate the start date based on timeRange
-  let startDate = new Date(watNow);
-  switch (timeRange) {
-    case "month":
-      startDate.setUTCMonth(watNow.getUTCMonth() - 1);
-      break;
-    case "3months":
-      startDate.setUTCMonth(watNow.getUTCMonth() - 3);
-      break;
-    case "6months":
-      startDate.setUTCMonth(watNow.getUTCMonth() - 6);
-      break;
-    case "year":
-    default:
-      startDate.setUTCFullYear(watNow.getUTCFullYear() - 1);
-  }
-
-  // Generate some consistent patterns throughout the time range
-  const daysBetween = Math.floor(
-    (watNow.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)
-  );
-  const interval = Math.max(Math.floor(daysBetween / 15), 1); // Aim for roughly 15 activity points
-
-  // Add 6 drafts from two days ago
-  const recentDay = new Date(watNow);
-  recentDay.setUTCDate(watNow.getUTCDate() - 2);
-  const recentDayKey = getWATDateString(recentDay);
-
-  data.push({
-    date: recentDayKey,
-    type: "draft",
-    count: 6,
-  });
-
-  // Spread some posts and drafts throughout the time range
-  for (let i = 0; i < daysBetween; i += interval) {
-    const date = new Date(startDate);
-    date.setUTCDate(startDate.getUTCDate() + i);
-    const dateKey = getWATDateString(date);
-
-    // Alternate between posts and drafts
-    if (i % (interval * 2) === 0) {
-      data.push({
-        date: dateKey,
-        type: "post",
-        count: Math.floor(Math.random() * 5) + 1, // 1-5 posts
-      });
-    } else {
-      data.push({
-        date: dateKey,
-        type: "draft",
-        count: Math.floor(Math.random() * 4) + 1, // 1-4 drafts
-      });
-    }
-  }
-
-  // Add some activity at the start of the current month
-  const firstOfMonth = createWATDate(
-    watNow.getUTCFullYear(),
-    watNow.getUTCMonth(),
-    1
-  );
-  const firstOfMonthKey = getWATDateString(firstOfMonth);
-
-  data.push({
-    date: firstOfMonthKey,
-    type: "post",
-    count: 5,
-  });
-
-  // Add more drafts at end of previous month
-  const prevMonth = createWATDate(
-    watNow.getUTCMonth() === 0
-      ? watNow.getUTCFullYear() - 1
-      : watNow.getUTCFullYear(),
-    watNow.getUTCMonth() === 0 ? 11 : watNow.getUTCMonth() - 1,
-    28
-  );
-  const prevMonthKey = getWATDateString(prevMonth);
-
-  data.push({
-    date: prevMonthKey,
-    type: "draft",
-    count: 4,
-  });
-
-  return data;
-};
-
 /**
  * Calculate the current streak of activity
  */
@@ -251,78 +153,30 @@ const getCellColor = (
   activity: { type: ActivityType; count: number; isToday?: boolean },
   maxCount: number
 ) => {
-  // Special highlight for today regardless of activity
+  // 10-step vibrant pastel orange scale
+  const pastelScale = [
+    "bg-[#FFF7ED]", // 1 - very very light
+    "bg-[#FFEAD1]", // 2
+    "bg-[#FFDDB3]", // 3
+    "bg-[#FFD094]", // 4
+    "bg-[#FFC275]", // 5
+    "bg-[#FFB457]", // 6
+    "bg-[#FFA739]", // 7
+    "bg-[#FF9A1A]", // 8
+    "bg-[#FF8C00]", // 9
+    "bg-[#FF7300]", // 10 - deep vibrant
+  ];
   if (activity.isToday) {
-    // If there's actual activity, use a bordered version of that activity's color
-    if (activity.type === "post") {
-      const intensity = Math.min(Math.ceil((activity.count / maxCount) * 4), 4);
-      switch (intensity) {
-        case 1:
-          return "bg-blue-900/30 ring-2 ring-blue-400";
-        case 2:
-          return "bg-blue-800/40 ring-2 ring-blue-400";
-        case 3:
-          return "bg-blue-700/50 ring-2 ring-blue-400";
-        case 4:
-          return "bg-blue-600/60 ring-2 ring-blue-400";
-        default:
-          return "bg-neutral-800 ring-2 ring-blue-400";
-      }
-    } else if (activity.type === "draft") {
-      const intensity = Math.min(Math.ceil((activity.count / maxCount) * 4), 4);
-      switch (intensity) {
-        case 1:
-          return "bg-purple-900/30 ring-2 ring-blue-400";
-        case 2:
-          return "bg-purple-800/40 ring-2 ring-blue-400";
-        case 3:
-          return "bg-purple-700/50 ring-2 ring-blue-400";
-        case 4:
-          return "bg-purple-600/60 ring-2 ring-blue-400";
-        default:
-          return "bg-neutral-800 ring-2 ring-blue-400";
-      }
-    } else {
-      // Today with no activity - use blue outline with dark bg
-      return "bg-neutral-800 ring-2 ring-blue-400";
-    }
+    const intensity = Math.min(Math.ceil((activity.count / maxCount) * 10), 10);
+    return `${pastelScale[intensity - 1]} ring-2 ring-white`;
   }
-
-  // Normal cells (not today)
   if (activity.type === "none" || activity.count === 0) return "bg-neutral-800";
-
-  // Make sure we don't divide by zero
   const safeMaxCount = maxCount === 0 ? 1 : maxCount;
-  const intensity = Math.min(Math.ceil((activity.count / safeMaxCount) * 4), 4);
-
-  if (activity.type === "post") {
-    switch (intensity) {
-      case 1:
-        return "bg-blue-900/30";
-      case 2:
-        return "bg-blue-800/40";
-      case 3:
-        return "bg-blue-700/50";
-      case 4:
-        return "bg-blue-600/60";
-      default:
-        return "bg-neutral-800";
-    }
-  } else {
-    // draft
-    switch (intensity) {
-      case 1:
-        return "bg-purple-900/30";
-      case 2:
-        return "bg-purple-800/40";
-      case 3:
-        return "bg-purple-700/50";
-      case 4:
-        return "bg-purple-600/60";
-      default:
-        return "bg-neutral-800";
-    }
-  }
+  const intensity = Math.min(
+    Math.ceil((activity.count / safeMaxCount) * 10),
+    10
+  );
+  return pastelScale[intensity - 1];
 };
 
 const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
@@ -331,6 +185,7 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
   onTimeRangeChange,
   timeRange,
 }) => {
+  const { tweets, threads } = useDraftStorage();
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [activityFilter, setActivityFilter] = useState<
     "all" | "posts" | "drafts"
@@ -507,17 +362,97 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
   // Day labels (0 = Sunday, 6 = Saturday)
   const dayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-  // Selected activity details
+  // Helper to get all real activities for a given date
+  const getActivitiesForDate = (date: Date) => {
+    const dateKey = getWATDateString(date);
+    const results: Array<{
+      type: ActivityType;
+      label: string;
+      time: Date;
+      createdAt: Date;
+      id: string;
+    }> = [];
+
+    // Tweets
+    tweets.forEach((tweet) => {
+      const createdAt = new Date(tweet.createdAt);
+      const time = tweet.lastSaved
+        ? new Date(tweet.lastSaved)
+        : (tweet as any).updatedAt
+          ? new Date((tweet as any).updatedAt)
+          : createdAt;
+      const thisDateKey = getWATDateString(time);
+      if (thisDateKey !== dateKey) return;
+      if (
+        tweet.status === "published" &&
+        (activityFilter === "all" || activityFilter === "posts")
+      ) {
+        results.push({
+          type: "post",
+          label: tweet.content?.slice(0, 40) || "Posted a tweet",
+          time,
+          createdAt,
+          id: tweet.id,
+        });
+      } else if (
+        tweet.status === "draft" &&
+        (activityFilter === "all" || activityFilter === "drafts")
+      ) {
+        results.push({
+          type: "draft",
+          label: tweet.content?.slice(0, 40) || "Edited a draft",
+          time,
+          createdAt,
+          id: tweet.id,
+        });
+      }
+    });
+
+    // Threads
+    threads.forEach((thread) => {
+      const createdAt = new Date(thread.createdAt);
+      const time = thread.lastSaved
+        ? new Date(thread.lastSaved)
+        : (thread as any).updatedAt
+          ? new Date((thread as any).updatedAt)
+          : createdAt;
+      const thisDateKey = getWATDateString(time);
+      if (thisDateKey !== dateKey) return;
+      if (
+        thread.status === "published" &&
+        (activityFilter === "all" || activityFilter === "posts")
+      ) {
+        results.push({
+          type: "post",
+          label: `Published a thread (${thread.tweetIds?.length || 0} tweets)`,
+          time,
+          createdAt,
+          id: thread.id,
+        });
+      } else if (
+        thread.status === "draft" &&
+        (activityFilter === "all" || activityFilter === "drafts")
+      ) {
+        results.push({
+          type: "draft",
+          label: `Edited a thread (${thread.tweetIds?.length || 0} tweets)`,
+          time,
+          createdAt,
+          id: thread.id,
+        });
+      }
+    });
+
+    // Sort by time ascending
+    results.sort((a, b) => a.time.getTime() - b.time.getTime());
+    return results;
+  };
+
+  // Selected activity details (summary)
   const selectedActivity = useMemo(() => {
     if (!selectedDate) return null;
-
-    // Convert to WAT date string
     const dateString = getWATDateString(selectedDate);
-
-    // Find all activities for this date
     const matchingActivities = activities.filter((a) => a.date === dateString);
-
-    // If no activities, return placeholder
     if (matchingActivities.length === 0) {
       return {
         date: dateString,
@@ -525,11 +460,8 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
         count: 0,
       };
     }
-
-    // Combine activities of same type, prioritizing posts over drafts
     const posts = matchingActivities.filter((a) => a.type === "post");
     const drafts = matchingActivities.filter((a) => a.type === "draft");
-
     if (posts.length > 0) {
       return {
         date: dateString,
@@ -550,9 +482,9 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
       {/* Header section */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <h1 className="text-2xl font-bold text-white flex items-center">
-          <Calendar className="h-6 w-6 mr-2 text-blue-400" />
+          <Calendar className="h-6 w-6 mr-2 text-orange-400" />
           Activity Calendar{" "}
-          <span className="text-blue-400 ml-2">(WAT/GMT+1)</span>
+          <span className="text-orange-400 ml-2">(WAT/GMT+1)</span>
         </h1>
 
         <div className="flex flex-wrap gap-2">
@@ -638,25 +570,21 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
           <div className="flex items-center">
             <span className="text-neutral-400 mr-2">Less</span>
             <div className="w-3 h-3 rounded-sm bg-neutral-800"></div>
-            <div className="w-3 h-3 rounded-sm bg-blue-900/30"></div>
-            <div className="w-3 h-3 rounded-sm bg-blue-800/40"></div>
-            <div className="w-3 h-3 rounded-sm bg-blue-700/50"></div>
-            <div className="w-3 h-3 rounded-sm bg-blue-600/60"></div>
+            <div className="w-3 h-3 rounded-sm bg-[#FFF7ED]"></div>
+            <div className="w-3 h-3 rounded-sm bg-[#FFEAD1]"></div>
+            <div className="w-3 h-3 rounded-sm bg-[#FFDDB3]"></div>
+            <div className="w-3 h-3 rounded-sm bg-[#FFD094]"></div>
+            <div className="w-3 h-3 rounded-sm bg-[#FFC275]"></div>
+            <div className="w-3 h-3 rounded-sm bg-[#FFB457]"></div>
+            <div className="w-3 h-3 rounded-sm bg-[#FFA739]"></div>
+            <div className="w-3 h-3 rounded-sm bg-[#FF9A1A]"></div>
+            <div className="w-3 h-3 rounded-sm bg-[#FF8C00]"></div>
+            <div className="w-3 h-3 rounded-sm bg-[#FF7300]"></div>
             <span className="text-neutral-400 ml-2">More</span>
           </div>
 
           <div className="ml-4 flex items-center">
-            <div className="w-3 h-3 rounded-sm bg-purple-700/50 mr-1"></div>
-            <span className="text-neutral-400">Drafts</span>
-          </div>
-
-          <div className="ml-2 flex items-center">
-            <div className="w-3 h-3 rounded-sm bg-blue-700/50 mr-1"></div>
-            <span className="text-neutral-400">Posts</span>
-          </div>
-
-          <div className="ml-2 flex items-center">
-            <div className="w-3 h-3 rounded-sm bg-neutral-800 ring-2 ring-blue-400 mr-1"></div>
+            <div className="w-3 h-3 rounded-sm bg-[#FF7300] ring-2 ring-white mr-1"></div>
             <span className="text-neutral-400">Today</span>
           </div>
         </div>
@@ -770,41 +698,72 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
                 {selectedActivity.count}{" "}
                 {selectedActivity.type === "post" ? "posts" : "drafts"}
               </p>
-
               <div className="pl-4 border-l-2 border-neutral-800">
-                {Array.from({
-                  length: Math.min(selectedActivity.count, 10),
-                }).map((_, i) => {
-                  // Generate realistic timestamps spread throughout the day
-                  const timestamp = new Date(selectedDate);
-                  // Spread activities between 8 AM and 8 PM
-                  const hour =
-                    8 + Math.floor((i / selectedActivity.count) * 12);
-                  const minute = Math.floor(Math.random() * 60);
-                  timestamp.setUTCHours(hour, minute);
-
-                  return (
-                    <div key={i} className="text-sm py-1.5">
-                      {selectedActivity.type === "post" ? (
-                        <span className="text-blue-400">Posted a tweet</span>
-                      ) : (
-                        <span className="text-purple-400">Edited a draft</span>
-                      )}
-                      <span className="text-neutral-500 ml-2">
-                        {timestamp.getUTCHours() % 12 || 12}:
-                        {String(timestamp.getUTCMinutes()).padStart(2, "0")}
-                        {timestamp.getUTCHours() >= 12 ? " PM" : " AM"} WAT
-                      </span>
-                    </div>
-                  );
-                })}
-
-                {/* Show a "more" indicator if there are many activities */}
-                {selectedActivity.count > 10 && (
+                {getActivitiesForDate(selectedDate).length === 0 ? (
                   <div className="text-sm py-1.5 text-neutral-500">
-                    + {selectedActivity.count - 10} more{" "}
-                    {selectedActivity.type === "post" ? "posts" : "drafts"}
+                    No activity details for this day.
                   </div>
+                ) : getActivitiesForDate(selectedDate).length === 1 ? (
+                  <div className="text-sm py-1.5 text-neutral-400">
+                    {(() => {
+                      const activity = getActivitiesForDate(selectedDate)[0];
+                      if (activity.type === "post") {
+                        return "Post was published";
+                      } else if (activity.type === "draft") {
+                        return "Draft was created";
+                      } else {
+                        return "Activity occurred";
+                      }
+                    })()}
+                  </div>
+                ) : (
+                  getActivitiesForDate(selectedDate).map((activity, i) => (
+                    <div
+                      key={activity.id + i}
+                      className="text-sm py-1.5 flex flex-col md:flex-row md:items-center md:gap-2"
+                    >
+                      <div className="flex items-center">
+                        <span
+                          className={
+                            activity.type === "post"
+                              ? "text-orange-400"
+                              : "text-orange-300"
+                          }
+                        >
+                          {activity.type === "post" ? "Posted" : "Edited"}
+                        </span>
+                        <span className="ml-2 text-neutral-300">
+                          {activity.label}
+                        </span>
+                        <span className="text-neutral-500 ml-2">
+                          {activity.time.getHours() % 12 || 12}:
+                          {String(activity.time.getMinutes()).padStart(2, "0")}
+                          {activity.time.getHours() >= 12 ? " PM" : " AM"} WAT
+                        </span>
+                      </div>
+                      {activity.createdAt.getTime() !==
+                        activity.time.getTime() && (
+                        <div className="ml-7 text-xs text-neutral-500">
+                          Created: {activity.createdAt.getHours() % 12 || 12}:
+                          {String(activity.createdAt.getMinutes()).padStart(
+                            2,
+                            "0"
+                          )}
+                          {activity.createdAt.getHours() >= 12 ? " PM" : " AM"}{" "}
+                          WAT, {activity.createdAt.getFullYear()}-
+                          {String(activity.createdAt.getMonth() + 1).padStart(
+                            2,
+                            "0"
+                          )}
+                          -
+                          {String(activity.createdAt.getDate()).padStart(
+                            2,
+                            "0"
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))
                 )}
               </div>
             </div>
@@ -816,61 +775,101 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
 };
 
 export const ActivityPage: React.FC = () => {
-  const [activities, setActivities] = useState<ActivityData[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { tweets, threads, isLoading } = useDraftStorage();
   const [timeRange, setTimeRange] = useState<
     "month" | "3months" | "6months" | "year"
   >("year");
 
-  useEffect(() => {
-    const fetchActivityData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
+  // Helper to get the start date for the selected time range
+  const getStartDate = (range: typeof timeRange): Date => {
+    const now = new Date();
+    switch (range) {
+      case "month":
+        now.setUTCMonth(now.getUTCMonth() - 1);
+        break;
+      case "3months":
+        now.setUTCMonth(now.getUTCMonth() - 3);
+        break;
+      case "6months":
+        now.setUTCMonth(now.getUTCMonth() - 6);
+        break;
+      case "year":
+      default:
+        now.setUTCFullYear(now.getUTCFullYear() - 1);
+    }
+    return now;
+  };
 
-        const response = await fetch(`/api/activity?timeRange=${timeRange}`);
+  // Compute activity data from real local storage, counting both created and last activity dates
+  const activities = useMemo(() => {
+    const startDate = getStartDate(timeRange);
+    const activityMap = new Map<
+      string,
+      { type: ActivityType; count: number }
+    >();
 
-        if (!response.ok) {
-          throw new Error(
-            `Failed to fetch activity data: ${response.statusText}`
-          );
-        }
-
-        const data = await response.json();
-        setActivities(data.activities || []);
-      } catch (err) {
-        console.error("Error fetching activity data:", err);
-        setError(err instanceof Error ? err.message : "Unknown error occurred");
-        // Fall back to mock data for demo purposes
-        setActivities(generateMockData(timeRange));
-      } finally {
-        setLoading(false);
+    // Helper to add activity for a date
+    const addActivity = (dateStr: string) => {
+      if (!activityMap.has(dateStr)) {
+        activityMap.set(dateStr, { type: "post", count: 0 }); // type is not used for color, so just use "post"
       }
+      const entry = activityMap.get(dateStr)!;
+      entry.count += 1;
     };
 
-    fetchActivityData();
-  }, [timeRange]);
+    // Tweets
+    tweets.forEach((tweet) => {
+      const createdDate = new Date(tweet.createdAt);
+      const createdKey = createdDate.toISOString().split("T")[0];
+      if (createdDate >= startDate) {
+        addActivity(createdKey);
+      }
+      const lastActivityDate = tweet.lastSaved
+        ? new Date(tweet.lastSaved)
+        : (tweet as any).updatedAt
+          ? new Date((tweet as any).updatedAt)
+          : createdDate;
+      const lastActivityKey = lastActivityDate.toISOString().split("T")[0];
+      if (lastActivityDate >= startDate && lastActivityKey !== createdKey) {
+        addActivity(lastActivityKey);
+      }
+    });
+
+    // Threads
+    threads.forEach((thread) => {
+      const createdDate = new Date(thread.createdAt);
+      const createdKey = createdDate.toISOString().split("T")[0];
+      if (createdDate >= startDate) {
+        addActivity(createdKey);
+      }
+      const lastActivityDate = thread.lastSaved
+        ? new Date(thread.lastSaved)
+        : (thread as any).updatedAt
+          ? new Date((thread as any).updatedAt)
+          : createdDate;
+      const lastActivityKey = lastActivityDate.toISOString().split("T")[0];
+      if (lastActivityDate >= startDate && lastActivityKey !== createdKey) {
+        addActivity(lastActivityKey);
+      }
+    });
+
+    // Convert to ActivityData[]
+    return Array.from(activityMap.entries()).map(
+      ([date, { count }]) =>
+        ({
+          date,
+          type: "post" as ActivityType,
+          count,
+        }) as ActivityData
+    );
+  }, [tweets, threads, timeRange]);
 
   return (
     <div className="min-h-screen bg-black text-white">
       <div className="container mx-auto max-w-6xl px-4 py-8">
-        {loading ? (
+        {isLoading ? (
           <div className="flex justify-center items-center h-64">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-          </div>
-        ) : error ? (
-          <div className="bg-black border border-red-500 rounded-xl px-5 py-4 text-white">
-            <div className="flex items-center mb-2">
-              <div className="w-3 h-3 bg-red-500 rounded-full mr-2"></div>
-              <p className="font-medium text-red-400">
-                Error loading activity data
-              </p>
-            </div>
-            <p className="text-neutral-400 text-sm mb-1">{error}</p>
-            <p className="text-neutral-400 text-sm">
-              Showing mock data instead.
-            </p>
           </div>
         ) : (
           <ActivityCalendar
