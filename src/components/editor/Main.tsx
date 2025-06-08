@@ -43,6 +43,7 @@ import { WritingPromptBase } from "../WritingPrompt/WritingPromptBase";
 import { SyncStatus } from "../ui/SyncStatus";
 import crypto from "crypto";
 import toast from "react-hot-toast";
+import PublishConfirmationModal from "./PublishConfirmationModal";
 
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
 
@@ -151,6 +152,8 @@ export default function PlayGround({
   const [publishingStatus, setPublishingStatus] = useState<
     "publishing" | "success" | "error" | null
   >(null);
+  const [showPublishConfirmation, setShowPublishConfirmation] = useState(false);
+
   const [publishingError, setPublishingError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState({
     lastSaveAttempt: null as Date | null,
@@ -1250,6 +1253,12 @@ export default function PlayGround({
   const handlePublish = async () => {
     if (!validateTweets()) return;
 
+    // Show confirmation modal instead of publishing directly
+    setShowPublishConfirmation(true);
+  };
+
+  const handleConfirmPublish = async () => {
+    setShowPublishConfirmation(false);
     setPublishingStatus("publishing");
     setPublishingError(null);
 
@@ -1333,6 +1342,93 @@ export default function PlayGround({
       setPublishingStatus("error");
     }
   };
+
+  // const handlePublish = async () => {
+  //   if (!validateTweets()) return;
+
+  //   setPublishingStatus("publishing");
+  //   setPublishingError(null);
+
+  //   try {
+  //     // Get media data for each tweet
+  //     const tweetsWithMedia = await Promise.all(
+  //       pageContent.tweets.map(async (tweet) => {
+  //         let mediaContent: string[] = [];
+  //         if (tweet.media?.mediaIds && tweet.media?.mediaIds.length > 0) {
+  //           mediaContent = await Promise.all(
+  //             tweet.media?.mediaIds.map(async (mediaId) => {
+  //               const mediaData = await getMediaFile(mediaId);
+  //               return mediaData || "";
+  //             })
+  //           );
+  //         }
+  //         return {
+  //           content: tweet.content,
+  //           mediaContent,
+  //           media: tweet.media,
+  //         };
+  //       })
+  //     );
+
+  //     // Post to Twitter API
+  //     const response = await fetch("/api/twitter/post", {
+  //       method: "POST",
+  //       headers: { "Content-Type": "application/json" },
+  //       body: JSON.stringify(
+  //         pageContent.isThread ? tweetsWithMedia : tweetsWithMedia[0]
+  //       ),
+  //     });
+
+  //     if (!response.ok) {
+  //       throw new Error(
+  //         "Failed to post to Twitter/X. Please log out and log in again. Your tweets are saved"
+  //       );
+  //     }
+
+  //     // Update local storage
+  //     if (pageContent.isThread && pageContent.threadId) {
+  //       const publishedData = {
+  //         thread: {
+  //           id: pageContent.threadId,
+  //           tweetIds: pageContent.tweets.map((t) => t.id),
+  //           createdAt: new Date(),
+  //           status: "published" as DraftStatus,
+  //         },
+  //         tweets: pageContent.tweets.map((t) => ({
+  //           ...t,
+  //           status: "published" as const,
+  //         })),
+  //       };
+
+  //       await saveDraft(publishedData, true);
+  //       markContentAsSaved(pageContent);
+  //     } else {
+  //       const publishedTweet = {
+  //         ...pageContent.tweets[0],
+  //         status: "published" as const,
+  //       };
+
+  //       await saveDraft(publishedTweet, true);
+  //       markContentAsSaved(pageContent);
+  //     }
+
+  //     setPublishingStatus("success");
+  //     setTimeout(() => {
+  //       setPublishingStatus(null);
+  //       hideEditor();
+  //       setActiveTab("published");
+  //       refreshSidebar();
+  //     }, 2000);
+  //   } catch (error) {
+  //     console.error("Error publishing:", error);
+  //     setPublishingError(
+  //       error instanceof Error
+  //         ? error.message
+  //         : "Failed to publish. Please try again."
+  //     );
+  //     setPublishingStatus("error");
+  //   }
+  // };
 
   const handleSaveAsDraft = async () => {
     if (pageContent.isThread && pageContent.threadId) {
@@ -1753,7 +1849,7 @@ export default function PlayGround({
   useEffect(() => {
     const handlePublishShortcut = async () => {
       if (isValidToPublish) {
-        await handlePublish();
+        setShowPublishConfirmation(true);
       }
     };
 
@@ -1978,7 +2074,7 @@ export default function PlayGround({
 
           {activeTab === "scheduled" && (
             <button
-              onClick={handlePublish}
+              onClick={() => setShowPublishConfirmation(true)} // Show confirmation
               className={cn(
                 "px-3 sm:px-4 py-1.5 bg-blue-500 text-white rounded-full",
                 "hover:bg-blue-600 flex items-center gap-1 sm:gap-2 text-sm sm:text-base",
@@ -2285,6 +2381,16 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
         isOpen={showScheduler}
         onClose={() => setShowScheduler(false)}
         onSchedule={handleSchedulePost}
+      />
+
+      {/* Publish Confirmation Modal */}
+      <PublishConfirmationModal
+        isOpen={showPublishConfirmation}
+        onClose={() => setShowPublishConfirmation(false)}
+        onConfirm={handleConfirmPublish}
+        tweets={pageContent.tweets}
+        isThread={pageContent.isThread}
+        isLoading={publishingStatus === "publishing"}
       />
 
       {/* Publishing Modal */}
