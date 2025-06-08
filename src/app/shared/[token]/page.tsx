@@ -1,7 +1,7 @@
 // /app/shared/[token]/page.tsx
 
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
 import {
   Tweet,
@@ -43,6 +43,10 @@ export default function SharedDraftPage() {
   const [isLoadingApprovalSection, setIsLoadingApprovalSection] =
     useState(true);
   const [teamId, setTeamId] = useState<string | null>(null);
+  const [contentRefs, setContentRefs] = useState<
+    React.RefObject<HTMLDivElement>[]
+  >([]);
+  const draftContentRef = useRef<HTMLDivElement>(null);
 
   const filteredComments = comments.filter((comment) => {
     if (filter === "all") return true;
@@ -109,6 +113,21 @@ export default function SharedDraftPage() {
   }, []);
 
   useEffect(() => {
+    let tweetCount = 1;
+    if (draft && "tweets" in draft) {
+      tweetCount = draft.tweets.length;
+    }
+    setContentRefs((refs) => {
+      if (refs.length !== tweetCount) {
+        return Array(tweetCount)
+          .fill(null)
+          .map(() => React.createRef<HTMLDivElement>());
+      }
+      return refs;
+    });
+  }, [draft]);
+
+  useEffect(() => {
     const handleSelection = () => {
       const selection = window.getSelection();
       if (!selection || selection.rangeCount === 0) return;
@@ -116,7 +135,13 @@ export default function SharedDraftPage() {
       const range = selection.getRangeAt(0);
       const text = range.toString().trim();
 
-      if (text) {
+      // Only trigger if selection is inside any tweet content area
+      if (
+        text &&
+        contentRefs.some(
+          (ref) => ref.current && ref.current.contains(selection.anchorNode)
+        )
+      ) {
         setSelectedText({
           tweetId: draft?.id || "",
           highlightedContent: text,
@@ -129,7 +154,7 @@ export default function SharedDraftPage() {
 
     document.addEventListener("mouseup", handleSelection);
     return () => document.removeEventListener("mouseup", handleSelection);
-  }, [draft]);
+  }, [draft, contentRefs]);
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
@@ -304,23 +329,25 @@ export default function SharedDraftPage() {
   //
   const DraftContent = () => (
     <Card className="mb-8 lg:sticky lg:top-4">
-      <CardHeader>
-        <h1 className="text-xl md:text-2xl font-bold">
-          Shared {isThread ? "Thread" : "Tweet"} Draft
-        </h1>
-      </CardHeader>
-      <CardContent>
-        {draft && author && (
-          <ReadOnlyTweetViewer
-            tweets={
-              isThread ? (draft as ThreadWithTweets).tweets : [draft as Tweet]
-            }
-            isThread={isThread!}
-            author={author}
-          />
-        )}
-      </CardContent>
-
+      <div>
+        <CardHeader>
+          <h1 className="text-xl md:text-2xl font-bold">
+            Shared {isThread ? "Thread" : "Tweet"} Draft
+          </h1>
+        </CardHeader>
+        <CardContent>
+          {draft && author && (
+            <ReadOnlyTweetViewer
+              tweets={
+                isThread ? (draft as ThreadWithTweets).tweets : [draft as Tweet]
+              }
+              isThread={isThread!}
+              author={author}
+              contentRefs={contentRefs}
+            />
+          )}
+        </CardContent>
+      </div>
       {isLoadingApprovalSection ? (
         <div className="flex flex-col items-center justify-center py-8 space-y-3">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />

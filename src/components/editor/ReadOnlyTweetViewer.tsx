@@ -7,6 +7,7 @@ interface ReadOnlyTweetViewerProps {
   tweets: Tweet[];
   isThread?: boolean;
   author: Author;
+  contentRefs?: React.RefObject<HTMLDivElement>[];
 }
 
 interface Author {
@@ -20,6 +21,7 @@ const ReadOnlyTweetViewer = ({
   tweets,
   isThread = false,
   author,
+  contentRefs,
 }: ReadOnlyTweetViewerProps) => {
   const [hoveredTweetId, setHoveredTweetId] = useState<string | null>(null);
 
@@ -75,7 +77,7 @@ const ReadOnlyTweetViewer = ({
                   </div>
                 </div>
 
-                <div className="mt-2">
+                <div className="mt-2" ref={contentRefs?.[index]}>
                   <MentionInput
                     value={tweet.content}
                     onChange={() => {}} // No-op since it's display only
