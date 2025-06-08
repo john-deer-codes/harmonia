@@ -1,371 +1,385 @@
 // /components/purgatory/SchedulePicker.tsx
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import { SchedulePickerProps } from "@/types/scheduler";
+import React, { useState, useEffect, useRef } from "react";
 import {
-  addDays,
-  addYears,
-  eachDayOfInterval,
-  format,
-  isAfter,
-  isBefore,
-  startOfToday,
-} from "date-fns";
-import { Calendar, Clock, ChevronDown, AlertCircle, Plus } from "lucide-react";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Clock,
+  Calendar,
+  Plus,
+  Loader2,
+  AlertCircle,
+  RefreshCw,
+  CalendarPlus,
+  Send,
+} from "lucide-react";
+import * as chrono from "chrono-node";
+import { SlotApiService } from "@/utils/slotApiService";
+import type { Slot, Tag } from "@/utils/slotStorage";
+import { format, isAfter, isBefore } from "date-fns";
+import { cn } from "@/utils/ts-merge";
 
-const SchedulePicker = ({
+interface SchedulePickerModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSchedule: (date: Date) => void;
+}
+
+const quickOptions = [
+  {
+    label: "Next available",
+    getTime: () => {
+      const now = new Date();
+      const minutes = now.getMinutes();
+      const roundedMinutes = Math.ceil(minutes / 30) * 30;
+      const nextAvailable = new Date(now);
+      nextAvailable.setMinutes(roundedMinutes, 0, 0);
+      return nextAvailable;
+    },
+  },
+  {
+    label: "Tomorrow 9am",
+    getTime: () => {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(9, 0, 0, 0);
+      return tomorrow;
+    },
+  },
+  {
+    label: "Tomorrow 2pm",
+    getTime: () => {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(14, 0, 0, 0);
+      return tomorrow;
+    },
+  },
+];
+
+export default function SchedulePickerModal({
+  isOpen,
+  onClose,
   onSchedule,
-  onCancel,
-  initialDate = new Date(),
-  minDate = new Date(),
-  maxDate = addYears(new Date(), 1),
-  timeSlotDuration = 30,
-  workingHours = { start: 9, end: 17 },
-}: SchedulePickerProps) => {
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [customHour, setCustomHour] = useState("");
-  const [customMinute, setCustomMinute] = useState("");
-  const [selectedDate, setSelectedDate] = useState(new Date());
-  const [showCustomTime, setShowCustomTime] = useState(false);
+}: SchedulePickerModalProps) {
+  const [customTimeInput, setCustomTimeInput] = useState("");
+  const [customTimeError, setCustomTimeError] = useState("");
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState(true);
+  const [slotError, setSlotError] = useState("");
+  const [scrollDateCount, setScrollDateCount] = useState(7);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [tags, setTags] = useState<Tag[]>([]);
 
-  // Section visibility states
-  const [isQuickOptionsOpen, setIsQuickOptionsOpen] = useState(true);
-  const [isTimeGridOpen, setIsTimeGridOpen] = useState(false);
-  const [isCustomTimeOpen, setIsCustomTimeOpen] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
-
+  // Fetch slots on open
   useEffect(() => {
-    const handleEscapeKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onCancel();
-      }
-    };
-
-    document.addEventListener("keydown", handleEscapeKey);
-    return () => {
-      document.removeEventListener("keydown", handleEscapeKey);
-    };
-  }, [onCancel]);
-
-  // Generate dates
-  const allDates = eachDayOfInterval({ start: minDate, end: maxDate });
-
-  const handleScroll = () => {
-    if (scrollContainerRef.current) {
-      const { scrollTop, scrollHeight, clientHeight } =
-        scrollContainerRef.current;
-      setScrollProgress((scrollTop / (scrollHeight - clientHeight)) * 100);
-    }
-  };
-
-  const handleHourChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    if (value === "" || (parseInt(value) >= 0 && parseInt(value) <= 23)) {
-      setCustomHour(value);
-    }
-  };
-
-  const handleMinuteChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    if (value === "" || (parseInt(value) >= 0 && parseInt(value) <= 59)) {
-      setCustomMinute(value);
-    }
-  };
-
-  const handleCustomTimeSubmit = () => {
-    const hour = parseInt(customHour);
-    const minute = parseInt(customMinute);
-
-    if (
-      isNaN(hour) ||
-      isNaN(minute) ||
-      hour < 0 ||
-      hour > 23 ||
-      minute < 0 ||
-      minute > 59
-    ) {
-      return;
-    }
-
-    const scheduledDate = new Date(selectedDate);
-    scheduledDate.setHours(hour, minute, 0, 0);
-
-    if (isBefore(scheduledDate, new Date())) {
-      alert("Cannot schedule for a past time");
-      return;
-    }
-
-    onSchedule(scheduledDate);
-  };
-
-  // Calculate quick schedule times
-  const calculateQuickScheduleTimes = (option: string): Date => {
-    const now = new Date();
-    switch (option) {
-      case "Next available": {
-        const minutes = now.getMinutes();
-        const roundedMinutes = Math.ceil(minutes / 30) * 30;
-        const nextAvailable = new Date(now);
-        nextAvailable.setMinutes(roundedMinutes, 0, 0);
-        return nextAvailable;
-      }
-      case "Tomorrow morning": {
-        const tomorrow = new Date(now);
-        tomorrow.setDate(now.getDate() + 1);
-        tomorrow.setHours(9, 0, 0, 0);
-        return tomorrow;
-      }
-      case "Tomorrow afternoon": {
-        const tomorrow = new Date(now);
-        tomorrow.setDate(now.getDate() + 1);
-        tomorrow.setHours(14, 0, 0, 0);
-        return tomorrow;
-      }
-      default:
-        return now;
-    }
-  };
-
-  // Generate time slots for grid
-  const generateTimeSlots = (date: Date) => {
-    const slots = [];
-    const startHour = workingHours.start;
-    const endHour = workingHours.end;
-
-    for (let hour = startHour; hour < endHour; hour++) {
-      for (let minute = 0; minute < 60; minute += timeSlotDuration) {
-        const slotDate = new Date(date);
-        slotDate.setHours(hour, minute, 0, 0);
-
-        if (isAfter(slotDate, minDate) && isBefore(slotDate, maxDate)) {
-          slots.push({
-            time: slotDate,
-            isAvailable: Math.random() > 0.3, // Simulated availability
-          });
+    if (!isOpen) return;
+    setLoadingSlots(true);
+    SlotApiService.getInstance()
+      .fetchSlotData()
+      .then((data) => {
+        if (data && data.slots) {
+          setSlots(data.slots);
+          setTags(data.tags || []);
+        } else {
+          setSlotError("Could not load slots.");
         }
-      }
+        setLoadingSlots(false);
+      })
+      .catch(() => {
+        setSlotError("Could not load slots.");
+        setLoadingSlots(false);
+      });
+  }, [isOpen]);
+
+  // Reset form when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      setCustomTimeInput("");
+      setCustomTimeError("");
     }
-    return slots;
+  }, [isOpen]);
+
+  // Infinite scroll: load more days when near bottom
+  const handleScroll = () => {
+    if (!scrollRef.current) return;
+    const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
+    if (scrollTop + clientHeight >= scrollHeight - 100) {
+      setScrollDateCount((prev) => prev + 7);
+    }
   };
 
-  interface CollapsibleSectionProps {
-    title: string;
-    isOpen: boolean;
-    onToggle: () => void;
-    children: React.ReactNode;
-    icon?: React.ComponentType<{ className?: string }>;
-  }
+  // Group slots by date
+  const getSlotsForDate = (date: Date) => {
+    const dayName = format(date, "EEEE");
+    const dateString = format(date, "yyyy-MM-dd");
+    const recurring = slots.filter(
+      (slot) => slot.isRecurring && slot.day === dayName
+    );
+    const oneOff = slots.filter(
+      (slot) => !slot.isRecurring && slot.specificDate === dateString
+    );
+    const now = new Date();
+    return [...recurring, ...oneOff].filter((slot) => {
+      const [hour, minute] = slot.startTime.split(":").map(Number);
+      const slotDate = new Date(date);
+      slotDate.setHours(hour, minute, 0, 0);
+      return isAfter(slotDate, now);
+    });
+  };
 
-  const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
-    title,
-    isOpen,
-    onToggle,
-    children,
-    icon: Icon = ChevronDown,
-  }) => (
-    <div className="border-b border-slate-700/50 last:border-b-0">
-      <button
-        onClick={onToggle}
-        className="w-full flex items-center justify-between text-gray-300 hover:text-white transition-colors py-4"
-      >
-        <span className="text-sm font-medium">{title}</span>
-        <Icon
-          className={`w-4 h-4 transition-transform duration-150 ${
-            isOpen ? "rotate-180" : ""
-          }`}
-        />
-      </button>
+  // Helper to get tag info for a slot
+  const getTagInfo = (tagId?: string) => tags.find((t) => t.id === tagId);
 
-      <div
-        className={`grid transition-all duration-150 ease-out origin-top ${
-          isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-        }`}
-      >
-        <div className="overflow-hidden">{children}</div>
-      </div>
-    </div>
-  );
+  // Handle custom time submit
+  const handleCustomTimeSubmit = () => {
+    if (!customTimeInput.trim()) return;
+
+    setCustomTimeError("");
+    try {
+      // Use chrono to parse natural language dates
+      const parsedDate = chrono.parseDate(customTimeInput);
+
+      if (!parsedDate) {
+        setCustomTimeError(
+          "Could not parse your input. Try 'tomorrow at 3pm' or '10/6/25 10pm'."
+        );
+        return;
+      }
+
+      if (isBefore(parsedDate, new Date())) {
+        setCustomTimeError("Cannot schedule for a past time.");
+        return;
+      }
+
+      onSchedule(parsedDate);
+      setCustomTimeInput("");
+    } catch (error) {
+      setCustomTimeError(
+        "Could not parse your input. Try 'tomorrow at 3pm' or '10/6/25 10pm'."
+      );
+    }
+  };
+
+  // Keyboard accessibility: Enter submits custom time
+  const handleCustomTimeKeyDown = (
+    e: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (e.key === "Enter") handleCustomTimeSubmit();
+  };
+
+  // Dates to show
+  const today = new Date();
+  const dates = Array.from({ length: scrollDateCount }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    return d;
+  });
 
   return (
-    <div className="w-full max-w-lg backdrop-blur-xl bg-slate-900/90 rounded-3xl shadow-2xl overflow-hidden">
-      {/* Header */}
-      <div className="relative p-6 bg-gradient-to-r from-blue-500/10 to-purple-500/10">
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-900/80 to-transparent pointer-events-none" />
-        <div className="relative flex items-center justify-between">
-          <h2 className="text-2xl font-medium text-white">Schedule Post</h2>
-          <button
-            onClick={onCancel}
-            className="text-gray-400 hover:text-gray-300 transition-colors"
-          >
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent
+        className="sm:max-w-lg rounded-xl border border-neutral-800 bg-gradient-to-b from-neutral-900 to-neutral-950 shadow-2xl p-0 overflow-hidden max-h-[80vh] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
+        style={{ boxShadow: "0 8px 32px 0 rgba(0,0,0,0.35)" }}
+      >
+        <DialogHeader className="px-6 pt-6 pb-4 border-b border-neutral-800">
+          <DialogTitle className="flex items-center text-xl font-semibold text-white">
+            <Clock className="mr-2 h-5 w-5 text-blue-400" />
+            Schedule Post
+          </DialogTitle>
+          <DialogDescription className="text-neutral-400 mt-1">
+            Choose when to publish your post. All times are in your local
+            timezone.
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="mt-4 flex items-center gap-2 text-sm text-gray-400">
-          <Clock className="w-4 h-4" />
-          <span>{Intl.DateTimeFormat().resolvedOptions().timeZone}</span>
-        </div>
-      </div>
-
-      <div className="px-6">
-        {/* Custom Time Section */}
-        <CollapsibleSection
-          title="Custom Time"
-          isOpen={isCustomTimeOpen}
-          onToggle={() => setIsCustomTimeOpen(!isCustomTimeOpen)}
-          icon={Clock}
-        >
-          <div className="pb-4">
-            <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-700/50 space-y-4">
-              <div className="flex flex-col space-y-2">
-                <label className="text-sm text-gray-400">Select Date</label>
+        <div className="px-6 py-4 space-y-6">
+          {/* Custom Time Input */}
+          <div className="space-y-3">
+            <label className="block text-sm font-medium text-white">
+              Custom time
+            </label>
+            <div className="flex gap-3">
+              <div className="flex-1">
                 <input
-                  type="date"
-                  value={format(selectedDate, "yyyy-MM-dd")}
-                  onChange={(e) => setSelectedDate(new Date(e.target.value))}
-                  min={format(new Date(), "yyyy-MM-dd")}
-                  className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white"
+                  type="text"
+                  value={customTimeInput}
+                  onChange={(e) => setCustomTimeInput(e.target.value)}
+                  onKeyDown={handleCustomTimeKeyDown}
+                  placeholder="e.g. tomorrow at 3pm, next Friday 10:30, in 2 hours"
+                  className={cn(
+                    "w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2.5 text-white placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm",
+                    customTimeError && "border-red-500 focus:ring-red-500"
+                  )}
+                  autoFocus
                 />
+                {customTimeError && (
+                  <div className="text-red-400 text-sm mt-2 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                    {customTimeError}
+                  </div>
+                )}
               </div>
-
-              <div className="flex gap-4">
-                <div className="flex-1">
-                  <label className="text-sm text-gray-400">Hour (0-23)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="23"
-                    value={customHour}
-                    onChange={handleHourChange}
-                    placeholder="HH"
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white"
-                  />
-                </div>
-                <div className="flex-1">
-                  <label className="text-sm text-gray-400">Minute (0-59)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="59"
-                    value={customMinute}
-                    onChange={handleMinuteChange}
-                    placeholder="MM"
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white"
-                  />
-                </div>
-              </div>
-
               <button
                 onClick={handleCustomTimeSubmit}
-                className="w-full p-3 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 
-                         text-blue-400 hover:text-blue-300 transition-all duration-150
-                         border border-blue-500/30 hover:border-blue-400/30"
+                disabled={!customTimeInput.trim()}
+                className="inline-flex items-center justify-center rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
               >
-                Schedule for Custom Time
+                <Send className="w-4 h-4" />
               </button>
             </div>
           </div>
-        </CollapsibleSection>
 
-        {/* Quick Schedule Section */}
-        <CollapsibleSection
-          title="Quick Schedule"
-          isOpen={isQuickOptionsOpen}
-          onToggle={() => setIsQuickOptionsOpen(!isQuickOptionsOpen)}
-        >
-          <div className="space-y-2 pb-4">
-            {["Next available", "Tomorrow morning", "Tomorrow afternoon"].map(
-              (option, index) => (
+          {/* Quick Options */}
+          <div className="space-y-3">
+            <label className="block text-sm font-medium text-white">
+              Quick options
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {quickOptions.map((opt) => (
                 <button
-                  key={index}
-                  onClick={() => {
-                    const scheduledTime = calculateQuickScheduleTimes(option);
-                    onSchedule(scheduledTime);
-                  }}
-                  className="w-full p-3 rounded-xl bg-slate-800/50 hover:bg-slate-700/50 
-                            transition-all duration-150 ease-out transform hover:translate-x-1
-                            border border-slate-700/50 hover:border-slate-600/50
-                            text-left text-gray-300 hover:text-white flex justify-between items-center"
+                  key={opt.label}
+                  onClick={() => onSchedule(opt.getTime())}
+                  className="rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 hover:bg-neutral-800 hover:border-neutral-600 hover:text-white transition-all px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm hover:shadow-md"
                 >
-                  <span>{option}</span>
-                  <span className="text-sm text-gray-500">
-                    {format(calculateQuickScheduleTimes(option), "EEE, h:mm a")}
-                  </span>
+                  {opt.label}
                 </button>
-              )
-            )}
-          </div>
-        </CollapsibleSection>
-
-        {/* Time Grid Section */}
-        <CollapsibleSection
-          title="Choose Time"
-          isOpen={isTimeGridOpen}
-          onToggle={() => setIsTimeGridOpen(!isTimeGridOpen)}
-          icon={Plus}
-        >
-          <div
-            ref={scrollContainerRef}
-            onScroll={handleScroll}
-            className="max-h-[400px] overflow-y-auto scroll-smooth"
-          >
-            <div className="sticky top-0 z-10 w-full h-1 bg-slate-800 mb-4">
-              <div
-                className="h-full bg-blue-500/50 transition-all duration-150 ease-out"
-                style={{ width: `${scrollProgress}%` }}
-              />
-            </div>
-
-            <div className="space-y-6 pb-4">
-              {allDates.map((date) => (
-                <div key={date.toISOString()} className="space-y-3">
-                  <div className="sticky top-1 z-10 backdrop-blur-sm bg-slate-900/50 py-2">
-                    <h3 className="text-white font-medium">
-                      {format(date, "EEEE, MMMM d")}
-                    </h3>
-                  </div>
-
-                  <div className="grid grid-cols-4 gap-2">
-                    {generateTimeSlots(date).map((slot, index) => (
-                      <button
-                        key={index}
-                        onClick={() => onSchedule(slot.time)}
-                        disabled={!slot.isAvailable}
-                        className={`
-                          p-3 rounded-xl text-center transition-all duration-150 ease-out
-                          transform hover:scale-105 hover:translate-x-1
-                          ${
-                            slot.isAvailable
-                              ? "bg-slate-800/50 hover:bg-slate-700/50 text-white border border-slate-700/50 hover:border-slate-600/50"
-                              : "bg-slate-800/20 text-gray-500 cursor-not-allowed border border-slate-800/50"
-                          }
-                        `}
-                      >
-                        {format(slot.time, "h:mm a")}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               ))}
             </div>
           </div>
-        </CollapsibleSection>
-      </div>
-    </div>
-  );
-};
 
-export default SchedulePicker;
+          {/* Available Slots */}
+          <div className="space-y-3">
+            <label className="block text-sm font-medium text-white">
+              Available time slots
+            </label>
+            <div
+              ref={scrollRef}
+              onScroll={handleScroll}
+              className="max-h-80 overflow-y-auto rounded-lg border border-neutral-800 bg-neutral-900/30"
+            >
+              {loadingSlots ? (
+                <div className="flex justify-center items-center h-32 text-neutral-400">
+                  <Loader2 className="animate-spin w-5 h-5 mr-2" />
+                  Loading available slots...
+                </div>
+              ) : slotError ? (
+                <div className="flex justify-center items-center h-32 text-red-400">
+                  <AlertCircle className="w-5 h-5 mr-2" />
+                  {slotError}
+                </div>
+              ) : (
+                <div className="p-4 space-y-6">
+                  {dates.map((date) => {
+                    const slotsForDate = getSlotsForDate(date);
+                    if (slotsForDate.length === 0) return null;
+
+                    return (
+                      <div key={date.toISOString()}>
+                        <div className="flex items-center gap-2 mb-3 pb-2 border-b border-neutral-800">
+                          <Calendar className="w-4 h-4 text-blue-400" />
+                          <span className="text-white font-medium">
+                            {format(date, "EEEE, MMMM d")}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                          {slotsForDate.map((slot) => {
+                            const [hour, minute] = slot.startTime
+                              .split(":")
+                              .map(Number);
+                            const slotDate = new Date(date);
+                            slotDate.setHours(hour, minute, 0, 0);
+                            const tag = getTagInfo(slot.tag);
+
+                            return (
+                              <button
+                                key={
+                                  slot.id +
+                                  slot.startTime +
+                                  (slot.specificDate || "")
+                                }
+                                onClick={() => onSchedule(slotDate)}
+                                className={cn(
+                                  "group relative rounded-lg bg-neutral-900 border border-neutral-700 hover:border-blue-500 hover:bg-neutral-800 transition-all p-3 text-left focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm hover:shadow-md",
+                                  !slot.isRecurring && "border-green-600/50"
+                                )}
+                              >
+                                <div className="flex items-center justify-between mb-2">
+                                  <span className="font-mono text-sm font-medium text-white">
+                                    {format(slotDate, "h:mm a")}
+                                  </span>
+                                  <div className="flex items-center">
+                                    {slot.isRecurring ? (
+                                      <RefreshCw className="w-3 h-3 text-blue-400" />
+                                    ) : (
+                                      <CalendarPlus className="w-3 h-3 text-green-400" />
+                                    )}
+                                  </div>
+                                </div>
+                                <div
+                                  className="flex items-center gap-1 text-xs px-2 py-1 rounded-full border"
+                                  style={{
+                                    backgroundColor: tag
+                                      ? `${tag.color}15`
+                                      : "#1f2937",
+                                    color: tag ? tag.color : "#9ca3af",
+                                    borderColor: tag
+                                      ? `${tag.color}40`
+                                      : "#374151",
+                                  }}
+                                >
+                                  <span
+                                    className="w-2 h-2 rounded-full"
+                                    style={{
+                                      backgroundColor: tag
+                                        ? tag.color
+                                        : "#9ca3af",
+                                    }}
+                                  />
+                                  <span className="truncate font-medium">
+                                    {tag ? tag.name : "Free slot"}
+                                  </span>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {dates.every(
+                    (date) => getSlotsForDate(date).length === 0
+                  ) && (
+                    <div className="text-center py-8 text-neutral-400">
+                      <Calendar className="w-8 h-8 mx-auto mb-3 opacity-50" />
+                      <p className="text-sm">No available time slots found.</p>
+                      <p className="text-xs mt-1">
+                        Try using custom time instead.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter className="px-6 py-4 border-t border-neutral-800 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button
+            onClick={onClose}
+            className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black sm:w-auto shadow-sm hover:shadow-md"
+          >
+            Cancel
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

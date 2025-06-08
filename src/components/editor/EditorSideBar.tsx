@@ -28,6 +28,7 @@ export default function EditorSidebar() {
     hideEditor,
     isSidebarVisible,
     toggleSidebar,
+    refreshCounter,
   } = useEditor();
 
   // Use our new storage hook
@@ -203,6 +204,10 @@ export default function EditorSidebar() {
   }, []);
 
   // ================== Render ==================
+
+  // Force re-render on refreshCounter change
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const _forceRerender = refreshCounter;
 
   return (
     <div

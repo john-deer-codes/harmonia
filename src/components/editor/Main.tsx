@@ -32,7 +32,7 @@ import {
   removeMediaFile,
   storeMediaFile,
 } from "../../lib/storage/indexedDB";
-import SchedulePicker from "../purgatory/SchedulePicker";
+import SchedulePickerModal from "../purgatory/SchedulePicker";
 import { cn } from "@/utils/ts-merge";
 import PublishingModal from "./PublishingModal";
 import MentionInput from "./MentionInput";
@@ -1211,10 +1211,7 @@ export default function PlayGround({
         };
 
         await saveDraft(tweetData, true);
-        markContentAsSaved({
-          isThread: false,
-          tweets: [tweetData],
-        });
+        markContentAsSaved(pageContent);
 
         const scheduleResponse = await fetch("/api/scheduler/schedule", {
           method: "POST",
@@ -1242,6 +1239,7 @@ export default function PlayGround({
 
       setShowScheduler(false);
       hideEditor();
+      setActiveTab("scheduled");
       refreshSidebar();
     } catch (error) {
       console.error("Error scheduling post:", error);
@@ -1307,11 +1305,7 @@ export default function PlayGround({
         };
 
         await saveDraft(publishedData, true);
-        markContentAsSaved({
-          isThread: true,
-          threadId: pageContent.threadId,
-          tweets: publishedData.tweets,
-        });
+        markContentAsSaved(pageContent);
       } else {
         const publishedTweet = {
           ...pageContent.tweets[0],
@@ -1319,16 +1313,14 @@ export default function PlayGround({
         };
 
         await saveDraft(publishedTweet, true);
-        markContentAsSaved({
-          isThread: false,
-          tweets: [publishedTweet],
-        });
+        markContentAsSaved(pageContent);
       }
 
       setPublishingStatus("success");
       setTimeout(() => {
         setPublishingStatus(null);
         hideEditor();
+        setActiveTab("published");
         refreshSidebar();
       }, 2000);
     } catch (error) {
@@ -1371,6 +1363,7 @@ export default function PlayGround({
     }
 
     hideEditor();
+    setActiveTab("drafts");
     refreshSidebar();
   };
 
@@ -2288,26 +2281,11 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
       )}
 
       {/* Scheduler Modal */}
-      {showScheduler && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn duration-300 ease-out"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setShowScheduler(false);
-            }
-          }}
-        >
-          <div
-            className="transform transition-all duration-300 scale-100 opacity-100"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <SchedulePicker
-              onSchedule={handleSchedulePost}
-              onCancel={() => setShowScheduler(false)}
-            />
-          </div>
-        </div>
-      )}
+      <SchedulePickerModal
+        isOpen={showScheduler}
+        onClose={() => setShowScheduler(false)}
+        onSchedule={handleSchedulePost}
+      />
 
       {/* Publishing Modal */}
       <PublishingModal
