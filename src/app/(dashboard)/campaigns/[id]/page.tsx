@@ -303,6 +303,90 @@ export default function CampaignDetailPage({
   const campaignTypeInfo = getCampaignTypeInfo(campaignDetails.campaignType);
   const TypeIcon = campaignTypeInfo.icon;
 
+  // Helper: Determine if applications are open and calculate days left
+  const getApplicationPeriodStatus = () => {
+    if (!campaignDetails) return { isOpen: false, daysLeft: 0 };
+    const now = Date.now();
+    const appStart = campaignDetails.applicationStartDate
+      ? parseInt(campaignDetails.applicationStartDate)
+      : null;
+    const appEnd = campaignDetails.applicationEndDate
+      ? parseInt(campaignDetails.applicationEndDate)
+      : null;
+    let isOpen = false;
+    let daysLeft = 0;
+    if (appStart && appEnd) {
+      isOpen = now >= appStart && now <= appEnd;
+      if (isOpen) {
+        daysLeft = Math.max(
+          0,
+          Math.ceil((appEnd - now) / (1000 * 60 * 60 * 24))
+        );
+      }
+    }
+    return { isOpen, daysLeft, appStart, appEnd };
+  };
+
+  const applicationPeriod = getApplicationPeriodStatus();
+
+  // Helper: Dynamic days left (application or campaign)
+  const getDynamicDaysLeft = () => {
+    if (applicationPeriod.isOpen) {
+      return {
+        label: "Applications close in",
+        days: applicationPeriod.daysLeft,
+      };
+    } else if (campaignDetails) {
+      const campaignEnd = parseInt(campaignDetails.endDate);
+      const now = Date.now();
+      const days = Math.max(
+        0,
+        Math.ceil((campaignEnd - now) / (1000 * 60 * 60 * 24))
+      );
+      return { label: "Campaign ends in", days };
+    }
+    return null;
+  };
+  const dynamicDaysLeft = getDynamicDaysLeft();
+
+  // Helper: Format date
+  const formatDate = (timestamp: string | number | null | undefined) => {
+    if (!timestamp) return "-";
+    const date = new Date(
+      typeof timestamp === "string" ? parseInt(timestamp) : timestamp
+    );
+    return date.toLocaleDateString();
+  };
+
+  // Helper: Calculate max performance bonus (using maxTotalPayout per metric)
+  const calculateMaxPerformanceBonus = () => {
+    if (!campaignDetails || !campaignDetails.engagementMetrics) return 0;
+    return campaignDetails.engagementMetrics.reduce((sum, metric) => {
+      // maxTotalPayout is in micro-units
+      const maxBonus = (metric.maxTotalPayout || 0) / 1_000_000;
+      return sum + maxBonus;
+    }, 0);
+  };
+
+  // Helper: Calculate maximum earning (baseFee + max performance bonus)
+  const calculateMaximumEarning = () => {
+    const base = campaignDetails?.baseFee || 0;
+    const bonus = calculateMaxPerformanceBonus();
+    return base + bonus;
+  };
+
+  // Helper: Calculate allocated (max earning per creator * max creators, or total prizes for bounty)
+  const calculateAllocated = () => {
+    if (campaignDetails?.campaignType === "bounty") {
+      // Sum all prizes (convert from micro-units to dollars)
+      return (campaignDetails.prizes || []).reduce(
+        (sum, prize) => sum + (prize.amount || 0) / 1_000_000,
+        0
+      );
+    }
+    return calculateMaximumEarning() * (campaignDetails.maxCreators || 1);
+  };
+
   return (
     <div className="min-h-screen bg-black text-white">
       <div className="container mx-auto py-6 px-4 md:px-6">
@@ -388,20 +472,14 @@ export default function CampaignDetailPage({
                     parseInt(campaignDetails.endDate)
                   ).toLocaleDateString()}
                 </span>
-                {campaignDetails.daysRemaining !== undefined && (
-                  <>
-                    <span className="mx-1">•</span>
-                    <span className="text-amber-400">
-                      {campaignDetails.daysRemaining} days remaining
-                    </span>
-                  </>
-                )}
+                {/* Application period display */}
+                {/* Removed from here: application period and dynamic days left */}
               </div>
             </div>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 items-center">
             <Button
               variant="outline"
               className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
@@ -410,8 +488,29 @@ export default function CampaignDetailPage({
               <Share2 className="mr-2 h-4 w-4" />
               Share
             </Button>
-
-            {isOwner ? (
+            <span className="mx-2 h-6 w-px bg-neutral-800 inline-block align-middle"></span>
+            <Button
+              className={
+                campaignDetails.status === "accepting_apps"
+                  ? "bg-blue-500 hover:bg-blue-600 text-white"
+                  : "bg-neutral-800 text-neutral-400 cursor-not-allowed border border-neutral-800"
+              }
+              disabled={campaignDetails.status !== "accepting_apps"}
+              onClick={() => {
+                if (campaignDetails.status === "accepting_apps") {
+                  router.push(`/campaigns/${params.id}/apply`);
+                }
+              }}
+            >
+              <Check className="mr-2 h-4 w-4" />
+              {campaignDetails.status === "accepting_apps"
+                ? "Apply Now"
+                : applicationPeriod.appStart &&
+                    Date.now() < applicationPeriod.appStart
+                  ? "Applications Not Started"
+                  : "Applications Closed"}
+            </Button>
+            {isOwner && (
               <Button
                 className="bg-blue-500 hover:bg-blue-600 text-white"
                 onClick={handleEditCampaign}
@@ -419,25 +518,17 @@ export default function CampaignDetailPage({
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Campaign
               </Button>
-            ) : canApplyOrJoin ? (
-              campaignDetails.campaignType === "open" ? (
-                <Button
-                  className="bg-green-500 hover:bg-green-600 text-white"
-                  onClick={handleCreateContent}
-                >
-                  <Zap className="mr-2 h-4 w-4" />
-                  Start Creating
-                </Button>
-              ) : (
-                <Button
-                  className="bg-blue-500 hover:bg-blue-600 text-white"
-                  onClick={handleApplyCampaign}
-                >
-                  <Check className="mr-2 h-4 w-4" />
-                  Apply Now
-                </Button>
-              )
-            ) : !connected ? (
+            )}
+            {canApplyOrJoin && campaignDetails.campaignType === "open" && (
+              <Button
+                className="bg-green-500 hover:bg-green-600 text-white"
+                onClick={handleCreateContent}
+              >
+                <Zap className="mr-2 h-4 w-4" />
+                Start Creating
+              </Button>
+            )}
+            {!connected && (
               <Button
                 variant="outline"
                 className="bg-transparent border border-neutral-800 text-neutral-400 cursor-not-allowed"
@@ -445,15 +536,7 @@ export default function CampaignDetailPage({
               >
                 Connect Wallet to Join
               </Button>
-            ) : campaignDetails.status !== "active" ? (
-              <Button
-                variant="outline"
-                className="bg-transparent border border-neutral-800 text-neutral-400 cursor-not-allowed"
-                disabled
-              >
-                Campaign {campaignDetails.status}
-              </Button>
-            ) : null}
+            )}
           </div>
         </div>
 
@@ -471,6 +554,57 @@ export default function CampaignDetailPage({
                     {campaignTypeInfo.description}
                   </p>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Application Details Card - new, clearer location */}
+        <div className="mb-6">
+          <Card className="bg-blue-950/30 border-blue-800/30">
+            <CardHeader className="border-b border-blue-800/30 bg-blue-950/10 pb-4">
+              <CardTitle className="text-lg text-white flex items-center">
+                <Info className="h-4 w-4 mr-2 text-blue-400" />
+                Application Details
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="flex flex-col md:flex-row md:items-center gap-4">
+                <div className="flex-1 space-y-2">
+                  {campaignDetails.applicationStartDate &&
+                    campaignDetails.applicationEndDate && (
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4 text-blue-400" />
+                        <span className="text-neutral-300">
+                          Application Period:
+                        </span>
+                        <span className="text-white font-medium">
+                          {formatDate(campaignDetails.applicationStartDate)} -{" "}
+                          {formatDate(campaignDetails.applicationEndDate)}
+                        </span>
+                      </div>
+                    )}
+                  {dynamicDaysLeft && (
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-amber-400" />
+                      <span className="text-neutral-300">
+                        {dynamicDaysLeft.label}
+                      </span>
+                      <span className="text-amber-400 font-semibold">
+                        {dynamicDaysLeft.days} days
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-blue-400" />
+                    <span className="text-neutral-300">Campaign Duration:</span>
+                    <span className="text-white font-medium">
+                      {formatDate(campaignDetails.startDate)} -{" "}
+                      {formatDate(campaignDetails.endDate)}
+                    </span>
+                  </div>
+                </div>
+                {/* You can add more details here if desired, e.g. min followers, region, etc. */}
               </div>
             </CardContent>
           </Card>
@@ -766,15 +900,7 @@ export default function CampaignDetailPage({
                               Max performance bonus:
                             </span>
                             <span className="font-medium text-white">
-                              +$
-                              {campaignDetails.engagementMetrics
-                                ?.reduce(
-                                  (sum, metric) =>
-                                    sum +
-                                    (metric.value * metric.threshold || 0),
-                                  0
-                                )
-                                ?.toFixed(2) / 1_000_000 || "0"}
+                              +${calculateMaxPerformanceBonus().toFixed(2)}
                             </span>
                           </div>
                         )}
@@ -784,7 +910,7 @@ export default function CampaignDetailPage({
                             Maximum earning:
                           </span>
                           <span className="font-bold text-blue-400">
-                            ${calculateTotalEarnings().toFixed(2)}
+                            ${calculateMaximumEarning().toFixed(2)}
                           </span>
                         </div>
                       </div>
@@ -801,16 +927,30 @@ export default function CampaignDetailPage({
                               </p>
                               <div className="space-y-1">
                                 {campaignDetails.engagementMetrics?.map(
-                                  (metric, index) => (
-                                    <p
-                                      key={index}
-                                      className="text-sm text-neutral-300"
-                                    >
-                                      ${metric.value}/{metric.type} (max $
-                                      {metric.value * metric.threshold} at{" "}
-                                      {metric.threshold}+ {metric.type})
-                                    </p>
-                                  )
+                                  (metric, index) => {
+                                    const perThousandValue =
+                                      (metric.value || 0) / 1_000_000;
+                                    const maxBonus =
+                                      (metric.maxTotalPayout || 0) / 1_000_000;
+                                    // Calculate max units: how many 1,000s until max payout is reached
+                                    const maxUnits = metric.value
+                                      ? Math.floor(
+                                          (metric.maxTotalPayout || 0) /
+                                            (metric.value || 1)
+                                        ) * 1000
+                                      : 0;
+                                    return (
+                                      <p
+                                        key={index}
+                                        className="text-sm text-neutral-300"
+                                      >
+                                        ${perThousandValue.toFixed(2)}/1,000{" "}
+                                        {metric.type} (max $
+                                        {maxBonus.toFixed(2)} at {maxUnits}+{" "}
+                                        {metric.type})
+                                      </p>
+                                    );
+                                  }
                                 )}
                               </div>
                             </div>
@@ -842,12 +982,7 @@ export default function CampaignDetailPage({
                         <div className="flex justify-between items-center">
                           <span className="text-neutral-300">Allocated:</span>
                           <span className="font-medium text-amber-500">
-                            $
-                            {Math.min(
-                              campaignDetails.budget,
-                              calculateTotalEarnings() *
-                                (campaignDetails.maxCreators || 1)
-                            )}
+                            ${calculateAllocated().toFixed(2)}
                           </span>
                         </div>
                         <div className="flex justify-between items-center border-t border-neutral-800 pt-3 mt-3">
@@ -858,9 +993,7 @@ export default function CampaignDetailPage({
                             $
                             {Math.max(
                               0,
-                              campaignDetails.budget -
-                                calculateTotalEarnings() *
-                                  (campaignDetails.maxCreators || 1)
+                              campaignDetails.budget - calculateAllocated()
                             )}
                           </span>
                         </div>
@@ -871,9 +1004,8 @@ export default function CampaignDetailPage({
                           <span className="text-neutral-400">
                             {Math.round(
                               (Math.min(
-                                campaignDetails.budget,
-                                calculateTotalEarnings() *
-                                  (campaignDetails.maxCreators || 1)
+                                calculateAllocated(),
+                                campaignDetails.budget
                               ) /
                                 campaignDetails.budget) *
                                 100
@@ -883,10 +1015,9 @@ export default function CampaignDetailPage({
                           <span className="text-neutral-400">
                             $
                             {Math.min(
-                              campaignDetails.budget,
-                              calculateTotalEarnings() *
-                                (campaignDetails.maxCreators || 1)
-                            )}{" "}
+                              calculateAllocated(),
+                              campaignDetails.budget
+                            ).toFixed(2)}{" "}
                             of ${campaignDetails.budget}
                           </span>
                         </div>
@@ -894,24 +1025,13 @@ export default function CampaignDetailPage({
                           <div
                             className="h-full bg-blue-500"
                             style={{
-                              width: `${Math.min(
-                                100,
-                                (Math.min(
-                                  campaignDetails.budget,
-                                  calculateTotalEarnings() *
-                                    (campaignDetails.maxCreators || 1)
-                                ) /
-                                  campaignDetails.budget) *
-                                  100
-                              )}%`,
+                              width: `${Math.min(100, (Math.min(calculateAllocated(), campaignDetails.budget) / campaignDetails.budget) * 100)}%`,
                             }}
                           ></div>
                         </div>
                       </div>
 
-                      {calculateTotalEarnings() *
-                        (campaignDetails.maxCreators || 1) >
-                        campaignDetails.budget && (
+                      {calculateAllocated() > campaignDetails.budget && (
                         <div className="mt-4 p-3 bg-amber-950/30 border border-amber-800/50 rounded-lg">
                           <div className="flex items-start gap-2">
                             <AlertCircle className="h-4 w-4 text-amber-500 mt-0.5 flex-shrink-0" />

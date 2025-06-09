@@ -19,7 +19,9 @@ export async function POST(request: NextRequest) {
     // Parse request body
     const { campaignData } = await request.json();
 
-    // console.dir(campaignData, { depth: null });
+    console.dir(campaignData, { depth: null });
+
+    // return;
 
     // Create campaign
     const campaignId = await campaignService.createCampaign({
@@ -31,6 +33,8 @@ export async function POST(request: NextRequest) {
       budget: campaignData.budget,
       startDate: campaignData.startDate,
       endDate: campaignData.endDate,
+      applicationStartDate: campaignData.applicationStartDate,
+      applicationEndDate: campaignData.applicationEndDate,
       tags: campaignData.tags,
       campaignType: campaignData.campaignType,
       maxCreators: campaignData.maxCreators,
@@ -49,7 +53,9 @@ export async function POST(request: NextRequest) {
       maxRevisions: campaignData.maxRevisions,
       requireProof: campaignData.requireProof,
       restrictContentTypes: campaignData.restrictContentTypes,
-      allowedContentTypes: campaignData.allowedContentTypes,
+      allowedContentTypes: (campaignData.restrictContentTypes as boolean)
+        ? campaignData.allowedContentTypes
+        : ["text", "image", "video", "link", "thread", "poll"],
       configHash: campaignData.configHash,
       blockchainCampaignId: campaignData.blockchainCampaignId,
       teamId: campaignData.teamId,

@@ -63,6 +63,7 @@ import {
 } from "@/hooks/helm/campaign-management-data-access";
 import { debounce } from "lodash";
 import { draftStorage } from "@/utils/localStorage";
+import { differenceInDays } from "date-fns";
 
 // Categories for filtering
 const categories = [
@@ -100,6 +101,97 @@ const regions = [
   { id: "africa", name: "Africa" },
   { id: "southamerica", name: "South America" },
 ];
+
+const statusLabelMap: Record<string, string> = {
+  draft: "Draft",
+  upcoming: "Not Started",
+  accepting_apps: "Applications Open",
+  reviewing: "Reviewing",
+  active: "Active",
+  paused: "Paused",
+  cancelled: "Cancelled",
+  ended: "Ended",
+};
+
+// Helper to determine if today is within the application period
+const isWithinApplicationPeriod = (campaign: Campaign) => {
+  const now = Date.now();
+  const appStart = campaign.applicationStartDate
+    ? parseInt(campaign.applicationStartDate)
+    : 0;
+  const appEnd = campaign.applicationEndDate
+    ? parseInt(campaign.applicationEndDate)
+    : 0;
+  return now >= appStart && now <= appEnd;
+};
+
+// Helper to get days left until application end
+const getApplicationDaysLeft = (campaign: Campaign) => {
+  if (!campaign.applicationEndDate) return null;
+  const now = new Date();
+  const appEnd = new Date(parseInt(campaign.applicationEndDate));
+  const days = differenceInDays(appEnd, now);
+  return days >= 0 ? days : 0;
+};
+
+// Update getCampaignAction to use application period for approval campaigns
+const getCampaignAction = (campaign: Campaign) => {
+  const status = String(campaign.status);
+  const { campaignType } = campaign;
+  if (campaignType === "approval") {
+    if (!isWithinApplicationPeriod(campaign)) {
+      if (
+        Date.now() <
+        (campaign.applicationStartDate
+          ? parseInt(campaign.applicationStartDate)
+          : 0)
+      ) {
+        return { label: "Applications Not Open", enabled: false };
+      } else {
+        return { label: "Applications Closed", enabled: false };
+      }
+    }
+    if (status === "accepting_apps") {
+      return { label: "Apply Now", enabled: true };
+    }
+  }
+  switch (status) {
+    case "accepting_apps":
+      return {
+        label:
+          campaignType === "open"
+            ? "Start Creating"
+            : campaignType === "bounty"
+              ? "Start Creating for Bounty"
+              : "Apply Now",
+        enabled: true,
+      };
+    case "active":
+      return {
+        label:
+          campaignType === "open"
+            ? "Start Creating"
+            : campaignType === "bounty"
+              ? "Start Creating for Bounty"
+              : "Submit Content",
+        enabled: true,
+      };
+    case "paused":
+      return { label: "Paused", enabled: false };
+    case "reviewing":
+      return { label: "Reviewing Applications", enabled: false };
+    case "upcoming":
+      return { label: "Not Started", enabled: false };
+    case "draft":
+      return { label: "Draft", enabled: false };
+    case "cancelled":
+      return { label: "Cancelled", enabled: false };
+    case "ended":
+      return { label: "Ended", enabled: false };
+    default:
+      return { label: "Unavailable", enabled: false };
+  }
+};
 
 export default function CampaignMarketplace() {
   const router = useRouter();
@@ -430,37 +522,30 @@ export default function CampaignMarketplace() {
     ];
   }, [campaigns]);
 
+  // Update handleApply to route correctly for approval campaigns
   const handleApply = async (
     campaignId: string,
-    campaignType: CampaignType
+    campaignType: CampaignType,
+    campaign?: Campaign
   ) => {
     if (!connected) {
       alert("Please connect your wallet to apply for campaigns");
       return;
     }
 
-    if (campaignType != "approval") {
-      // For open campaigns
-      // 1. Create a Draft Thread for the campaign on the backend;
-
+    if (campaignType !== "approval") {
+      // For open and bounty campaigns
       const response = await applyToCampaign({
         campaignId,
         pitch: "",
         engagementStats: [],
       });
-
       if (response) {
-        // console.log(response, "response from applying to campaign ");
-
-        // Go directly to content creation by
-        // pulling the contentId
         const contentId = response.draftId;
-
         router.push(`/content/compose/twitter?content=${contentId}`);
       }
     } else {
       // For approval-based campaigns, go to application form
-
       router.push(`/campaigns/${campaignId}/apply`);
     }
   };
@@ -910,182 +995,228 @@ export default function CampaignMarketplace() {
         {/* Campaign cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredCampaigns.map((campaign: Campaign) => (
-            <Card
+            <div
               key={campaign.id}
-              className="overflow-hidden border-neutral-800 bg-neutral-900 shadow-md hover:shadow-lg transition-shadow"
+              role="button"
+              tabIndex={0}
+              aria-label={`View details for ${campaign.name}`}
+              onClick={() => router.push(`/campaigns/${campaign.id}`)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ")
+                  router.push(`/campaigns/${campaign.id}`);
+              }}
+              className="group outline-none focus:ring-2 focus:ring-blue-500 rounded-xl transition-transform duration-150 hover:scale-[1.025] hover:shadow-lg hover:border-blue-600 cursor-pointer"
+              style={{ minHeight: 0 }}
             >
-              {campaign.featured && (
-                <div className="bg-blue-600 text-white text-xs font-semibold py-1 px-3 text-center flex items-center justify-center">
-                  <Star className="h-3 w-3 mr-1 fill-white" />
-                  Featured Campaign
-                </div>
-              )}
-              <div className="p-4 border-b border-neutral-800">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    {campaign.brandLogo ? (
-                      <div className="h-10 w-10 rounded-full bg-neutral-800 flex items-center justify-center overflow-hidden border border-neutral-700">
-                        <img
-                          src={campaign.brandLogo}
-                          alt={campaign.brandName || "Brand"}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                    ) : (
-                      <div className="h-10 w-10 rounded-full bg-blue-900 flex items-center justify-center">
-                        <Briefcase className="h-5 w-5 text-blue-400" />
-                      </div>
-                    )}
-                    <div>
-                      <h3 className="font-semibold text-white">
-                        {campaign.name}
-                      </h3>
-                      <div className="flex items-center text-sm text-neutral-400">
-                        <span>{campaign.brandName || "Unknown Brand"}</span>
-                        {campaign.brandVerified && (
-                          <Badge
-                            variant="secondary"
-                            className="ml-1 h-4 px-1 bg-blue-800 text-white"
-                          >
-                            <Check className="h-3 w-3 mr-0.5" /> Verified
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <Link href={`/campaigns/${campaign.id}`}>
-                    <Badge
-                      variant="outline"
-                      className={getCampaignTypeBadge(campaign.campaignType)}
-                    >
-                      {getCampaignTypeLabel(campaign.campaignType)}
-                    </Badge>
-                  </Link>
-                </div>
-              </div>
-              <CardContent className="p-4">
-                <p className="text-sm mb-4 text-neutral-300 line-clamp-2">
-                  {campaign.description}
-                </p>
-                <div className="flex flex-wrap gap-1 mb-3">
-                  {campaign.tags?.slice(0, 3).map((tag: string) => (
-                    <Badge
-                      key={tag}
-                      variant="outline"
-                      className="text-xs border-neutral-700 text-neutral-300 hover:text-blue-400"
-                    >
-                      #{tag}
-                    </Badge>
-                  ))}
-                  {campaign.tags?.length > 3 && (
-                    <Badge
-                      variant="outline"
-                      className="text-xs border-neutral-700 text-neutral-400"
-                    >
-                      +{campaign.tags.length - 3}
-                    </Badge>
-                  )}
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-sm mb-4">
-                  <div className="flex items-center gap-1 text-neutral-300">
-                    <Coins className="h-4 w-4 text-blue-400" />
-                    <span>${campaign.baseFee} base</span>
-                  </div>
-                  {campaign.enablePerformanceBonus &&
-                    campaign.prizes &&
-                    campaign.prizes.length > 0 && (
-                      <div className="flex items-center gap-1 text-neutral-300">
-                        <TrendingUp className="h-4 w-4 text-green-500" />
-                        <span>+${campaign.prizes[0]?.amount || 0} bonus</span>
-                      </div>
-                    )}
-                  <div className="flex items-center gap-1 text-neutral-300">
-                    <Clock className="h-4 w-4 text-neutral-400" />
-                    <span>
-                      {campaign.daysRemaining !== undefined
-                        ? `${campaign.daysRemaining} days left`
-                        : `Due ${new Date(campaign.endDate).toLocaleDateString()}`}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 text-neutral-300">
-                    <Users className="h-4 w-4 text-neutral-400" />
-                    <span>
-                      {campaign.availableSlots !== undefined
-                        ? `${campaign.availableSlots} open`
-                        : `${(campaign.maxCreators || 0) - (campaign.approvedCreatorCount || 0)} open`}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {campaign.estimatedTime && (
-                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
-                      <Calendar className="h-3 w-3 mr-1 text-blue-400" />
-                      {campaign.estimatedTime} min
-                    </div>
-                  )}
-                  {campaign.difficulty && (
-                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
-                      <BarChart className="h-3 w-3 mr-1 text-blue-400" />
-                      {campaign.difficulty}
-                    </div>
-                  )}
-                  {campaign.region && (
-                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
-                      <MapPin className="h-3 w-3 mr-1 text-blue-400" />
-                      {campaign.region}
-                    </div>
-                  )}
-                  {campaign.minFollowers > 0 && (
-                    <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
-                      <UserCheck className="h-3 w-3 mr-1 text-blue-400" />
-                      {campaign.minFollowers.toLocaleString()}+
-                    </div>
-                  )}
-                </div>
-                {campaign.contentGuidelines && (
-                  <div className="mt-3 pt-3 border-t border-neutral-800">
-                    <p className="text-xs text-neutral-400 line-clamp-2">
-                      <strong>Guidelines:</strong> {campaign.contentGuidelines}
-                    </p>
+              <Card className="overflow-hidden border-neutral-800 bg-neutral-900 shadow-md group-hover:border-blue-600 group-hover:shadow-xl transition-all">
+                {campaign.featured && (
+                  <div className="bg-blue-600 text-white text-xs font-semibold py-1 px-3 text-center flex items-center justify-center">
+                    <Star className="h-3 w-3 mr-1 fill-white" />
+                    Featured Campaign
                   </div>
                 )}
-              </CardContent>
-              <CardFooter className="p-4 border-t border-neutral-800 bg-neutral-950">
-                <div className="w-full space-y-2">
-                  {campaign.status === "active" ? (
-                    <Button
-                      className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-                      onClick={() =>
-                        handleApply(campaign.id, campaign.campaignType)
-                      }
-                    >
-                      {campaign.campaignType === "open"
-                        ? "Start Creating"
-                        : campaign.campaignType === "bounty"
-                          ? "Start Creating for Bounty"
-                          : "Apply Now"}
-                    </Button>
-                  ) : (
-                    <Button
-                      className="w-full bg-neutral-700 text-neutral-400 cursor-not-allowed"
-                      disabled
-                    >
-                      {campaign.status === "paused"
-                        ? "Paused"
-                        : campaign.status === "ended"
-                          ? "Ended"
-                          : campaign.status === "cancelled"
-                            ? "Cancelled"
-                            : "Inactive"}
-                    </Button>
-                  )}
-                  <div className="flex justify-between text-xs text-neutral-400">
-                    <span>{campaign.applicationCount || 0} applications</span>
-                    <span>{campaign.contentCount || 0} submissions</span>
+                <div className="p-4 border-b border-neutral-800">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-2">
+                      {campaign.brandLogo ? (
+                        <div className="h-10 w-10 rounded-full bg-neutral-800 flex items-center justify-center overflow-hidden border border-neutral-700">
+                          <img
+                            src={campaign.brandLogo}
+                            alt={campaign.brandName || "Brand"}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="h-10 w-10 rounded-full bg-blue-900 flex items-center justify-center">
+                          <Briefcase className="h-5 w-5 text-blue-400" />
+                        </div>
+                      )}
+                      <div>
+                        <h3 className="font-semibold text-white">
+                          {campaign.name}
+                        </h3>
+                        <div className="flex items-center text-sm text-neutral-400">
+                          <span>{campaign.brandName || "Unknown Brand"}</span>
+                          {campaign.brandVerified && (
+                            <Badge
+                              variant="secondary"
+                              className="ml-1 h-4 px-1 bg-blue-800 text-white"
+                            >
+                              <Check className="h-3 w-3 mr-0.5" /> Verified
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <Link href={`/campaigns/${campaign.id}`}>
+                      <Badge
+                        variant="outline"
+                        className={getCampaignTypeBadge(campaign.campaignType)}
+                      >
+                        {getCampaignTypeLabel(campaign.campaignType)}
+                      </Badge>
+                    </Link>
                   </div>
                 </div>
-              </CardFooter>
-            </Card>
+                <CardContent className="p-4">
+                  <p className="text-sm mb-4 text-neutral-300 line-clamp-2">
+                    {campaign.description}
+                  </p>
+                  <div className="flex flex-wrap gap-1 mb-3">
+                    {campaign.tags?.slice(0, 3).map((tag: string) => (
+                      <Badge
+                        key={tag}
+                        variant="outline"
+                        className="text-xs border-neutral-700 text-neutral-300 hover:text-blue-400"
+                      >
+                        #{tag}
+                      </Badge>
+                    ))}
+                    {campaign.tags?.length > 3 && (
+                      <Badge
+                        variant="outline"
+                        className="text-xs border-neutral-700 text-neutral-400"
+                      >
+                        +{campaign.tags.length - 3}
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-sm mb-4">
+                    <div className="flex items-center gap-1 text-neutral-300">
+                      <Coins className="h-4 w-4 text-blue-400" />
+                      <span>${campaign.baseFee} base</span>
+                    </div>
+                    {campaign.enablePerformanceBonus &&
+                      campaign.prizes &&
+                      campaign.prizes.length > 0 && (
+                        <div className="flex items-center gap-1 text-neutral-300">
+                          <TrendingUp className="h-4 w-4 text-green-500" />
+                          <span>+${campaign.prizes[0]?.amount || 0} bonus</span>
+                        </div>
+                      )}
+                    <div className="flex items-center gap-1 text-neutral-300">
+                      <Clock className="h-4 w-4 text-neutral-400" />
+                      <span>
+                        {getApplicationDaysLeft(campaign) !== null
+                          ? `${getApplicationDaysLeft(campaign)} days left`
+                          : `Due ${campaign.applicationEndDate ? new Date(parseInt(campaign.applicationEndDate)).toLocaleDateString() : "-"}`}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1 text-neutral-300">
+                      <Users className="h-4 w-4 text-neutral-400" />
+                      <span>
+                        {campaign.availableSlots !== undefined
+                          ? `${campaign.availableSlots} open`
+                          : `${(campaign.maxCreators || 0) - (campaign.approvedCreatorCount || 0)} open`}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {campaign.estimatedTime && (
+                      <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                        <Calendar className="h-3 w-3 mr-1 text-blue-400" />
+                        {campaign.estimatedTime} min
+                      </div>
+                    )}
+                    {campaign.difficulty && (
+                      <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                        <BarChart className="h-3 w-3 mr-1 text-blue-400" />
+                        {campaign.difficulty}
+                      </div>
+                    )}
+                    {campaign.region && (
+                      <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                        <MapPin className="h-3 w-3 mr-1 text-blue-400" />
+                        {campaign.region}
+                      </div>
+                    )}
+                    {campaign.minFollowers > 0 && (
+                      <div className="inline-flex items-center text-xs bg-neutral-800 px-2 py-1 rounded-full">
+                        <UserCheck className="h-3 w-3 mr-1 text-blue-400" />
+                        {campaign.minFollowers.toLocaleString()}+
+                      </div>
+                    )}
+                  </div>
+                  {campaign.contentGuidelines && (
+                    <div className="mt-3 pt-3 border-t border-neutral-800">
+                      <p className="text-xs text-neutral-400 line-clamp-2">
+                        <strong>Guidelines:</strong>{" "}
+                        {campaign.contentGuidelines}
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+                <CardFooter className="p-4 border-t border-neutral-800 bg-neutral-950">
+                  <div className="w-full space-y-2">
+                    {(() => {
+                      const { label, enabled } = getCampaignAction(campaign);
+                      return (
+                        <Button
+                          className={
+                            enabled
+                              ? "w-full bg-blue-600 hover:bg-blue-700 text-white"
+                              : "w-full bg-neutral-700 text-neutral-400 cursor-not-allowed"
+                          }
+                          disabled={!enabled}
+                          onClick={
+                            enabled
+                              ? (e) => {
+                                  e.stopPropagation();
+                                  handleApply(
+                                    campaign.id,
+                                    campaign.campaignType,
+                                    campaign
+                                  );
+                                }
+                              : undefined
+                          }
+                          onKeyDown={
+                            enabled
+                              ? (e) => {
+                                  e.stopPropagation();
+                                }
+                              : undefined
+                          }
+                        >
+                          {label}
+                        </Button>
+                      );
+                    })()}
+                    <div className="flex justify-between text-xs text-neutral-400">
+                      <span>{campaign.applicationCount || 0} applications</span>
+                      <span>{campaign.contentCount || 0} submissions</span>
+                    </div>
+                    {/* Application period always shown */}
+                    <div className="flex items-center gap-1 text-xs text-neutral-400 mt-1">
+                      <Clock className="h-3 w-3 text-neutral-400" />
+                      <span>
+                        Applications:{" "}
+                        {campaign.applicationStartDate
+                          ? new Date(
+                              parseInt(campaign.applicationStartDate)
+                            ).toLocaleDateString()
+                          : "-"}{" "}
+                        -{" "}
+                        {campaign.applicationEndDate
+                          ? new Date(
+                              parseInt(campaign.applicationEndDate)
+                            ).toLocaleDateString()
+                          : "-"}
+                      </span>
+                    </div>
+                    {/* Status badge */}
+                    <div className="flex items-center gap-2 mt-1">
+                      <Badge
+                        variant="outline"
+                        className="text-xs border-neutral-700 text-neutral-400"
+                      >
+                        {statusLabelMap[campaign.status] || campaign.status}
+                      </Badge>
+                    </div>
+                  </div>
+                </CardFooter>
+              </Card>
+            </div>
           ))}
         </div>
 
