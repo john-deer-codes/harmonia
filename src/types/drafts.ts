@@ -91,12 +91,14 @@ export interface Comment {
   content: string;
   authorName: string;
   authorId?: string;
+  authorProfileUrl?: string;
   createdAt: string;
   position?: number;
   metadata?: CommentMetadata;
   resolved?: boolean;
   resolvedAt?: string;
   resolvedBy?: string;
+  parentCommentId?: string;
 }
 
 export interface DraftResponse {

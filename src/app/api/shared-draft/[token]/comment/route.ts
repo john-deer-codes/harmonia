@@ -37,6 +37,7 @@ export async function POST(
       createdAt: new Date().toISOString(),
       metadata: body.metadata,
       resolved: false,
+      parentCommentId: body.parentCommentId || null,
     };
 
     await sharedDraftCommentsService.addComment(comment);

@@ -310,19 +310,25 @@ model shared_draft_comments {
   position      Int? // Position in thread (for thread comments)
   metadata      String  @default("{}") // JSON with highlight ranges, etc.
 
+  // New field for parent comment (nullable, only root has null)
+  parentCommentId String? @unique // Only one reply per comment
+
   // Resolution tracking
   resolved   Boolean @default(false) // Whether comment has been resolved
   resolvedAt String? // Resolution timestamp
   resolvedBy String? // User ID who resolved the comment
 
   // Relationships
-  author      user_tokens?  @relation(fields: [authorId], references: [userId], onDelete: SetNull)
-  sharedDraft shared_drafts @relation(fields: [sharedDraftId], references: [id], onDelete: Cascade)
+  author        user_tokens?           @relation(fields: [authorId], references: [userId], onDelete: SetNull)
+  sharedDraft   shared_drafts          @relation(fields: [sharedDraftId], references: [id], onDelete: Cascade)
+  parentComment shared_draft_comments? @relation("CommentReply", fields: [parentCommentId], references: [id], onDelete: SetNull)
+  reply         shared_draft_comments? @relation("CommentReply")
 
   // Indexes for query optimization
   @@index([resolved]) // For filtering by resolution status
   @@index([authorId]) // For retrieving user's comments
   @@index([sharedDraftId]) // For retrieving comments on a shared draft
+  @@index([parentCommentId]) // For retrieving replies
 }
 
 //==============================================================================

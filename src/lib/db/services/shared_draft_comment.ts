@@ -11,6 +11,16 @@ export class PrismaSharedDraftCommentsService {
   // Add a comment to a shared draft
   async addComment(comment: SharedDraftComment): Promise<void> {
     try {
+      // If this is a reply, check if the parent already has a reply (optional, for better UX)
+      if (comment.parentCommentId) {
+        const existingReply =
+          await this.prisma.shared_draft_comments.findUnique({
+            where: { parentCommentId: comment.parentCommentId },
+          });
+        if (existingReply) {
+          throw new Error("This comment already has a reply.");
+        }
+      }
       await this.prisma.shared_draft_comments.create({
         data: {
           id: comment.id,
@@ -33,6 +43,7 @@ export class PrismaSharedDraftCommentsService {
             comment.resolvedAt === null ? undefined : comment.resolvedAt,
           resolvedBy:
             comment.resolvedBy === null ? undefined : comment.resolvedBy,
+          parentCommentId: comment.parentCommentId || null,
         },
       });
     } catch (error) {
@@ -76,6 +87,13 @@ export class PrismaSharedDraftCommentsService {
       const comments = await this.prisma.shared_draft_comments.findMany({
         where: { sharedDraftId },
         orderBy: { createdAt: "desc" },
+        include: {
+          author: {
+            select: {
+              profileImageUrl: true,
+            },
+          },
+        },
       });
 
       return comments.map((comment) => {
@@ -95,6 +113,7 @@ export class PrismaSharedDraftCommentsService {
           content: comment.content,
           authorId: comment.authorId,
           authorName: comment.authorName,
+          authorProfileUrl: comment.author?.profileImageUrl ?? undefined,
           createdAt: comment.createdAt,
           position: comment.position || undefined,
           metadata: parsedMetadata,
@@ -103,6 +122,7 @@ export class PrismaSharedDraftCommentsService {
             comment.resolvedAt === null ? undefined : comment.resolvedAt,
           resolvedBy:
             comment.resolvedBy === null ? undefined : comment.resolvedBy,
+          parentCommentId: comment.parentCommentId || undefined,
         };
       });
     } catch (error) {

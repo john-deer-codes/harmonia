@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader } from "../ui/card";
 import { Button } from "../ui/button";
 import { CommentItem } from "./CommentItem";
 import { Comment } from "@/types/drafts";
+import React, { useState } from "react";
 
 interface CommentListProps {
   comments: Comment[];
@@ -13,6 +14,7 @@ interface CommentListProps {
   canModifyComment: (comment: Comment) => boolean;
   onResolveComment: (id: string) => void;
   onDeleteComment: (id: string) => void;
+  onReply?: (parentComment: Comment) => void;
 }
 
 export const CommentList: React.FC<CommentListProps> = ({
@@ -23,12 +25,46 @@ export const CommentList: React.FC<CommentListProps> = ({
   canModifyComment,
   onResolveComment,
   onDeleteComment,
+  onReply,
 }) => {
+  const [expandedRootId, setExpandedRootId] = useState<string | null>(null);
+  const [expandedChains, setExpandedChains] = useState<{
+    [rootId: string]: number;
+  }>({});
+
   const filteredComments = comments.filter((comment) => {
     if (filter === "all") return true;
     if (filter === "resolved") return comment.resolved;
     return !comment.resolved;
   });
+
+  // Only show root comments (no parent)
+  const rootComments = filteredComments.filter((c) => !c.parentCommentId);
+
+  // Helper to build the full reply chain for a root comment
+  function buildChain(root: any, allComments: any[]) {
+    const chain = [];
+    let current = root;
+    while (true) {
+      const reply = allComments.find((c) => c.parentCommentId === current.id);
+      if (!reply) break;
+      chain.push(reply);
+      current = reply;
+    }
+    return chain;
+  }
+
+  // Handler to expand/collapse a root's replies
+  function handleShowReplies(rootId: string) {
+    setExpandedRootId(rootId);
+    setExpandedChains((prev) => ({ ...prev, [rootId]: 5 }));
+  }
+  function handleHideReplies() {
+    setExpandedRootId(null);
+  }
+  function handleReadMore(rootId: string, currentCount: number) {
+    setExpandedChains((prev) => ({ ...prev, [rootId]: currentCount + 5 }));
+  }
 
   return (
     <Card>
@@ -71,15 +107,83 @@ export const CommentList: React.FC<CommentListProps> = ({
             </p>
           )}
           <div className="space-y-4">
-            {filteredComments.map((comment) => (
-              <CommentItem
-                key={comment.id}
-                comment={comment}
-                canModify={canModifyComment(comment)}
-                onResolve={onResolveComment}
-                onDelete={onDeleteComment}
-              />
-            ))}
+            {rootComments.map((root) => {
+              const chain = buildChain(root, filteredComments);
+              const replyCount = chain.length;
+              const expandedCount = expandedChains[root.id] || 5;
+              const visibleChain = chain.slice(
+                0,
+                expandedRootId === root.id ? expandedCount : 0
+              );
+              const hasMore = chain.length > expandedCount;
+              return (
+                <div key={root.id}>
+                  <CommentItem
+                    comment={root}
+                    canModify={canModifyComment(root)}
+                    onResolve={onResolveComment}
+                    onDelete={onDeleteComment}
+                    onReply={
+                      onReply &&
+                      expandedRootId === root.id &&
+                      visibleChain.length === 0
+                        ? onReply
+                        : undefined
+                    }
+                    profileImageUrl={root.authorProfileUrl}
+                  />
+                  {/* Show reply count badge if there are replies and not expanded */}
+                  {replyCount > 0 && expandedRootId !== root.id && (
+                    <button
+                      className="ml-12 mt-2 text-xs text-blue-300 hover:underline bg-blue-900/30 rounded-full px-3 py-1 border border-blue-700"
+                      onClick={() => handleShowReplies(root.id)}
+                    >
+                      Show replies ({replyCount})
+                    </button>
+                  )}
+                  {/* Show replies if expanded */}
+                  {expandedRootId === root.id && (
+                    <div className="ml-8 mt-2 space-y-2">
+                      {visibleChain.map((comment, idx) => {
+                        const isLastVisible = idx === visibleChain.length - 1;
+                        return (
+                          <div key={comment.id}>
+                            <div className={idx > 0 ? "ml-8 mt-2" : ""}>
+                              <CommentItem
+                                comment={comment}
+                                canModify={canModifyComment(comment)}
+                                onResolve={onResolveComment}
+                                onDelete={onDeleteComment}
+                                onReply={
+                                  onReply && isLastVisible && !hasMore
+                                    ? onReply
+                                    : undefined
+                                }
+                                profileImageUrl={comment.authorProfileUrl}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {hasMore && (
+                        <button
+                          className="ml-4 mt-2 text-xs text-blue-300 hover:underline bg-blue-900/30 rounded-full px-3 py-1 border border-blue-700"
+                          onClick={() => handleReadMore(root.id, expandedCount)}
+                        >
+                          Read more
+                        </button>
+                      )}
+                      <button
+                        className="ml-4 mt-2 text-xs text-neutral-400 hover:underline"
+                        onClick={handleHideReplies}
+                      >
+                        Hide replies
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </CardContent>

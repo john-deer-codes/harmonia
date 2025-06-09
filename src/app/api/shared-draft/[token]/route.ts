@@ -24,7 +24,7 @@ export async function GET(
     // First, get the shared draft info using the access token
     const sharedDraft = await sharedDraftsService.getSharedDraftByToken(token);
 
-    console.log("the shared draft we got", sharedDraft);
+    // console.log("the shared draft we got", sharedDraft);
 
     if (!sharedDraft) {
       return NextResponse.json(

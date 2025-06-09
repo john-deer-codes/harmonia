@@ -47,6 +47,7 @@ export default function SharedDraftPage() {
     React.RefObject<HTMLDivElement>[]
   >([]);
   const draftContentRef = useRef<HTMLDivElement>(null);
+  const [replyTo, setReplyTo] = useState<Comment | null>(null);
 
   const filteredComments = comments.filter((comment) => {
     if (filter === "all") return true;
@@ -242,13 +243,17 @@ export default function SharedDraftPage() {
     checkTeamAndApprovalStatus();
   }, [sharedDraftData]);
 
-  const handleAddComment = async (userNewComment: string) => {
+  const handleAddComment = async (
+    userNewComment: string,
+    parentCommentId?: string
+  ) => {
     if (!userNewComment.trim()) return;
 
-    const commentData = {
+    const commentData: any = {
       content: userNewComment.trim(),
       metadata: selectedText,
     };
+    if (parentCommentId) commentData.parentCommentId = parentCommentId;
 
     const optimisticComment: Comment = {
       id: crypto.randomUUID(),
@@ -257,12 +262,14 @@ export default function SharedDraftPage() {
       authorId: userData?.id,
       createdAt: new Date().toISOString(),
       metadata: selectedText || undefined,
+      parentCommentId: parentCommentId,
     };
 
     setComments((prev) => [optimisticComment, ...prev]);
     setNewComment("");
     setShowCommentForm(false);
     setSelectedText(null);
+    setReplyTo(null);
 
     try {
       const response = await fetch(
@@ -316,6 +323,17 @@ export default function SharedDraftPage() {
 
   const canModifyComment = (comment: Comment) =>
     userData?.id === author?.id || comment.authorId === userData?.id;
+
+  const handleReply = (parentComment: Comment) => {
+    setReplyTo(parentComment);
+    setShowCommentForm(true);
+    setSelectedText({
+      tweetId: draft?.id || "",
+      highlightedContent: "",
+      startOffset: 0,
+      endOffset: 0,
+    });
+  };
 
   if (loading) return <div className="loading">Loading...</div>;
   if (error) return <div className="error">{error}</div>;
@@ -387,6 +405,7 @@ export default function SharedDraftPage() {
         canModifyComment={canModifyComment}
         onResolveComment={handleResolveComment}
         onDeleteComment={handleDeleteComment}
+        onReply={handleReply}
       />
     </div>
   );
@@ -429,7 +448,7 @@ export default function SharedDraftPage() {
       </div>
 
       {/* Comment Form Modal */}
-      {showCommentForm && selectedText && (
+      {showCommentForm && selectedText && !replyTo && (
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
           <div
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -445,6 +464,33 @@ export default function SharedDraftPage() {
               onCancel={() => {
                 setShowCommentForm(false);
                 setSelectedText(null);
+              }}
+            />
+          </div>
+        </div>
+      )}
+      {/* Reply Form Modal */}
+      {showCommentForm && replyTo && (
+        <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={() => {
+              setShowCommentForm(false);
+              setReplyTo(null);
+            }}
+          />
+          <div className="relative w-full max-w-lg">
+            <CommentForm
+              selectedText={{
+                tweetId: draft?.id || "",
+                highlightedContent: "Replying to: " + replyTo.content,
+                startOffset: 0,
+                endOffset: 0,
+              }}
+              onSubmit={(content) => handleAddComment(content, replyTo.id)}
+              onCancel={() => {
+                setShowCommentForm(false);
+                setReplyTo(null);
               }}
             />
           </div>

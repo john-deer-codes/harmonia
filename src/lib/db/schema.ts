@@ -48,12 +48,14 @@ export interface SharedDraftComment {
   content: string;
   authorId: string | null;
   authorName: string;
+  authorProfileUrl?: string;
   createdAt: string;
   position?: number;
   metadata: CommentMetadata;
   resolved: boolean;
   resolvedAt?: string;
   resolvedBy?: string;
+  parentCommentId?: string;
 }
 
 export interface DraftTweet extends Omit<Tweet, "createdAt"> {
