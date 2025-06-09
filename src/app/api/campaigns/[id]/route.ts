@@ -77,7 +77,7 @@ export async function PATCH(
     } else if (body.status) {
       // Update status
       const validStatuses: CampaignStatus[] = [
-        "inactive",
+        "accepting_apps",
         "active",
         "paused",
         "cancelled",
@@ -87,6 +87,23 @@ export async function PATCH(
         return NextResponse.json({ error: "Invalid status" }, { status: 400 });
       }
       await campaignService.updateCampaignStatus(campaignId, body.status);
+    } else if (
+      body.applicationStartDate !== undefined ||
+      body.applicationEndDate !== undefined
+    ) {
+      // Update application period
+      await campaignService.updateApplicationPeriod(
+        campaignId,
+        userData.userId,
+        {
+          ...(body.applicationStartDate !== undefined
+            ? { applicationStartDate: body.applicationStartDate }
+            : {}),
+          ...(body.applicationEndDate !== undefined
+            ? { applicationEndDate: body.applicationEndDate }
+            : {}),
+        }
+      );
     } else {
       // Update campaign details using the updateCampaign method
       const allowedUpdates = {

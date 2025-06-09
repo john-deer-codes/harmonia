@@ -135,6 +135,20 @@ export class PrismaCampaignService {
     try {
       const now = new Date().toISOString();
 
+      // Validate application and campaign dates
+      if (
+        !this.validateCampaignDates(
+          data.applicationStartDate,
+          data.applicationEndDate,
+          data.startDate,
+          data.endDate
+        )
+      ) {
+        throw new Error(
+          "Invalid date configuration. Application dates must be before or during campaign period."
+        );
+      }
+
       // Convert arrays to JSON strings for database storage
       const tagsJson = data.tags ? JSON.stringify(data.tags) : null;
       const engagementMetricsJson = data.engagementMetrics
@@ -171,6 +185,8 @@ export class PrismaCampaignService {
           budget: data.budget,
           startDate: data.startDate,
           endDate: data.endDate,
+          applicationStartDate: data.applicationStartDate,
+          applicationEndDate: data.applicationEndDate,
           tags: tagsJson,
           campaignType: data.campaignType,
           maxCreators: data.maxCreators,
@@ -194,7 +210,7 @@ export class PrismaCampaignService {
           configHash: data.configHash,
           blockchainCampaignId: data.blockchainCampaignId,
           teamId: data.teamId,
-          status: "active",
+          status: "accepting_apps",
           createdAt: now,
           updatedAt: now,
         },
@@ -508,7 +524,8 @@ export class PrismaCampaignService {
    */
   async applyToCampaign(data: ApplicationData): Promise<string> {
     try {
-      const now = new Date().toISOString();
+      const now = new Date();
+      const nowInIsoString = now.toISOString();
 
       // Check if user has already applied
       const existingApplication =
@@ -523,6 +540,24 @@ export class PrismaCampaignService {
         throw new Error("User has already applied to this campaign");
       }
 
+      // // Check if campaign is still accepting applications
+      // const campaign = await this.prisma.campaigns.findUnique({
+      //   where: { id: data.campaignId },
+      //   include: { owner: { select: { name: true } } },
+      // });
+
+      // if (!campaign) {
+      //   throw new Error("Campaign not found");
+      // }
+
+      // if (campaign.status !== "active") {
+      //   throw new Error("Campaign is not accepting applications");
+      // }
+
+      // if (new Date(campaign.endDate) < new Date()) {
+      //   throw new Error("Campaign has ended");
+      // }
+
       // Check if campaign is still accepting applications
       const campaign = await this.prisma.campaigns.findUnique({
         where: { id: data.campaignId },
@@ -533,13 +568,19 @@ export class PrismaCampaignService {
         throw new Error("Campaign not found");
       }
 
-      if (campaign.status !== "active") {
-        throw new Error("Campaign is not accepting applications");
+      // Check application period
+      const appStart = new Date(campaign.applicationStartDate);
+      const appEnd = new Date(campaign.applicationEndDate);
+
+      if (now < appStart) {
+        throw new Error("Application period has not started yet");
       }
 
-      if (new Date(campaign.endDate) < new Date()) {
-        throw new Error("Campaign has ended");
+      if (now > appEnd) {
+        throw new Error("Application period has ended");
       }
+
+      // ... rest of existing validation logic ...
 
       // Check if campaign has reached max creators (for approval campaigns)
       if (campaign.maxCreators && campaign.campaignType === "approval") {
@@ -570,8 +611,8 @@ export class PrismaCampaignService {
           pitch: data.pitch,
           mediaLinks: mediaLinksJson,
           engagementStats: engagementStatsJson,
-          createdAt: now,
-          updatedAt: now,
+          createdAt: nowInIsoString,
+          updatedAt: nowInIsoString,
         },
       });
 
@@ -3060,7 +3101,111 @@ export class PrismaCampaignService {
       brandLogo: campaign.owner?.profileImageUrl,
       brandName: campaign.owner?.name,
       brandVerified: campaign.owner?.brandVerified,
+      applicationStartDate: campaign.applicationStartDate,
+      applicationEndDate: campaign.applicationEndDate,
     };
+  }
+  /**
+   * Validate campaign and application dates
+   */
+  private validateCampaignDates(
+    applicationStartDate: string,
+    applicationEndDate: string,
+    campaignStartDate: string,
+    campaignEndDate: string
+  ): boolean {
+    const appStart = new Date(applicationStartDate);
+    const appEnd = new Date(applicationEndDate);
+    const campStart = new Date(campaignStartDate);
+    const campEnd = new Date(campaignEndDate);
+    const now = new Date();
+
+    // Application start must be before application end
+    if (appStart >= appEnd) {
+      return false;
+    }
+
+    // Campaign start must be before campaign end
+    if (campStart >= campEnd) {
+      return false;
+    }
+
+    // Application period must end before or at campaign start
+    if (appEnd > campStart) {
+      return false;
+    }
+
+    // Application start should not be in the past (with 1 hour buffer)
+    const oneHourFromNow = new Date(now.getTime() + 60 * 60 * 1000);
+    if (appStart < oneHourFromNow) {
+      return false;
+    }
+
+    return true;
+  }
+
+  /**
+   * Update application period for a campaign (owner only)
+   * Only allows updating applicationStartDate if it hasn't started yet,
+   * and applicationEndDate if it hasn't ended yet.
+   */
+  async updateApplicationPeriod(
+    campaignId: string,
+    ownerId: string,
+    updates: { applicationStartDate?: string; applicationEndDate?: string }
+  ): Promise<void> {
+    // Fetch campaign
+    const campaign = await this.prisma.campaigns.findUnique({
+      where: { id: campaignId },
+    });
+    if (!campaign) throw new Error("Campaign not found");
+    if (campaign.ownerId !== ownerId) throw new Error("Unauthorized");
+
+    const now = new Date();
+    const appStart = new Date(campaign.applicationStartDate);
+    const appEnd = new Date(campaign.applicationEndDate);
+
+    // Only allow updating start if it hasn't started
+    if (updates.applicationStartDate && now >= appStart) {
+      throw new Error(
+        "Cannot update application start date after it has started"
+      );
+    }
+    // Only allow updating end if it hasn't ended
+    if (updates.applicationEndDate && now >= appEnd) {
+      throw new Error("Cannot update application end date after it has ended");
+    }
+
+    // Validate new dates if both are present
+    const newAppStart = updates.applicationStartDate
+      ? new Date(updates.applicationStartDate)
+      : appStart;
+    const newAppEnd = updates.applicationEndDate
+      ? new Date(updates.applicationEndDate)
+      : appEnd;
+    if (newAppStart >= newAppEnd) {
+      throw new Error("Application start must be before application end");
+    }
+    // Campaign start must be after application end
+    const campStart = new Date(campaign.startDate);
+    if (newAppEnd > campStart) {
+      throw new Error(
+        "Application end must be before or on campaign start date"
+      );
+    }
+
+    await this.prisma.campaigns.update({
+      where: { id: campaignId },
+      data: {
+        ...(updates.applicationStartDate
+          ? { applicationStartDate: updates.applicationStartDate }
+          : {}),
+        ...(updates.applicationEndDate
+          ? { applicationEndDate: updates.applicationEndDate }
+          : {}),
+        updatedAt: new Date().toISOString(),
+      },
+    });
   }
 }
 

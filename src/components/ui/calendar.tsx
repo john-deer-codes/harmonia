@@ -8,7 +8,7 @@ import { cn } from "@/utils/ts-merge";
 const getButtonStyles = (variant: "ghost" | "outline" = "outline") => {
   // Based on your Button component styles
   const base =
-    "inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D9BF0] focus-visible:ring-offset-1 focus-visible:ring-offset-black disabled:pointer-events-none disabled:opacity-50";
+    "items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D9BF0] focus-visible:ring-offset-1 focus-visible:ring-offset-black disabled:pointer-events-none disabled:opacity-50";
 
   if (variant === "outline") {
     return cn(
@@ -18,7 +18,7 @@ const getButtonStyles = (variant: "ghost" | "outline" = "outline") => {
   }
 
   if (variant === "ghost") {
-    return cn(base, "hover:bg-neutral-900 text-neutral-200 h-10 px-4 py-2");
+    return cn(base, "hover:bg-neutral-900 text-neutral-200 h-10 px-2 py-1");
   }
 
   return "";
@@ -58,7 +58,7 @@ function Calendar({
         cell: "h-9 w-9 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-neutral-800/50 [&:has([aria-selected])]:bg-neutral-800 first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
         day: cn(
           getButtonStyles("ghost"),
-          "h-9 w-9 p-0 font-normal aria-selected:opacity-100"
+          "h-8 w-8 p-4 font-normal aria-selected:opacity-100"
         ),
         day_range_end: "day-range-end",
         day_selected:

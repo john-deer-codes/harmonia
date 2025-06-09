@@ -21,7 +21,15 @@ import { draftStorage } from "@/utils/localStorage";
 // Campaign Types
 type CampaignDifficulty = "easy" | "medium" | "hard";
 export type CampaignType = "open" | "approval" | "bounty";
-type CampaignStatus = "inactive" | "active" | "paused" | "cancelled" | "ended";
+export type CampaignStatus =
+  | "draft"
+  | "upcoming"
+  | "accepting_apps"
+  | "reviewing"
+  | "active"
+  | "paused"
+  | "cancelled"
+  | "ended";
 
 export type Campaign = {
   id: string;
@@ -34,6 +42,7 @@ export type Campaign = {
   tags: string[];
   campaignType: CampaignType;
   maxCreators?: number;
+  maxSubmissions?: number;
   baseFee: number;
   prizes?: Array<{
     rank: number;
@@ -80,6 +89,10 @@ export type Campaign = {
   region?: string;
   requirements?: string[];
   contentExamples?: string[];
+
+  // New fields
+  applicationStartDate: string;
+  applicationEndDate: string;
 };
 
 export interface CreateCampaignData {
@@ -91,6 +104,8 @@ export interface CreateCampaignData {
   budget: number;
   startDate: string;
   endDate: string;
+  applicationStartDate: string;
+  applicationEndDate: string;
   tags?: string[];
   campaignType: CampaignType;
   maxCreators?: number;
@@ -275,6 +290,10 @@ const mapApiCampaignToUiCampaign = (apiCampaign: any): Campaign => {
     applicationCount: apiCampaign.applicationCount,
     approvedCreatorCount: apiCampaign.approvedCreatorCount,
     submittedContentCount: apiCampaign.submittedContentCount,
+
+    // New fields
+    applicationStartDate: apiCampaign.applicationStartDate,
+    applicationEndDate: apiCampaign.applicationEndDate,
   };
 };
 

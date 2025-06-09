@@ -309,6 +309,18 @@ export default function CampaignApplication({
     }
   };
 
+  // Add helpers
+  const now = Date.now();
+  const appStart = campaign?.applicationStartDate
+    ? parseInt(campaign.applicationStartDate)
+    : 0;
+  const appEnd = campaign?.applicationEndDate
+    ? parseInt(campaign.applicationEndDate)
+    : 0;
+  const isBeforeApplication = now < appStart;
+  const isAfterApplication = now > appEnd;
+  const isWithinApplication = now >= appStart && now <= appEnd;
+
   // Loading state
   if (isCampaignLoading) {
     return (
@@ -422,6 +434,51 @@ export default function CampaignApplication({
               Browse Active Campaigns
             </Button>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isBeforeApplication) {
+    return (
+      <div className="min-h-screen bg-black text-white flex items-center justify-center">
+        <div className="flex flex-col items-center">
+          <Clock className="h-16 w-16 text-blue-400 mb-4" />
+          <h3 className="text-xl font-medium text-white mb-2">
+            Applications Not Open Yet
+          </h3>
+          <p className="text-neutral-400 mb-6">
+            Applications for this campaign open on{" "}
+            {new Date(appStart).toLocaleString()}.
+          </p>
+          <Button
+            onClick={() => router.push("/campaigns")}
+            className="bg-blue-600 hover:bg-blue-700 text-white"
+          >
+            Browse Campaigns
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  if (isAfterApplication) {
+    return (
+      <div className="min-h-screen bg-black text-white flex items-center justify-center">
+        <div className="flex flex-col items-center">
+          <Clock className="h-16 w-16 text-amber-400 mb-4" />
+          <h3 className="text-xl font-medium text-white mb-2">
+            Application Period Ended
+          </h3>
+          <p className="text-neutral-400 mb-6">
+            Applications for this campaign closed on{" "}
+            {new Date(appEnd).toLocaleString()}.
+          </p>
+          <Button
+            onClick={() => router.push("/campaigns")}
+            className="bg-blue-600 hover:bg-blue-700 text-white"
+          >
+            Browse Campaigns
+          </Button>
         </div>
       </div>
     );
@@ -659,12 +716,13 @@ export default function CampaignApplication({
                   </div>
 
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-neutral-400">Deadline</span>
+                    <span className="text-sm text-neutral-400">
+                      Application Period:
+                    </span>
                     <span className="text-sm text-white flex items-center gap-1">
                       <Clock className="h-3 w-3 text-neutral-400" />
-                      {new Date(
-                        parseInt(campaign.endDate)
-                      ).toLocaleDateString()}
+                      {new Date(appStart).toLocaleDateString()} -{" "}
+                      {new Date(appEnd).toLocaleDateString()}
                     </span>
                   </div>
 
@@ -1218,12 +1276,11 @@ export default function CampaignApplication({
                       <div className="h-2 w-2 rounded-full bg-blue-500"></div>
                       <div className="text-sm">
                         <span className="text-white font-medium">
-                          Application Deadline:
+                          Application Period:
                         </span>
                         <span className="text-neutral-400 ml-2">
-                          {new Date(
-                            parseInt(campaign.endDate)
-                          ).toLocaleDateString()}
+                          {new Date(appStart).toLocaleDateString()} -{" "}
+                          {new Date(appEnd).toLocaleDateString()}
                         </span>
                       </div>
                     </div>

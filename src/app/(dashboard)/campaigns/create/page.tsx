@@ -112,46 +112,52 @@ export default function CreateCampaignPage() {
 
   // Granular performance metrics
   const [engagementMetrics, setEngagementMetrics] = useState([
-    { type: "likes", name: "Likes", enabled: true, value: 0.5, threshold: 100 },
+    {
+      type: "likes",
+      name: "Likes",
+      enabled: true,
+      value: 0.5,
+      maxTotalPayout: 50,
+    },
     {
       type: "retweets",
       name: "Retweets",
       enabled: true,
       value: 2,
-      threshold: 50,
+      maxTotalPayout: 50,
     },
     {
       type: "comments",
       name: "Comments",
       enabled: true,
       value: 1,
-      threshold: 30,
+      maxTotalPayout: 50,
     },
     {
       type: "clicks",
       name: "Link Clicks",
       enabled: true,
       value: 3,
-      threshold: 25,
+      maxTotalPayout: 50,
     },
     {
       type: "views",
       name: "Views",
       enabled: false,
       value: 0.01,
-      threshold: 1000,
+      maxTotalPayout: 50,
     },
   ]);
 
   // Maximum bonus calculation
   const maxBonus = engagementMetrics
     .filter((metric) => metric.enabled)
-    .reduce((sum, metric) => sum + metric.value * metric.threshold, 0);
+    .reduce((sum, metric) => sum + metric.value * metric.maxTotalPayout, 0);
 
   // Advanced Settings
   const [exclusivity, setExclusivity] = useState(false);
   const [exclusivityDays, setExclusivityDays] = useState(7);
-  const [contentApproval, setContentApproval] = useState(true);
+  const [contentApproval, setContentApproval] = useState(false);
   const [maxRevisions, setMaxRevisions] = useState(2);
   const [requireProof, setRequireProof] = useState(true);
   const [restrictContentTypes, setRestrictContentTypes] = useState(false);
@@ -202,15 +208,15 @@ export default function CreateCampaignPage() {
 
   const removePrize = (rank: number) => {
     if (prizes.length > 1) {
-      setPrizes(prizes.filter((prize) => prize.rank !== rank));
-      // Reorder ranks
-      setPrizes((prev) =>
-        prev.map((prize, index) => ({
+      setPrizes((prev) => {
+        const filtered = prev.filter((prize) => prize.rank !== rank);
+        // Reorder ranks and labels
+        return filtered.map((prize, index) => ({
           ...prize,
           rank: index + 1,
           label: `${index + 1}${getOrdinalSuffix(index + 1)} Prize`,
-        }))
-      );
+        }));
+      });
     }
   };
 
@@ -230,6 +236,18 @@ export default function CreateCampaignPage() {
     if (j === 3 && k !== 13) return "rd";
     return "th";
   };
+
+  // Add state for application period
+  const [applicationStartDate, setApplicationStartDate] = useState<Date>();
+  const [applicationEndDate, setApplicationEndDate] = useState<Date>();
+  const [applicationDateError, setApplicationDateError] = useState<string>("");
+
+  // Add state for budget error
+  const [budgetError, setBudgetError] = useState<string>("");
+
+  useEffect(() => {
+    setCampaignId(nanoid());
+  }, []);
 
   // Generate a unique campaign ID when component mounts
   useEffect(() => {
@@ -285,6 +303,12 @@ export default function CreateCampaignPage() {
 
   const handleMetricChange = (index: number, field: string, value: any) => {
     const updatedMetrics = [...engagementMetrics];
+    if (field === "value") {
+      value = Math.min(Number(value), 100);
+    }
+    if (field === "maxTotalPayout") {
+      value = Math.max(1, Math.min(Number(value), 10000));
+    }
     updatedMetrics[index] = { ...updatedMetrics[index], [field]: value };
     setEngagementMetrics(updatedMetrics);
   };
@@ -305,10 +329,83 @@ export default function CreateCampaignPage() {
     }
   };
 
+  // Helper to get date-only (zero time)
+  const getDateOnly = (date: Date) => {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  };
+
+  useEffect(() => {
+    // Only show the first error encountered
+    if (!campaignName.trim()) {
+      setApplicationDateError("Please enter a campaign name.");
+      return;
+    }
+    if (!campaignDescription.trim()) {
+      setApplicationDateError("Please enter a campaign description.");
+      return;
+    }
+    if (!startDate || !endDate) {
+      setApplicationDateError(
+        "Please select both campaign start and end dates."
+      );
+      return;
+    }
+    if (!applicationStartDate || !applicationEndDate) {
+      setApplicationDateError(
+        "Please select both application start and end dates."
+      );
+      return;
+    }
+    if (applicationStartDate >= applicationEndDate) {
+      setApplicationDateError(
+        "Application start must be before application end."
+      );
+      return;
+    }
+    if (applicationEndDate > startDate) {
+      setApplicationDateError(
+        "Application period must end before or on campaign start date."
+      );
+      return;
+    }
+    if (applicationStartDate >= startDate) {
+      setApplicationDateError(
+        "Application period must start before campaign start date."
+      );
+      return;
+    }
+    if (startDate >= endDate) {
+      setApplicationDateError(
+        "Campaign start must be before campaign end date."
+      );
+      return;
+    }
+    const now = new Date();
+    if (getDateOnly(applicationStartDate) < getDateOnly(now)) {
+      setApplicationDateError("Application start must be today or later.");
+      return;
+    }
+    setApplicationDateError("");
+  }, [
+    campaignName,
+    campaignDescription,
+    startDate,
+    endDate,
+    applicationStartDate,
+    applicationEndDate,
+  ]);
+
   const validateBasicsTab = () => {
     if (!campaignName.trim()) return false;
     if (!campaignDescription.trim()) return false;
     if (!startDate || !endDate) return false;
+    if (!applicationStartDate || !applicationEndDate) return false;
+    if (applicationStartDate >= applicationEndDate) return false;
+    if (applicationEndDate > startDate) return false; // allow ==
+    if (applicationStartDate >= startDate) return false;
+    if (startDate >= endDate) return false;
+    const now = new Date();
+    if (getDateOnly(applicationStartDate) < getDateOnly(now)) return false;
     return true;
   };
 
@@ -348,7 +445,43 @@ export default function CreateCampaignPage() {
     }
   };
 
+  // Helper to calculate total cost
+  const getTotalCost = () => {
+    if (campaignType === "bounty") {
+      return prizes.reduce((sum, prize) => sum + prize.amount, 0);
+    } else {
+      // For open/approval, max possible payout
+      return enablePerformanceBonus
+        ? (baseFee + maxBonus) * maxCreators
+        : baseFee * maxCreators;
+    }
+  };
+
+  // Update confirmation dialog and handleSubmit
+  useEffect(() => {
+    const totalCost = getTotalCost();
+    if (totalCost > campaignBudget) {
+      setBudgetError(
+        `Total possible payout (${totalCost} USDC) exceeds your campaign budget (${campaignBudget} USDC). Please adjust your settings or increase your budget.`
+      );
+    } else {
+      setBudgetError("");
+    }
+  }, [
+    campaignType,
+    prizes,
+    baseFee,
+    maxBonus,
+    maxCreators,
+    campaignBudget,
+    enablePerformanceBonus,
+  ]);
+
   const handleSubmit = async () => {
+    if (budgetError) {
+      alert(budgetError);
+      return;
+    }
     if (!connected || !publicKey) {
       alert("Please connect your wallet to create a campaign.");
       return;
@@ -421,6 +554,9 @@ export default function CreateCampaignPage() {
           allowedContentTypes: restrictContentTypes
             ? allowedContentTypes
             : undefined,
+          applicationStartDate:
+            applicationStartDate?.getTime().toString() || "",
+          applicationEndDate: applicationEndDate?.getTime().toString() || "",
         } as CreateCampaignData;
       } else {
         // For approval and open campaigns, use the existing structure
@@ -447,6 +583,7 @@ export default function CreateCampaignPage() {
                   enabled: undefined,
                   name: undefined,
                   value: metric.value * 1_000_000, // Convert to USDC format
+                  maxTotalPayout: metric.maxTotalPayout * 1_000_000, // Convert to USDC format
                 }))
             : [],
           minFollowers,
@@ -463,6 +600,9 @@ export default function CreateCampaignPage() {
           allowedContentTypes: restrictContentTypes
             ? allowedContentTypes
             : undefined,
+          applicationStartDate:
+            applicationStartDate?.getTime().toString() || "",
+          applicationEndDate: applicationEndDate?.getTime().toString() || "",
         } as CreateCampaignData;
       }
 
@@ -512,6 +652,8 @@ export default function CreateCampaignPage() {
           maxCreators,
           brandWallet: publicKey?.toString(),
           createdAt: new Date().toISOString(),
+          applicationStartDate,
+          applicationEndDate,
         };
 
         // Add payment structure based on campaign type
@@ -578,6 +720,14 @@ export default function CreateCampaignPage() {
       />
     </div>
   );
+
+  useEffect(() => {
+    if (campaignType === "approval") {
+      setContentApproval(true);
+    } else {
+      setContentApproval(false);
+    }
+  }, [campaignType]);
 
   return (
     <div className="container mx-auto py-8 text-neutral-200 px-10">
@@ -654,7 +804,6 @@ export default function CreateCampaignPage() {
                   className="bg-neutral-900 border-neutral-700 text-white"
                 />
               </div>
-
               <div className="space-y-2">
                 <Label
                   htmlFor="campaign-description"
@@ -673,7 +822,6 @@ export default function CreateCampaignPage() {
                   className="bg-neutral-900 border-neutral-700 text-white resize-none"
                 />
               </div>
-
               <div className="space-y-2">
                 <Label
                   htmlFor="content-guidelines"
@@ -692,7 +840,6 @@ export default function CreateCampaignPage() {
                   className="bg-neutral-900 border-neutral-700 text-white resize-none"
                 />
               </div>
-
               <div className="space-y-2">
                 <Label className="text-neutral-300">Campaign Tags</Label>
                 <div className="flex items-center space-x-2">
@@ -742,7 +889,6 @@ export default function CreateCampaignPage() {
                   </div>
                 )}
               </div>
-
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="campaign-budget" className="text-neutral-300">
@@ -766,8 +912,9 @@ export default function CreateCampaignPage() {
 
                 <div className="space-y-2">
                   <Label className="text-neutral-300">
-                    Campaign Duration <span className="text-red-500">*</span>
+                    Campaign Duration <span className="text-red-500">* </span>
                   </Label>
+
                   <div className="flex gap-2">
                     <Popover>
                       <PopoverTrigger asChild>
@@ -821,7 +968,6 @@ export default function CreateCampaignPage() {
                   </div>
                 </div>
               </div>
-
               <div className="space-y-3 border border-neutral-800 rounded-xl p-4 mt-4 bg-neutral-900/50">
                 <Label className="text-base font-medium block text-white">
                   Campaign Type
@@ -850,9 +996,9 @@ export default function CreateCampaignPage() {
                         Open Campaign (Bounty, Create a Prize Category )
                       </Label>
                       <p className="text-sm text-neutral-400">
-                        Any eligible creator can join and start creating content
-                        immediately. Better for quick content generation and
-                        broad reach.
+                        Any eligible creator can join and compete for ranked
+                        prizes. At the end of the campaign, the best performing
+                        content wins the top rewards you set.
                       </p>
                     </div>
                   </div>
@@ -873,9 +1019,10 @@ export default function CreateCampaignPage() {
                         Open Campaign (Bounty, Pay Per Performance)
                       </Label>
                       <p className="text-sm text-neutral-400">
-                        Any eligible creator can join and start creating content
-                        immediately. Better for quick content generation and
-                        broad reach.
+                        Any eligible creator can join and earn ongoing rewards
+                        based on their engagement. Payouts are made
+                        automatically as performance milestones are reached, up
+                        to your set limits.
                       </p>
                     </div>
                   </div>
@@ -896,9 +1043,12 @@ export default function CreateCampaignPage() {
                         Approval-based Campaign
                       </Label>
                       <p className="text-sm text-neutral-400">
-                        Creators must apply and be approved before creating
-                        content. Better for curated creator selection and brand
-                        control.
+                        Creators must apply and be approved before
+                        participating. This campaign type is ideal for curated
+                        selection, brand control, and quality assurance. Only
+                        approved creators can earn rewards, and you have full
+                        control over who participates and how content is
+                        reviewed and approved.
                       </p>
                     </div>
                   </div>
@@ -932,7 +1082,82 @@ export default function CreateCampaignPage() {
                   </p>
                 </div>
               </div>
+
+              <div className="mt-4 space-y-4 border-t border-neutral-700 pt-4">
+                <div className="space-y-2">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label className=" text-neutral-400">
+                        Application Opens
+                      </Label>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "w-full justify-start text-left font-normal bg-neutral-900 border-neutral-700 text-white hover:bg-neutral-800",
+                              !applicationStartDate && "text-neutral-500"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4 text-blue-400" />
+                            {applicationStartDate
+                              ? format(applicationStartDate, "PPP")
+                              : "Select start date"}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0 bg-neutral-900 border border-neutral-700">
+                          <Calendar
+                            mode="single"
+                            selected={applicationStartDate}
+                            onSelect={setApplicationStartDate}
+                            initialFocus
+                            className="bg-neutral-900 text-white"
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-lg text-neutral-400">
+                        Application Closes
+                      </Label>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "w-full justify-start text-left font-normal bg-neutral-900 border-neutral-700 text-white hover:bg-neutral-800",
+                              !applicationEndDate && "text-neutral-500"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4 text-blue-400" />
+                            {applicationEndDate
+                              ? format(applicationEndDate, "PPP")
+                              : "Select end date"}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0 bg-neutral-900 border border-neutral-700">
+                          <Calendar
+                            mode="single"
+                            selected={applicationEndDate}
+                            onSelect={setApplicationEndDate}
+                            initialFocus
+                            className="bg-neutral-900 text-white"
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                  </div>
+                  {applicationDateError && (
+                    <div className="text-sm text-red-400 mt-1 flex items-center gap-2">
+                      <AlertCircle className="h-4 w-4" />
+                      {applicationDateError}
+                    </div>
+                  )}
+                </div>
+              </div>
             </CardContent>
+
             <CardContent>
               <div className="space-y-3 border border-neutral-800 rounded-xl p-4 mt-4 bg-neutral-900/50">
                 <div className="flex justify-between items-center">
@@ -966,14 +1191,24 @@ export default function CreateCampaignPage() {
               >
                 Cancel
               </Button>
-              <Button
-                onClick={handleNext}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
-                disabled={!validateBasicsTab() || !connected}
-              >
-                Next: Payment Structure
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
+              <div className="flex flex-col items-end w-full max-w-xs">
+                <Button
+                  onClick={handleNext}
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-medium w-full"
+                  disabled={!validateBasicsTab() || !connected}
+                >
+                  Next: Payment Structure
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+                {/* Show error if validation fails and user can't proceed */}
+                {(!validateBasicsTab() || applicationDateError) && (
+                  <div className="text-sm text-red-400 mt-2 flex items-center gap-2 w-full">
+                    <AlertCircle className="h-4 w-4" />
+                    {applicationDateError ||
+                      "Please fill in all required fields and ensure dates are valid to proceed."}
+                  </div>
+                )}
+              </div>
             </CardFooter>
           </Card>
         </TabsContent>
@@ -1225,18 +1460,7 @@ export default function CreateCampaignPage() {
                                     {metric.name}
                                   </Label>
                                 </div>
-
-                                {metric.enabled && (
-                                  <div className="text-right text-sm font-medium text-blue-400">
-                                    Max: $
-                                    {(metric.value * metric.threshold).toFixed(
-                                      2
-                                    )}{" "}
-                                    USDC
-                                  </div>
-                                )}
                               </div>
-
                               {metric.enabled && (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
                                   <div className="space-y-2">
@@ -1245,29 +1469,18 @@ export default function CreateCampaignPage() {
                                         htmlFor={`${metric.type}-value`}
                                         className="text-neutral-300 text-sm"
                                       >
-                                        Value per{" "}
-                                        {metric.type === "views"
-                                          ? "1000"
-                                          : "each"}{" "}
-                                        {metric.name} (USDC)
+                                        Value per 1000 {metric.name} (USDC)
                                       </Label>
                                       <span className="text-sm text-blue-400">
-                                        $
-                                        {metric.type === "views"
-                                          ? (metric.value * 1000).toFixed(2)
-                                          : metric.value.toFixed(2)}
+                                        ${metric.value.toFixed(2)}
                                       </span>
                                     </div>
                                     <Slider
                                       id={`${metric.type}-value`}
                                       value={[metric.value]}
-                                      min={
-                                        metric.type === "views" ? 0.001 : 0.1
-                                      }
-                                      max={metric.type === "views" ? 0.05 : 10}
-                                      step={
-                                        metric.type === "views" ? 0.001 : 0.1
-                                      }
+                                      min={0.5}
+                                      max={50}
+                                      step={0.5}
                                       onValueChange={(values) =>
                                         handleMetricChange(
                                           index,
@@ -1278,37 +1491,45 @@ export default function CreateCampaignPage() {
                                       className="py-1"
                                     />
                                   </div>
-
                                   <div className="space-y-2">
                                     <div className="flex justify-between items-center">
                                       <Label
-                                        htmlFor={`${metric.type}-threshold`}
+                                        htmlFor={`${metric.type}-maxTotalPayout`}
                                         className="text-neutral-300 text-sm"
                                       >
-                                        Threshold for Max Payout
+                                        Max Total Payout (USDC)
                                       </Label>
                                       <span className="text-sm text-blue-400">
-                                        {metric.threshold}
+                                        ${metric.maxTotalPayout}
                                       </span>
                                     </div>
                                     <Slider
-                                      id={`${metric.type}-threshold`}
-                                      value={[metric.threshold]}
-                                      min={metric.type === "views" ? 500 : 10}
-                                      max={
-                                        metric.type === "views" ? 10000 : 1000
-                                      }
-                                      step={metric.type === "views" ? 500 : 10}
+                                      id={`${metric.type}-maxTotalPayout`}
+                                      value={[metric.maxTotalPayout]}
+                                      min={1}
+                                      max={1000}
+                                      step={0.5}
                                       onValueChange={(values) =>
                                         handleMetricChange(
                                           index,
-                                          "threshold",
+                                          "maxTotalPayout",
                                           values[0]
                                         )
                                       }
                                       className="py-1"
                                     />
                                   </div>
+                                </div>
+                              )}
+                              {/* Show the calculated engagement threshold for info */}
+                              {metric.enabled && metric.value > 0 && (
+                                <div className="text-xs text-neutral-400 mt-2">
+                                  Max {metric.name.toLowerCase()} paid:{" "}
+                                  {Math.floor(
+                                    (metric.maxTotalPayout / metric.value) *
+                                      1000
+                                  ).toLocaleString()}{" "}
+                                  (at ${metric.value.toFixed(2)} per 1000)
                                 </div>
                               )}
                             </div>
@@ -1806,7 +2027,7 @@ export default function CreateCampaignPage() {
                 <Button
                   onClick={() => setShowConfirmDialog(true)}
                   disabled={isSubmitting || !connected}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
                 >
                   {isSubmitting ? (
                     <>
@@ -1998,7 +2219,7 @@ export default function CreateCampaignPage() {
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={isSubmitting || isCreatingCampaign}
+              disabled={isSubmitting || isCreatingCampaign || !!budgetError}
               className="bg-blue-600 hover:bg-blue-700 text-white"
             >
               {isSubmitting || isCreatingCampaign ? (
@@ -2011,6 +2232,12 @@ export default function CreateCampaignPage() {
               )}
             </Button>
           </DialogFooter>
+          {budgetError && (
+            <div className="flex items-start gap-2 p-3 bg-amber-950/30 border border-amber-800/50 rounded-lg text-amber-400 text-sm mt-2">
+              <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0" />
+              <p>{budgetError}</p>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
