@@ -40,10 +40,12 @@ import {
   useCampaign,
   useApplyToCampaign,
   Campaign,
+  calculateTotalEarnings,
 } from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import toast from "react-hot-toast";
 import { draftStorage, TwitterUserDetails } from "@/utils/localStorage";
+import { ca } from "date-fns/locale";
 
 // Simplified form interface
 interface ApplicationFormData {
@@ -61,6 +63,15 @@ interface FormErrors {
   recentPostPerformance?: string;
   acceptTerms?: string;
   followRequirements?: string;
+}
+
+function calculateMaxPerformanceBonus(campaign: Campaign | null): number {
+  if (!campaign || !campaign.engagementMetrics) return 0;
+  return campaign.engagementMetrics.reduce((sum, metric) => {
+    // maxTotalPayout is in micro-units
+    const maxBonus = (metric.maxTotalPayout || 0) / 1_000_000;
+    return sum + maxBonus;
+  }, 0);
 }
 
 export default function CampaignApplication({
@@ -182,27 +193,6 @@ export default function CampaignApplication({
         icon: Target,
       }
     );
-  };
-
-  // Calculate total potential earnings
-  const calculateTotalEarnings = () => {
-    if (!campaign) return 0;
-
-    if (campaign.campaignType === "bounty") {
-      return (
-        (campaign.prizes?.reduce((sum, prize) => sum + prize.amount, 0) || 0) /
-        1_000_000
-      );
-    } else {
-      const basePayment = campaign.baseFee || 0;
-      const maxBonus = campaign.enablePerformanceBonus
-        ? campaign.engagementMetrics?.reduce(
-            (sum, metric) => sum + (metric.value * metric.threshold || 0),
-            0
-          ) / 1_000_000 || 0
-        : 0;
-      return basePayment + maxBonus;
-    }
   };
 
   // Form validation
@@ -405,8 +395,8 @@ export default function CampaignApplication({
     );
   }
 
-  // Check if campaign is not active
-  if (campaign.status !== "active") {
+  // Check if campaign is not accepting applications
+  if (campaign.status !== "accepting_apps") {
     return (
       <div className="min-h-screen bg-black text-white">
         <div className="container mx-auto py-8 max-w-5xl px-4">
@@ -422,10 +412,31 @@ export default function CampaignApplication({
           <div className="flex flex-col items-center justify-center py-12">
             <Clock className="h-16 w-16 text-amber-500 mb-4" />
             <h3 className="text-xl font-medium text-white mb-2">
-              Campaign {campaign.status}
+              Campaign{" "}
+              {campaign.status
+                .replace(/_/g, " ")
+                .replace(/\b\w/g, (l) => l.toUpperCase())}
             </h3>
             <p className="text-neutral-400 mb-6">
               This campaign is not currently accepting applications.
+              <br />
+              {campaign.applicationStartDate && campaign.applicationEndDate && (
+                <>
+                  Application window:{" "}
+                  <b>
+                    {new Date(
+                      parseInt(campaign.applicationStartDate)
+                    ).toLocaleString()}
+                  </b>{" "}
+                  to{" "}
+                  <b>
+                    {new Date(
+                      parseInt(campaign.applicationEndDate)
+                    ).toLocaleString()}
+                  </b>
+                  .
+                </>
+              )}
             </p>
             <Button
               onClick={() => router.push("/campaigns")}
@@ -585,7 +596,7 @@ export default function CampaignApplication({
                       <div className="flex justify-between text-sm border-t border-neutral-700 pt-2 mt-2">
                         <span className="text-neutral-400">Total Pool:</span>
                         <span className="font-medium text-blue-400">
-                          ${calculateTotalEarnings()}
+                          ${calculateTotalEarnings(campaign)}
                         </span>
                       </div>
                     </div>
@@ -601,21 +612,14 @@ export default function CampaignApplication({
                         <div className="flex justify-between">
                           <span className="text-neutral-400">Max bonus:</span>
                           <span className="font-medium text-white">
-                            +$
-                            {campaign.engagementMetrics?.reduce(
-                              (sum, metric) =>
-                                sum +
-                                (metric.value * metric.threshold || 0) /
-                                  1_000_000,
-                              0
-                            ) || 0}
+                            {`+$${calculateMaxPerformanceBonus(campaign).toFixed(2)}`}
                           </span>
                         </div>
                       )}
                       <div className="flex justify-between border-t border-neutral-700 pt-1 mt-2">
                         <span className="text-neutral-400">Maximum:</span>
                         <span className="font-medium text-blue-400">
-                          ${calculateTotalEarnings()}
+                          ${calculateTotalEarnings(campaign)}
                         </span>
                       </div>
                     </div>
@@ -635,13 +639,14 @@ export default function CampaignApplication({
                         <div
                           className={cn(
                             "h-4 w-4 rounded-full flex items-center justify-center text-xs",
-                            userProfile!.followerCount >= campaign.minFollowers
+                            (userProfile?.followerCount ??
+                              0 >= campaign.minFollowers)
                               ? "bg-green-500/20 text-green-400"
                               : "bg-red-500/20 text-red-400"
                           )}
                         >
-                          {userProfile!.followerCount >=
-                          campaign.minFollowers ? (
+                          {(userProfile?.followerCount ??
+                          0 >= campaign.minFollowers) ? (
                             <Check className="h-3 w-3" />
                           ) : (
                             "!"
@@ -715,24 +720,67 @@ export default function CampaignApplication({
                     </span>
                   </div>
 
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-neutral-400">
-                      Application Period:
-                    </span>
-                    <span className="text-sm text-white flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-neutral-400" />
-                      {new Date(appStart).toLocaleDateString()} -{" "}
-                      {new Date(appEnd).toLocaleDateString()}
-                    </span>
+                  <div className="p-4 border-t border-neutral-800 mt-2">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Clock className="h-4 w-4 text-blue-400" />
+                      <span className="font-semibold text-white">
+                        Application Period
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-2 ml-6">
+                      <div className="flex items-center gap-2">
+                        <span className="text-neutral-400 text-sm">From:</span>
+                        <span className="text-white text-sm font-medium">
+                          {new Date(appStart).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-neutral-400 text-sm">To:</span>
+                        <span className="text-white text-sm font-medium">
+                          {new Date(appEnd).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 mt-2">
+                        {isWithinApplication ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded bg-green-500/20 text-green-400 text-xs font-semibold">
+                            Open
+                          </span>
+                        ) : isBeforeApplication ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 text-xs font-semibold">
+                            Upcoming
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-xs font-semibold">
+                            Closed
+                          </span>
+                        )}
+                        {isWithinApplication && (
+                          <span className="text-amber-400 text-xs ml-2">
+                            {Math.max(
+                              0,
+                              Math.ceil((appEnd - now) / (1000 * 60 * 60 * 24))
+                            )}{" "}
+                            days left
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
 
                   {campaign.daysRemaining !== undefined && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-neutral-400">
-                        Time left
+                    <div className="flex flex-col mt-4 pt-3 border-t border-neutral-800">
+                      <span className="text-xs text-neutral-400 mb-1">
+                        Campaign Ends In
                       </span>
-                      <span className="text-sm text-amber-400">
-                        {campaign.daysRemaining} days
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-amber-400" />
+                        <span className="text-amber-400 font-semibold text-sm">
+                          {campaign.daysRemaining} days
+                        </span>
+                      </div>
+                      <span className="text-xs text-neutral-500 mt-1">
+                        (After this date, no new content or payments will be
+                        processed.)
                       </span>
                     </div>
                   )}

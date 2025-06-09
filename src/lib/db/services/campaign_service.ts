@@ -1062,6 +1062,17 @@ export class PrismaCampaignService {
         skip,
         take: limit,
         orderBy: { [orderBy]: orderDirection },
+        include: {
+          applicant: {
+            select: {
+              name: true,
+              profileImageUrl: true,
+              username: true,
+              followerCount: true,
+              followingCount: true,
+            },
+          },
+        },
       });
 
       // Transform application data

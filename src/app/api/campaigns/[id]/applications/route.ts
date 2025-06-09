@@ -96,7 +96,7 @@ export async function POST(
     }
 
     // Check if campaign is accepting applications
-    if (campaign.status !== "active") {
+    if (campaign.status !== "accepting_apps") {
       return NextResponse.json(
         { error: "Campaign is not accepting applications" },
         { status: 400 }

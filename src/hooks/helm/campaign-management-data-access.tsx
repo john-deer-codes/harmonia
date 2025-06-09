@@ -171,6 +171,26 @@ interface ApplicationData {
   };
 }
 
+// Calculate total potential earnings for different campaign types
+export function calculateTotalEarnings(campaign: Campaign) {
+  if (!campaign) return 0;
+
+  if (campaign.campaignType === "bounty") {
+    return (
+      (campaign.prizes?.reduce((sum, prize) => sum + prize.amount, 0) || 0) /
+      1_000_000
+    );
+  } else {
+    const basePayment = campaign.baseFee || 0;
+    const maxBonus =
+      (campaign.engagementMetrics?.reduce(
+        (sum, metric) => sum + (metric.value * metric.threshold || 0),
+        0
+      ) || 0) / 1_000_000;
+    return basePayment + maxBonus;
+  }
+}
+
 // Generate a hash for campaign config verification
 const generateConfigHash = async (
   campaignData: CreateCampaignData
@@ -743,6 +763,7 @@ export function useCampaignApplications({
         }
 
         const data = await response.json();
+        console.dir(data, { depth: null });
         return data;
       } catch (error) {
         console.error("Failed to fetch campaign applications:", error);
@@ -811,7 +832,6 @@ export function useApplyToCampaign() {
       queryClient.invalidateQueries({
         queryKey: ["helm", "campaigns"],
       });
-      toast.success("Application submitted successfully!");
       return data;
     },
     onError: (error: Error) => {

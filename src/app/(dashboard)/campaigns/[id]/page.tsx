@@ -229,29 +229,6 @@ export default function CampaignDetailPage({
     }
   };
 
-  // Calculate total potential earnings for different campaign types
-  const calculateTotalEarnings = () => {
-    if (!campaignDetails) return 0;
-
-    if (campaignDetails.campaignType === "bounty") {
-      return (
-        (campaignDetails.prizes?.reduce(
-          (sum, prize) => sum + prize.amount,
-          0
-        ) || 0) / 1_000_000
-      );
-    } else {
-      const basePayment = campaignDetails.baseFee || 0;
-      const maxBonus =
-        (campaignDetails.engagementMetrics?.reduce(
-          (sum, metric) => sum + (metric.value * metric.threshold || 0),
-          0
-        ) || 0) / 1_000_000;
-      console.log("hello ", basePayment, maxBonus);
-      return basePayment + maxBonus;
-    }
-  };
-
   // Loading state
   if (loading || isLoadingCampaign) {
     return (
