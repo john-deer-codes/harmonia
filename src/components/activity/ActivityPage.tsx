@@ -1,6 +1,6 @@
 // src/components/activity/ActivityPage.tsx
 "use client";
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -185,11 +185,15 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
   onTimeRangeChange,
   timeRange,
 }) => {
-  const { tweets, threads } = useDraftStorage();
+  const { tweets, threads, isLoading } = useDraftStorage();
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [activityFilter, setActivityFilter] = useState<
     "all" | "posts" | "drafts"
   >("all");
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  useEffect(() => {
+    if (!isLoading) setHasLoadedOnce(true);
+  }, [isLoading]);
 
   // Calculate max count for scaling intensity
   const maxCount = useMemo(() => {
@@ -211,30 +215,38 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
     return calculateStreak(activities);
   }, [activities]);
 
-  // Get total posts, drafts, and active days
-  const { totalPosts, totalDrafts, activeDays } = useMemo(() => {
-    const posts = activities
-      .filter((a) => a.type === "post")
-      .reduce((total, a) => total + a.count, 0);
+  // Get total posts, drafts, scheduled, and active days
+  const { totalPosts, totalDrafts, totalScheduled, activeDays } =
+    useMemo(() => {
+      // Helper to count by status for both tweets and threads
+      const countByStatus = (status: string) => {
+        const tweetCount = tweets.filter((t) => t.status === status).length;
+        const threadCount = threads.filter((t) => t.status === status).length;
+        return tweetCount + threadCount;
+      };
 
-    const drafts = activities
-      .filter((a) => a.type === "draft")
-      .reduce((total, a) => total + a.count, 0);
+      // Total posts: all tweets and threads (regardless of status)
+      const posts = tweets.length + threads.length;
+      // Total drafts: status === 'draft'
+      const drafts = countByStatus("draft");
+      // Total scheduled: status === 'scheduled'
+      const scheduled = countByStatus("scheduled");
 
-    // Count unique days with activity
-    const days = new Set<string>();
-    activities.forEach((a) => {
-      if (a.type !== "none" && a.count > 0) {
-        days.add(a.date);
-      }
-    });
+      // Count unique days with activity
+      const days = new Set<string>();
+      activities.forEach((a) => {
+        if (a.type !== "none" && a.count > 0) {
+          days.add(a.date);
+        }
+      });
 
-    return {
-      totalPosts: posts,
-      totalDrafts: drafts,
-      activeDays: days.size,
-    };
-  }, [activities]);
+      return {
+        totalPosts: posts,
+        totalDrafts: drafts,
+        totalScheduled: scheduled,
+        activeDays: days.size,
+      };
+    }, [activities, tweets, threads]);
 
   // Generate calendar grid with WAT dates
   const { calendarData, monthLabels } = useMemo(() => {
@@ -521,47 +533,66 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
       </div>
 
       {/* Stats cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
-          <h2 className="text-sm font-medium text-neutral-400 mb-1">
-            Total Posts
-          </h2>
-          <p className="text-2xl font-bold text-white flex items-center">
-            <span className="text-blue-400 mr-2">•</span>
-            {totalPosts}
-          </p>
+      {!hasLoadedOnce && isLoading ? (
+        <div className="flex justify-center items-center h-32">
+          <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-blue-500"></div>
         </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-4">
+            <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
+              <h2 className="text-sm font-medium text-neutral-400 mb-1">
+                Total Posts
+              </h2>
+              <p className="text-2xl font-bold text-white flex items-center">
+                <span className="text-blue-400 mr-2">•</span>
+                {totalPosts}
+              </p>
+            </div>
 
-        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
-          <h2 className="text-sm font-medium text-neutral-400 mb-1">
-            Total Drafts
-          </h2>
-          <p className="text-2xl font-bold text-white flex items-center">
-            <span className="text-purple-400 mr-2">•</span>
-            {totalDrafts}
-          </p>
-        </div>
+            <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
+              <h2 className="text-sm font-medium text-neutral-400 mb-1">
+                Total Drafts
+              </h2>
+              <p className="text-2xl font-bold text-white flex items-center">
+                <span className="text-purple-400 mr-2">•</span>
+                {totalDrafts}
+              </p>
+            </div>
 
-        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
-          <h2 className="text-sm font-medium text-neutral-400 mb-1">
-            Active Days
-          </h2>
-          <p className="text-2xl font-bold text-white flex items-center">
-            <span className="text-green-400 mr-2">•</span>
-            {activeDays}
-          </p>
-        </div>
+            <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
+              <h2 className="text-sm font-medium text-neutral-400 mb-1">
+                Total Scheduled
+              </h2>
+              <p className="text-2xl font-bold text-white flex items-center">
+                <span className="text-yellow-400 mr-2">•</span>
+                {totalScheduled}
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 gap-4 mb-6">
+            <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
+              <h2 className="text-sm font-medium text-neutral-400 mb-1">
+                Active Days
+              </h2>
+              <p className="text-2xl font-bold text-white flex items-center">
+                <span className="text-green-400 mr-2">•</span>
+                {activeDays}
+              </p>
+            </div>
 
-        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
-          <h2 className="text-sm font-medium text-neutral-400 mb-1">
-            Current Streak
-          </h2>
-          <p className="text-2xl font-bold text-white flex items-center">
-            <span className="text-orange-400 mr-2">•</span>
-            {currentStreak} days
-          </p>
-        </div>
-      </div>
+            <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
+              <h2 className="text-sm font-medium text-neutral-400 mb-1">
+                Current Streak
+              </h2>
+              <p className="text-2xl font-bold text-white flex items-center">
+                <span className="text-orange-400 mr-2">•</span>
+                {currentStreak} days
+              </p>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Calendar container */}
       <div className="bg-black border border-neutral-800 rounded-xl shadow-lg p-6">
@@ -779,6 +810,10 @@ export const ActivityPage: React.FC = () => {
   const [timeRange, setTimeRange] = useState<
     "month" | "3months" | "6months" | "year"
   >("year");
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  useEffect(() => {
+    if (!isLoading) setHasLoadedOnce(true);
+  }, [isLoading]);
 
   // Helper to get the start date for the selected time range
   const getStartDate = (range: typeof timeRange): Date => {
@@ -867,9 +902,18 @@ export const ActivityPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-black text-white">
       <div className="container mx-auto max-w-6xl px-4 py-8">
-        {isLoading ? (
-          <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        {!hasLoadedOnce ? (
+          <div className="flex flex-col justify-center items-center h-[60vh] w-full">
+            <div className="animate-spin rounded-full h-14 w-14 border-t-2 border-b-2 border-blue-500 mb-6"></div>
+            <div className="w-64 h-3 bg-neutral-800 rounded-full overflow-hidden mb-2">
+              <div
+                className="h-full bg-gradient-to-r from-orange-400 via-blue-500 to-purple-500 animate-pulse"
+                style={{ width: "80%" }}
+              ></div>
+            </div>
+            <div className="text-neutral-400 mt-2 text-lg font-medium">
+              Loading your activity data…
+            </div>
           </div>
         ) : (
           <ActivityCalendar
