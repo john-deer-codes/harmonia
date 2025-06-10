@@ -1,11 +1,14 @@
-// /app/api/cron/publish-scheduled-content/route.ts
+// /app/api/cron/schedules/publish-scheduled-content/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { publishTweet, publishThread } from "../../../../lib/twitter/publisher";
-import { logToFile, logError } from "../../../../utils/logger";
+import {
+  publishTweet,
+  publishThread,
+} from "../../../../../lib/twitter/publisher";
+import { logToFile, logError } from "../../../../../utils/logger";
 import {
   scheduledThreadsService,
   scheduledTweetsService,
-} from "../../../../lib/db/services";
+} from "../../../../../lib/db/services";
 import { ScheduledThread, ScheduledTweet } from "@/lib/db/schema";
 
 export async function POST(request: NextRequest) {

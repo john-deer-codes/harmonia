@@ -1,10 +1,10 @@
-// /app/api/cron/campaigns-starting-soon/route.ts
+// /app/api/cron/campaigns/campaigns-starting-soon/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { logToFile, logError } from "../../../../utils/logger";
+import { logToFile, logError } from "../../../../../utils/logger";
 import {
   campaignService,
   notificationService,
-} from "../../../../lib/db/services";
+} from "../../../../../lib/db/services";
 
 /**
  * Check for campaigns starting soon and send reminder notifications

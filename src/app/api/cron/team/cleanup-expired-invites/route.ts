@@ -1,7 +1,7 @@
-// /app/api/cron/cleanup-expired-invites/route.ts
+// /app/api/cron/team/cleanup-expired-invites/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { logToFile, logError } from "../../../../utils/logger";
-import { teamInvitesService } from "../../../../lib/db/services";
+import { logToFile, logError } from "../../../../../utils/logger";
+import { teamInvitesService } from "../../../../../lib/db/services";
 
 export async function POST(request: NextRequest) {
   try {

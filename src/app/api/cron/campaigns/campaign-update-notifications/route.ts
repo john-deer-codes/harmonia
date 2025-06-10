@@ -1,10 +1,10 @@
-// /app/api/cron/campaign-update-notifications/route.ts
+// /app/api/cron/campaigns/campaign-update-notifications/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { logToFile, logError } from "../../../../utils/logger";
+import { logToFile, logError } from "../../../../../utils/logger";
 import {
   campaignService,
   notificationService,
-} from "../../../../lib/db/services";
+} from "../../../../../lib/db/services";
 
 /**
  * Process pending campaign update notifications
