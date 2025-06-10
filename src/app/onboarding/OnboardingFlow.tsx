@@ -141,55 +141,6 @@ const OnboardingFlow = ({ user }: { user: TwitterUserData }) => {
     loadOnboardingState();
   }, [router]);
 
-  // // Load saved onboarding state on mount
-  // useEffect(() => {
-  //   const loadOnboardingState = async () => {
-  //     try {
-  //       const response = await fetch("/api/users/onboarding");
-  //       if (response.ok) {
-  //         const data = await response.json();
-  //         if (data.onboardingCompleted) {
-  //           router.push("/dashboard");
-  //           return;
-  //         }
-
-  //         // Determine the correct step based on the data
-  //         let currentStep: OnboardingStep = "welcome";
-  //         if (data.walletAddress) {
-  //           currentStep = "preferences";
-  //         } else if (data.emailVerified) {
-  //           currentStep = "wallet-connect";
-  //         } else if (data.email) {
-  //           currentStep = "email-verification";
-  //         }
-
-  //         // Update state with saved data
-  //         setState((prev) => ({
-  //           ...prev,
-  //           currentStep,
-  //           email: data.email,
-  //           isEmailVerified: data.emailVerified || false,
-  //           walletAddress: data.walletAddress || undefined,
-  //           preferences: {
-  //             emailNotifications:
-  //               data.contentPreferences?.emailNotifications ??
-  //               prev.preferences.emailNotifications,
-  //             contentTypes:
-  //               data.contentPreferences?.contentTypes ??
-  //               prev.preferences.contentTypes,
-  //             timezone: data.timezone || prev.preferences.timezone,
-  //           },
-  //         }));
-
-  //         console.log("Loaded onboarding state, current step:", currentStep);
-  //       }
-  //     } catch (error) {
-  //       console.error("Error loading onboarding state:", error);
-  //     }
-  //   };
-  //   loadOnboardingState();
-  // }, [router]);
-
   const currentStep = steps.find((s) => s.id === state.currentStep)!;
 
   // UPDATE the updateOnboardingData function:
@@ -235,44 +186,6 @@ const OnboardingFlow = ({ user }: { user: TwitterUserData }) => {
       toast.error("Failed to save your preferences");
     }
   };
-
-  // const updateOnboardingData = async (
-  //   data: Partial<OnboardingState>,
-  //   complete = false
-  // ) => {
-  //   try {
-  //     console.log("Updating onboarding data:", {
-  //       ...data,
-  //       completeOnboarding: complete,
-  //     });
-  //     const response = await fetch("/api/users/onboarding", {
-  //       method: "POST",
-  //       headers: { "Content-Type": "application/json" },
-  //       body: JSON.stringify({
-  //         ...data,
-  //         completeOnboarding: complete,
-  //       }),
-  //     });
-
-  //     if (!response.ok) {
-  //       throw new Error("Failed to update onboarding data");
-  //     }
-
-  //     // Log success for debugging
-  //     console.log("Successfully updated onboarding data");
-
-  //     // If we're marking as complete, also update local state
-  //     if (complete) {
-  //       setState((prev) => ({
-  //         ...prev,
-  //         // Any additional state updates needed
-  //       }));
-  //     }
-  //   } catch (error) {
-  //     console.error("Error updating onboarding:", error);
-  //     toast.error("Failed to save your preferences");
-  //   }
-  // };
 
   const handleNext = async () => {
     const stepIndex = steps.findIndex((s) => s.id === state.currentStep);
@@ -354,16 +267,15 @@ const OnboardingFlow = ({ user }: { user: TwitterUserData }) => {
       return;
     }
 
-    const nextStep = steps[stepIndex + 1].id as OnboardingStep;
-    setState((prev) => ({ ...prev, currentStep: nextStep }));
-
-    // Save progress after each step
+    // Save progress BEFORE changing step
     if (state.currentStep === "email") {
       await updateOnboardingData({ email: state.email });
     }
-    // else if (state.currentStep === "wallet-connect" && publicKey) {
-    //   await updateOnboardingData({ walletAddress: publicKey.toBase58() });
-    // }
+
+    const nextStep = steps[stepIndex + 1].id as OnboardingStep;
+    setState((prev) => ({ ...prev, currentStep: nextStep }));
+
+  
   };
 
   const updateEmail = (email: string) => {
@@ -394,21 +306,6 @@ const OnboardingFlow = ({ user }: { user: TwitterUserData }) => {
       preferences: updatedPreferences,
     });
   };
-  // const updatePreferences = (
-  //   contentTypes: ("tweets" | "threads" | "scheduled")[]
-  // ) => {
-  //   setState((prev) => ({
-  //     ...prev,
-  //     preferences: { ...prev.preferences, contentTypes },
-  //   }));
-  //   // Save preferences immediately
-  //   updateOnboardingData({
-  //     preferences: {
-  //       ...state.preferences,
-  //       contentTypes,
-  //     },
-  //   });
-  // };
 
   const handleEmailVerified = async () => {
     try {
