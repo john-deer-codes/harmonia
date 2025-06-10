@@ -48,12 +48,16 @@ export async function POST(request: NextRequest) {
 
     await session.update("twitter_session", JSON.stringify(updatedSessionData));
 
+    if (!refreshToken) {
+      throw Error("Error: Twitter Refresh token is undefined");
+    }
     // Update database
-    await userTokensService.updateUserTokens(
-      userData.id,
+    await userTokensService.refreshUserTokens({
+      userId: userData.id,
       accessToken,
-      new Date(Date.now() + expiresIn * 1000).toISOString()
-    );
+      refreshToken,
+      expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
+    });
 
     return NextResponse.json({
       success: true,

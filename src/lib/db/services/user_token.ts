@@ -62,26 +62,6 @@ export class PrismaUserTokensService {
     }
   }
 
-  // Update specific token fields (access token and expiration)
-  async updateUserTokens(
-    userId: string,
-    accessToken: string,
-    expiresAt: string
-  ): Promise<void> {
-    try {
-      await this.prisma.user_tokens.update({
-        where: { userId },
-        data: {
-          accessToken,
-          expiresAt,
-        },
-      });
-    } catch (error) {
-      console.error("Error updating user tokens:", error);
-      throw new Error("Failed to update user tokens");
-    }
-  }
-
   // Fully update user tokens (including refresh token)
   async refreshUserTokens(tokens: TokenData): Promise<void> {
     try {

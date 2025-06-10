@@ -36,44 +36,76 @@ export async function POST(request: NextRequest) {
       totalProcessed: 0,
     };
 
+    // Filter out tweets that are part of threads
+    const standaloneTweets = pendingTweets.filter((tweet) => !tweet.threadId);
+
     // Process standalone tweets
-    for (const tweet of pendingTweets) {
-      if (!tweet.threadId) {
-        try {
-          // Make sure tweet has userId
-          if (!tweet.userId) {
-            throw new Error(`Tweet ${tweet.id} has no userId`);
-          }
-
-          await publishTweet(tweet);
-          await scheduledTweetsService.updateTweetStatus(tweet.id, "published");
-
-          // results.tweets.push({
-          //   id: tweet.id,
-          //   status: "published",
-          // });
-          results.totalProcessed++;
-
-          logToFile(`Successfully published tweet ${tweet.id}`);
-        } catch (error) {
-          logError(error, `Failed to publish tweet ${tweet.id}`);
-          await scheduledTweetsService.updateTweetStatus(
-            tweet.id,
-            "failed",
-            error instanceof Error ? error.message : "Unknown error"
-          );
-
-          // results.tweets.push({
-          //   id: tweet.id,
-          //   status: "error",
-          //   error: error instanceof Error ? error.message : "Unknown error",
-          // });
+    for (const tweet of standaloneTweets) {
+      // Check for userTokens
+      if (!tweet.userTokens) {
+        logError(
+          new Error("No user tokens found for tweet " + tweet.id),
+          `Tweet ${tweet.id}`
+        );
+        await scheduledTweetsService.updateTweetStatus(
+          tweet.id,
+          "failed",
+          "No user tokens found"
+        );
+        results.tweets.push({
+          ...tweet,
+          status: "failed",
+          error: "No user tokens found",
+        });
+        continue;
+      }
+      try {
+        // Make sure tweet has userId
+        if (!tweet.userId) {
+          throw new Error(`Tweet ${tweet.id} has no userId`);
         }
+
+        await publishTweet(tweet);
+        await scheduledTweetsService.updateTweetStatus(tweet.id, "published");
+        results.tweets.push({ ...tweet, status: "published" });
+        results.totalProcessed++;
+
+        logToFile(`Successfully published tweet ${tweet.id}`);
+      } catch (error) {
+        logError(error, `Failed to publish tweet ${tweet.id}`);
+        await scheduledTweetsService.updateTweetStatus(
+          tweet.id,
+          "failed",
+          error instanceof Error ? error.message : "Unknown error"
+        );
+        results.tweets.push({
+          ...tweet,
+          status: "failed",
+          error: error instanceof Error ? error.message : "Unknown error",
+        });
       }
     }
 
     // Process threads
     for (const thread of pendingThreads) {
+      // Check for userTokens
+      if (!thread.userTokens) {
+        logError(
+          new Error("No user tokens found for thread " + thread.id),
+          `Thread ${thread.id}`
+        );
+        await scheduledThreadsService.updateThreadStatus(
+          thread.id,
+          "failed",
+          "No user tokens found"
+        );
+        results.threads.push({
+          ...thread,
+          status: "failed",
+          error: "No user tokens found",
+        });
+        continue;
+      }
       try {
         // Get all tweets for this thread
         const threadTweets = pendingTweets
@@ -98,16 +130,14 @@ export async function POST(request: NextRequest) {
           "published"
         );
 
-        // Update individual tweet statuses
+        // Update individual tweet statuses using scheduledTweetsService
         for (const tweet of threadTweets) {
           await scheduledTweetsService.updateTweetStatus(tweet.id, "published");
         }
-
-        // results.threads.push({
-        //   id: thread.id,
-        //   status: "success",
-        //   tweetsCount: threadTweets.length,
-        // });
+        results.threads.push({
+          ...thread,
+          status: "published",
+        });
         results.totalProcessed++;
 
         logToFile(
@@ -120,12 +150,11 @@ export async function POST(request: NextRequest) {
           "failed",
           error instanceof Error ? error.message : "Unknown error"
         );
-
-        // results.threads.push({
-        //   id: thread.id,
-        //   status: "failed",
-        //   error: error instanceof Error ? error.message : "Unknown error",
-        // });
+        results.threads.push({
+          ...thread,
+          status: "failed",
+          error: error instanceof Error ? error.message : "Unknown error",
+        });
       }
     }
 

@@ -20,12 +20,17 @@ async function refreshTokenIfNeeded(userTokens: TokenData): Promise<string> {
       const { accessToken, refreshToken, expiresIn } =
         await client.refreshOAuth2Token(userTokens.refreshToken);
 
-      // Update tokens in database
-      await userTokensService.updateUserTokens(
-        userTokens.userId,
+      if (!refreshToken) {
+        throw new Error("No refresh token returned from Twitter API");
+      }
+
+      // Update tokens in database (accessToken, refreshToken, expiresAt)
+      await userTokensService.refreshUserTokens({
+        userId: userTokens.userId,
         accessToken,
-        new Date(Date.now() + expiresIn * 1000).toISOString()
-      );
+        refreshToken,
+        expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
+      });
 
       return accessToken;
     } catch (error) {

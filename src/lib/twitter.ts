@@ -86,11 +86,15 @@ export async function getTwitterClient(
             );
           }
 
-          await userTokensService.updateUserTokens(
-            userData.id,
+          if (!refreshToken) {
+            throw Error("Error: Twitter Refresh token is undefined");
+          }
+          await userTokensService.refreshUserTokens({
+            userId: userData.id,
             accessToken,
-            new Date(Date.now() + expiresIn * 1000).toISOString()
-          );
+            refreshToken,
+            expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
+          });
 
           const v2Client = new TwitterApi(accessToken);
 
@@ -354,11 +358,12 @@ export function normalizeTweetUrl(url: string): string | null {
 //             );
 //           }
 
-//           await userTokensService.updateUserTokens(
-//             userData.id,
+//           await userTokensService.refreshUserTokens({
+//             userId: userData.id,
 //             accessToken,
-//             new Date(newExpiresAt).toISOString()
-//           );
+//             refreshToken,
+//             expiresAt: new Date(newExpiresAt).toISOString(),
+//           });
 
 //           const v2Client = new TwitterApi(accessToken);
 
