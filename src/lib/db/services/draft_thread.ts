@@ -1,7 +1,17 @@
 import { DraftStatus, PrismaClient } from "@prisma/client";
 import { DraftThread, DraftTweet } from "../schema";
 import { notificationService } from "@/lib/db/services";
+import { PaginatedResponse, PaginationOptions } from "./common";
 // import { DraftStatus } from "@/types/tweet";
+
+export interface ContentFilters {
+  userId?: string;
+  threadId?: string;
+  teamId?: string;
+  status?: DraftStatus | DraftStatus[];
+  slotId?: string;
+  campaignId?: string;
+}
 
 export class PrismaDraftThreadsService {
   private prisma: PrismaClient;
@@ -324,6 +334,181 @@ export class PrismaDraftThreadsService {
     );
 
     return threadsWithTweets;
+  }
+
+  async getPaginatedDraftTweets(
+    filters: ContentFilters,
+    options: PaginationOptions = {}
+  ): Promise<PaginatedResponse<DraftTweet>> {
+    const page = options.page || 1;
+    const limit = Math.min(options.limit || 10, 100); // Cap at 100
+    const skip = (page - 1) * limit;
+    const orderBy = options.orderBy || "updatedAt";
+    const orderDirection = options.orderDirection || "desc";
+
+    const where: any = {};
+
+    if (filters.userId) where.userId = filters.userId;
+    if (filters.teamId) where.teamId = filters.teamId;
+    if (filters.slotId) where.slotId = filters.slotId;
+    if (filters.campaignId) where.campaignId = filters.campaignId;
+
+    if (filters.status) {
+      if (Array.isArray(filters.status)) {
+        where.status = { in: filters.status };
+      } else {
+        where.status = filters.status;
+      }
+    }
+
+    const [tweets, total] = await Promise.all([
+      this.prisma.draft_tweets.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { [orderBy]: orderDirection },
+      }),
+      this.prisma.draft_tweets.count({ where }),
+    ]);
+
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      data: tweets.map((tweet) => this.adaptDraftTweet(tweet)),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1,
+      },
+    };
+  }
+
+  async getPaginatedDraftThreads(
+    filters: ContentFilters,
+    options: PaginationOptions = {}
+  ): Promise<PaginatedResponse<{ thread: DraftThread; tweets: DraftTweet[] }>> {
+    const page = options.page || 1;
+    const limit = Math.min(options.limit || 10, 100);
+    const skip = (page - 1) * limit;
+    const orderBy = options.orderBy || "updatedAt";
+    const orderDirection = options.orderDirection || "desc";
+
+    const where: any = {};
+
+    if (filters.userId) where.userId = filters.userId;
+    if (filters.teamId) where.teamId = filters.teamId;
+    if (filters.slotId) where.slotId = filters.slotId;
+    if (filters.campaignId) where.campaignId = filters.campaignId;
+
+    if (filters.status) {
+      if (Array.isArray(filters.status)) {
+        where.status = { in: filters.status };
+      } else {
+        where.status = filters.status;
+      }
+    }
+
+    const [threads, total] = await Promise.all([
+      this.prisma.draft_threads.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { [orderBy]: orderDirection },
+      }),
+      this.prisma.draft_threads.count({ where }),
+    ]);
+
+    const threadsWithTweets = await Promise.all(
+      threads.map(async (thread) => {
+        const tweets = await this.prisma.draft_tweets.findMany({
+          where: { threadId: thread.id },
+          orderBy: { position: "asc" },
+        });
+
+        return {
+          thread: this.adaptDraftThread(thread),
+          tweets: tweets.map((tweet) => this.adaptDraftTweet(tweet)),
+        };
+      })
+    );
+
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      data: threadsWithTweets,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1,
+      },
+    };
+  }
+
+  // Combined method for both tweets and threads
+  async getPaginatedContent(
+    filters: ContentFilters,
+    options: PaginationOptions = {}
+  ): Promise<
+    PaginatedResponse<
+      DraftTweet | { thread: DraftThread; tweets: DraftTweet[] }
+    >
+  > {
+    const [tweetsResponse, threadsResponse] = await Promise.all([
+      this.getPaginatedDraftTweets(
+        { ...filters, threadId: undefined },
+        options
+      ),
+      this.getPaginatedDraftThreads(filters, options),
+    ]);
+
+    // Merge and sort by updatedAt
+    const allContent = [
+      ...tweetsResponse.data.map((tweet) => ({
+        type: "tweet" as const,
+        data: tweet,
+        updatedAt: tweet.updatedAt,
+      })),
+      ...threadsResponse.data.map((thread) => ({
+        type: "thread" as const,
+        data: thread,
+        updatedAt: thread.thread.updatedAt,
+      })),
+    ];
+
+    const orderDirection = options.orderDirection || "desc";
+    allContent.sort((a, b) => {
+      const aDate = new Date(a.updatedAt);
+      const bDate = new Date(b.updatedAt);
+      return orderDirection === "desc"
+        ? bDate.getTime() - aDate.getTime()
+        : aDate.getTime() - bDate.getTime();
+    });
+
+    const page = options.page || 1;
+    const limit = Math.min(options.limit || 10, 100);
+    const skip = (page - 1) * limit;
+    const paginatedContent = allContent.slice(skip, skip + limit);
+
+    const total = allContent.length;
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      data: paginatedContent.map((item) => item.data),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1,
+      },
+    };
   }
 
   // Delete a draft thread and its associated tweets

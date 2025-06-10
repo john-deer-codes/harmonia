@@ -122,7 +122,7 @@ export default function ContentStudioPage() {
       description: "Approve and Reject Submitted Content",
       icon: BadgeCheck,
       color: "text-purple-500",
-      href: "/content/purgatory",
+      href: "/content/view?status=pending_approval",
     },
     {
       title: "Content Calendar",

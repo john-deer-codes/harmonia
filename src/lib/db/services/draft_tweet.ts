@@ -1,5 +1,6 @@
-import { PrismaClient } from "@prisma/client";
+import { DraftStatus, PrismaClient } from "@prisma/client";
 import { DraftTweet } from "../schema";
+import { PaginatedResponse, PaginationOptions } from "./common";
 
 export class PrismaDraftTweetsService {
   private prisma: PrismaClient;

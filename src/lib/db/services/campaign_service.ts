@@ -14,6 +14,7 @@ import {
 } from "@prisma/client";
 import { PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
+import { PaginatedResponse } from "./common";
 
 export interface CampaignFilters {
   // Owner filters
@@ -71,18 +72,6 @@ export interface PaginationOptions {
     | "budget"
     | "baseFee";
   orderDirection?: "asc" | "desc";
-}
-
-export interface PaginatedResponse<T> {
-  data: T[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-    hasNext: boolean;
-    hasPrev: boolean;
-  };
 }
 
 export interface ApplicationData {
