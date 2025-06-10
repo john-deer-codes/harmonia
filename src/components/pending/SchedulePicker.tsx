@@ -1,4 +1,4 @@
-// /components/purgatory/SchedulePicker.tsx
+// /components/pending/SchedulePicker.tsx
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -547,4 +547,3 @@ export default function SchedulePickerModal({
     </Dialog>
   );
 }
-

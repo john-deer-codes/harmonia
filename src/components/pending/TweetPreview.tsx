@@ -1,4 +1,4 @@
-// /components/purgatory/TweetPreview.tsx
+// /components/pending/TweetPreview.tsx
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";

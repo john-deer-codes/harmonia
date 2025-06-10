@@ -3,7 +3,7 @@ import {
   ScheduledItem,
   ScheduledTweet,
   ScheduledThread,
-} from "@/components/purgatory/Columns";
+} from "@/components/pending/Columns";
 
 export const formatDate = (dateString: string) => {
   return new Date(dateString).toLocaleDateString("en-US", {

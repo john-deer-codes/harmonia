@@ -1,4 +1,4 @@
-// /components/purgatory/Columns.tsx
+// /components/pending/Columns.tsx
 import { ColumnDef } from "@tanstack/react-table";
 import { Tweet, Thread, ThreadWithTweets, DraftStatus } from "@/types/drafts";
 import { Badge } from "@/components/ui/badge";

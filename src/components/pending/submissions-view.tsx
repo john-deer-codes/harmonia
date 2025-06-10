@@ -1,9 +1,9 @@
-// /components/purgatory/submissions-view.tsx
+// /components/pending/submissions-view.tsx
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { ScheduledTable } from "@/components/purgatory/ScheduledTable";
-import { ScheduledItem } from "@/components/purgatory/Columns";
+import { ScheduledTable } from "@/components/pending/ScheduledTable";
+import { ScheduledItem } from "@/components/pending/Columns";
 import { Card } from "@/components/ui/card";
 import { SortingState } from "@tanstack/react-table";
 import {

@@ -32,7 +32,7 @@ import {
   removeMediaFile,
   storeMediaFile,
 } from "../../lib/storage/indexedDB";
-import SchedulePickerModal from "../purgatory/SchedulePicker";
+import SchedulePickerModal from "../pending/SchedulePicker";
 import { cn } from "@/utils/ts-merge";
 import PublishingModal from "./PublishingModal";
 import MentionInput from "./MentionInput";

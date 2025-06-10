@@ -1,4 +1,4 @@
-// /components/purgatory/ScheduledTable.tsx
+// /components/pending/ScheduledTable.tsx
 import React, { useState } from "react";
 import {
   Table,
@@ -47,7 +47,6 @@ export function ScheduledTable({
   onSortingChange,
   className = "",
 }: ScheduledTableProps) {
-  
   // Table State
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);

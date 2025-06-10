@@ -1,5 +1,5 @@
 // /app/content/submissions/page.tsx
-import SubmissionsView from "@/components/purgatory/submissions-view";
+import SubmissionsView from "@/components/pending/submissions-view";
 import { divide } from "lodash";
 
 export const metadata = {
