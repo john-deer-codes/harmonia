@@ -253,16 +253,33 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
               );
             }
           } else if (mainPart.startsWith("@")) {
+            // Make Twitter handle clickable in displayOnly mode
+            const handleLink = `https://twitter.com/${mainPart.slice(1)}`;
             element = (
               <>
-                <span
-                  key={`${mainPart}-${lineIndex}-${index}`}
-                  className={
-                    isValidUsername(mainPart) ? TWITTER_BLUE : "text-red-300"
-                  }
-                >
-                  {mainPart}
-                </span>
+                {displayOnly ? (
+                  <a
+                    key={`${mainPart}-${lineIndex}-${index}`}
+                    href={handleLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={
+                      isValidUsername(mainPart) ? TWITTER_BLUE : "text-red-300"
+                    }
+                    style={{ pointerEvents: "auto" }}
+                  >
+                    {mainPart}
+                  </a>
+                ) : (
+                  <span
+                    key={`${mainPart}-${lineIndex}-${index}`}
+                    className={
+                      isValidUsername(mainPart) ? TWITTER_BLUE : "text-red-300"
+                    }
+                  >
+                    {mainPart}
+                  </span>
+                )}
                 {trailingPunct && (
                   <span key={`punct-${mainPart}-${lineIndex}-${index}`}>
                     {trailingPunct}
@@ -289,7 +306,23 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
               </>
             );
           } else if (isValidUrl(word)) {
-            element = (
+            // Make links clickable in displayOnly mode
+            let url = word;
+            if (!/^https?:\/\//i.test(url)) {
+              url = "https://" + url;
+            }
+            element = displayOnly ? (
+              <a
+                key={`${word}-${lineIndex}-${index}`}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={TWITTER_BLUE}
+                style={{ pointerEvents: "auto" }}
+              >
+                {word}
+              </a>
+            ) : (
               <span
                 key={`${word}-${lineIndex}-${index}`}
                 className={TWITTER_BLUE}
