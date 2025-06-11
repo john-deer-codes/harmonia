@@ -727,13 +727,7 @@ export class PrismaCampaignService {
               threadId: draftId,
               createdAt: creationDate,
               updatedAt: creationDate,
-              status: "draft",
               content: `This tweet is how you start writing for ${campaign.owner.name}'s Campaign Slot titled: ${campaign.name} that you won`,
-              tags: JSON.stringify([]),
-              userId: application.applicantId, // User is the owner of the draft;
-              scheduledFor: campaign.endDate,
-              teamId: null,
-              campaignId: campaign.id,
             },
           });
 
@@ -900,7 +894,6 @@ export class PrismaCampaignService {
             select: {
               id: true,
               draftId: true,
-              draftType: true,
               accessToken: true,
             },
           },
@@ -922,47 +915,20 @@ export class PrismaCampaignService {
         }
 
         // Update draft content status
-        const { draftId, draftType } = updatedWonCampaignBid.sharedDraft;
+        const { draftId } = updatedWonCampaignBid.sharedDraft;
         const newStatus = incrementRevision
           ? "draft"
           : isSubmitted
             ? "pending_approval"
             : "draft";
 
-        if (draftType === "tweet") {
-          await this.prisma.draft_tweets.update({
-            where: { id: draftId },
-            data: {
-              status: newStatus,
-              updatedAt: new Date().toISOString(),
-            },
-          });
-        } else if (draftType === "thread") {
-          await this.prisma.draft_threads.update({
-            where: { id: draftId },
-            data: {
-              status: newStatus,
-              updatedAt: new Date().toISOString(),
-            },
-          });
-
-          // Update all tweets in the thread
-          const thread = await this.prisma.draft_threads.findUnique({
-            where: { id: draftId },
-            select: { tweetIds: true },
-          });
-
-          if (thread) {
-            const tweetIds = JSON.parse(thread.tweetIds);
-            await this.prisma.draft_tweets.updateMany({
-              where: { id: { in: tweetIds } },
-              data: {
-                status: newStatus,
-                updatedAt: new Date().toISOString(),
-              },
-            });
-          }
-        }
+        await this.prisma.draft_threads.update({
+          where: { id: draftId },
+          data: {
+            status: newStatus,
+            updatedAt: new Date().toISOString(),
+          },
+        });
       }
 
       return updatedWonCampaignBid;
@@ -1224,7 +1190,6 @@ export class PrismaCampaignService {
             select: {
               id: true,
               draftId: true,
-              draftType: true,
               status: true,
               accessToken: true,
             },
@@ -1240,66 +1205,39 @@ export class PrismaCampaignService {
 
           // If there's a shared draft, get the actual draft content
           if (slot.sharedDraft) {
-            const { draftId, draftType } = slot.sharedDraft;
+            const { draftId } = slot.sharedDraft;
 
-            if (draftType === "tweet") {
-              const tweet = await this.prisma.draft_tweets.findUnique({
-                where: { id: draftId },
-                select: {
-                  id: true,
-                  content: true,
-                  mediaMetadata: true,
-                  status: true,
-                  tags: true,
-                  createdAt: true,
-                  updatedAt: true,
-                  scheduledFor: true,
+            const thread = await this.prisma.draft_threads.findUnique({
+              where: { id: draftId },
+              include: {
+                tweets: {
+                  select: {
+                    id: true,
+                    content: true,
+                    mediaMetadata: true,
+                    position: true,
+                  },
+                  orderBy: { position: "asc" },
                 },
-              });
+              },
+            });
 
-              if (tweet) {
-                draftContent = {
+            if (thread) {
+              draftContent = {
+                ...thread,
+                tweetIds: thread.tweetIds ? JSON.parse(thread.tweetIds) : [],
+                tags: thread.tags ? JSON.stringify(thread.tags) : [],
+                tweets: thread.tweets.map((tweet) => ({
                   ...tweet,
                   mediaMetadata: tweet.mediaMetadata
-                    ? JSON.parse(tweet.mediaMetadata)
+                    ? JSON.stringify(tweet.mediaMetadata)
                     : null,
-                  tags: tweet.tags ? JSON.parse(tweet.tags) : [],
-                };
-                contentMetadata = { type: "tweet" };
-              }
-            } else if (draftType === "thread") {
-              const thread = await this.prisma.draft_threads.findUnique({
-                where: { id: draftId },
-                include: {
-                  tweets: {
-                    select: {
-                      id: true,
-                      content: true,
-                      mediaMetadata: true,
-                      position: true,
-                    },
-                    orderBy: { position: "asc" },
-                  },
-                },
-              });
-
-              if (thread) {
-                draftContent = {
-                  ...thread,
-                  tweetIds: thread.tweetIds ? JSON.parse(thread.tweetIds) : [],
-                  tags: thread.tags ? JSON.parse(thread.tags) : [],
-                  tweets: thread.tweets.map((tweet) => ({
-                    ...tweet,
-                    mediaMetadata: tweet.mediaMetadata
-                      ? JSON.parse(tweet.mediaMetadata)
-                      : null,
-                  })),
-                };
-                contentMetadata = {
-                  type: "thread",
-                  tweetCount: thread.tweets.length,
-                };
-              }
+                })),
+              };
+              contentMetadata = {
+                type: "thread",
+                tweetCount: thread.tweets.length,
+              };
             }
           }
 
@@ -1309,8 +1247,6 @@ export class PrismaCampaignService {
             const metrics = await this.prisma.engagement_metrics.findFirst({
               where: {
                 contentId: draftContent.id,
-                contentType:
-                  contentMetadata?.type === "tweet" ? "tweet" : "thread",
               },
               select: {
                 likeCount: true,
@@ -1985,7 +1921,6 @@ export class PrismaCampaignService {
     sharedDrafts: Array<{
       id: string;
       draftId: string;
-      draftType: string;
       status: string;
       accessToken: string;
       canComment: boolean;
@@ -2021,7 +1956,6 @@ export class PrismaCampaignService {
             select: {
               id: true,
               draftId: true,
-              draftType: true,
               status: true,
               accessToken: true,
               canComment: true,
@@ -2054,7 +1988,6 @@ export class PrismaCampaignService {
       let sharedDrafts: Array<{
         id: string;
         draftId: string;
-        draftType: string;
         status: string;
         accessToken: string;
         canComment: boolean;
@@ -2068,63 +2001,36 @@ export class PrismaCampaignService {
         let contentType = "unknown";
 
         if (wonSlot.sharedDraft) {
-          const { draftId, draftType } = wonSlot.sharedDraft;
+          const { draftId } = wonSlot.sharedDraft;
 
-          if (draftType === "tweet") {
-            const tweet = await this.prisma.draft_tweets.findUnique({
-              where: { id: draftId },
-              select: {
-                id: true,
-                content: true,
-                mediaMetadata: true,
-                status: true,
-                tags: true,
-                createdAt: true,
-                updatedAt: true,
-                scheduledFor: true,
+          const thread = await this.prisma.draft_threads.findUnique({
+            where: { id: draftId },
+            include: {
+              tweets: {
+                select: {
+                  id: true,
+                  content: true,
+                  mediaMetadata: true,
+                  position: true,
+                },
+                orderBy: { position: "asc" },
               },
-            });
+            },
+          });
 
-            if (tweet) {
-              draftContent = {
+          if (thread) {
+            draftContent = {
+              ...thread,
+              tweetIds: thread.tweetIds ? JSON.parse(thread.tweetIds) : [],
+              tags: thread.tags ? JSON.stringify(thread.tags) : [],
+              tweets: thread.tweets.map((tweet) => ({
                 ...tweet,
                 mediaMetadata: tweet.mediaMetadata
-                  ? JSON.parse(tweet.mediaMetadata)
+                  ? JSON.stringify(tweet.mediaMetadata)
                   : null,
-                tags: tweet.tags ? JSON.parse(tweet.tags) : [],
-              };
-              contentType = "tweet";
-            }
-          } else if (draftType === "thread") {
-            const thread = await this.prisma.draft_threads.findUnique({
-              where: { id: draftId },
-              include: {
-                tweets: {
-                  select: {
-                    id: true,
-                    content: true,
-                    mediaMetadata: true,
-                    position: true,
-                  },
-                  orderBy: { position: "asc" },
-                },
-              },
-            });
-
-            if (thread) {
-              draftContent = {
-                ...thread,
-                tweetIds: thread.tweetIds ? JSON.parse(thread.tweetIds) : [],
-                tags: thread.tags ? JSON.parse(thread.tags) : [],
-                tweets: thread.tweets.map((tweet) => ({
-                  ...tweet,
-                  mediaMetadata: tweet.mediaMetadata
-                    ? JSON.parse(tweet.mediaMetadata)
-                    : null,
-                })),
-              };
-              contentType = "thread";
-            }
+              })),
+            };
+            contentType = "thread";
           }
 
           // Get engagement metrics for this content
@@ -2133,7 +2039,6 @@ export class PrismaCampaignService {
             const metrics = await this.prisma.engagement_metrics.findFirst({
               where: {
                 contentId: draftContent.id,
-                contentType: contentType === "tweet" ? "tweet" : "thread",
               },
               select: {
                 likeCount: true,
@@ -2187,7 +2092,6 @@ export class PrismaCampaignService {
         select: {
           id: true,
           draftId: true,
-          draftType: true,
           status: true,
           accessToken: true,
           canComment: true,

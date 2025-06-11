@@ -1,19 +1,21 @@
 // src/components/ThreadPreview.tsx
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Tweet } from "@/types/drafts";
+import { DraftStatus, Tweet } from "@/types/drafts";
 import Image from "next/image";
 import { useUserAccount } from "./context/account";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
 
 interface ThreadPreviewProps {
   tweets: Tweet[];
+  status: DraftStatus;
   onClose: () => void;
   getMediaUrl: (id: string) => Promise<string | null>;
 }
 
 export default function ThreadPreview({
   tweets,
+  status,
   onClose,
   getMediaUrl,
 }: ThreadPreviewProps) {
@@ -102,7 +104,7 @@ export default function ThreadPreview({
                       </div>
                       <span className="text-gray-500">{userHandle}</span>
                     </div>
-                    <span className="text-gray-500">{tweet.status}</span>
+                    <span className="text-gray-500">{status}</span>
                   </div>
 
                   <div className="mt-2 whitespace-pre-wrap text-white">

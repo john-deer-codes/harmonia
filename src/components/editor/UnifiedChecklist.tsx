@@ -41,16 +41,9 @@ export const UnifiedChecklist: React.FC = () => {
 
           if (!content) return;
 
-          // Check if it's a thread or single tweet
-          if ("tweets" in content) {
-            // It's a thread
-            const checklist = content.checklist || [];
-            setItems(checklist);
-          } else {
-            // It's a single tweet
-            const checklist = content.checklist || [];
-            setItems(checklist);
-          }
+          // It's a thread
+          const checklist = content.checklist || [];
+          setItems(checklist);
         } catch (error) {
           console.error("Error loading checklist items:", error);
         }
@@ -68,23 +61,13 @@ export const UnifiedChecklist: React.FC = () => {
 
         if (!content) return;
 
-        if ("tweets" in content) {
-          // It's a thread - update thread checklist
-          const thread = {
-            ...content,
-            checklist: updatedItems,
-          };
+        // It's a thread - update thread checklist
+        const thread = {
+          ...content,
+          checklist: updatedItems,
+        };
 
-          await saveThread(thread, content.tweets, true);
-        } else {
-          // It's a single tweet - update tweet checklist
-          const tweet = {
-            ...content,
-            checklist: updatedItems,
-          };
-
-          await saveTweet(tweet, true);
-        }
+        await saveThread(thread, content.tweets, true);
 
         // Refresh sidebar to show updated content
         refreshSidebar();

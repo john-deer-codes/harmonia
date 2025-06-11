@@ -90,7 +90,7 @@ function TwitterEditorContent() {
       }
 
       // Show the editor with the imported draft
-      showEditor(newDraftId, draftType);
+      showEditor(newDraftId);
 
       // After successfully loading the draft
       setSharedDraftLoaded(true);

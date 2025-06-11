@@ -505,12 +505,12 @@ export class PrismaEngagementAggregationService {
 
       // Calculate all the aggregated values
       const totalPosts = metrics.length;
-      const totalTweets = metrics.filter(
-        (m) => m.contentType === "tweet"
-      ).length;
-      const totalThreads = metrics.filter(
-        (m) => m.contentType === "thread"
-      ).length;
+      // const totalTweets = metrics.filter(
+      //   (m) => m.contentType === "tweet"
+      // ).length;
+      // const totalThreads = metrics.filter(
+      //   (m) => m.contentType === "thread"
+      // ).length;
       const totalVideos = metrics.filter(
         (m) => m.videoViewCount && m.videoViewCount > 0
       ).length;
@@ -734,12 +734,11 @@ export class PrismaEngagementAggregationService {
       const prevAggregation =
         await this.prisma.engagement_aggregations.findUnique({
           where: {
-            userId_timeframe_periodKey_campaignId_contentType_teamId: {
+            userId_timeframe_periodKey_campaignId_teamId: {
               userId,
               timeframe,
               periodKey: prevPeriodKey,
               campaignId: campaignId!,
-              contentType: contentType!,
               teamId: teamId!,
             },
           },
@@ -805,8 +804,6 @@ export class PrismaEngagementAggregationService {
 
         // Content counts
         totalPosts,
-        totalTweets,
-        totalThreads,
         totalVideos,
 
         // Engagement totals
@@ -889,7 +886,6 @@ export class PrismaEngagementAggregationService {
         // Top content
         topPostId: topPost?.id || null,
         topPostEngagements: topPost?.totalEngagementCount || 0,
-        topPostType: topPost?.contentType || null,
         topPostImpressions: topPost?.impressionCount || 0,
         topVideoPostId: topVideoPost?.id || null,
         topVideoCompletionRate:
@@ -925,12 +921,11 @@ export class PrismaEngagementAggregationService {
       // Upsert the aggregation
       const result = await this.prisma.engagement_aggregations.upsert({
         where: {
-          userId_timeframe_periodKey_campaignId_contentType_teamId: {
+          userId_timeframe_periodKey_campaignId_teamId: {
             userId,
             timeframe,
             periodKey,
             campaignId: campaignId!,
-            contentType: contentType!,
             teamId: teamId!,
           },
         },
@@ -993,7 +988,6 @@ export class PrismaEngagementAggregationService {
         periodEnd: new Date(agg.periodEnd),
         periodKey: agg.periodKey,
         campaignId: agg.campaignId || undefined,
-        contentType: agg.contentType as "tweet" | "thread" | undefined,
         teamId: agg.teamId || undefined,
         totalPosts: agg.totalPosts,
         totalTweets: agg.totalTweets,
@@ -1070,7 +1064,6 @@ export class PrismaEngagementAggregationService {
         overallAttentionScore: agg.overallAttentionScore,
         topPostId: agg.topPostId || undefined,
         topPostEngagements: agg.topPostEngagements,
-        topPostType: agg.topPostType || undefined,
         topPostImpressions: agg.topPostImpressions,
         topVideoPostId: agg.topVideoPostId || undefined,
         topVideoCompletionRate: agg.topVideoCompletionRate,
@@ -1381,7 +1374,6 @@ export class PrismaEngagementAggregationService {
         periodEnd: new Date(aggregation.periodEnd),
         periodKey: aggregation.periodKey,
         campaignId: aggregation.campaignId || undefined,
-        contentType: aggregation.contentType as "tweet" | "thread" | undefined,
         teamId: aggregation.teamId || undefined,
         totalPosts: aggregation.totalPosts,
         totalTweets: aggregation.totalTweets,
@@ -1458,7 +1450,6 @@ export class PrismaEngagementAggregationService {
         overallAttentionScore: aggregation.overallAttentionScore,
         topPostId: aggregation.topPostId || undefined,
         topPostEngagements: aggregation.topPostEngagements,
-        topPostType: aggregation.topPostType || undefined,
         topPostImpressions: aggregation.topPostImpressions,
         topVideoPostId: aggregation.topVideoPostId || undefined,
         topVideoCompletionRate: aggregation.topVideoCompletionRate,
@@ -1561,7 +1552,6 @@ export class PrismaEngagementAggregationService {
         periodEnd: new Date(agg.periodEnd),
         periodKey: agg.periodKey,
         campaignId: agg.campaignId || undefined,
-        contentType: agg.contentType as "tweet" | "thread" | undefined,
         teamId: agg.teamId || undefined,
         totalPosts: agg.totalPosts,
         totalTweets: agg.totalTweets,
@@ -1638,7 +1628,6 @@ export class PrismaEngagementAggregationService {
         overallAttentionScore: agg.overallAttentionScore,
         topPostId: agg.topPostId || undefined,
         topPostEngagements: agg.topPostEngagements,
-        topPostType: agg.topPostType || undefined,
         topPostImpressions: agg.topPostImpressions,
         topVideoPostId: agg.topVideoPostId || undefined,
         topVideoCompletionRate: agg.topVideoCompletionRate,
@@ -1706,12 +1695,11 @@ export class PrismaEngagementAggregationService {
     try {
       const aggregation = await this.prisma.engagement_aggregations.findUnique({
         where: {
-          userId_timeframe_periodKey_campaignId_contentType_teamId: {
+          userId_timeframe_periodKey_campaignId_teamId: {
             userId,
             timeframe,
             periodKey,
             campaignId: campaignId!,
-            contentType: contentType!,
             teamId: teamId!,
           },
         },
@@ -1878,7 +1866,6 @@ export class PrismaEngagementAggregationService {
           timeframe,
           periodKey,
           campaignId: campaignId || null,
-          contentType: contentType || null,
           teamId: teamId || null,
         },
       });

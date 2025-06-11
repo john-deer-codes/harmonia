@@ -5,7 +5,6 @@ import {
   campaignService,
   notificationService,
   scheduledThreadsService,
-  scheduledTweetsService,
 } from "@/lib/db/services";
 import { getUserData } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
@@ -109,7 +108,6 @@ export async function PATCH(
           select: {
             id: true,
             draftId: true,
-            draftType: true,
             accessToken: true,
             status: true,
           },
@@ -200,7 +198,6 @@ export async function PATCH(
             select: {
               id: true,
               draftId: true,
-              draftType: true,
             },
           });
 
@@ -211,33 +208,16 @@ export async function PATCH(
               data: { status: "draft" },
             });
 
-            // Handle thread revisions
-            if (sharedDraftData.draftType === "thread") {
-              // Update the draft thread status to draft
-              await prismaDb.draft_threads.update({
-                where: { id: sharedDraftData.draftId },
-                data: { status: "draft" },
-              });
+            // Update the draft thread status to draft
+            await prismaDb.draft_threads.update({
+              where: { id: sharedDraftData.draftId },
+              data: { status: "draft" },
+            });
 
-              // Get all tweets in the thread and update their status
-              const threadTweets = await prismaDb.draft_tweets.findMany({
-                where: { threadId: sharedDraftData.draftId },
-              });
-
-              // Update all tweets in the thread to draft status
-              for (const tweet of threadTweets) {
-                await prismaDb.draft_tweets.update({
-                  where: { id: tweet.id },
-                  data: { status: "draft" },
-                });
-              }
-            } else if (sharedDraftData.draftType === "tweet") {
-              // Handle single tweet revisions
-              await prismaDb.draft_tweets.update({
-                where: { id: sharedDraftData.draftId },
-                data: { status: "draft" },
-              });
-            }
+            // Get all tweets in the thread and update their status
+            const threadTweets = await prismaDb.draft_tweets.findMany({
+              where: { threadId: sharedDraftData.draftId },
+            });
           }
         } catch (error) {
           console.error(
@@ -274,7 +254,6 @@ export async function PATCH(
           select: {
             id: true,
             draftId: true,
-            draftType: true,
           },
         });
 
@@ -289,111 +268,52 @@ export async function PATCH(
         const scheduledDateTime = wonCampaignBid.campaign.endDate;
 
         // Handle thread scheduling
-        if (sharedDraftData.draftType === "thread") {
-          const threadData = await prismaDb.draft_threads.findUnique({
+
+        const threadData = await prismaDb.draft_threads.findUnique({
+          where: { id: sharedDraftData.draftId },
+          include: { tweets: true },
+        });
+
+        if (threadData) {
+          // Create scheduling payload for thread
+          const schedulingPayload = {
+            type: "thread",
+            thread: {
+              id: threadData.id,
+              tweetIds: JSON.parse(threadData.tweetIds),
+              scheduledFor: scheduledDateTime,
+              status: "scheduled",
+              createdAt: new Date().toISOString(),
+              userId: wonCampaignBid.acceptedCreatorId,
+              // No slotId for campaign content
+            },
+            tweets: threadData.tweets.map((tweet) => ({
+              id: tweet.id,
+              content: tweet.content,
+              media: tweet.mediaMetadata ? tweet.mediaMetadata : undefined,
+              scheduledFor: scheduledDateTime,
+              threadId: threadData.id,
+              position: tweet.position || 0,
+              status: "scheduled",
+              createdAt: new Date().toISOString(),
+              userId: wonCampaignBid.acceptedCreatorId,
+              // No slotId for campaign content
+            })),
+          };
+
+          // Schedule the thread
+          await scheduledThreadsService.saveScheduledThread(
+            schedulingPayload.thread as ScheduledThread
+          );
+
+          // Update the draft thread status to scheduled
+          await prismaDb.draft_threads.update({
             where: { id: sharedDraftData.draftId },
-            include: { tweets: true },
+            data: {
+              status: "scheduled",
+              scheduledFor: scheduledDateTime,
+            },
           });
-
-          if (threadData) {
-            // Create scheduling payload for thread
-            const schedulingPayload = {
-              type: "thread",
-              thread: {
-                id: threadData.id,
-                tweetIds: JSON.parse(threadData.tweetIds),
-                scheduledFor: scheduledDateTime,
-                status: "scheduled",
-                createdAt: new Date().toISOString(),
-                userId: wonCampaignBid.acceptedCreatorId,
-                // No slotId for campaign content
-              },
-              tweets: threadData.tweets.map((tweet) => ({
-                id: tweet.id,
-                content: tweet.content,
-                media: tweet.mediaMetadata
-                  ? JSON.parse(tweet.mediaMetadata)
-                  : undefined,
-                scheduledFor: scheduledDateTime,
-                threadId: threadData.id,
-                position: tweet.position || 0,
-                status: "scheduled",
-                createdAt: new Date().toISOString(),
-                userId: wonCampaignBid.acceptedCreatorId,
-                // No slotId for campaign content
-              })),
-            };
-
-            // Schedule the thread
-            await scheduledThreadsService.saveScheduledThread(
-              schedulingPayload.thread as ScheduledThread
-            );
-
-            // Schedule all tweets in the thread
-            for (const tweet of schedulingPayload.tweets) {
-              await scheduledTweetsService.saveScheduledTweet(
-                tweet as ScheduledTweet
-              );
-            }
-
-            // Update the draft thread status to scheduled
-            await prismaDb.draft_threads.update({
-              where: { id: sharedDraftData.draftId },
-              data: {
-                status: "scheduled",
-                scheduledFor: scheduledDateTime,
-              },
-            });
-
-            // Update the status of all tweets in the thread
-            for (const tweet of threadData.tweets) {
-              await prismaDb.draft_tweets.update({
-                where: { id: tweet.id },
-                data: {
-                  status: "scheduled",
-                  scheduledFor: scheduledDateTime,
-                },
-              });
-            }
-          }
-        } else if (sharedDraftData.draftType === "tweet") {
-          // Handle single tweet scheduling
-          const tweetData = await prismaDb.draft_tweets.findUnique({
-            where: { id: sharedDraftData.draftId },
-          });
-
-          if (tweetData) {
-            // Create scheduling payload for single tweet
-            const schedulingPayload = {
-              type: "tweet",
-              tweet: {
-                id: tweetData.id,
-                content: tweetData.content,
-                media: tweetData.mediaMetadata
-                  ? JSON.parse(tweetData.mediaMetadata)
-                  : undefined,
-                scheduledFor: scheduledDateTime,
-                status: "scheduled",
-                createdAt: new Date().toISOString(),
-                userId: wonCampaignBid.acceptedCreatorId,
-                // No slotId for campaign content
-              },
-            };
-
-            // Schedule the tweet
-            await scheduledTweetsService.saveScheduledTweet(
-              schedulingPayload.tweet as ScheduledTweet
-            );
-
-            // Update the draft tweet status to scheduled
-            await prismaDb.draft_tweets.update({
-              where: { id: sharedDraftData.draftId },
-              data: {
-                status: "scheduled",
-                scheduledFor: scheduledDateTime,
-              },
-            });
-          }
         }
 
         // Update the shared draft status to "scheduled"

@@ -22,7 +22,6 @@ export class PrismaPublishedContentService {
       data: {
         id: nanoid(),
         sourceId,
-        contentType: "tweet",
         userId,
         teamId: teamId || null,
         publishedAt: new Date().toISOString(),
@@ -56,7 +55,6 @@ export class PrismaPublishedContentService {
       data: {
         id: nanoid(),
         sourceId,
-        contentType: "thread",
         userId,
         teamId: teamId || null,
         publishedAt: new Date().toISOString(),

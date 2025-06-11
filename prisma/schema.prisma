@@ -45,9 +45,7 @@ model user_tokens {
 
   // Relationships - user's content
   draftThreads     draft_threads[] // User's draft thread posts
-  draftTweets      draft_tweets[] // User's draft tweets
   scheduledThreads scheduled_threads[] // User's scheduled thread posts
-  scheduledTweets  scheduled_tweets[] // User's scheduled tweets
 
   // Relationships - collaboration & sharing
   sharedDraftComments      shared_draft_comments[] // Comments created by user
@@ -87,63 +85,33 @@ model user_tokens {
 
 /// Stores draft tweets (single posts) with editing metadata
 model draft_tweets {
-  id            String      @id // Unique identifier for draft tweet
+  id            String @id // Unique identifier for draft tweet
   content       String // Tweet text content
-  mediaMetadata String? // JSON string of media info (images/videos)
+  mediaMetadata Json? // JSON string of media info (images/videos)
   createdAt     String // Creation timestamp
   updatedAt     String // Last update timestamp
-  status        DraftStatus
-  scheduledFor  String? // ISO date string for auction start
-  threadId      String? // Parent thread ID if part of thread
-  position      Int? // Position in thread (0-based)
-  tags          String? // JSON array of content tags/categories
-  checklist     String? // JSON array of checklist items
-  slotId        String? // Optional reference to a user_slot
-  campaignId    String? // Optional reference to a campaign
+  threadId      String // Parent thread ID if part of thread
+  position      Int    @default(0) // Position in thread (0-based)
 
   // Relationships - ownership & thread
-  userId String // Owner of this draft
-  user   user_tokens    @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  thread draft_threads? @relation(fields: [threadId], references: [id], onDelete: SetNull)
-
-  // Team collaboration fields
-  teamId String? // Team this draft belongs to (if any)
-  team   teams?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
-
-  // Approval workflow fields
-  approvalId      String? // Reference to content approval record
-  approvedAt      String? // Approval timestamp
-  rejectedAt      String? // Rejection timestamp
-  rejectionReason String? // Reason for rejection
-
-  // Slot relationship
-  slot user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
-
-  // Campaign relationship
-  campaign campaigns? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  thread draft_threads? @relation(fields: [threadId], references: [id], onDelete: Cascade)
 
   // New relationship field
-  scheduledTweets    scheduled_tweets[]   @relation("DraftToScheduled")
   engagement_metrics engagement_metrics[]
 
   // Indexes for query optimization
-  @@index([teamId]) // For retrieving team's drafts
   @@index([threadId]) // For retrieving thread's tweets
-  @@index([userId]) // For retrieving user's drafts
-  @@index([slotId]) // For retrieving drafts associated with a slot
-  @@index([campaignId]) // For retrieving drafts associated with a campaign
-  @@index([status])
 }
 
 /// Stores draft threads (multiple connected tweets) with metadata
 model draft_threads {
   id           String      @id // Unique identifier for thread
-  tweetIds     String // JSON array of tweet IDs in thread
+  tweetIds     String //  array of tweet IDs in thread
   createdAt    String // Creation timestamp
   updatedAt    String // Last update timestamp
   status       DraftStatus
-  tags         String? // JSON array of content tags/categories
-  checklist    String? // JSON array of checklist items
+  tags         Json? // JSON array of content tags/categories
+  checklist    Json? // JSON array of checklist items
   slotId       String? // Optional reference to a user_slot
   scheduledFor String? // ISO date string for auction start
   campaignId   String? // Optional reference to a campaign
@@ -180,42 +148,6 @@ model draft_threads {
   @@index([campaignId]) // For retrieving threads associated with a campaign
 }
 
-/// Stores scheduled tweets for future publication
-model scheduled_tweets {
-  id            String         @id // Unique identifier for scheduled tweet
-  content       String // Tweet text content
-  mediaMetadata String? // JSON string of media info
-  scheduledFor  String // Publication date/time
-  threadId      String? // Parent thread ID if part of thread
-  position      Int? // Position in thread (0-based)
-  status        ScheduleStatus
-  createdAt     String // Creation timestamp
-  error         String? // Error message if publication failed
-  slotId        String? // Optional reference to a user_slot
-
-  // Relationships - ownership & thread
-  userId String // Owner of this scheduled tweet
-  user   user_tokens        @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  thread scheduled_threads? @relation(fields: [threadId], references: [id], onDelete: SetNull)
-
-  // Team field
-  teamId String? // Team that created this scheduled tweet
-  team   teams?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
-
-  // New field to link to the original draft tweet
-  sourceDraftId String?
-  sourceDraft   draft_tweets? @relation("DraftToScheduled", fields: [sourceDraftId], references: [id], onDelete: SetNull)
-
-  // Slot relationship
-  slot user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
-
-  // Indexes for query optimization
-  @@index([userId]) // For retrieving user's scheduled tweets
-  @@index([scheduledFor]) // For finding tweets to publish
-  @@index([teamId]) // For team views
-  @@index([slotId]) // For retrieving tweets associated with a slot
-}
-
 /// Stores scheduled threads for future publication
 model scheduled_threads {
   id           String         @id // Unique identifier for scheduled thread
@@ -228,8 +160,7 @@ model scheduled_threads {
 
   // Relationships - ownership & child tweets
   userId String // Owner of this scheduled thread
-  user   user_tokens        @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  tweets scheduled_tweets[] // Individual tweets in this thread
+  user   user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
 
   // Team field
   teamId String? // Team that created this scheduled thread
@@ -255,12 +186,11 @@ model scheduled_threads {
 
 /// Stores drafts shared for feedback/review
 model shared_drafts {
-  id         String      @id // Unique identifier for shared draft
+  id         String  @id // Unique identifier for shared draft
   draftId    String // ID of the shared draft tweet/thread
-  draftType  ContentType
   createdAt  String // Creation timestamp
   expiresAt  String // Expiration timestamp
-  canComment Boolean     @default(false) // Whether comments are allowed
+  canComment Boolean @default(false) // Whether comments are allowed
 
   status     DraftStatus @default(draft)
   // LOL
@@ -338,7 +268,6 @@ model shared_draft_comments {
 /// Stores content approval records for team workflows
 model content_approvals {
   id                   String      @id // Unique identifier for approval record
-  contentType          ContentType // Type: "tweet" or "thread"
   contentId            String // ID of the content being approved
   blockchainId         String // On-chain content identifier (hash)
   submittedAt          String // Submission timestamp
@@ -368,9 +297,7 @@ model teams {
   // Relationships - members & content
   members                      team_members[] // Team members
   invites                      team_invites[] // Pending team invitations
-  draft_tweets                 draft_tweets[] // Team's draft tweets
   draft_threads                draft_threads[] // Team's draft threads
-  scheduled_tweets             scheduled_tweets[] // Team's scheduled tweets
   scheduled_threads            scheduled_threads[] // Team's scheduled threads
   published_content            published_content[]
   campaigns                    campaigns[]
@@ -432,7 +359,6 @@ model team_invites {
 model published_content {
   id              String        @id // Unique identifier
   sourceId        String // Original draft tweet/thread ID
-  contentType     ContentType
   publishedAt     String // Publication timestamp (ISO format)
   twitterIds      String // JSON array of Twitter post IDs
   transactionHash String? // Blockchain verification hash (if available)
@@ -478,9 +404,7 @@ model user_slots {
   user              user_tokens          @relation(fields: [userId], references: [userId], onDelete: Cascade)
   auctions          auctions[]
   won_bids          won_bids[]
-  draft_tweets      draft_tweets[] // New relationship to drafts
   draft_threads     draft_threads[] // New relationship to threads
-  scheduled_tweets  scheduled_tweets[] // Updated relationship to include scheduled tweets
   scheduled_threads scheduled_threads[] // Updated relationship to include scheduled threads
   published_content published_content[]
   engagementMetrics engagement_metrics[]
@@ -627,7 +551,6 @@ model campaigns {
   owner            user_tokens             @relation("campaignOwner", fields: [ownerId], references: [userId], onDelete: Cascade)
   applications     campaign_applications[] // Applications to this campaign
   approvedCreators campaign_creators[] // Approved creators for this campaign
-  draft_tweets     draft_tweets[] // Draft tweets associated with this campaign
   draft_threads    draft_threads[] // Draft threads associated with this campaign
 
   // Relationships - team (optional)
@@ -826,10 +749,9 @@ model won_campaign_bids {
 }
 
 model engagement_metrics {
-  id          String      @id
-  contentId   String // ID of the tweet/thread
-  contentType ContentType
-  twitterId   String // Actual Twitter post ID
+  id        String @id
+  contentId String // ID of the tweet/thread
+  twitterId String // Actual Twitter post ID
 
   // === PUBLIC METRICS (Available for any tweet) ===
   likeCount     Int @default(0) // Number of likes on the tweet
@@ -928,7 +850,7 @@ model engagement_metrics {
   user_slots              user_slots?            @relation(fields: [user_slotsId], references: [id])
 
   // === INDEXES ===
-  @@index([contentId, contentType])
+  @@index([contentId])
   @@index([twitterId])
   @@index([userId])
   @@index([campaignId])
@@ -955,9 +877,8 @@ model engagement_aggregations {
   periodKey   String // Human-readable period identifier (e.g., "2024-W21", "2024-05", "2024-Q2")
 
   // Content filters (optional for segmented aggregations)
-  campaignId  String? // Specific campaign aggregation
-  contentType ContentType? // "tweet" or "thread" or null for all
-  teamId      String? // Team-specific aggregation
+  campaignId String? // Specific campaign aggregation
+  teamId     String? // Team-specific aggregation
 
   // === CONTENT COUNTS ===
   totalPosts   Int @default(0) // Total number of posts in this period
@@ -1060,11 +981,10 @@ model engagement_aggregations {
 
   // === TOP PERFORMING CONTENT ===
   topPostId              String? // ID of best performing post this period
-  topPostEngagements     Int          @default(0)
-  topPostType            ContentType?
-  topPostImpressions     Int          @default(0)
+  topPostEngagements     Int     @default(0)
+  topPostImpressions     Int     @default(0)
   topVideoPostId         String? // Best performing video
-  topVideoCompletionRate Float        @default(0)
+  topVideoCompletionRate Float   @default(0)
 
   // === CONSISTENCY METRICS ===
   postingFrequency       Float @default(0) // Posts per day
@@ -1098,7 +1018,7 @@ model engagement_aggregations {
   campaign_applicationsId String?
 
   // === CONSTRAINTS & INDEXES ===
-  @@unique([userId, timeframe, periodKey, campaignId, contentType, teamId])
+  @@unique([userId, timeframe, periodKey, campaignId, teamId])
   // Core query indexes
   @@index([userId, timeframe])
   @@index([userId, periodStart])
@@ -1113,7 +1033,7 @@ model engagement_aggregations {
   @@index([reachScore])
   @@index([monetizationTier])
   @@index([userId, overallAttentionScore])
-  @@index([contentType, avgEngagementRate])
+  @@index([avgEngagementRate])
 }
 
 //==============================================================================
@@ -1701,11 +1621,6 @@ enum DiscountType {
 enum TeamRole {
   admin
   creator
-}
-
-enum ContentType {
-  tweet
-  thread
 }
 
 enum DraftStatus {

@@ -22,7 +22,7 @@ import { TeamMembership } from "@/components/editor/context/account";
 
 export default function SharedDraftPage() {
   const params = useParams();
-  const [draft, setDraft] = useState<Tweet | ThreadWithTweets | null>(null);
+  const [draft, setDraft] = useState<ThreadWithTweets | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [filter, setFilter] = useState<"all" | "resolved" | "unresolved">(
     "all"

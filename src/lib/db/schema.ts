@@ -10,7 +10,6 @@ import {
 export interface SharedDraft {
   id: string;
   draftId: string;
-  draftType: "tweet" | "thread";
   createdAt: string;
   expiresAt: string;
   canComment: boolean;
@@ -60,16 +59,7 @@ export interface SharedDraftComment {
 
 export interface DraftTweet extends Omit<Tweet, "createdAt"> {
   createdAt: string;
-  userId: string;
   updatedAt: string;
-  teamId?: string; // Add teamId
-  isSubmitted?: boolean; // Add submission status
-  approvalId?: string;
-  approvedAt?: string;
-  rejectedAt?: string;
-  rejectionReason?: string;
-  checklist?: ChecklistItem[];
-  slotId?: string;
 }
 
 export interface DraftThread extends Omit<Thread, "createdAt"> {
@@ -147,7 +137,6 @@ export interface SharedDraftInfo {
 
 export interface ContentApproval {
   id: string;
-  contentType: "tweet" | "thread";
   contentId: string;
   blockchainId: string;
   submittedAt: string;

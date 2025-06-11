@@ -40,6 +40,7 @@ export default function EditorSidebar() {
     syncStatus,
     triggerSync,
     setTeamFilter,
+    getThreadWithTweets,
   } = useDraftStorage();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -55,11 +56,9 @@ export default function EditorSidebar() {
 
   // Combine and filter items based on active tab and search
   const filteredItems = (() => {
-    let items: (Tweet | Thread)[] = [];
+    let items: Thread[] = [];
 
-    // Combine tweets and threads
-    const standaloneTweets = tweets.filter((tweet) => !tweet.threadId);
-    items = [...standaloneTweets, ...threads];
+    items = [...threads];
 
     // Filter by status based on active tab
     switch (activeTab) {
@@ -89,14 +88,10 @@ export default function EditorSidebar() {
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       items = items.filter((item) => {
-        if ("content" in item) {
-          // It's a tweet
-          return item.content.toLowerCase().includes(query);
-        } else {
-          // It's a thread - we'd need to check the first tweet's content
-          // For now, just check if we have tweetIds
-          return item.tweetIds.length > 0;
-        }
+        // It's a thread - we'd need to check the first tweet's content
+        // For now, just check if we have tweetIds
+        return item.tweetIds.length > 0;
+        // .content.toLowerCase().includes(query)
       });
     }
 
@@ -125,24 +120,38 @@ export default function EditorSidebar() {
 
   const createNewDraft = async () => {
     // Check if there's an empty draft we can reuse
-    const emptyDraft = tweets.find(
-      (tweet) =>
-        !tweet.threadId &&
-        !tweet.content?.trim() &&
-        (!tweet.media?.mediaIds || tweet.media?.mediaIds.length === 0) &&
-        tweet.status === "draft"
-    );
+
+    const findEmptyDraftThread = async () => {
+      for (const thread of threads) {
+        if (thread.status !== "draft") continue;
+
+        const threadWithTweets = await getThreadWithTweets(thread.id);
+
+        // Check if all tweets in the thread are empty
+        const isEmpty = threadWithTweets?.tweets.every(
+          (tweet) =>
+            !tweet.content?.trim() && tweet.media?.mediaIds.length === 0
+        );
+
+        if (isEmpty) {
+          return threadWithTweets;
+        }
+      }
+      return null;
+    };
+
+    const emptyDraft = await findEmptyDraftThread();
+
+    console.log(" is it empty? ", emptyDraft);
 
     if (emptyDraft) {
-      await showEditor(emptyDraft.id, "tweet");
+      showEditor(emptyDraft.id);
     } else {
-      await showEditor(); // Create new
+      showEditor(); // Create new
     }
   };
 
   const handleItemClick = async (item: Tweet | Thread) => {
-    const type = "tweetIds" in item ? "thread" : "tweet";
-
     // Prevent duplicate selections
     if (editorState.selectedDraftId === item.id) {
       return;
@@ -155,7 +164,7 @@ export default function EditorSidebar() {
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     // Then show new selection
-    await showEditor(item.id, type);
+    showEditor(item.id);
   };
 
   const handleDropdownToggle = () => {

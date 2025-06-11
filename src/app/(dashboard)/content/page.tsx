@@ -248,91 +248,170 @@ export default function ContentStudioPage() {
 
       {/* Content Management & Analytics Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Pending Content */}
         <Card variant="elevated">
           <CardHeader className="p-4 md:p-6">
             <CardTitle className="flex items-center gap-2 text-zinc-900 dark:text-zinc-50 text-base md:text-lg">
-              <Clock className="w-4 h-4 md:w-5 md:h-5 text-zinc-500" />
-              Pending Content
+              <Plus className="w-4 h-4 md:w-5 md:h-5 text-zinc-500" />
+              Content Library
             </CardTitle>
             <CardDescription className="text-xs md:text-sm">
-              Content awaiting review or scheduled for posting
+              Generate ideas, refine content, and build your creative arsenal
             </CardDescription>
           </CardHeader>
           <CardContent className="p-4 md:p-6 pt-0 md:pt-0">
             <div className="space-y-3">
-              {pendingPosts.map((post) => (
-                <div
-                  key={post.id}
-                  className="flex items-center justify-between p-3 md:p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 border border-zinc-100 dark:border-zinc-800"
-                >
-                  <div className="flex items-center gap-2 md:gap-3">
-                    {post.type === "twitter" ? (
-                      <Twitter className="w-3 h-3 md:w-4 md:h-4 text-blue-500" />
-                    ) : (
-                      <MessageCircle className="w-3 h-3 md:w-4 md:h-4 text-purple-500" />
-                    )}
-                    <div>
-                      <p className="text-xs md:text-sm font-medium text-zinc-900 dark:text-zinc-50 truncate w-36 sm:w-48 md:w-64 lg:w-36 xl:w-48">
-                        {post.content}
-                      </p>
-                      <p className="text-xs text-zinc-500">
-                        {post.scheduledFor}
-                      </p>
-                    </div>
+              {/* Idea Generator */}
+              <div
+                className="flex items-center justify-between p-3 md:p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer"
+                onClick={() => router.push("/content/composer")}
+              >
+                <div className="flex items-center gap-2 md:gap-3">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-r from-purple-400 to-pink-400 flex items-center justify-center">
+                    <Plus className="w-3 h-3 md:w-4 md:h-4 text-white" />
                   </div>
-                  {post.status === "approved" ? (
-                    <CheckCircle className="w-3 h-3 md:w-4 md:h-4 text-green-500" />
-                  ) : (
-                    <AlertCircle className="w-3 h-3 md:w-4 md:h-4 text-yellow-500" />
-                  )}
+                  <div>
+                    <p className="text-xs md:text-sm font-medium text-zinc-900 dark:text-zinc-50">
+                      AI Idea Generator
+                    </p>
+                    <p className="text-xs text-zinc-500">
+                      Get fresh content ideas for any topic
+                    </p>
+                  </div>
                 </div>
-              ))}
+                <Button size="sm" variant="ghost" className="text-xs">
+                  Generate
+                </Button>
+              </div>
+
+              {/* Content Refiner */}
+             <div className="flex items-center justify-between p-3 md:p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer">
+                <div className="flex items-center gap-2 md:gap-3">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-400 to-cyan-400 flex items-center justify-center">
+                    <Signature className="w-3 h-3 md:w-4 md:h-4 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-xs md:text-sm font-medium text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
+                      Content Refiner
+                      <span className="text-blue-500 dark:text-blue-400 text-[10px] px-2 py-0.5 rounded-full bg-blue-100/50 dark:bg-blue-900/50 font-semibold">Coming Soon</span>
+                    </p>
+                    <p className="text-xs text-zinc-500">
+                      Polish and improve your drafts
+                    </p>
+                  </div>
+                </div>
+                <Button size="sm" variant="ghost" className="text-xs">
+                  Refine
+                </Button>
+              </div>
+
+              {/* Template Library */}
+              <div
+                className="flex items-center justify-between p-3 md:p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer"
+                onClick={() => router.push("/content/library")}
+              >
+                <div className="flex items-center gap-2 md:gap-3">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-r from-green-400 to-emerald-400 flex items-center justify-center">
+                    <Menu className="w-3 h-3 md:w-4 md:h-4 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-xs md:text-sm font-medium text-zinc-900 dark:text-zinc-50">
+                      Template Library
+                    </p>
+                    <p className="text-xs text-zinc-500">
+                      Browse proven content formats
+                    </p>
+                  </div>
+                </div>
+                <Button size="sm" variant="ghost" className="text-xs">
+                  Browse
+                </Button>
+              </div>
             </div>
           </CardContent>
+          <CardFooter className="p-4 md:p-6 pt-2 md:pt-2">
+            <Button
+              variant="outline"
+              className="w-full text-xs md:text-sm"
+              onClick={() => router.push("/content/library")}
+            >
+              <Plus className="w-3 h-3 md:w-4 md:h-4 mr-2" />
+              Explore Full Library
+            </Button>
+          </CardFooter>
         </Card>
 
         {/* Analytics Overview */}
         <Card variant="glass">
-          <CardHeader className="p-4 md:p-6">
-            <CardTitle className="flex items-center gap-2 text-zinc-900 dark:text-zinc-50 text-base md:text-lg">
-              <TrendingUp className="w-4 h-4 md:w-5 md:h-5 text-zinc-500" />
-              Analytics Overview
-            </CardTitle>
-            <CardDescription className="text-xs md:text-sm">
-              Performance metrics across platforms
-            </CardDescription>
+          <CardHeader className="p-6 md:p-8">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-blue-500/10 rounded-xl">
+                <Twitter className="w-6 h-6 text-blue-500" />
+              </div>
+              <div>
+                <CardTitle className="text-xl md:text-2xl font-bold text-zinc-900 dark:text-zinc-50">
+                  Twitter Analytics
+                </CardTitle>
+                <CardDescription className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
+                  Performance insights
+                </CardDescription>
+              </div>
+            </div>
           </CardHeader>
-          <CardContent className="p-4 md:p-6 pt-0 md:pt-0">
-            <div className="space-y-6">
-              {platformAnalytics.map((platform) => (
-                <div key={platform.platform} className="space-y-3">
-                  <div className={`flex items-center gap-2 ${platform.color}`}>
-                    <platform.icon className="w-3 h-3 md:w-4 md:h-4" />
-                    <h4 className="font-semibold text-sm md:text-base">
-                      {platform.platform} Performance
-                    </h4>
-                  </div>
-                  <div className="grid grid-cols-3 gap-3 md:gap-4">
-                    {platform.metrics.map((metric) => (
-                      <div key={metric.label}>
-                        <p className="text-xs md:text-sm text-zinc-500 dark:text-zinc-400">
-                          {metric.label}
-                        </p>
-                        <p
-                          className={`${getMetricClassName(
-                            metric.type
-                          )} text-sm md:text-base lg:text-lg font-bold text-zinc-900 dark:text-zinc-50`}
-                        >
-                          {metric.value}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
+
+          <CardContent className="p-6 md:p-8 pt-0">
+            <div className="grid grid-cols-2 gap-8">
+              {/* Impressions */}
+              <div className="text-center">
+                <p className="text-3xl md:text-4xl font-black text-zinc-900 dark:text-zinc-50 mb-2">
+                  12.5K
+                </p>
+                <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                  Impressions
+                </p>
+              </div>
+
+              {/* Engagement */}
+              <div className="text-center">
+                <p className="text-3xl md:text-4xl font-black text-green-600 dark:text-green-400 mb-2">
+                  3.2%
+                </p>
+                <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                  Engagement
+                </p>
+              </div>
+
+              {/* New Followers */}
+              <div className="text-center">
+                <p className="text-3xl md:text-4xl font-black text-blue-600 dark:text-blue-400 mb-2">
+                  +127
+                </p>
+                <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                  New Followers
+                </p>
+              </div>
+
+              {/* Link Clicks */}
+              <div className="text-center">
+                <p className="text-3xl md:text-4xl font-black text-purple-600 dark:text-purple-400 mb-2">
+                  892
+                </p>
+                <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                  Link Clicks
+                </p>
+              </div>
             </div>
           </CardContent>
+
+          <CardFooter className="p-6 md:p-8 pt-0">
+            <Button
+              variant="outline"
+              className="w-full font-semibold"
+              onClick={() => router.push("/analytics/twitter")}
+            >
+              <TrendingUp className="w-4 h-4 mr-2" />
+              View Full Analytics
+            </Button>
+          </CardFooter>
         </Card>
       </div>
 

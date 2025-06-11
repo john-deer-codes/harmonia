@@ -745,13 +745,7 @@ export class PrismaAuctionService {
               threadId: draftId,
               createdAt: creationDate,
               updatedAt: creationDate,
-              status: "draft",
               content: `This tweet is how you start writing for ${slot.user.name}'s Auction Slot titled: ${auction.title} that you won`,
-              tags: JSON.stringify([]),
-              userId: auction.highestBidderId, // User is the owner of the draft;
-              teamId: null,
-              slotId: slot.id,
-              scheduledFor: scheduledFor,
             },
           });
 

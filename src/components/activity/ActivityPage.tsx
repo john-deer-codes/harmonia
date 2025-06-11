@@ -216,9 +216,9 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
     useMemo(() => {
       // Helper to count by status for both tweets and threads
       const countByStatus = (status: string) => {
-        const tweetCount = tweets.filter((t) => t.status === status).length;
+        // const tweetCount = tweets.filter((t) => t.status === status).length;
         const threadCount = threads.filter((t) => t.status === status).length;
-        return tweetCount + threadCount;
+        return threadCount;
       };
 
       // Total posts: all tweets and threads (regardless of status)
@@ -380,41 +380,6 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
       createdAt: Date;
       id: string;
     }> = [];
-
-    // Tweets
-    tweets.forEach((tweet) => {
-      const createdAt = new Date(tweet.createdAt);
-      const time = tweet.lastSaved
-        ? new Date(tweet.lastSaved)
-        : (tweet as any).updatedAt
-          ? new Date((tweet as any).updatedAt)
-          : createdAt;
-      const thisDateKey = getWATDateString(time);
-      if (thisDateKey !== dateKey) return;
-      if (
-        tweet.status === "published" &&
-        (activityFilter === "all" || activityFilter === "posts")
-      ) {
-        results.push({
-          type: "post",
-          label: tweet.content?.slice(0, 40) || "Posted a tweet",
-          time,
-          createdAt,
-          id: tweet.id,
-        });
-      } else if (
-        tweet.status === "draft" &&
-        (activityFilter === "all" || activityFilter === "drafts")
-      ) {
-        results.push({
-          type: "draft",
-          label: tweet.content?.slice(0, 40) || "Edited a draft",
-          time,
-          createdAt,
-          id: tweet.id,
-        });
-      }
-    });
 
     // Threads
     threads.forEach((thread) => {

@@ -57,17 +57,10 @@ const CreatorSlots: React.FC = () => {
         // Get the content slot ID based on the selected draft
         let contentSlotId: string | undefined;
 
-        if (editorState.selectedDraftType === "tweet") {
-          const tweet = allTweets.find(
-            (t) => t.id === editorState.selectedDraftId
-          );
-          contentSlotId = tweet?.slotId;
-        } else if (editorState.selectedDraftType === "thread") {
-          const thread = allThreads.find(
-            (t) => t.id === editorState.selectedDraftId
-          );
-          contentSlotId = thread?.slotId;
-        }
+        const thread = allThreads.find(
+          (t) => t.id === editorState.selectedDraftId
+        );
+        contentSlotId = thread?.slotId;
 
         // console.log("content slot id", contentSlotId);
 
@@ -149,67 +142,41 @@ const CreatorSlots: React.FC = () => {
     try {
       console.log("the content type", editorState.selectedDraftType);
 
-      if (editorState.selectedDraftType === "tweet") {
-        const content = allTweets.find(
-          (t) => t.id === editorState.selectedDraftId
-        );
+      const content = allThreads.find(
+        (t) => t.id === editorState.selectedDraftId
+      );
 
-        if (!content) {
-          alert("Tweet content not found");
-          return;
-        }
-
-        console.log("the content", content);
-        console.log("retrieved slot id", slot.id);
-
-        await saveTweet(
-          {
-            ...content,
-            slotId: slot.id,
-            status: "pending_approval",
-            lastSaved: Date.now().toString(),
-          },
-          true
-        );
-      } else if (editorState.selectedDraftType === "thread") {
-        const content = allThreads.find(
-          (t) => t.id === editorState.selectedDraftId
-        );
-
-        if (!content) {
-          alert("Thread content not found");
-          return;
-        }
-
-        // console.log(" content id ", content.tweetIds);
-
-        const updatedThreadTweets = content.tweetIds.map((eachTweetId) => {
-          const eachTweetInThread = allTweets.find(
-            (t) => t.id === eachTweetId
-          )!;
-          return {
-            ...eachTweetInThread,
-            status: "pending_approval",
-            lastSaved: Date.now().toString(),
-          } as Tweet;
-        });
-
-        console.dir(updatedThreadTweets);
-        // return;
-
-        console.log("retrieved slot id", slot.id);
-
-        await saveThread(
-          {
-            ...content,
-            slotId: slot.id,
-            status: "pending_approval",
-            lastSaved: Date.now().toString(),
-          },
-          updatedThreadTweets,
-          true
-        );
+      if (!content) {
+        alert("Thread content not found");
+        return;
       }
+
+      // console.log(" content id ", content.tweetIds);
+
+      const updatedThreadTweets = content.tweetIds.map((eachTweetId) => {
+        const eachTweetInThread = allTweets.find((t) => t.id === eachTweetId)!;
+        return {
+          ...eachTweetInThread,
+          status: "pending_approval",
+          lastSaved: Date.now().toString(),
+        } as Tweet;
+      });
+
+      console.dir(updatedThreadTweets);
+      // return;
+
+      console.log("retrieved slot id", slot.id);
+
+      await saveThread(
+        {
+          ...content,
+          slotId: slot.id,
+          status: "pending_approval",
+          lastSaved: Date.now().toString(),
+        },
+        updatedThreadTweets,
+        true
+      );
 
       // User submits content for review
       const response = await fetch(`/api/auctions/won/${slot.id}`, {

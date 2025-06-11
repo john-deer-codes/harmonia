@@ -20,8 +20,6 @@ export function getContentForHashing(tweet: Tweet): any {
     mediaIds: tweet.media?.mediaIds || [],
     taggedUsers: tweet.media?.taggedUsers || {},
     descriptions: tweet.media?.descriptions || {},
-    tags: tweet.tags || [],
-    scheduledFor: tweet.scheduledFor,
   };
 }
 

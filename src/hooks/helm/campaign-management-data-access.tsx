@@ -15,8 +15,8 @@ import toast from "react-hot-toast";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { useCluster } from "@/components/cluster/cluster-data-access";
 import { useHelmProgram } from "./helm-program-data-access";
-import { PaginatedResponse } from "@/lib/db/services/campaign_service";
 import { draftStorage } from "@/utils/localStorage";
+import { PaginatedResponse } from "@/lib/db/services/common";
 
 // Campaign Types
 type CampaignDifficulty = "easy" | "medium" | "hard";
@@ -142,7 +142,7 @@ interface UserApplicationsParams {
   orderDirection?: "asc" | "desc";
 }
 
-interface ApplicationData {
+export interface ApplicationData {
   id: string;
   campaignId: string;
   applicantId: string;
@@ -1818,7 +1818,7 @@ interface UserCampaignApplicationsParams {
   orderDirection?: "asc" | "desc";
 }
 
-interface CampaignApplicationData {
+export interface CampaignApplicationData {
   // Application info
   id: string;
   campaignId: string;

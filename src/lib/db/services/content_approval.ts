@@ -19,7 +19,6 @@ export class PrismaContentApprovalsService {
     const createdApproval = await this.prisma.content_approvals.create({
       data: {
         id,
-        contentType: approval.contentType,
         contentId: approval.contentId,
         blockchainId: approval.blockchainId,
         submittedAt: approval.submittedAt,

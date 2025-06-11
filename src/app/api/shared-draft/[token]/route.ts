@@ -1,7 +1,6 @@
 // /app/api/shared-draft/[token]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import {
-  draftTweetsService,
   draftThreadsService,
   userTokensService,
   sharedDraftsService,
@@ -203,102 +202,61 @@ export async function GET(
 
     // Then get the actual draft content based on type
     let draft;
-    if (sharedDraft.draftType === "tweet") {
-      draft = await draftTweetsService.getDraftTweet(
-        sharedDraft.draftId,
-        sharedDraft.creatorId
+
+    const threadData = await draftThreadsService.getDraftThread(
+      sharedDraft.draftId,
+      sharedDraft.creatorId
+    );
+
+    // console.log(" draft tweet", threadData);
+
+    if (threadData) {
+      // Process media URLs for each tweet in the thread
+      const tweetsWithAuthor = await Promise.all(
+        threadData.tweets
+          .sort((a, b) => {
+            // Handle null or undefined positions
+            const posA =
+              a.position === null || a.position === undefined ? 0 : a.position;
+            const posB =
+              b.position === null || b.position === undefined ? 0 : b.position;
+            return posA - posB;
+          })
+          .map(async (tweet) => {
+            if (tweet.media && tweet.media.mediaIds.length > 0) {
+              const mediaUrls = await getMediaUrls(
+                tweet.media.mediaIds,
+                sharedDraft.creatorId
+              );
+
+              return {
+                ...tweet,
+                authorName: authorTokens.name,
+                authorHandle: `@${authorTokens.username}`,
+                authorProfileUrl: authorTokens.profileImageUrl,
+                media: {
+                  ...tweet.media,
+                  mediaIds: mediaUrls, // Replace mediaIds with signed URLs
+                },
+              };
+            } else {
+              return {
+                ...tweet,
+                authorName: authorTokens.name,
+                authorHandle: `@${authorTokens.username}`,
+                authorProfileUrl: authorTokens.profileImageUrl,
+              };
+            }
+          })
       );
 
-      // console.log(" draft tweet", draft);
-
-      if (draft) {
-        // Add signed URLs for media if present
-        if (draft.media && draft.media.mediaIds.length > 0) {
-          const mediaUrls = await getMediaUrls(
-            draft.media.mediaIds,
-            sharedDraft.creatorId
-          );
-
-          // Replace mediaIds with signed URLs directly
-          draft = {
-            ...draft,
-            authorName: authorTokens.name,
-            authorHandle: `@${authorTokens.username}`,
-            authorProfileUrl: authorTokens.profileImageUrl,
-            media: {
-              ...draft.media,
-              mediaIds: mediaUrls,
-            },
-          };
-        } else {
-          draft = {
-            ...draft,
-            authorName: authorTokens.name,
-            authorHandle: `@${authorTokens.username}`,
-            authorProfileUrl: authorTokens.profileImageUrl,
-          };
-        }
-      }
-    } else {
-      const threadData = await draftThreadsService.getDraftThread(
-        sharedDraft.draftId,
-        sharedDraft.creatorId
-      );
-
-      // console.log(" draft tweet", threadData);
-
-      if (threadData) {
-        // Process media URLs for each tweet in the thread
-        const tweetsWithAuthor = await Promise.all(
-          threadData.tweets
-            .sort((a, b) => {
-              // Handle null or undefined positions
-              const posA =
-                a.position === null || a.position === undefined
-                  ? 0
-                  : a.position;
-              const posB =
-                b.position === null || b.position === undefined
-                  ? 0
-                  : b.position;
-              return posA - posB;
-            })
-            .map(async (tweet) => {
-              if (tweet.media && tweet.media.mediaIds.length > 0) {
-                const mediaUrls = await getMediaUrls(
-                  tweet.media.mediaIds,
-                  sharedDraft.creatorId
-                );
-
-                return {
-                  ...tweet,
-                  authorName: authorTokens.name,
-                  authorHandle: `@${authorTokens.username}`,
-                  authorProfileUrl: authorTokens.profileImageUrl,
-                  media: {
-                    ...tweet.media,
-                    mediaIds: mediaUrls, // Replace mediaIds with signed URLs
-                  },
-                };
-              } else {
-                return {
-                  ...tweet,
-                  authorName: authorTokens.name,
-                  authorHandle: `@${authorTokens.username}`,
-                  authorProfileUrl: authorTokens.profileImageUrl,
-                };
-              }
-            })
-        );
-
-        draft = {
-          ...threadData.thread,
-          tweets: tweetsWithAuthor,
-          authorName: authorTokens.name,
-          authorHandle: `@${authorTokens.username}`,
-          authorProfileUrl: authorTokens.profileImageUrl,
-        };
-      }
+      draft = {
+        ...threadData.thread,
+        tweets: tweetsWithAuthor,
+        authorName: authorTokens.name,
+        authorHandle: `@${authorTokens.username}`,
+        authorProfileUrl: authorTokens.profileImageUrl,
+      };
     }
 
     if (!draft) {

@@ -1,17 +1,9 @@
 import { prismaDb } from "../prisma_service";
 import {
-  createDraftTweetsService,
-  PrismaDraftTweetsService,
-} from "./draft_tweet";
-import {
   createDraftThreadsService,
   PrismaDraftThreadsService,
 } from "./draft_thread";
 import { createUserTokensService, PrismaUserTokensService } from "./user_token";
-import {
-  createScheduledTweetsService,
-  PrismaScheduledTweetsService,
-} from "./scheduled_tweets";
 import {
   createScheduledThreadsService,
   PrismaScheduledThreadsService,
@@ -56,10 +48,8 @@ import {
 } from "./twitter_user_pool_service";
 
 // Service instances
-let draftTweetsService: PrismaDraftTweetsService;
 let draftThreadsService: PrismaDraftThreadsService;
 let userTokensService: PrismaUserTokensService;
-let scheduledTweetsService: PrismaScheduledTweetsService;
 let scheduledThreadsService: PrismaScheduledThreadsService;
 let sharedDraftsService: PrismaSharedDraftsService;
 let sharedDraftCommentsService: PrismaSharedDraftCommentsService;
@@ -75,18 +65,13 @@ let twitterUserPoolService: PrismaTwitterUserPoolService;
 
 // Initialize all services
 function initializeServices() {
-  if (!draftTweetsService) {
-    draftTweetsService = createDraftTweetsService(prismaDb);
-  }
   if (!draftThreadsService) {
     draftThreadsService = createDraftThreadsService(prismaDb);
   }
   if (!userTokensService) {
     userTokensService = createUserTokensService(prismaDb);
   }
-  if (!scheduledTweetsService) {
-    scheduledTweetsService = createScheduledTweetsService(prismaDb);
-  }
+
   if (!scheduledThreadsService) {
     scheduledThreadsService = createScheduledThreadsService(prismaDb);
   }
@@ -130,10 +115,8 @@ initializeServices();
 
 // Export initialized service instances
 export {
-  draftTweetsService,
   draftThreadsService,
   userTokensService,
-  scheduledTweetsService,
   scheduledThreadsService,
   sharedDraftsService,
   sharedDraftCommentsService,
@@ -150,10 +133,8 @@ export {
 
 // Types export
 export type {
-  PrismaDraftTweetsService,
   PrismaDraftThreadsService,
   PrismaUserTokensService,
-  PrismaScheduledTweetsService,
   PrismaScheduledThreadsService,
   PrismaSharedDraftsService,
   PrismaSharedDraftCommentsService,

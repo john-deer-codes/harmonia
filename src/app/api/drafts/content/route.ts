@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-
 import { DraftStatus } from "@prisma/client";
 import { draftThreadsService } from "@/lib/db/services";
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
@@ -48,62 +48,34 @@ export async function GET(req: NextRequest) {
     // Route to appropriate service based on content type
     switch (contentType) {
       case "tweets": {
-        const result = await draftThreadsService.getPaginatedDraftTweets(
+        const result = await draftThreadsService.getPaginatedDraftThreads(
           filters,
           options
         );
+        // Filter for single-tweet threads
+        result.data = result.data.filter(
+          (item) => item.thread.tweetIds.length === 1
+        );
         return NextResponse.json(result);
       }
-
       case "threads": {
         const result = await draftThreadsService.getPaginatedDraftThreads(
           filters,
           options
         );
+        // Filter for multi-tweet threads
+        result.data = result.data.filter(
+          (item) => item.thread.tweetIds.length > 1
+        );
         return NextResponse.json(result);
       }
-
       case "all":
       default: {
-        // For combined content, you'll need to implement this in one of your services
-        // or create a separate service that handles both
-
-        // Get both types separately and combine
-        const [tweetsResponse, threadsResponse] = await Promise.all([
-          draftThreadsService.getPaginatedDraftTweets(
-            { ...filters },
-            { ...options, limit: Math.ceil(options.limit / 2) }
-          ),
-          draftThreadsService.getPaginatedDraftThreads(
-            { ...filters },
-            { ...options, limit: Math.ceil(options.limit / 2) }
-          ),
-        ]);
-
-        // Simple merge (you might want to implement proper interleaving)
-        const combined = {
-          data: [...tweetsResponse.data, ...threadsResponse.data],
-          pagination: {
-            page: options.page,
-            limit: options.limit,
-            total:
-              tweetsResponse.pagination.total +
-              threadsResponse.pagination.total,
-            totalPages: Math.ceil(
-              (tweetsResponse.pagination.total +
-                threadsResponse.pagination.total) /
-                options.limit
-            ),
-            hasNext:
-              tweetsResponse.pagination.hasNext ||
-              threadsResponse.pagination.hasNext,
-            hasPrev:
-              tweetsResponse.pagination.hasPrev ||
-              threadsResponse.pagination.hasPrev,
-          },
-        };
-
-        return NextResponse.json(combined);
+        const result = await draftThreadsService.getPaginatedDraftThreads(
+          filters,
+          options
+        );
+        return NextResponse.json(result);
       }
     }
   } catch (error) {

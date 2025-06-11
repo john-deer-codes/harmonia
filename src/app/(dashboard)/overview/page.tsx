@@ -47,6 +47,9 @@ import {
 } from "lucide-react";
 import { cn } from "@/utils/ts-merge";
 import {
+  ApplicationData,
+  Campaign,
+  CampaignApplicationData,
   useCampaignApplications,
   useCampaigns,
   useReviewApplication,
@@ -228,7 +231,7 @@ export default function UnifiedDashboard() {
   const totalBudget =
     brandCampaigns != null
       ? brandCampaigns!?.data.reduce(
-          (sum, campaign) => sum + campaign.budget,
+          (sum: number, campaign: Campaign) => sum + campaign.budget,
           0
         )
       : 0;
@@ -236,20 +239,22 @@ export default function UnifiedDashboard() {
   const totalSpent =
     brandCampaigns != null
       ? brandCampaigns!?.data.reduce(
-          (sum, campaign) => sum + campaign.budget * 0.5, //TODO: fix later
+          (sum: number, campaign: Campaign) => sum + campaign.budget * 0.5, //TODO: fix later
           0
         )
       : 0;
 
   const activeCampaigns =
     brandCampaigns != null
-      ? brandCampaigns!?.data.filter((c) => c.status === "active").length
+      ? brandCampaigns!?.data.filter((c: Campaign) => c.status === "active")
+          .length
       : 0;
 
   const totalCreators =
     brandCampaigns != null
       ? brandCampaigns!?.data.reduce(
-          (sum, campaign) => sum + (campaign.approvedCreatorCount ?? 0),
+          (sum: number, campaign: Campaign) =>
+            sum + (campaign.approvedCreatorCount ?? 0),
           0
         )
       : 0;
@@ -353,12 +358,13 @@ export default function UnifiedDashboard() {
             >
               <Rocket className="h-4 w-4" />
               Creator
-              {userApplications!?.data.filter((a) => a.status === "approved")
-                .length > 0 && (
+              {userApplications!?.data.filter(
+                (a: ApplicationData) => a.status === "approved"
+              ).length > 0 && (
                 <Badge className="bg-green-500/20 text-green-400 text-xs">
                   {
                     userApplications!?.data.filter(
-                      (a) => a.status === "approved"
+                      (a: ApplicationData) => a.status === "approved"
                     ).length
                   }
                 </Badge>
@@ -583,7 +589,7 @@ export default function UnifiedDashboard() {
                       <div className="space-y-4">
                         {userApplications!?.data
                           .slice(0, 3)
-                          .map((application) => {
+                          .map((application: ApplicationData) => {
                             const status = getStatusBadge(application.status);
 
                             return (
@@ -912,111 +918,117 @@ export default function UnifiedDashboard() {
                   </Card>
                 ) : (
                   <div className="grid gap-4">
-                    {userApplications!?.data.map((application) => {
-                      const status = getStatusBadge(application.status);
+                    {userApplications!?.data.map(
+                      (application: ApplicationData) => {
+                        const status = getStatusBadge(application.status);
 
-                      return (
-                        <Card
-                          key={application.id}
-                          className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden hover:border-neutral-700 transition-all"
-                        >
-                          <CardContent className="p-4">
-                            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                              <div className="flex items-start gap-3">
-                                {application.campaign.owner.profileImageUrl ? (
-                                  <div className="h-12 w-12 rounded-full bg-neutral-800 flex items-center justify-center overflow-hidden border border-neutral-700">
-                                    <img
-                                      src={
-                                        application.campaign.owner
-                                          .profileImageUrl
-                                      }
-                                      alt={application.campaign.owner.name}
-                                      className="h-full w-full object-cover"
-                                    />
+                        return (
+                          <Card
+                            key={application.id}
+                            className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden hover:border-neutral-700 transition-all"
+                          >
+                            <CardContent className="p-4">
+                              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                                <div className="flex items-start gap-3">
+                                  {application.campaign.owner
+                                    .profileImageUrl ? (
+                                    <div className="h-12 w-12 rounded-full bg-neutral-800 flex items-center justify-center overflow-hidden border border-neutral-700">
+                                      <img
+                                        src={
+                                          application.campaign.owner
+                                            .profileImageUrl
+                                        }
+                                        alt={application.campaign.owner.name}
+                                        className="h-full w-full object-cover"
+                                      />
+                                    </div>
+                                  ) : (
+                                    <div className="h-12 w-12 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
+                                      <span className="font-semibold text-blue-400">
+                                        {application.campaign.owner.name.charAt(
+                                          0
+                                        )}
+                                      </span>
+                                    </div>
+                                  )}
+
+                                  <div>
+                                    <h3 className="font-semibold text-white">
+                                      {application.campaign.name}
+                                    </h3>
+                                    <p className="text-sm text-neutral-400">
+                                      {application.campaign.owner.name}
+                                    </p>
+                                    <p className="text-sm mt-1">
+                                      <span className="text-neutral-400">
+                                        <Calendar className="inline-block mr-1 h-3 w-3" />
+                                        Applied:
+                                      </span>{" "}
+                                      {new Date(
+                                        application.createdAt
+                                      ).toLocaleDateString()}
+                                    </p>
                                   </div>
-                                ) : (
-                                  <div className="h-12 w-12 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
-                                    <span className="font-semibold text-blue-400">
-                                      {application.campaign.owner.name.charAt(
-                                        0
-                                      )}
-                                    </span>
+                                </div>
+
+                                <div className="flex items-center gap-4 ml-0 lg:ml-4">
+                                  <div className="text-center bg-neutral-800 px-3 py-2 rounded-lg">
+                                    <p className="text-sm text-neutral-400">
+                                      Base Fee
+                                    </p>
+                                    <p className="font-medium text-white">
+                                      $
+                                      {application.campaign.baseFee / 1_000_000}
+                                    </p>
+                                  </div>
+                                  <div className="text-center bg-neutral-800 px-3 py-2 rounded-lg">
+                                    <p className="text-sm text-neutral-400">
+                                      Potential Bonus
+                                    </p>
+                                    <p className="font-medium text-white">
+                                      $
+                                      {application.campaign.bonusFee /
+                                        1_000_000}
+                                    </p>
+                                  </div>
+                                  <Badge
+                                    variant={status.variant}
+                                    className={`flex items-center text-xs px-2 py-1 ${status.className}`}
+                                  >
+                                    {status.icon}
+                                    {status.text}
+                                  </Badge>
+                                </div>
+
+                                {/* TODO: need to fix this one yes */}
+                                {application.status === "approved" && (
+                                  <Button
+                                    className="rounded-full bg-blue-500 hover:bg-blue-600 text-white transition-all mt-2 lg:mt-0"
+                                    onClick={() =>
+                                      router.push(
+                                        `/campaigns/${application.campaignId}/create`
+                                      )
+                                    }
+                                  >
+                                    <FileText className="mr-2 h-4 w-4" />
+                                    Create Content
+                                  </Button>
+                                )}
+                              </div>
+
+                              {application.status === "rejected" &&
+                                application.rejectionReason && (
+                                  <div className="mt-3 text-sm p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400">
+                                    <AlertTriangle className="inline-block mr-2 h-4 w-4" />
+                                    <strong>Rejection reason:</strong>{" "}
+                                    {application.rejectionReason}
                                   </div>
                                 )}
-
-                                <div>
-                                  <h3 className="font-semibold text-white">
-                                    {application.campaign.name}
-                                  </h3>
-                                  <p className="text-sm text-neutral-400">
-                                    {application.campaign.owner.name}
-                                  </p>
-                                  <p className="text-sm mt-1">
-                                    <span className="text-neutral-400">
-                                      <Calendar className="inline-block mr-1 h-3 w-3" />
-                                      Applied:
-                                    </span>{" "}
-                                    {new Date(
-                                      application.createdAt
-                                    ).toLocaleDateString()}
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-4 ml-0 lg:ml-4">
-                                <div className="text-center bg-neutral-800 px-3 py-2 rounded-lg">
-                                  <p className="text-sm text-neutral-400">
-                                    Base Fee
-                                  </p>
-                                  <p className="font-medium text-white">
-                                    ${application.campaign.baseFee / 1_000_000}
-                                  </p>
-                                </div>
-                                <div className="text-center bg-neutral-800 px-3 py-2 rounded-lg">
-                                  <p className="text-sm text-neutral-400">
-                                    Potential Bonus
-                                  </p>
-                                  <p className="font-medium text-white">
-                                    ${application.campaign.bonusFee / 1_000_000}
-                                  </p>
-                                </div>
-                                <Badge
-                                  variant={status.variant}
-                                  className={`flex items-center text-xs px-2 py-1 ${status.className}`}
-                                >
-                                  {status.icon}
-                                  {status.text}
-                                </Badge>
-                              </div>
-
-                              {/* TODO: need to fix this one yes */}
-                              {application.status === "approved" && (
-                                <Button
-                                  className="rounded-full bg-blue-500 hover:bg-blue-600 text-white transition-all mt-2 lg:mt-0"
-                                  onClick={() =>
-                                    router.push(
-                                      `/campaigns/${application.campaignId}/create`
-                                    )
-                                  }
-                                >
-                                  <FileText className="mr-2 h-4 w-4" />
-                                  Create Content
-                                </Button>
-                              )}
-                            </div>
-
-                            {application.status === "rejected" &&
-                              application.rejectionReason && (
-                                <div className="mt-3 text-sm p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400">
-                                  <AlertTriangle className="inline-block mr-2 h-4 w-4" />
-                                  <strong>Rejection reason:</strong>{" "}
-                                  {application.rejectionReason}
-                                </div>
-                              )}
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
+                            </CardContent>
+                          </Card>
+                        );
+                      }
+                    )}
                   </div>
                 )}
 
@@ -1516,7 +1528,7 @@ export default function UnifiedDashboard() {
                     Your Campaigns
                   </h2>
                   <div className="grid gap-4">
-                    {brandCampaigns?.data.map((campaign) => (
+                    {brandCampaigns?.data.map((campaign: Campaign) => (
                       <Card
                         key={campaign.id}
                         className="bg-neutral-800 border border-neutral-700 rounded-xl overflow-hidden hover:border-neutral-600 transition-all"
@@ -1652,140 +1664,147 @@ export default function UnifiedDashboard() {
                     </div>
                   ) : (
                     <div className="grid gap-4">
-                      {brandCampaignApplications!?.data.map((application) => (
-                        <Card
-                          key={application.id}
-                          className="bg-neutral-800 border border-neutral-700 rounded-xl overflow-hidden hover:border-neutral-600 transition-all"
-                        >
-                          <CardContent className="p-6">
-                            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                              <div className="flex items-center gap-3">
-                                <div className="h-12 w-12 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 font-bold">
-                                  {application.applicant.name.charAt(0)}
-                                </div>
-                                <div>
-                                  <div className="flex items-center gap-2">
-                                    <h3 className="font-semibold text-white">
-                                      {application.applicant.name}
-                                    </h3>
-                                    <span className="text-sm text-neutral-400">
-                                      {application.applicant.username}
-                                    </span>
+                      {brandCampaignApplications!?.data.map(
+                        (application: CampaignApplicationData) => (
+                          <Card
+                            key={application.id}
+                            className="bg-neutral-800 border border-neutral-700 rounded-xl overflow-hidden hover:border-neutral-600 transition-all"
+                          >
+                            <CardContent className="p-6">
+                              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                                <div className="flex items-center gap-3">
+                                  <div className="h-12 w-12 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 font-bold">
+                                    {application.applicant.name.charAt(0)}
                                   </div>
-                                  <p className="text-sm text-neutral-300 mt-1">
-                                    {application.applicant.followerCount.toLocaleString()}{" "}
-                                    followers • Applied{" "}
-                                    {new Date(
-                                      application.createdAt
-                                    ).toLocaleDateString()}
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <h3 className="font-semibold text-white">
+                                        {application.applicant.name}
+                                      </h3>
+                                      <span className="text-sm text-neutral-400">
+                                        {application.applicant.username}
+                                      </span>
+                                    </div>
+                                    <p className="text-sm text-neutral-300 mt-1">
+                                      {application.applicant.followerCount.toLocaleString()}{" "}
+                                      followers • Applied{" "}
+                                      {new Date(
+                                        application.createdAt
+                                      ).toLocaleDateString()}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                <div className="text-sm bg-neutral-900 p-3 rounded-lg border border-neutral-700">
+                                  <p className="mb-1">
+                                    <span className="text-neutral-400">
+                                      Campaign:{" "}
+                                    </span>
+                                    <span className="text-white">
+                                      {
+                                        brandCampaigns?.data.find(
+                                          (c: Campaign) =>
+                                            c.id === application.campaignId
+                                        )?.name
+                                      }
+                                    </span>
+                                  </p>
+                                  <p className="flex items-center">
+                                    <span className="text-neutral-400 mr-1">
+                                      Previous Work:{" "}
+                                    </span>
+                                    <a
+                                      href={application.mediaLinks[0]}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-blue-400 hover:text-blue-300 flex items-center gap-1"
+                                    >
+                                      View example{" "}
+                                      <ArrowUpRight className="h-3 w-3" />
+                                    </a>
                                   </p>
                                 </div>
-                              </div>
 
-                              <div className="text-sm bg-neutral-900 p-3 rounded-lg border border-neutral-700">
-                                <p className="mb-1">
-                                  <span className="text-neutral-400">
-                                    Campaign:{" "}
-                                  </span>
-                                  <span className="text-white">
-                                    {
-                                      brandCampaigns?.data.find(
-                                        (c) => c.id === application.campaignId
-                                      )?.name
+                                <div className="flex items-center gap-2 ml-auto">
+                                  <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                      if (
+                                        confirm(
+                                          "Are you sure you want to reject this application?"
+                                        )
+                                      ) {
+                                        reviewApplicationMutation.mutate(
+                                          {
+                                            campaignId: application.campaign.id,
+                                            applicationId: application.id,
+                                            status: "rejected",
+                                            rejectionReason:
+                                              "Not a good fit for this campaign",
+                                          },
+                                          {
+                                            onSuccess: () => {
+                                              // Force refresh of applications data
+                                              refetch();
+                                            },
+                                          }
+                                        );
+                                      }
+                                    }}
+                                    disabled={
+                                      reviewApplicationMutation.isPending
                                     }
-                                  </span>
-                                </p>
-                                <p className="flex items-center">
-                                  <span className="text-neutral-400 mr-1">
-                                    Previous Work:{" "}
-                                  </span>
-                                  <a
-                                    href={application.mediaLinks[0]}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-blue-400 hover:text-blue-300 flex items-center gap-1"
+                                    className="rounded-full border border-neutral-700 bg-transparent text-white hover:bg-neutral-700"
                                   >
-                                    View example{" "}
-                                    <ArrowUpRight className="h-3 w-3" />
-                                  </a>
-                                </p>
-                              </div>
-
-                              <div className="flex items-center gap-2 ml-auto">
-                                <Button
-                                  variant="outline"
-                                  onClick={() => {
-                                    if (
-                                      confirm(
-                                        "Are you sure you want to reject this application?"
-                                      )
-                                    ) {
+                                    {reviewApplicationMutation.isPending ? (
+                                      <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
+                                    ) : (
+                                      <X className="mr-2 h-4 w-4" />
+                                    )}
+                                    {reviewApplicationMutation.isPending
+                                      ? "Processing..."
+                                      : "Decline"}
+                                  </Button>
+                                  <Button
+                                    onClick={() => {
                                       reviewApplicationMutation.mutate(
                                         {
-                                          campaignId: application.campaign.id,
+                                          campaignId: application.campaignId,
                                           applicationId: application.id,
-                                          status: "rejected",
-                                          rejectionReason:
-                                            "Not a good fit for this campaign",
+                                          status: "approved",
+                                          agreedBaseFee:
+                                            application.campaign.baseFee,
                                         },
                                         {
                                           onSuccess: () => {
-                                            // Force refresh of applications data
                                             refetch();
+
+                                            // This will refresh both applications and creators data
+                                            // since they use the same hook with different filters
                                           },
                                         }
                                       );
+                                    }}
+                                    disabled={
+                                      reviewApplicationMutation.isPending
                                     }
-                                  }}
-                                  disabled={reviewApplicationMutation.isPending}
-                                  className="rounded-full border border-neutral-700 bg-transparent text-white hover:bg-neutral-700"
-                                >
-                                  {reviewApplicationMutation.isPending ? (
-                                    <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
-                                  ) : (
-                                    <X className="mr-2 h-4 w-4" />
-                                  )}
-                                  {reviewApplicationMutation.isPending
-                                    ? "Processing..."
-                                    : "Decline"}
-                                </Button>
-                                <Button
-                                  onClick={() => {
-                                    reviewApplicationMutation.mutate(
-                                      {
-                                        campaignId: application.campaignId,
-                                        applicationId: application.id,
-                                        status: "approved",
-                                        agreedBaseFee:
-                                          application.campaign.baseFee,
-                                      },
-                                      {
-                                        onSuccess: () => {
-                                          refetch();
-
-                                          // This will refresh both applications and creators data
-                                          // since they use the same hook with different filters
-                                        },
-                                      }
-                                    );
-                                  }}
-                                  disabled={reviewApplicationMutation.isPending}
-                                  className="rounded-full bg-blue-500 hover:bg-blue-600 text-white"
-                                >
-                                  {reviewApplicationMutation.isPending ? (
-                                    <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
-                                  ) : (
-                                    <Check className="mr-2 h-4 w-4" />
-                                  )}
-                                  {reviewApplicationMutation.isPending
-                                    ? "Processing..."
-                                    : "Approve"}
-                                </Button>
+                                    className="rounded-full bg-blue-500 hover:bg-blue-600 text-white"
+                                  >
+                                    {reviewApplicationMutation.isPending ? (
+                                      <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
+                                    ) : (
+                                      <Check className="mr-2 h-4 w-4" />
+                                    )}
+                                    {reviewApplicationMutation.isPending
+                                      ? "Processing..."
+                                      : "Approve"}
+                                  </Button>
+                                </div>
                               </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
+                            </CardContent>
+                          </Card>
+                        )
+                      )}
                     </div>
                   )}
                 </TabsContent>
@@ -1834,7 +1853,8 @@ export default function UnifiedDashboard() {
                                     <Badge className="bg-blue-500/20 text-blue-300 border border-blue-500/30 ml-auto">
                                       {
                                         brandCampaigns?.data.find(
-                                          (c) => c.id === content.campaignId
+                                          (c: Campaign) =>
+                                            c.id === content.campaignId
                                         )?.name
                                       }
                                     </Badge>

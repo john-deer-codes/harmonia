@@ -70,8 +70,7 @@ class DraftDatabase extends Dexie {
     super("HelmDraftDatabase");
 
     this.version(1).stores({
-      tweets:
-        "id, userId, threadId, status, lastModified, isDirty, syncStatus, teamId",
+      tweets: "id, threadId,  lastModified, isDirty, syncStatus",
       threads: "id, userId, status, lastModified, isDirty, syncStatus, teamId",
       userDetails: "userId, cachedAt",
       currentUser: "id",
@@ -199,16 +198,28 @@ export class DraftStorage {
   async getTweets(teamId?: string | null): Promise<Tweet[]> {
     const userId = this.ensureUser();
 
-    let query = this.db.tweets.where("userId").equals(userId);
-
     if (teamId && teamId !== "all") {
-      // Filter by specific team
-      const tweets = await query.toArray();
-      return tweets
-        .filter((tweet) => tweet.teamId === teamId)
-        .map(this.stripStorageFields);
+      // Get threads for this team first
+      const threads = await this.db.threads
+        .where("userId")
+        .equals(userId)
+        .and((thread) => thread.teamId === teamId)
+        .toArray();
+
+      const threadIds = threads.map((t) => t.id);
+
+      // Get tweets that belong to these threads
+      const tweets = await this.db.tweets
+        .where("userId")
+        .equals(userId)
+        .and((tweet) => threadIds.includes(tweet.threadId))
+        .toArray();
+
+      return tweets.map(this.stripStorageFields);
     }
 
+    // Return all tweets if no team filter
+    const query = this.db.tweets.where("userId").equals(userId);
     return (await query.toArray()).map(this.stripStorageFields);
   }
 
@@ -268,6 +279,70 @@ export class DraftStorage {
   }
 
   // ================== Write Operations ==================
+
+  /**
+   * Diff two arrays of tweets by id, returning { toUpdate, toInsert, toDelete }
+   */
+  private diffTweets(
+    existing: StoredTweet[],
+    incoming: Tweet[],
+    threadId: string,
+    userId: string
+  ) {
+    const existingMap = new Map(existing.map((t) => [t.id, t]));
+    const incomingMap = new Map(incoming.map((t) => [t.id, t]));
+    const toUpdate: StoredTweet[] = [];
+    const toInsert: StoredTweet[] = [];
+    const toDelete: string[] = [];
+    const now = Date.now();
+    const version = this.createVersion();
+    const lastSavedTime = new Date().toISOString();
+
+    // Find updates and inserts
+    incoming.forEach((tweet, idx) => {
+      const existing = existingMap.get(tweet.id);
+      const stored: StoredTweet = {
+        ...tweet,
+        lastSaved: lastSavedTime,
+        userId,
+        threadId,
+        position: idx,
+        version,
+        lastModified: now,
+        isDirty: true,
+        syncStatus: "pending",
+      };
+      if (existing) {
+        // Only update if changed
+        const fieldsToCompare = [
+          "content",
+          "media",
+          "tags",
+          "status",
+          "scheduledFor",
+          "threadId",
+          "position",
+          "teamId",
+          "checklist",
+          "slotId",
+          "campaignId",
+        ];
+        const changed = fieldsToCompare.some(
+          (field) =>
+            JSON.stringify((existing as any)[field]) !==
+            JSON.stringify((tweet as any)[field])
+        );
+        if (changed) toUpdate.push(stored);
+      } else {
+        toInsert.push(stored);
+      }
+    });
+    // Find deletes
+    existing.forEach((t) => {
+      if (!incomingMap.has(t.id)) toDelete.push(t.id);
+    });
+    return { toUpdate, toInsert, toDelete };
+  }
 
   async saveTweet(tweet: Tweet, immediate = false): Promise<void> {
     console.log("🔍 saveTweet called with:", {
@@ -384,48 +459,16 @@ export class DraftStorage {
       syncStatus: "pending",
     };
 
-    // Update all tweets' lastSaved field too
-    // For each tweet, compare with existing (if any)
+    // Only update/insert/delete changed tweets
     const existingTweets = await this.db.tweets
       .where({ threadId: thread.id, userId })
       .toArray();
-    const storedTweets: StoredTweet[] = tweets.map((tweet, index) => {
-      let tweetShouldUpdateLastSaved = immediate;
-      const existing = existingTweets.find((t) => t.id === tweet.id);
-      if (!immediate && existing) {
-        const fieldsToCompare = [
-          "content",
-          "media",
-          "tags",
-          "status",
-          "scheduledFor",
-          "threadId",
-          "position",
-          "teamId",
-          "checklist",
-          "slotId",
-          "campaignId",
-        ];
-        tweetShouldUpdateLastSaved = fieldsToCompare.some(
-          (field) =>
-            JSON.stringify((existing as any)[field]) !==
-            JSON.stringify((tweet as any)[field])
-        );
-      }
-      return {
-        ...tweet,
-        lastSaved: tweetShouldUpdateLastSaved
-          ? lastSavedTime
-          : tweet.lastSaved || existing?.lastSaved || lastSavedTime,
-        userId,
-        threadId: thread.id,
-        position: index,
-        version,
-        lastModified: now,
-        isDirty: true,
-        syncStatus: "pending",
-      };
-    });
+    const { toUpdate, toInsert, toDelete } = this.diffTweets(
+      existingTweets,
+      tweets,
+      thread.id,
+      userId
+    );
 
     await this.db.transaction(
       "rw",
@@ -435,10 +478,18 @@ export class DraftStorage {
       async () => {
         // Save thread
         await this.db.threads.put(storedThread);
-        // Remove old tweets for this thread
-        await this.db.tweets.where({ threadId: thread.id, userId }).delete();
-        // Save new tweets
-        await this.db.tweets.bulkPut(storedTweets);
+        // Delete removed tweets
+        if (toDelete.length > 0) {
+          await this.db.tweets.bulkDelete(toDelete.map((id) => [id, userId]));
+        }
+        // Update changed tweets
+        if (toUpdate.length > 0) {
+          await this.db.tweets.bulkPut(toUpdate);
+        }
+        // Insert new tweets
+        if (toInsert.length > 0) {
+          await this.db.tweets.bulkAdd(toInsert);
+        }
         // Queue thread for sync (high priority)
         await this.queueSync(thread.id, "thread", "update", immediate ? 10 : 5);
       }
@@ -522,13 +573,13 @@ export class DraftStorage {
         // Remove from sync queue
         await this.db.syncQueue.where({ id }).delete();
 
-        // Mark as synced and clean
-        await this.db.tweets.where({ id, userId }).modify({
+        // Mark thread as synced and clean
+        await this.db.threads.where({ id, userId }).modify({
           isDirty: false,
           syncStatus: "synced",
         });
-
-        await this.db.threads.where({ id, userId }).modify({
+        // Mark all tweets in this thread as synced and clean
+        await this.db.tweets.where({ threadId: id, userId }).modify({
           isDirty: false,
           syncStatus: "synced",
         });

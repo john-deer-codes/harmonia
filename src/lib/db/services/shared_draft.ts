@@ -22,7 +22,6 @@ export class PrismaSharedDraftsService {
       data: {
         id: draft.id,
         draftId: draft.draftId,
-        draftType: draft.draftType,
         createdAt: draft.createdAt,
         expiresAt: draft.expiresAt,
         canComment: draft.canComment,
@@ -62,7 +61,6 @@ export class PrismaSharedDraftsService {
       ? {
           id: draft.id,
           draftId: draft.draftId,
-          draftType: draft.draftType as "tweet" | "thread",
           createdAt: draft.createdAt,
           expiresAt: draft.expiresAt,
           canComment: draft.canComment,
@@ -299,7 +297,6 @@ export class PrismaSharedDraftsService {
       const sharedDraft: SharedDraft = {
         id: uuidv4(),
         draftId,
-        draftType: "thread", // Default to thread, can be updated if needed
         createdAt: now.toISOString(),
         expiresAt: expiresAt.toISOString(),
         canComment: true, // Enable comments by default
@@ -365,7 +362,6 @@ export class PrismaSharedDraftsService {
       const sharedDraft: SharedDraft = {
         id: uuidv4(),
         draftId,
-        draftType: "thread", // Default to thread, can be updated if needed
         createdAt: now.toISOString(),
         expiresAt: expiresAt.toISOString(),
         canComment: true, // Enable comments by default

@@ -544,49 +544,22 @@ export class PrismaSlotService {
       // If sending back for revisions, update draft content status from pending_approval to draft
       if (updatedWonBid.sharedDraft && incrementRevision) {
         // Get the draft ID and type from shared draft
-        const { draftId, draftType } = updatedWonBid.sharedDraft;
+        const { draftId } = updatedWonBid.sharedDraft;
 
-        if (draftType === "tweet") {
-          // Update tweet status back to draft
-          await this.prisma.draft_tweets.update({
-            where: { id: draftId },
-            data: {
-              status: "draft",
-              updatedAt: new Date().toISOString(),
-            },
-          });
-        } else if (draftType === "thread") {
-          // Update thread status back to draft
-          await this.prisma.draft_threads.update({
-            where: { id: draftId },
-            data: {
-              status: "draft",
-              updatedAt: new Date().toISOString(),
-            },
-          });
+        // Update thread status back to draft
+        await this.prisma.draft_threads.update({
+          where: { id: draftId },
+          data: {
+            status: "draft",
+            updatedAt: new Date().toISOString(),
+          },
+        });
 
-          // Also update all tweets in the thread
-          const thread = await this.prisma.draft_threads.findUnique({
-            where: { id: draftId },
-            select: { tweetIds: true },
-          });
-
-          if (thread) {
-            // Parse the JSON array of tweet IDs
-            const tweetIds = JSON.parse(thread.tweetIds);
-
-            // Update all tweets in the thread to draft status
-            await this.prisma.draft_tweets.updateMany({
-              where: {
-                id: { in: tweetIds },
-              },
-              data: {
-                status: "draft",
-                updatedAt: new Date().toISOString(),
-              },
-            });
-          }
-        }
+        // Also update all tweets in the thread
+        const thread = await this.prisma.draft_threads.findUnique({
+          where: { id: draftId },
+          select: { tweetIds: true },
+        });
       }
 
       // Send notifications based on the action

@@ -83,8 +83,7 @@ const BrandCampaignSlots: React.FC = () => {
 
         const drafts = await loadDraft();
         if (drafts) {
-          contentCampaignId =
-            "tweets" in drafts ? drafts.campaignId : drafts.campaignId;
+          contentCampaignId = drafts.campaignId;
         }
 
         // console.log("content campaign slot id", contentCampaignId);
@@ -176,29 +175,7 @@ const BrandCampaignSlots: React.FC = () => {
     try {
       console.log("the content type", editorState.selectedDraftType);
 
-      if (editorState.selectedDraftType === "tweet") {
-        const content = allTweets.find(
-          (t) => t.id === editorState.selectedDraftId
-        );
-
-        if (!content) {
-          alert("Tweet content not found");
-          return;
-        }
-
-        console.log("the content", content);
-        console.log("retrieved campaign slot id", campaignSlot.id);
-
-        await saveTweet(
-          {
-            ...content,
-            campaignId: campaignSlot.id,
-            status: "pending_approval",
-            lastSaved: Date.now().toString(),
-          },
-          true
-        );
-      } else if (editorState.selectedDraftType === "thread") {
+      if (editorState.selectedDraftType === "thread") {
         const content = allThreads.find(
           (t) => t.id === editorState.selectedDraftId
         );

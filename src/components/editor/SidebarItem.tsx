@@ -7,7 +7,7 @@ import { useEditor } from "./context/Editor";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 
 interface SidebarItemProps {
-  item: Tweet | Thread;
+  item: Thread;
   isSelected: boolean;
   onClick: () => void;
   onDelete: (id: string) => void;
@@ -35,15 +35,10 @@ export function SidebarItem({
   // Load preview content
   const loadPreview = async () => {
     try {
-      if (isThread) {
-        // For threads, get the first tweet's content
-        const threadWithTweets = await getThreadWithTweets(item.id);
-        const firstTweet = threadWithTweets?.tweets[0];
-        setPreview(firstTweet?.content || "");
-      } else {
-        // For standalone tweets, use the content directly
-        setPreview((item as Tweet).content || "");
-      }
+      // For threads, get the first tweet's content
+      const threadWithTweets = await getThreadWithTweets(item.id);
+      const firstTweet = threadWithTweets?.tweets[0];
+      setPreview(firstTweet?.content || "");
     } catch (error) {
       console.error("Failed to load preview:", error);
       setPreview("");
@@ -73,11 +68,7 @@ export function SidebarItem({
 
   const handleConfirmDelete = async () => {
     try {
-      if (isThread) {
-        await deleteThread(item.id);
-      } else {
-        await deleteTweet(item.id);
-      }
+      await deleteThread(item.id);
 
       // Close editor if this item was selected
       if (isSelected) {
@@ -151,7 +142,7 @@ export function SidebarItem({
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center space-x-2">
               <span className="text-sm text-gray-400">
-                {isThread ? "🧵 Thread" : "💭 Tweet"}
+                {item.tweetIds.length != 1 ? "🧵 Thread" : "💭 Tweet"}
               </span>
               {getStatusIndicator()}
             </div>

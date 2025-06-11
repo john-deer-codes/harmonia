@@ -3,7 +3,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession, getUserData } from "@/lib/session";
 import {
-  draftTweetsService,
   draftThreadsService,
   userTokensService,
   teamInvitesService,
@@ -39,23 +38,7 @@ export async function POST(req: NextRequest) {
     //   { depth: null }
     // );
 
-    // console.log(" data checklist", data.checklist);
-
-    if (type === "tweet") {
-      const tweet = {
-        ...data,
-        userId: userData.userId,
-        createdAt: data.createdAt || now,
-        updatedAt: now,
-        teamId: data.teamId || null,
-        isSubmitted: data.isSubmitted || false,
-        media: data.media || null,
-        checklist: data.checklist || null,
-      };
-
-      await draftTweetsService.saveDraftTweet(tweet);
-      return NextResponse.json(tweet);
-    }
+    console.log(" data checklist", data.checklist);
 
     if (type === "thread") {
       const thread = {
@@ -66,6 +49,7 @@ export async function POST(req: NextRequest) {
         teamId: data.teamId || data.tweets[0]?.teamId || null,
         isSubmitted: data.isSubmitted || false,
         checklist: data.checklist || null,
+        tags: data.tags || [],
       };
 
       const tweets = data.tweets.map((tweet: any) => ({
@@ -101,16 +85,10 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const type = searchParams.get("type");
     const id = searchParams.get("id");
     const teamId = searchParams.get("teamId"); // Get teamId from query params
 
-    if (type === "tweet" && id) {
-      const tweet = await draftTweetsService.getDraftTweet(id, userData.userId);
-      return NextResponse.json(tweet);
-    }
-
-    if (type === "thread" && id) {
+    if (id) {
       const thread = await draftThreadsService.getDraftThread(
         id,
         userData.userId
@@ -126,12 +104,6 @@ export async function GET(req: NextRequest) {
         userData.userId
       );
 
-      // Get user's drafts for the team
-      const tweets = await draftTweetsService.getUserDraftTweetsByTeam(
-        userData.userId,
-        teamId
-      );
-
       const threads = await draftThreadsService.getUserDraftThreadsByTeam(
         userData.userId,
         teamId
@@ -139,24 +111,19 @@ export async function GET(req: NextRequest) {
 
       // If user is admin, also get pending approval items for this team
       if (isAdmin) {
-        const pendingTweets =
-          await draftTweetsService.getTeamPendingApprovalTweets(teamId);
-
         const pendingThreads =
           await draftThreadsService.getTeamPendingApprovalThreads(teamId);
 
         // Combine user's drafts with pending approvals
         return NextResponse.json({
-          tweets: [...tweets, ...pendingTweets],
           threads: [...threads, ...pendingThreads],
         });
       }
 
-      return NextResponse.json({ tweets, threads });
+      return NextResponse.json({ threads });
     }
 
     // If no specific filters, return all user's drafts across teams
-    const tweets = await draftTweetsService.getUserDraftTweets(userData.userId);
     const threads = await draftThreadsService.getUserDraftThreads(
       userData.userId
     );
@@ -165,7 +132,7 @@ export async function GET(req: NextRequest) {
     // console.dir(tweets, { depth: null });
     // console.dir(threads, { depth: null });
 
-    return NextResponse.json({ tweets, threads });
+    return NextResponse.json({ threads });
   } catch (error) {
     console.error("Error getting drafts:", error);
     return NextResponse.json(
@@ -183,60 +150,36 @@ export async function DELETE(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const type = searchParams.get("type");
     const id = searchParams.get("id");
     const cleanup = searchParams.get("cleanup") === "true";
 
-    if (!type || !id) {
+    if (!id) {
       return NextResponse.json(
         { error: "Missing type or id" },
         { status: 400 }
       );
     }
 
-    if (type === "tweet") {
-      if (cleanup) {
-        // Get tweet's media IDs before deletion
-        const tweet = await draftTweetsService.getDraftTweet(
-          id,
-          userData.userId
+    if (cleanup) {
+      // Get all tweets in thread and their media before deletion
+      const threadData = await draftThreadsService.getDraftThread(
+        id,
+        userData.userId
+      );
+      if (threadData) {
+        const mediaIds = threadData.tweets.flatMap(
+          (tweet) => tweet.media?.mediaIds || []
         );
 
-        if (tweet && tweet.media?.mediaIds) {
-          // Delete media files
-          await Promise.allSettled(
-            tweet.media?.mediaIds.map(
-              async (mediaId: string) =>
-                await fileStorage.deleteFile(userData.userId, mediaId)
-            )
-          );
-        }
-      }
-      await draftTweetsService.deleteDraftTweet(id, userData.userId);
-    } else if (type === "thread") {
-      if (cleanup) {
-        // Get all tweets in thread and their media before deletion
-        const threadData = await draftThreadsService.getDraftThread(
-          id,
-          userData.userId
+        // Delete all media files
+        await Promise.allSettled(
+          mediaIds.map((mediaId) =>
+            fileStorage.deleteFile(userData.userId, mediaId)
+          )
         );
-        if (threadData) {
-          const mediaIds = threadData.tweets.flatMap(
-            (tweet) => tweet.media?.mediaIds || []
-          );
-
-          // Delete all media files
-          await Promise.allSettled(
-            mediaIds.map((mediaId) =>
-              fileStorage.deleteFile(userData.userId, mediaId)
-            )
-          );
-        }
       }
-      await draftThreadsService.deleteDraftThread(id, userData.userId);
-    } else {
-      return NextResponse.json({ error: "Invalid type" }, { status: 400 });
     }
+    await draftThreadsService.deleteDraftThread(id, userData.userId);
 
     return NextResponse.json({ success: true });
   } catch (error) {

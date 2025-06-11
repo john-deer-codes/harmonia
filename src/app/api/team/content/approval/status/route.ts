@@ -4,7 +4,6 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
 import {
-  draftTweetsService,
   draftThreadsService,
   contentApprovalsService,
   sharedDraftsService,
@@ -41,24 +40,13 @@ export async function GET(req: NextRequest) {
     let isTeamAdmin = false;
     let teamId = null;
 
-    if (type === "tweet") {
-      const tweet = await draftTweetsService.getDraftTweet(
-        contentId,
-        userData.userId
-      );
-      isOwner = !!tweet;
-      if (tweet?.teamId) {
-        teamId = tweet.teamId;
-      }
-    } else if (type === "thread") {
-      const thread = await draftThreadsService.getDraftThread(
-        contentId,
-        userData.userId
-      );
-      isOwner = !!thread;
-      if (thread?.thread.teamId) {
-        teamId = thread.thread.teamId;
-      }
+    const thread = await draftThreadsService.getDraftThread(
+      contentId,
+      userData.userId
+    );
+    isOwner = !!thread;
+    if (thread?.thread.teamId) {
+      teamId = thread.thread.teamId;
     }
 
     // If not the owner, check if user is a team admin (if teamId is available)

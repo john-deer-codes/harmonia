@@ -26,14 +26,8 @@ interface DraftTweet {
   media?: any;
   createdAt: string;
   updatedAt: string;
-  status: DraftStatus;
-  threadId?: string;
-  position?: number;
-  tags: string[];
-  userId: string;
-  teamId?: string;
-  slotId?: string;
-  campaignId?: string;
+  threadId: string;
+  position: number;
 }
 
 interface DraftThread {
@@ -76,9 +70,10 @@ const ContentManagementPage = () => {
   const searchParams = useSearchParams();
 
   // State
-  const [content, setContent] = useState<PaginatedResponse<
-    DraftTweet | { thread: DraftThread; tweets: DraftTweet[] }
-  > | null>(null);
+  const [content, setContent] = useState<PaginatedResponse<{
+    thread: DraftThread;
+    tweets: DraftTweet[];
+  }> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -306,7 +301,7 @@ const ContentManagementPage = () => {
           <div className="space-y-4">
             {content.data.map((item, index) => (
               <div
-                key={isThread(item) ? item.thread.id : item.id}
+                key={item.thread.id}
                 className="bg-neutral-900 border border-neutral-800 rounded-xl p-6 hover:border-neutral-700 transition-colors"
               >
                 <div className="flex items-start justify-between">
@@ -327,22 +322,20 @@ const ContentManagementPage = () => {
                       <span
                         className={cn(
                           "px-2 py-1 rounded-full text-xs font-medium",
-                          statusColors[
-                            isThread(item) ? item.thread.status : item.status
-                          ]
+                          statusColors[item.thread.status]
                         )}
                       >
-                        {isThread(item) ? item.thread.status : item.status}
+                        {item.thread.status}
                       </span>
 
-                      {(isThread(item) ? item.thread.teamId : item.teamId) && (
+                      {item.thread.teamId && (
                         <div className="flex items-center gap-1 text-xs text-neutral-500">
                           <Users className="h-3 w-3" />
                           Team
                         </div>
                       )}
 
-                      {(isThread(item) ? item.thread.slotId : item.slotId) && (
+                      {item.thread.slotId && (
                         <div className="flex items-center gap-1 text-xs text-neutral-500">
                           <Calendar className="h-3 w-3" />
                           Slot
@@ -351,7 +344,7 @@ const ContentManagementPage = () => {
                     </div>
 
                     <div className="space-y-2">
-                      {isThread(item) ? (
+                      {
                         <div>
                           <p className="text-white font-medium mb-2">
                             {truncateContent(
@@ -366,36 +359,14 @@ const ContentManagementPage = () => {
                             </p>
                           )}
                         </div>
-                      ) : (
-                        <p className="text-white">
-                          {truncateContent(item.content)}
-                        </p>
-                      )}
+                      }
                     </div>
 
                     <div className="flex items-center gap-4 mt-4 text-sm text-neutral-500">
+                      <span>Created: {formatDate(item.thread.createdAt)}</span>
+                      <span>Updated: {formatDate(item.thread.updatedAt)}</span>
                       <span>
-                        Created:{" "}
-                        {formatDate(
-                          isThread(item)
-                            ? item.thread.createdAt
-                            : item.createdAt
-                        )}
-                      </span>
-                      <span>
-                        Updated:{" "}
-                        {formatDate(
-                          isThread(item)
-                            ? item.thread.updatedAt
-                            : item.updatedAt
-                        )}
-                      </span>
-                      <span>
-                        ID:{" "}
-                        {(isThread(item) ? item.thread.id : item.id).slice(
-                          0,
-                          8
-                        )}
+                        ID: {item.thread.id.slice(0, 8)}
                         ...
                       </span>
                     </div>

@@ -5,10 +5,7 @@ import {
   publishThread,
 } from "../../../../../lib/twitter/publisher";
 import { logToFile, logError } from "../../../../../utils/logger";
-import {
-  scheduledThreadsService,
-  scheduledTweetsService,
-} from "../../../../../lib/db/services";
+import { scheduledThreadsService } from "../../../../../lib/db/services";
 import { ScheduledThread, ScheduledTweet } from "@/lib/db/schema";
 
 export async function POST(request: NextRequest) {
@@ -22,10 +19,14 @@ export async function POST(request: NextRequest) {
     const now = new Date();
     logToFile("Starting scheduled publication check");
 
-    const pendingTweets =
-      await scheduledTweetsService.getPendingScheduledTweets(now);
     const pendingThreads =
       await scheduledThreadsService.getPendingScheduledThreads(now);
+
+    // TODO:
+    const res = pendingThreads.filter((eachThread) => {
+      eachThread.tweetIds.length = 1;
+    });
+    const pendingTweets: ScheduledTweet[] = [];
 
     interface ProcessedResults {
       tweets: ScheduledTweet[]; // An array of Tweet objects
@@ -38,56 +39,6 @@ export async function POST(request: NextRequest) {
       threads: [],
       totalProcessed: 0,
     };
-
-    // Filter out tweets that are part of threads
-    const standaloneTweets = pendingTweets.filter((tweet) => !tweet.threadId);
-
-    // Process standalone tweets
-    for (const tweet of standaloneTweets) {
-      // Check for userTokens
-      if (!tweet.userTokens) {
-        logError(
-          new Error("No user tokens found for tweet " + tweet.id),
-          `Tweet ${tweet.id}`
-        );
-        await scheduledTweetsService.updateTweetStatus(
-          tweet.id,
-          "failed",
-          "No user tokens found"
-        );
-        results.tweets.push({
-          ...tweet,
-          status: "failed",
-          error: "No user tokens found",
-        });
-        continue;
-      }
-      try {
-        // Make sure tweet has userId
-        if (!tweet.userId) {
-          throw new Error(`Tweet ${tweet.id} has no userId`);
-        }
-
-        await publishTweet(tweet);
-        await scheduledTweetsService.updateTweetStatus(tweet.id, "published");
-        results.tweets.push({ ...tweet, status: "published" });
-        results.totalProcessed++;
-
-        logToFile(`Successfully published tweet ${tweet.id}`);
-      } catch (error) {
-        logError(error, `Failed to publish tweet ${tweet.id}`);
-        await scheduledTweetsService.updateTweetStatus(
-          tweet.id,
-          "failed",
-          error instanceof Error ? error.message : "Unknown error"
-        );
-        results.tweets.push({
-          ...tweet,
-          status: "failed",
-          error: error instanceof Error ? error.message : "Unknown error",
-        });
-      }
-    }
 
     // Process threads
     for (const thread of pendingThreads) {
@@ -133,10 +84,6 @@ export async function POST(request: NextRequest) {
           "published"
         );
 
-        // Update individual tweet statuses using scheduledTweetsService
-        for (const tweet of threadTweets) {
-          await scheduledTweetsService.updateTweetStatus(tweet.id, "published");
-        }
         results.threads.push({
           ...thread,
           status: "published",

@@ -43,29 +43,8 @@ export async function GET(req: NextRequest) {
     // Use a transaction for all database operations to reduce connections
     const results = await prismaDb.$transaction(async (tx) => {
       // 1. Get pending tweets and threads in a single batch
-      const [pendingTweets, pendingThreads] = await Promise.all([
+      const [pendingThreads] = await Promise.all([
         // Get pending tweets with user info in a single query
-        tx.draft_tweets.findMany({
-          where: {
-            teamId: finalTeamId,
-            status: "pending_approval",
-            threadId: null, // Standalone tweets only
-          },
-          include: {
-            user: {
-              select: {
-                name: true,
-                username: true,
-                profileImageUrl: true,
-                verified: true,
-                verifiedType: true,
-              },
-            },
-          },
-          orderBy: {
-            updatedAt: "desc",
-          },
-        }),
 
         // Get pending threads with associated tweets in a single query
         tx.draft_threads.findMany({
@@ -96,10 +75,7 @@ export async function GET(req: NextRequest) {
       ]);
 
       // 2. Get all content IDs for lookup
-      const contentIds = [
-        ...pendingTweets.map((t) => t.id),
-        ...pendingThreads.map((t) => t.id),
-      ];
+      const contentIds = [...pendingThreads.map((t) => t.id)];
 
       // 3. Get all approvals and shared drafts in bulk
       const [approvals, sharedDrafts] = await Promise.all([
@@ -137,46 +113,9 @@ export async function GET(req: NextRequest) {
       });
 
       return {
-        pendingTweets,
         pendingThreads,
         approvalMap,
         sharedDraftMap,
-      };
-    });
-
-    // Process tweets
-    const tweetsWithMeta = results.pendingTweets.map((tweet) => {
-      // Get associated data
-      const approval = results.approvalMap.get(tweet.id);
-      const sharedDraft = results.sharedDraftMap.get(tweet.id);
-
-      return {
-        id: tweet.id,
-        content: tweet.content,
-        media: tweet.mediaMetadata
-          ? JSON.parse(tweet.mediaMetadata)
-          : undefined,
-        createdAt: tweet.createdAt,
-        updatedAt: tweet.updatedAt,
-        status: tweet.status,
-        userId: tweet.userId,
-        teamId: tweet.teamId,
-
-        // Author data
-        authorData: {
-          name: tweet.user.name,
-          username: tweet.user.username,
-          profileImageUrl: tweet.user.profileImageUrl,
-          verified: tweet.user.verified,
-          verifiedType: tweet.user.verifiedType,
-        },
-
-        // Approval and sharing info
-        approval: approval || null,
-        shareLink: sharedDraft
-          ? `${baseUrl}/shared/${sharedDraft.accessToken}`
-          : null,
-        sharedDraftToken: sharedDraft?.accessToken || null,
       };
     });
 
@@ -193,23 +132,18 @@ export async function GET(req: NextRequest) {
           createdAt: thread.createdAt,
           updatedAt: thread.updatedAt,
           status: thread.status,
-          tags: thread.tags ? JSON.parse(thread.tags) : [],
+          tags: thread.tags ? thread.tags : [],
           userId: thread.userId,
           teamId: thread.teamId,
         },
         tweets: thread.tweets.map((tweet) => ({
           id: tweet.id,
           content: tweet.content,
-          media: tweet.mediaMetadata
-            ? JSON.parse(tweet.mediaMetadata)
-            : undefined,
+          media: tweet.mediaMetadata ? tweet.mediaMetadata : undefined,
           createdAt: tweet.createdAt,
           updatedAt: tweet.updatedAt,
-          status: tweet.status,
           threadId: tweet.threadId,
           position: tweet.position || 0,
-          tags: tweet.tags ? JSON.parse(tweet.tags) : [],
-          userId: tweet.userId,
         })),
 
         // Author data
@@ -231,7 +165,6 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json({
-      tweets: tweetsWithMeta,
       threads: threadsWithMeta,
     });
   } catch (error) {

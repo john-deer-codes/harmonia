@@ -25,21 +25,15 @@ export interface Tweet {
   id: string;
   content: string;
   createdAt: Date;
-  status: DraftStatus;
-  scheduledFor?: Date;
-  threadId?: string;
-  position?: number;
+  threadId: string;
+  position: number;
   lastSaved?: string;
-  tags?: Tag[];
-  teamId?: string;
   media?: TweetMedia;
-  checklist?: ChecklistItem[];
-  slotId?: string;
-  campaignId?: string;
 }
 
 export interface Thread {
   id: string;
+  userId: string;
   tweetIds: string[];
   createdAt: Date;
   status: DraftStatus;

@@ -2,7 +2,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
 import {
-  draftTweetsService,
   draftThreadsService,
   contentApprovalsService,
   teamInvitesService,
@@ -27,12 +26,12 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { type, id, teamId, contentHash } = body;
+    const { id, teamId, contentHash } = body;
 
     // Validate required fields
-    if (!type || !id || !teamId) {
+    if (!id || !teamId) {
       return NextResponse.json(
-        { error: "Missing required fields: type, id, and teamId are required" },
+        { error: "Missing required fields:  id, and teamId are required" },
         { status: 400 }
       );
     }
@@ -57,39 +56,18 @@ export async function POST(req: NextRequest) {
     // console.dir({ type, id, teamId, contentHash }, { depth: null });
     // console.log("=========");
 
-    if (type === "tweet") {
-      content = await draftTweetsService.getDraftTweet(id, userData.userId);
-
-      console.log(" printing tweet to drafts in approval stage: ", content);
-      if (!content) {
-        return NextResponse.json({ error: "Tweet not found" }, { status: 404 });
-      }
-    } else if (type === "thread") {
-      threadData = await draftThreadsService.getDraftThread(
-        id,
-        userData.userId
-      );
-      console.log(" printing thread to drafts in approval stage: ", threadData);
-      if (!threadData) {
-        return NextResponse.json(
-          { error: "Thread not found" },
-          { status: 404 }
-        );
-      }
-      content = threadData.thread;
-    } else {
-      return NextResponse.json(
-        { error: "Invalid content type" },
-        { status: 400 }
-      );
+    threadData = await draftThreadsService.getDraftThread(id, userData.userId);
+    console.log(" printing thread to drafts in approval stage: ", threadData);
+    if (!threadData) {
+      return NextResponse.json({ error: "Thread not found" }, { status: 404 });
     }
+    content = threadData.thread;
 
     // Generate a content hash if not provided
     const finalContentHash = contentHash || nanoid();
 
     // Create approval record
     const approval = await contentApprovalsService.createApproval({
-      contentType: type,
       contentId: id,
       blockchainId: finalContentHash,
       submittedAt: new Date().toISOString(),
@@ -101,19 +79,12 @@ export async function POST(req: NextRequest) {
     });
 
     // Update content status
-    if (type === "tweet") {
-      await draftTweetsService.submitTweetForApproval(
-        id,
-        userData.userId,
-        approval.id
-      );
-    } else {
-      await draftThreadsService.submitThreadForApproval(
-        id,
-        userData.userId,
-        approval.id
-      );
-    }
+
+    await draftThreadsService.submitThreadForApproval(
+      id,
+      userData.userId,
+      approval.id
+    );
 
     // Create or get existing shared draft for review
     let sharedDraft = await sharedDraftsService.getSharedDraftInfoByDraftId(id);
@@ -138,7 +109,6 @@ export async function POST(req: NextRequest) {
       const newSharedDraft = {
         id: nanoid(),
         draftId: id,
-        draftType: type,
         createdAt: new Date().toISOString(),
         expiresAt: expiresAt.toISOString(),
         canComment: true,
@@ -160,7 +130,7 @@ export async function POST(req: NextRequest) {
       userId: teamId, // Team admin's user ID
       type: "content_submitted",
       title: "Content Submitted for Approval",
-      content: `<a href='/profile/${userData.userId}'>${userData.userData.name}</a> has submitted ${type === "tweet" ? "a tweet" : "a thread"} for your approval. <a href='/shared/${sharedDraftToken}'>Review the content</a>.`,
+      content: `<a href='/profile/${userData.userId}'>${userData.userData.name}</a> has submitted a draft for your approval. <a href='/shared/${sharedDraftToken}'>Review the content</a>.`,
       sourceId: id,
       sourceType: "content",
       isRead: false,
@@ -234,34 +204,11 @@ export async function GET(req: NextRequest) {
     }
 
     // Get pending tweets and threads for the team
-    const pendingTweets =
-      await draftTweetsService.getTeamPendingApprovalTweets(teamId);
+
     const pendingThreads =
       await draftThreadsService.getTeamPendingApprovalThreads(teamId);
 
     // For each item, get the approval information and shared draft link if available
-    const pendingTweetsWithMeta = await Promise.all(
-      pendingTweets.map(async (tweet) => {
-        const approval = await contentApprovalsService.getApprovalByContentId(
-          tweet.id
-        );
-        const sharedDraft =
-          await sharedDraftsService.getSharedDraftInfoByDraftId(tweet.id);
-
-        // Construct base URL for shared links
-        const baseUrl =
-          process.env.NEXT_PUBLIC_BASE_URL ||
-          `${req.nextUrl.protocol}//${req.nextUrl.host}`;
-
-        return {
-          ...tweet,
-          approval,
-          shareLink: sharedDraft
-            ? `${baseUrl}/shared/${sharedDraft.accessToken}`
-            : null,
-        };
-      })
-    );
 
     const pendingThreadsWithMeta = await Promise.all(
       pendingThreads.map(async (threadData) => {
@@ -289,7 +236,6 @@ export async function GET(req: NextRequest) {
     );
 
     return NextResponse.json({
-      tweets: pendingTweetsWithMeta,
       threads: pendingThreadsWithMeta,
     });
   } catch (error) {
@@ -348,16 +294,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (approve) {
-      if (contentType === "tweet") {
-        await draftTweetsService.approveTweet(draftId, userData.userId);
-      } else if (contentType === "thread") {
-        await draftThreadsService.approveThread(draftId, userData.userId);
-      } else {
-        return NextResponse.json(
-          { error: "Invalid content type" },
-          { status: 400 }
-        );
-      }
+      await draftThreadsService.approveThread(draftId, userData.userId);
 
       // TODO:
       // Update approval record
@@ -383,11 +320,8 @@ export async function PATCH(req: NextRequest) {
         status: "approved",
       });
     } else if (sendBackForRevisions) {
-      if (contentType === "tweet") {
-        await draftTweetsService.requestRevisionForTweet(draftId);
-      } else if (contentType === "thread") {
-        await draftThreadsService.requestRevisionForThread(draftId);
-      }
+      await draftThreadsService.requestRevisionForThread(draftId);
+
       // // Content was sent back for revisions - notify the buyer
       // await notificationService.createNotification({
       //   userId: userData.userId,

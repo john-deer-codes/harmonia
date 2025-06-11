@@ -1,4 +1,4 @@
-// /app/calendar/page.tsx
+// /app/content/calendar/page.tsx
 "use client";
 import { useEffect, useState, useRef } from "react";
 import CalendarView from "@/components/calendar/CalendarView";
@@ -26,20 +26,20 @@ export default function CalendarPage() {
       try {
         setLoading(true);
 
-        // Get standalone scheduled tweets (those without threadId)
-        const tweets = (await draftStorage.getTweets()).filter(
-          (t) => t.scheduledFor && !t.threadId
-        );
+        // // Get standalone scheduled tweets (those without threadId)
+        // const tweets = (await draftStorage.getTweets()).filter(
+        //   (t) => t.scheduledFor && !t.threadId
+        // );
 
         // Get threads with scheduled dates
         const threads = (await draftStorage.getThreads()).filter(
           (t) => t.scheduledFor
         );
 
-        // Convert standalone tweets to calendar events
-        const tweetEvents: CalendarEvent[] = tweets.map((tweet) =>
-          mapTweetToEvent(tweet)
-        );
+        // // Convert standalone tweets to calendar events
+        // const tweetEvents: CalendarEvent[] = tweets.map((tweet) =>
+        //   mapTweetToEvent(tweet)
+        // );
 
         // Convert threads to calendar events
         const threadEvents: CalendarEvent[] = await Promise.all(
@@ -47,7 +47,10 @@ export default function CalendarPage() {
         );
 
         // Combine all events and sort by date
-        const allEvents = [...tweetEvents, ...threadEvents].sort(
+        const allEvents = [
+          // ...tweetEvents,
+          ...threadEvents,
+        ].sort(
           (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime()
         );
 
@@ -77,19 +80,19 @@ export default function CalendarPage() {
     };
   }, []);
 
-  // Convert a tweet to a calendar event
-  const mapTweetToEvent = (tweet: Tweet): CalendarEvent => {
-    return {
-      id: tweet.id,
-      title:
-        tweet.content.slice(0, 50) + (tweet.content.length > 50 ? "..." : ""),
-      start: new Date(tweet.scheduledFor!),
-      type: "tweet",
-      tags: tweet.tags?.map((tag) => tag.name) || [],
-      isDeletable: true,
-      status: tweet.status,
-    };
-  };
+  // // Convert a tweet to a calendar event
+  // const mapTweetToEvent = (tweet: Tweet): CalendarEvent => {
+  //   return {
+  //     id: tweet.id,
+  //     title:
+  //       tweet.content.slice(0, 50) + (tweet.content.length > 50 ? "..." : ""),
+  //     start: new Date(tweet.scheduledFor!),
+  //     type: "tweet",
+  //     tags: tweet.tags?.map((tag) => tag.name) || [],
+  //     isDeletable: true,
+  //     status: tweet.status,
+  //   };
+  // };
 
   // Convert a thread to a calendar event
   const mapThreadToEvent = async (thread: Thread): Promise<CalendarEvent> => {

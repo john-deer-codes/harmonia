@@ -29,27 +29,8 @@ export async function GET(req: NextRequest) {
     // This reduces the number of connections and round trips
     const results = await prismaDb.$transaction(async (tx) => {
       // 1. Get tweets and threads in a single query batch
-      const [tweets, threads, userTeams] = await Promise.all([
+      const [threads, userTeams] = await Promise.all([
         // Get tweets with team information in a single JOIN query
-        tx.draft_tweets.findMany({
-          where: {
-            userId: creatorId,
-            status: "pending_approval",
-
-            // ...statusFilter,
-          },
-          orderBy: {
-            updatedAt: "desc",
-          },
-          include: {
-            team: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
-          },
-        }),
 
         // Get threads with team information in a single JOIN query
         tx.draft_threads.findMany({
@@ -93,10 +74,7 @@ export async function GET(req: NextRequest) {
       ]);
 
       // 2. Get all content IDs for lookup of approvals and shared drafts
-      const contentIds = [
-        ...tweets.map((t) => t.id),
-        ...threads.map((t) => t.id),
-      ];
+      const contentIds = [...threads.map((t) => t.id)];
 
       // 3. Get all approval records and shared drafts in bulk
       const [approvals, sharedDrafts] = await Promise.all([
@@ -137,43 +115,10 @@ export async function GET(req: NextRequest) {
 
       // Return all the data we need
       return {
-        tweets,
         threads,
         approvalMap,
         sharedDraftMap,
         userTeams,
-      };
-    });
-
-    // Process tweets with combined data
-    const tweetsWithMeta = results.tweets.map((tweet) => {
-      // Get associated data from our maps
-      const approval = results.approvalMap.get(tweet.id);
-      const sharedDraft = results.sharedDraftMap.get(tweet.id);
-
-      return {
-        id: tweet.id,
-        content: tweet.content,
-        media: tweet.mediaMetadata
-          ? JSON.parse(tweet.mediaMetadata)
-          : undefined,
-        createdAt: tweet.createdAt,
-        updatedAt: tweet.updatedAt,
-        status: tweet.status,
-        userId: tweet.userId,
-        teamId: tweet.teamId,
-        teamName: tweet.team?.name || "Personal",
-
-        // Include approval and sharing info
-        approval: approval || null,
-        shareLink: sharedDraft
-          ? `${baseUrl}/shared/${sharedDraft.accessToken}`
-          : null,
-        sharedDraftToken: sharedDraft?.accessToken || null,
-
-        // Additional metadata
-        submissionDate: approval?.submittedAt || tweet.updatedAt,
-        rejectionReason: tweet.rejectionReason || approval?.rejectionReason,
       };
     });
 
@@ -190,23 +135,18 @@ export async function GET(req: NextRequest) {
           createdAt: thread.createdAt,
           updatedAt: thread.updatedAt,
           status: thread.status,
-          tags: thread.tags ? JSON.parse(thread.tags) : [],
+          tags: thread.tags ? JSON.stringify(thread.tags) : undefined,
           userId: thread.userId,
           teamId: thread.teamId,
         },
         tweets: thread.tweets.map((tweet) => ({
           id: tweet.id,
           content: tweet.content,
-          media: tweet.mediaMetadata
-            ? JSON.parse(tweet.mediaMetadata)
-            : undefined,
+          media: tweet.mediaMetadata ? tweet.mediaMetadata : undefined,
           createdAt: tweet.createdAt,
           updatedAt: tweet.updatedAt,
-          status: tweet.status,
           threadId: tweet.threadId,
           position: tweet.position || 0,
-          tags: tweet.tags ? JSON.parse(tweet.tags) : [],
-          userId: tweet.userId,
         })),
 
         // Include team info
@@ -226,7 +166,6 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json({
-      tweets: tweetsWithMeta,
       threads: threadsWithMeta,
     });
   } catch (error) {

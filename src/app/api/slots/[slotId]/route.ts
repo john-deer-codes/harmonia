@@ -133,9 +133,7 @@ export async function DELETE(
         userId: userData.userId,
       },
       include: {
-        draft_tweets: true,
         draft_threads: true,
-        scheduled_tweets: true,
         scheduled_threads: true,
         published_content: true,
         auctions: true,
@@ -149,9 +147,7 @@ export async function DELETE(
 
     // Check if slot has related content
     const hasRelatedContent =
-      existingSlot.draft_tweets.length > 0 ||
       existingSlot.draft_threads.length > 0 ||
-      existingSlot.scheduled_tweets.length > 0 ||
       existingSlot.scheduled_threads.length > 0 ||
       existingSlot.published_content.length > 0 ||
       existingSlot.auctions.length > 0 ||

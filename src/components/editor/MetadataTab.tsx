@@ -231,21 +231,12 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
         let campaignId: string | undefined;
         let slotId: string | undefined;
 
-        if ("tweets" in drafts) {
-          // It's a thread
-          content = drafts.tweets.map((t: any) => t.content).join("\n");
-          threadLength = drafts.tweets.length;
-          tags = drafts.tags || [];
-          campaignId = drafts.campaignId;
-          slotId = drafts.slotId;
-        } else {
-          // It's a single tweet
-          content = drafts.content;
-          threadLength = 1;
-          tags = drafts.tags || [];
-          campaignId = drafts.campaignId;
-          slotId = drafts.slotId;
-        }
+        //
+        content = drafts.tweets.map((t: any) => t.content).join("\n");
+        threadLength = drafts.tweets.length;
+        tags = drafts.tags || [];
+        campaignId = drafts.campaignId;
+        slotId = drafts.slotId;
 
         // Store the current content for title generation
         setCurrentContent(content);
@@ -310,11 +301,8 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
 
         if (!content) return;
 
-        if ("tweets" in content) {
-          await saveThread({ ...content, tags: newTags }, content.tweets, true);
-        } else {
-          await saveTweet({ ...content, tags: newTags }, true);
-        }
+        await saveThread({ ...content, tags: newTags }, content.tweets, true);
+
         // Optionally, re-set tags from backend if needed (not strictly necessary)
         // setDraftData((prev) => ({ ...prev, tags: newTags }));
         refreshSidebar();

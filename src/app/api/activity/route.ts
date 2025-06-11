@@ -4,7 +4,6 @@ import { prismaDb } from "@/lib/db/prisma_service";
 import { getUserData } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
-
 export async function GET(req: NextRequest) {
   try {
     const userData = await getUserData(req);
@@ -41,25 +40,10 @@ export async function GET(req: NextRequest) {
     const endDateStr = endDate.toISOString();
 
     // Get posts (published tweets and threads)
-    const publishedTweets = await prismaDb.scheduled_tweets.findMany({
-      where: {
-        userId: userId,
-        status: "published",
-        scheduledFor: {
-          gte: startDateStr,
-          lte: endDateStr,
-        },
-      },
-      select: {
-        scheduledFor: true,
-      },
-    });
 
     // Get drafts (created or edited)
     const draftTweets = await prismaDb.draft_tweets.findMany({
       where: {
-        userId: userId,
-        status: "draft",
         updatedAt: {
           gte: startDateStr,
           lte: endDateStr,
@@ -86,20 +70,6 @@ export async function GET(req: NextRequest) {
 
     // Process data to aggregate by day
     const activityMap = new Map();
-
-    // Add published tweets (posts)
-    publishedTweets.forEach((tweet) => {
-      const date = new Date(tweet.scheduledFor);
-      const dateKey = date.toISOString().split("T")[0]; // YYYY-MM-DD format
-
-      if (!activityMap.has(dateKey)) {
-        activityMap.set(dateKey, { date: dateKey, type: "post", count: 0 });
-      }
-
-      const activity = activityMap.get(dateKey);
-      activity.count += 1;
-      activity.type = "post"; // Posts take priority over drafts
-    });
 
     // Add drafts
     [...draftTweets, ...draftThreads].forEach((draft) => {
