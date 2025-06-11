@@ -81,7 +81,7 @@ export async function PUT(
       data: {
         ...updateData,
         name: updateData.name?.trim() || existingTag.name,
-        updatedAt: new Date().toISOString(),
+        updatedAt: updateData.updatedAt || new Date().toISOString(),
       },
     });
 

@@ -210,7 +210,7 @@ export class SlotApiService {
     try {
       const updateData = {
         ...slotData,
-        updatedAt: new Date().toISOString(),
+        updatedAt: slotData.updatedAt || new Date().toISOString(),
       };
 
       const response = await fetch(`${this.API_BASE_URL}/${slotId}`, {
@@ -362,7 +362,7 @@ export class SlotApiService {
     try {
       const updateData = {
         ...tagData,
-        updatedAt: new Date().toISOString(),
+        updatedAt: tagData.updatedAt || new Date().toISOString(),
       };
 
       const response = await fetch(`${this.API_BASE_URL}/tag/${tagId}`, {

@@ -124,7 +124,7 @@ export async function PUT(
       where: { id: params.id },
       data: {
         ...tagData,
-        updatedAt: now,
+        updatedAt: tagData.updatedAt || now,
       },
     });
 

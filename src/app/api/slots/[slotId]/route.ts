@@ -101,7 +101,7 @@ export async function PUT(
           updateData.tag === "" || updateData.tag === undefined
             ? null
             : updateData.tag,
-        updatedAt: new Date().toISOString(),
+        updatedAt: updateData.updatedAt || new Date().toISOString(),
       },
     });
 

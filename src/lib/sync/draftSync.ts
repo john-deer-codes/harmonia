@@ -210,6 +210,7 @@ export class DraftSyncService {
             id: threadWithTweets.id,
             tweetIds: threadWithTweets.tweetIds,
             createdAt: threadWithTweets.createdAt,
+            updatedAt: threadWithTweets.lastSaved || new Date().toISOString(),
             status: threadWithTweets.status,
             scheduledFor: threadWithTweets.scheduledFor,
             tags: threadWithTweets.tags,
