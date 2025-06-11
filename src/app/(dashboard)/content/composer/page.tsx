@@ -13,11 +13,13 @@ import {
 } from "lucide-react";
 import { useUserAccount } from "@/components/editor/context/account";
 
+type EngagementPotential = "high" | "medium" | "low";
+
 interface TweetSuggestion {
   id: string;
   content: string;
   type: "tweet" | "thread";
-  engagement_potential: "high" | "medium" | "low";
+  engagement_potential: EngagementPotential;
   tone: string;
 }
 
@@ -225,21 +227,22 @@ const SearchPage = () => {
         id: "1",
         content: `${prompt.slice(0, 100)}... What do you think? 🤔`,
         type: "tweet" as const,
-        engagement_potential: "medium" as const,
+        engagement_potential: "medium" as EngagementPotential,
         tone: "conversational",
       },
       {
         id: "2",
         content: `🧵 Thread about ${prompt.toLowerCase()}\n\n1/ Let me break this down for you...\n\n2/ The key insight is...\n\n3/ Here's what this means for you 👇`,
         type: "thread" as const,
-        engagement_potential: "high" as const,
+        engagement_potential: "high" as EngagementPotential,
         tone: "educational",
       },
       {
         id: "3",
         content: `Hot take: ${prompt}\n\nAm I wrong? 🔥`,
         type: "tweet" as const,
-        engagement_potential: level === "Expert" ? "high" : "medium",
+        engagement_potential:
+          level === "Expert" ? "high" : ("medium" as EngagementPotential),
         tone: "provocative",
       },
     ];
@@ -249,7 +252,7 @@ const SearchPage = () => {
         id: "4",
         content: `💡 ${prompt}\n\nThis reminded me of [personal story]. Sometimes the best insights come from unexpected places.\n\nWhat's taught you something recently?`,
         type: "tweet" as const,
-        engagement_potential: "high" as const,
+        engagement_potential: "high" as EngagementPotential,
         tone: "storytelling",
       });
     }
@@ -259,7 +262,7 @@ const SearchPage = () => {
         id: "5",
         content: `🚨 UNPOPULAR OPINION:\n\n${prompt}\n\nI said what I said. Fight me in the comments 👇`,
         type: "tweet" as const,
-        engagement_potential: "high" as const,
+        engagement_potential: "high",
         tone: "controversial",
       });
     }
