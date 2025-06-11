@@ -1,7 +1,7 @@
 // components/NotificationCount.tsx
 // This component shows an indicator with the number of unread notifications
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Bell, WifiOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -9,6 +9,38 @@ import { useNotifications } from "@/hooks/useNotifications";
 const NotificationBell = () => {
   const router = useRouter();
   const { count, connected, sseLoading, reconnectSSE } = useNotifications();
+
+  // Delay disconnect popup logic
+  const [disconnectStart, setDisconnectStart] = useState<number | null>(null);
+  const [showDisconnect, setShowDisconnect] = useState(false);
+  const disconnectTimer = useRef<NodeJS.Timeout | null>(null);
+  const DISCONNECT_DELAY = 150 * 1000; // 150 seconds
+
+  useEffect(() => {
+    if (!connected && !sseLoading) {
+      if (disconnectStart === null) {
+        setDisconnectStart(Date.now());
+        setShowDisconnect(false);
+        disconnectTimer.current = setTimeout(() => {
+          setShowDisconnect(true);
+        }, DISCONNECT_DELAY);
+      }
+    } else {
+      setDisconnectStart(null);
+      setShowDisconnect(false);
+      if (disconnectTimer.current) {
+        clearTimeout(disconnectTimer.current);
+        disconnectTimer.current = null;
+      }
+    }
+    // Clean up timer on unmount
+    return () => {
+      if (disconnectTimer.current) {
+        clearTimeout(disconnectTimer.current);
+        disconnectTimer.current = null;
+      }
+    };
+  }, [connected, sseLoading, disconnectStart]);
 
   const handleClick = () => {
     router.push("/notifications");
@@ -68,7 +100,7 @@ const NotificationBell = () => {
       </button>
 
       {/* Disconnection warning tooltip */}
-      {!connected && !sseLoading && (
+      {!connected && !sseLoading && showDisconnect && (
         <div className="absolute top-full right-0 mt-2 w-64 p-3 bg-neutral-800 border border-neutral-700 rounded-lg shadow-lg z-50">
           <div className="flex items-start space-x-2">
             <WifiOff className="h-4 w-4 text-red-400 mt-0.5 flex-shrink-0" />
