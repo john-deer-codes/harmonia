@@ -1,4 +1,4 @@
-// /components/pending/SchedulePicker.tsx
+// /components/editor/SchedulePicker.tsx
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";

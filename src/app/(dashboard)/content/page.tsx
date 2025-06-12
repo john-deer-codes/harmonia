@@ -201,11 +201,11 @@ export default function ContentStudioPage() {
           <Button
             variant="outline"
             className="flex items-center gap-2 text-xs md:text-sm flex-1 sm:flex-auto justify-center"
-            onClick={() => router.push("/content/submissions")}
+            onClick={() => router.push("/content/calendar/slot")}
           >
             <Send className="w-3 h-3 md:w-4 md:h-4" />
-            <span className="hidden xs:inline">My Submissions</span>
-            <span className="xs:hidden">Submissions</span>
+            <span className="hidden xs:inline">Post Slot</span>
+            <span className="xs:hidden">Post Slot</span>
           </Button>
           <Button
             onClick={() => router.push("/content/compose/twitter")}

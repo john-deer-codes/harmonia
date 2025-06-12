@@ -1,9 +1,4 @@
-// /utils/dataTransformers.ts
-import {
-  ScheduledItem,
-  ScheduledTweet,
-  ScheduledThread,
-} from "@/components/pending/Columns";
+// // /utils/dataTransformers.ts
 
 export const formatDate = (dateString: string) => {
   return new Date(dateString).toLocaleDateString("en-US", {
@@ -23,81 +18,4 @@ export function estimateReadingTime(content: string): string {
   const words = content.trim().split(/\s+/).length;
   const minutes = Math.ceil(words / wordsPerMinute);
   return `${minutes} min`;
-}
-
-// Transform a draft tweet to a scheduled item
-export function tweetToScheduledItem(
-  tweet: any,
-  authorData: any
-): ScheduledTweet {
-  return {
-    id: tweet.id,
-    type: "tweet",
-    author: {
-      id: tweet.userId,
-      name: authorData?.name || "Unknown",
-      handle: authorData?.username || "unknown",
-      profileUrl: authorData?.profileImageUrl,
-    },
-    scheduledFor: new Date(tweet.updatedAt),
-    tags: tweet.tags || [],
-    content: tweet.content,
-    readingTime: estimateReadingTime(tweet.content),
-    status: tweet.status,
-    createdAt: new Date(tweet.createdAt),
-    lastModified: new Date(tweet.updatedAt),
-    mediaIds: tweet.mediaIds || [],
-    // Include share link information directly
-    shareLink: tweet.shareLink,
-    sharedDraftToken: tweet.sharedDraftToken,
-  };
-}
-
-// Transform a draft thread to a scheduled item
-export function threadToScheduledItem(
-  threadData: any,
-  authorData: any
-): ScheduledThread {
-  const thread = threadData.thread;
-  const tweets = threadData.tweets;
-
-  // Combine all tweet content for the preview
-  const combinedContent = tweets.map((t: any) => t.content).join(" ");
-  const firstTweetContent = tweets[0]?.content || "";
-
-  return {
-    id: thread.id,
-    type: "thread",
-    author: {
-      id: thread.userId,
-      name: authorData?.name || "Unknown",
-      handle: authorData?.username || "unknown",
-      profileUrl: authorData?.profileImageUrl,
-    },
-    scheduledFor: new Date(thread.updatedAt),
-    tags: thread.tags || [],
-    content: firstTweetContent,
-    readingTime: estimateReadingTime(combinedContent),
-    status: thread.status,
-    createdAt: new Date(thread.createdAt),
-    lastModified: new Date(thread.updatedAt),
-    threadTweets: tweets,
-    totalTweets: tweets.length,
-    // Include share link information directly
-    shareLink: threadData.shareLink,
-    sharedDraftToken: threadData.sharedDraftToken,
-  };
-}
-
-// Function to add share link information to scheduled items
-export function addShareLinkToItem(
-  item: ScheduledItem,
-  shareLink?: string,
-  sharedDraftToken?: string
-): ScheduledItem {
-  return {
-    ...item,
-    shareLink,
-    sharedDraftToken,
-  };
 }
