@@ -51,6 +51,12 @@ interface DraftThread {
   campaignId?: string;
 }
 
+interface Author {
+  name: string;
+  username: string;
+  profileImageUrl: string | null;
+}
+
 interface PaginatedResponse<T> {
   data: T[];
   pagination: {
@@ -83,6 +89,7 @@ const ContentManagementPage = () => {
   const [content, setContent] = useState<PaginatedResponse<{
     thread: DraftThread;
     tweets: DraftTweet[];
+    author?: Author;
   }> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -92,9 +99,6 @@ const ContentManagementPage = () => {
     searchParams.get("type") || "all"
   );
   const [status, setStatus] = useState(searchParams.get("status") || "");
-  const [userFilter, setUserFilter] = useState(
-    searchParams.get("userId") ? "specific" : "personal"
-  );
   const [teamId, setTeamId] = useState(searchParams.get("teamId") || "");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -104,8 +108,63 @@ const ContentManagementPage = () => {
     parseInt(searchParams.get("limit") || "10")
   );
 
-  // Determine actual userId based on filter
-  const userId = userFilter === "personal" ? currentUserId : "";
+  // Get current team role if a team is selected
+  const currentTeam = teams.find((team) => team.id === teamId);
+  const isTeamAdmin =
+    currentTeam?.role === "admin" || currentTeam?.role === "owner";
+
+  // Organize teams by role for the dropdown
+  const adminTeams = teams.filter(
+    (team) => team.role === "admin" || team.role === "owner"
+  );
+  const memberTeams = teams.filter(
+    (team) => team.role !== "admin" && team.role !== "owner"
+  );
+
+  // Function to check if user can edit content
+  const canEditContent = (thread: DraftThread) => {
+    // Can't edit content that's pending approval
+    if (thread.status === "pending_approval") {
+      return false;
+    }
+    // Can edit your own content if it's a draft
+    if (thread.userId === currentUserId) {
+      return thread.status === "draft";
+    }
+    // Can edit team content if it's a draft and you're an admin
+    if (thread.teamId && isTeamAdmin && thread.status === "draft") {
+      return true;
+    }
+    return false;
+  };
+
+  // Function to check if user can delete content
+  const canDeleteContent = (thread: DraftThread) => {
+    // Can't delete content that's pending approval
+    if (thread.status === "pending_approval") {
+      return false;
+    }
+    // Can delete your own content if it's a draft
+    if (thread.userId === currentUserId) {
+      return thread.status === "draft";
+    }
+    // Can delete team content if it's a draft and you're an admin
+    if (thread.teamId && isTeamAdmin && thread.status === "draft") {
+      return true;
+    }
+    return false;
+  };
+
+  // Function to check if user can view content details
+  const canViewContent = (thread: DraftThread) => {
+    // Can always view your own content
+    if (thread.userId === currentUserId) return true;
+    // Can view team content if you're an admin
+    if (thread.teamId && isTeamAdmin) return true;
+    // Can view team content if it's not a draft
+    if (thread.teamId && thread.status !== "draft") return true;
+    return false;
+  };
 
   // Fetch content
   const fetchContent = async () => {
@@ -116,8 +175,13 @@ const ContentManagementPage = () => {
       const params = new URLSearchParams();
       if (contentType !== "all") params.set("type", contentType);
       if (status) params.set("status", status);
-      if (userId) params.set("userId", userId);
-      if (teamId) params.set("teamId", teamId);
+      if (teamId) {
+        params.set("teamId", teamId);
+        // Only send isTeamAdmin if we're viewing a specific team and user is admin
+        if (isTeamAdmin) {
+          params.set("isTeamAdmin", "true");
+        }
+      }
       params.set("page", page.toString());
       params.set("limit", limit.toString());
       params.set("orderBy", "updatedAt");
@@ -140,14 +204,13 @@ const ContentManagementPage = () => {
 
   useEffect(() => {
     fetchContent();
-  }, [contentType, status, userId, teamId, page, limit]);
+  }, [contentType, status, teamId, page, limit, isTeamAdmin]);
 
   // Update URL params
   const updateURL = () => {
     const params = new URLSearchParams();
     if (contentType !== "all") params.set("type", contentType);
     if (status) params.set("status", status);
-    if (userFilter === "specific") params.set("userId", userId);
     if (teamId) params.set("teamId", teamId);
     if (page !== 1) params.set("page", page.toString());
     if (limit !== 10) params.set("limit", limit.toString());
@@ -157,7 +220,7 @@ const ContentManagementPage = () => {
 
   useEffect(() => {
     updateURL();
-  }, [contentType, status, userFilter, teamId, page, limit]);
+  }, [contentType, status, teamId, page, limit]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
@@ -257,28 +320,10 @@ const ContentManagementPage = () => {
               </select>
             </div>
 
-            {/* User Filter */}
-            <div>
-              <label className="block text-sm font-medium text-neutral-300 mb-2">
-                User
-              </label>
-              <select
-                value={userFilter}
-                onChange={(e) => {
-                  setUserFilter(e.target.value);
-                  setPage(1);
-                }}
-                className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="personal">Personal</option>
-                <option value="all">All Users</option>
-              </select>
-            </div>
-
             {/* Team Filter */}
             <div>
               <label className="block text-sm font-medium text-neutral-300 mb-2">
-                Team
+                Content Scope
               </label>
               <select
                 value={teamId}
@@ -288,15 +333,36 @@ const ContentManagementPage = () => {
                 }}
                 className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
-                <option value="">All Teams</option>
-                {teams.map((team) => (
-                  <option key={team.id} value={team.id}>
-                    {team.name}{" "}
-                    {team.id === currentUserId
-                      ? "(Personal)"
-                      : `(${team.role})`}
-                  </option>
-                ))}
+                <option value="">All Content</option>
+                {/* Personal team first */}
+                <option value="personal">
+                  {currentUserId
+                    ? teams.find((t) => t.id === currentUserId)?.name ||
+                      "My Content"
+                    : "My Content"}
+                </option>
+
+                {/* Teams where user is admin */}
+                {adminTeams.length > 0 && (
+                  <optgroup label="Teams (Admin)">
+                    {adminTeams.map((team) => (
+                      <option key={team.id} value={team.id}>
+                        {team.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+
+                {/* Teams where user is member */}
+                {memberTeams.length > 0 && (
+                  <optgroup label="Teams (Member)">
+                    {memberTeams.map((team) => (
+                      <option key={team.id} value={team.id}>
+                        {team.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             </div>
           </div>
@@ -338,12 +404,6 @@ const ContentManagementPage = () => {
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-3">
-                      {isMultiTweetThread(item) ? (
-                        <MessageSquare className="h-5 w-5 text-blue-400" />
-                      ) : (
-                        <FileText className="h-5 w-5 text-blue-400" />
-                      )}
-
                       <span className="text-sm font-medium text-neutral-300">
                         {isMultiTweetThread(item) ? "🧵 Thread" : "💭 Tweet"}
                       </span>
@@ -360,7 +420,8 @@ const ContentManagementPage = () => {
                       {item.thread.teamId && (
                         <div className="flex items-center gap-1 text-xs text-neutral-500">
                           <Users className="h-3 w-3" />
-                          Team
+                          {teams.find((t) => t.id === item.thread.teamId)
+                            ?.name || "Team"}
                         </div>
                       )}
 
@@ -375,23 +436,87 @@ const ContentManagementPage = () => {
                     <div className="space-y-2">
                       {isMultiTweetThread(item) ? (
                         <div>
-                          <p className="text-white font-medium mb-2">
-                            {truncateContent(
-                              item.tweets[0]?.content || "",
-                              100
+                          <div className="flex items-start gap-3">
+                            {/* Author information */}
+                            {item.author && (
+                              <div className="flex-shrink-0">
+                                {item.author.profileImageUrl ? (
+                                  <img
+                                    src={item.author.profileImageUrl}
+                                    alt={item.author.name}
+                                    className="w-8 h-8 rounded-full"
+                                  />
+                                ) : (
+                                  <div className="w-8 h-8 rounded-full bg-neutral-700 flex items-center justify-center">
+                                    <span className="text-sm text-neutral-300">
+                                      {item.author.name.charAt(0)}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
                             )}
-                          </p>
-                          {item.tweets.length > 1 && (
-                            <p className="text-neutral-400 text-sm">
-                              +{item.tweets.length - 1} more tweet
-                              {item.tweets.length > 2 ? "s" : ""}
-                            </p>
-                          )}
+                            <div className="flex-1">
+                              {item.author && (
+                                <div className="mb-1">
+                                  <span className="text-sm font-medium text-neutral-200">
+                                    {item.author.name}
+                                  </span>
+                                  <span className="text-sm text-neutral-500 ml-1">
+                                    @{item.author.username}
+                                  </span>
+                                </div>
+                              )}
+                              <p className="text-white font-medium mb-2">
+                                {truncateContent(
+                                  item.tweets[0]?.content || "",
+                                  100
+                                )}
+                              </p>
+                              {item.tweets.length > 1 && (
+                                <p className="text-neutral-400 text-sm">
+                                  +{item.tweets.length - 1} more tweet
+                                  {item.tweets.length > 2 ? "s" : ""}
+                                </p>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       ) : (
-                        <p className="text-white">
-                          {truncateContent(item.tweets[0]?.content || "")}
-                        </p>
+                        <div className="flex items-start gap-3">
+                          {/* Author information */}
+                          {item.author && (
+                            <div className="flex-shrink-0">
+                              {item.author.profileImageUrl ? (
+                                <img
+                                  src={item.author.profileImageUrl}
+                                  alt={item.author.name}
+                                  className="w-8 h-8 rounded-full"
+                                />
+                              ) : (
+                                <div className="w-8 h-8 rounded-full bg-neutral-700 flex items-center justify-center">
+                                  <span className="text-sm text-neutral-300">
+                                    {item.author.name.charAt(0)}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          <div className="flex-1">
+                            {item.author && (
+                              <div className="mb-1">
+                                <span className="text-sm font-medium text-neutral-200">
+                                  {item.author.name}
+                                </span>
+                                <span className="text-sm text-neutral-500 ml-1">
+                                  @{item.author.username}
+                                </span>
+                              </div>
+                            )}
+                            <p className="text-white">
+                              {truncateContent(item.tweets[0]?.content || "")}
+                            </p>
+                          </div>
+                        </div>
                       )}
                     </div>
 
@@ -407,15 +532,38 @@ const ContentManagementPage = () => {
 
                   {/* Actions */}
                   <div className="flex items-center gap-2 ml-4">
-                    <button className="p-2 text-neutral-400 hover:text-blue-400 hover:bg-neutral-800 rounded-lg transition-colors">
-                      <Eye className="h-4 w-4" />
-                    </button>
-                    <button className="p-2 text-neutral-400 hover:text-green-400 hover:bg-neutral-800 rounded-lg transition-colors">
-                      <Edit className="h-4 w-4" />
-                    </button>
-                    <button className="p-2 text-neutral-400 hover:text-red-400 hover:bg-neutral-800 rounded-lg transition-colors">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    {canViewContent(item.thread) && (
+                      <button
+                        className="p-2 text-neutral-400 hover:text-blue-400 hover:bg-neutral-800 rounded-lg transition-colors"
+                        title="View details"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                    )}
+                    {canEditContent(item.thread) && (
+                      <button
+                        className="p-2 text-neutral-400 hover:text-green-400 hover:bg-neutral-800 rounded-lg transition-colors"
+                        title={
+                          item.thread.status === "pending_approval"
+                            ? "Content pending approval cannot be edited"
+                            : "Edit content"
+                        }
+                      >
+                        <Edit className="h-4 w-4" />
+                      </button>
+                    )}
+                    {canDeleteContent(item.thread) && (
+                      <button
+                        className="p-2 text-neutral-400 hover:text-red-400 hover:bg-neutral-800 rounded-lg transition-colors"
+                        title={
+                          item.thread.status === "pending_approval"
+                            ? "Content pending approval cannot be deleted"
+                            : "Delete content"
+                        }
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
                     <button className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded-lg transition-colors">
                       <MoreHorizontal className="h-4 w-4" />
                     </button>

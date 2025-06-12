@@ -151,7 +151,7 @@ export function broadcastNotificationUpdate(userId: string, count: number) {
 }
 
 // Optional: Helper function to get connection stats
-export function getConnectionStats() {
+function getConnectionStats() {
   const stats = {
     totalConnections: connections.size,
     users: Array.from(connections.keys()),
@@ -166,7 +166,7 @@ export function getConnectionStats() {
 }
 
 // Optional: Cleanup stale connections (call this periodically if needed)
-export function cleanupStaleConnections(maxAgeMinutes: number = 60) {
+function cleanupStaleConnections(maxAgeMinutes: number = 60) {
   const cutoffTime = Date.now() - maxAgeMinutes * 60 * 1000;
   let cleanedCount = 0;
 

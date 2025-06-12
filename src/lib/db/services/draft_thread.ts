@@ -1,8 +1,20 @@
-import { DraftStatus, PrismaClient } from "@prisma/client";
+import { DraftStatus, PrismaClient, Prisma } from "@prisma/client";
 import { DraftThread, DraftTweet } from "../schema";
 import { notificationService } from "@/lib/db/services";
 import { PaginatedResponse, PaginationOptions } from "./common";
-import { Prisma } from "@prisma/client";
+
+// Add type for team member roles
+type TeamRole = "admin" | "owner" | "member" | "creator";
+
+// Add type for where conditions
+type WhereCondition = {
+  userId?: string;
+  teamId?: string | { in: string[] } | null;
+  AND?: Array<{
+    teamId?: { in: string[] };
+    userId?: string;
+  }>;
+};
 
 export interface ContentFilters {
   userId?: string;
@@ -349,9 +361,23 @@ export class PrismaDraftThreadsService {
   }
 
   async getPaginatedDraftThreads(
-    filters: ContentFilters,
+    filters: ContentFilters & {
+      personalOnly?: boolean;
+      viewerUserId: string;
+      isTeamAdmin?: boolean;
+    },
     options: PaginationOptions = {}
-  ): Promise<PaginatedResponse<{ thread: DraftThread; tweets: DraftTweet[] }>> {
+  ): Promise<
+    PaginatedResponse<{
+      thread: DraftThread;
+      tweets: DraftTweet[];
+      author?: {
+        name: string;
+        username: string;
+        profileImageUrl: string | null;
+      };
+    }>
+  > {
     const page = options.page || 1;
     const limit = Math.min(options.limit || 10, 100);
     const skip = (page - 1) * limit;
@@ -360,11 +386,48 @@ export class PrismaDraftThreadsService {
 
     const where: any = {};
 
-    if (filters.userId) where.userId = filters.userId;
-    if (filters.teamId) where.teamId = filters.teamId;
+    // Handle content visibility based on context
+    if (filters.personalOnly) {
+      // Personal content - only show viewer's content
+      where.teamId = null;
+      where.userId = filters.viewerUserId;
+    } else if (filters.teamId) {
+      // Team content
+      where.teamId = filters.teamId;
+      if (!filters.isTeamAdmin) {
+        // Regular team member - only show their content
+        where.userId = filters.viewerUserId;
+      }
+      // Team admin - show all team content (no userId filter)
+    } else {
+      // All content - show personal content + team content based on roles
+      const [adminTeamIds, memberTeamIds] = await Promise.all([
+        this.getUserAdminTeamIds(filters.viewerUserId),
+        this.getUserTeamIds(filters.viewerUserId),
+      ]);
+
+      const conditions: WhereCondition[] = [
+        { userId: filters.viewerUserId, teamId: null }, // Personal content
+      ];
+
+      if (memberTeamIds.length > 0) {
+        conditions.push({
+          AND: [
+            { teamId: { in: memberTeamIds } },
+            { userId: filters.viewerUserId },
+          ],
+        });
+      }
+
+      if (adminTeamIds.length > 0) {
+        conditions.push({ teamId: { in: adminTeamIds } });
+      }
+
+      where.OR = conditions;
+    }
+
     if (filters.slotId) where.slotId = filters.slotId;
     if (filters.campaignId) where.campaignId = filters.campaignId;
-
     if (filters.status) {
       if (Array.isArray(filters.status)) {
         where.status = { in: filters.status };
@@ -379,6 +442,15 @@ export class PrismaDraftThreadsService {
         skip,
         take: limit,
         orderBy: { [orderBy]: orderDirection },
+        include: {
+          user: {
+            select: {
+              name: true,
+              username: true,
+              profileImageUrl: true,
+            },
+          },
+        },
       }),
       this.prisma.draft_threads.count({ where }),
     ]);
@@ -393,6 +465,7 @@ export class PrismaDraftThreadsService {
         return {
           thread: this.adaptDraftThread(thread),
           tweets: tweets.map((tweet) => this.adaptDraftTweet(tweet)),
+          author: thread.user,
         };
       })
     );
@@ -535,6 +608,34 @@ export class PrismaDraftThreadsService {
       console.error(`Error rejecting thread ${id}:`, error);
       throw error;
     }
+  }
+
+  // Get all team IDs where user is an admin
+  async getUserAdminTeamIds(userId: string): Promise<string[]> {
+    const teamMembers = await this.prisma.team_members.findMany({
+      where: { userId },
+      select: {
+        teamId: true,
+        role: true,
+      },
+    });
+    return teamMembers
+      .filter((member) => ["admin", "owner"].includes(member.role as TeamRole))
+      .map((member) => member.teamId);
+  }
+
+  // Get all team IDs where user is a member (not admin)
+  async getUserTeamIds(userId: string): Promise<string[]> {
+    const teamMembers = await this.prisma.team_members.findMany({
+      where: { userId },
+      select: {
+        teamId: true,
+        role: true,
+      },
+    });
+    return teamMembers
+      .filter((member) => !["admin", "owner"].includes(member.role as TeamRole))
+      .map((member) => member.teamId);
   }
 }
 
