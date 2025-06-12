@@ -109,15 +109,15 @@ class ConfigDatabase extends Dexie {
     // super("HelmConfigDatabase");
     super("HelmDraftDatabase");
 
-    this.version(1).stores({
+    this.version(3).stores({
       // Slot management
       slots: "++id, userId, day, startTime, isRecurring, specificDate",
       tags: "++id, userId, name, color",
       slotManagerConfigs: "++id, userId",
 
       // User preferences
-      userPreferences: "++id, userId",
-      collapsibleSections: "++id, userId",
+      userPreferences: "++id, userId, [id+userId]",
+      collapsibleSections: "++id, userId, [id+userId]",
 
       // Calendar slot types
       slotTypes: "++id, userId, name",

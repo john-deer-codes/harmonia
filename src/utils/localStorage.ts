@@ -23,7 +23,6 @@ export interface TwitterUserDetails {
 
 // Core data structures with proper versioning
 interface StoredTweet extends Tweet {
-  userId: string;
   version: number;
   lastModified: number; // Unix timestamp for precise comparison
   isDirty: boolean; // Tracks if local changes exist
@@ -69,9 +68,11 @@ class DraftDatabase extends Dexie {
   constructor() {
     super("HelmDraftDatabase");
 
-    this.version(1).stores({
-      tweets: "id, threadId,  lastModified, isDirty, syncStatus",
-      threads: "id, userId, status, lastModified, isDirty, syncStatus, teamId",
+    this.version(6).stores({
+      tweets:
+        "id, threadId, userId, [threadId+userId], lastModified, isDirty, syncStatus",
+      threads:
+        "id, userId, [id+userId], status, lastModified, isDirty, syncStatus, teamId",
       userDetails: "userId, cachedAt",
       currentUser: "id",
       syncQueue: "id, timestamp, priority, attempts",
@@ -196,6 +197,7 @@ export class DraftStorage {
 
   // Get all tweets for current user
   async getTweets(teamId?: string | null): Promise<Tweet[]> {
+    // Instead of filtering tweets by userId, get threads for user, then tweets by threadId
     const userId = this.ensureUser();
 
     if (teamId && teamId !== "all") {
@@ -210,17 +212,24 @@ export class DraftStorage {
 
       // Get tweets that belong to these threads
       const tweets = await this.db.tweets
-        .where("userId")
-        .equals(userId)
-        .and((tweet) => threadIds.includes(tweet.threadId))
+        .where("threadId")
+        .anyOf(threadIds)
         .toArray();
 
       return tweets.map(this.stripStorageFields);
     }
 
-    // Return all tweets if no team filter
-    const query = this.db.tweets.where("userId").equals(userId);
-    return (await query.toArray()).map(this.stripStorageFields);
+    // Get all threads for user
+    const threads = await this.db.threads
+      .where("userId")
+      .equals(userId)
+      .toArray();
+    const threadIds = threads.map((t) => t.id);
+    const tweets = await this.db.tweets
+      .where("threadId")
+      .anyOf(threadIds)
+      .toArray();
+    return tweets.map(this.stripStorageFields);
   }
 
   // Get all threads for current user
@@ -241,8 +250,8 @@ export class DraftStorage {
 
   // Get single tweet
   async getTweet(tweetId: string): Promise<Tweet | null> {
-    const userId = this.ensureUser();
-    const stored = await this.db.tweets.where({ id: tweetId, userId }).first();
+    // Only use id for lookup
+    const stored = await this.db.tweets.get({ id: tweetId });
     return stored ? this.stripStorageFields(stored) : null;
   }
 
@@ -254,7 +263,7 @@ export class DraftStorage {
 
     const [storedThread, storedTweets] = await Promise.all([
       this.db.threads.where({ id: threadId, userId }).first(),
-      this.db.tweets.where({ threadId, userId }).sortBy("position"),
+      this.db.tweets.where({ threadId }).sortBy("position"),
     ]);
 
     if (!storedThread) return null;
@@ -266,11 +275,8 @@ export class DraftStorage {
   }
 
   async getThreadPreview(threadId: string): Promise<Tweet | null> {
-    const userId = this.ensureUser();
-
-    const tweets = await this.db.tweets
-      .where({ threadId, userId })
-      .sortBy("position");
+    // Only use threadId for lookup
+    const tweets = await this.db.tweets.where({ threadId }).sortBy("position");
 
     if (!tweets || tweets.length === 0) return null;
 
@@ -304,7 +310,6 @@ export class DraftStorage {
       const stored: StoredTweet = {
         ...tweet,
         lastSaved: lastSavedTime,
-        userId,
         threadId,
         position: idx,
         version,
@@ -356,7 +361,7 @@ export class DraftStorage {
     const now = Date.now();
 
     // Fetch existing tweet (if any)
-    const existing = await this.db.tweets.get({ id: tweet.id, userId });
+    const existing = await this.db.tweets.get({ id: tweet.id });
     let shouldUpdateLastSaved = immediate;
     if (!immediate && existing) {
       // Compare content fields (excluding lastSaved, version, etc.)
@@ -389,7 +394,6 @@ export class DraftStorage {
 
     const stored: StoredTweet = {
       ...updatedTweet,
-      userId,
       version: this.createVersion(),
       lastModified: now,
       isDirty: true,
@@ -488,7 +492,7 @@ export class DraftStorage {
         }
         // Insert new tweets
         if (toInsert.length > 0) {
-          await this.db.tweets.bulkAdd(toInsert);
+          await this.db.tweets.bulkPut(toInsert);
         }
         // Queue thread for sync (high priority)
         await this.queueSync(thread.id, "thread", "update", immediate ? 10 : 5);
@@ -499,14 +503,13 @@ export class DraftStorage {
   }
 
   async deleteTweet(tweetId: string): Promise<void> {
-    const userId = this.ensureUser();
-
+    // Only use id for lookup
     await this.db.transaction(
       "rw",
       this.db.tweets,
       this.db.syncQueue,
       async () => {
-        await this.db.tweets.where({ id: tweetId, userId }).delete();
+        await this.db.tweets.where({ id: tweetId }).delete();
         await this.queueSync(tweetId, "tweet", "delete", 10); // High priority
       }
     );
@@ -524,7 +527,7 @@ export class DraftStorage {
       this.db.syncQueue,
       async () => {
         await this.db.threads.where({ id: threadId, userId }).delete();
-        await this.db.tweets.where({ threadId, userId }).delete();
+        await this.db.tweets.where({ threadId }).delete();
         await this.queueSync(threadId, "thread", "delete", 10); // High priority
       }
     );
@@ -579,7 +582,7 @@ export class DraftStorage {
           syncStatus: "synced",
         });
         // Mark all tweets in this thread as synced and clean
-        await this.db.tweets.where({ threadId: id, userId }).modify({
+        await this.db.tweets.where({ threadId: id }).modify({
           isDirty: false,
           syncStatus: "synced",
         });
@@ -619,8 +622,7 @@ export class DraftStorage {
   private stripStorageFields<T extends StoredTweet | StoredThread>(
     stored: T
   ): T extends StoredTweet ? Tweet : Thread {
-    const { userId, version, lastModified, isDirty, syncStatus, ...clean } =
-      stored;
+    const { version, lastModified, isDirty, syncStatus, ...clean } = stored;
     return clean as any;
   }
 
@@ -668,7 +670,13 @@ export class DraftStorage {
         this.db.syncQueue,
       ],
       async () => {
-        await this.db.tweets.where("userId").equals(userId).delete();
+        // Remove all tweets for threads owned by this user
+        const threads = await this.db.threads
+          .where("userId")
+          .equals(userId)
+          .toArray();
+        const threadIds = threads.map((t) => t.id);
+        await this.db.tweets.where("threadId").anyOf(threadIds).delete();
         await this.db.threads.where("userId").equals(userId).delete();
         await this.db.userDetails.where("userId").equals(userId).delete();
 
@@ -678,10 +686,7 @@ export class DraftStorage {
         // Clear sync queue for this user's content
         const userSyncs = await this.db.syncQueue.toArray();
         const userItems = new Set([
-          ...(await this.db.tweets
-            .where("userId")
-            .equals(userId)
-            .primaryKeys()),
+          ...threadIds,
           ...(await this.db.threads
             .where("userId")
             .equals(userId)
