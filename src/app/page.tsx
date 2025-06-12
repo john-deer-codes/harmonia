@@ -215,7 +215,7 @@ export default function LandingPage() {
                 className="border-2 border-neutral-700 hover:border-blue-800 px-8 py-6 rounded-full text-lg font-semibold"
                 onClick={() =>
                   window.open(
-                    "https://www.youtube.com/watch?v=mZfV5nSO-II",
+                    "https://www.youtube.com/watch?v=TiTVrih-CcU",
                     "_blank",
                     "noopener noreferrer"
                   )
