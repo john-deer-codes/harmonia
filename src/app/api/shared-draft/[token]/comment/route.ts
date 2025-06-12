@@ -34,6 +34,7 @@ export async function POST(
       content: body.content,
       authorId: user?.id || null,
       authorName: user?.name || "Anonymous",
+      authorProfileUrl: user?.profile_image_url,
       createdAt: new Date().toISOString(),
       metadata: body.metadata,
       resolved: false,

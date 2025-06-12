@@ -270,8 +270,6 @@ export async function PATCH(req: NextRequest) {
       approve,
     } = body;
 
-    console.dir(body, { depth: null });
-
     // Validate request
     if (!draftId || !teamId || !contentType) {
       return NextResponse.json(
@@ -293,75 +291,141 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
+    // Fetch approval record
+    const approval =
+      await contentApprovalsService.getApprovalByContentId(draftId);
+    if (!approval) {
+      return NextResponse.json(
+        { error: "No approval record found for this content" },
+        { status: 404 }
+      );
+    }
+
+    // Fetch shared draft
+    const sharedDraft =
+      await sharedDraftsService.getSharedDraftInfoByDraftId(draftId);
+
+    // Fetch thread to get creatorId
+    let threadData = null;
+    let creatorId = null;
+    try {
+      // Try to get the thread with any userId (team content)
+      // This is a workaround since getDraftThread requires userId, but we want the owner
+      const possibleThreads =
+        await draftThreadsService.getTeamPendingApprovalThreads(teamId);
+      const found = possibleThreads.find((t) => t.thread.id === draftId);
+      if (found) {
+        threadData = found.thread;
+        creatorId = found.thread.userId;
+      }
+    } catch (e) {
+      // fallback: do nothing
+    }
+
+    if (!creatorId) {
+      // fallback: try to get from approval record (not always present)
+      creatorId =
+        approval.approvers && approval.approvers.length > 0
+          ? approval.approvers[0]
+          : null;
+    }
+
     if (approve) {
+      // 1. Update thread status
       await draftThreadsService.approveThread(draftId, userData.userId);
 
-      // TODO:
-      // Update approval record
-      // await contentApprovalsService.updateApprovalStatus(
-      //   approval.id,
-      //   "approved",
-      //   {
-      //     currentApprovals: 1,
-      //     approvers: [userData.userId],
-      //   }
-      // );
+      // 2. Update approval record
+      await contentApprovalsService.updateApprovalStatus(
+        approval.id,
+        "approved",
+        {
+          currentApprovals: 1,
+          approvers: [userData.userId],
+        }
+      );
 
-      // await prisma.shared_drafts.update({
-      // If sending back for revisions, set status back to "draft"
-      //   where: { id: updatedWonBid.sharedDraft.id },
-      //   data: {
-      //     status: "draft",
-      //   },
-      // });
+      // 3. Update shared draft status
+      if (sharedDraft) {
+        await sharedDraftsService.updateSharedDraftForApproval(
+          sharedDraft.id,
+          teamId,
+          "approved",
+          false,
+          "active"
+        );
+      }
+
+      // 4. Notify creator
+      if (creatorId) {
+        await notificationService.createNotification({
+          userId: creatorId,
+          type: "content_approved",
+          title: "Content Approved",
+          content: `Your content has been approved by the team admin.`,
+          sourceId: draftId,
+          sourceType: "content",
+          isRead: false,
+          isPinned: false,
+          isImportant: true,
+          createdAt: new Date().toISOString(),
+          actorId: userData.userId,
+          teamId: teamId,
+        });
+      }
+
       return NextResponse.json({
         success: true,
         message: `${contentType} approved successfully`,
         status: "approved",
       });
     } else if (sendBackForRevisions) {
+      // 1. Update thread status
       await draftThreadsService.requestRevisionForThread(draftId);
 
-      // // Content was sent back for revisions - notify the buyer
-      // await notificationService.createNotification({
-      //   userId: userData.userId,
-      //   type: "revision_requested",
-      //   title: "Revision Requested",
-      //   content: `The creator has requested revisions for your content in auctioned slot <a href='/slots/${updatedWonBid.auction.id}' style="color: #1da1f2; text-decoration: none; font-weight: medium;">${updatedWonBid.auction.title}</a>. <span style="display: inline-block; margin-top: 8px; font-weight: medium; color: #e7e9ea;">Revisions remaining: <span style="color: #1da1f2;">${updatedWonBid.maxRevisions - updatedWonBid.revisionsUsed}</span></span>. <div style="margin-top: 12px; margin-bottom: 12px; padding: 12px; border-radius: 12px; background-color: #16181c; border: 1px solid #2f3336; color: #e7e9ea; font-size: 14px;">${rejectionReason}</div> <a href='/content/compose/twitter/?content=${updatedWonBid.sharedDraftId}' style="display: inline-block; background-color: #1da1f2; color: white; padding: 10px 16px; border-radius: 9999px; text-decoration: none; font-weight: medium; font-size: 14px; text-align: center; transition: background-color 0.2s;">Access the draft here</a>`,
-      //   sourceId: draftId,
-      //   sourceType: "teamf",
-      //   isRead: false,
-      //   isPinned: false,
-      //   isImportant: true,
-      //   createdAt: new Date().toISOString(),
-      //   actorId: updatedWonBid.creatorId,
-      //   actorName: updatedWonBid.creator.name,
-      //   actorUsername: updatedWonBid.creator.username,
-      //   actorProfileUrl: updatedWonBid.creator.profileImageUrl!,
-      // });
-      // // Get the approval record
-      // const approval =
-      //   await contentApprovalsService.getApprovalByContentId(contentId);
-      // if (!approval) {
-      //   return NextResponse.json(
-      //     { error: "No approval record found for this content" },
-      //     { status: 404 }
-      //   );
-      // }
-      //   // Update approval record
-      //   await contentApprovalsService.updateApprovalStatus(
-      //     approval.id,
-      //     "rejected",
-      //     {
-      //       rejectionReason,
-      //     }
-      //   );
-      //   return NextResponse.json({
-      //     success: true,
-      //     message: `${contentType} rejected successfully`,
-      //     status: "rejected",
-      //     reason: rejectionReason,
-      //   });
+      // 2. Update approval record
+      await contentApprovalsService.updateApprovalStatus(
+        approval.id,
+        "rejected",
+        {
+          rejectionReason,
+        }
+      );
+
+      // 3. Update shared draft status
+      if (sharedDraft) {
+        await sharedDraftsService.updateSharedDraftForApproval(
+          sharedDraft.id,
+          teamId,
+          "draft",
+          false,
+          "active"
+        );
+      }
+
+      // 4. Notify creator
+      if (creatorId) {
+        await notificationService.createNotification({
+          userId: creatorId,
+          type: "revision_requested",
+          title: "Revision Requested",
+          content: `Your content was sent back for revisions. Reason: ${rejectionReason}`,
+          sourceId: draftId,
+          sourceType: "content",
+          isRead: false,
+          isPinned: false,
+          isImportant: true,
+          createdAt: new Date().toISOString(),
+          actorId: userData.userId,
+          teamId: teamId,
+        });
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: `${contentType} rejected successfully`,
+        status: "rejected",
+        reason: rejectionReason,
+      });
     } else {
       return NextResponse.json(
         { error: "Invalid action. Use 'approve' or 'reject'." },

@@ -1,5 +1,5 @@
 // components/CommentItem.tsx
-import { CheckCircle, Trash2 } from "lucide-react";
+import { CheckCircle, Trash2, MessageCircle } from "lucide-react";
 import { Button } from "../ui/button";
 import { Comment } from "@/types/drafts";
 
@@ -23,79 +23,96 @@ export const CommentItem: React.FC<CommentItemProps> = ({
   profileImageUrl,
 }) => (
   <div
-    className={
-      `flex space-x-4 p-4 rounded-xl border border-neutral-800 bg-gradient-to-br from-neutral-900 to-neutral-800 shadow-sm ` +
-      (comment.resolved ? "opacity-80" : "")
-    }
+    className={`relative overflow-hidden rounded-xl border border-neutral-800 bg-black shadow-lg transition-opacity ${
+      comment.resolved ? "opacity-80" : ""
+    }`}
   >
-    <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border border-blue-700 bg-blue-900 overflow-hidden">
-      {profileImageUrl ? (
-        <img
-          src={profileImageUrl}
-          alt={comment.authorName}
-          className="w-full h-full object-cover rounded-full"
-        />
-      ) : (
-        <span className="text-lg text-blue-200 font-bold">
-          {comment.authorName[0].toUpperCase()}
-        </span>
-      )}
-    </div>
-    <div className="flex-1">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <span className="font-semibold text-neutral-100">
-            {comment.authorName}
-          </span>
-          <span className="text-xs text-neutral-400">
-            {new Date(comment.createdAt).toLocaleString()}
-          </span>
-        </div>
-        {comment.resolved && !comment.parentCommentId && (
-          <span className="text-xs px-2 py-1 bg-green-900/60 text-green-300 rounded-full border border-green-700">
-            Resolved
+    <div className="flex gap-4 p-4">
+      {/* Avatar */}
+      <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border border-neutral-700 bg-neutral-900 overflow-hidden">
+        {profileImageUrl ? (
+          <img
+            src={profileImageUrl}
+            alt={comment.authorName}
+            className="w-full h-full object-cover rounded-full"
+          />
+        ) : (
+          <span className="text-lg text-neutral-300 font-semibold">
+            {comment.authorName[0].toUpperCase()}
           </span>
         )}
       </div>
-      {!comment.parentCommentId && comment.metadata && (
-        <div className="mt-2 text-xs border-l-4 border-blue-700 bg-blue-950/40 pl-4 py-2 rounded-md">
-          <p className="text-blue-200 italic">
-            "{comment.metadata.highlightedContent}"
-          </p>
+
+      {/* Content */}
+      <div className="flex-1 space-y-2">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-white">
+              {comment.authorName}
+            </span>
+            <span className="text-xs text-neutral-500">
+              {new Date(comment.createdAt).toLocaleString()}
+            </span>
+          </div>
+          {comment.resolved && !comment.parentCommentId && (
+            <span className="text-xs px-2.5 py-1 bg-green-500/10 text-green-400 rounded-full border border-green-500/20">
+              Resolved
+            </span>
+          )}
         </div>
-      )}
-      <p className="mt-2 text-neutral-200 text-sm">{comment.content}</p>
-      {!comment.parentCommentId && canModify && (
-        <div className="flex justify-end gap-2 mt-2">
-          {!comment.resolved && (
+
+        {/* Highlighted Text (if any) */}
+        {!comment.parentCommentId && comment.metadata && (
+          <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 p-3">
+            <p className="text-sm text-blue-200 italic">
+              "{comment.metadata.highlightedContent}"
+            </p>
+          </div>
+        )}
+
+        {/* Comment Text */}
+        <p className="text-neutral-300 text-sm leading-relaxed">
+          {comment.content}
+        </p>
+
+        {/* Actions */}
+        <div className="flex items-center justify-between pt-2">
+          {/* Reply Button - Left Side */}
+          {onReply && (
             <button
-              className="inline-flex items-center rounded-full border border-green-700 bg-green-900/60 px-3 py-1.5 text-xs font-medium text-green-200 hover:bg-green-800 transition-colors"
-              onClick={() => onResolve(comment.id)}
+              onClick={() => onReply(comment)}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-blue-400 hover:text-blue-300 hover:bg-blue-500/10 transition-colors"
             >
-              <CheckCircle className="w-4 h-4 mr-1" />
-              Resolve
+              <MessageCircle className="w-4 h-4" />
+              Reply
             </button>
           )}
-          <button
-            className="inline-flex items-center rounded-full border border-red-700 bg-red-900/60 px-3 py-1.5 text-xs font-medium text-red-200 hover:bg-red-800 transition-colors"
-            onClick={() => onDelete(comment.id)}
-          >
-            <Trash2 className="w-4 h-4 mr-1" />
-            Delete
-          </button>
+
+          {/* Resolve & Delete - Right Side */}
+          {!comment.parentCommentId && canModify && (
+            <div className="flex items-center gap-2">
+              {!comment.resolved && (
+                <button
+                  onClick={() => onResolve(comment.id)}
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-green-400 hover:text-green-300 hover:bg-green-500/10 transition-colors"
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  Resolve
+                </button>
+              )}
+              <button
+                onClick={() => onDelete(comment.id)}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+                Delete
+              </button>
+            </div>
+          )}
         </div>
-      )}
-      {onReply && (
-        <div className="flex justify-end mt-2">
-          <button
-            className="inline-flex items-center rounded-full border border-blue-700 bg-blue-900/60 px-3 py-1.5 text-xs font-medium text-blue-200 hover:bg-blue-800 transition-colors"
-            onClick={() => onReply(comment)}
-          >
-            Reply
-          </button>
-        </div>
-      )}
-      {children}
+      </div>
     </div>
+    {children}
   </div>
 );

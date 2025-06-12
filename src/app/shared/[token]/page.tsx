@@ -260,6 +260,7 @@ export default function SharedDraftPage() {
       content: userNewComment,
       authorName: userData?.name || "Anonymous",
       authorId: userData?.id,
+      authorProfileUrl: userData?.profile_image_url,
       createdAt: new Date().toISOString(),
       metadata: selectedText || undefined,
       parentCommentId: parentCommentId,

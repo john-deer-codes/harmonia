@@ -124,11 +124,11 @@ export const CommentList: React.FC<CommentListProps> = ({
                     onResolve={onResolveComment}
                     onDelete={onDeleteComment}
                     onReply={
-                      onReply &&
-                      expandedRootId === root.id &&
-                      visibleChain.length === 0
-                        ? onReply
-                        : undefined
+                      filteredComments.some(
+                        (c) => c.parentCommentId === root.id
+                      )
+                        ? undefined
+                        : onReply
                     }
                     profileImageUrl={root.authorProfileUrl}
                   />
@@ -145,7 +145,9 @@ export const CommentList: React.FC<CommentListProps> = ({
                   {expandedRootId === root.id && (
                     <div className="ml-8 mt-2 space-y-2">
                       {visibleChain.map((comment, idx) => {
-                        const isLastVisible = idx === visibleChain.length - 1;
+                        const hasReply = filteredComments.some(
+                          (c) => c.parentCommentId === comment.id
+                        );
                         return (
                           <div key={comment.id}>
                             <div className={idx > 0 ? "ml-8 mt-2" : ""}>
@@ -154,11 +156,7 @@ export const CommentList: React.FC<CommentListProps> = ({
                                 canModify={canModifyComment(comment)}
                                 onResolve={onResolveComment}
                                 onDelete={onDeleteComment}
-                                onReply={
-                                  onReply && isLastVisible && !hasMore
-                                    ? onReply
-                                    : undefined
-                                }
+                                onReply={hasReply ? undefined : onReply}
                                 profileImageUrl={comment.authorProfileUrl}
                               />
                             </div>
