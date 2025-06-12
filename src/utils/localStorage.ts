@@ -184,21 +184,14 @@ export class DraftStorage {
 
   // ================== Core Data Operations ==================
 
-  private ensureUser(): string {
-    if (!this.currentUserId) {
-      throw new Error("No user logged in");
-    }
-    return this.currentUserId;
-  }
-
   private createVersion(): number {
     return Date.now(); // Use timestamp as version for simplicity
   }
 
   // Get all tweets for current user
   async getTweets(teamId?: string | null): Promise<Tweet[]> {
-    // Instead of filtering tweets by userId, get threads for user, then tweets by threadId
-    const userId = this.ensureUser();
+    const userId = this.currentUserId;
+    if (!userId) return [];
 
     if (teamId && teamId !== "all") {
       // Get threads for this team first
@@ -234,7 +227,8 @@ export class DraftStorage {
 
   // Get all threads for current user
   async getThreads(teamId?: string | null): Promise<Thread[]> {
-    const userId = this.ensureUser();
+    const userId = this.currentUserId;
+    if (!userId) return [];
 
     let query = this.db.threads.where("userId").equals(userId);
 
@@ -259,7 +253,8 @@ export class DraftStorage {
   async getThreadWithTweets(
     threadId: string
   ): Promise<ThreadWithTweets | null> {
-    const userId = this.ensureUser();
+    const userId = this.currentUserId;
+    if (!userId) return null;
 
     const [storedThread, storedTweets] = await Promise.all([
       this.db.threads.where({ id: threadId, userId }).first(),
@@ -357,7 +352,8 @@ export class DraftStorage {
       stackTrace: new Error().stack?.split("\n")[1], // Show where this was called from
     });
 
-    const userId = this.ensureUser();
+    const userId = this.currentUserId;
+    if (!userId) return;
     const now = Date.now();
 
     // Fetch existing tweet (if any)
@@ -419,7 +415,8 @@ export class DraftStorage {
     tweets: Tweet[],
     immediate = false
   ): Promise<void> {
-    const userId = this.ensureUser();
+    const userId = this.currentUserId;
+    if (!userId) return;
     const now = Date.now();
     const version = this.createVersion();
     // Fetch existing thread (if any)
@@ -518,7 +515,8 @@ export class DraftStorage {
   }
 
   async deleteThread(threadId: string): Promise<void> {
-    const userId = this.ensureUser();
+    const userId = this.currentUserId;
+    if (!userId) return;
 
     await this.db.transaction(
       "rw",
@@ -565,7 +563,8 @@ export class DraftStorage {
   }
 
   async markSyncComplete(id: string): Promise<void> {
-    const userId = this.ensureUser();
+    const userId = this.currentUserId;
+    if (!userId) return;
 
     await this.db.transaction(
       "rw",
@@ -591,7 +590,8 @@ export class DraftStorage {
   }
 
   async markSyncFailed(id: string, incrementAttempts = true): Promise<void> {
-    const userId = this.ensureUser();
+    const userId = this.currentUserId;
+    if (!userId) return;
     const now = Date.now();
 
     await this.db.transaction(
@@ -658,7 +658,8 @@ export class DraftStorage {
   }
 
   async clearUserData(): Promise<void> {
-    const userId = this.ensureUser();
+    const userId = this.currentUserId;
+    if (!userId) return;
 
     await this.db.transaction(
       "rw",
