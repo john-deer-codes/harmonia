@@ -43,7 +43,11 @@ export class PrismaDraftThreadsService {
       tags: thread.tags,
       userId: thread.userId,
       teamId: thread.teamId,
-      checklist: thread.checklist,
+      checklist: thread.checklist
+        ? typeof thread.checklist === "string"
+          ? JSON.parse(thread.checklist)
+          : thread.checklist
+        : undefined,
       slotId: thread.slotId || undefined,
       campaignId: thread.campaignId || undefined,
     };

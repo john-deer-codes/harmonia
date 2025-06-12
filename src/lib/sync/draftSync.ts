@@ -216,6 +216,7 @@ export class DraftSyncService {
             tags: threadWithTweets.tags,
             tweets: threadWithTweets.tweets,
             teamId: threadWithTweets.teamId,
+            checklist: threadWithTweets.checklist,
           },
           clientVersion: Date.now(),
         }),

@@ -345,10 +345,10 @@ export default function EditorSidebar() {
                 </button>
                 <button
                   onClick={toggleSidebar}
-                  className="p-2 hover:bg-gray-800 rounded-full text-gray-400"
+                  className="p-2 hover:bg-gray-800 rounded-full text-gray-400 group"
                   title="Toggle sidebar"
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  <ChevronLeft className="w-5 h-5 transition-transform duration-200 group-hover:-rotate-[30deg]" />
                 </button>
               </div>
             </div>
@@ -449,10 +449,10 @@ export default function EditorSidebar() {
       {!isSidebarVisible && (
         <button
           onClick={toggleSidebar}
-          className="fixed top-4 left-4 p-2 bg-gray-800 rounded-full text-gray-400 hover:bg-gray-700"
+          className="fixed top-4 left-4 p-2 bg-gray-800 rounded-full text-gray-400 hover:bg-gray-700 group"
           title="Show sidebar"
         >
-          <ChevronRight className="w-5 h-5" />
+          <ChevronRight className="w-5 h-5 transition-transform duration-200 group-hover:rotate-[30deg]" />
         </button>
       )}
     </div>

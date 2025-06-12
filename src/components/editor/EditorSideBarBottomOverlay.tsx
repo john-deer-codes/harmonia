@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   HelpCircle,
   LayoutDashboardIcon,
+  PenLineIcon,
   Settings,
 } from "lucide-react";
 import Link from "next/link";
@@ -57,6 +58,7 @@ export default function EditorSideBarBottomOverlay({
           w-full flex items-center justify-between py-3 px-6 
           border-b border-gray-800 text-gray-400 
           hover:text-blue-400 transition-colors rounded-none
+          group
           ${isExpanded ? "" : ""}
         `}
       >
@@ -71,7 +73,7 @@ export default function EditorSideBarBottomOverlay({
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className={`transform transition-transform ${isExpanded ? "" : "rotate-180"}`}
+          className={`transform transition-transform duration-200 ${isExpanded ? "" : "rotate-180"} group-hover:rotate-[30deg]`}
         >
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg>
@@ -86,18 +88,27 @@ export default function EditorSideBarBottomOverlay({
         `}
       >
         <Link
+          href="/dashboard"
+          className="flex items-center py-4 px-6 border-b border-gray-800 text-gray-400 hover:text-blue-400 transition-colors"
+        >
+          <LayoutDashboardIcon className="mr-4"></LayoutDashboardIcon>
+          <span>Dashboard</span>
+        </Link>
+
+        <Link
           href="/content/calendar"
           className="flex items-center py-4 px-6 border-b border-gray-800 text-gray-400 hover:text-blue-400 transition-colors"
         >
           <Calendar className="mr-4"></Calendar>
           <span>Calendar</span>
         </Link>
+
         <Link
-          href="/dashboard"
+          href="/content"
           className="flex items-center py-4 px-6 border-b border-gray-800 text-gray-400 hover:text-blue-400 transition-colors"
         >
-          <LayoutDashboardIcon className="mr-4"></LayoutDashboardIcon>
-          <span>Dashboard</span>
+          <PenLineIcon className="mr-4"></PenLineIcon>
+          <span>Content Studio</span>
         </Link>
         <Link
           href="/content/view?status=pending_approval"
@@ -105,13 +116,6 @@ export default function EditorSideBarBottomOverlay({
         >
           <ClipboardCheck className="mr-4"></ClipboardCheck>
           <span>Approval Queue</span>
-        </Link>
-        <Link
-          href="/dashboard"
-          className="flex items-center py-4 px-6 border-b border-gray-800 text-gray-400 hover:text-blue-400 transition-colors"
-        >
-          <HelpCircle className="mr-4"></HelpCircle>
-          <span>Help</span>
         </Link>
 
         <Link

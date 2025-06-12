@@ -315,3 +315,14 @@ textarea {
 .rdp-button:hover:not([disabled]):not(.rdp-day_selected) {
   background-color: hsl(var(--muted));
 }
+
+/* Tagify input styling */
+.tagify {
+  --tags-border-color: rgba(75, 85, 99, 0.3) !important;
+  --tags-hover-border-color: rgba(75, 85, 99, 0.5) !important;
+  --tags-focus-border-color: rgba(75, 85, 99, 0.5) !important;
+}
+
+.tagify__input {
+  color: white !important;
+}

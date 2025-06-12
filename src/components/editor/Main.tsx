@@ -1539,7 +1539,7 @@ export default function PlayGround({
       console.log("🔍 AUTO-SAVE TRIGGERED! This should NOT happen on load");
 
       // Debounce auto-save to 5 seconds
-      const timeoutId = setTimeout(performAutoSave, 2000); // 5 second debounce
+      const timeoutId = setTimeout(performAutoSave, 5000); // 5 second debounce
       return () => clearTimeout(timeoutId);
     } else {
       console.log("🔍 Auto-save conditions not met - good!");

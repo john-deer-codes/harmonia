@@ -270,13 +270,13 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
       {/* Toggle button - visible only on lg screens */}
       <button
         onClick={toggleSidebar}
-        className="hidden lg:flex absolute -right-3 top-10 h-6 w-6 bg-blue-500 rounded-full text-white items-center justify-center shadow-md hover:bg-blue-600 transition-colors z-10"
+        className="hidden lg:flex absolute -right-3 top-10 h-6 w-6 bg-blue-500 rounded-full text-white items-center justify-center shadow-md hover:bg-blue-600 transition-colors z-10 group"
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
       >
         {collapsed ? (
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4 transition-transform duration-200 group-hover:rotate-[30deg]" />
         ) : (
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4 transition-transform duration-200 group-hover:-rotate-[30deg]" />
         )}
       </button>
 

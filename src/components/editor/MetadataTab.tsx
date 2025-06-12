@@ -93,14 +93,20 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   return (
     <div className={cn("border-b border-gray-800", className)}>
       <div
-        className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-800/50 transition-colors"
+        className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-800/50 transition-colors group"
         onClick={toggleExpanded}
       >
         <h3 className="text-sm font-medium text-gray-400">{title}</h3>
         {isExpanded ? (
-          <ChevronDown size={16} className="text-gray-400" />
+          <ChevronDown
+            size={16}
+            className="text-gray-400 transition-transform duration-300 group-hover:rotate-180"
+          />
         ) : (
-          <ChevronRight size={16} className="text-gray-400" />
+          <ChevronRight
+            size={16}
+            className="text-gray-400 transition-transform duration-300 group-hover:rotate-90"
+          />
         )}
       </div>
       {isExpanded && <div className="px-4 pb-4">{children}</div>}
@@ -471,11 +477,13 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       </CollapsibleSection>
 
       {/* Checklist Section */}
-      <div className="border-b border-gray-800">
-        <div className="p-4">
-          <UnifiedChecklist />
-        </div>
-      </div>
+      <CollapsibleSection
+        id="metadata-checklist"
+        title="Checklist"
+        defaultExpanded={true}
+      >
+        <UnifiedChecklist />
+      </CollapsibleSection>
 
       {/* Submit Button Section - Only show for team content (not personal) */}
       {selectedTeamId && selectedTeamId !== userId && (
