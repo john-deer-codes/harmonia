@@ -10,8 +10,17 @@ import {
   Crown,
   X,
   Plus,
+  Edit3,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { cn } from "@/utils/ts-merge";
 import { useUserAccount } from "@/components/editor/context/account";
+import { useTeam } from "@/components/editor/context/TeamContext";
+import { draftStorage } from "@/utils/localStorage";
+import { draftSync } from "@/lib/sync/draftSync";
+import { Thread, Tweet } from "@/types/drafts";
+import { nanoid } from "nanoid";
+import toast from "react-hot-toast";
 
 type EngagementPotential = "high" | "medium" | "low";
 
@@ -31,7 +40,9 @@ interface Attachment {
 }
 
 const SearchPage = () => {
+  const router = useRouter();
   const { name, handle, getAvatar, isLoading: userLoading } = useUserAccount();
+  const { selectedTeamId } = useTeam();
   const [input, setInput] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("Basic");
   const [showDropdown, setShowDropdown] = useState(false);
@@ -41,6 +52,8 @@ const SearchPage = () => {
     []
   );
   const [showResults, setShowResults] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -214,6 +227,92 @@ const SearchPage = () => {
 
   const removeAttachment = (id: string) => {
     setAttachments((prev) => prev.filter((att) => att.id !== id));
+  };
+
+  const createThreadFromSuggestion = (suggestion: TweetSuggestion) => {
+    const threadId = nanoid();
+    const isThread = suggestion.type === "thread";
+
+    // For threads, split content by newlines to create multiple tweets
+    const content = isThread
+      ? suggestion.content.split("\n\n").filter((part) => part.trim())
+      : [suggestion.content];
+
+    // Convert to Thread and Tweet format
+    const thread: Thread = {
+      id: threadId,
+      userId: "", // Will be set by storage
+      tweetIds: content.map((_, idx) => `${threadId}-${idx}`),
+      createdAt: new Date(),
+      status: "draft",
+      tags: [{ id: suggestion.tone, name: suggestion.tone }],
+      teamId: selectedTeamId || undefined,
+    };
+
+    const tweets: Tweet[] = content.map((text, idx) => ({
+      id: `${threadId}-${idx}`,
+      content: text.trim(),
+      createdAt: new Date(),
+      threadId,
+      position: idx,
+    }));
+
+    return { thread, tweets };
+  };
+
+  const handleUseSuggestion = async (suggestion: TweetSuggestion) => {
+    try {
+      setIsSaving(true);
+      const { thread, tweets } = createThreadFromSuggestion(suggestion);
+
+      // Debug logging
+      console.log(
+        "Using suggestion with teamId:",
+        thread.teamId,
+        "selectedTeamId:",
+        selectedTeamId
+      );
+
+      // Save to local storage and trigger immediate sync
+      await draftStorage.saveThread(thread, tweets, true);
+      await draftSync.triggerImmediateSync();
+
+      // Navigate to compose page with the thread ID
+      router.push(`/content/compose/twitter?content=${thread.id}`);
+    } catch (error) {
+      console.error("Failed to save suggestion:", error);
+      toast.error("Failed to save suggestion");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSaveAsDraft = async (suggestion: TweetSuggestion) => {
+    try {
+      setIsSaving(true);
+      const { thread, tweets } = createThreadFromSuggestion(suggestion);
+
+      // Debug logging
+      console.log(
+        "Saving suggestion as draft with teamId:",
+        thread.teamId,
+        "selectedTeamId:",
+        selectedTeamId
+      );
+
+      // Save to local storage and trigger immediate sync
+      await draftStorage.saveThread(thread, tweets, true);
+      await draftSync.triggerImmediateSync();
+
+      // Close dropdown and show success message
+      setDropdownOpen(null);
+      toast.success("Suggestion saved as draft");
+    } catch (error) {
+      console.error("Failed to save suggestion:", error);
+      toast.error("Failed to save suggestion");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const generateTweetSuggestions = (
@@ -566,9 +665,80 @@ const SearchPage = () => {
                         {suggestion.tone}
                       </span>
                     </div>
-                    <button className="inline-flex items-center justify-center px-4 py-2.5 bg-blue-500 hover:bg-blue-600 text-white rounded-full font-medium transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black">
-                      Use {suggestion.type === "thread" ? "Thread" : "Tweet"}
-                    </button>
+
+                    {/* Split Button */}
+                    <div className="relative flex shrink-0">
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          handleUseSuggestion(suggestion);
+                        }}
+                        className={cn(
+                          "inline-flex items-center gap-2 rounded-l-full bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-500/25 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black",
+                          isSaving && "opacity-50 cursor-not-allowed"
+                        )}
+                      >
+                        <Edit3 className="h-4 w-4" />
+                        {isSaving
+                          ? "Saving..."
+                          : `Use ${suggestion.type === "thread" ? "Thread" : "Tweet"}`}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setDropdownOpen(
+                            dropdownOpen === suggestion.id
+                              ? null
+                              : suggestion.id
+                          );
+                        }}
+                        className={cn(
+                          "inline-flex items-center rounded-r-full border-l border-blue-600 bg-blue-500 px-2 py-2 text-sm font-medium text-white transition-all hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-500/25 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black",
+                          isSaving && "opacity-50 cursor-not-allowed"
+                        )}
+                      >
+                        <ChevronDown
+                          className={cn(
+                            "h-4 w-4 transition-transform duration-200",
+                            dropdownOpen === suggestion.id ? "rotate-180" : ""
+                          )}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Dropdown Menu */}
+                  <div
+                    className={cn(
+                      "border-t border-neutral-800 transition-all duration-200 ease-in-out",
+                      dropdownOpen === suggestion.id
+                        ? "opacity-100"
+                        : "opacity-0 hidden"
+                    )}
+                  >
+                    <div className="p-2 flex justify-end">
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          handleSaveAsDraft(suggestion);
+                        }}
+                        className={cn(
+                          "flex items-center rounded-lg px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 transition-colors cursor-pointer",
+                          isSaving && "opacity-50 cursor-not-allowed"
+                        )}
+                      >
+                        {isSaving ? "Saving..." : "Save as Draft"}
+                      </button>
+                    </div>
                   </div>
 
                   {/* Gradient overlay on hover */}

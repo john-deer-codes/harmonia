@@ -714,7 +714,7 @@ export class PrismaCampaignService {
               tags: JSON.stringify([]),
               userId: application.applicantId, // User is the owner of the draft;
               scheduledFor: campaign.endDate,
-              teamId: null,
+              teamId: application.applicantId,
               campaignId: campaign.id,
             },
           });

@@ -83,11 +83,11 @@ export async function GET(req: NextRequest) {
           createdAt: Date.now(),
         });
 
-        console.log(
-          `🔥 STORED CONNECTION for user ${userId}`,
-          connections.size,
-          "total active users"
-        );
+        // console.log(
+        //   `🔥 STORED CONNECTION for user ${userId}`,
+        //   connections.size,
+        //   "total active users"
+        // );
 
         // Clean up on close
         req.signal.addEventListener("abort", () => {

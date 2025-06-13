@@ -1049,16 +1049,16 @@ export class PrismaNotificationService {
   // In your PrismaNotificationService class - replace the triggerNotificationUpdate method
   async triggerNotificationUpdate(userId: string) {
     try {
-      console.log(`🔥 TRIGGERING NOTIFICATION UPDATE for user: ${userId}`);
+      // console.log(`🔥 TRIGGERING NOTIFICATION UPDATE for user: ${userId}`);
 
       // Get fresh count from database
       const count = await this.getNotificationCount(userId, true);
-      console.log(`🔥 FRESH COUNT FROM DB: ${count}`);
+      // console.log(`🔥 FRESH COUNT FROM DB: ${count}`);
 
       // Broadcast to connected clients
-      console.log(`🔥 CALLING broadcastNotificationUpdate...`);
+      // console.log(`🔥 CALLING broadcastNotificationUpdate...`);
       broadcastNotificationUpdate(userId, count);
-      console.log(`🔥 BROADCAST CALL COMPLETED`);
+      // console.log(`🔥 BROADCAST CALL COMPLETED`);
 
       return count;
     } catch (error) {

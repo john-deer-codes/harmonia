@@ -732,7 +732,7 @@ export class PrismaAuctionService {
               tags: JSON.stringify([]),
               userId: auction.highestBidderId, // User is the owner of the draft;
               scheduledFor: scheduledFor,
-              teamId: null,
+              teamId: auction.highestBidderId,
               slotId: slot.id,
             },
           });
