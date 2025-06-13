@@ -30,7 +30,7 @@ const navigationItems = [
   {
     title: "Dashboard",
     icon: LayoutGrid,
-    href: "/overview",
+    href: "/dashboard",
   },
   {
     title: "Notifications",

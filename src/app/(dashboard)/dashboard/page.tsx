@@ -1,4 +1,4 @@
-// // File: app/(dashboard)/overview/page.tsx
+// // File: app/(dashboard)/dashboard/page.tsx
 
 "use client";
 

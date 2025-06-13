@@ -25,7 +25,7 @@ export function middleware(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/content") ||
     request.nextUrl.pathname.startsWith("/knowledge") ||
     request.nextUrl.pathname.startsWith("/members") ||
-    request.nextUrl.pathname.startsWith("/overview") ||
+    request.nextUrl.pathname.startsWith("/dashboard") ||
     request.nextUrl.pathname.startsWith("/pending") ||
     request.nextUrl.pathname.startsWith("/settings") ||
     request.nextUrl.pathname.startsWith("/system-config") ||
@@ -113,7 +113,7 @@ export const config = {
     "/content/:path*",
     "/knowledge/:path*",
     "/members/:path*",
-    "/overview/:path*",
+    "/dashboard/:path*",
     "/pending/:path*",
     "/settings/:path*",
     "/system-config/:path*",
