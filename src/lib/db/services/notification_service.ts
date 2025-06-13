@@ -99,6 +99,8 @@ export class PrismaNotificationService {
           "content_published",
           "metrics_updated",
           "content_canceled",
+          "draft_comment",
+          "comment_reply",
         ],
         auctions: [
           "slot_created",
@@ -1063,6 +1065,50 @@ export class PrismaNotificationService {
       console.error("🔥 Error triggering notification update:", error);
       throw error;
     }
+  }
+
+  async createCommentNotification(
+    draftId: string,
+    draftAuthorId: string,
+    commentAuthorName: string,
+    commentAuthorId: string,
+    sharedDraftToken: string
+  ): Promise<void> {
+    await this.createNotification({
+      userId: draftAuthorId,
+      type: "draft_comment",
+      title: "New Comment on Your Draft",
+      content: `${commentAuthorName} left a comment on your draft. <a href='/shared/${sharedDraftToken}'>View the comment</a>.`,
+      sourceId: draftId,
+      sourceType: "draft",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: commentAuthorId,
+    });
+  }
+
+  async createCommentReplyNotification(
+    draftId: string,
+    parentCommentAuthorId: string,
+    replyAuthorName: string,
+    replyAuthorId: string,
+    sharedDraftToken: string
+  ): Promise<void> {
+    await this.createNotification({
+      userId: parentCommentAuthorId,
+      type: "comment_reply",
+      title: "New Reply to Your Comment",
+      content: `${replyAuthorName} replied to your comment. <a href='/shared/${sharedDraftToken}'>View the reply</a>.`,
+      sourceId: draftId,
+      sourceType: "draft",
+      isRead: false,
+      isPinned: false,
+      isImportant: true,
+      createdAt: new Date().toISOString(),
+      actorId: replyAuthorId,
+    });
   }
 }
 

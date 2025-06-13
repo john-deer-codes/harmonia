@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   sharedDraftCommentsService,
   sharedDraftsService,
+  notificationService,
 } from "@/lib/db/services";
 import { nanoid } from "nanoid";
 import { getUserFromSession } from "@/lib/session";
@@ -42,6 +43,33 @@ export async function POST(
     };
 
     await sharedDraftCommentsService.addComment(comment);
+
+    // Send notification based on whether this is a reply or a new comment
+    if (body.parentCommentId) {
+      // This is a reply - get the parent comment's author
+      const parentComment = await sharedDraftCommentsService.getCommentById(
+        body.parentCommentId
+      );
+      if (parentComment?.authorId) {
+        await notificationService.createCommentReplyNotification(
+          draft.id,
+          parentComment.authorId,
+          comment.authorName,
+          comment.authorId || "anonymous",
+          token
+        );
+      }
+    } else {
+      // This is a new comment - notify the draft author
+      await notificationService.createCommentNotification(
+        draft.id,
+        draft.creatorId,
+        comment.authorName,
+        comment.authorId || "anonymous",
+        token
+      );
+    }
+
     return NextResponse.json({ comment });
   } catch (error) {
     console.error("Error adding comment:", error);

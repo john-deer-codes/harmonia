@@ -12,6 +12,8 @@ export type NotificationType =
   | "content_canceled"
   | "revision_requested"
   | "revision_completed"
+  | "draft_comment"
+  | "comment_reply"
   // Account related
   | "account_verified"
   | "account_updated"
@@ -89,6 +91,8 @@ export const notificationTypeToIconMap: Record<
   content_canceled: "cancel",
   revision_requested: "revision",
   revision_completed: "complete",
+  draft_comment: "content",
+  comment_reply: "content",
   account_verified: "verify",
   account_updated: "account",
   team_invitation: "admin",

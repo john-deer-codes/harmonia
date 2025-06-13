@@ -23,7 +23,9 @@ function getNotificationCategory(type: NotificationType): NotificationCategory {
   if (
     type.startsWith("content_") ||
     type.startsWith("revision_") ||
-    type === "metrics_updated"
+    type === "metrics_updated" ||
+    type === "draft_comment" ||
+    type === "comment_reply"
   ) {
     return "content";
   }
@@ -512,4 +514,3 @@ export function useNotifications() {
     reconnectSSE,
   };
 }
-

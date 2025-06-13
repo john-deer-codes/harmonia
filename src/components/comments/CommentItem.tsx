@@ -13,6 +13,56 @@ interface CommentItemProps {
   profileImageUrl?: string;
 }
 
+// Function to parse and render comment content with clickable @ mentions and links
+const renderCommentContent = (content: string) => {
+  // Regular expressions for @ mentions and URLs
+  const mentionRegex = /@(\w+)/g;
+  // Match URLs with or without protocol
+  const urlRegex =
+    /(https?:\/\/[^\s]+)|(?<![:/])(\b(?:www\.|(?!www))[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\.[^\s]{2,}|www\.[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\.[^\s]{2,})/g;
+
+  // Split content into parts that match either regex
+  const parts = content.split(
+    /(@\w+|(?:https?:\/\/[^\s]+)|(?<![:/])(?:\b(?:www\.|(?!www))[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\.[^\s]{2,}|www\.[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\.[^\s]{2,}))/g
+  );
+
+  return parts.map((part, index) => {
+    if (part?.match(mentionRegex)) {
+      // It's an @ mention
+      const username = part.slice(1); // Remove the @ symbol
+      return (
+        <a
+          key={index}
+          href={`/profile/${username}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-400 hover:text-blue-300 hover:underline"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {part}
+        </a>
+      );
+    } else if (part?.match(urlRegex)) {
+      // It's a URL - ensure it has a protocol
+      const href = part.startsWith("http") ? part : `https://${part}`;
+      return (
+        <a
+          key={index}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-400 hover:text-blue-300 hover:underline"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {part}
+        </a>
+      );
+    }
+    // Regular text
+    return part;
+  });
+};
+
 export const CommentItem: React.FC<CommentItemProps> = ({
   comment,
   canModify,
@@ -73,7 +123,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
 
         {/* Comment Text */}
         <p className="text-neutral-300 text-sm leading-relaxed">
-          {comment.content}
+          {renderCommentContent(comment.content)}
         </p>
 
         {/* Actions */}

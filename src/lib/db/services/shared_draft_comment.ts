@@ -148,6 +148,54 @@ export class PrismaSharedDraftCommentsService {
       throw new Error("Failed to check comment modification permissions");
     }
   }
+
+  async getCommentById(commentId: string) {
+    try {
+      const comment = await this.prisma.shared_draft_comments.findUnique({
+        where: { id: commentId },
+        include: {
+          author: {
+            select: {
+              profileImageUrl: true,
+            },
+          },
+        },
+      });
+
+      if (!comment) return null;
+
+      // Parse metadata and ensure it matches CommentMetadata
+      const parsedMetadata = comment.metadata
+        ? (JSON.parse(comment.metadata) as CommentMetadata)
+        : {
+            tweetId: "",
+            highlightedContent: "",
+            startOffset: 0,
+            endOffset: 0,
+          };
+
+      return {
+        id: comment.id,
+        sharedDraftId: comment.sharedDraftId,
+        content: comment.content,
+        authorId: comment.authorId,
+        authorName: comment.authorName,
+        authorProfileUrl: comment.author?.profileImageUrl ?? undefined,
+        createdAt: comment.createdAt,
+        position: comment.position || undefined,
+        metadata: parsedMetadata,
+        resolved: comment.resolved,
+        resolvedAt:
+          comment.resolvedAt === null ? undefined : comment.resolvedAt,
+        resolvedBy:
+          comment.resolvedBy === null ? undefined : comment.resolvedBy,
+        parentCommentId: comment.parentCommentId || undefined,
+      };
+    } catch (error) {
+      console.error("Error retrieving comment by ID:", error);
+      throw new Error("Failed to retrieve comment");
+    }
+  }
 }
 
 // Helper function to create the service with a singleton-like approach
