@@ -119,7 +119,7 @@ export default function ContentStudioPage() {
     },
     {
       title: "Manage Content",
-      description: "Approve and Reject Submitted Content",
+      description: "Track and Manage your Content",
       icon: BadgeCheck,
       color: "text-purple-500",
       href: "/content/view?status=pending_approval",
