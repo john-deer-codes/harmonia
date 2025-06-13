@@ -1,6 +1,5 @@
-"use client";
 import { redirect } from "next/navigation";
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
   redirect("/overview");
 }

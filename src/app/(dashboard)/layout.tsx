@@ -1,6 +1,7 @@
 // /app/(dashboard)/layout.tsx
 import type { Metadata } from "next";
 import { ClientLayout } from "./client-layout";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Harmonia Dashboard",
@@ -9,8 +10,8 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <ClientLayout>
-      {children}
-    </ClientLayout>
+    <Suspense fallback={<div>Loading...</div>}>
+      <ClientLayout>{children}</ClientLayout>
+    </Suspense>
   );
 }
