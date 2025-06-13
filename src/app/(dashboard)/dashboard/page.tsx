@@ -60,10 +60,10 @@ import { draftStorage } from "@/utils/localStorage";
 
 // Creator Mock Data
 const creatorEarningsSummary = {
-  thisMonth: 1580,
-  lastMonth: 1200,
-  pending: 400,
-  lifetimeEarnings: 5600,
+  thisMonth: 0,
+  lastMonth: 0,
+  pending: 0,
+  lifetimeEarnings: 0,
 };
 
 const createdContent = [

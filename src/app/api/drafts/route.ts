@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
     //   { depth: null }
     // );
 
-    console.log(" data checklist", data.checklist);
+    // console.log(" data checklist", data.checklist);
 
     if (type === "thread") {
       const thread = {
