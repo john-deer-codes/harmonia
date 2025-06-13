@@ -192,10 +192,22 @@ export class PrismaNotificationService {
 
   // Mark all notifications as read for a user
   async markAllAsRead(userId: string): Promise<void> {
+    // First get all unread notifications for this user
+    const unreadNotifications = await this.prisma.notifications.findMany({
+      where: { userId, isRead: false },
+      select: { id: true },
+    });
+
+    if (unreadNotifications.length === 0) {
+      return; // No unread notifications to update
+    }
+
+    // Update all unread notifications
     await this.prisma.notifications.updateMany({
       where: { userId, isRead: false },
       data: { isRead: true },
     });
+
     // Trigger real-time update
     await this.triggerNotificationUpdate(userId);
   }
@@ -204,7 +216,7 @@ export class PrismaNotificationService {
   async togglePin(id: string): Promise<boolean> {
     const notification = await this.prisma.notifications.findUnique({
       where: { id },
-      select: { isPinned: true },
+      select: { isPinned: true, userId: true },
     });
 
     if (!notification) return false;
@@ -216,6 +228,9 @@ export class PrismaNotificationService {
       data: { isPinned: newPinStatus },
     });
 
+    // Trigger real-time update
+    await this.triggerNotificationUpdate(notification.userId);
+
     return newPinStatus;
   }
 
@@ -223,7 +238,7 @@ export class PrismaNotificationService {
   async toggleImportance(id: string): Promise<boolean> {
     const notification = await this.prisma.notifications.findUnique({
       where: { id },
-      select: { isImportant: true },
+      select: { isImportant: true, userId: true },
     });
 
     if (!notification) return false;
@@ -234,6 +249,9 @@ export class PrismaNotificationService {
       where: { id },
       data: { isImportant: newImportanceStatus },
     });
+
+    // Trigger real-time update
+    await this.triggerNotificationUpdate(notification.userId);
 
     return newImportanceStatus;
   }
