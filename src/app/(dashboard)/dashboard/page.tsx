@@ -66,43 +66,68 @@ const creatorEarningsSummary = {
   lifetimeEarnings: 0,
 };
 
-const createdContent = [
-  {
-    id: "content1",
-    campaignId: "1",
-    campaignName: "Summer Product Launch",
-    brandName: "Fashion Brand",
-    brandLogo: "https://avatar.iran.liara.run/public",
-    content:
-      "Just got my hands on the new summer collection from @FashionBrand and I'm obsessed! The fabrics are perfect for hot days and the designs are 🔥 #SummerStyle #FashionBrand",
-    submittedAt: "2025-06-12",
-    status: "approved",
-    publishedAt: "2025-06-13",
-    hasMedia: true,
-    stats: {
-      likes: 348,
-      retweets: 52,
-      replies: 24,
-      engagement: 424,
-    },
-    payments: {
-      basePaid: true,
-      bonusPaid: false,
-      bonusProgress: 85,
-    },
-  },
-  {
-    id: "content2",
-    campaignId: "1",
-    campaignName: "Summer Product Launch",
-    brandName: "Fashion Brand",
-    brandLogo: "https://avatar.iran.liara.run/public",
-    content:
-      "Beach day essentials from @FashionBrand's summer collection! Their new linen shirts are perfect for staying cool while looking hot 😎 #SummerStyle #FashionBrand",
-    submittedAt: "2025-06-18",
-    status: "pending",
-    hasMedia: true,
-  },
+interface Content {
+  id: string;
+  campaignId: string;
+  campaignName: string;
+  brandName: string;
+  brandLogo: string;
+  content: string;
+  submittedAt: string;
+  status: string;
+  publishedAt?: string; // Made optional as it might not be present for 'pending' status
+  hasMedia?: boolean; // Made optional
+  stats?: {
+    // Made optional
+    likes: number;
+    retweets: number;
+    replies: number;
+    engagement: number;
+  };
+  payments?: {
+    // Made optional
+    basePaid: boolean;
+    bonusPaid: boolean;
+    bonusProgress: number;
+  };
+}
+const createdContent: Content[] = [
+  // {
+  //   id: "content1",
+  //   campaignId: "1",
+  //   campaignName: "Summer Product Launch",
+  //   brandName: "Fashion Brand",
+  //   brandLogo: "https://avatar.iran.liara.run/public",
+  //   content:
+  //     "Just got my hands on the new summer collection from @FashionBrand and I'm obsessed! The fabrics are perfect for hot days and the designs are 🔥 #SummerStyle #FashionBrand",
+  //   submittedAt: "2025-06-12",
+  //   status: "approved",
+  //   publishedAt: "2025-06-13",
+  //   hasMedia: true,
+  //   stats: {
+  //     likes: 348,
+  //     retweets: 52,
+  //     replies: 24,
+  //     engagement: 424,
+  //   },
+  //   payments: {
+  //     basePaid: true,
+  //     bonusPaid: false,
+  //     bonusProgress: 85,
+  //   },
+  // },
+  // {
+  //   id: "content2",
+  //   campaignId: "1",
+  //   campaignName: "Summer Product Launch",
+  //   brandName: "Fashion Brand",
+  //   brandLogo: "https://avatar.iran.liara.run/public",
+  //   content:
+  //     "Beach day essentials from @FashionBrand's summer collection! Their new linen shirts are perfect for staying cool while looking hot 😎 #SummerStyle #FashionBrand",
+  //   submittedAt: "2025-06-18",
+  //   status: "pending",
+  //   hasMedia: true,
+  // },
 ];
 
 // // // // Brand Stuffs
@@ -130,29 +155,40 @@ const createdContent = [
 //   },
 // ];
 
-const pendingContent = [
-  {
-    id: "content1",
-    campaignId: "1",
-    creatorName: "Maria Style",
-    creatorHandle: "@mariastyle",
-    creatorAvatar: "/creators/maria.jpg",
-    content:
-      "Just got my hands on the new summer collection from @FashionBrand and I'm obsessed! The fabrics are perfect for hot days and the designs are 🔥 #SummerStyle #FashionBrand",
-    submittedAt: "2025-06-12",
-    hasMedia: true,
-  },
-  {
-    id: "content2",
-    campaignId: "2",
-    creatorName: "Crypto Chris",
-    creatorHandle: "@cryptochris",
-    creatorAvatar: "/creators/chris.jpg",
-    content:
-      "A thread on @BlockchainInc's new DeFi platform and how it's changing the game for decentralized finance. Let me break down how it works... #LearnDeFi #BlockchainInc",
-    submittedAt: "2025-06-13",
-    hasMedia: false,
-  },
+interface PendingContentItem {
+  id: string;
+  campaignId: string;
+  creatorName: string;
+  creatorHandle: string;
+  creatorAvatar: string;
+  content: string;
+  submittedAt: string; // Assuming this is a date string, e.g., "YYYY-MM-DD"
+  hasMedia: boolean;
+}
+
+const pendingContent: PendingContentItem[] = [
+  // {
+  //   id: "content1",
+  //   campaignId: "1",
+  //   creatorName: "Maria Style",
+  //   creatorHandle: "@mariastyle",
+  //   creatorAvatar: "/creators/maria.jpg",
+  //   content:
+  //     "Just got my hands on the new summer collection from @FashionBrand and I'm obsessed! The fabrics are perfect for hot days and the designs are 🔥 #SummerStyle #FashionBrand",
+  //   submittedAt: "2025-06-12",
+  //   hasMedia: true,
+  // },
+  // {
+  //   id: "content2",
+  //   campaignId: "2",
+  //   creatorName: "Crypto Chris",
+  //   creatorHandle: "@cryptochris",
+  //   creatorAvatar: "/creators/chris.jpg",
+  //   content:
+  //     "A thread on @BlockchainInc's new DeFi platform and how it's changing the game for decentralized finance. Let me break down how it works... #LearnDeFi #BlockchainInc",
+  //   submittedAt: "2025-06-13",
+  //   hasMedia: false,
+  // },
 ];
 
 export default function UnifiedDashboard() {
@@ -804,7 +840,7 @@ export default function UnifiedDashboard() {
                                               <div className="flex items-center justify-center mb-1">
                                                 <Heart className="h-3 w-3 text-red-400 mr-1" />
                                                 <p className="font-medium text-white">
-                                                  {content.stats.likes}
+                                                  {content.stats?.likes}
                                                 </p>
                                               </div>
                                               <p className="text-xs text-neutral-400">
@@ -815,7 +851,7 @@ export default function UnifiedDashboard() {
                                               <div className="flex items-center justify-center mb-1">
                                                 <Repeat className="h-3 w-3 text-green-400 mr-1" />
                                                 <p className="font-medium text-white">
-                                                  {content.stats.retweets}
+                                                  {content.stats?.retweets}
                                                 </p>
                                               </div>
                                               <p className="text-xs text-neutral-400">
@@ -826,7 +862,7 @@ export default function UnifiedDashboard() {
                                               <div className="flex items-center justify-center mb-1">
                                                 <MessageCircle className="h-3 w-3 text-blue-400 mr-1" />
                                                 <p className="font-medium text-white">
-                                                  {content.stats.replies}
+                                                  {content.stats?.replies}
                                                 </p>
                                               </div>
                                               <p className="text-xs text-neutral-400">
@@ -837,7 +873,7 @@ export default function UnifiedDashboard() {
                                               <div className="flex items-center justify-center mb-1">
                                                 <Rocket className="h-3 w-3 text-blue-400 mr-1" />
                                                 <p className="font-medium text-white">
-                                                  {content.stats.engagement}
+                                                  {content.stats?.engagement}
                                                 </p>
                                               </div>
                                               <p className="text-xs text-neutral-400">
