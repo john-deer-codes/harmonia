@@ -45,6 +45,7 @@ import {
 } from "@/types/landing";
 import { useRouter } from "next/navigation";
 import { cn } from "@/utils/ts-merge";
+import Header from "@/components/shared/Header";
 
 const StatCard = ({ value, label, icon: Icon }: StatCardProps) => {
   const [count, setCount] = useState(0);
@@ -162,10 +163,16 @@ export default function LandingPage() {
     <div className="min-h-screen bg-black text-white">
       {/* Hero Section */}
       <div className="relative overflow-hidden">
+        {/* Header positioned absolutely over hero */}
+        <Header
+          variant="transparent"
+          className="absolute top-0 left-0 right-0 z-50"
+        />
+
         {/* Background Gradient Animation */}
         <div className="absolute inset-0 bg-gradient-to-r from-blue-900/20 via-blue-800/10 to-blue-700/5 animate-gradient" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16 sm:pt-24 sm:pb-20">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-16 sm:pt-36 sm:pb-20">
           <div className="text-center space-y-8">
             {/* Main Heading */}
             <motion.h1
