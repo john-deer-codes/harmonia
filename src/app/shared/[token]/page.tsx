@@ -19,6 +19,9 @@ import DraftApproval from "./DraftApproval";
 import { Loader2 } from "lucide-react";
 import { TwitterUserData } from "@/types/twitter";
 import { TeamMembership } from "@/components/editor/context/account";
+import LoadingState from "@/components/ui/LoadingState";
+import ErrorState from "@/components/ui/ErrorState";
+import Header from "@/components/shared/Header";
 
 export default function SharedDraftPage() {
   const params = useParams();
@@ -71,43 +74,45 @@ export default function SharedDraftPage() {
     fetchUserData();
   }, []);
 
-  useEffect(() => {
-    const fetchDraft = async () => {
-      try {
-        const response = await fetch(`/api/shared-draft/${params.token}`);
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || "Failed to load draft");
-        }
-
-        const data = await response.json();
-
-        setSharedDraftData(data);
-
-        console.log(" data from server", data);
-        const authorData = {
-          id: data.draft.userId,
-          name: data.draft.authorName,
-          handle: data.draft.authorHandle,
-          profileUrl: data.draft.authorProfileUrl || undefined,
-        };
-
-        const { authorName, authorHandle, authorProfileUrl, ...cleanDraft } =
-          data.draft;
-
-        // console.dir(cleanDraft, { depth: null });
-
-        setDraft(cleanDraft);
-        setComments(data.comments);
-        setCanComment(data.canComment);
-        setAuthor(authorData);
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
+  const fetchDraft = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetch(`/api/shared-draft/${params.token}`);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to load draft");
       }
-    };
 
+      const data = await response.json();
+
+      setSharedDraftData(data);
+
+      console.log(" data from server", data);
+      const authorData = {
+        id: data.draft.userId,
+        name: data.draft.authorName,
+        handle: data.draft.authorHandle,
+        profileUrl: data.draft.authorProfileUrl || undefined,
+      };
+
+      const { authorName, authorHandle, authorProfileUrl, ...cleanDraft } =
+        data.draft;
+
+      // console.dir(cleanDraft, { depth: null });
+
+      setDraft(cleanDraft);
+      setComments(data.comments);
+      setCanComment(data.canComment);
+      setAuthor(authorData);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     if (params.token) {
       fetchDraft();
     }
@@ -336,8 +341,23 @@ export default function SharedDraftPage() {
     });
   };
 
-  if (loading) return <div className="loading">Loading...</div>;
-  if (error) return <div className="error">{error}</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-black text-white">
+        <Header />
+        <LoadingState message="Loading shared draft..." />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-black text-white">
+        <Header />
+        <ErrorState error={error} onRetry={fetchDraft} />
+      </div>
+    );
+  }
 
   const isThread = draft && "tweetIds" in draft;
 
@@ -412,91 +432,97 @@ export default function SharedDraftPage() {
   );
 
   return (
-    <div className="min-h-screen container mx-auto px-4 py-4 md:py-8">
-      {/* Mobile View: Tab Navigation */}
-      <div className="lg:hidden mb-4">
-        <Tabs
-          defaultValue="draft"
-          onValueChange={(value) =>
-            setActiveView(value as "draft" | "comments")
-          }
-        >
-          <TabsList className="w-full">
-            <TabsTrigger value="draft" className="w-1/2">
-              Draft
-            </TabsTrigger>
-            <TabsTrigger value="comments" className="w-1/2">
-              Comments ({filteredComments.length})
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="draft">
+    <div className="min-h-screen bg-black text-white">
+      {/* Header */}
+      <Header />
+
+      {/* Main Content */}
+      <div className="container mx-auto px-4 py-4 md:py-8">
+        {/* Mobile View: Tab Navigation */}
+        <div className="lg:hidden mb-4">
+          <Tabs
+            defaultValue="draft"
+            onValueChange={(value) =>
+              setActiveView(value as "draft" | "comments")
+            }
+          >
+            <TabsList className="w-full">
+              <TabsTrigger value="draft" className="w-1/2">
+                Draft
+              </TabsTrigger>
+              <TabsTrigger value="comments" className="w-1/2">
+                Comments ({filteredComments.length})
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="draft">
+              <DraftContent />
+            </TabsContent>
+            <TabsContent value="comments">
+              <CommentsSection />
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        {/* Desktop View: Side-by-side Layout */}
+        <div className="hidden lg:flex gap-6">
+          <div className="w-7/12">
             <DraftContent />
-          </TabsContent>
-          <TabsContent value="comments">
+          </div>
+          <div className="w-5/12">
             <CommentsSection />
-          </TabsContent>
-        </Tabs>
-      </div>
-
-      {/* Desktop View: Side-by-side Layout */}
-      <div className="hidden lg:flex gap-6">
-        <div className="w-7/12">
-          <DraftContent />
+          </div>
         </div>
-        <div className="w-5/12">
-          <CommentsSection />
-        </div>
-      </div>
 
-      {/* Comment Form Modal */}
-      {showCommentForm && selectedText && !replyTo && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={() => {
-              setShowCommentForm(false);
-              setSelectedText(null);
-            }}
-          />
-          <div className="relative w-full max-w-lg">
-            <CommentForm
-              selectedText={selectedText}
-              onSubmit={handleAddComment}
-              onCancel={() => {
+        {/* Comment Form Modal */}
+        {showCommentForm && selectedText && !replyTo && (
+          <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
+            <div
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              onClick={() => {
                 setShowCommentForm(false);
                 setSelectedText(null);
               }}
             />
+            <div className="relative w-full max-w-lg">
+              <CommentForm
+                selectedText={selectedText}
+                onSubmit={handleAddComment}
+                onCancel={() => {
+                  setShowCommentForm(false);
+                  setSelectedText(null);
+                }}
+              />
+            </div>
           </div>
-        </div>
-      )}
-      {/* Reply Form Modal */}
-      {showCommentForm && replyTo && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={() => {
-              setShowCommentForm(false);
-              setReplyTo(null);
-            }}
-          />
-          <div className="relative w-full max-w-lg">
-            <CommentForm
-              selectedText={{
-                tweetId: draft?.id || "",
-                highlightedContent: "Replying to: " + replyTo.content,
-                startOffset: 0,
-                endOffset: 0,
-              }}
-              onSubmit={(content) => handleAddComment(content, replyTo.id)}
-              onCancel={() => {
+        )}
+        {/* Reply Form Modal */}
+        {showCommentForm && replyTo && (
+          <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
+            <div
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              onClick={() => {
                 setShowCommentForm(false);
                 setReplyTo(null);
               }}
             />
+            <div className="relative w-full max-w-lg">
+              <CommentForm
+                selectedText={{
+                  tweetId: draft?.id || "",
+                  highlightedContent: "Replying to: " + replyTo.content,
+                  startOffset: 0,
+                  endOffset: 0,
+                }}
+                onSubmit={(content) => handleAddComment(content, replyTo.id)}
+                onCancel={() => {
+                  setShowCommentForm(false);
+                  setReplyTo(null);
+                }}
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
