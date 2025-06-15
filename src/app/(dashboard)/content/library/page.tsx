@@ -296,7 +296,7 @@ const TweetTemplatesPage = () => {
       await draftSync.triggerImmediateSync();
 
       // Navigate to compose page with the thread ID
-      router.push(`/content/compose/twitter?content=${thread.id}`);
+      router.push(`/content/editor/twitter?content=${thread.id}`);
     } catch (error) {
       console.error("Failed to save template:", error);
       toast.error("Failed to save template");

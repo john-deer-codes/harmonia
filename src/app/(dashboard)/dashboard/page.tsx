@@ -428,7 +428,7 @@ export default function UnifiedDashboard() {
             <div className="flex gap-2 md:gap-4 w-full mb-6">
               <Button
                 variant="outline"
-                onClick={() => router.push("/content/compose/twitter")}
+                onClick={() => router.push("/content/editor/twitter")}
                 className="gap-2 text-xs sm:text-sm flex-1 sm:flex-initial justify-center border-neutral-700 bg-black text-neutral-300 hover:bg-neutral-900 hover:text-white"
               >
                 <Twitter className="w-3 h-3 md:w-4 md:h-4" />
@@ -713,7 +713,7 @@ export default function UnifiedDashboard() {
                                         className="rounded-full bg-blue-500 hover:bg-blue-600 text-white transition-all"
                                         onClick={() =>
                                           router.push(
-                                            `/content/compose/twitter?content=${application.campaign.draftId}`
+                                            `/content/editor/twitter?content=${application.campaign.draftId}`
                                           )
                                         }
                                       >

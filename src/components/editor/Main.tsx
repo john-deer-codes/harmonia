@@ -36,7 +36,7 @@ import SchedulePickerModal from "./SchedulePicker";
 import { cn } from "@/utils/ts-merge";
 import PublishingModal from "./PublishingModal";
 import MentionInput from "./MentionInput";
-import SubmissionModal from "@/app/content/compose/twitter/SubmissionModal";
+import SubmissionModal from "@/app/content/editor/twitter/SubmissionModal";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
 import { useTeam } from "./context/TeamContext";
 import { WritingPromptBase } from "../WritingPrompt/WritingPromptBase";

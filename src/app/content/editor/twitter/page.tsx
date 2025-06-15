@@ -1,4 +1,4 @@
-// app/content/compose/twitter/page.tsx
+// app/content/editor/twitter/page.tsx
 
 "use client";
 

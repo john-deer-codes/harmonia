@@ -111,11 +111,11 @@ export default function ContentStudioPage() {
 
   const quickActions: QuickAction[] = [
     {
-      title: "Twitter Composer",
+      title: "Twitter Editor",
       description: "Create and schedule tweets",
       icon: Twitter,
       color: "text-blue-500",
-      href: "/content/compose/twitter",
+      href: "/content/editor/twitter",
     },
     {
       title: "Manage Content",
@@ -208,7 +208,7 @@ export default function ContentStudioPage() {
             <span className="xs:hidden">Post Slot</span>
           </Button>
           <Button
-            onClick={() => router.push("/content/compose/twitter")}
+            onClick={() => router.push("/content/editor/twitter")}
             className="flex items-center gap-2 text-xs md:text-sm flex-1 sm:flex-auto justify-center"
           >
             <Twitter className="w-3 h-3 md:w-4 md:h-4" />
@@ -284,7 +284,7 @@ export default function ContentStudioPage() {
               </div>
 
               {/* Content Refiner */}
-             <div className="flex items-center justify-between p-3 md:p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer">
+              <div className="flex items-center justify-between p-3 md:p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer">
                 <div className="flex items-center gap-2 md:gap-3">
                   <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-400 to-cyan-400 flex items-center justify-center">
                     <Signature className="w-3 h-3 md:w-4 md:h-4 text-white" />
@@ -292,7 +292,9 @@ export default function ContentStudioPage() {
                   <div>
                     <p className="text-xs md:text-sm font-medium text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
                       Content Refiner
-                      <span className="text-blue-500 dark:text-blue-400 text-[10px] px-2 py-0.5 rounded-full bg-blue-100/50 dark:bg-blue-900/50 font-semibold">Coming Soon</span>
+                      <span className="text-blue-500 dark:text-blue-400 text-[10px] px-2 py-0.5 rounded-full bg-blue-100/50 dark:bg-blue-900/50 font-semibold">
+                        Coming Soon
+                      </span>
                     </p>
                     <p className="text-xs text-zinc-500">
                       Polish and improve your drafts
@@ -406,7 +408,7 @@ export default function ContentStudioPage() {
             <Button
               variant="outline"
               className="w-full font-semibold"
-              onClick={() => router.push("/analytics/twitter")}
+              onClick={() => router.push("/content/analytics/twitter")}
             >
               <TrendingUp className="w-4 h-4 mr-2" />
               View Full Analytics

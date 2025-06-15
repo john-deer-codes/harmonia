@@ -432,7 +432,7 @@ export class PrismaNotificationService {
 
     // Add link to draft content if available
     if (draftAccessToken) {
-      content += ` You can start collaborating with this <a href='/content/compose/twitter/?content=${draftAccessToken}'> draft content </a>`;
+      content += ` You can start collaborating with this <a href='/content/editor/twitter/?content=${draftAccessToken}'> draft content </a>`;
     }
 
     await this.createNotification({
@@ -652,7 +652,7 @@ export class PrismaNotificationService {
     }
 
     if (sharedDraftAccessToken) {
-      content += ` <a href='/content/compose/twitter/?content=${sharedDraftAccessToken}' style="display: inline-block; background-color: #1da1f2; color: white; padding: 10px 16px; border-radius: 9999px; text-decoration: none; font-weight: medium; font-size: 14px; text-align: center; transition: background-color 0.2s;">Edit your content</a>`;
+      content += ` <a href='/content/editor/twitter/?content=${sharedDraftAccessToken}' style="display: inline-block; background-color: #1da1f2; color: white; padding: 10px 16px; border-radius: 9999px; text-decoration: none; font-weight: medium; font-size: 14px; text-align: center; transition: background-color 0.2s;">Edit your content</a>`;
     }
 
     await this.createNotification({
@@ -950,7 +950,7 @@ export class PrismaNotificationService {
       : `Your application for <a href='/campaigns/${campaignId}'>"${campaignName}"</a> was not accepted this time.`;
 
     if (isApproved && draftAccessToken) {
-      content += ` <a href='/content/compose/twitter/?content=${draftAccessToken}'>Start creating your content</a>.`;
+      content += ` <a href='/content/editor/twitter/?content=${draftAccessToken}'>Start creating your content</a>.`;
     } else if (isApproved) {
       content += ` You can now start creating content.`;
     }
