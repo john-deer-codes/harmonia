@@ -19,6 +19,7 @@ interface DraftApprovalProps {
   slotId?: string;
   campaignId?: string;
   teamId?: string;
+  onApprovalComplete?: (action: "approved" | "rejected") => void;
 }
 
 type TxStatus = "idle" | "pending" | "success" | "error";
@@ -30,6 +31,7 @@ const DraftApproval = ({
   slotId,
   campaignId,
   teamId,
+  onApprovalComplete,
 }: DraftApprovalProps) => {
   const [txStatus, setTxStatus] = useState<TxStatus>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -136,6 +138,7 @@ const DraftApproval = ({
         setTxStatus("success");
         setCompletedAction("approve");
         setStatus("approved");
+        onApprovalComplete?.("approved");
       }
 
       throw " Can't approve content cos i don't know what to do";
@@ -179,6 +182,7 @@ const DraftApproval = ({
         setCompletedAction("requestRevision");
         setRejectDialogOpen(false);
         setStatus("requestedRevision");
+        onApprovalComplete?.("rejected");
         return;
       }
 
@@ -242,6 +246,7 @@ const DraftApproval = ({
         setCompletedAction("requestRevision");
         setRejectDialogOpen(false);
         setStatus("rejected");
+        onApprovalComplete?.("rejected");
         return;
       }
       throw " Can't request revision cos i don't know what to do";

@@ -22,6 +22,7 @@ import { TeamMembership } from "@/components/editor/context/account";
 import LoadingState from "@/components/ui/LoadingState";
 import ErrorState from "@/components/ui/ErrorState";
 import Header from "@/components/shared/Header";
+import AccessRevokedModal from "@/components/ui/AccessRevokedModal";
 
 export default function SharedDraftPage() {
   const params = useParams();
@@ -51,6 +52,10 @@ export default function SharedDraftPage() {
   >([]);
   const draftContentRef = useRef<HTMLDivElement>(null);
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
+  const [showAccessRevokedModal, setShowAccessRevokedModal] = useState(false);
+  const [approvalAction, setApprovalAction] = useState<
+    "approved" | "rejected" | null
+  >(null);
 
   const filteredComments = comments.filter((comment) => {
     if (filter === "all") return true;
@@ -341,6 +346,11 @@ export default function SharedDraftPage() {
     });
   };
 
+  const handleApprovalComplete = (action: "approved" | "rejected") => {
+    setApprovalAction(action);
+    setShowAccessRevokedModal(true);
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-black text-white">
@@ -408,6 +418,7 @@ export default function SharedDraftPage() {
                 teamId={teamId ?? undefined}
                 slotId={sharedDraftData.slotId}
                 campaignId={sharedDraftData.campaignId}
+                onApprovalComplete={handleApprovalComplete}
               />
             </div>
           </CardContent>
@@ -521,6 +532,15 @@ export default function SharedDraftPage() {
               />
             </div>
           </div>
+        )}
+
+        {/* Access Revoked Modal */}
+        {showAccessRevokedModal && approvalAction && (
+          <AccessRevokedModal
+            isOpen={showAccessRevokedModal}
+            onClose={() => setShowAccessRevokedModal(false)}
+            action={approvalAction}
+          />
         )}
       </div>
     </div>
