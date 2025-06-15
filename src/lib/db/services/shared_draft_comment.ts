@@ -196,6 +196,101 @@ export class PrismaSharedDraftCommentsService {
       throw new Error("Failed to retrieve comment");
     }
   }
+
+  // Get comments by draft ID (for read-only display in editor)
+  async getCommentsByDraftId(draftId: string): Promise<SharedDraftComment[]> {
+    try {
+      // First find the active shared draft for this draft ID
+      const sharedDraft = await this.prisma.shared_drafts.findFirst({
+        where: {
+          draftId,
+          shareState: "active",
+        },
+        orderBy: { createdAt: "desc" },
+      });
+
+      if (!sharedDraft) {
+        return [];
+      }
+
+      // Get comments for this shared draft
+      const comments = await this.prisma.shared_draft_comments.findMany({
+        where: { sharedDraftId: sharedDraft.id },
+        orderBy: { createdAt: "asc" }, // Chronological order for better UX
+        include: {
+          author: {
+            select: {
+              profileImageUrl: true,
+            },
+          },
+        },
+      });
+
+      return comments.map((comment) => {
+        // Parse metadata and ensure it matches CommentMetadata
+        const parsedMetadata = comment.metadata
+          ? (JSON.parse(comment.metadata) as CommentMetadata)
+          : {
+              tweetId: "",
+              highlightedContent: "",
+              startOffset: 0,
+              endOffset: 0,
+            };
+
+        return {
+          id: comment.id,
+          sharedDraftId: comment.sharedDraftId,
+          content: comment.content,
+          authorId: comment.authorId,
+          authorName: comment.authorName,
+          authorProfileUrl: comment.author?.profileImageUrl ?? undefined,
+          createdAt: comment.createdAt,
+          position: comment.position || undefined,
+          metadata: parsedMetadata,
+          resolved: comment.resolved,
+          resolvedAt:
+            comment.resolvedAt === null ? undefined : comment.resolvedAt,
+          resolvedBy:
+            comment.resolvedBy === null ? undefined : comment.resolvedBy,
+          parentCommentId: comment.parentCommentId || undefined,
+        };
+      });
+    } catch (error) {
+      console.error("Error retrieving comments by draft ID:", error);
+      throw new Error("Failed to retrieve comments by draft ID");
+    }
+  }
+
+  // Check if a draft has a shared draft (for determining if comments are available)
+  async getSharedDraftInfoByDraftId(draftId: string): Promise<{
+    id: string;
+    accessToken: string;
+    canComment: boolean;
+    expiresAt: string;
+    shareState: string;
+  } | null> {
+    try {
+      const draft = await this.prisma.shared_drafts.findFirst({
+        where: {
+          draftId,
+          shareState: "active",
+        },
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          accessToken: true,
+          canComment: true,
+          expiresAt: true,
+          shareState: true,
+        },
+      });
+
+      return draft;
+    } catch (error) {
+      console.error("Error retrieving shared draft info by draft ID:", error);
+      throw new Error("Failed to retrieve shared draft info");
+    }
+  }
 }
 
 // Helper function to create the service with a singleton-like approach

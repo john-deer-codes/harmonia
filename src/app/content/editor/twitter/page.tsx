@@ -3,7 +3,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Menu, X, Info } from "lucide-react";
+import { Menu, X, Info, MessageCircle } from "lucide-react";
 import {
   UserAccountProvider,
   useUserAccount,
@@ -12,6 +12,7 @@ import { useEditor } from "@/components/editor/context/Editor";
 import LoadingState from "@/components/editor/LoadingState";
 import PlayGround from "@/components/editor/Main";
 import MetadataTab from "@/components/editor/MetadataTab";
+import CommentsTab from "@/components/editor/CommentsTab";
 import ActionsMenu from "@/components/editor/PowerTab";
 import WelcomeScreen from "./WelcomeScreen";
 import EditorSidebar from "@/components/editor/EditorSideBar";
@@ -30,8 +31,10 @@ function TwitterEditorContent() {
   const {
     editorState,
     isMetadataTabVisible,
+    isCommentsVisible,
     isSidebarVisible,
     toggleMetadataTab,
+    toggleComments,
     showEditor,
   } = useEditor();
   const { isLoading } = useUserAccount();
@@ -132,7 +135,14 @@ function TwitterEditorContent() {
       <div
         className={`
         flex-1 transition-all duration-300 ease-in-out relative
-        ${isMetadataTabVisible && editorState.isVisible ? "md:mr-80" : "w-full"}
+        ${
+          editorState.isVisible && isMetadataTabVisible && isCommentsVisible
+            ? "lg:mr-[640px] md:mr-80" // Both panels on lg+, one panel on md
+            : editorState.isVisible &&
+                (isMetadataTabVisible || isCommentsVisible)
+              ? "md:mr-80" // One panel: 320px
+              : "w-full" // No panels
+        }
       `}
       >
         {/* Mobile Header - Now with transforming menu button */}
@@ -150,19 +160,34 @@ function TwitterEditorContent() {
                 )}
               </button>
               <h1 className="text-lg font-medium">Compose Tweet</h1>
-              <button
-                onClick={toggleMetadataTab}
-                className={cn(
-                  "p-1 transition-transform duration-200",
-                  isMetadataTabVisible && "text-blue-500"
-                )}
-              >
-                {isMetadataTabVisible ? (
-                  <X className="w-6 h-6" />
-                ) : (
-                  <Info className="w-6 h-6" />
-                )}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={toggleComments}
+                  className={cn(
+                    "p-1 transition-transform duration-200",
+                    isCommentsVisible && "text-blue-500"
+                  )}
+                >
+                  {isCommentsVisible ? (
+                    <X className="w-6 h-6" />
+                  ) : (
+                    <MessageCircle className="w-6 h-6" />
+                  )}
+                </button>
+                <button
+                  onClick={toggleMetadataTab}
+                  className={cn(
+                    "p-1 transition-transform duration-200",
+                    isMetadataTabVisible && "text-blue-500"
+                  )}
+                >
+                  {isMetadataTabVisible ? (
+                    <X className="w-6 h-6" />
+                  ) : (
+                    <Info className="w-6 h-6" />
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -208,16 +233,90 @@ function TwitterEditorContent() {
         />
       )}
 
-      {/* Metadata Panel */}
-      {/* Desktop Metadata Panel */}
+      {/* Comments Panel */}
+      {/* Desktop Comments Panel */}
       <div
         className={`
-          hidden md:block fixed right-0 top-0 w-80 h-screen border-l bg-black  border-gray-800 
-          transition-transform duration-300 ease-in-out
+          hidden lg:block fixed top-0 w-80 h-screen border-l bg-black border-gray-800 
+          transition-all duration-300 ease-in-out z-40
+          ${
+            isCommentsVisible && editorState.selectedDraftId
+              ? isMetadataTabVisible
+                ? "right-80" // Position to the left of metadata panel
+                : "right-0" // Normal right position when only comments visible
+              : "-right-80" // Hidden off-screen
+          }
+        `}
+      >
+        <CommentsTab />
+      </div>
+
+      {/* Medium Screen Comments Panel (md to lg) */}
+      <div
+        className={`
+          hidden md:block lg:hidden fixed top-0 w-80 h-screen border-l bg-black border-gray-800 
+          transition-all duration-300 ease-in-out z-40
+          ${
+            isCommentsVisible &&
+            editorState.selectedDraftId &&
+            !isMetadataTabVisible
+              ? "right-0" // Show comments only if metadata is not visible
+              : "-right-80" // Hidden
+          }
+        `}
+      >
+        <CommentsTab />
+      </div>
+
+      {/* Metadata Panel */}
+      {/* Desktop Metadata Panel (lg and above) */}
+      <div
+        className={`
+          hidden lg:block fixed right-0 top-0 w-80 h-screen border-l bg-black border-gray-800 
+          transition-transform duration-300 ease-in-out z-30
           ${isMetadataTabVisible && editorState.selectedDraftId ? "translate-x-0" : "translate-x-full"}
         `}
       >
         <MetadataTab />
+      </div>
+
+      {/* Medium Screen Metadata Panel (md to lg) */}
+      <div
+        className={`
+          hidden md:block lg:hidden fixed right-0 top-0 w-80 h-screen border-l bg-black border-gray-800 
+          transition-transform duration-300 ease-in-out z-30
+          ${
+            isMetadataTabVisible &&
+            editorState.selectedDraftId &&
+            !isCommentsVisible
+              ? "translate-x-0" // Show metadata only if comments is not visible
+              : "translate-x-full" // Hidden
+          }
+        `}
+      >
+        <MetadataTab />
+      </div>
+
+      {/* Mobile Comments Panel */}
+      <div
+        className={`
+          fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-black
+          transition-transform duration-300 ease-in-out border-l border-gray-800
+          ${isCommentsVisible ? "translate-x-0" : "translate-x-full"}
+        `}
+      >
+        <div className="flex items-center justify-between p-4 border-b border-gray-800">
+          <h2 className="text-lg font-medium">Comments</h2>
+          <button
+            onClick={toggleComments}
+            className="p-2 hover:bg-gray-800 rounded-full"
+          >
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+        <div className="h-[calc(100vh-4rem)] overflow-y-auto">
+          <CommentsTab />
+        </div>
       </div>
 
       {/* Mobile Metadata Panel */}
@@ -225,7 +324,7 @@ function TwitterEditorContent() {
         className={`
           fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-black
           transition-transform duration-300 ease-in-out border-l border-gray-800
-          ${isMetadataTabVisible ? "translate-x-0" : "translate-x-full"}
+          ${isMetadataTabVisible && !isCommentsVisible ? "translate-x-0" : "translate-x-full"}
         `}
       >
         <div className="flex items-center justify-between p-4 border-b border-gray-800">
@@ -247,9 +346,12 @@ function TwitterEditorContent() {
         className={`
           fixed inset-0 bg-black/50 backdrop-blur-sm z-40 md:hidden
           transition-opacity duration-300
-          ${isMetadataTabVisible ? "opacity-100" : "opacity-0 pointer-events-none"}
+          ${isMetadataTabVisible || isCommentsVisible ? "opacity-100" : "opacity-0 pointer-events-none"}
         `}
-        onClick={toggleMetadataTab}
+        onClick={() => {
+          if (isMetadataTabVisible) toggleMetadataTab();
+          if (isCommentsVisible) toggleComments();
+        }}
       />
 
       {/* Add the notification component */}

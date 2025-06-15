@@ -22,6 +22,7 @@ import {
   Info,
   Trash2,
   Sparkles,
+  MessageCircle,
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { useUserAccount } from "./context/account";
@@ -117,6 +118,8 @@ export default function PlayGround({
     setSubmitModalOpen,
     saveDraft,
     deleteDraft,
+    isCommentsVisible,
+    toggleComments,
   } = useEditor();
 
   const { selectedTeamId, isTeamAdmin } = useTeam();
@@ -1812,14 +1815,24 @@ export default function PlayGround({
               </button>
 
               <button
+                className={cn(
+                  "transition-all duration-200 p-1.5 sm:p-2 rounded-full",
+                  isCommentsVisible
+                    ? "bg-blue-500 text-white hover:bg-blue-600"
+                    : "text-gray-400 hover:bg-gray-800 hover:text-white"
+                )}
+                onClick={toggleComments}
+                aria-label="Toggle comments"
+              >
+                <MessageCircle size={16} className="sm:w-[18px] sm:h-[18px]" />
+              </button>
+
+              <button
                 className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full"
                 onClick={toggleMetadataTab}
                 aria-label="Show metadata"
               >
-                <Info
-                  size={16}
-                  className="hidden md:inline sm:w-[18px] sm:h-[18px]"
-                />
+                <Info size={16} className="sm:w-[18px] sm:h-[18px]" />
               </button>
             </>
           )}

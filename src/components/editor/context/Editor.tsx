@@ -35,6 +35,8 @@ type EditorContextType = {
   toggleSidebar: () => void;
   isMetadataTabVisible: boolean;
   toggleMetadataTab: () => void;
+  isCommentsVisible: boolean;
+  toggleComments: () => void;
   handleNewDraft: () => void;
   handleScheduleDraft: () => void;
   handlePublishDraft: () => void;
@@ -64,6 +66,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
   const [refreshCounter, setRefreshCounter] = useState(0);
   const [isSidebarVisible, setIsSidebarVisible] = useState(true);
   const [isMetadataTabVisible, setIsMetadataTabVisible] = useState(false);
+  const [isCommentsVisible, setIsCommentsVisible] = useState(false);
   const [isLoadingPreferences, setIsLoadingPreferences] = useState(true);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
 
@@ -136,12 +139,33 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     const newValue = !isMetadataTabVisible;
     setIsMetadataTabVisible(newValue);
 
+    // On screens smaller than large, if we're showing metadata, hide comments
+    if (newValue && typeof window !== "undefined") {
+      const isLargeScreen = window.matchMedia("(min-width: 1024px)").matches;
+      if (!isLargeScreen && isCommentsVisible) {
+        setIsCommentsVisible(false);
+      }
+    }
+
     try {
       await userPreferencesManager.setMetadataTabVisible(newValue);
     } catch (error) {
       console.error("Error saving metadata tab preference:", error);
     }
-  }, [isMetadataTabVisible]);
+  }, [isMetadataTabVisible, isCommentsVisible]);
+
+  const toggleComments = useCallback(() => {
+    const newCommentsVisible = !isCommentsVisible;
+    setIsCommentsVisible(newCommentsVisible);
+
+    // On screens smaller than large, if we're showing comments, hide metadata
+    if (newCommentsVisible && typeof window !== "undefined") {
+      const isLargeScreen = window.matchMedia("(min-width: 1024px)").matches;
+      if (!isLargeScreen && isMetadataTabVisible) {
+        setIsMetadataTabVisible(false);
+      }
+    }
+  }, [isCommentsVisible, isMetadataTabVisible]);
 
   // ================== Editor Management ==================
 
@@ -414,6 +438,8 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     toggleSidebar,
     isMetadataTabVisible,
     toggleMetadataTab,
+    isCommentsVisible,
+    toggleComments,
     handleNewDraft: () => window.dispatchEvent(new CustomEvent("newDraft")),
     handleScheduleDraft: () =>
       window.dispatchEvent(new CustomEvent("scheduleDraft")),
