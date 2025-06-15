@@ -104,7 +104,7 @@ export class PrismaTeamInvitesService {
         userId: invite.teamId, // Team admin's user ID
         type: "team_joined",
         title: "New Team Member Joined",
-        content: `<a href='/profile/${userId}'>${acceptingUser.name}</a> has joined ${invite.team.name}.`,
+        content: `<a href='/profile/${acceptingUser.username}'>${acceptingUser.name}</a> has joined ${invite.team.name}.`,
         sourceId: invite.teamId,
         sourceType: "team",
         isRead: false,

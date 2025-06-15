@@ -130,7 +130,7 @@ export async function POST(req: NextRequest) {
       userId: teamId, // Team admin's user ID
       type: "content_submitted",
       title: "Content Submitted for Approval",
-      content: `<a href='/profile/${userData.userId}'>${userData.userData.name}</a> has submitted a draft for your approval. <a href='/shared/${sharedDraftToken}'>Review the content</a>.`,
+      content: `<a href='/profile/${userData.userData.username}'>${userData.userData.name}</a> has submitted a draft for your approval. <a href='/shared/${sharedDraftToken}'>Review the content</a>.`,
       sourceId: id,
       sourceType: "content",
       isRead: false,

@@ -612,12 +612,15 @@ export class PrismaCampaignService {
         select: { name: true, username: true, profileImageUrl: true },
       });
 
+      // TODO: need a check here;
+
       await notificationService.createCampaignApplicationNotification(
         data.campaignId,
         campaign.ownerId,
         campaign.name,
         applicant!.name, //TODO: this is very risky
-        data.creatorId
+        data.creatorId,
+        applicant!.username
       );
 
       return application.id;
@@ -747,7 +750,8 @@ export class PrismaCampaignService {
             campaign.ownerId,
             campaign.name,
             application.applicant.name,
-            application.applicantId
+            application.applicantId,
+            application.applicant.username
           );
 
           // Add notification for approved creator

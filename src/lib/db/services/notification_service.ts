@@ -580,13 +580,14 @@ export class PrismaNotificationService {
     ownerId: string,
     campaignName: string,
     creatorName: string,
-    creatorId: string
+    creatorId: string,
+    creatorUsername: string,
   ): Promise<void> {
     await this.createNotification({
       userId: ownerId,
       type: "creator_joined",
       title: `New Creator Joined`,
-      content: `<a href='/profile/${creatorId}'>${creatorName}</a> has been approved and joined your campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>.`,
+      content: `<a href='/profile/${creatorUsername}'>${creatorName}</a> has been approved and joined your campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>.`,
       sourceId: campaignId,
       sourceType: "campaign",
       isRead: false,
@@ -916,13 +917,14 @@ export class PrismaNotificationService {
     ownerId: string,
     campaignName: string,
     applicantName: string,
-    applicantId: string
+    applicantId: string,
+    applicantUsername: string,
   ): Promise<void> {
     await this.createNotification({
       userId: ownerId,
       type: "creator_joined", // Using existing type as it's the closest match
       title: `New Campaign Application`,
-      content: `<a href='/profile/${applicantId}'>${applicantName}</a> has applied to your campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>. <a href='/campaigns/${campaignId}/applications'>Review their application</a> to approve or reject.`,
+      content: `<a href='/profile/${applicantUsername}'>${applicantName}</a> has applied to your campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>. <a href='/campaigns/${campaignId}/applications'>Review their application</a> to approve or reject.`,
       sourceId: campaignId,
       sourceType: "campaign",
       isRead: false,
@@ -981,13 +983,14 @@ export class PrismaNotificationService {
     campaignName: string,
     creatorName: string,
     creatorId: string,
+    creatorUsername: string,
     contentId: string
   ): Promise<void> {
     await this.createNotification({
       userId: ownerId,
       type: "revision_completed",
       title: `Content Revision Completed`,
-      content: `<a href='/profile/${creatorId}'>${creatorName}</a> has completed revisions for their content in campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>. <a href='/campaigns/${campaignId}/content/${contentId}'>Review the updated content</a>.`,
+      content: `<a href='/profile/${creatorUsername}'>${creatorName}</a> has completed revisions for their content in campaign <a href='/campaigns/${campaignId}'>"${campaignName}"</a>. <a href='/campaigns/${campaignId}/content/${contentId}'>Review the updated content</a>.`,
       sourceId: campaignId,
       sourceType: "campaign",
       isRead: false,
