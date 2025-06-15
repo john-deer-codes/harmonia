@@ -145,42 +145,25 @@ const SchedulingPage: React.FC = () => {
 
   const timeOptions = generateTimeOptions();
 
-  // Auto-save debounced functions
-  const debouncedSaveSlot = useCallback(
-    debounce(async (slot: Slot) => {
+  // Centralized debounced save for all data
+  const debouncedSaveAll = useCallback(
+    debounce(async (slots: Slot[], tags: Tag[], config: SlotManagerConfig) => {
       setSaveStatus("idle");
       try {
-        const success = await slotApiService.updateSlot(slot.id, slot);
+        const success = await slotApiService.saveSlotData({
+          slots,
+          tags,
+          config,
+        });
         if (success) {
           setSaveStatus("success");
+          setIsDirty(false);
           setTimeout(() => setSaveStatus("idle"), 3000);
         } else {
           setSaveStatus("error");
           setTimeout(() => setSaveStatus("idle"), 3000);
         }
       } catch (error) {
-        console.error("Error saving slot:", error);
-        setSaveStatus("error");
-        setTimeout(() => setSaveStatus("idle"), 3000);
-      }
-    }, 2000),
-    []
-  );
-
-  const debouncedSaveConfig = useCallback(
-    debounce(async (config: SlotManagerConfig) => {
-      setSaveStatus("idle");
-      try {
-        const success = await slotApiService.saveConfig(config);
-        if (success) {
-          setSaveStatus("success");
-          setTimeout(() => setSaveStatus("idle"), 3000);
-        } else {
-          setSaveStatus("error");
-          setTimeout(() => setSaveStatus("idle"), 3000);
-        }
-      } catch (error) {
-        console.error("Error saving config:", error);
         setSaveStatus("error");
         setTimeout(() => setSaveStatus("idle"), 3000);
       }
@@ -384,7 +367,7 @@ const SchedulingPage: React.FC = () => {
         setDetectingTimezone(false);
         setIsDirty(true);
 
-        debouncedSaveConfig({
+        debouncedSaveAll(slots, tags, {
           timezone: newTimezone,
           naturalPosting,
         });
@@ -551,7 +534,6 @@ const SchedulingPage: React.FC = () => {
     setIsDirty(true);
   };
 
-  // Remove a time slot
   // Remove a time slot
   const removeTimeSlot = async (timeToRemove: string) => {
     // Find all slots for this time that need to be deleted
@@ -835,9 +817,6 @@ const SchedulingPage: React.FC = () => {
 
       setSlots(slots.map((slot) => (slot.id === slotId ? updatedSlot : slot)));
       setIsDirty(true);
-
-      // Auto-save this slot
-      debouncedSaveSlot(updatedSlot);
     }
   };
 
@@ -979,9 +958,6 @@ const SchedulingPage: React.FC = () => {
 
       setSlots(slots.map((slot) => (slot.id === slotId ? updatedSlot : slot)));
       setIsDirty(true);
-
-      // Auto-save this slot
-      debouncedSaveSlot(updatedSlot);
     }
   };
 
@@ -1037,24 +1013,13 @@ const SchedulingPage: React.FC = () => {
   useEffect(() => {
     if (!isLoading) {
       setIsDirty(true);
-
+      // Save to localStorage for immediate persistence
       const config: SlotManagerConfig = { timezone, naturalPosting };
       slotStorage.saveAll({ slots, tags, config });
+      // Debounced save to backend
+      debouncedSaveAll(slots, tags, config);
     }
   }, [slots, tags, timezone, naturalPosting, isLoading]);
-
-  // Effects for timezone and naturalPosting changes
-  useEffect(() => {
-    if (!isLoading && timezone) {
-      debouncedSaveConfig({ timezone, naturalPosting });
-    }
-  }, [timezone, debouncedSaveConfig, naturalPosting, isLoading]);
-
-  useEffect(() => {
-    if (!isLoading) {
-      debouncedSaveConfig({ timezone, naturalPosting });
-    }
-  }, [naturalPosting, debouncedSaveConfig, timezone, isLoading]);
 
   // Show loading UI while data is being fetched
   if (isLoading) {
