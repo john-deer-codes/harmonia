@@ -229,6 +229,10 @@ export default function PlayGround({
 
   const isValidToPublish = validateTweetsLength();
 
+  // Check if user can publish/schedule (must be team admin)
+  const canUserPublish = selectedTeamId ? isTeamAdmin(selectedTeamId) : true;
+  const isValidAndAuthorized = isValidToPublish && canUserPublish;
+
   // ================== Helper Functions ==================
 
   const ensureUniqueIds = (tweetsArray: Tweet[]): Tweet[] => {
@@ -1591,13 +1595,13 @@ export default function PlayGround({
   // Publishing and scheduling shortcuts
   useEffect(() => {
     const handlePublishShortcut = async () => {
-      if (isValidToPublish) {
+      if (isValidAndAuthorized) {
         setShowPublishConfirmation(true);
       }
     };
 
     const handleScheduleShortcut = () => {
-      if (isValidToPublish) {
+      if (isValidAndAuthorized) {
         setShowScheduler(true);
       }
     };
@@ -1626,7 +1630,7 @@ export default function PlayGround({
       window.removeEventListener("publishDraft", handlePublishShortcut);
       window.removeEventListener("scheduleDraft", handleScheduleShortcut);
     };
-  }, [isValidToPublish]);
+  }, [isValidAndAuthorized]);
 
   // Draft switching with keyboard
   useEffect(() => {
@@ -1769,15 +1773,17 @@ export default function PlayGround({
                 className={cn(
                   "px-3 sm:px-4 py-1.5 rounded-full flex items-center gap-1 sm:gap-2",
                   "text-gray-400 hover:bg-gray-800 text-sm sm:text-base",
-                  !isValidToPublish &&
+                  !isValidAndAuthorized &&
                     "opacity-50 cursor-not-allowed hover:bg-transparent"
                 )}
-                onClick={() => isValidToPublish && setShowScheduler(true)}
-                disabled={!isValidToPublish}
+                onClick={() => isValidAndAuthorized && setShowScheduler(true)}
+                disabled={!isValidAndAuthorized}
                 title={
                   !isValidToPublish
                     ? "Tweet content exceeds character limit"
-                    : undefined
+                    : !canUserPublish
+                      ? "Only team admins can schedule posts"
+                      : undefined
                 }
               >
                 <Clock size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -1789,14 +1795,16 @@ export default function PlayGround({
                 className={cn(
                   "px-3 sm:px-4 py-1.5 bg-blue-500 text-white rounded-full",
                   "hover:bg-blue-600 flex items-center gap-1 sm:gap-2 text-sm sm:text-base",
-                  !isValidToPublish &&
+                  !isValidAndAuthorized &&
                     "opacity-50 cursor-not-allowed hover:bg-blue-500"
                 )}
-                disabled={!isValidToPublish}
+                disabled={!isValidAndAuthorized}
                 title={
                   !isValidToPublish
                     ? "Tweet content exceeds character limit"
-                    : undefined
+                    : !canUserPublish
+                      ? "Only team admins can publish posts"
+                      : undefined
                 }
               >
                 <Send size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -1822,14 +1830,16 @@ export default function PlayGround({
               className={cn(
                 "px-3 sm:px-4 py-1.5 bg-blue-500 text-white rounded-full",
                 "hover:bg-blue-600 flex items-center gap-1 sm:gap-2 text-sm sm:text-base",
-                !isValidToPublish &&
+                !isValidAndAuthorized &&
                   "opacity-50 cursor-not-allowed hover:bg-blue-500"
               )}
-              disabled={!isValidToPublish}
+              disabled={!isValidAndAuthorized}
               title={
                 !isValidToPublish
                   ? "Tweet content exceeds character limit"
-                  : undefined
+                  : !canUserPublish
+                    ? "Only team admins can publish posts"
+                    : undefined
               }
             >
               <Send size={16} className="sm:w-[18px] sm:h-[18px]" />
