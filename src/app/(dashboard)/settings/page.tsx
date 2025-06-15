@@ -52,7 +52,9 @@ export default function SettingsPage() {
       <Card className="border-neutral-800 bg-black shadow-lg">
         <CardHeader>
           <CardTitle className="text-white">Profile Information</CardTitle>
-          <CardDescription className="text-neutral-400">Manage your personal details</CardDescription>
+          <CardDescription className="text-neutral-400">
+            Manage your personal details
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center space-x-4">
@@ -77,23 +79,23 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-neutral-300">First Name</Label>
-              <Input 
-                placeholder={name.split(" ")[0]} 
+              <Input
+                placeholder={name.split(" ")[0]}
                 className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
               />
             </div>
             <div className="space-y-2">
               <Label className="text-neutral-300">Last Name</Label>
-              <Input 
-                placeholder={name.split(" ")[1]} 
+              <Input
+                placeholder={name.split(" ")[1]}
                 className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
               />
             </div>
             <div className="space-y-2">
               <Label className="text-neutral-300">Email</Label>
-              <Input 
-                type="email" 
-                placeholder={`${name}@gmail.com...`} 
+              <Input
+                type="email"
+                placeholder={`${name}@gmail.com...`}
                 className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
               />
             </div>
@@ -178,7 +180,9 @@ export default function SettingsPage() {
             <Bell className="w-6 h-6 text-blue-400" />
             <div>
               <p className="font-medium text-white">Email Notifications</p>
-              <p className="text-sm text-neutral-400">Receive updates via email</p>
+              <p className="text-sm text-neutral-400">
+                Receive updates via email
+              </p>
             </div>
           </div>
           <Switch className="data-[state=checked]:bg-blue-500" />
@@ -202,14 +206,18 @@ export default function SettingsPage() {
       <Card className="border-neutral-800 bg-black shadow-lg">
         <CardHeader>
           <CardTitle className="text-white">Security Settings</CardTitle>
-          <CardDescription className="text-neutral-400">Manage your account security</CardDescription>
+          <CardDescription className="text-neutral-400">
+            Manage your account security
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between p-4 bg-neutral-900 rounded-lg border border-neutral-800">
             <div className="flex items-center space-x-4">
               <Lock className="w-6 h-6 text-blue-400" />
               <div>
-                <p className="font-medium text-white">Two-Factor Authentication</p>
+                <p className="font-medium text-white">
+                  Two-Factor Authentication
+                </p>
                 <p className="text-sm text-neutral-400">
                   Enhance your account security
                 </p>
@@ -229,27 +237,6 @@ export default function SettingsPage() {
             </div>
             <Switch className="data-[state=checked]:bg-blue-500" />
           </div>
-          <div className="space-y-2 p-4 bg-neutral-900 rounded-lg border border-neutral-800">
-            <Label className="text-white">Change Password</Label>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
-              <Input 
-                type="password" 
-                placeholder="Current Password" 
-                className="bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
-              />
-              <Input 
-                type="password" 
-                placeholder="New Password" 
-                className="bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
-              />
-            </div>
-            <Button 
-              className="mt-3 border border-blue-500 text-blue-400 hover:bg-blue-500 hover:text-white transition-colors rounded-full" 
-              variant="outline"
-            >
-              Update Password
-            </Button>
-          </div>
         </CardContent>
       </Card>
     </div>
@@ -259,7 +246,9 @@ export default function SettingsPage() {
     <Card className="border-neutral-800 bg-black shadow-lg">
       <CardHeader>
         <CardTitle className="text-white">System Preferences</CardTitle>
-        <CardDescription className="text-neutral-400">Customize your application experience</CardDescription>
+        <CardDescription className="text-neutral-400">
+          Customize your application experience
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between p-4 bg-neutral-900 rounded-lg border border-neutral-800">
@@ -302,8 +291,12 @@ export default function SettingsPage() {
   return (
     <div className="container mx-auto p-6 space-y-6 bg-black text-white">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4">
-        <h1 className="text-2xl md:text-3xl font-semibold text-white">Settings</h1>
-        <p className="text-neutral-400">Manage your account and application preferences</p>
+        <h1 className="text-2xl md:text-3xl font-semibold text-white">
+          Settings
+        </h1>
+        <p className="text-neutral-400">
+          Manage your account and application preferences
+        </p>
       </div>
 
       <Tabs
@@ -312,45 +305,45 @@ export default function SettingsPage() {
         className="space-y-6"
       >
         <TabsList className="grid w-full grid-cols-4 bg-neutral-900 border-neutral-800 rounded-lg p-1">
-          <TabsTrigger 
+          <TabsTrigger
             value="account"
             className={cn(
               "flex items-center gap-2 rounded-md text-sm",
-              activeTab === "account" 
-                ? "bg-blue-500 text-white" 
+              activeTab === "account"
+                ? "bg-blue-500 text-white"
                 : "text-neutral-400 hover:text-white data-[state=active]:text-white data-[state=active]:bg-blue-500"
             )}
           >
             <User className="h-4 w-4" /> Account
           </TabsTrigger>
-          <TabsTrigger 
+          <TabsTrigger
             value="notifications"
             className={cn(
               "flex items-center gap-2 rounded-md text-sm",
-              activeTab === "notifications" 
-                ? "bg-blue-500 text-white" 
+              activeTab === "notifications"
+                ? "bg-blue-500 text-white"
                 : "text-neutral-400 hover:text-white data-[state=active]:text-white data-[state=active]:bg-blue-500"
             )}
           >
             <Bell className="h-4 w-4" /> Notifications
           </TabsTrigger>
-          <TabsTrigger 
+          <TabsTrigger
             value="security"
             className={cn(
               "flex items-center gap-2 rounded-md text-sm",
-              activeTab === "security" 
-                ? "bg-blue-500 text-white" 
+              activeTab === "security"
+                ? "bg-blue-500 text-white"
                 : "text-neutral-400 hover:text-white data-[state=active]:text-white data-[state=active]:bg-blue-500"
             )}
           >
             <Lock className="h-4 w-4" /> Security
           </TabsTrigger>
-          <TabsTrigger 
+          <TabsTrigger
             value="preferences"
             className={cn(
               "flex items-center gap-2 rounded-md text-sm",
-              activeTab === "preferences" 
-                ? "bg-blue-500 text-white" 
+              activeTab === "preferences"
+                ? "bg-blue-500 text-white"
                 : "text-neutral-400 hover:text-white data-[state=active]:text-white data-[state=active]:bg-blue-500"
             )}
           >

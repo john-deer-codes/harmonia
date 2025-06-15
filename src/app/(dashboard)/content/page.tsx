@@ -25,6 +25,7 @@ import {
   Signature,
   BadgeCheck,
   Send,
+  CalendarRange,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -203,9 +204,9 @@ export default function ContentStudioPage() {
             className="flex items-center gap-2 text-xs md:text-sm flex-1 sm:flex-auto justify-center"
             onClick={() => router.push("/content/calendar/slot")}
           >
-            <Send className="w-3 h-3 md:w-4 md:h-4" />
-            <span className="hidden xs:inline">Post Slot</span>
-            <span className="xs:hidden">Post Slot</span>
+            <CalendarRange className="w-3 h-3 md:w-4 md:h-4" />
+            <span className="hidden xs:inline">Posting Slot</span>
+            <span className="xs:hidden">Posting Slot</span>
           </Button>
           <Button
             onClick={() => router.push("/content/editor/twitter")}
