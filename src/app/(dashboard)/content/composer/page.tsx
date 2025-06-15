@@ -26,8 +26,7 @@ type EngagementPotential = "high" | "medium" | "low";
 
 interface TweetSuggestion {
   id: string;
-  content: string;
-  type: "tweet" | "thread";
+  content: string[];
   engagement_potential: EngagementPotential;
   tone: string;
 }
@@ -231,12 +230,9 @@ const SearchPage = () => {
 
   const createThreadFromSuggestion = (suggestion: TweetSuggestion) => {
     const threadId = nanoid();
-    const isThread = suggestion.type === "thread";
 
-    // For threads, split content by newlines to create multiple tweets
-    const content = isThread
-      ? suggestion.content.split("\n\n").filter((part) => part.trim())
-      : [suggestion.content];
+    // Content is already an array of strings
+    const content = suggestion.content;
 
     // Convert to Thread and Tweet format
     const thread: Thread = {
@@ -324,33 +320,82 @@ const SearchPage = () => {
     const baseSuggestions = [
       {
         id: "1",
-        content: `${prompt.slice(0, 100)}... What do you think? 🤔`,
-        type: "tweet" as const,
+        content: [`${prompt.slice(0, 100)}... What do you think? 🤔`],
         engagement_potential: "medium" as EngagementPotential,
         tone: "conversational",
       },
       {
         id: "2",
-        content: `🧵 Thread about ${prompt.toLowerCase()}\n\n1/ Let me break this down for you...\n\n2/ The key insight is...\n\n3/ Here's what this means for you 👇`,
-        type: "thread" as const,
+        content: [
+          `🧵 Thread about ${prompt.toLowerCase()}`,
+          "Let me break this down for you...",
+          "The key insight is... \n\n Lets break it down",
+          "Here's what this means for you 👇",
+        ],
         engagement_potential: "high" as EngagementPotential,
         tone: "educational",
       },
       {
         id: "3",
-        content: `Hot take: ${prompt}\n\nAm I wrong? 🔥`,
-        type: "tweet" as const,
+        content: [`Hot take: ${prompt}\n\nAm I wrong? 🔥`],
         engagement_potential:
           level === "Expert" ? "high" : ("medium" as EngagementPotential),
         tone: "provocative",
+      },
+      {
+        id: "suggestion_1",
+        content: [
+          "🧵 Thread: The Real Metrics of Success in Entrepreneurship",
+          "1/ Let's talk about something taboo in startup culture: Our obsession with vanity metrics is killing our ability to build truly sustainable businesses. 🚀",
+          "2/ We celebrate fundraising, user growth, and valuations, but ignore the hard truths: Burnout, unhappy customers, and unsustainable economics. When did we stop valuing profitability?",
+          "3/ The real metric of success isn't your ability to raise money—it's your ability to solve a problem that matters. 💡",
+          "4/ Let's redefine what it means to 'win' in entrepreneurship: 📈 Profitability over fundraising, 🤝 customer love over user acquisition, and 🛠️ resilience over rocket ships.",
+          "5/ The future of entrepreneurship belongs to those who dare to challenge the status quo. What metric are you redefining in your business? Share your story 👇",
+        ],
+        engagement_potential: "high" as EngagementPotential,
+        tone: "provocative",
+      },
+      {
+        id: "founder_thread_1",
+        content: [
+          "🧵 Founder's Notebook: Lessons I Wish I Knew Earlier",
+          "Building a company is 90% grind and 10% glory.\n\nBut the glory makes the grind worth it.\n\nHere's what I've learned along the way:",
+          "1/ Resilience is a skill, not a trait.\n\nYou don't 'have' resilience.\nYou build it by surviving (and learning from) the things you thought would break you.",
+          "2/ Hire for the person, not just the resume.\n\nSkills can be taught.\nBut attitude, grit, and alignment with your mission? Those are unteachable.",
+          "3/ Focus is a superpower.\n\nEvery 'yes' is a 'no' to something else.\n\nProtect your focus like it's your most valuable asset. Because it is.",
+          "4/ The biggest risk isn't starting too small.\nIt's thinking too small.\n\nDon't let fear dictate your vision.\nLet your vision guide your fear.",
+          "5/ Cash flow is oxygen.\n\nManage it like your life depends on it.\nBecause, in business, it does.",
+          "Final thought:\n\nThe best founders aren't the ones with the best ideas.\nThey're the ones who refuse to give up on their worst days.\n\nAnd celebrate their team on their best days.",
+          "What's one lesson you've learned as a founder? Let's discuss! 👇",
+        ],
+        engagement_potential: "high" as EngagementPotential,
+        tone: "thought_leadership",
+      },
+      {
+        id: "web3_marketing_1",
+        content: [
+          "🚨 The future of marketing isn't about websites or social media.\n\nIt's about decentralized networks, community ownership, and tokenized incentives.\n\nWelcome to web3 marketing. 🌐",
+          "1/ Web3 marketing is about more than just technology.\n\nIt's about empowering users, decentralizing value, and creating communities that thrive without central control.\n\nThe power shifts from brands to people.",
+          "2/ Traditional marketing is one-way.\n\nWeb3 marketing is multi-dimensional.\n\nIt's not just about selling—it's about collaborating, co-creating, and sharing value in ways that feel native to the blockchain era.",
+          "3/ The biggest misconception about web3?\n\nThat it's just for crypto enthusiasts.\n\nThe truth? It's for anyone who wants to reimagine how value is created, shared, and owned online.",
+          '4/ Web3 marketing requires a mindset shift:\n\nFrom "customer journey" to "community journey."\n\nFrom "target audience" to "stakeholder network."\n\nFrom "campaigns" to "movements."\n\nThis is marketing reimagined.',
+          "5/ The brands that thrive in web3?\n\nThose that embrace radical transparency, genuine decentralization, and shared ownership.\n\nNot because it's trendy.\n\nBecause it's the only way to build trust in a post-centralized world.",
+          "6/ So, what does this mean for marketers?\n\nIt means learning to let go.\n\nLetting go of control.\n\nLetting go of traditional metrics.\n\nAnd embracing the messy, beautiful chaos of decentralized creativity.",
+          "7/ The web3 marketing playbook is still being written.\n\nBut one thing is clear:\n\nThe brands that win will be those that don't just adapt to the future, but help shape it.\n\nJoin the conversation. What's your vision for web3 marketing? 🧠",
+        ],
+        engagement_potential: "high" as EngagementPotential,
+        tone: "progressive",
       },
     ];
 
     if (level === "Pro" || level === "Expert") {
       baseSuggestions.push({
         id: "4",
-        content: `💡 ${prompt}\n\nThis reminded me of [personal story]. Sometimes the best insights come from unexpected places.\n\nWhat's taught you something recently?`,
-        type: "tweet" as const,
+        content: [
+          `💡 ${prompt}`,
+          "This reminded me of [personal story]. Sometimes the best insights come from unexpected places.",
+          "What's taught you something recently?",
+        ],
         engagement_potential: "high" as EngagementPotential,
         tone: "storytelling",
       });
@@ -359,8 +404,11 @@ const SearchPage = () => {
     if (level === "Expert") {
       baseSuggestions.push({
         id: "5",
-        content: `🚨 UNPOPULAR OPINION:\n\n${prompt}\n\nI said what I said. Fight me in the comments 👇`,
-        type: "tweet" as const,
+        content: [
+          "🚨 UNPOPULAR OPINION:",
+          `${prompt}`,
+          "I said what I said. Fight me in the comments 👇",
+        ],
         engagement_potential: "high",
         tone: "controversial",
       });
@@ -623,10 +671,10 @@ const SearchPage = () => {
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
                       <span className="text-lg">
-                        {suggestion.type === "thread" ? "🧵" : "💭"}
+                        {suggestion.content.length > 1 ? "🧵" : "💭"}
                       </span>
                       <span className="text-sm font-medium text-neutral-300 capitalize">
-                        {suggestion.type}
+                        {suggestion.content.length > 1 ? "Thread" : "Tweet"}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -653,9 +701,24 @@ const SearchPage = () => {
                         <p className="text-xs text-neutral-400">{handle}</p>
                       </div>
                     </div>
-                    <p className="text-neutral-300 whitespace-pre-line">
-                      {suggestion.content}
-                    </p>
+                    <div>
+                      <p className="text-neutral-300 whitespace-pre-line">
+                        {suggestion.content[0]}
+                      </p>
+                      {suggestion.content.length > 1 && (
+                        <div className="mt-3 flex items-center gap-2 text-neutral-400 text-sm">
+                          <div className="flex gap-1">
+                            <div className="w-1.5 h-1.5 bg-neutral-500 rounded-full"></div>
+                            <div className="w-1.5 h-1.5 bg-neutral-500 rounded-full"></div>
+                            <div className="w-1.5 h-1.5 bg-neutral-500 rounded-full"></div>
+                          </div>
+                          <span>
+                            and {suggestion.content.length - 1} more tweet
+                            {suggestion.content.length > 2 ? "s" : ""}
+                          </span>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {/* Footer */}
@@ -684,7 +747,7 @@ const SearchPage = () => {
                         <Edit3 className="h-4 w-4" />
                         {isSaving
                           ? "Saving..."
-                          : `Use ${suggestion.type === "thread" ? "Thread" : "Tweet"}`}
+                          : `Use ${suggestion.content.length > 1 ? "Thread" : "Tweet"}`}
                       </button>
                       <button
                         type="button"
