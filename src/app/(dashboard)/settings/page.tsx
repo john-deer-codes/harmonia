@@ -79,25 +79,29 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-neutral-300">First Name</Label>
-              <Input
-                placeholder={name.split(" ")[0]}
-                className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
-              />
+              <div className="p-3 bg-neutral-900 border border-neutral-700 rounded-md">
+                <p className="text-white">
+                  {name.split(" ")[0] || "Not provided"}
+                </p>
+              </div>
             </div>
             <div className="space-y-2">
               <Label className="text-neutral-300">Last Name</Label>
-              <Input
-                placeholder={name.split(" ")[1]}
-                className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
-              />
+              <div className="p-3 bg-neutral-900 border border-neutral-700 rounded-md">
+                <p className="text-white">
+                  {name.split(" ")[1] || "Not provided"}
+                </p>
+              </div>
             </div>
             <div className="space-y-2">
               <Label className="text-neutral-300">Email</Label>
-              <Input
-                type="email"
-                placeholder={`${name}@gmail.com...`}
-                className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
-              />
+              <div className="p-3 bg-neutral-900 border border-neutral-700 rounded-md">
+                <p className="text-white">
+                  {handle
+                    ? `${handle.replace("@", "")}@example.com`
+                    : "Not provided"}
+                </p>
+              </div>
             </div>
           </div>
         </CardContent>
