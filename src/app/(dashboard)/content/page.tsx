@@ -345,17 +345,22 @@ export default function ContentStudioPage() {
         {/* Analytics Overview */}
         <Card variant="glass">
           <CardHeader className="p-6 md:p-8">
-            <div className="flex items-center gap-3">
+            <div className="flex items-start gap-3">
               <div className="p-2 bg-blue-500/10 rounded-xl">
                 <Twitter className="w-6 h-6 text-blue-500" />
               </div>
-              <div>
-                <CardTitle className="text-xl md:text-2xl font-bold text-zinc-900 dark:text-zinc-50">
-                  Twitter Analytics
-                </CardTitle>
-                <CardDescription className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
-                  Performance insights
-                </CardDescription>
+              <div className="flex justify-between items-start w-full">
+                <div>
+                  <CardTitle className="text-xl md:text-2xl font-bold text-zinc-900 dark:text-zinc-50">
+                    Twitter Analytics
+                  </CardTitle>
+                  <CardDescription className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
+                    Performance insights
+                  </CardDescription>
+                </div>
+                <span className="text-blue-500 dark:text-blue-400 text-[10px] px-2 py-0.5 rounded-full bg-blue-100/50 dark:bg-blue-900/50 font-semibold">
+                  Coming Soon
+                </span>
               </div>
             </div>
           </CardHeader>
