@@ -23,6 +23,7 @@ import LoadingState from "@/components/ui/LoadingState";
 import ErrorState from "@/components/ui/ErrorState";
 import Header from "@/components/shared/Header";
 import AccessRevokedModal from "@/components/ui/AccessRevokedModal";
+import toast from "react-hot-toast";
 
 export default function SharedDraftPage() {
   const params = useParams();
@@ -40,6 +41,9 @@ export default function SharedDraftPage() {
   const [selectedText, setSelectedText] = useState<CommentMetadata | null>(
     null
   );
+  const [selectedTweetPosition, setSelectedTweetPosition] = useState<
+    number | null
+  >(null);
   const [showCommentForm, setShowCommentForm] = useState(false);
   const [activeView, setActiveView] = useState<"draft" | "comments">("draft");
   const [sharedDraftData, setSharedDraftData] = useState<any>();
@@ -146,19 +150,24 @@ export default function SharedDraftPage() {
       const range = selection.getRangeAt(0);
       const text = range.toString().trim();
 
-      // Only trigger if selection is inside any tweet content area
-      if (
-        text &&
-        contentRefs.some(
-          (ref) => ref.current && ref.current.contains(selection.anchorNode)
-        )
-      ) {
+      // Find which tweet content area contains the selection
+      let tweetPosition = -1;
+      const containingRef = contentRefs.find((ref, index) => {
+        if (ref.current && ref.current.contains(selection.anchorNode)) {
+          tweetPosition = index;
+          return true;
+        }
+        return false;
+      });
+
+      if (text && containingRef && tweetPosition !== -1) {
         setSelectedText({
           tweetId: draft?.id || "",
           highlightedContent: text,
           startOffset: range.startOffset,
           endOffset: range.endOffset,
         });
+        setSelectedTweetPosition(tweetPosition);
         setShowCommentForm(true);
       }
     };
@@ -262,6 +271,7 @@ export default function SharedDraftPage() {
     const commentData: any = {
       content: userNewComment.trim(),
       metadata: selectedText,
+      position: selectedTweetPosition, // Include the tweet position
     };
     if (parentCommentId) commentData.parentCommentId = parentCommentId;
 
@@ -273,6 +283,7 @@ export default function SharedDraftPage() {
       authorProfileUrl: userData?.profile_image_url,
       createdAt: new Date().toISOString(),
       metadata: selectedText || undefined,
+      position: selectedTweetPosition ?? undefined, // Include the tweet position
       parentCommentId: parentCommentId,
     };
 
@@ -315,8 +326,11 @@ export default function SharedDraftPage() {
       setComments((prev) =>
         prev.map((c) => (c.id === commentId ? { ...c, resolved: true } : c))
       );
+
+      toast.success("Comment resolved successfully");
     } catch (err) {
       console.error("Error resolving comment:", err);
+      toast.error("Failed to resolve comment");
     }
   };
 
@@ -327,8 +341,11 @@ export default function SharedDraftPage() {
       });
 
       setComments((prev) => prev.filter((c) => c.id !== commentId));
+
+      toast.success("Comment deleted successfully");
     } catch (err) {
       console.error("Error deleting comment:", err);
+      toast.error("Failed to delete comment");
     }
   };
 
@@ -344,6 +361,7 @@ export default function SharedDraftPage() {
       startOffset: 0,
       endOffset: 0,
     });
+    setSelectedTweetPosition(parentComment.position ?? null); // Preserve the position from the parent comment
   };
 
   const handleApprovalComplete = (action: "approved" | "rejected") => {

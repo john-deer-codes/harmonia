@@ -38,6 +38,7 @@ export async function POST(
       authorProfileUrl: user?.profile_image_url,
       createdAt: new Date().toISOString(),
       metadata: body.metadata,
+      position: body.position !== undefined ? body.position : null, // Include the tweet position (handle 0 correctly)
       resolved: false,
       parentCommentId: body.parentCommentId || null,
     };
