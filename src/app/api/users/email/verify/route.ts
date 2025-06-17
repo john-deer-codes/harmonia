@@ -3,17 +3,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { EmailService } from "@/lib/email/emailService";
+import { VerificationCodeService } from "@/lib/db/services/verification_codes";
 
-// Store verification codes temporarily (in production, use Redis or similar)
-// Format: { email: { code: string, expiresAt: number, attempts: number } }
-const verificationCodes = new Map<
-  string,
-  {
-    code: string;
-    expiresAt: number;
-    attempts: number;
-  }
->();
+// Initialize the verification service
+const verificationService = new VerificationCodeService(prismaDb);
 
 // For sending verification code
 export async function POST(req: NextRequest) {
@@ -34,11 +27,8 @@ export async function POST(req: NextRequest) {
     // Generate a 6-digit verification code
     const code = Math.floor(100000 + Math.random() * 900000).toString();
 
-    // Set expiration time (15 minutes)
-    const expiresAt = Date.now() + 15 * 60 * 1000;
-
-    // Store code in memory map
-    verificationCodes.set(email, { code, expiresAt, attempts: 0 });
+    // Store code in database (expires in 15 minutes)
+    await verificationService.storeCode(email, code, 15);
 
     // Send verification email
     await EmailService.sendVerificationCode({
@@ -83,45 +73,11 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    // Get verification data
-    const verificationData = verificationCodes.get(email);
-    if (!verificationData) {
-      return NextResponse.json(
-        {
-          error:
-            "No verification code found for this email. Please request a new code.",
-        },
-        { status: 400 }
-      );
-    }
+    // Verify code using database service
+    const result = await verificationService.verifyCode(email, code);
 
-    // Check if code is expired
-    if (Date.now() > verificationData.expiresAt) {
-      verificationCodes.delete(email);
-      return NextResponse.json(
-        { error: "Verification code has expired. Please request a new code." },
-        { status: 400 }
-      );
-    }
-
-    // Increment attempt counter
-    verificationData.attempts += 1;
-
-    // Check for too many attempts (5 max)
-    if (verificationData.attempts > 5) {
-      verificationCodes.delete(email);
-      return NextResponse.json(
-        { error: "Too many failed attempts. Please request a new code." },
-        { status: 400 }
-      );
-    }
-
-    // Verify code
-    if (verificationData.code !== code) {
-      return NextResponse.json(
-        { error: "Invalid verification code. Please try again." },
-        { status: 400 }
-      );
+    if (!result.success) {
+      return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
     // Mark email as verified in the database
@@ -132,9 +88,6 @@ export async function PUT(req: NextRequest) {
         emailVerified: true,
       },
     });
-
-    // Clean up verification data
-    verificationCodes.delete(email);
 
     return NextResponse.json({ success: true });
   } catch (error) {

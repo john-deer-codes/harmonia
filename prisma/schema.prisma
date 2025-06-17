@@ -15,6 +15,19 @@ generator client {
 // USER AUTHENTICATION & PROFILE
 //==============================================================================
 
+/// Stores email verification codes temporarily
+model verification_codes {
+  id        String   @id @default(cuid())
+  email     String
+  code      String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([email])
+  @@index([email, expiresAt])
+}
+
 /// Stores user authentication tokens and profile information
 /// This model is the central user identity for the application
 model user_tokens {
