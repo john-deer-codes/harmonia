@@ -7,7 +7,6 @@ import {
 } from "@/types/notifications";
 import { nanoid } from "nanoid";
 import { AuctionWithDetails } from "./auction_service";
-import { broadcastNotificationUpdate } from "@/app/api/notifications/stream/route";
 
 const SYSTEMID = "1894446219893620737";
 
@@ -52,9 +51,6 @@ export class PrismaNotificationService {
         teamId: notification.teamId,
       },
     });
-
-    // Trigger real-time update
-    await this.triggerNotificationUpdate(notification.userId);
 
     return id;
   }
@@ -189,7 +185,6 @@ export class PrismaNotificationService {
       data: { isRead: true },
     });
     // Trigger real-time update
-    await this.triggerNotificationUpdate(userId);
   }
 
   // Mark all notifications as read for a user
@@ -211,7 +206,6 @@ export class PrismaNotificationService {
     });
 
     // Trigger real-time update
-    await this.triggerNotificationUpdate(userId);
   }
 
   // Toggle notification pin status
@@ -231,7 +225,6 @@ export class PrismaNotificationService {
     });
 
     // Trigger real-time update
-    await this.triggerNotificationUpdate(notification.userId);
 
     return newPinStatus;
   }
@@ -253,7 +246,6 @@ export class PrismaNotificationService {
     });
 
     // Trigger real-time update
-    await this.triggerNotificationUpdate(notification.userId);
 
     return newImportanceStatus;
   }
@@ -265,7 +257,6 @@ export class PrismaNotificationService {
         where: { id },
       });
       // Trigger real-time update
-      await this.triggerNotificationUpdate(userId);
       return true;
     } catch (error) {
       console.error("Error deleting notification:", error);
@@ -581,7 +572,7 @@ export class PrismaNotificationService {
     campaignName: string,
     creatorName: string,
     creatorId: string,
-    creatorUsername: string,
+    creatorUsername: string
   ): Promise<void> {
     await this.createNotification({
       userId: ownerId,
@@ -918,7 +909,7 @@ export class PrismaNotificationService {
     campaignName: string,
     applicantName: string,
     applicantId: string,
-    applicantUsername: string,
+    applicantUsername: string
   ): Promise<void> {
     await this.createNotification({
       userId: ownerId,
@@ -1047,27 +1038,6 @@ export class PrismaNotificationService {
       createdAt: new Date().toISOString(),
       actorId: SYSTEMID,
     });
-  }
-
-  // In your PrismaNotificationService class - replace the triggerNotificationUpdate method
-  async triggerNotificationUpdate(userId: string) {
-    try {
-      // console.log(`🔥 TRIGGERING NOTIFICATION UPDATE for user: ${userId}`);
-
-      // Get fresh count from database
-      const count = await this.getNotificationCount(userId, true);
-      // console.log(`🔥 FRESH COUNT FROM DB: ${count}`);
-
-      // Broadcast to connected clients
-      // console.log(`🔥 CALLING broadcastNotificationUpdate...`);
-      broadcastNotificationUpdate(userId, count);
-      // console.log(`🔥 BROADCAST CALL COMPLETED`);
-
-      return count;
-    } catch (error) {
-      console.error("🔥 Error triggering notification update:", error);
-      throw error;
-    }
   }
 
   async createCommentNotification(

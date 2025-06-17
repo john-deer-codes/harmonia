@@ -44,12 +44,6 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// Remove the broadcast function - we'll handle updates differently
-export function broadcastNotificationUpdate(userId: string, count: number) {
-  // This function is no longer needed with polling approach
-  console.log(`Notification count updated for user ${userId}: ${count}`);
-}
-
 // Optional: Helper function to get connection stats
 function getConnectionStats() {
   const stats = {

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { DraftStatus, Tweet } from "@/types/drafts";
 import Image from "next/image";
 import { useUserAccount } from "./context/account";
+import { useTeam } from "./context/TeamContext";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
 
 interface ThreadPreviewProps {
@@ -26,6 +27,8 @@ export default function ThreadPreview({
     name: userName,
     verifiedType,
   } = useUserAccount();
+
+  const { getTeamAvatar, getTeamHandle, getTeamName } = useTeam();
 
   // Add keyboard event listener for Escape key
   useEffect(() => {
@@ -91,18 +94,20 @@ export default function ThreadPreview({
               )}
 
               <div className="flex items-start space-x-3">
-                <div className="flex-shrink-0">{getAvatar()}</div>
+                <div className="flex-shrink-0">{getTeamAvatar()}</div>
 
                 <div className="flex-1">
                   <div className="flex justify-between space-x-2">
                     <div className="flex flex-col">
                       <div className="flex">
-                        <span className="font-bold text-white">{userName}</span>
+                        <span className="font-bold text-white">
+                          {getTeamName()}
+                        </span>
                         <VerificationBadge
                           variant={verifiedType as BadgeVariant}
                         />
                       </div>
-                      <span className="text-gray-500">{userHandle}</span>
+                      <span className="text-gray-500">{getTeamHandle()}</span>
                     </div>
                     <span className="text-gray-500">{status}</span>
                   </div>

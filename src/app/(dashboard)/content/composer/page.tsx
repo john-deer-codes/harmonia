@@ -41,7 +41,8 @@ interface Attachment {
 const SearchPage = () => {
   const router = useRouter();
   const { name, handle, getAvatar, isLoading: userLoading } = useUserAccount();
-  const { selectedTeamId } = useTeam();
+  const { selectedTeamId, getTeamAvatar, getTeamHandle, getTeamName } =
+    useTeam();
   const [input, setInput] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("Basic");
   const [showDropdown, setShowDropdown] = useState(false);
@@ -695,10 +696,14 @@ const SearchPage = () => {
                   {/* Content Preview */}
                   <div className="bg-black/50 rounded-xl p-4 mb-4 border border-neutral-700">
                     <div className="mb-3 flex items-center gap-3">
-                      {getAvatar()}
+                      {getTeamAvatar()}
                       <div>
-                        <p className="text-sm font-medium text-white">{name}</p>
-                        <p className="text-xs text-neutral-400">{handle}</p>
+                        <p className="text-sm font-medium text-white">
+                          {getTeamName()}
+                        </p>
+                        <p className="text-xs text-neutral-400">
+                          {getTeamHandle()}
+                        </p>
                       </div>
                     </div>
                     <div>

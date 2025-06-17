@@ -122,7 +122,13 @@ export default function PlayGround({
     toggleComments,
   } = useEditor();
 
-  const { selectedTeamId, isTeamAdmin } = useTeam();
+  const {
+    selectedTeamId,
+    isTeamAdmin,
+    getTeamAvatar,
+    getTeamHandle,
+    getTeamName,
+  } = useTeam();
 
   // Use our new storage hook
   const { syncStatus, triggerSync, forceSyncItem } = useDraftStorage();
@@ -1885,11 +1891,11 @@ export default function PlayGround({
             )}
 
             <div className="flex gap-2 sm:gap-3">
-              {/* Avatar */}
-              <div className="flex-shrink-0">{getAvatar()}</div>
+              {/* Avatar - shows team creator's avatar when team is selected */}
+              <div className="flex-shrink-0">{getTeamAvatar()}</div>
 
               <div className="flex-1 min-w-0">
-                {/* User info header */}
+                {/* User info header - shows team creator's info when team is selected */}
                 <div className="flex items-start sm:items-center justify-between">
                   <div className="flex flex-col sm:flex-row sm:items-center text-gray-400">
                     <div className="flex items-center">
@@ -1901,7 +1907,7 @@ export default function PlayGround({
                             : "text-white"
                         )}
                       >
-                        {userName}
+                        {getTeamName()}
                       </span>
                       <VerificationBadge
                         variant={verifiedType as BadgeVariant}
@@ -1916,7 +1922,7 @@ export default function PlayGround({
                           : "text-gray-400"
                       )}
                     >
-                      {userTwitterHandle}
+                      {getTeamHandle()}
                     </span>
                   </div>
 
