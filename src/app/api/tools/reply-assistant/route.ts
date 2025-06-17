@@ -1,12 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { OpenAI } from "openai";
 
-// Initialize OpenAI (you can replace this with your preferred AI service)
-const openai = new OpenAI({
-  apiKey: process.env.GROQ_API_KEY,
-  baseURL: "https://api.groq.com/openai/v1",
-});
-
 interface TwitterAuthor {
   displayName: string;
   username: string;
@@ -106,6 +100,11 @@ async function generateContextualReplies(
   requestType: "generateReplies" | "generateMoreReplies"
 ): Promise<string[]> {
   try {
+    // Initialize OpenAI (you can replace this with your preferred AI service)
+    const openai = new OpenAI({
+      apiKey: process.env.GROQ_API_KEY,
+      baseURL: "https://api.groq.com/openai/v1",
+    });
     // Build context from the thread data
     const context = buildThreadContext(threadData);
 
