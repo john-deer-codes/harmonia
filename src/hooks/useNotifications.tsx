@@ -1,5 +1,5 @@
 // 4. hooks/useNotifications.tsx
-// React hook for notification functionality with SSE support
+// React hook for notification functionality with polling instead of SSE
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Notification,
@@ -56,21 +56,6 @@ interface NotificationsPagination {
   pages: number;
 }
 
-interface SSEData {
-  type: "count" | "update" | "new" | "heartbeat";
-  count?: number;
-  notification?: Notification;
-  notificationId?: string;
-  action?:
-    | "read"
-    | "unread"
-    | "delete"
-    | "pin"
-    | "unpin"
-    | "important"
-    | "unimportant";
-}
-
 // Default filters
 const defaultFilters: NotificationFilters = {
   showUnreadOnly: false,
@@ -91,11 +76,11 @@ export function useNotifications() {
     pages: 0,
   });
 
-  // SSE related state
+  // Polling related state
   const [count, setCount] = useState(0);
   const [connected, setConnected] = useState(false);
-  const [sseLoading, setSseLoading] = useState(true);
-  const eventSourceRef = useRef<EventSource | null>(null);
+  const [pollingLoading, setPollingLoading] = useState(true);
+  const pollingInterval = useRef<NodeJS.Timeout | null>(null);
 
   // Fetch notifications based on current filters and pagination
   const fetchNotifications = useCallback(async () => {
@@ -117,8 +102,6 @@ export function useNotifications() {
       }
 
       const data = await response.json();
-      // console.log(" printing data");
-      // console.dir(data, { depth: null });
       setNotifications(data.notifications);
       setPagination(data.pagination);
     } catch (err) {
@@ -129,185 +112,62 @@ export function useNotifications() {
     }
   }, [filters, pagination.page, pagination.limit]);
 
-  // SSE Connection Management
-  const connectToNotificationStream = useCallback(() => {
-    if (eventSourceRef.current) {
-      return; // Already connected
-    }
-
+  // Fetch notification count via polling
+  const fetchNotificationCount = useCallback(async () => {
     try {
-      const eventSource = new EventSource("/api/notifications/stream");
-      eventSourceRef.current = eventSource;
+      const response = await fetch("/api/notifications/stream");
 
-      eventSource.onopen = () => {
-        console.log("Notification stream connected");
+      if (!response.ok) {
+        throw new Error("Failed to fetch notification count");
+      }
+
+      const data = await response.json();
+
+      if (typeof data.count === "number") {
+        setCount(data.count);
         setConnected(true);
-        setSseLoading(false);
-      };
-
-      eventSource.onmessage = (event) => {
-        try {
-          const data: SSEData = JSON.parse(event.data);
-
-          console.log("🔥 PARSED SSE DATA:", data);
-          console.log("🔥 DATA TYPE:", data.type);
-          console.log("🔥 DATA COUNT:", data.count);
-
-          // console.log(" i got some data from the sse: ");
-          // console.dir(data, { option: null });
-
-          switch (data.type) {
-            case "count":
-              // console.log("🔥 PROCESSING COUNT UPDATE:", data.count);
-              if (typeof data.count === "number") {
-                console.log("🔥 SETTING COUNT TO:", data.count);
-                setCount(data.count);
-              } else {
-                console.log(
-                  "🔥 COUNT IS NOT A NUMBER:",
-                  typeof data.count,
-                  data.count
-                );
-              }
-              break;
-
-            case "new":
-              // console.log("🔥 PROCESSING NEW NOTIFICATION:", data.notification);
-
-              if (data.notification) {
-                // Add new notification to the list if it matches current filters
-                setNotifications((prev) => {
-                  // Only add if it matches current filters and is on first page
-                  if (pagination.page === 1) {
-                    const notificationCategory = getNotificationCategory(
-                      data.notification!.type
-                    );
-                    const shouldInclude =
-                      (!filters.showUnreadOnly || !data.notification!.isRead) &&
-                      (filters.category === "all" ||
-                        notificationCategory === filters.category);
-
-                    if (shouldInclude) {
-                      return [
-                        data.notification!,
-                        ...prev.slice(0, pagination.limit - 1),
-                      ];
-                    }
-                  }
-                  return prev;
-                });
-
-                // Update pagination total
-                setPagination((prev) => ({ ...prev, total: prev.total + 1 }));
-              }
-              break;
-
-            case "update":
-              console.log(
-                "🔥 PROCESSING UPDATE:",
-                data.notificationId,
-                data.action
-              );
-
-              if (data.notificationId && data.action) {
-                setNotifications(
-                  (prev) =>
-                    prev
-                      .map((notification) => {
-                        if (notification.id === data.notificationId) {
-                          switch (data.action) {
-                            case "read":
-                              return { ...notification, isRead: true };
-                            case "unread":
-                              return { ...notification, isRead: false };
-                            case "pin":
-                              return { ...notification, isPinned: true };
-                            case "unpin":
-                              return { ...notification, isPinned: false };
-                            case "important":
-                              return { ...notification, isImportant: true };
-                            case "unimportant":
-                              return { ...notification, isImportant: false };
-                            case "delete":
-                              return null; // Will be filtered out
-                            default:
-                              return notification;
-                          }
-                        }
-                        return notification;
-                      })
-                      .filter(Boolean) as Notification[]
-                );
-
-                // Update pagination if item was deleted
-                if (data.action === "delete") {
-                  setPagination((prev) => ({
-                    ...prev,
-                    total: Math.max(0, prev.total - 1),
-                  }));
-                }
-              }
-              break;
-
-            case "heartbeat":
-              console.log("🔥 HEARTBEAT RECEIVED");
-
-              // Just to keep connection alive, no action needed
-              break;
-
-            default:
-              console.log("🔥 UNKNOWN SSE MESSAGE TYPE:", data.type, data);
-          }
-        } catch (error) {
-          console.error("Error parsing SSE data:", error);
-        }
-      };
-
-      eventSource.onerror = (error) => {
-        console.error("SSE connection error:", error);
-        setConnected(false);
-
-        // Clean up current connection
-        if (eventSourceRef.current) {
-          eventSourceRef.current.close();
-          eventSourceRef.current = null;
-        }
-
-        // Attempt to reconnect after 5 seconds
-        setTimeout(() => {
-          connectToNotificationStream();
-        }, 5000);
-      };
+        setPollingLoading(false);
+      }
     } catch (error) {
-      // console.error("😭 ERROR PARSING SSE DATA:", error);
-      // console.error("😭 RAW DATA THAT FAILED:", event);
-      console.error("😭 Error establishing SSE connection:", error);
-      setSseLoading(false);
-    }
-  }, [filters, pagination.page, pagination.limit]);
-
-  // Disconnect from SSE
-  const disconnectFromNotificationStream = useCallback(() => {
-    if (eventSourceRef.current) {
-      eventSourceRef.current.close();
-      eventSourceRef.current = null;
+      console.error("Error fetching notification count:", error);
       setConnected(false);
+      // Don't set loading to false on error to keep trying
     }
   }, []);
 
-  // Initial load and SSE setup
+  // Start polling for notification count
+  const startPolling = useCallback(() => {
+    // Initial fetch
+    fetchNotificationCount();
+
+    // Set up polling every 30 seconds (or adjust as needed)
+    pollingInterval.current = setInterval(() => {
+      fetchNotificationCount();
+    }, 30000); // 30 seconds
+
+    console.log("Started notification count polling");
+  }, [fetchNotificationCount]);
+
+  // Stop polling
+  const stopPolling = useCallback(() => {
+    if (pollingInterval.current) {
+      clearInterval(pollingInterval.current);
+      pollingInterval.current = null;
+      setConnected(false);
+      console.log("Stopped notification count polling");
+    }
+  }, []);
+
+  // Initial load and polling setup
   useEffect(() => {
     fetchNotifications();
-    connectToNotificationStream();
+    startPolling();
 
+    // Cleanup on unmount
     return () => {
-      disconnectFromNotificationStream();
+      stopPolling();
     };
-  }, [
-    fetchNotifications,
-    connectToNotificationStream,
-    disconnectFromNotificationStream,
-  ]);
+  }, [fetchNotifications, startPolling, stopPolling]);
 
   // Handle filter changes
   const updateFilters = useCallback(
@@ -349,14 +209,15 @@ export function useNotifications() {
           throw new Error("Failed to update notification");
         }
 
-        // SSE will handle the real-time update for other clients
+        // Fetch updated count after marking as read
+        fetchNotificationCount();
       } catch (error) {
         console.error("Error toggling notification read status:", error);
         // Revert on failure
         fetchNotifications();
       }
     },
-    [notifications, fetchNotifications]
+    [notifications, fetchNotifications, fetchNotificationCount]
   );
 
   // Mark all notifications as read
@@ -376,13 +237,14 @@ export function useNotifications() {
         throw new Error("Failed to mark all as read");
       }
 
-      // SSE will handle the real-time update for other clients
+      // Fetch updated count after marking all as read
+      fetchNotificationCount();
     } catch (error) {
       console.error("Error marking all notifications as read:", error);
       // Revert on failure
       fetchNotifications();
     }
-  }, [fetchNotifications]);
+  }, [fetchNotifications, fetchNotificationCount]);
 
   // Toggle pin status
   const togglePin = useCallback(
@@ -404,14 +266,15 @@ export function useNotifications() {
           throw new Error("Failed to toggle pin status");
         }
 
-        // SSE will handle the real-time update for other clients
+        // Fetch updated count after pin toggle
+        fetchNotificationCount();
       } catch (error) {
         console.error("Error toggling notification pin status:", error);
         // Revert on failure
         fetchNotifications();
       }
     },
-    [fetchNotifications]
+    [fetchNotifications, fetchNotificationCount]
   );
 
   // Toggle importance
@@ -436,14 +299,15 @@ export function useNotifications() {
           throw new Error("Failed to toggle importance");
         }
 
-        // SSE will handle the real-time update for other clients
+        // Fetch updated count after importance toggle
+        fetchNotificationCount();
       } catch (error) {
         console.error("Error toggling notification importance:", error);
         // Revert on failure
         fetchNotifications();
       }
     },
-    [fetchNotifications]
+    [fetchNotifications, fetchNotificationCount]
   );
 
   // Delete notification
@@ -468,28 +332,21 @@ export function useNotifications() {
           throw new Error("Failed to delete notification");
         }
 
-        // SSE will handle the real-time update for other clients
+        // Fetch updated count after deletion
+        fetchNotificationCount();
       } catch (error) {
         console.error("Error deleting notification:", error);
         // Revert on failure
         fetchNotifications();
       }
     },
-    [fetchNotifications]
+    [fetchNotifications, fetchNotificationCount]
   );
 
   // Refresh notifications data
   const refresh = useCallback(() => {
     fetchNotifications();
   }, [fetchNotifications]);
-
-  // Reconnect SSE manually
-  const reconnectSSE = useCallback(() => {
-    disconnectFromNotificationStream();
-    setTimeout(() => {
-      connectToNotificationStream();
-    }, 1000);
-  }, [disconnectFromNotificationStream, connectToNotificationStream]);
 
   return {
     // Original functionality
@@ -507,10 +364,9 @@ export function useNotifications() {
     deleteNotification,
     refresh,
 
-    // SSE functionality
+    // Polling functionality
     count,
     connected,
-    sseLoading,
-    reconnectSSE,
+    pollingLoading,
   };
 }

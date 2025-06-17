@@ -3,6 +3,7 @@ import { notificationService } from "@/lib/db/services";
 import { getUserData } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 5; // Limit function duration to 5 seconds
 
 // GET /api/notifications/count - Get notification count (unread or total)
 export async function GET(req: NextRequest) {
@@ -21,7 +22,17 @@ export async function GET(req: NextRequest) {
       unreadOnly
     );
 
-    return NextResponse.json({ count });
+    return NextResponse.json(
+      {
+        count,
+        timestamp: Date.now(),
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      }
+    );
   } catch (error) {
     console.error("Error fetching notification count:", error);
     return NextResponse.json(

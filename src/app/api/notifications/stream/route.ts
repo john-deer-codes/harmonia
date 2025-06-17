@@ -4,6 +4,7 @@ import { notificationService } from "@/lib/db/services";
 import { getUserData } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 5; // Limit function duration to 5 seconds
 
 // Store only ONE active connection per user
 const connections = new Map<
@@ -15,6 +16,7 @@ const connections = new Map<
   }
 >();
 
+// Simple polling endpoint instead of SSE
 export async function GET(req: NextRequest) {
   try {
     const userData = await getUserData(req);
@@ -25,129 +27,27 @@ export async function GET(req: NextRequest) {
 
     const userId = userData.userId;
 
-    // Check if user already has an active connection
-    const existingConnection = connections.get(userId);
-    if (existingConnection) {
-      // console.log(`🔥 CLOSING EXISTING CONNECTION for user ${userId}`);
+    // Get current notification count
+    const count = await notificationService.getNotificationCount(userId, true);
 
-      // Clean up existing connection
-      try {
-        clearInterval(existingConnection.heartbeat);
-        existingConnection.controller.close();
-      } catch (error) {
-        // console.log(`🔥 Error closing existing connection:`, error);
-      }
-
-      connections.delete(userId);
-    }
-
-    // console.log(`🔥 NEW SSE CONNECTION for user ${userId}`);
-
-    // Create SSE stream
-    const stream = new ReadableStream({
-      start(controller) {
-        // Send initial count
-        const sendInitialCount = async () => {
-          try {
-            const count = await notificationService.getNotificationCount(
-              userId,
-              true
-            );
-            const message = `data: ${JSON.stringify({ count, type: "count" })}\n\n`;
-            // console.log(`🔥 SENDING INITIAL COUNT to user ${userId}:`, count);
-            controller.enqueue(message);
-          } catch (error) {
-            // console.error("🔥 Error sending initial count:", error);
-          }
-        };
-
-        sendInitialCount();
-
-        // Send heartbeat every 30 seconds
-        const heartbeat = setInterval(() => {
-          try {
-            const message = `data: ${JSON.stringify({ type: "heartbeat" })}\n\n`;
-            // console.log(`🔥 SENDING HEARTBEAT to user ${userId}`);
-            controller.enqueue(message);
-          } catch (error) {
-            // console.error(`🔥 HEARTBEAT FAILED for user ${userId}:`, error);
-            clearInterval(heartbeat);
-            connections.delete(userId);
-          }
-        }, 30000);
-
-        // Store this connection (replacing any existing one)
-        connections.set(userId, {
-          controller,
-          heartbeat,
-          createdAt: Date.now(),
-        });
-
-        // console.log(
-        //   `🔥 STORED CONNECTION for user ${userId}`,
-        //   connections.size,
-        //   "total active users"
-        // );
-
-        // Clean up on close
-        req.signal.addEventListener("abort", () => {
-          // console.log(`🔥 CONNECTION ABORTED for user ${userId}`);
-          const connection = connections.get(userId);
-          if (connection) {
-            clearInterval(connection.heartbeat);
-            connections.delete(userId);
-          }
-          try {
-            controller.close();
-          } catch (error) {
-            console.log(
-              `🔥 Error closing controller for user ${userId}:`,
-              error
-            );
-          }
-        });
-      },
-    });
-
-    return new Response(stream, {
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-        Connection: "keep-alive",
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "Cache-Control",
-      },
+    return NextResponse.json({
+      count,
+      type: "count",
+      timestamp: Date.now(),
     });
   } catch (error) {
-    console.error("🔥 Error in notification stream:", error);
+    console.error("Error fetching notification count:", error);
     return NextResponse.json(
-      { error: "Failed to establish notification stream" },
+      { error: "Failed to fetch notification count" },
       { status: 500 }
     );
   }
 }
 
-// Broadcast function that sends to the single connection per user
+// Remove the broadcast function - we'll handle updates differently
 export function broadcastNotificationUpdate(userId: string, count: number) {
-  // console.log(`🔥 BROADCASTING COUNT UPDATE: ${count} to user ${userId}`);
-
-  const connection = connections.get(userId);
-  if (!connection) {
-    console.log(`🔥 NO ACTIVE CONNECTION for user ${userId}`);
-    return;
-  }
-
-  try {
-    const message = `data: ${JSON.stringify({ count, type: "count" })}\n\n`;
-    console.log(`🔥 SENDING TO USER ${userId}:`, message.trim());
-    connection.controller.enqueue(message);
-    console.log(`🔥 BROADCAST SUCCESS to user ${userId}`);
-  } catch (error) {
-    console.error(`🔥 BROADCAST FAILED to user ${userId}:`, error);
-    // Clean up failed connection
-    clearInterval(connection.heartbeat);
-    connections.delete(userId);
-  }
+  // This function is no longer needed with polling approach
+  console.log(`Notification count updated for user ${userId}: ${count}`);
 }
 
 // Optional: Helper function to get connection stats

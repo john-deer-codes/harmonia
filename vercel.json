@@ -1,0 +1,27 @@
+{
+  "functions": {
+    "src/app/api/notifications/**": {
+      "maxDuration": 5
+    },
+    "src/app/api/**": {
+      "maxDuration": 10
+    }
+  },
+  "headers": [
+    {
+      "source": "/api/notifications/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/notifications/stream",
+      "destination": "/api/notifications/stream"
+    }
+  ]
+}
