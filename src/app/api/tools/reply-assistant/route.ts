@@ -5,6 +5,7 @@ interface TwitterAuthor {
   displayName: string;
   username: string;
   isVerified: boolean;
+  followersCount: number;
 }
 
 interface TweetMetrics {
@@ -48,6 +49,13 @@ interface ThreadData {
 interface RequestBody {
   threadData: ThreadData;
   requestType: "generateReplies" | "generateMoreReplies";
+  userProfile: string;
+  userGoals: string;
+}
+
+interface ReplySuggestion {
+  suggestion: string;
+  rationale: string;
 }
 
 // CORS headers for Chrome extension
@@ -64,9 +72,12 @@ export async function OPTIONS() {
 export async function POST(request: NextRequest) {
   try {
     const body: RequestBody = await request.json();
-    const { threadData, requestType } = body;
+    const { threadData, requestType, userProfile, userGoals } = body;
 
-    console.log("Received thread data:", JSON.stringify(threadData, null, 2));
+    // console.log("user details:", userProfile, " user goals:", userGoals);
+
+    // console.log("Received request type:", JSON.stringify(requestType, null, 2));
+    // console.log("Received thread data:", JSON.stringify(threadData, null, 2));
 
     // Validate the request
     if (!threadData || !requestType) {
@@ -79,7 +90,9 @@ export async function POST(request: NextRequest) {
     // Generate contextual replies based on the thread data
     const suggestions = await generateContextualReplies(
       threadData,
-      requestType
+      requestType,
+      userProfile,
+      userGoals
     );
 
     return NextResponse.json(
@@ -97,26 +110,29 @@ export async function POST(request: NextRequest) {
 
 async function generateContextualReplies(
   threadData: ThreadData,
-  requestType: "generateReplies" | "generateMoreReplies"
-): Promise<string[]> {
+  requestType: "generateReplies" | "generateMoreReplies",
+  userProfile: string,
+  userGoals: string
+): Promise<ReplySuggestion[]> {
   try {
     // Initialize OpenAI (you can replace this with your preferred AI service)
     const openai = new OpenAI({
       apiKey: process.env.GROQ_API_KEY,
       baseURL: "https://api.groq.com/openai/v1",
     });
+
     // Build context from the thread data
+
     const context = buildThreadContext(threadData);
 
     // Create the prompt for the AI
-    const prompt = createReplyPrompt(context, requestType, threadData);
-
-    const userProfile = "";
-    const userGoals = "";
-
-    const tweetContent = "";
-
-    const content = `${userProfile} ${userGoals}  ${tweetContent}`;
+    const prompt = createReplyPrompt(
+      context,
+      requestType,
+      threadData,
+      userProfile,
+      userGoals
+    );
 
     // Call OpenAI API
     const completion = await openai.chat.completions.create({
@@ -128,7 +144,7 @@ async function generateContextualReplies(
         },
         {
           role: "user",
-          content: content,
+          content: prompt,
         },
       ],
       model: "gemma2-9b-it",
@@ -138,6 +154,10 @@ async function generateContextualReplies(
       stream: false,
       stop: null,
     });
+
+
+    console.log(" analysing the ai response")
+    console.dir(completion, { depth: null });
 
     const aiResponse = completion.choices[0]?.message?.content;
 
@@ -224,7 +244,9 @@ function buildThreadContext(threadData: ThreadData): string {
 function createReplyPrompt(
   context: string,
   requestType: string,
-  threadData: ThreadData
+  threadData: ThreadData,
+  userProfile: string,
+  userGoals: string
 ): string {
   const { thread } = threadData;
   const { metadata } = thread;
@@ -246,72 +268,117 @@ function createReplyPrompt(
       break;
   }
 
-  const basePrompt = `Based on the following Twitter thread context, generate ${requestType === "generateReplies" ? "3" : "3"} appropriate reply suggestions.
+  const basePrompt = `USER_PROFILE: ${userProfile}
+
+USER_GOALS: ${userGoals}
+
+TWEET_CONTENT:
+${context}
 
 ${threadTypeGuidance}
 
-Guidelines:
-1. Consider the ENTIRE thread context, not just the first tweet
-2. Be contextually relevant to the thread type and content
-3. Make replies engaging and likely to generate positive interaction
-4. Keep replies authentic and conversational (not overly formal or robotic)
-5. Be respectful and appropriate for a public social media platform
-6. Vary the tone and approach (e.g., one supportive, one questioning, one adding value)
-7. If it's a conversation, acknowledge multiple viewpoints
-8. If it's a thread, respond to the overall narrative
+Please generate exactly 5 strategic reply suggestions following the system prompt guidelines and return them in the specified JSON format.`;
 
-Thread Context:
-${context}
-
-Please provide exactly 3 reply suggestions, each on a new line, numbered 1-3. Keep each reply under 280 characters and make them feel natural and human-like.
-
-Examples of good reply styles for different thread types:
-- Single tweets: Asking thoughtful follow-up questions, sharing related experiences
-- Conversations: Building on others' points, offering different perspectives respectfully
-- Threads: Responding to the main argument, asking about specific details mentioned
-
-Reply suggestions:`;
-
+  // console.log("base prompt", basePrompt);
   return basePrompt;
 }
 
-function parseAISuggestions(aiResponse: string): string[] {
-  // Split by lines and filter out empty lines
-  const lines = aiResponse.split("\n").filter((line) => line.trim() !== "");
-
-  const suggestions: string[] = [];
-
-  for (const line of lines) {
-    // Remove numbering (1., 2., 3., etc.) and clean up the text
-    const cleaned = line.replace(/^\d+\.\s*/, "").trim();
-
-    // Skip very short or very long responses
-    if (cleaned.length > 10 && cleaned.length <= 280) {
-      suggestions.push(cleaned);
+function parseAISuggestions(aiResponse: string): ReplySuggestion[] {
+  try {
+    // Try to extract JSON from the response
+    const jsonMatch = aiResponse.match(/\[[\s\S]*\]/);
+    if (!jsonMatch) {
+      throw new Error("No JSON array found in response");
     }
 
-    // Stop at 3 suggestions
-    if (suggestions.length >= 3) {
-      break;
+    const jsonString = jsonMatch[0];
+    const parsedResponse = JSON.parse(jsonString);
+
+    if (!Array.isArray(parsedResponse)) {
+      throw new Error("Response is not an array");
     }
+
+    // Extract the content and rationale from each reply object
+    const suggestions: ReplySuggestion[] = [];
+    for (const reply of parsedResponse) {
+      if (reply && typeof reply.content === "string" && reply.content.trim()) {
+        suggestions.push({
+          suggestion: reply.content.trim(),
+          rationale:
+            typeof reply.rationale === "string" && reply.rationale.trim()
+              ? reply.rationale.trim()
+              : "Strategic reply to drive engagement and profile visits",
+        });
+      }
+    }
+
+    return suggestions;
+  } catch (error) {
+    console.error("Error parsing AI response as JSON:", error);
+
+    // Fallback to line-based parsing if JSON parsing fails
+    const lines = aiResponse.split("\n").filter((line) => line.trim() !== "");
+    const suggestions: ReplySuggestion[] = [];
+
+    for (const line of lines) {
+      const cleaned = line.replace(/^\d+\.\s*/, "").trim();
+      if (cleaned.length > 10 && cleaned.length <= 280) {
+        suggestions.push({
+          suggestion: cleaned,
+          rationale: "Generated fallback reply for engagement",
+        });
+      }
+      if (suggestions.length >= 3) {
+        break;
+      }
+    }
+
+    return suggestions;
   }
-
-  return suggestions;
 }
 
 function getFallbackSuggestions(
   requestType: "generateReplies" | "generateMoreReplies"
-): string[] {
+): ReplySuggestion[] {
   const fallbackSuggestions = {
     generateReplies: [
-      "That's a really insightful perspective! Thanks for sharing your thoughts on this.",
-      "I'd love to hear more about your experience with this. Could you elaborate?",
-      "This resonates with me. It's always refreshing to see thoughtful content like this.",
+      {
+        suggestion:
+          "That's a really insightful perspective! Thanks for sharing your thoughts on this.",
+        rationale:
+          "Shows appreciation and engagement while inviting further discussion",
+      },
+      {
+        suggestion:
+          "I'd love to hear more about your experience with this. Could you elaborate?",
+        rationale:
+          "Demonstrates genuine interest and encourages the author to share more",
+      },
+      {
+        suggestion:
+          "This resonates with me. It's always refreshing to see thoughtful content like this.",
+        rationale:
+          "Personal connection that shows the content had impact and validates the author",
+      },
     ],
     generateMoreReplies: [
-      "Interesting take! I hadn't considered that angle before.",
-      "Thanks for bringing this to my attention. This adds valuable context.",
-      "You've given me something new to think about. Appreciate the perspective!",
+      {
+        suggestion: "Interesting take! I hadn't considered that angle before.",
+        rationale:
+          "Acknowledges new perspective while showing openness to different viewpoints",
+      },
+      {
+        suggestion:
+          "Thanks for bringing this to my attention. This adds valuable context.",
+        rationale:
+          "Shows gratitude and recognition of the value provided by the content",
+      },
+      {
+        suggestion:
+          "You've given me something new to think about. Appreciate the perspective!",
+        rationale:
+          "Demonstrates intellectual curiosity and appreciation for thought-provoking content",
+      },
     ],
   };
 
@@ -332,128 +399,6 @@ function isValidThreadData(data: any): data is ThreadData {
     typeof data.thread.metadata.url === "string" &&
     typeof data.thread.metadata.threadType === "string"
   );
-}
-
-// Advanced context analysis for better reply generation
-function analyzeThreadSentiment(
-  threadData: ThreadData
-): "positive" | "negative" | "neutral" | "mixed" {
-  const tweets = threadData.thread.tweets;
-
-  if (tweets.length === 0) return "neutral";
-
-  const positiveWords = [
-    "great",
-    "awesome",
-    "amazing",
-    "love",
-    "excellent",
-    "wonderful",
-    "fantastic",
-    "brilliant",
-    "excited",
-    "happy",
-    "thank",
-    "appreciate",
-  ];
-  const negativeWords = [
-    "terrible",
-    "awful",
-    "hate",
-    "horrible",
-    "worst",
-    "disappointed",
-    "frustrated",
-    "angry",
-    "sad",
-    "wrong",
-    "bad",
-    "problem",
-  ];
-
-  let positiveCount = 0;
-  let negativeCount = 0;
-
-  tweets.forEach((tweet) => {
-    const lowerText = tweet.text.toLowerCase();
-    positiveCount += positiveWords.filter((word) =>
-      lowerText.includes(word)
-    ).length;
-    negativeCount += negativeWords.filter((word) =>
-      lowerText.includes(word)
-    ).length;
-  });
-
-  if (positiveCount > negativeCount && positiveCount > 0) {
-    return "positive";
-  } else if (negativeCount > positiveCount && negativeCount > 0) {
-    return "negative";
-  } else if (positiveCount > 0 && negativeCount > 0) {
-    return "mixed";
-  }
-
-  return "neutral";
-}
-
-function getThreadTopics(threadData: ThreadData): string[] {
-  const allText = threadData.thread.tweets.map((tweet) => tweet.text).join(" ");
-  const categories: string[] = [];
-
-  // Technology
-  if (
-    /\b(AI|tech|software|code|programming|developer|startup|SaaS|data|machine learning|crypto|blockchain)\b/i.test(
-      allText
-    )
-  ) {
-    categories.push("technology");
-  }
-
-  // Business
-  if (
-    /\b(business|entrepreneur|marketing|sales|revenue|growth|strategy|company|startup)\b/i.test(
-      allText
-    )
-  ) {
-    categories.push("business");
-  }
-
-  // Personal Development
-  if (
-    /\b(learning|growth|development|skill|career|productivity|goal|education|success)\b/i.test(
-      allText
-    )
-  ) {
-    categories.push("personal-development");
-  }
-
-  // News/Current Events
-  if (
-    /\b(news|breaking|update|announcement|report|study|research|politics|economy)\b/i.test(
-      allText
-    )
-  ) {
-    categories.push("news");
-  }
-
-  // Opinion/Discussion
-  if (
-    /\b(think|believe|opinion|thoughts|discussion|debate|perspective|view|feel)\b/i.test(
-      allText
-    )
-  ) {
-    categories.push("discussion");
-  }
-
-  // Social Issues
-  if (
-    /\b(social|community|society|justice|equality|rights|climate|environment)\b/i.test(
-      allText
-    )
-  ) {
-    categories.push("social-issues");
-  }
-
-  return categories;
 }
 
 // Rate limiting helper (optional, for production use)
