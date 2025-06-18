@@ -156,8 +156,8 @@ async function generateContextualReplies(
     });
 
 
-    console.log(" analysing the ai response")
-    console.dir(completion, { depth: null });
+    // console.log(" analysing the ai response")
+    // console.dir(completion, { depth: null });
 
     const aiResponse = completion.choices[0]?.message?.content;
 
