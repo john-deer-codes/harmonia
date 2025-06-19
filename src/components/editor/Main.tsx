@@ -208,7 +208,11 @@ export default function PlayGround({
   // ================== Validation Functions ==================
 
   const validateTweets = (): boolean => {
-    const MAX_CHARS = 280;
+    const STANDARD_LIMIT = 280;
+    const EXTENDED_LIMIT = 25000;
+    const isUserVerified = verifiedType !== "none" && verifiedType !== null;
+    const MAX_CHARS = isUserVerified ? EXTENDED_LIMIT : STANDARD_LIMIT;
+
     const invalidTweets = threadContent.tweets.filter(
       (tweet) => tweet.content.length > MAX_CHARS
     );
@@ -230,7 +234,11 @@ export default function PlayGround({
   };
 
   const validateTweetsLength = (): boolean => {
-    const MAX_CHARS = 280;
+    const STANDARD_LIMIT = 280;
+    const EXTENDED_LIMIT = 25000;
+    const isUserVerified = verifiedType !== "none" && verifiedType !== null;
+    const MAX_CHARS = isUserVerified ? EXTENDED_LIMIT : STANDARD_LIMIT;
+
     return !threadContent.tweets.some(
       (tweet) => tweet.content.length > MAX_CHARS
     );
@@ -1979,6 +1987,7 @@ export default function PlayGround({
                       adjustTextareaHeight(el);
                     }
                   }}
+                  isVerified={verifiedType !== "none" && verifiedType !== null}
                 />
 
                 {/* Media Preview */}
@@ -2024,7 +2033,12 @@ export default function PlayGround({
                       position={index + 1}
                       totalTweets={threadContent.tweets.length}
                     />
-                    <CharacterCount content={tweet.content} />
+                    <CharacterCount
+                      content={tweet.content}
+                      isVerified={
+                        verifiedType !== "none" && verifiedType !== null
+                      }
+                    />
                     <MediaUpload
                       onUpload={(files) => handleMediaUpload(index, files)}
                       maxFiles={4 - (tweet.media?.mediaIds?.length || 0)}

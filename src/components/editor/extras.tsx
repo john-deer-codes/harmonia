@@ -2,15 +2,23 @@ import React from "react";
 interface CharacterCountProps {
   content: string;
   maxLength?: number;
+  isVerified?: boolean;
 }
 
 const CharacterCount: React.FC<CharacterCountProps> = ({
   content,
-  maxLength = 280,
+  maxLength: propMaxLength,
+  isVerified = false,
 }) => {
+  const standardLimit = 280;
+  const extendedLimit = 25000;
+  const maxLength = isVerified ? extendedLimit : standardLimit;
+
   const remainingChars = maxLength - content.length;
   const isOverLimit = remainingChars < 0;
-  const isNearLimit = remainingChars <= 20 && remainingChars >= 0;
+  const isNearLimit =
+    !isVerified && remainingChars <= 20 && remainingChars >= 0;
+  const isExtendedMode = isVerified && content.length > standardLimit;
 
   // Calculate progress for the circle (0 to 1)
   const progress = Math.min(content.length / maxLength, 1);
@@ -37,7 +45,10 @@ const CharacterCount: React.FC<CharacterCountProps> = ({
       </svg>
 
       {/* Progress circle */}
-      <svg className="w-6 h-6 absolute -rotate-90" viewBox="0 0 24 24">
+      <svg
+        className={`w-6 h-6 absolute ${isExtendedMode ? "rotate-180" : "-rotate-90"}`}
+        viewBox="0 0 24 24"
+      >
         <circle
           cx="12"
           cy="12"
@@ -51,8 +62,8 @@ const CharacterCount: React.FC<CharacterCountProps> = ({
         />
       </svg>
 
-      {/* Text display for near limit or over limit */}
-      {(isNearLimit || isOverLimit) && (
+      {/* Text display for near limit or over limit - only show for non-verified or within standard limit */}
+      {(isNearLimit || (isOverLimit && !isVerified)) && (
         <span
           className={`text-[0.65rem] font-medium leading-none tabular-nums ${
             isOverLimit ? "text-red-500" : "text-amber-500"

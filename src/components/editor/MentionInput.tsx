@@ -102,7 +102,7 @@ interface MentionInputProps {
   onFocus?: () => void;
   onKeyDown?: (e: React.KeyboardEvent) => void;
   maxLength?: number;
-  // New props for navigation and content splitting
+  isVerified?: boolean;
   onSplitContent?: (beforeCursor: string, afterCursor: string) => void;
   onNavigateUp?: () => void;
   onNavigateDown?: () => void;
@@ -133,6 +133,7 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       onFocus,
       onKeyDown,
       maxLength = MAX_TWEET_LENGTH,
+      isVerified = false,
       onSplitContent,
       onNavigateUp,
       onNavigateDown,
@@ -203,9 +204,12 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       let currentLength = 0;
       const retLines = text.split("\n");
       const formattedText: (string | JSX.Element)[] = [];
+      const standardLimit = 280;
+      const extendedLimit = 25000;
+      const effectiveLimit = isVerified ? extendedLimit : standardLimit;
 
       // Regex to match trailing punctuation (comma, period, exclamation, question, colon, semicolon)
-      const trailingPunctRegex = /([@#][\w'’]+)([.,!?;:]*)$/;
+      const trailingPunctRegex = /([@#][\w'']+)([.,!?;:]*)$/;
 
       retLines.forEach((retLine, lineIndex) => {
         const words = retLine.split(" ");
@@ -216,7 +220,9 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
           const wordLength = word.length;
           const spaceLength = index !== contentLength - 1 ? 1 : 0;
           const newLineLength = lineIndex !== retLines.length - 1 ? 1 : 0;
-          const willExceedLimit = currentLength + wordLength > maxLength;
+          const willExceedLimit = currentLength + wordLength > effectiveLimit;
+          const willExceedStandardLimit =
+            currentLength + wordLength > standardLimit;
 
           // Split off trailing punctuation for handles, hashtags, and URLs
           let mainPart = word;
@@ -231,8 +237,9 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
             }
           }
 
-          if (willExceedLimit) {
-            const remainingChars = maxLength - currentLength;
+          // Only apply red highlighting for non-verified users exceeding standard limit
+          if (!isVerified && willExceedStandardLimit) {
+            const remainingChars = standardLimit - currentLength;
             if (remainingChars > 0) {
               const normalPart = word.slice(0, remainingChars);
               const exceededPart = word.slice(remainingChars);
