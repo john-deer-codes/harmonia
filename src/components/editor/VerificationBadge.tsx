@@ -8,6 +8,11 @@ export type BadgeVariant =
   | undefined;
 
 const VerificationBadge = ({ variant }: { variant?: BadgeVariant }) => {
+  // If variant is none or undefined, don't show the badge
+  if (!variant || variant === "none") {
+    return null;
+  }
+
   // Get badge color based on variant
   const getBadgeColor = () => {
     switch (variant) {
@@ -17,7 +22,6 @@ const VerificationBadge = ({ variant }: { variant?: BadgeVariant }) => {
         return "#F5B014";
       case "government":
         return "#7856FF";
-      case "none":
       default:
         return "#FFFFFF";
     }
