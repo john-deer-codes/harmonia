@@ -19,6 +19,7 @@ export interface SharedDraft {
   authorName: string;
   authorHandle: string;
   authorProfileUrl?: string;
+  authorVerifiedType?: string;
   shareState: "active" | "expired" | "revoked";
   // Auctioned Slot
   slotId?: string;

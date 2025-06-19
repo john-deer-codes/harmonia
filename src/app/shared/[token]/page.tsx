@@ -37,7 +37,13 @@ export default function SharedDraftPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [userData, setUserData] = useState<TwitterUserData | null>(null);
-  const [author, setAuthor] = useState<DraftResponse["author"] | null>(null);
+  const [author, setAuthor] = useState<{
+    id: string;
+    name: string;
+    handle: string;
+    profileUrl?: string;
+    verifiedType?: string;
+  } | null>(null);
   const [selectedText, setSelectedText] = useState<CommentMetadata | null>(
     null
   );
@@ -60,6 +66,15 @@ export default function SharedDraftPage() {
   const [approvalAction, setApprovalAction] = useState<
     "approved" | "rejected" | null
   >(null);
+  const [expiresAt, setExpiresAt] = useState<Date | null>(null);
+  const [creatorId, setCreatorId] = useState<string | null>(null);
+  const [buyerId, setBuyerId] = useState<string | null>(null);
+  const [slotId, setSlotId] = useState<string | null>(null);
+  const [campaignId, setCampaignId] = useState<string | null>(null);
+  const [campaignOwnerId, setCampaignOwnerId] = useState<string | null>(null);
+  const [campaignCreatorId, setCampaignCreatorId] = useState<string | null>(
+    null
+  );
 
   const filteredComments = comments.filter((comment) => {
     if (filter === "all") return true;
@@ -94,28 +109,30 @@ export default function SharedDraftPage() {
       }
 
       const data = await response.json();
-
       setSharedDraftData(data);
 
-      console.log(" data from server", data);
       const authorData = {
-        id: data.draft.userId,
+        id: data.draft.userId || data.draft.creatorId,
         name: data.draft.authorName,
         handle: data.draft.authorHandle,
         profileUrl: data.draft.authorProfileUrl || undefined,
+        verifiedType: data.draft.authorVerifiedType || "none",
       };
 
-      const { authorName, authorHandle, authorProfileUrl, ...cleanDraft } =
-        data.draft;
-
-      // console.dir(cleanDraft, { depth: null });
-
-      setDraft(cleanDraft);
+      setAuthor(authorData);
+      setDraft(data.draft);
       setComments(data.comments);
       setCanComment(data.canComment);
-      setAuthor(authorData);
-    } catch (err: any) {
-      setError(err.message);
+      setExpiresAt(new Date(data.expiresAt));
+      setCreatorId(data.creatorId);
+      setBuyerId(data.buyerId);
+      setSlotId(data.slotId);
+      setCampaignId(data.campaignId);
+      setCampaignOwnerId(data.campaignOwnerId);
+      setCampaignCreatorId(data.campaignCreatorId);
+    } catch (error) {
+      console.error("Error fetching draft:", error);
+      setError(error instanceof Error ? error.message : "Failed to load draft");
     } finally {
       setLoading(false);
     }

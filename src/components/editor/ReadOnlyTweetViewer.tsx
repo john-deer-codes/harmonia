@@ -1,132 +1,118 @@
-import React, { useState } from "react";
+import React from "react";
 import { Tweet } from "@/types/drafts";
-import MediaPreview from "@/components/editor/media/MediaPreview";
+import MediaPreview from "./media/MediaPreview";
 import MentionInput from "./MentionInput";
+import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
+import { ThreadPosition } from "./extras";
 
 interface ReadOnlyTweetViewerProps {
   tweets: Tweet[];
-  isThread?: boolean;
-  author: Author;
+  isThread: boolean;
+  author: {
+    name: string;
+    handle: string;
+    profileUrl?: string;
+    verifiedType?: string;
+  };
   contentRefs?: React.RefObject<HTMLDivElement>[];
 }
 
-interface Author {
-  id: string;
-  name: string;
-  handle: string;
-  profileUrl?: string;
-}
-
-const ReadOnlyTweetViewer = ({
+export default function ReadOnlyTweetViewer({
   tweets,
-  isThread = false,
+  isThread,
   author,
   contentRefs,
-}: ReadOnlyTweetViewerProps) => {
-  const [hoveredTweetId, setHoveredTweetId] = useState<string | null>(null);
-
-  const getAvatar = () => {
-    if (author.profileUrl) {
-      return (
-        <div className="w-10 h-10 rounded-full overflow-hidden">
-          <img
-            src={author.profileUrl}
-            alt={author.name}
-            className="w-full h-full object-cover"
-          />
-        </div>
-      );
-    }
-
-    return (
-      <div className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center">
-        <span className="text-gray-300 text-sm">
-          {author.name[0].toUpperCase()}
-        </span>
-      </div>
-    );
-  };
+}: ReadOnlyTweetViewerProps) {
+  const isUserVerified =
+    author.verifiedType !== "none" &&
+    author.verifiedType !== null &&
+    author.verifiedType !== undefined;
 
   return (
-    <div className="w-full mx-auto">
-      <div className="bg-gray-900 rounded-lg">
-        {tweets.map((tweet, index) => (
-          <div key={tweet.id} className="relative p-4">
-            {isThread && index < tweets.length - 1 && (
-              <div
-                className="absolute left-8 w-0.5 bg-gray-800"
-                style={{
-                  top: "4rem",
-                  bottom: "-1rem",
-                }}
-              />
-            )}
+    <div className="bg-gray-900 rounded-lg">
+      {tweets.map((tweet, index) => (
+        <div key={tweet.id} className="relative p-2 sm:p-4">
+          {/* Thread line - only show if more than one tweet */}
+          {isThread && index < tweets.length - 1 && (
+            <div
+              className="absolute left-8 sm:left-10 w-0.5 bg-gray-800"
+              style={{
+                top: "4rem",
+                bottom: "-1rem",
+              }}
+            />
+          )}
 
-            <div className="flex gap-3">
-              <div className="flex-shrink-0">{getAvatar()}</div>
+          <div className="flex gap-2 sm:gap-3">
+            {/* Avatar */}
+            <div className="flex-shrink-0">
+              {author.profileUrl ? (
+                <img
+                  src={author.profileUrl}
+                  alt={author.name}
+                  className="w-8 h-8 sm:w-10 sm:h-10 rounded-full"
+                />
+              ) : (
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-800" />
+              )}
+            </div>
 
-              <div
-                className="flex-1 min-w-0 cursor-pointer"
-                onMouseEnter={() => setHoveredTweetId(tweet.id)}
-                onMouseLeave={() => setHoveredTweetId(null)}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1 text-gray-400">
-                    <span className="font-bold text-white">{author.name}</span>
-                    <span className="text-gray-400">{author.handle}</span>
-                  </div>
-                </div>
-
-                <div className="mt-2" ref={contentRefs?.[index]}>
-                  <MentionInput
-                    value={tweet.content}
-                    onChange={() => {}} // No-op since it's display only
-                    displayOnly={true}
-                    className="text-white font-normal"
+            <div className="flex-1 min-w-0">
+              {/* User info header */}
+              <div className="flex flex-col sm:flex-row sm:items-center text-gray-400">
+                <div className="flex items-center">
+                  <span className="font-bold text-sm sm:text-base text-white">
+                    {author.name}
+                  </span>
+                  <VerificationBadge
+                    variant={(author.verifiedType || "none") as BadgeVariant}
                   />
                 </div>
+                <span className="text-xs sm:text-sm sm:ml-2">
+                  {author.handle}
+                </span>
+              </div>
 
-                {tweet.media?.mediaIds && tweet.media?.mediaIds.length > 0 && (
-                  <div className="mt-2">
-                    <MediaPreview
-                      onRemove={() => undefined}
-                      mediaIds={tweet.media?.mediaIds}
-                      getMediaUrl={async (mediaId: string) => {
-                        console.log(" the string i'm getting is :", mediaId);
-                        return mediaId;
-                      }}
-                      isDraft={false}
-                    />
-                  </div>
-                )}
+              {/* Tweet content */}
+              <div ref={contentRefs?.[index]}>
+                <MentionInput
+                  value={tweet.content}
+                  onChange={() => {}} // No-op function for displayOnly mode
+                  className="text-white text-sm sm:text-base min-h-[60px] mt-2 w-full"
+                  displayOnly
+                  readOnly
+                  isVerified={isUserVerified}
+                />
+              </div>
 
-                {/* Metrics section that appears on hover */}
-                <div
-                  className={`mt-4 flex items-center justify-between transition-opacity duration-200 ${
-                    hoveredTweetId === tweet.id ? "opacity-100" : "opacity-0"
-                  }`}
-                >
-                  <div className="text-gray-500">
-                    {tweet.media?.mediaIds?.length || 0}/4 media
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="text-gray-500">
-                      {tweet.content.length}/280
-                    </div>
-                    {isThread && (
-                      <div className="text-gray-500">
-                        {index + 1}/{tweets.length}
-                      </div>
-                    )}
-                  </div>
+              {/* Media Preview */}
+              {tweet.media && tweet.media.mediaIds?.length > 0 && (
+                <div className="mt-2 w-full">
+                  <MediaPreview
+                    mediaIds={tweet.media.mediaIds}
+                    taggedUsers={tweet.media.taggedUsers || {}}
+                    descriptions={tweet.media.descriptions || {}}
+                    isDraft={false}
+                    getMediaUrl={async (id: string) => id} // Return the URL as-is since it's already a signed URL
+                    onRemove={function (index: number): void {
+                      throw new Error("Function not implemented.");
+                    } }                  />
+                </div>
+              )}
+
+              {/* Extra Options */}
+              <div className="mt-3 sm:mt-4 flex items-center justify-end">
+                <div className="flex justify-end items-center gap-1 sm:gap-3">
+                  <ThreadPosition
+                    position={index + 1}
+                    totalTweets={tweets.length}
+                  />
                 </div>
               </div>
             </div>
           </div>
-        ))}
-      </div>
+        </div>
+      ))}
     </div>
   );
-};
-
-export default ReadOnlyTweetViewer;
+}

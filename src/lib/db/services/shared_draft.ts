@@ -2,12 +2,12 @@ import { PrismaClient } from "@prisma/client";
 import { createHash } from "crypto";
 import { v4 as uuidv4 } from "uuid";
 import {
-  SharedDraft,
   SharedDraftComment,
   SharedDraftInfo,
   CommentMetadata,
+  SharedDraft,
 } from "../schema";
-import { DraftStatus } from "@/types/drafts";
+import {  DraftStatus } from "@/types/drafts";
 
 export class PrismaSharedDraftsService {
   private prisma: PrismaClient;
@@ -54,6 +54,11 @@ export class PrismaSharedDraftsService {
       include: {
         won_bids: true,
         campaignSlot: true,
+        creator: {
+          select: {
+            verifiedType: true,
+          },
+        },
       },
     });
 
@@ -70,6 +75,7 @@ export class PrismaSharedDraftsService {
           authorName: draft.authorName,
           authorHandle: draft.authorHandle,
           authorProfileUrl: draft.authorProfileUrl || undefined,
+          authorVerifiedType: draft.creator?.verifiedType || "none",
           shareState: draft.shareState as "active" | "expired" | "revoked",
           slotId: draft.slotId || undefined,
           auctionCreatorId: draft.won_bids?.creatorId,

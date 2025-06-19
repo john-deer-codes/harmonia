@@ -256,6 +256,7 @@ export async function GET(
         authorName: authorTokens.name,
         authorHandle: `@${authorTokens.username}`,
         authorProfileUrl: authorTokens.profileImageUrl,
+        authorVerifiedType: sharedDraft.authorVerifiedType,
       };
     }
 
