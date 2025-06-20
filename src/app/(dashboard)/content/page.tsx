@@ -359,7 +359,7 @@ export default function ContentStudioPage() {
                     Performance insights
                   </CardDescription>
                 </div>
-                <span className="text-blue-500 dark:text-blue-400 text-[10px] px-2 py-0.5 rounded-full bg-blue-100/50 dark:bg-blue-900/50 font-semibold">
+                <span className="text-red-500 dark:text-red-400 text-[10px] px-2 py-0.5 rounded-full bg-red-100/50 dark:bg-red-900/50 font-semibold">
                   Coming Soon
                 </span>
               </div>
@@ -371,7 +371,7 @@ export default function ContentStudioPage() {
               {/* Impressions */}
               <div className="text-center">
                 <p className="text-3xl md:text-4xl font-black text-zinc-900 dark:text-zinc-50 mb-2">
-                  12.5K
+                  0K
                 </p>
                 <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
                   Impressions
@@ -381,7 +381,7 @@ export default function ContentStudioPage() {
               {/* Engagement */}
               <div className="text-center">
                 <p className="text-3xl md:text-4xl font-black text-green-600 dark:text-green-400 mb-2">
-                  3.2%
+                  0%
                 </p>
                 <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
                   Engagement
@@ -391,7 +391,7 @@ export default function ContentStudioPage() {
               {/* New Followers */}
               <div className="text-center">
                 <p className="text-3xl md:text-4xl font-black text-blue-600 dark:text-blue-400 mb-2">
-                  +127
+                  +0
                 </p>
                 <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
                   New Followers
@@ -401,7 +401,7 @@ export default function ContentStudioPage() {
               {/* Link Clicks */}
               <div className="text-center">
                 <p className="text-3xl md:text-4xl font-black text-purple-600 dark:text-purple-400 mb-2">
-                  892
+                  0
                 </p>
                 <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
                   Link Clicks
@@ -415,6 +415,7 @@ export default function ContentStudioPage() {
               variant="outline"
               className="w-full font-semibold"
               onClick={() => router.push("/content/analytics/twitter")}
+              disabled={true}
             >
               <TrendingUp className="w-4 h-4 mr-2" />
               View Full Analytics
