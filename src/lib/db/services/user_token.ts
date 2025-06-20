@@ -21,6 +21,7 @@ export class PrismaUserTokensService {
           username: tokens.username,
           name: tokens.name,
           profileImageUrl: tokens.profileImageUrl || null,
+          subscriptionType: tokens.subscriptionType || "None",
         },
         create: {
           userId: tokens.userId,
@@ -30,6 +31,7 @@ export class PrismaUserTokensService {
           username: tokens.username,
           name: tokens.name,
           profileImageUrl: tokens.profileImageUrl || null,
+          subscriptionType: tokens.subscriptionType || "None",
         },
       });
     } catch (error) {
@@ -54,6 +56,7 @@ export class PrismaUserTokensService {
             username: userTokens.username,
             name: userTokens.name,
             profileImageUrl: userTokens.profileImageUrl || undefined,
+            subscriptionType: userTokens.subscriptionType,
           }
         : null;
     } catch (error) {
@@ -107,6 +110,7 @@ export class PrismaUserTokensService {
             username: userTokens.username,
             name: userTokens.name,
             profileImageUrl: userTokens.profileImageUrl || undefined,
+            subscriptionType: userTokens.subscriptionType,
           }
         : null;
     } catch (error) {

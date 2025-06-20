@@ -31,7 +31,14 @@ import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { cn } from "@/utils/ts-merge";
 
 export default function SettingsPage() {
-  const { handle, name, profileImageUrl } = useUserAccount();
+  const {
+    handle,
+    name,
+    profileImageUrl,
+    verified,
+    verifiedType,
+    subscriptionType,
+  } = useUserAccount();
   const [activeTab, setActiveTab] = useState("account");
   const wallet = useWallet();
 
@@ -74,6 +81,25 @@ export default function SettingsPage() {
             <div>
               <p className="text-lg font-semibold text-white">{name}</p>
               {handle && <p className="text-neutral-400">{handle}</p>}
+              {verified && (
+                <div className="flex items-center gap-2 mt-1">
+                  <div className="flex items-center gap-1">
+                    <div className="w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center">
+                      <span className="text-white text-xs">✓</span>
+                    </div>
+                    <span className="text-blue-500 text-sm font-medium">
+                      Verified
+                    </span>
+                  </div>
+                  {subscriptionType && subscriptionType !== "None" && (
+                    <div className="px-2 py-1 bg-neutral-800 rounded-md">
+                      <span className="text-neutral-300 text-xs font-medium">
+                        {subscriptionType} Subscriber
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

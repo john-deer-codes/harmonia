@@ -13,11 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OnboardingState, OnboardingStep, steps } from "@/types/onboarding";
-// import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-// import { useWallet } from "@solana/wallet-adapter-react";
 import { ArrowRight } from "lucide-react";
-// import { useTransactionToast } from "@/components/ui/ui-layout";
-// import { useTwitterAccount } from "@/hooks/helm";
 import toast from "react-hot-toast";
 import EmailVerification from "./EmailVerification";
 import PreferencesStep from "./PreferencesStep";
@@ -233,6 +229,7 @@ const OnboardingFlow = ({ user }: { user: TwitterUserData }) => {
                   timezone: freshUserData.timezone || "UTC",
                   contentPreferences: freshUserData.contentPreferences,
                   teamMemberships: freshUserData.teamMemberships,
+                  subscriptionType: freshUserData.subscriptionType,
                   engagementRate: freshUserData.engagementRate,
                   cachedAt: Date.now(),
                 } as TwitterUserDetails;
@@ -274,8 +271,6 @@ const OnboardingFlow = ({ user }: { user: TwitterUserData }) => {
 
     const nextStep = steps[stepIndex + 1].id as OnboardingStep;
     setState((prev) => ({ ...prev, currentStep: nextStep }));
-
-  
   };
 
   const updateEmail = (email: string) => {

@@ -16,7 +16,8 @@ export async function GET(req: NextRequest) {
     const userId = userData.id;
 
     // Check if force refresh is requested
-    const forceRefresh = req.nextUrl.searchParams.get("forceRefresh") === "true";
+    const forceRefresh =
+      req.nextUrl.searchParams.get("forceRefresh") === "true";
 
     // Get user profile with team memberships and social account data
     const userProfileData = await prismaDb.user_tokens.findUnique({
@@ -33,12 +34,21 @@ export async function GET(req: NextRequest) {
         contentPreferences: true,
         verified: true,
         verifiedType: true,
+        subscriptionType: true,
         teamMemberships: {
           select: {
             team: {
               select: {
                 id: true,
                 name: true,
+                owner: {
+                  select: {
+                    // name: true,
+                    // username: true,
+                    // profileImageUrl: true,
+                    subscriptionType: true,
+                  },
+                },
                 members: {
                   select: {
                     role: true,

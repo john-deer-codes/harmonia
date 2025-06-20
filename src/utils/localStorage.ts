@@ -10,6 +10,7 @@ export interface TwitterUserDetails {
   profileImageUrl: string;
   verified: boolean;
   verifiedType: string | null;
+  subscriptionType?: string;
   email?: string;
   emailVerified?: boolean;
   walletAddress?: string;

@@ -5,7 +5,9 @@ import { userTokensService, publishedContentService } from "../db/services";
 import { getMediaIdsTuple } from "../twitter";
 import { fileStorage } from "../storage";
 
-async function refreshTokenIfNeeded(userTokens: TokenData): Promise<string> {
+export async function refreshTokenIfNeeded(
+  userTokens: TokenData
+): Promise<string> {
   const now = Date.now();
   const tokenExpiresAt = new Date(userTokens.expiresAt).getTime();
 
@@ -42,7 +44,9 @@ async function refreshTokenIfNeeded(userTokens: TokenData): Promise<string> {
   return userTokens.accessToken;
 }
 
-async function getTwitterClient(userTokens: TokenData): Promise<TwitterApi> {
+export async function getTwitterClient(
+  userTokens: TokenData
+): Promise<TwitterApi> {
   try {
     const accessToken = await refreshTokenIfNeeded(userTokens);
     return new TwitterApi(accessToken);

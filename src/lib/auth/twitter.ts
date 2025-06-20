@@ -1,5 +1,5 @@
 // lib/auth/twitter.ts
-import { TwitterApi } from "twitter-api-v2";
+import { TwitterApi, UserV2 } from "twitter-api-v2";
 import { getSession } from "../session";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
@@ -35,6 +35,12 @@ export const TWITTER_SCOPES = [
   "like.read",
   "like.write",
 ];
+
+export type SubscriptionType = "Basic" | "Premium" | "PremiumPlus" | "None";
+
+export interface ExtendedUser extends UserV2 {
+  subscription_type: SubscriptionType;
+}
 
 async function setAuthStateCookie(stateData: OAuth2State) {
   try {
@@ -267,7 +273,20 @@ export async function handleOAuth2Callback(request: NextRequest) {
 
     // Get user data
     const loggedClient = new TwitterApi(oauth2AccessToken);
-    const { data: userData } = await loggedClient.v2.me({
+    // const { data: userData } = await loggedClient.v2.me({
+    //   "user.fields": [
+    //     "name",
+    //     "username",
+    //     "profile_image_url",
+    //     "verified",
+    //     "verified_type",
+    //     "profile_banner_url",
+    //     "public_metrics",
+    //     "subscription_type",
+    //   ],
+    // });
+
+    const resp = await loggedClient.v2.get("users/me", {
       "user.fields": [
         "name",
         "username",
@@ -276,73 +295,83 @@ export async function handleOAuth2Callback(request: NextRequest) {
         "verified_type",
         "profile_banner_url",
         "public_metrics",
+        "subscription_type",
       ],
     });
 
-    // Add this new code to create/update user record
-    await prismaDb.user_tokens.upsert({
-      where: { userId: userData.id },
-      update: {
-        accessToken: oauth2AccessToken,
-        refreshToken: oauth2RefreshToken,
-        expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
-        username: userData.username,
-        name: userData.name,
-        profileImageUrl: userData.profile_image_url || null,
-        verified: userData.verified || false,
-        verifiedType: userData.verified_type,
-        followerCount: userData.public_metrics?.followers_count,
-        followingCount: userData.public_metrics?.following_count,
-      },
-      create: {
-        userId: userData.id,
-        accessToken: oauth2AccessToken,
-        refreshToken: oauth2RefreshToken!,
-        expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
-        username: userData.username,
-        name: userData.name,
-        profileImageUrl: userData.profile_image_url || null,
-        verified: userData.verified || false,
-        verifiedType: userData.verified_type,
-        followerCount: userData.public_metrics?.followers_count,
-        followingCount: userData.public_metrics?.following_count,
-        createdAt: new Date().toISOString(),
-      },
-    });
+    if (resp.data) {
+      const userData = resp.data as ExtendedUser;
 
-    // Create session data
-    const sessionData = {
-      tokens: {
-        accessToken: oauth2AccessToken,
-        refreshToken: oauth2RefreshToken,
-        expiresAt: Date.now() + expiresIn * 1000,
-        oauth1AccessToken: stateData.oauth1Token,
-        oauth1AccessSecret: stateData.oauth1Secret,
-      },
-      userData,
-    };
+      // Add this new code to create/update user record
+      await prismaDb.user_tokens.upsert({
+        where: { userId: userData.id },
+        update: {
+          accessToken: oauth2AccessToken,
+          refreshToken: oauth2RefreshToken,
+          expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
+          username: userData.username,
+          name: userData.name,
+          profileImageUrl: userData.profile_image_url || null,
+          verified: userData.verified || false,
+          verifiedType: userData.verified_type,
+          subscriptionType: userData.subscription_type,
+          followerCount: userData.public_metrics?.followers_count,
+          followingCount: userData.public_metrics?.following_count,
+        },
+        create: {
+          userId: userData.id,
+          accessToken: oauth2AccessToken,
+          refreshToken: oauth2RefreshToken!,
+          expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
+          username: userData.username,
+          name: userData.name,
+          profileImageUrl: userData.profile_image_url || null,
+          verified: userData.verified || false,
+          verifiedType: userData.verified_type,
+          subscriptionType: (userData as any).subscription_type || "None",
+          followerCount: userData.public_metrics?.followers_count,
+          followingCount: userData.public_metrics?.following_count,
+          createdAt: new Date().toISOString(),
+        },
+      });
 
-    // Set session cookie
-    cookieStore.set("twitter_session", JSON.stringify(sessionData), {
-      httpOnly: true,
-      value: JSON.stringify(sessionData),
-      expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60,
-    });
+      // Create session data
+      const sessionData = {
+        tokens: {
+          accessToken: oauth2AccessToken,
+          refreshToken: oauth2RefreshToken,
+          expiresAt: Date.now() + expiresIn * 1000,
+          oauth1AccessToken: stateData.oauth1Token,
+          oauth1AccessSecret: stateData.oauth1Secret,
+        },
+        userData,
+      };
 
-    await session.update("twitter_session", JSON.stringify(sessionData));
+      // Set session cookie
+      cookieStore.set("twitter_session", JSON.stringify(sessionData), {
+        httpOnly: true,
+        value: JSON.stringify(sessionData),
+        expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 7 * 24 * 60 * 60,
+      });
 
-    // Clean up state cookie
-    cookieStore.delete("twitter_auth_state");
+      await session.update("twitter_session", JSON.stringify(sessionData));
 
-    // Redirect to the stored return URL or default
-    const redirectUrl = new URL(returnUrl, request.url);
-    console.log("🚀 Redirecting to:", redirectUrl.toString());
+      // Clean up state cookie
+      cookieStore.delete("twitter_auth_state");
 
-    return NextResponse.redirect(redirectUrl);
+      // Redirect to the stored return URL or default
+      const redirectUrl = new URL(returnUrl, request.url);
+      console.log("🚀 Redirecting to:", redirectUrl.toString());
+
+      return NextResponse.redirect(redirectUrl);
+    } else {
+      //
+      throw Error(" failed to signin properly");
+    }
   } catch (error: any) {
     console.error("Error handling OAuth 2.0 callback:", error);
     return NextResponse.redirect(

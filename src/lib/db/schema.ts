@@ -85,6 +85,7 @@ export interface UserTokens {
   username: string;
   name: string;
   profileImageUrl?: string;
+  subscriptionType: string;
 }
 
 // Interface for token data joined from the database

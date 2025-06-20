@@ -31,19 +31,20 @@ model verification_codes {
 /// Stores user authentication tokens and profile information
 /// This model is the central user identity for the application
 model user_tokens {
-  userId          String  @id // Twitter user ID
-  accessToken     String  @unique // OAuth 2.0 access token
-  refreshToken    String // OAuth 2.0 refresh token
-  expiresAt       String // Token expiration timestamp
-  username        String // Twitter handle (without @)
-  name            String // Display name
-  profileImageUrl String? // Profile picture URL
-  verified        Boolean @default(false) // Twitter verification status
-  verifiedType    String? // Verification type (blue, government, etc.)
-  followerCount   Int     @default(0) @map("followersCount")
-  followingCount  Int     @default(0)
-  createdAt       String?
-  slotConfig      String? // JSON string of slot configuration settings
+  userId           String  @id // Twitter user ID
+  accessToken      String  @unique // OAuth 2.0 access token
+  refreshToken     String // OAuth 2.0 refresh token
+  expiresAt        String // Token expiration timestamp
+  username         String // Twitter handle (without @)
+  name             String // Display name
+  profileImageUrl  String? // Profile picture URL
+  verified         Boolean @default(false) // Twitter verification status
+  verifiedType     String? // Verification type (blue, government, etc.)
+  subscriptionType String  @default("None") // Twitter subscription type: Basic, Premium, PremiumPlus, None
+  followerCount    Int     @default(0) @map("followersCount")
+  followingCount   Int     @default(0)
+  createdAt        String?
+  slotConfig       String? // JSON string of slot configuration settings
 
   // User profile settings
   email               String? @unique // User email address
@@ -90,6 +91,7 @@ model user_tokens {
   payment_methods              payment_methods[]
   financial_monthly_aggregates financial_monthly_aggregates[]
   transaction_disputes         transaction_disputes[]
+  ownedTeam                    teams?                         @relation("teamOwner") // User's own team (team.id = user.userId)
 }
 
 //==============================================================================
@@ -310,6 +312,7 @@ model teams {
   // Relationships - members & content
   members                      team_members[] // Team members
   invites                      team_invites[] // Pending team invitations
+  owner                        user_tokens?                   @relation("teamOwner", fields: [id], references: [userId]) // Team owner (team.id = user.userId)
   draft_threads                draft_threads[] // Team's draft threads
   scheduled_threads            scheduled_threads[] // Team's scheduled threads
   published_content            published_content[]

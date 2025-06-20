@@ -12,6 +12,7 @@ export interface TwitterUserData {
   profile_image_url?: string;
   verified?: boolean;
   verified_type?: string;
+  subscription_type?: string;
   following_count: number;
   followers_count: number;
   fetchedAt: number; // timestamp when the data was fetched

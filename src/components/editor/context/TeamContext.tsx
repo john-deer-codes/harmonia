@@ -10,6 +10,7 @@ interface Team {
   id: string;
   name: string;
   role: string;
+  subscriptionType: string;
 }
 
 interface TeamContextType {
@@ -190,6 +191,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
           name:
             membership.team.id == userId ? "Personal" : membership.team.name,
           role: membership.role,
+          subscriptionType: membership.team.subscriptionType ?? "None",
         };
       });
 

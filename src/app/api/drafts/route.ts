@@ -16,15 +16,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    await userTokensService.saveUserTokens({
-      userId: userData.userId,
-      accessToken: userData.tokens.accessToken,
-      refreshToken: userData.tokens.refreshToken,
-      expiresAt: userData.tokens.expiresAt,
-      username: userData.userData.username,
-      name: userData.userData.name,
-      profileImageUrl: userData.userData.profile_image_url,
-    });
+    // await userTokensService.saveUserTokens({
+    //   userId: userData.userId,
+    //   accessToken: userData.tokens.accessToken,
+    //   refreshToken: userData.tokens.refreshToken,
+    //   expiresAt: userData.tokens.expiresAt,
+    //   username: userData.userData.username,
+    //   name: userData.userData.name,
+    //   profileImageUrl: userData.userData.profile_image_url,
+    //   subscriptionType: userData.userData.
+    // });
 
     const body = await req.json();
     const { type, data } = body;

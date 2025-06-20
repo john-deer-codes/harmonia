@@ -18,6 +18,7 @@ export interface TeamMembership {
   team: {
     id: string;
     name: string;
+    subscriptionType?: string;
     members: {
       role: string;
       userId: string;
@@ -38,6 +39,7 @@ export interface UserAccountType {
   profileImageUrl: string;
   verified: boolean;
   verifiedType: string | null;
+  subscriptionType?: string;
   email?: string;
   emailVerified?: boolean;
   walletAddress?: string;
@@ -54,7 +56,25 @@ export interface UserAccountType {
 }
 
 // Define a separate type for state without the getAvatar function
-type UserAccountState = Omit<UserAccountType, "getAvatar" | "logout">;
+interface UserAccountState {
+  id: string;
+  name: string;
+  handle: string;
+  profileImageUrl: string;
+  verified: boolean;
+  verifiedType: string | null;
+  subscriptionType?: string;
+  email?: string;
+  emailVerified?: boolean;
+  walletAddress?: string;
+  timezone?: string;
+  contentPreferences?: any;
+  teamMemberships: TeamMembership[];
+  followerCount: number;
+  engagementRate: number;
+  isLoading: boolean;
+  error?: string;
+}
 
 const UserAccountContext = createContext<UserAccountType | undefined>(
   undefined
@@ -95,6 +115,7 @@ export function UserAccountProvider({
     profileImageUrl: "",
     verified: false,
     verifiedType: null,
+    subscriptionType: undefined,
     isLoading: true,
     teamMemberships: [],
     followerCount: 0,
@@ -126,6 +147,7 @@ export function UserAccountProvider({
           teamMemberships: cachedDetails.teamMemberships!,
           followerCount: cachedDetails.followerCount,
           engagementRate: cachedDetails.engagementRate,
+          subscriptionType: cachedDetails.subscriptionType,
           isLoading: false,
         });
         return;
@@ -148,6 +170,7 @@ export function UserAccountProvider({
           profileImageUrl: profileData.profileImageUrl,
           verified: profileData.verified || false,
           verifiedType: profileData.verifiedType || null,
+          subscriptionType: profileData.subscriptionType,
           email: profileData.email,
           emailVerified: profileData.emailVerified,
           walletAddress: profileData.walletAddress,
@@ -201,6 +224,7 @@ export function UserAccountProvider({
         profileImageUrl: profileData.profileImageUrl,
         verified: profileData.verified || false,
         verifiedType: profileData.verifiedType || null,
+        subscriptionType: profileData.subscriptionType,
         email: profileData.email,
         emailVerified: profileData.emailVerified,
         walletAddress: profileData.walletAddress,
@@ -261,6 +285,7 @@ export function UserAccountProvider({
         profileImageUrl: "",
         verified: false,
         verifiedType: null,
+        subscriptionType: undefined,
         isLoading: false,
         teamMemberships: [],
         followerCount: 0,
@@ -278,38 +303,6 @@ export function UserAccountProvider({
   useEffect(() => {
     fetchUserData();
   }, [fetchUserData]);
-
-  // useEffect(() => {
-  //   const checkAndRefreshToken = async () => {
-  //  TODO: pull from  local storage
-
-  //     if (!tokens) return;
-
-  //     const parsedTokens = JSON.parse(tokens);
-  //     const expiresAt = parsedTokens.expiresAt;
-
-  //     // If token expires in less than 5 minutes, refresh it
-  //     if (Date.now() >= expiresAt - 5 * 60 * 1000) {
-  //       try {
-  //         const response = await fetch("/api/auth/twitter/refresh", {
-  //           method: "POST",
-  //         });
-
-  //         if (response.ok) {
-  //           const newTokens = await response.json();
-  //  TODO: save to local storage
-  //         }
-  //       } catch (error) {
-  //         console.error("Error refreshing token:", error);
-  //       }
-  //     }
-  //   };
-
-  //   checkAndRefreshToken();
-  //   const interval = setInterval(checkAndRefreshToken, 4 * 60 * 1000); // Check every 4 minutes
-
-  //   return () => clearInterval(interval);
-  // }, []);
 
   const getAvatar = () => {
     if (userAccount.isLoading) return <LoadingAvatar />;

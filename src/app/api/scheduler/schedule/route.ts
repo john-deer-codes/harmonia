@@ -28,23 +28,23 @@ export async function POST(request: NextRequest) {
     const { tokens, userData } = JSON.parse(sessionData.value);
 
     // First, ensure user tokens exist in database
-    try {
-      await userTokensService.saveUserTokens({
-        userId: userData.id,
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-        expiresAt: new Date(tokens.expiresAt).toISOString(),
-        username: userData.username,
-        name: userData.name,
-        profileImageUrl: userData.profile_image_url,
-      });
-    } catch (error) {
-      console.error("Error saving user tokens:", error);
-      return NextResponse.json(
-        { error: "Failed to save user authentication data" },
-        { status: 500 }
-      );
-    }
+    // try {
+    //   await userTokensService.saveUserTokens({
+    //     userId: userData.id,
+    //     accessToken: tokens.accessToken,
+    //     refreshToken: tokens.refreshToken,
+    //     expiresAt: new Date(tokens.expiresAt).toISOString(),
+    //     username: userData.username,
+    //     name: userData.name,
+    //     profileImageUrl: userData.profile_image_url,
+    //   });
+    // } catch (error) {
+    //   console.error("Error saving user tokens:", error);
+    //   return NextResponse.json(
+    //     { error: "Failed to save user authentication data" },
+    //     { status: 500 }
+    //   );
+    // }
 
     // If teamId is provided, verify that the user belongs to the team
     if (teamId) {
