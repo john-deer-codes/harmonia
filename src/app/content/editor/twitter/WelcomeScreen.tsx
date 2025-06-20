@@ -61,9 +61,9 @@ export default function WelcomeScreen() {
       const allTweets = await draftStorage.getTweets();
       const allThreads = await draftStorage.getThreads();
 
-      console.log("=======");
-      console.dir(allTweets, { depth: null });
-      console.dir(allThreads, { depth: null });
+      // console.log("=======");
+      // console.dir(allTweets, { depth: null });
+      // console.dir(allThreads, { depth: null });
 
       // Filter by team ID if selected
 

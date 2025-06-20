@@ -428,6 +428,7 @@ export default function SharedDraftPage() {
               isThread={isThread!}
               author={author}
               contentRefs={contentRefs}
+              hasExtendedCharacters={true} // For shared drafts, assume extended characters are allowed
             />
           )}
         </CardContent>

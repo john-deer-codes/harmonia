@@ -22,6 +22,8 @@ interface TeamContextType {
   getTeamAvatar: (teamId?: string | null) => JSX.Element;
   getTeamHandle: (teamId?: string | null) => string;
   getTeamName: (teamId?: string | null) => string;
+  getCurrentSubscriptionType: () => string;
+  getCurrentVerificationType: () => string | null;
 }
 
 const TeamContext = createContext<TeamContextType | undefined>(undefined);
@@ -33,6 +35,8 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     getAvatar,
     handle,
     name,
+    subscriptionType: userSubscriptionType,
+    verifiedType: userVerifiedType,
   } = useUserAccount();
   const [teams, setTeams] = useState<Team[]>([]);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
@@ -191,7 +195,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
           name:
             membership.team.id == userId ? "Personal" : membership.team.name,
           role: membership.role,
-          subscriptionType: membership.team.subscriptionType ?? "None",
+          subscriptionType: membership.team.owner.subscriptionType ?? "None",
         };
       });
 
@@ -212,6 +216,39 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     return team?.role === "admin";
   };
 
+  // Function to get current subscription type (personal or team)
+  const getCurrentSubscriptionType = (): string => {
+    // If no team selected or personal team selected, use user's subscription
+    if (!selectedTeamId || selectedTeamId === userId) {
+      return userSubscriptionType || "None";
+    }
+
+    // Find the selected team's subscription type
+    const selectedTeam = teams.find((team) => team.id === selectedTeamId);
+
+    return selectedTeam?.subscriptionType || "None";
+  };
+
+  // Function to get current verification type (for badge display)
+  const getCurrentVerificationType = (): string | null => {
+    // If no team selected or personal team selected, use user's verification
+    if (!selectedTeamId || selectedTeamId === userId) {
+      return userVerifiedType;
+    }
+
+    // Find the team in memberships to get the team owner's verification
+    const teamMembership = teamMemberships.find(
+      (membership) => membership.team.id === selectedTeamId
+    );
+
+    if (!teamMembership) {
+      return userVerifiedType; // Fallback to user's verification
+    }
+
+    // Return team owner's verification type, fallback to user's if not found
+    return teamMembership.team.owner?.verifiedType || userVerifiedType;
+  };
+
   return (
     <TeamContext.Provider
       value={{
@@ -223,6 +260,8 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
         getTeamAvatar,
         getTeamHandle,
         getTeamName,
+        getCurrentSubscriptionType,
+        getCurrentVerificationType,
       }}
     >
       {children}

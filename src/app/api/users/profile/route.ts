@@ -46,6 +46,7 @@ export async function GET(req: NextRequest) {
                     // name: true,
                     // username: true,
                     // profileImageUrl: true,
+                    verifiedType: true,
                     subscriptionType: true,
                   },
                 },

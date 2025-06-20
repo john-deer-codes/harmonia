@@ -18,7 +18,10 @@ export interface TeamMembership {
   team: {
     id: string;
     name: string;
-    subscriptionType?: string;
+    owner: {
+      subscriptionType: string;
+      verifiedType: string | null;
+    };
     members: {
       role: string;
       userId: string;

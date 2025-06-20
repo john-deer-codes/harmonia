@@ -128,6 +128,8 @@ export default function PlayGround({
     getTeamAvatar,
     getTeamHandle,
     getTeamName,
+    getCurrentSubscriptionType,
+    getCurrentVerificationType,
   } = useTeam();
 
   // Use our new storage hook
@@ -210,8 +212,9 @@ export default function PlayGround({
   const validateTweets = (): boolean => {
     const STANDARD_LIMIT = 280;
     const EXTENDED_LIMIT = 25000;
-    const isUserVerified = verifiedType !== "none" && verifiedType !== null;
-    const MAX_CHARS = isUserVerified ? EXTENDED_LIMIT : STANDARD_LIMIT;
+    const subscriptionType = getCurrentSubscriptionType();
+    const hasExtendedCharacters = subscriptionType !== "None";
+    const MAX_CHARS = hasExtendedCharacters ? EXTENDED_LIMIT : STANDARD_LIMIT;
 
     const invalidTweets = threadContent.tweets.filter(
       (tweet) => tweet.content.length > MAX_CHARS
@@ -236,8 +239,9 @@ export default function PlayGround({
   const validateTweetsLength = (): boolean => {
     const STANDARD_LIMIT = 280;
     const EXTENDED_LIMIT = 25000;
-    const isUserVerified = verifiedType !== "none" && verifiedType !== null;
-    const MAX_CHARS = isUserVerified ? EXTENDED_LIMIT : STANDARD_LIMIT;
+    const subscriptionType = getCurrentSubscriptionType();
+    const hasExtendedCharacters = subscriptionType !== "None";
+    const MAX_CHARS = hasExtendedCharacters ? EXTENDED_LIMIT : STANDARD_LIMIT;
 
     return !threadContent.tweets.some(
       (tweet) => tweet.content.length > MAX_CHARS
@@ -1918,7 +1922,7 @@ export default function PlayGround({
                         {getTeamName()}
                       </span>
                       <VerificationBadge
-                        variant={verifiedType as BadgeVariant}
+                        variant={getCurrentVerificationType() as BadgeVariant}
                       />
                     </div>
 
@@ -1987,7 +1991,7 @@ export default function PlayGround({
                       adjustTextareaHeight(el);
                     }
                   }}
-                  isVerified={verifiedType !== "none" && verifiedType !== null}
+                  isVerified={getCurrentSubscriptionType() !== "None"}
                 />
 
                 {/* Media Preview */}
@@ -2035,9 +2039,7 @@ export default function PlayGround({
                     />
                     <CharacterCount
                       content={tweet.content}
-                      isVerified={
-                        verifiedType !== "none" && verifiedType !== null
-                      }
+                      isVerified={getCurrentSubscriptionType() !== "None"}
                     />
                     <MediaUpload
                       onUpload={(files) => handleMediaUpload(index, files)}

@@ -15,6 +15,7 @@ interface ReadOnlyTweetViewerProps {
     verifiedType?: string;
   };
   contentRefs?: React.RefObject<HTMLDivElement>[];
+  hasExtendedCharacters?: boolean;
 }
 
 export default function ReadOnlyTweetViewer({
@@ -22,12 +23,8 @@ export default function ReadOnlyTweetViewer({
   isThread,
   author,
   contentRefs,
+  hasExtendedCharacters = true,
 }: ReadOnlyTweetViewerProps) {
-  const isUserVerified =
-    author.verifiedType !== "none" &&
-    author.verifiedType !== null &&
-    author.verifiedType !== undefined;
-
   return (
     <div className="bg-gray-900 rounded-lg">
       {tweets.map((tweet, index) => (
@@ -81,7 +78,7 @@ export default function ReadOnlyTweetViewer({
                   className="text-white text-sm sm:text-base min-h-[60px] mt-2 w-full"
                   displayOnly
                   readOnly
-                  isVerified={isUserVerified}
+                  isVerified={hasExtendedCharacters}
                 />
               </div>
 
@@ -96,7 +93,8 @@ export default function ReadOnlyTweetViewer({
                     getMediaUrl={async (id: string) => id} // Return the URL as-is since it's already a signed URL
                     onRemove={function (index: number): void {
                       throw new Error("Function not implemented.");
-                    } }                  />
+                    }}
+                  />
                 </div>
               )}
 
