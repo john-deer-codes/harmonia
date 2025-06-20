@@ -1,6 +1,7 @@
 // src/components/editor/BrandCampaignSlots.tsx
 
 import React, { useState, useEffect } from "react";
+import toast from "react-hot-toast";
 import { useEditor } from "./context/Editor";
 import { useTeam } from "./context/TeamContext";
 import {
@@ -166,7 +167,7 @@ const BrandCampaignSlots: React.FC = () => {
 
   const handleCampaignSlotSubmit = async () => {
     if (!campaignSlot) {
-      alert("Please select a brand campaign slot");
+      toast.error("Please select a brand campaign slot");
       return;
     }
 
@@ -181,7 +182,7 @@ const BrandCampaignSlots: React.FC = () => {
         );
 
         if (!content) {
-          alert("Thread content not found");
+          toast.error("Thread content not found");
           return;
         }
 
@@ -231,7 +232,7 @@ const BrandCampaignSlots: React.FC = () => {
       hideEditor();
     } catch (err) {
       console.error("Error submitting to campaign slot:", err);
-      alert("Failed to submit content. Please try again.");
+      toast.error("Failed to submit content. Please try again.");
     } finally {
       setIsSubmitting(false);
     }

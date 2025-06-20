@@ -49,6 +49,7 @@ import {
 } from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { draftStorage } from "@/utils/localStorage";
+import toast from "react-hot-toast";
 
 export default function CampaignDetailPage({
   params,
@@ -151,7 +152,7 @@ export default function CampaignDetailPage({
   // Handle apply to campaign (non-owners only)
   const handleApplyCampaign = () => {
     if (!canApplyOrJoin) {
-      alert("Please connect your wallet to apply for this campaign");
+      toast.error("Please connect your wallet to apply for this campaign");
       return;
     }
     router.push(`/campaigns/${params.id}/apply`);
@@ -160,7 +161,7 @@ export default function CampaignDetailPage({
   // Handle create content (for open campaigns)
   const handleCreateContent = () => {
     if (!canApplyOrJoin) {
-      alert("Please connect your wallet to create content");
+      toast.error("Please connect your wallet to create content");
       return;
     }
     router.push(`/campaigns/${params.id}/create`);
@@ -170,7 +171,7 @@ export default function CampaignDetailPage({
   const handleShareCampaign = () => {
     const shareUrl = `${window.location.origin}/campaigns/${params.id}`;
     navigator.clipboard.writeText(shareUrl);
-    alert("Campaign URL copied to clipboard!");
+    toast.success("Campaign URL copied to clipboard!");
   };
 
   // Get badge variants based on status
@@ -1398,7 +1399,7 @@ export default function CampaignDetailPage({
                                     size="sm"
                                     className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
                                     onClick={() => {
-                                      alert(
+                                      toast(
                                         "Request changes functionality would be implemented here"
                                       );
                                     }}
@@ -1409,7 +1410,7 @@ export default function CampaignDetailPage({
                                     size="sm"
                                     className="bg-blue-500 hover:bg-blue-600 text-white"
                                     onClick={() => {
-                                      alert(
+                                      toast(
                                         "Approve content functionality would be implemented here"
                                       );
                                     }}
@@ -1826,7 +1827,7 @@ export default function CampaignDetailPage({
                         variant="outline"
                         className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
                         onClick={() => {
-                          alert(
+                          toast(
                             "Export analytics functionality would be implemented here"
                           );
                         }}
@@ -1839,7 +1840,7 @@ export default function CampaignDetailPage({
                         variant="outline"
                         className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
                         onClick={() => {
-                          alert(
+                          toast(
                             "Download report functionality would be implemented here"
                           );
                         }}
@@ -1851,7 +1852,7 @@ export default function CampaignDetailPage({
                       <Button
                         className="bg-blue-600 hover:bg-blue-700 text-white"
                         onClick={() => {
-                          alert(
+                          toast(
                             "Schedule report functionality would be implemented here"
                           );
                         }}
@@ -2112,7 +2113,7 @@ export default function CampaignDetailPage({
                     variant="outline"
                     className="bg-transparent border border-amber-600/50 text-amber-400 hover:bg-amber-950/20 hover:text-amber-300 p-4 h-auto flex-col items-start"
                     onClick={() => {
-                      alert(
+                      toast(
                         "Pause campaign functionality would be implemented here"
                       );
                     }}
@@ -2150,7 +2151,7 @@ export default function CampaignDetailPage({
                           "Are you sure you want to end this campaign early? This action cannot be undone."
                         )
                       ) {
-                        alert(
+                        toast(
                           "End campaign functionality would be implemented here"
                         );
                       }
@@ -2328,7 +2329,7 @@ export default function CampaignDetailPage({
               className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
               onClick={() => {
                 navigator.clipboard.writeText(params.id);
-                alert("Campaign ID copied to clipboard!");
+                toast.success("Campaign ID copied to clipboard!");
               }}
             >
               <Copy className="mr-2 h-4 w-4" />
@@ -2350,7 +2351,7 @@ export default function CampaignDetailPage({
                 size="sm"
                 className="bg-blue-600 hover:bg-blue-700 text-white"
                 onClick={() => {
-                  alert("Follow brand functionality would be implemented here");
+                  toast("Follow brand functionality would be implemented here");
                 }}
               >
                 <Star className="mr-2 h-4 w-4" />

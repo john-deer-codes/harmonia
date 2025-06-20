@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import toast from "react-hot-toast";
 
 // MediaUpload.tsx
 interface Props {
@@ -21,7 +22,7 @@ export default function MediaUpload({
     e.preventDefault();
     const files = Array.from(e.dataTransfer.files);
     if (files.length > maxFiles) {
-      alert(`Maximum of 4 files allowed`);
+      toast.error(`Maximum of 4 files allowed`);
       return;
     }
     onUpload(files);
@@ -31,7 +32,7 @@ export default function MediaUpload({
     if (disabled) return;
     const files = Array.from(e.target.files || []);
     if (files.length > maxFiles) {
-      alert(`Maximum of 4 files allowed`);
+      toast.error(`Maximum of 4 files allowed`);
       return;
     }
     onUpload(files);

@@ -1,6 +1,7 @@
 // components/editor/media/ImageTaggingModal.tsx
 
 import React, { useState, useEffect, useRef } from "react";
+import toast from "react-hot-toast";
 import { X } from "lucide-react";
 
 // Mock user data (replace with actual API call in production)
@@ -140,7 +141,7 @@ const ImageTaggingModal: React.FC<ImageTaggingModalProps> = ({
   // Handle tagging a user
   const handleTagUser = (user: User) => {
     if (taggedUsers.length >= 10) {
-      alert("You can tag up to 10 people");
+      toast.error("You can tag up to 10 people");
       return;
     }
 

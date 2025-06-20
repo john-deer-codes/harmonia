@@ -64,6 +64,7 @@ import {
 import { debounce } from "lodash";
 import { draftStorage } from "@/utils/localStorage";
 import { differenceInDays } from "date-fns";
+import toast from "react-hot-toast";
 
 // Categories for filtering
 const categories = [
@@ -529,7 +530,7 @@ export default function CampaignMarketplace() {
     campaign?: Campaign
   ) => {
     if (!connected) {
-      alert("Please connect your wallet to apply for campaigns");
+      toast.error("Please connect your wallet to apply for campaigns");
       return;
     }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import toast from "react-hot-toast";
 import {
   createChart,
   ColorType,
@@ -659,7 +660,7 @@ const CreatorTokenChart: React.FC = () => {
             tokens: balance.tokens + amount,
           });
         } else {
-          alert("Insufficient USDC balance");
+          toast.error("Insufficient USDC balance");
           setIsProcessing(false);
           return;
         }
@@ -670,7 +671,7 @@ const CreatorTokenChart: React.FC = () => {
             tokens: balance.tokens - amount,
           });
         } else {
-          alert("Insufficient token balance");
+          toast.error("Insufficient token balance");
           setIsProcessing(false);
           return;
         }

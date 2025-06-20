@@ -3,6 +3,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import toast from "react-hot-toast";
 import {
   ChevronDown,
   X,
@@ -644,7 +645,7 @@ const SchedulingPage: React.FC = () => {
   // Add a new one-off slot
   const addOneOffSlot = async () => {
     if (!newOneOffDate) {
-      alert("Please select a date for the one-off slot.");
+      toast.error("Please select a date for the one-off slot.");
       return;
     }
 
@@ -664,7 +665,9 @@ const SchedulingPage: React.FC = () => {
     }
 
     if (timeSlotExists(day, time, false, newOneOffDate)) {
-      alert(`All available time slots for this date are already scheduled.`);
+      toast.error(
+        `All available time slots for this date are already scheduled.`
+      );
       return;
     }
 
@@ -766,7 +769,7 @@ const SchedulingPage: React.FC = () => {
       const day = fullDays[date.getDay()];
 
       if (timeSlotExists(day, slotToUpdate.startTime, false, newDate)) {
-        alert(
+        toast.error(
           `A slot at ${slotToUpdate.startTime} already exists for this date.`
         );
         return;
@@ -799,12 +802,14 @@ const SchedulingPage: React.FC = () => {
             slotToUpdate.specificDate
           )
         ) {
-          alert(`A slot at ${newTime} already exists for this date.`);
+          toast.error(`A slot at ${newTime} already exists for this date.`);
           return;
         }
       } else {
         if (timeSlotExists(slotToUpdate.day, newTime, true)) {
-          alert(`A slot at ${newTime} already exists for ${slotToUpdate.day}.`);
+          toast.error(
+            `A slot at ${newTime} already exists for ${slotToUpdate.day}.`
+          );
           return;
         }
       }
@@ -843,12 +848,12 @@ const SchedulingPage: React.FC = () => {
   // Add a new tag
   const addTag = async () => {
     if (tags.length >= MAX_TAB_LENGTH) {
-      alert(`You can only create up to ${MAX_TAB_LENGTH} tags.`);
+      toast.error(`You can only create up to ${MAX_TAB_LENGTH} tags.`);
       return;
     }
 
     if (!newTagName.trim()) {
-      alert("Please enter a tag name.");
+      toast.error("Please enter a tag name.");
       return;
     }
 

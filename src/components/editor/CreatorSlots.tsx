@@ -1,6 +1,7 @@
 // src/components/editor/CreatorSlots.tsx
 
 import React, { useState, useEffect } from "react";
+import toast from "react-hot-toast";
 import { useEditor } from "./context/Editor";
 import { useTeam } from "./context/TeamContext";
 import { Calendar, Clock, RefreshCw, User } from "lucide-react";
@@ -133,7 +134,7 @@ const CreatorSlots: React.FC = () => {
 
   const handleSlotSubmit = async () => {
     if (!slot) {
-      alert("Please select a creator slot");
+      toast.error("Please select a creator slot");
       return;
     }
 
@@ -147,7 +148,7 @@ const CreatorSlots: React.FC = () => {
       );
 
       if (!content) {
-        alert("Thread content not found");
+        toast.error("Thread content not found");
         return;
       }
 
@@ -195,7 +196,7 @@ const CreatorSlots: React.FC = () => {
       hideEditor();
     } catch (err) {
       console.error("Error submitting to slot:", err);
-      alert("Failed to submit content. Please try again.");
+      toast.error("Failed to submit content. Please try again.");
     } finally {
       setIsSubmitting(false);
     }

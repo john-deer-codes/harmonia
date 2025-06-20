@@ -1068,7 +1068,7 @@ export default function CampaignApplication({
                                   className="h-auto p-0 ml-1 text-blue-400 hover:text-blue-300"
                                   onClick={() => {
                                     // In a real implementation, this would open a terms modal
-                                    alert(
+                                    toast(
                                       "Terms and conditions would be displayed in a modal"
                                     );
                                   }}

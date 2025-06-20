@@ -3,6 +3,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { Menu, X, Info, MessageCircle } from "lucide-react";
 import {
   UserAccountProvider,
@@ -86,7 +87,7 @@ function TwitterEditorContent() {
       if (draftStatus == "pending_approval") {
         // TODO: for now --need better fail safe ui;
         // need to let user know it's be submitted
-        alert(
+        toast(
           "This draft has been submitted already for revision. Please wait for approval"
         );
         return;

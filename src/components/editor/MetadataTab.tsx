@@ -1,5 +1,6 @@
 // src/components/editor/MetadataTab.tsx
 import React, { useState, useEffect, useCallback } from "react";
+import toast from "react-hot-toast";
 import { useEditor } from "./context/Editor";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 import {
@@ -576,12 +577,12 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
                       throw new Error("Failed to approve content");
                     }
 
-                    alert("Content approved successfully");
+                    toast.success("Content approved successfully");
                     hideEditor();
                     refreshSidebar();
                   } catch (error) {
                     console.error("Error approving content:", error);
-                    alert(
+                    toast.error(
                       "Failed to approve content: " +
                         (error instanceof Error
                           ? error.message
@@ -601,7 +602,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
                     );
                     if (reason === null) return; // User cancelled
                     if (reason.trim() === "") {
-                      alert("A rejection reason is required");
+                      toast.error("A rejection reason is required");
                       return;
                     }
 
@@ -627,12 +628,12 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
                       throw new Error("Failed to reject content");
                     }
 
-                    alert("Content rejected successfully");
+                    toast.success("Content rejected successfully");
                     hideEditor();
                     refreshSidebar();
                   } catch (error) {
                     console.error("Error rejecting content:", error);
-                    alert(
+                    toast.error(
                       "Failed to reject content: " +
                         (error instanceof Error
                           ? error.message

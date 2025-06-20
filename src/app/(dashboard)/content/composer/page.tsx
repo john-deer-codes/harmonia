@@ -129,7 +129,7 @@ const SearchPage = () => {
 
     // Check if adding these files would exceed the limit
     if (attachments.length + files.length > MAX_ATTACHMENTS) {
-      alert(
+      toast.error(
         `Can only add ${MAX_ATTACHMENTS - attachments.length} more attachment(s). Maximum of ${MAX_ATTACHMENTS} total.`
       );
       return;
@@ -157,7 +157,7 @@ const SearchPage = () => {
 
     // Show errors for invalid files
     if (invalidFiles.length > 0) {
-      alert(
+      toast.error(
         `Invalid files:\n${invalidFiles.join("\n")}\n\nOnly text-based files under 1MB are allowed (txt, csv, md, json, log)`
       );
     }
@@ -185,7 +185,7 @@ const SearchPage = () => {
         console.log(`Successfully added ${newAttachments.length} file(s)`);
       }
     } catch (error) {
-      alert("Error reading one or more files. Please try again.");
+      toast.error("Error reading one or more files. Please try again.");
     }
 
     // Reset file input

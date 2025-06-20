@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -185,8 +186,7 @@ export default function PaymentsPage() {
 
   const handleCopyTxHash = (hash: string) => {
     navigator.clipboard.writeText(hash);
-    // In a real app, show a toast notification
-    alert("Transaction hash copied to clipboard");
+    toast.success("Transaction hash copied to clipboard");
   };
 
   const handleViewOnExplorer = (txHash: string) => {
@@ -201,7 +201,7 @@ export default function PaymentsPage() {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       // Success - in a real app, this would be an actual API call
       setWithdrawDialogOpen(false);
-      alert("Withdrawal initiated successfully!");
+      toast.success("Withdrawal initiated successfully!");
     } catch (error) {
       console.error("Withdrawal failed:", error);
     } finally {

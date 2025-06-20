@@ -77,6 +77,7 @@ import { USDCMINT } from "@/utils/helm";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { nanoid } from "nanoid";
 import { draftStorage } from "@/utils/localStorage";
+import toast from "react-hot-toast";
 
 export default function CreateCampaignPage() {
   const { publicKey, connected } = useWallet();
@@ -411,7 +412,7 @@ export default function CreateCampaignPage() {
 
   const handleNext = () => {
     if (activeTab === "basics" && !validateBasicsTab()) {
-      alert("Please fill in all required fields before proceeding.");
+      toast.error("Please fill in all required fields before proceeding.");
       return;
     }
 
@@ -479,16 +480,16 @@ export default function CreateCampaignPage() {
 
   const handleSubmit = async () => {
     if (budgetError) {
-      alert(budgetError);
+      toast.error(budgetError);
       return;
     }
     if (!connected || !publicKey) {
-      alert("Please connect your wallet to create a campaign.");
+      toast.error("Please connect your wallet to create a campaign.");
       return;
     }
 
     if (!twitterId || !campaignId) {
-      alert("Missing Twitter ID or campaign ID.");
+      toast.error("Missing Twitter ID or campaign ID.");
       return;
     }
 
@@ -627,7 +628,7 @@ export default function CreateCampaignPage() {
       }
     } catch (error) {
       console.error("Error creating campaign:", error);
-      alert("Failed to create campaign. Please try again.");
+      toast.error("Failed to create campaign. Please try again.");
     } finally {
       setIsSubmitting(false);
       setShowConfirmDialog(false);
