@@ -31,6 +31,7 @@ interface PublishConfirmationModalProps {
   tweets: Tweet[];
   isThread: boolean;
   isLoading?: boolean;
+  hasExtendedCharacters?: boolean;
 }
 
 export default function PublishConfirmationModal({
@@ -40,6 +41,7 @@ export default function PublishConfirmationModal({
   tweets,
   isThread,
   isLoading = false,
+  hasExtendedCharacters = false,
 }: PublishConfirmationModalProps) {
   const now = new Date();
   const totalCharacters = tweets.reduce(
@@ -81,10 +83,33 @@ export default function PublishConfirmationModal({
       warnings.push("Your post appears to be empty");
     }
 
-    const longTweets = tweets.filter((tweet) => tweet.content.length > 250);
-    if (longTweets.length > 0) {
+    // Character limits based on subscription
+    const standardLimit = 280;
+    const extendedLimit = 25000;
+    const effectiveLimit = hasExtendedCharacters
+      ? extendedLimit
+      : standardLimit;
+    const warningThreshold = hasExtendedCharacters ? extendedLimit - 100 : 250; // Warn when close to limit
+
+    // Check for tweets exceeding the limit
+    const overLimitTweets = tweets.filter(
+      (tweet) => tweet.content.length > effectiveLimit
+    );
+    if (overLimitTweets.length > 0) {
       warnings.push(
-        `${longTweets.length} tweet${longTweets.length > 1 ? "s" : ""} close to character limit`
+        `${overLimitTweets.length} tweet${overLimitTweets.length > 1 ? "s" : ""} exceed${overLimitTweets.length === 1 ? "s" : ""} ${effectiveLimit} character limit`
+      );
+    }
+
+    // Check for tweets close to the limit (but not over)
+    const nearLimitTweets = tweets.filter(
+      (tweet) =>
+        tweet.content.length > warningThreshold &&
+        tweet.content.length <= effectiveLimit
+    );
+    if (nearLimitTweets.length > 0 && overLimitTweets.length === 0) {
+      warnings.push(
+        `${nearLimitTweets.length} tweet${nearLimitTweets.length > 1 ? "s" : ""} close to ${effectiveLimit} character limit`
       );
     }
 
@@ -96,10 +121,10 @@ export default function PublishConfirmationModal({
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent
-        className="sm:max-w-lg rounded-xl border border-neutral-800 bg-gradient-to-b from-neutral-900 to-neutral-950 shadow-2xl p-0 overflow-hidden max-h-[80vh] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
+        className="sm:max-w-lg rounded-xl border border-neutral-800 bg-gradient-to-b from-neutral-900 to-neutral-950 shadow-2xl p-0 overflow-hidden h-[80vh] max-h-[600px] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 flex flex-col"
         style={{ boxShadow: "0 8px 32px 0 rgba(0,0,0,0.35)" }}
       >
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-neutral-800">
+        <DialogHeader className="px-6 pt-6 pb-4 border-b border-neutral-800 flex-shrink-0">
           <DialogTitle className="flex items-center text-xl font-semibold text-white">
             <Send className="mr-2 h-5 w-5 text-blue-400" />
             Publish {isThread ? "Thread" : "Post"}
@@ -110,7 +135,7 @@ export default function PublishConfirmationModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="px-6 py-6">
+        <div className="px-6 py-6 flex-1 overflow-y-auto">
           {/* Content Preview */}
           <div className="bg-neutral-900 border border-neutral-700 rounded-lg p-4 mb-6">
             <div className="flex items-start gap-3 mb-3">
@@ -196,7 +221,7 @@ export default function PublishConfirmationModal({
           </div>
         </div>
 
-        <DialogFooter className="px-6 py-4 border-t border-neutral-800 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <DialogFooter className="px-6 py-4 border-t border-neutral-800 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end flex-shrink-0">
           <button
             onClick={onClose}
             disabled={isLoading}

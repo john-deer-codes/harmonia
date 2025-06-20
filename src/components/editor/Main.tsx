@@ -2183,6 +2183,7 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
         tweets={threadContent.tweets}
         isThread={isThread}
         isLoading={publishingStatus === "publishing"}
+        hasExtendedCharacters={getCurrentSubscriptionType() !== "None"}
       />
 
       {/* Publishing Modal */}
