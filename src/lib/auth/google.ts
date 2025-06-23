@@ -79,7 +79,7 @@ export async function handleGoogleCallback(request: NextRequest) {
     // Get user info from Google
     const userInfo = await getGoogleUserInfo(tokenData.accessToken);
 
-    console.log(" user info details", userInfo)
+    console.log(" user info details", userInfo);
 
     // Create or update user in database
     const user = await createOrUpdateUser(userInfo, tokenData);
@@ -87,8 +87,8 @@ export async function handleGoogleCallback(request: NextRequest) {
     // Create session
     await createUserSession(user, request);
 
-    // Redirect to return URL or dashboard
-    const returnUrl = request.cookies.get("returnUrl")?.value || "/dashboard";
+    // Redirect to return URL or content page
+    const returnUrl = request.cookies.get("returnUrl")?.value || "/content";
 
     // Clean up return URL cookie
     const response = NextResponse.redirect(new URL(returnUrl, request.url));
@@ -178,6 +178,7 @@ async function createOrUpdateUser(
       name: userInfo.name,
       profileImageUrl: userInfo.picture,
       emailVerified: userInfo.verified_email,
+      onboardingCompleted: true, // Skip onboarding for existing users too
       updatedAt: new Date(),
     },
     create: {
@@ -185,7 +186,7 @@ async function createOrUpdateUser(
       name: userInfo.name,
       profileImageUrl: userInfo.picture,
       emailVerified: userInfo.verified_email,
-      onboardingCompleted: false,
+      onboardingCompleted: true, // Skip onboarding for now - redirect to content
     },
   });
 
@@ -270,6 +271,16 @@ async function createUserSession(user: any, request: NextRequest) {
     sameSite: "lax",
     path: "/",
   });
+
+  // Set onboarding completion cookie if user has completed onboarding
+  if (user.onboardingCompleted) {
+    cookieStore.set("onboarding_complete", "true", {
+      path: "/",
+      httpOnly: false,
+      sameSite: "lax",
+      expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+    });
+  }
 
   await session.update("user_session", JSON.stringify(sessionData));
 }

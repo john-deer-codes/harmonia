@@ -9,10 +9,11 @@ export async function POST(req: NextRequest) {
     const tokens = session.get("twitter_session");
     const cookieStore = cookies();
 
-    // Clear authentication cookies
+    // Clear all authentication cookies
     cookieStore.delete("twitter_session");
     cookieStore.delete("twitter_tokens");
     cookieStore.delete("twitter_auth_state");
+    cookieStore.delete("user_session"); // Google session
     cookieStore.delete("codeVerifier");
     cookieStore.delete("state");
     cookieStore.delete("returnUrl");
@@ -21,6 +22,7 @@ export async function POST(req: NextRequest) {
     // Clear session data
     session.set("twitter_session", "");
     session.set("twitter_tokens", "");
+    session.set("user_session", ""); // Google session
     session.set("codeVerifier", "");
     session.set("state", "");
 
