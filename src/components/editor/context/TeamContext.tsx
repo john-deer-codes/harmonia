@@ -11,6 +11,7 @@ import { useUserAccount } from "./account";
 import { userPreferencesManager } from "@/utils/preferencesManager";
 import Image from "next/image";
 import { User, UserSquare2, Loader2 } from "lucide-react";
+import { draftStorage } from "@/utils/localStorage";
 
 interface Team {
   id: string;
@@ -337,12 +338,110 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
 
       setTeams([...memberTeams]);
 
-      // Default to user's personal team if no team is selected and we're done loading
-      if (!selectedTeamId && !isLoadingSelectedTeam) {
-        setSelectedTeamId(userId);
-      }
+      // Auto-detect newly created team for users who just connected a social account
+      const autoSwitchToNewTeam = async () => {
+        try {
+          // Check URL parameters for social account connection success
+          const urlParams = new URLSearchParams(window.location.search);
+          const twitterConnected =
+            urlParams.get("twitter_connected") === "true";
+          const linkedinConnected =
+            urlParams.get("linkedin_connected") === "true";
+          const socialAccountConnected = twitterConnected || linkedinConnected;
+
+          if (socialAccountConnected) {
+            const provider = twitterConnected ? "Twitter" : "LinkedIn";
+            console.log(
+              `🔍 Detected ${provider} connection, checking for new team...`
+            );
+
+            // Find a team where the user is the owner (auto-created team)
+            const ownedTeam = memberTeams.find(
+              (team) => team.role === "owner" && team.id !== userId
+            );
+
+            if (ownedTeam && (!selectedTeamId || selectedTeamId === userId)) {
+              console.log(
+                "✅ Auto-switching to newly created team:",
+                ownedTeam.name
+              );
+
+              // Transfer any in-memory drafts to the new team before switching
+              await transferMemoryDraftsToTeam(ownedTeam.id);
+
+              // Switch to the new team
+              setSelectedTeamId(ownedTeam.id);
+              await userPreferencesManager.setSelectedTeam(ownedTeam.id);
+
+              // Clean up URL parameters
+              const newUrl = new URL(window.location.href);
+              newUrl.searchParams.delete("twitter_connected");
+              newUrl.searchParams.delete("linkedin_connected");
+              window.history.replaceState({}, "", newUrl.toString());
+
+              console.log(
+                "🎉 Successfully switched to team and transferred drafts"
+              );
+              return; // Exit early, we've handled the auto-switch
+            }
+          }
+        } catch (error) {
+          console.error("Failed to auto-switch to new team:", error);
+        }
+
+        // Default behavior: use personal team if no team is selected and we're done loading
+        if (!selectedTeamId && !isLoadingSelectedTeam) {
+          setSelectedTeamId(userId);
+        }
+      };
+
+      autoSwitchToNewTeam();
     }
   }, [userId, teamMemberships, selectedTeamId, isLoadingSelectedTeam]);
+
+  // Function to transfer in-memory drafts to a team
+  const transferMemoryDraftsToTeam = async (teamId: string) => {
+    try {
+      console.log("🔄 Transferring memory drafts to team:", teamId);
+
+      // Get all current drafts that don't have a teamId set (memory drafts)
+      const [tweets, threads] = await Promise.all([
+        draftStorage.getTweets(),
+        draftStorage.getThreads(),
+      ]);
+
+      // Find drafts without team assignment (stored in memory/personal)
+      const memoryTweets = tweets.filter((tweet) => !tweet.teamId);
+      const memoryThreads = threads.filter((thread) => !thread.teamId);
+
+      if (memoryTweets.length === 0 && memoryThreads.length === 0) {
+        console.log("No memory drafts to transfer");
+        return;
+      }
+
+      console.log(
+        `Found ${memoryTweets.length} tweets and ${memoryThreads.length} threads to transfer`
+      );
+
+      // Update tweets to belong to the new team
+      for (const tweet of memoryTweets) {
+        const updatedTweet = { ...tweet, teamId };
+        await draftStorage.saveTweet(updatedTweet, true); // immediate save
+      }
+
+      // Update threads to belong to the new team
+      for (const thread of memoryThreads) {
+        const threadTweets = tweets.filter((t) => t.threadId === thread.id);
+        const updatedThread = { ...thread, teamId };
+        const updatedTweets = threadTweets.map((t) => ({ ...t, teamId }));
+        await draftStorage.saveThread(updatedThread, updatedTweets, true); // immediate save
+      }
+
+      console.log("✅ Successfully transferred drafts to team");
+    } catch (error) {
+      console.error("❌ Failed to transfer memory drafts to team:", error);
+    }
+  };
 
   // Function to check if user is admin of a team
   const isTeamAdmin = (teamId: string): boolean => {

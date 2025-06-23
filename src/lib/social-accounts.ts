@@ -1,4 +1,5 @@
 import { prismaDb } from "./db/prisma_service";
+import { teamService } from "./db/services";
 
 export interface SocialAccountData {
   provider: string;
@@ -89,6 +90,9 @@ export async function connectSocialAccount(params: ConnectSocialAccountParams) {
         isActive: true,
       },
     });
+
+    // Automatically create a team for this social account if one doesn't exist
+    await teamService.ensureTeamForSocialAccount(socialAccount.id);
 
     return socialAccount;
   } catch (error) {

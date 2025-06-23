@@ -311,6 +311,20 @@ export function UserAccountProvider({
         socialAccountTeamMemberships
       );
 
+      // Auto-select first available team if none is currently selected
+      const storedTeamId = localStorage.getItem("selectedTeamId");
+      let currentTeamId = storedTeamId;
+
+      // If no team is stored and user has team memberships, auto-select the first team
+      if (!storedTeamId && socialAccountTeamMemberships.length > 0) {
+        const firstTeam = socialAccountTeamMemberships[0].teams[0];
+        if (firstTeam) {
+          currentTeamId = firstTeam.id;
+          localStorage.setItem("selectedTeamId", firstTeam.id);
+          console.log("🎯 Auto-selected team:", firstTeam.name, firstTeam.id);
+        }
+      }
+
       setUserAccount({
         ...userDetails,
         handle: `@${userDetails.handle}`,
@@ -320,7 +334,7 @@ export function UserAccountProvider({
           userDetails.socialAccounts.find(
             (account) => account.provider !== "google"
           )?.id,
-        currentTeamId: localStorage.getItem("selectedTeamId"),
+        currentTeamId,
         isLoading: false,
       });
     } catch (error) {
@@ -380,6 +394,24 @@ export function UserAccountProvider({
       const socialAccountTeamMemberships =
         profileData.socialAccountTeamMemberships || [];
 
+      // Auto-select first available team if none is currently selected
+      const storedTeamId = localStorage.getItem("selectedTeamId");
+      let currentTeamId = storedTeamId;
+
+      // If no team is stored and user has team memberships, auto-select the first team
+      if (!storedTeamId && socialAccountTeamMemberships.length > 0) {
+        const firstTeam = socialAccountTeamMemberships[0].teams[0];
+        if (firstTeam) {
+          currentTeamId = firstTeam.id;
+          localStorage.setItem("selectedTeamId", firstTeam.id);
+          console.log(
+            "🎯 Auto-selected team in force reload:",
+            firstTeam.name,
+            firstTeam.id
+          );
+        }
+      }
+
       setUserAccount({
         ...userDetails,
         handle: `@${userDetails.handle}`,
@@ -389,7 +421,7 @@ export function UserAccountProvider({
           userDetails.socialAccounts.find(
             (account) => account.provider !== "google"
           )?.id,
-        currentTeamId: localStorage.getItem("selectedTeamId"),
+        currentTeamId,
         isLoading: false,
       });
     } catch (error) {

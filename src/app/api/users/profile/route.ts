@@ -105,8 +105,6 @@ export async function GET(req: NextRequest) {
         select: {
           id: true,
           name: true,
-          createdAt: true,
-          updatedAt: true,
           ownerSocialAccountId: true,
           owner: {
             select: {
@@ -116,18 +114,13 @@ export async function GET(req: NextRequest) {
               displayName: true,
               profileImageUrl: true,
               metadata: true,
-              alias: true,
-              user: {
-                select: {
-                  email: true,
-                  name: true,
-                },
-              },
             },
           },
         },
       });
     }
+
+    console.dir(teamsWithDetails, { depth: null });
 
     // Get engagement data
     const engagementData = await prismaDb.engagement_aggregations.findFirst({
@@ -163,9 +156,22 @@ export async function GET(req: NextRequest) {
       : null;
 
     // Build enriched team memberships
+    console.log(
+      `🔍 Processing ${allTeamMemberships.length} allTeamMemberships:`,
+      allTeamMemberships
+    );
+    console.log(
+      `🔍 Found ${teamsWithDetails.length} teamsWithDetails:`,
+      teamsWithDetails
+    );
+
     const enrichedTeamMemberships = allTeamMemberships.map((membership) => {
       const teamDetails = teamsWithDetails.find(
         (team) => team.id === membership.teamId
+      );
+      console.log(
+        `🔍 Processing membership for team ${membership.teamId}, found details:`,
+        teamDetails
       );
       return {
         ...membership,
@@ -180,6 +186,8 @@ export async function GET(req: NextRequest) {
         memberSocialAccount: membership.socialAccount,
       };
     });
+
+    console.log(`🏢 Final enrichedTeamMemberships:`, enrichedTeamMemberships);
 
     // Build social account team contexts
     const socialAccountTeamMemberships = userProfileData.socialAccounts.map(
@@ -196,6 +204,11 @@ export async function GET(req: NextRequest) {
             ownerSocialAccount: membership.team.owner,
           }));
 
+        console.log(
+          `🔍 Social account ${socialAccount.id} (${socialAccount.provider}) has ${socialAccountTeams.length} teams:`,
+          socialAccountTeams
+        );
+
         return {
           socialAccount: {
             ...socialAccount,
@@ -207,6 +220,11 @@ export async function GET(req: NextRequest) {
           teams: socialAccountTeams,
         };
       }
+    );
+
+    console.log(
+      `🏢 Final socialAccountTeamMemberships:`,
+      JSON.stringify(socialAccountTeamMemberships, null, 2)
     );
 
     // Build the response

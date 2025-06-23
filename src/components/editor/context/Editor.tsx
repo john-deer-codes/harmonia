@@ -424,6 +424,13 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     }
   }, [editorState.isVisible]);
 
+  // Refresh drafts when team changes to ensure proper filtering
+  useEffect(() => {
+    if (selectedTeamId !== null) {
+      refreshSidebar();
+    }
+  }, [selectedTeamId, refreshSidebar]);
+
   const contextValue: EditorContextType = {
     activeTab,
     setActiveTab,

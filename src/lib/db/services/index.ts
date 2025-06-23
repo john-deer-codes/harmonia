@@ -46,6 +46,7 @@ import {
   PrismaTwitterUserPoolService,
   createTwitterUserPoolService,
 } from "./twitter_user_pool_service";
+import { PrismaTeamService, createTeamService } from "./team-service";
 
 // Service instances
 let draftThreadsService: PrismaDraftThreadsService;
@@ -62,6 +63,7 @@ let auctionService: PrismaAuctionService;
 let slotService: PrismaSlotService;
 let engagementAggregationService: PrismaEngagementAggregationService;
 let twitterUserPoolService: PrismaTwitterUserPoolService;
+let teamService: PrismaTeamService;
 
 // Initialize all services
 function initializeServices() {
@@ -108,6 +110,9 @@ function initializeServices() {
   if (!twitterUserPoolService) {
     twitterUserPoolService = createTwitterUserPoolService(prismaDb);
   }
+  if (!teamService) {
+    teamService = createTeamService(prismaDb);
+  }
 }
 
 // Initialize services on module import
@@ -129,6 +134,7 @@ export {
   slotService,
   engagementAggregationService,
   twitterUserPoolService,
+  teamService,
 };
 
 // Types export
@@ -147,4 +153,5 @@ export type {
   PrismaSlotService,
   PrismaEngagementAggregationService,
   PrismaTwitterUserPoolService,
+  PrismaTeamService,
 };
