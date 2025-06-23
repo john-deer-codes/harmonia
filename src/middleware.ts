@@ -5,14 +5,18 @@ import type { NextRequest } from "next/server";
 
 export function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
+
+  // Check for both old Twitter session and new user session during migration
   const twitterSession = request.cookies.get("twitter_session")?.value;
+  const userSession = request.cookies.get("user_session")?.value;
+  const isAuthenticated = twitterSession || userSession;
 
   // Add a new cookie check for onboarding status
   const onboardingComplete =
     request.cookies.get("onboarding_complete")?.value === "true";
 
-  // Cache control headers logic remains the same
-  if (request.nextUrl.pathname.startsWith("/api/auth/twitter")) {
+  // Cache control headers for auth API routes
+  if (request.nextUrl.pathname.startsWith("/api/auth")) {
     requestHeaders.set(
       "Cache-Control",
       "no-store, no-cache, must-revalidate, proxy-revalidate"
@@ -33,14 +37,14 @@ export function middleware(request: NextRequest) {
 
   // Skip onboarding check for these routes
   const isAuthOrOnboardingRoute =
-    request.nextUrl.pathname.startsWith("/auth/twitter") ||
+    request.nextUrl.pathname.startsWith("/auth") ||
     request.nextUrl.pathname.startsWith("/onboarding");
 
   if (!isAuthOrOnboardingRoute) {
     // Handle authentication first
-    if (!twitterSession && isProtectedRoute) {
+    if (!isAuthenticated && isProtectedRoute) {
       const response = NextResponse.redirect(
-        new URL("/auth/twitter", request.url)
+        new URL("/auth/signin", request.url)
       );
 
       response.cookies.set("returnUrl", request.url, {
@@ -53,7 +57,7 @@ export function middleware(request: NextRequest) {
     }
 
     // Then handle onboarding for authenticated users
-    if (twitterSession && !onboardingComplete && isProtectedRoute) {
+    if (isAuthenticated && !onboardingComplete && isProtectedRoute) {
       const response = NextResponse.redirect(
         new URL("/onboarding", request.url)
       );
@@ -72,15 +76,15 @@ export function middleware(request: NextRequest) {
   }
 
   // Handle authentication routes
-  if (request.nextUrl.pathname.startsWith("/auth/twitter")) {
+  if (request.nextUrl.pathname.startsWith("/auth")) {
     const response = NextResponse.next({
       request: {
         headers: requestHeaders,
       },
     });
 
-    // CORS headers logic remains the same
-    if (request.nextUrl.pathname.startsWith("/api/auth/twitter")) {
+    // CORS headers for auth API routes
+    if (request.nextUrl.pathname.startsWith("/api/auth")) {
       response.headers.set("Access-Control-Allow-Credentials", "true");
       response.headers.set(
         "Access-Control-Allow-Origin",
@@ -119,8 +123,8 @@ export const config = {
     "/system-config/:path*",
     "/team/:path*",
     // Auth and onboarding routes
-    "/auth/twitter",
-    "/api/auth/twitter/:path*",
+    "/auth/:path*",
+    "/api/auth/:path*",
     "/onboarding/:path*",
   ],
 };

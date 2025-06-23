@@ -1,0 +1,194 @@
+import { useState, useEffect, useCallback, createContext, useContext } from 'react';
+import { TeamRole } from '@prisma/client';
+import { SocialAccountTeamContext } from '../lib/db/services/social-team-service';
+
+interface SocialAccountTeamState {
+  contexts: SocialAccountTeamContext[];
+  currentSocialAccountId: string | null;
+  currentTeamId: string | null;
+  isLoading: boolean;
+  error: string | null;
+}
+
+interface SocialAccountTeamActions {
+  switchContext: (socialAccountId: string, teamId?: string) => void;
+  refreshContexts: () => Promise<void>;
+  getCurrentContext: () => SocialAccountTeamContext | null;
+  hasTeamPermission: (permission: TeamRole) => boolean;
+}
+
+type SocialAccountTeamHook = SocialAccountTeamState & SocialAccountTeamActions;
+
+// Context for sharing the team state across components
+const SocialAccountTeamContext = createContext<SocialAccountTeamHook | null>(null);
+
+export const useSocialAccountTeamContext = (): SocialAccountTeamHook => {
+  const [state, setState] = useState<SocialAccountTeamState>({
+    contexts: [],
+    currentSocialAccountId: null,
+    currentTeamId: null,
+    isLoading: true,
+    error: null,
+  });
+
+  // Load social account contexts from API
+  const loadContexts = useCallback(async () => {
+    try {
+      setState(prev => ({ ...prev, isLoading: true, error: null }));
+
+      const response = await fetch('/api/team/social-contexts');
+      if (!response.ok) {
+        throw new Error('Failed to load social account contexts');
+      }
+
+      const contexts: SocialAccountTeamContext[] = await response.json();
+      
+      setState(prev => ({
+        ...prev,
+        contexts,
+        isLoading: false,
+        // Auto-select first available context if none selected
+        currentSocialAccountId: prev.currentSocialAccountId || contexts[0]?.socialAccount.id || null,
+        currentTeamId: prev.currentTeamId || contexts[0]?.teams[0]?.id || null,
+      }));
+    } catch (error) {
+      setState(prev => ({
+        ...prev,
+        isLoading: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      }));
+    }
+  }, []);
+
+  // Switch to a specific social account and optional team
+  const switchContext = useCallback((socialAccountId: string, teamId?: string) => {
+    setState(prev => {
+      const context = prev.contexts.find(c => c.socialAccount.id === socialAccountId);
+      if (!context) {
+        return { ...prev, error: 'Social account context not found' };
+      }
+
+      // If teamId provided, verify it exists for this social account
+      let selectedTeamId = teamId;
+      if (teamId && !context.teams.find(t => t.id === teamId)) {
+        selectedTeamId = context.teams[0]?.id || null;
+      } else if (!teamId) {
+        selectedTeamId = context.teams[0]?.id || null;
+      }
+
+      // Store selection in localStorage for persistence
+      localStorage.setItem('selectedSocialAccountId', socialAccountId);
+      if (selectedTeamId) {
+        localStorage.setItem('selectedTeamId', selectedTeamId);
+      }
+
+      return {
+        ...prev,
+        currentSocialAccountId: socialAccountId,
+        currentTeamId: selectedTeamId,
+        error: null,
+      };
+    });
+  }, []);
+
+  // Get the current context
+  const getCurrentContext = useCallback((): SocialAccountTeamContext | null => {
+    const { contexts, currentSocialAccountId } = state;
+    return contexts.find(c => c.socialAccount.id === currentSocialAccountId) || null;
+  }, [state.contexts, state.currentSocialAccountId]);
+
+  // Check if current context has specific team permission
+  const hasTeamPermission = useCallback((requiredRole: TeamRole): boolean => {
+    const currentContext = getCurrentContext();
+    if (!currentContext || !state.currentTeamId) return false;
+
+    const currentTeam = currentContext.teams.find(t => t.id === state.currentTeamId);
+    if (!currentTeam) return false;
+
+    // Role hierarchy: owner > admin > member
+    const roleHierarchy = {
+      [TeamRole.owner]: 3,
+      [TeamRole.admin]: 2,
+      [TeamRole.member]: 1,
+    };
+
+    return roleHierarchy[currentTeam.role] >= roleHierarchy[requiredRole];
+  }, [getCurrentContext, state.currentTeamId]);
+
+  // Refresh contexts (useful after team changes)
+  const refreshContexts = useCallback(async () => {
+    await loadContexts();
+  }, [loadContexts]);
+
+  // Load contexts on mount and restore selections from localStorage
+  useEffect(() => {
+    const storedSocialAccountId = localStorage.getItem('selectedSocialAccountId');
+    const storedTeamId = localStorage.getItem('selectedTeamId');
+
+    if (storedSocialAccountId) {
+      setState(prev => ({
+        ...prev,
+        currentSocialAccountId: storedSocialAccountId,
+        currentTeamId: storedTeamId,
+      }));
+    }
+
+    loadContexts();
+  }, [loadContexts]);
+
+  return {
+    ...state,
+    switchContext,
+    refreshContexts,
+    getCurrentContext,
+    hasTeamPermission,
+  };
+};
+
+// Provider component
+export const SocialAccountTeamProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const teamContext = useSocialAccountTeamContext();
+
+  return (
+    <SocialAccountTeamContext.Provider value={teamContext}>
+      {children}
+    </SocialAccountTeamContext.Provider>
+  );
+};
+
+// Hook to consume the context
+export const useSocialAccountTeam = (): SocialAccountTeamHook => {
+  const context = useContext(SocialAccountTeamContext);
+  if (!context) {
+    throw new Error('useSocialAccountTeam must be used within SocialAccountTeamProvider');
+  }
+  return context;
+};
+
+// Convenience hooks for common operations
+export const useCurrentSocialAccount = () => {
+  const { getCurrentContext } = useSocialAccountTeam();
+  const currentContext = getCurrentContext();
+  return currentContext?.socialAccount || null;
+};
+
+export const useCurrentTeam = () => {
+  const { getCurrentContext, currentTeamId } = useSocialAccountTeam();
+  const currentContext = getCurrentContext();
+  return currentContext?.teams.find(t => t.id === currentTeamId) || null;
+};
+
+export const useTeamPermissions = () => {
+  const { hasTeamPermission } = useSocialAccountTeam();
+  
+  return {
+    canInviteMembers: hasTeamPermission(TeamRole.admin),
+    canManageTeam: hasTeamPermission(TeamRole.admin),
+    canDeleteTeam: hasTeamPermission(TeamRole.owner),
+    canPostContent: hasTeamPermission(TeamRole.member),
+    canEditContent: hasTeamPermission(TeamRole.member),
+    canApproveContent: hasTeamPermission(TeamRole.admin),
+  };
+};
+
+export default useSocialAccountTeamContext; 

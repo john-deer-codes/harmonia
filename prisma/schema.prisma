@@ -15,6 +15,148 @@ generator client {
 // USER AUTHENTICATION & PROFILE
 //==============================================================================
 
+/// Primary user accounts with Google authentication
+/// Users only handle authentication and subscription billing
+model users {
+  id                  String  @id @default(cuid()) // Primary user ID
+  email               String  @unique // Google email (primary identifier)
+  name                String // Full name from Google
+  profileImageUrl     String? // Profile picture URL
+  emailVerified       Boolean @default(false)
+  onboardingCompleted Boolean @default(false)
+
+  // Payment & Billing (user-level since billing is tied to the person/organization)
+  walletAddress String? @unique // Blockchain wallet address
+
+  // Metadata
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Social Accounts - Content is owned by social accounts, not users
+  socialAccounts social_accounts[]
+
+  // User-level notifications (for account management, billing, etc.)
+  notification_preferences notification_preferences[]
+  notifications            notifications[]
+  actorNotifications       notifications[]            @relation("NotificationTrigger")
+
+
+
+  // Team management (user-level since teams are organizational)
+  teamMemberships team_members[] @relation("UserTeamMemberships")
+  createdInvites  team_invites[] @relation("UserCreatedInvites")
+  acceptedInvites team_invites[] @relation("UserAcceptedInvites")
+  ownedTeam       teams?         @relation("NewTeamOwner")
+
+  // Billing & Subscriptions (user-level)
+  transactions                 transactions[]
+  subscriptions                subscriptions[]
+  subscription_usage           subscription_usage[]
+  payment_methods              payment_methods[]
+  financial_monthly_aggregates financial_monthly_aggregates[]
+  transaction_disputes         transaction_disputes[]
+
+  // Legacy relationships (will be deprecated after migration)
+  user_slots                user_slots[] // DEPRECATED: Use social_account_slots
+  user_tags                 user_tags[] // DEPRECATED: Use social_account_tags
+  draftThreads              draft_threads[] // DEPRECATED: Use socialAccountId on draft_threads
+  scheduledThreads          scheduled_threads[] // DEPRECATED: Use socialAccountId
+  published_content         published_content[] // DEPRECATED: Use socialAccountId
+    // Legacy: Comments on shared content (DEPRECATED - use social account cnomments)
+  sharedDraftComments shared_draft_comments[] // DEPRECATED: Comments created by user
+  engagement_metrics        engagement_metrics[] // DEPRECATED: Use socialAccountId
+  engagement_aggregations   engagement_aggregations[] // DEPRECATED: Use socialAccountId
+  sharedDrafts              shared_drafts[] // DEPRECATED: Use sharedBySocialAccountId
+  auctions                  auctions[] // DEPRECATED: Use creatorSocialAccountId
+  bids                      bids[] // DEPRECATED: Use bidderSocialAccountId
+  createdSlots              won_bids[]             @relation("UserCreatedAuctionSlots") // DEPRECATED
+  boughtSlots               won_bids[]             @relation("UserBoughtAuctionSlots") // DEPRECATED
+  ownedCampaigns            campaigns[]            @relation("campaignOwner") // DEPRECATED: Use ownerSocialAccountId
+  campaign_applications     campaign_applications[] // DEPRECATED: Use applicantSocialAccountId
+  ownedCampaignSlots        won_campaign_bids[]    @relation("campaignSlotOwner") // DEPRECATED
+  creatorCampaignSlots      won_campaign_bids[]    @relation("campaignSlotCreator") // DEPRECATED
+  campaign_creators         campaign_creators[] // DEPRECATED
+  won_campaign_bids         won_campaign_bids[] // DEPRECATED
+
+  @@map("users")
+}
+
+/// Social media account connections
+/// Social accounts own all content creation, campaigns, slots, etc.
+model social_accounts {
+  id              String    @id @default(cuid())
+  userId          String // Foreign key to users table
+  provider        String // 'twitter', 'linkedin', 'tiktok', etc.
+  providerUserId  String // Provider's user ID
+  username        String? // Handle/username on the platform
+  displayName     String? // Display name on the platform
+  profileImageUrl String? // Profile image URL
+  accessToken     String // OAuth access token
+  refreshToken    String? // OAuth refresh token (if available)
+  expiresAt       DateTime? // Token expiration
+
+  // Provider-specific metadata
+  metadata Json? // Store provider-specific data (followers, following, verification, verifiedType, SubscriptionType, Audience demography etc.)
+
+  isDefault Boolean @default(false) // Default account for posting (per provider)
+  isActive  Boolean @default(false) // Account is active and usable
+  alias     String? // User-defined alias for this account (e.g., "Personal Twitter", "Business Twitter")
+
+  // Content preferences and settings (moved from users)
+  contentPreferences Json? // Content preferences for this social account
+  slotConfig         Json? // Slot configuration settings for this account
+  timezone           String? @default("UTC") // Timezone for this social account
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  user users @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Content ownership (social accounts create and own content)
+  socialAccountSlots    social_account_slots[] // Slots owned by this social account
+  socialAccountTags     social_account_tags[] // Tags owned by this social account
+  draftThreads          draft_threads[] @relation("SocialAccountDraftThreads") // Draft threads by this social account
+  scheduledThreads      scheduled_threads[] @relation("SocialAccountScheduledThreads") // Scheduled content
+  publishedContent      published_content[] @relation("SocialAccountPublishedContent") // Published content
+  engagementMetrics     engagement_metrics[] @relation("SocialAccountEngagement") // Engagement metrics
+  sharedDrafts          shared_drafts[] @relation("SocialAccountSharedDrafts") // Drafts shared by this account
+  sharedDraftComments   shared_draft_comments[] @relation("SocialAccountDraftComments") // Comments by this social account
+
+  // Campaign participation (social accounts participate in campaigns)
+  ownedCampaigns           campaigns[] @relation("SocialAccountOwnedCampaigns") // Campaigns owned by this account
+  campaignApplications     campaign_applications[] @relation("SocialAccountCampaignApplications") // Applications made by this account
+  campaignCreatorSlots     campaign_creators[] @relation("SocialAccountCreatorProfile") // Creator participation in campaigns
+  ownedCampaignSlots       won_campaign_bids[] @relation("SocialAccountCampaignSlotOwner") // Campaign slots owned by this account
+  creatorCampaignSlots     won_campaign_bids[] @relation("SocialAccountCampaignSlotCreator") // Campaign slots created by this account
+  wonCampaignBids          won_campaign_bids[] @relation("SocialAccountWonCampaignBids") // All won campaign bids
+  
+  // Slot auctions (social accounts create and bid on slots)
+  createdAuctions auctions[] @relation("SocialAccountCreatedAuctions") // Auctions created by this account
+  placedBids      bids[] @relation("SocialAccountPlacedBids") // Bids placed by this account
+  createdSlots    won_bids[] @relation("SocialAccountCreatedAuctionSlots") // Auction slots created by this account
+  boughtSlots     won_bids[] @relation("SocialAccountBoughtAuctionSlots") // Auction slots bought by this account
+  
+  // Engagement and aggregations
+  engagementAggregations engagement_aggregations[] @relation("SocialAccountEngagementAggregations") // Engagement aggregations for this account
+
+  // Team relationships (social accounts can be in teams)
+  teamMemberships     team_members[] // Social account can be in multiple teams
+  teamInvitesReceived team_invites[] @relation("InviteTargetSocialAccount") // Invites TO this social account
+  teamInvitesCreated  team_invites[] @relation("InviteCreatedBySocialAccount") // Invites created BY this social account
+  teamInvitesAccepted team_invites[] @relation("InviteAcceptedBySocialAccount") // Invites accepted BY this social account
+  team_invites        team_invites[]
+  ownedTeams          teams[]        @relation("TeamOwnerSocialAccount") // Teams owned by this social account
+  teams               teams?         @relation(fields: [teamsId], references: [id])
+  teamsId             String?
+
+  @@unique([provider, providerUserId]) // Each platform account can only be connected once
+  @@index([userId])
+  @@index([provider])
+  @@index([userId, provider]) // For efficient queries when filtering by user and provider
+  @@map("social_accounts")
+}
+
 /// Stores email verification codes temporarily
 model verification_codes {
   id        String   @id @default(cuid())
@@ -28,6 +170,7 @@ model verification_codes {
   @@index([email, expiresAt])
 }
 
+/// Legacy table - will be migrated to new structure
 /// Stores user authentication tokens and profile information
 /// This model is the central user identity for the application
 model user_tokens {
@@ -127,14 +270,17 @@ model draft_threads {
   status       DraftStatus
   tags         Json? // JSON array of content tags/categories
   checklist    Json? // JSON array of checklist items
-  slotId       String? // Optional reference to a user_slot
+  slotId       String? // Optional reference to a user_slot (DEPRECATED)
+  socialAccountSlotId String? // Reference to social_account_slot (NEW)
   scheduledFor String? // ISO date string for auction start
   campaignId   String? // Optional reference to a campaign
 
   // Relationships - ownership & child tweets
-  userId String // Owner of this thread
-  user   user_tokens    @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  tweets draft_tweets[] // Individual tweets in this thread
+  userId          String  // Owner of this thread (DEPRECATED)
+  socialAccountId String? // Social account that owns this draft (NEW)
+  user            user_tokens     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  socialAccount   social_accounts? @relation("SocialAccountDraftThreads", fields: [socialAccountId], references: [id], onDelete: Cascade)
+  tweets          draft_tweets[]  // Individual tweets in this thread
 
   // Team collaboration fields
   teamId String? // Team this thread belongs to (if any)
@@ -146,8 +292,9 @@ model draft_threads {
   rejectedAt      String? // Rejection timestamp
   rejectionReason String? // Reason for rejection
 
-  // Slot relationship
-  slot user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  // Slot relationships
+  slot              user_slots?           @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  socialAccountSlot social_account_slots? @relation(fields: [socialAccountSlotId], references: [id], onDelete: SetNull)
 
   // Campaign relationship
   campaign campaigns? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
@@ -155,11 +302,15 @@ model draft_threads {
   // New relationship field
   scheduledThreads   scheduled_threads[]  @relation("DraftThreadToScheduled")
   engagement_metrics engagement_metrics[]
+  users              users?               @relation(fields: [usersId], references: [id])
+  usersId            String?
 
   // Indexes for query optimization
   @@index([teamId]) // For retrieving team's thread drafts
   @@index([userId]) // For retrieving user's threads
+  @@index([socialAccountId]) // For retrieving social account's threads
   @@index([slotId]) // For retrieving threads associated with a slot
+  @@index([socialAccountSlotId]) // For retrieving threads associated with social account slot
   @@index([campaignId]) // For retrieving threads associated with a campaign
 }
 
@@ -170,8 +321,10 @@ model scheduled_threads {
   scheduledFor String // Publication date/time
   status       ScheduleStatus
   createdAt    String // Creation timestamp
-  error        String? // Error message if publication failed
-  slotId       String? // Optional reference to a user_slot
+  error               String? // Error message if publication failed
+  slotId              String? // Optional reference to a user_slot
+  socialAccountSlotId String? // Reference to social_account_slot
+  socialAccountId     String? // Social account that owns this scheduled thread
 
   // Relationships - ownership & child tweets
   userId String // Owner of this scheduled thread
@@ -186,7 +339,11 @@ model scheduled_threads {
   sourceDraft   draft_threads? @relation("DraftThreadToScheduled", fields: [sourceDraftId], references: [id], onDelete: SetNull)
 
   // Slot relationship
-  slot user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  slot              user_slots?           @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  socialAccountSlot social_account_slots? @relation(fields: [socialAccountSlotId], references: [id], onDelete: SetNull)
+  socialAccount     social_accounts?      @relation("SocialAccountScheduledThreads", fields: [socialAccountId], references: [id], onDelete: Cascade)
+  users             users?                @relation(fields: [usersId], references: [id])
+  usersId           String?
 
   // Indexes for query optimization
   @@index([userId]) // For retrieving user's scheduled threads
@@ -207,10 +364,12 @@ model shared_drafts {
   expiresAt  String // Expiration timestamp
   canComment Boolean @default(false) // Whether comments are allowed
 
-  status     DraftStatus @default(draft)
+  status              DraftStatus @default(draft)
   // LOL
-  slotId     String? // Optional reference to a user_slot
-  campaignId String? // Optional reference to a campaign
+  slotId              String? // Optional reference to a user_slot
+  socialAccountSlotId String? // Reference to social account slot
+  socialAccountId     String? // Social account that created this draft
+  campaignId          String? // Optional reference to a campaign
 
   teamId String? // Team that created this shared draft (if any)
 
@@ -229,12 +388,16 @@ model shared_drafts {
   creator  user_tokens             @relation(fields: [creatorId], references: [userId], onDelete: Cascade)
   won_bids won_bids?
 
-  // Add these two relationship fields:
-  slot     user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
-  campaign campaigns?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-  team     teams?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  // Add these relationship fields:
+  slot              user_slots?           @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  socialAccountSlot social_account_slots? @relation(fields: [socialAccountSlotId], references: [id], onDelete: SetNull)
+  socialAccount     social_accounts?      @relation("SocialAccountSharedDrafts", fields: [socialAccountId], references: [id], onDelete: SetNull)
+  campaign          campaigns?            @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  team              teams?                @relation(fields: [teamId], references: [id], onDelete: SetNull)
 
   campaignSlot won_campaign_bids?
+  users        users?             @relation(fields: [usersId], references: [id])
+  usersId      String?
 
   // Indexes for query optimization
   @@index([teamId]) // For retrieving team's shared drafts  @@index([draftId]) // For retrieving shared draft info
@@ -246,14 +409,15 @@ model shared_drafts {
 
 /// Stores comments on shared drafts
 model shared_draft_comments {
-  id            String  @id // Unique identifier for comment
-  sharedDraftId String // ID of the shared draft
-  content       String // Comment text content
-  authorId      String? // User ID of commenter (null if anonymous)
-  authorName    String // Display name of commenter
-  createdAt     String // Creation timestamp
-  position      Int? // Position in thread (for thread comments)
-  metadata      String  @default("{}") // JSON with highlight ranges, etc.
+  id                    String  @id // Unique identifier for comment
+  sharedDraftId         String // ID of the shared draft
+  content               String // Comment text content
+  authorId              String? // User ID of commenter (DEPRECATED - null if anonymous)
+  authorSocialAccountId String? // Social account ID of commenter (NEW)
+  authorName            String // Display name of commenter
+  createdAt             String // Creation timestamp
+  position              Int? // Position in thread (for thread comments)
+  metadata              String  @default("{}") // JSON with highlight ranges, etc.
 
   // New field for parent comment (nullable, only root has null)
   parentCommentId String? @unique // Only one reply per comment
@@ -264,14 +428,18 @@ model shared_draft_comments {
   resolvedBy String? // User ID who resolved the comment
 
   // Relationships
-  author        user_tokens?           @relation(fields: [authorId], references: [userId], onDelete: SetNull)
-  sharedDraft   shared_drafts          @relation(fields: [sharedDraftId], references: [id], onDelete: Cascade)
-  parentComment shared_draft_comments? @relation("CommentReply", fields: [parentCommentId], references: [id], onDelete: SetNull)
-  reply         shared_draft_comments? @relation("CommentReply")
+  author              user_tokens?      @relation(fields: [authorId], references: [userId], onDelete: SetNull)
+  authorSocialAccount social_accounts?  @relation("SocialAccountDraftComments", fields: [authorSocialAccountId], references: [id], onDelete: SetNull)
+  sharedDraft         shared_drafts     @relation(fields: [sharedDraftId], references: [id], onDelete: Cascade)
+  parentComment       shared_draft_comments? @relation("CommentReply", fields: [parentCommentId], references: [id], onDelete: SetNull)
+  reply               shared_draft_comments? @relation("CommentReply")
+  users               users?            @relation(fields: [usersId], references: [id])
+  usersId             String?
 
   // Indexes for query optimization
   @@index([resolved]) // For filtering by resolution status
-  @@index([authorId]) // For retrieving user's comments
+  @@index([authorId]) // For retrieving user's comments (DEPRECATED)
+  @@index([authorSocialAccountId]) // For retrieving social account's comments (NEW)
   @@index([sharedDraftId]) // For retrieving comments on a shared draft
   @@index([parentCommentId]) // For retrieving replies
 }
@@ -309,10 +477,18 @@ model teams {
   createdAt String // Creation timestamp
   updatedAt String // Last update timestamp
 
+  // Ownership relationships
+  owner      user_tokens? @relation("teamOwner", fields: [id], references: [userId]) // Legacy owner relationship - DEPRECATED
+  newOwner   users?       @relation("NewTeamOwner", fields: [newOwnerId], references: [id]) // User owner relationship - DEPRECATED
+  newOwnerId String?      @unique // Foreign key for user owner - DEPRECATED
+
+  // NEW: Social account ownership - teams are owned by social accounts
+  ownerSocialAccount   social_accounts? @relation("TeamOwnerSocialAccount", fields: [ownerSocialAccountId], references: [id])
+  ownerSocialAccountId String? // Foreign key for social account owner (not unique since one social account can own multiple teams)
+
   // Relationships - members & content
   members                      team_members[] // Team members
   invites                      team_invites[] // Pending team invitations
-  owner                        user_tokens?                   @relation("teamOwner", fields: [id], references: [userId]) // Team owner (team.id = user.userId)
   draft_threads                draft_threads[] // Team's draft threads
   scheduled_threads            scheduled_threads[] // Team's scheduled threads
   published_content            published_content[]
@@ -322,24 +498,36 @@ model teams {
   shared_drafts                shared_drafts[]
   transactions                 transactions[]
   financial_monthly_aggregates financial_monthly_aggregates[]
+  social_accounts              social_accounts[]
 }
 
 /// Stores team membership information
 model team_members {
   id       String   @id // Unique identifier for membership record
   teamId   String // Team ID
-  userId   String // User ID
+  userId   String? // User ID (legacy - references user_tokens)
   role     TeamRole
   joinedAt String // Join timestamp
 
+  // New field for users table  
+  newUserId String? // References new users table
+
+  // NEW: Social account-based membership
+  socialAccountId String? // References social_accounts table
+
   // Relationships
-  team teams       @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  team          teams            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user          user_tokens?     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  newUser       users?           @relation("UserTeamMemberships", fields: [newUserId], references: [id], onDelete: Cascade)
+  socialAccount social_accounts? @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
 
   // Constraints & indexes
-  @@unique([teamId, userId]) // Ensures unique membership
+  @@unique([teamId, userId]) // Ensures unique membership (legacy)
+  @@unique([teamId, socialAccountId]) // Ensures unique social account membership
   @@index([teamId]) // For retrieving team members
-  @@index([userId]) // For retrieving user's teams
+  @@index([userId]) // For retrieving user's teams (legacy)
+  @@index([newUserId]) // For new user system
+  @@index([socialAccountId]) // For social account team queries
 }
 
 /// Stores team invitations
@@ -353,22 +541,47 @@ model team_invites {
   createdAt String // Creation timestamp
   expiresAt String // Expiration timestamp
 
-  // Creator & acceptor
-  createdBy  String // User ID who created the invite
+  // Creator & acceptor (legacy fields)
+  createdBy  String? // User ID who created the invite (legacy)
   acceptedAt String? // Acceptance timestamp
-  acceptedBy String? // User ID who accepted the invite
+  acceptedBy String? // User ID who accepted the invite (legacy)
+
+  // New fields for users table
+  newCreatedBy  String? // References new users table
+  newAcceptedBy String? // References new users table
+
+  // NEW: Social account-specific invitations
+  socialAccountId  String? // Specific social account being invited
+  provider         String? // Platform type (twitter, linkedin, etc.)
+  providerUsername String? // Platform username/handle
+
+  // NEW: Social account creator/acceptor tracking
+  createdBySocialAccountId  String? // Social account that created this invite
+  acceptedBySocialAccountId String? // Social account that accepted this invite
 
   // Relationships
-  team     teams        @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  creator  user_tokens  @relation(name: "inviteCreator", fields: [createdBy], references: [userId], onDelete: Cascade)
-  acceptor user_tokens? @relation(name: "inviteAcceptor", fields: [acceptedBy], references: [userId], onDelete: SetNull)
+  team                    teams            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  creator                 user_tokens?     @relation(name: "inviteCreator", fields: [createdBy], references: [userId], onDelete: Cascade)
+  acceptor                user_tokens?     @relation(name: "inviteAcceptor", fields: [acceptedBy], references: [userId], onDelete: SetNull)
+  newCreator              users?           @relation("UserCreatedInvites", fields: [newCreatedBy], references: [id], onDelete: Cascade)
+  newAcceptor             users?           @relation("UserAcceptedInvites", fields: [newAcceptedBy], references: [id], onDelete: SetNull)
+  socialAccount           social_accounts? @relation("InviteTargetSocialAccount", fields: [socialAccountId], references: [id], onDelete: Cascade)
+  createdBySocialAccount  social_accounts? @relation("InviteCreatedBySocialAccount", fields: [createdBySocialAccountId], references: [id], onDelete: SetNull)
+  acceptedBySocialAccount social_accounts? @relation("InviteAcceptedBySocialAccount", fields: [acceptedBySocialAccountId], references: [id], onDelete: SetNull)
+  social_accounts         social_accounts? @relation(fields: [social_accountsId], references: [id])
+  social_accountsId       String?
 
   // Indexes for query optimization
   @@index([teamId]) // For retrieving team's invites
   @@index([email]) // For checking existing invites by email
   @@index([token]) // For retrieving invite by token
   @@index([status]) // For filtering by status
-  @@index([createdBy]) // For retrieving invites created by user
+  @@index([createdBy]) // For retrieving invites created by user (legacy)
+  @@index([newCreatedBy]) // For new user system
+  @@index([socialAccountId]) // For social account specific invites
+  @@index([provider, providerUsername]) // For platform-specific invites
+  @@index([createdBySocialAccountId]) // For invites created by social account
+  @@index([acceptedBySocialAccountId]) // For invites accepted by social account
 }
 
 /// Stores records of successfully published content to Twitter
@@ -378,8 +591,10 @@ model published_content {
   publishedAt     String // Publication timestamp (ISO format)
   twitterIds      String // JSON array of Twitter post IDs
   transactionHash String? // Blockchain verification hash (if available)
-  status          PublishStatus
-  slotId          String? // Optional reference to a user_slot
+  status              PublishStatus
+  slotId              String? // Optional reference to a user_slot
+  socialAccountSlotId String? // Reference to social_account_slot
+  socialAccountId     String? // Social account that owns this content
 
   // Relationships - ownership & team
   userId String // Creator of the content
@@ -388,8 +603,12 @@ model published_content {
   team   teams?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
 
   // Slot relationship
-  slot               user_slots?          @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  slot              user_slots?           @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  socialAccountSlot social_account_slots? @relation(fields: [socialAccountSlotId], references: [id], onDelete: SetNull)
+  socialAccount     social_accounts?      @relation("SocialAccountPublishedContent", fields: [socialAccountId], references: [id], onDelete: Cascade)
   engagement_metrics engagement_metrics[]
+  users             users?                @relation(fields: [usersId], references: [id])
+  usersId           String?
 
   // Indexes for query optimization
   @@index([userId]) // For retrieving user's published content
@@ -425,6 +644,8 @@ model user_slots {
   published_content published_content[]
   engagementMetrics engagement_metrics[]
   shared_drafts     shared_drafts[]
+  users             users?               @relation(fields: [usersId], references: [id])
+  usersId           String?
 
   // Indexes for query optimization
   @@index([userId])
@@ -433,7 +654,7 @@ model user_slots {
   @@index([status])
 }
 
-/// Stores user-defined tags for categorizing slots
+/// Stores user-defined tags for categorizing slots (DEPRECATED)
 model user_tags {
   id        String @id // Unique identifier
   userId    String // User who owns this tag
@@ -443,17 +664,71 @@ model user_tags {
   updatedAt String // Last update timestamp
 
   // Relationships
-  user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  user    user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  users   users?      @relation(fields: [usersId], references: [id])
+  usersId String?
 
   // Indexes for query optimization
   @@index([userId])
 }
 
+/// Social account-owned slots for content scheduling
+model social_account_slots {
+  id                 String     @id // Unique identifier
+  socialAccountId    String // Social account that owns this slot
+  day                String // Day of week: Sunday, Monday, etc.
+  startTime          String // Time in 24h format: "09:00", "14:30", etc.
+  tag                String? // Tag ID if assigned
+  isRecurring        Boolean    @default(true) // Whether slot repeats weekly
+  specificDate       String? // ISO date string for one-off slots
+  status             SlotStatus @default(available)
+  auctionId          String? // Blockchain auction ID when applicable
+  blockchainSlotId   String?    @unique // Reference to blockchain content slot if created
+  expectedEngagement Float? // Expected engagement rate for this slot
+  maxRevisions       Int        @default(3) // Maximum number of revisions allowed
+  createdAt          DateTime   @default(now()) // Creation timestamp
+  updatedAt          DateTime   @updatedAt // Last update timestamp
+
+  // Relationships
+  socialAccount     social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  auctions          auctions[]
+  won_bids          won_bids[]
+  draft_threads     draft_threads[] // Threads associated with this slot
+  scheduled_threads scheduled_threads[] // Scheduled threads for this slot
+  published_content published_content[]
+  engagementMetrics engagement_metrics[]
+  shared_drafts     shared_drafts[]
+
+  // Indexes for query optimization
+  @@index([socialAccountId])
+  @@index([day])
+  @@index([isRecurring])
+  @@index([status])
+}
+
+/// Social account-owned tags for categorizing content
+model social_account_tags {
+  id              String   @id // Unique identifier
+  socialAccountId String // Social account that owns this tag
+  name            String // Display name for tag
+  color           String // Color code (hex) for tag
+  createdAt       DateTime @default(now()) // Creation timestamp
+  updatedAt       DateTime @updatedAt // Last update timestamp
+
+  // Relationships
+  socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+
+  // Indexes for query optimization
+  @@index([socialAccountId])
+}
+
 // Auctions model for content slot auctions
 model auctions {
-  id              String        @id // Blockchain auction ID
-  userId          String // Creator who owns this auction
-  slotId          String // Reference to the slot being auctioned
+  id                  String        @id // Blockchain auction ID
+  userId              String // Creator who owns this auction
+  slotId              String // Reference to the slot being auctioned
+  socialAccountSlotId String? // Reference to social account slot
+  socialAccountId     String? // Social account that created this auction
   title           String // Auction title
   description     String // Auction description
   category        String // Content category
@@ -474,11 +749,15 @@ model auctions {
   updatedAt       String // Last update timestamp
 
   // Relationships
-  user          user_tokens     @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  slot          user_slots      @relation(fields: [slotId], references: [id], onDelete: Cascade)
-  bids          bids[]
-  notifications notifications[]
-  won_bids      won_bids[]
+  user              user_tokens           @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  slot              user_slots            @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  socialAccountSlot social_account_slots? @relation(fields: [socialAccountSlotId], references: [id], onDelete: Cascade)
+  socialAccount     social_accounts?      @relation("SocialAccountCreatedAuctions", fields: [socialAccountId], references: [id], onDelete: Cascade)
+  bids              bids[]
+  notifications     notifications[]
+  won_bids          won_bids[]
+  users             users?                @relation(fields: [usersId], references: [id])
+  usersId           String?
 
   // Indexes for query optimization
   @@index([userId])
@@ -488,9 +767,10 @@ model auctions {
 
 // Bids model to track auction bids
 model bids {
-  id             String    @id // Blockchain bid ID
-  auctionId      String // Reference to the auction
-  userId         String // User who placed the bid
+  id              String    @id // Blockchain bid ID
+  auctionId       String // Reference to the auction
+  userId          String // User who placed the bid
+  socialAccountId String? // Social account that placed the bid
   amount         Float // Bid amount in USD
   blockchainTxId String? // Blockchain transaction ID for this bid
   status         BidStatus // Status: active, outbid, refunded, won
@@ -499,9 +779,12 @@ model bids {
 
   // Relationships 
   user          user_tokens     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  socialAccount social_accounts? @relation("SocialAccountPlacedBids", fields: [socialAccountId], references: [id], onDelete: Cascade)
   auction       auctions        @relation(fields: [auctionId], references: [id], onDelete: Cascade)
   notifications notifications[]
   won_bids      won_bids?
+  users         users?          @relation(fields: [usersId], references: [id])
+  usersId       String?
 
   // Indexes for query optimization
   @@index([userId])
@@ -562,9 +845,14 @@ model campaigns {
   hasPendingNotifications Boolean @default(false)
   pendingUpdateFields     String? //-- JSON string of updated field names
   reminderSent            Boolean @default(false)
+  socialAccountId         String? // Social account that owns this campaign
 
   // Relationships - owner & applicants/content
-  owner            user_tokens             @relation("campaignOwner", fields: [ownerId], references: [userId], onDelete: Cascade)
+  owner           user_tokens      @relation("campaignOwner", fields: [ownerId], references: [userId], onDelete: Cascade)
+  newOwner        users?           @relation("campaignOwner", fields: [newOwnerId], references: [id], onDelete: Cascade)
+  newOwnerId      String? // New owner ID (references users)
+  socialAccount social_accounts? @relation("SocialAccountOwnedCampaigns", fields: [socialAccountId], references: [id], onDelete: Cascade)
+
   applications     campaign_applications[] // Applications to this campaign
   approvedCreators campaign_creators[] // Approved creators for this campaign
   draft_threads    draft_threads[] // Draft threads associated with this campaign
@@ -580,6 +868,7 @@ model campaigns {
   transactions            transactions[]
 
   @@index([ownerId])
+  @@index([newOwnerId]) // For new user system
   @@index([status])
   @@index([teamId])
   @@index([blockchainCampaignId])
@@ -590,6 +879,7 @@ model campaign_applications {
   id              String                    @id
   campaignId      String
   applicantId     String // Twitter ID of the creator
+  socialAccountId String? // Social account that made this application
   status          CampaignApplicationStatus @default(pending) // Status: pending, approved, rejected
   pitch           String? // Creator's pitch for the campaign
   mediaLinks      String? // JSON array of portfolio links
@@ -600,13 +890,16 @@ model campaign_applications {
   rejectionReason String? // Reason if rejected (you display this in UI)
 
   // Relationships
-  campaign campaigns @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaign      campaigns        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  socialAccount social_accounts? @relation("SocialAccountCampaignApplications", fields: [socialAccountId], references: [id], onDelete: Cascade)
 
   engagementMetrics       engagement_metrics[]
   engagement_aggregations engagement_aggregations[]
 
   applicant user_tokens        @relation(fields: [applicantId], references: [userId], onDelete: Cascade)
   wonSlot   won_campaign_bids?
+  users     users?             @relation(fields: [usersId], references: [id])
+  usersId   String?
 
   @@index([campaignId])
   @@index([applicantId])
@@ -626,8 +919,12 @@ model campaign_creators {
   updatedAt       String
 
   // Relationships
-  campaign campaigns   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  creator  user_tokens @relation("creatorProfile", fields: [creatorId], references: [userId], onDelete: Cascade)
+  campaign             campaigns        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  creator              user_tokens      @relation("creatorProfile", fields: [creatorId], references: [userId], onDelete: Cascade)
+  users                users?           @relation(fields: [usersId], references: [id])
+  usersId              String?
+  creatorSocialAccount social_accounts? @relation("SocialAccountCreatorProfile", fields: [creatorSocialAccountId], references: [id], onDelete: Cascade)
+  creatorSocialAccountId String? // Social account ID of the creator
 
   @@index([campaignId])
   @@index([creatorId])
@@ -650,9 +947,11 @@ model notifications {
   createdAt   String // ISO date string
   expiresAt   String? // Optional expiration timestamp
 
-  // Replace with proper relationship:
-  actorId String?
-  actor   user_tokens? @relation("notificationActor", fields: [actorId], references: [userId], onDelete: SetNull)
+  // Actor relationships (legacy and new)
+  actorId    String? // Legacy actor ID (references user_tokens)
+  newActorId String? // New actor ID (references users)
+  actor      user_tokens? @relation("notificationActor", fields: [actorId], references: [userId], onDelete: SetNull)
+  newActor   users?       @relation("NotificationTrigger", fields: [newActorId], references: [id], onDelete: SetNull)
 
   // Relationships
   user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
@@ -666,6 +965,8 @@ model notifications {
   bidsId      String?
   campaigns   campaigns? @relation(fields: [campaignsId], references: [id])
   campaignsId String?
+  users       users?     @relation(fields: [usersId], references: [id])
+  usersId     String?
 
   // Indexes for efficient queries
   @@index([userId])
@@ -697,17 +998,20 @@ model notification_preferences {
   quietHoursEnd     String? // Time in 24h format (e.g., "07:00")
 
   // Relationship
-  user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  user    user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  users   users?      @relation(fields: [usersId], references: [id])
+  usersId String?
 }
 
 // First, the won_bids model
 model won_bids {
-  id            String  @id // Unique identifier for won bid
-  bidId         String  @unique // Reference to the original bid
-  auctionId     String  @unique // Reference to the auction
-  slotId        String // Reference to the slot
-  creatorId     String // Creator who owns the slot
-  buyerId       String // User who won the bid
+  id                  String  @id // Unique identifier for won bid
+  bidId               String  @unique // Reference to the original bid
+  auctionId           String  @unique // Reference to the auction
+  slotId              String // Reference to the slot
+  socialAccountSlotId String? // Reference to social account slot
+  creatorId           String // Creator who owns the slot
+  buyerId             String // User who won the bid
   slotDate      String // Date of the slot (ISO format)
   slotTime      String // Time of the slot
   maxRevisions  Int // Maximum number of revisions allowed
@@ -718,11 +1022,25 @@ model won_bids {
   updatedAt     String // Last update timestamp
 
   // Relationships
-  bid         bids           @relation(fields: [bidId], references: [id], onDelete: Cascade)
-  auction     auctions       @relation(fields: [auctionId], references: [id], onDelete: Cascade)
-  slot        user_slots     @relation(fields: [slotId], references: [id], onDelete: Cascade)
-  creator     user_tokens    @relation("slotCreator", fields: [creatorId], references: [userId], onDelete: Cascade)
-  buyer       user_tokens    @relation("slotBuyer", fields: [buyerId], references: [userId], onDelete: Cascade)
+  bid               bids                 @relation(fields: [bidId], references: [id], onDelete: Cascade)
+  auction           auctions             @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  slot              user_slots           @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  socialAccountSlot social_account_slots? @relation(fields: [socialAccountSlotId], references: [id], onDelete: Cascade)
+
+  // Creator relationships (legacy and new)
+  creator               user_tokens      @relation("slotCreator", fields: [creatorId], references: [userId], onDelete: Cascade)
+  newCreator            users?           @relation("UserCreatedAuctionSlots", fields: [newCreatorId], references: [id], onDelete: Cascade)
+  newCreatorId          String? // New creator ID (references users)
+  creatorSocialAccount  social_accounts? @relation("SocialAccountCreatedAuctionSlots", fields: [creatorSocialAccountId], references: [id], onDelete: Cascade)
+  creatorSocialAccountId String? // Social account ID of slot creator
+
+  // Buyer relationships (legacy and new)
+  buyer               user_tokens      @relation("slotBuyer", fields: [buyerId], references: [userId], onDelete: Cascade)
+  newBuyer            users?           @relation("UserBoughtAuctionSlots", fields: [newBuyerId], references: [id], onDelete: Cascade)
+  newBuyerId          String? // New buyer ID (references users)
+  buyerSocialAccount  social_accounts? @relation("SocialAccountBoughtAuctionSlots", fields: [buyerSocialAccountId], references: [id], onDelete: Cascade)
+  buyerSocialAccountId String? // Social account ID of slot buyer
+
   sharedDraft shared_drafts? @relation(fields: [sharedDraftId], references: [id])
 
   @@unique([slotId])
@@ -732,6 +1050,8 @@ model won_bids {
   @@index([slotId])
   @@index([creatorId])
   @@index([buyerId])
+  @@index([newCreatorId]) // For new user system
+  @@index([newBuyerId]) // For new user system
 }
 
 // First, the won_bids model
@@ -750,17 +1070,38 @@ model won_campaign_bids {
   updatedAt         String // Last update timestamp
 
   // Relationships
-  application     campaign_applications @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  campaign        campaigns             @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  campaignOwner   user_tokens           @relation("campaignSlotOwner", fields: [campaignOwnerId], references: [userId], onDelete: Cascade)
-  campaignCreator user_tokens           @relation("campaignSlotCreator", fields: [acceptedCreatorId], references: [userId], onDelete: Cascade)
-  sharedDraft     shared_drafts?        @relation(fields: [sharedDraftId], references: [id], onDelete: SetNull)
+  application campaign_applications @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  campaign    campaigns             @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  // Campaign owner relationships (legacy and new)
+  campaignOwner            user_tokens      @relation("campaignSlotOwner", fields: [campaignOwnerId], references: [userId], onDelete: Cascade)
+  newCampaignOwner         users?           @relation("campaignSlotOwner", fields: [newCampaignOwnerId], references: [id], onDelete: Cascade)
+  newCampaignOwnerId       String? // New campaign owner ID (references users)
+  ownerSocialAccount       social_accounts? @relation("SocialAccountCampaignSlotOwner", fields: [ownerSocialAccountId], references: [id], onDelete: Cascade)
+  ownerSocialAccountId     String? // Social account ID of campaign owner
+
+  // Campaign creator relationships (legacy and new)
+  campaignCreator          user_tokens      @relation("campaignSlotCreator", fields: [acceptedCreatorId], references: [userId], onDelete: Cascade)
+  newCampaignCreator       users?           @relation("campaignSlotCreator", fields: [newAcceptedCreatorId], references: [id], onDelete: Cascade)
+  newAcceptedCreatorId     String? // New accepted creator ID (references users)
+  creatorSocialAccount     social_accounts? @relation("SocialAccountCampaignSlotCreator", fields: [creatorSocialAccountId], references: [id], onDelete: Cascade)
+  creatorSocialAccountId   String? // Social account ID of campaign creator
+  
+  // General social account relationship for won bids
+  socialAccount            social_accounts? @relation("SocialAccountWonCampaignBids", fields: [socialAccountId], references: [id], onDelete: Cascade)
+  socialAccountId          String? // Social account ID associated with this won bid
+
+  sharedDraft shared_drafts? @relation(fields: [sharedDraftId], references: [id], onDelete: SetNull)
+  users       users?         @relation(fields: [usersId], references: [id])
+  usersId     String?
 
   @@unique([campaignId, acceptedCreatorId])
   @@index([applicationId])
   @@index([campaignId])
   @@index([campaignOwnerId])
   @@index([acceptedCreatorId])
+  @@index([newCampaignOwnerId]) // For new user system
+  @@index([newAcceptedCreatorId]) // For new user system
   @@index([status])
 }
 
@@ -853,9 +1194,13 @@ model engagement_metrics {
   publishedContentId String?
   publishedContent   published_content? @relation(fields: [publishedContentId], references: [id], onDelete: SetNull)
 
-  // Connection to user who created the content
-  userId String
-  user   user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  // Connection to user who created the content (legacy)
+  userId              String
+  user                user_tokens           @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  socialAccount       social_accounts?      @relation("SocialAccountEngagement", fields: [socialAccountId], references: [id], onDelete: Cascade)
+  socialAccountId     String? // Social account that owns this content
+  socialAccountSlot   social_account_slots? @relation(fields: [socialAccountSlotId], references: [id], onDelete: Cascade)
+  socialAccountSlotId String? // Social account slot for this metric
 
   // Optional campaign relationship
   campaignId              String?
@@ -864,6 +1209,8 @@ model engagement_metrics {
   campaign_applicationsId String?
   user_slotsId            String?
   user_slots              user_slots?            @relation(fields: [user_slotsId], references: [id])
+  users                   users?                 @relation(fields: [usersId], references: [id])
+  usersId                 String?
 
   // === INDEXES ===
   @@index([contentId])
@@ -1028,10 +1375,14 @@ model engagement_aggregations {
 
   // === RELATIONSHIPS ===
   user                    user_tokens            @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  socialAccount           social_accounts?       @relation("SocialAccountEngagementAggregations", fields: [socialAccountId], references: [id], onDelete: Cascade)
+  socialAccountId         String? // Social account that owns this aggregation
   campaign                campaigns?             @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   team                    teams?                 @relation(fields: [teamId], references: [id], onDelete: SetNull)
   campaign_applications   campaign_applications? @relation(fields: [campaign_applicationsId], references: [id])
   campaign_applicationsId String?
+  users                   users?                 @relation(fields: [usersId], references: [id])
+  usersId                 String?
 
   // === CONSTRAINTS & INDEXES ===
   @@unique([userId, timeframe, periodKey, campaignId, teamId])
@@ -1128,6 +1479,8 @@ model transactions {
 
   // Link to disputes
   disputes transaction_disputes[]
+  users    users?                 @relation(fields: [usersId], references: [id])
+  usersId  String?
 
   // Indexes for efficient queries
   @@index([userId, direction, status])
@@ -1201,6 +1554,8 @@ model subscriptions {
   defaultPaymentMethod payment_methods?     @relation(fields: [defaultPaymentMethodId], references: [id], onDelete: SetNull)
   transactions         transactions[] // All billing transactions for this subscription
   usageRecords         subscription_usage[] // Usage tracking
+  users                users?               @relation(fields: [usersId], references: [id])
+  usersId              String?
 
   @@index([userId, status])
   @@index([status, nextBillingDate])
@@ -1278,6 +1633,8 @@ model subscription_usage {
   // Relationships
   subscription subscriptions @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
   user         user_tokens   @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  users        users?        @relation(fields: [usersId], references: [id])
+  usersId      String?
 
   @@unique([subscriptionId, periodKey])
   @@index([userId, periodStart])
@@ -1332,6 +1689,8 @@ model payment_methods {
   user          user_tokens     @relation(fields: [userId], references: [userId], onDelete: Cascade)
   transactions  transactions[] // All transactions using this method
   subscriptions subscriptions[] // Subscriptions using this as default method
+  users         users?          @relation(fields: [usersId], references: [id])
+  usersId       String?
 
   @@index([userId, isDefault])
   @@index([userId, isActive])
@@ -1399,8 +1758,10 @@ model financial_monthly_aggregates {
   isComplete Boolean  @default(false) // Whether month is finalized
 
   // Relationships
-  user user_tokens? @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  team teams?       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user    user_tokens? @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  team    teams?       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  users   users?       @relation(fields: [usersId], references: [id])
+  usersId String?
 
   @@unique([userId, year, month, teamId])
   @@index([userId, periodKey])
@@ -1442,6 +1803,8 @@ model transaction_disputes {
   // Relationships
   transaction transactions @relation(fields: [transactionId], references: [id], onDelete: Cascade)
   user        user_tokens  @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  users       users?       @relation(fields: [usersId], references: [id])
+  usersId     String?
 
   @@index([userId, status])
   @@index([type, status])

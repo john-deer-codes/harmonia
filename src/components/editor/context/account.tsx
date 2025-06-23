@@ -14,6 +14,7 @@ import Image from "next/image";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
+// Legacy interface - kept for backward compatibility
 export interface TeamMembership {
   team: {
     id: string;
@@ -35,6 +36,28 @@ export interface TeamMembership {
   role: string;
 }
 
+// New interfaces for social account-based teams
+export interface SocialAccount {
+  id: string;
+  provider: string;
+  username: string | null;
+  displayName: string | null;
+  profileImageUrl: string | null;
+  isDefault: boolean;
+  alias: string | null;
+  metadata: any;
+}
+
+export interface SocialAccountTeamMembership {
+  socialAccount: SocialAccount;
+  teams: {
+    id: string;
+    name: string;
+    role: string;
+    joinedAt: string;
+  }[];
+}
+
 export interface UserAccountType {
   id: string;
   name: string;
@@ -48,7 +71,15 @@ export interface UserAccountType {
   walletAddress?: string;
   timezone?: string;
   contentPreferences?: any;
+  // Legacy team memberships - deprecated
   teamMemberships: TeamMembership[];
+  // New social account system
+  socialAccounts: SocialAccount[];
+  socialAccountTeamMemberships?: SocialAccountTeamMembership[];
+  // Current active social account and team
+  currentSocialAccountId?: string;
+  currentTeamId?: string;
+  // Stats
   followerCount: number;
   engagementRate: number;
   isLoading: boolean;
@@ -56,6 +87,15 @@ export interface UserAccountType {
   reloadUserData?: () => void;
   getAvatar: () => JSX.Element;
   logout: () => Promise<void>;
+  // New methods for social account management
+  switchSocialAccount?: (socialAccountId: string, teamId?: string) => void;
+  getCurrentSocialAccount?: () => SocialAccount | null;
+  getCurrentTeam?: () => { id: string; name: string; role: string } | null;
+  // Methods for editor display (prioritizes social account)
+  getCurrentDisplayName?: () => string;
+  getCurrentHandle?: () => string;
+  getCurrentVerificationType?: () => string | null;
+  getCurrentSubscriptionType?: () => string;
 }
 
 // Define a separate type for state without the getAvatar function
@@ -72,7 +112,14 @@ interface UserAccountState {
   walletAddress?: string;
   timezone?: string;
   contentPreferences?: any;
+  // Legacy team memberships
   teamMemberships: TeamMembership[];
+  // New social account system
+  socialAccounts: SocialAccount[];
+  socialAccountTeamMemberships?: SocialAccountTeamMembership[];
+  currentSocialAccountId?: string;
+  currentTeamId?: string;
+  // Stats
   followerCount: number;
   engagementRate: number;
   isLoading: boolean;
@@ -121,20 +168,60 @@ export function UserAccountProvider({
     subscriptionType: undefined,
     isLoading: true,
     teamMemberships: [],
+    socialAccounts: [],
+    socialAccountTeamMemberships: [],
+    currentSocialAccountId: undefined,
+    currentTeamId: undefined,
     followerCount: 0,
     engagementRate: 0,
   });
 
   const fetchUserData = useCallback(async () => {
     try {
-      // First check localStorage
-      const cachedDetails = await draftStorage.getUserDetails();
+      // TEMP: Skip cache to get fresh API data during debugging
+      const cachedDetails = null; // await draftStorage.getUserDetails();
 
       if (
         cachedDetails &&
         cachedDetails.cachedAt &&
         Date.now() - cachedDetails.cachedAt < ONE_DAY_MS
       ) {
+        // Transform team memberships to social account format for new system
+        // For now, assign teams only to the first content account to avoid duplication
+        // Also deduplicate teams by team ID to prevent duplicate entries
+        const firstContentAccount = cachedDetails.socialAccounts?.find(
+          (account: any) => account.provider !== "google"
+        );
+
+        // Deduplicate teams by team ID
+        const uniqueTeams =
+          cachedDetails.teamMemberships?.reduce(
+            (acc: any[], membership: any) => {
+              const existingTeam = acc.find(
+                (team: any) => team.id === membership.team.id
+              );
+              if (!existingTeam) {
+                acc.push({
+                  id: membership.team.id,
+                  name: membership.team.name,
+                  role: membership.role,
+                  joinedAt: new Date().toISOString(),
+                });
+              }
+              return acc;
+            },
+            []
+          ) || [];
+
+        const socialAccountTeamMemberships = firstContentAccount
+          ? [
+              {
+                socialAccount: firstContentAccount,
+                teams: uniqueTeams,
+              },
+            ]
+          : [];
+
         setUserAccount({
           id: cachedDetails.id,
           name: cachedDetails.name,
@@ -147,7 +234,15 @@ export function UserAccountProvider({
           walletAddress: cachedDetails.walletAddress,
           timezone: cachedDetails.timezone,
           contentPreferences: cachedDetails.contentPreferences,
-          teamMemberships: cachedDetails.teamMemberships!,
+          teamMemberships: cachedDetails.teamMemberships || [],
+          socialAccounts: cachedDetails.socialAccounts || [],
+          socialAccountTeamMemberships,
+          currentSocialAccountId:
+            localStorage.getItem("selectedSocialAccountId") ||
+            cachedDetails.socialAccounts?.find(
+              (account) => account.provider !== "google"
+            )?.id,
+          currentTeamId: localStorage.getItem("selectedTeamId"),
           followerCount: cachedDetails.followerCount,
           engagementRate: cachedDetails.engagementRate,
           subscriptionType: cachedDetails.subscriptionType,
@@ -179,7 +274,8 @@ export function UserAccountProvider({
           walletAddress: profileData.walletAddress,
           timezone: profileData.timezone || "UTC",
           contentPreferences: profileData.contentPreferences,
-          teamMemberships: profileData.teamMemberships,
+          teamMemberships: profileData.teamMemberships || [],
+          socialAccounts: profileData.socialAccounts || [],
           followerCount: profileData.followersCount,
           engagementRate: profileData.currentEngagementRate,
         };
@@ -187,9 +283,25 @@ export function UserAccountProvider({
         // Save to localStorage
         await draftStorage.saveUserDetails(userDetails);
 
+        // Use the properly structured social account team memberships from API
+        const socialAccountTeamMemberships =
+          profileData.socialAccountTeamMemberships || [];
+
+        console.log(
+          "🔄 Context setting socialAccountTeamMemberships:",
+          socialAccountTeamMemberships
+        );
+
         setUserAccount({
           ...userDetails,
           handle: `@${userDetails.handle}`,
+          socialAccountTeamMemberships,
+          currentSocialAccountId:
+            localStorage.getItem("selectedSocialAccountId") ||
+            userDetails.socialAccounts.find(
+              (account) => account.provider !== "google"
+            )?.id,
+          currentTeamId: localStorage.getItem("selectedTeamId"),
           isLoading: false,
         });
       }
@@ -218,7 +330,11 @@ export function UserAccountProvider({
 
       const profileData = await response.json();
 
-      console.log(profileData);
+      console.log("📱 Context received API data:", profileData);
+      console.log(
+        "🏢 socialAccountTeamMemberships in API response:",
+        profileData.socialAccountTeamMemberships
+      );
 
       const userDetails = {
         id: profileData.userId,
@@ -233,7 +349,8 @@ export function UserAccountProvider({
         walletAddress: profileData.walletAddress,
         timezone: profileData.timezone || "UTC",
         contentPreferences: profileData.contentPreferences,
-        teamMemberships: profileData.teamMemberships,
+        teamMemberships: profileData.teamMemberships || [],
+        socialAccounts: profileData.socialAccounts || [],
         followerCount: profileData.followerCount,
         engagementRate: profileData.currentEngagementRate,
       };
@@ -241,9 +358,20 @@ export function UserAccountProvider({
       // Update localStorage with fresh data
       await draftStorage.saveUserDetails(userDetails);
 
+      // Use the properly structured social account team memberships from API
+      const socialAccountTeamMemberships =
+        profileData.socialAccountTeamMemberships || [];
+
       setUserAccount({
         ...userDetails,
         handle: `@${userDetails.handle}`,
+        socialAccountTeamMemberships,
+        currentSocialAccountId:
+          localStorage.getItem("selectedSocialAccountId") ||
+          userDetails.socialAccounts.find(
+            (account) => account.provider !== "google"
+          )?.id,
+        currentTeamId: localStorage.getItem("selectedTeamId"),
         isLoading: false,
       });
     } catch (error) {
@@ -291,6 +419,10 @@ export function UserAccountProvider({
         subscriptionType: undefined,
         isLoading: false,
         teamMemberships: [],
+        socialAccounts: [],
+        socialAccountTeamMemberships: [],
+        currentSocialAccountId: undefined,
+        currentTeamId: undefined,
         followerCount: 0,
         engagementRate: 0,
       });
@@ -307,14 +439,109 @@ export function UserAccountProvider({
     fetchUserData();
   }, [fetchUserData]);
 
+  // Social account management methods
+  const switchSocialAccount = useCallback(
+    (socialAccountId: string, teamId?: string) => {
+      setUserAccount((prev) => ({
+        ...prev,
+        currentSocialAccountId: socialAccountId,
+        currentTeamId: teamId || prev.currentTeamId,
+      }));
+
+      // Store in localStorage for persistence
+      localStorage.setItem("selectedSocialAccountId", socialAccountId);
+      if (teamId) {
+        localStorage.setItem("selectedTeamId", teamId);
+      }
+    },
+    []
+  );
+
+  const getCurrentSocialAccount = useCallback((): SocialAccount | null => {
+    if (!userAccount.currentSocialAccountId) return null;
+    // Only return non-Google accounts (content publishing accounts)
+    return (
+      userAccount.socialAccounts.find(
+        (account) =>
+          account.id === userAccount.currentSocialAccountId &&
+          account.provider !== "google"
+      ) || null
+    );
+  }, [userAccount.currentSocialAccountId, userAccount.socialAccounts]);
+
+  const getCurrentTeam = useCallback(() => {
+    if (!userAccount.currentTeamId || !userAccount.socialAccountTeamMemberships)
+      return null;
+
+    for (const membership of userAccount.socialAccountTeamMemberships) {
+      const team = membership.teams.find(
+        (t) => t.id === userAccount.currentTeamId
+      );
+      if (team) return team;
+    }
+    return null;
+  }, [userAccount.currentTeamId, userAccount.socialAccountTeamMemberships]);
+
+  // Get current display name for editors (prioritizes social account)
+  const getCurrentDisplayName = useCallback(() => {
+    const currentSocialAccount = getCurrentSocialAccount();
+    if (currentSocialAccount) {
+      return (
+        currentSocialAccount.displayName ||
+        currentSocialAccount.username ||
+        userAccount.name
+      );
+    }
+    return userAccount.name;
+  }, [getCurrentSocialAccount, userAccount.name]);
+
+  // Get current handle for editors (prioritizes social account)
+  const getCurrentHandle = useCallback(() => {
+    const currentSocialAccount = getCurrentSocialAccount();
+    if (currentSocialAccount && currentSocialAccount.username) {
+      return `@${currentSocialAccount.username}`;
+    }
+    return userAccount.handle;
+  }, [getCurrentSocialAccount, userAccount.handle]);
+
+  // Get current verification type for editors (prioritizes social account)
+  const getCurrentVerificationType = useCallback(() => {
+    const currentSocialAccount = getCurrentSocialAccount();
+    if (currentSocialAccount && currentSocialAccount.metadata) {
+      // For Twitter accounts, check verification in metadata
+      if (
+        currentSocialAccount.provider === "twitter" &&
+        currentSocialAccount.metadata.verified_type
+      ) {
+        return currentSocialAccount.metadata.verified_type;
+      }
+      // Add other providers as needed
+    }
+    // Fallback to user's verification type
+    return userAccount.verifiedType;
+  }, [getCurrentSocialAccount, userAccount.verifiedType]);
+
+  // Get current subscription type for editors (prioritizes user's subscription)
+  const getCurrentSubscriptionType = useCallback(() => {
+    // For now, subscription is user-level, not social account level
+    // In the future, this might be extended to support per-social-account subscriptions
+    return userAccount.subscriptionType || "None";
+  }, [userAccount.subscriptionType]);
+
   const getAvatar = () => {
     if (userAccount.isLoading) return <LoadingAvatar />;
     if (userAccount.error) return <ErrorAvatar />;
-    if (!userAccount.profileImageUrl) return <DefaultAvatar />;
+
+    // Try to get current social account avatar first
+    const currentSocialAccount = getCurrentSocialAccount();
+    const avatarUrl =
+      currentSocialAccount?.profileImageUrl || userAccount.profileImageUrl;
+
+    if (!avatarUrl) return <DefaultAvatar />;
 
     return (
       <Image
-        src={userAccount.profileImageUrl}
+        src={avatarUrl}
         alt={userAccount.name}
         width={48}
         height={48}
@@ -328,6 +555,13 @@ export function UserAccountProvider({
     reloadUserData: forceReloadUserData,
     getAvatar,
     logout,
+    switchSocialAccount,
+    getCurrentSocialAccount,
+    getCurrentTeam,
+    getCurrentDisplayName,
+    getCurrentHandle,
+    getCurrentVerificationType,
+    getCurrentSubscriptionType,
   };
 
   return (

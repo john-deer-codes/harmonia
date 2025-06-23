@@ -1,31 +1,37 @@
 // src/app/api/users/onboarding/route.ts
 import { NextResponse, NextRequest } from "next/server";
-import { getSession } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { cookies } from "next/headers";
 
 // Get current onboarding state
 export async function GET(req: NextRequest) {
   try {
-    const session = await getSession(req);
-    const twitterSession = session.get("twitter_session");
+    const session = await getCurrentUser();
 
-    if (!twitterSession) {
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { userData } = JSON.parse(twitterSession);
-    const userId = userData.id;
+    const userId = session.user.id;
 
-    const user = await prismaDb.user_tokens.findUnique({
-      where: { userId },
+    const user = await prismaDb.users.findUnique({
+      where: { id: userId },
       select: {
         email: true,
         emailVerified: true,
         walletAddress: true,
-        timezone: true,
-        contentPreferences: true,
         onboardingCompleted: true,
+        socialAccounts: {
+          where: { isActive: true },
+          select: {
+            provider: true,
+            isDefault: true,
+            metadata: true,
+            contentPreferences: true,
+            timezone: true,
+          },
+        },
       },
     });
 
@@ -33,7 +39,19 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json(user);
+    // Get content preferences from primary social account
+    const primarySocialAccount =
+      user.socialAccounts.find((account) => account.isDefault) ||
+      user.socialAccounts[0];
+
+    // Add backward compatibility fields
+    const response = {
+      ...user,
+      timezone: primarySocialAccount?.timezone || "UTC",
+      contentPreferences: primarySocialAccount?.contentPreferences,
+    };
+
+    return NextResponse.json(response);
   } catch (error) {
     console.error("Error fetching onboarding state:", error);
     return NextResponse.json(
@@ -46,16 +64,13 @@ export async function GET(req: NextRequest) {
 // Update onboarding data
 export async function POST(req: NextRequest) {
   try {
-    const session = await getSession(req);
-    const twitterSession = session.get("twitter_session");
+    const session = await getCurrentUser();
 
-    if (!twitterSession) {
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { userData } = JSON.parse(twitterSession);
-    const userId = userData.id;
-
+    const userId = session.user.id;
     const body = await req.json();
     const {
       email,
@@ -84,17 +99,61 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Update user data
-    const updatedUser = await prismaDb.user_tokens.update({
-      where: { userId },
+    // Update user data (user-level fields only)
+    const updatedUser = await prismaDb.users.update({
+      where: { id: userId },
       data: {
         ...(email && { email }),
         ...(walletAddress && { walletAddress }),
-        ...(timezone && { timezone }),
-        ...(contentPreferences && { contentPreferences }),
-        onboardingCompleted: completeOnboarding,
+        ...(completeOnboarding && { onboardingCompleted: true }),
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        profileImageUrl: true,
+        emailVerified: true,
+        walletAddress: true,
+        onboardingCompleted: true,
       },
     });
+
+    // Update content preferences on the primary social account
+    let updatedSocialAccount = null;
+    if (contentPreferences || timezone) {
+      const primarySocialAccount = await prismaDb.social_accounts.findFirst({
+        where: {
+          userId: userId,
+          isActive: true,
+          isDefault: true,
+        },
+      });
+
+      if (primarySocialAccount) {
+        // Prepare content preferences update
+        let updatedContentPreferences = contentPreferences;
+        if (timezone && !contentPreferences?.timezone) {
+          updatedContentPreferences = {
+            ...contentPreferences,
+            timezone,
+          };
+        }
+
+        updatedSocialAccount = await prismaDb.social_accounts.update({
+          where: { id: primarySocialAccount.id },
+          data: {
+            ...(updatedContentPreferences && {
+              contentPreferences: updatedContentPreferences,
+            }),
+            ...(timezone && { timezone }),
+          },
+          select: {
+            contentPreferences: true,
+            timezone: true,
+          },
+        });
+      }
+    }
 
     // Set onboarding completion cookie if requested
     if (completeOnboarding) {
@@ -106,9 +165,17 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // Add backward compatibility fields
+    const response = {
+      ...updatedUser,
+      userId: updatedUser.id, // Legacy field
+      timezone: updatedSocialAccount?.timezone || "UTC",
+      contentPreferences: updatedSocialAccount?.contentPreferences,
+    };
+
     return NextResponse.json({
       success: true,
-      user: updatedUser,
+      user: response,
     });
   } catch (error) {
     console.error("Error updating onboarding data:", error);
@@ -122,30 +189,40 @@ export async function POST(req: NextRequest) {
 // Handle email verification
 export async function PATCH(req: NextRequest) {
   try {
-    const session = await getSession(req);
-    const twitterSession = session.get("twitter_session");
+    const session = await getCurrentUser();
 
-    if (!twitterSession) {
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { userData } = JSON.parse(twitterSession);
-    const userId = userData.id;
-
+    const userId = session.user.id;
     const body = await req.json();
     const { verifyEmail } = body;
 
     if (verifyEmail) {
-      const user = await prismaDb.user_tokens.update({
-        where: { userId },
+      const user = await prismaDb.users.update({
+        where: { id: userId },
         data: {
           emailVerified: true,
         },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          emailVerified: true,
+          onboardingCompleted: true,
+        },
       });
+
+      // Add backward compatibility fields
+      const response = {
+        ...user,
+        userId: user.id, // Legacy field
+      };
 
       return NextResponse.json({
         success: true,
-        user,
+        user: response,
       });
     }
 

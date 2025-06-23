@@ -1,19 +1,37 @@
 // /app/api/team/members/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { nanoid } from "nanoid";
 
 // Get team members
 export async function GET(req: NextRequest) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Always use the user's Twitter ID as the team ID
-    const teamId = userData.userId;
+    const userId = session.user.id;
+
+    // Get user's default content account for team access
+    const contentAccount = await prismaDb.social_accounts.findFirst({
+      where: {
+        userId,
+        provider: { not: "google" },
+        isActive: true,
+        isDefault: true,
+      },
+    });
+
+    if (!contentAccount) {
+      return NextResponse.json(
+        { error: "No content social account found" },
+        { status: 400 }
+      );
+    }
+
+    const teamId = contentAccount.id;
 
     // Ensure team exists
     let team = await prismaDb.teams.findUnique({

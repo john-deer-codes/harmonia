@@ -1,0 +1,684 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Twitter,
+  Linkedin,
+  Plus,
+  Edit2,
+  Trash2,
+  Star,
+  Users,
+  Music,
+  X,
+  AlertTriangle,
+  Crown,
+  Settings2,
+} from "lucide-react";
+import { toast } from "react-hot-toast";
+import { cn } from "@/utils/ts-merge";
+
+interface SocialAccount {
+  id: string;
+  provider: string;
+  providerUserId: string;
+  username?: string;
+  displayName?: string;
+  profileImageUrl?: string;
+  isDefault: boolean;
+  isActive: boolean;
+  alias?: string;
+  metadata?: any;
+  createdAt: string;
+}
+
+interface SocialAccountStats {
+  totalAccounts: number;
+  defaultAccounts: number;
+  byProvider: Record<string, number>;
+}
+
+const PROVIDER_ICONS = {
+  twitter: Twitter,
+  linkedin: Linkedin,
+  tiktok: Music,
+  google: Users,
+};
+
+const PROVIDER_COLORS = {
+  twitter: "bg-blue-500",
+  linkedin: "bg-blue-700",
+  tiktok: "bg-black",
+  google: "bg-red-500",
+};
+
+const PROVIDER_INFO = {
+  twitter: {
+    name: "Twitter",
+    description: "Connect your Twitter account",
+    available: true,
+  },
+  linkedin: {
+    name: "LinkedIn",
+    description: "Connect your LinkedIn account",
+    available: false, // Coming soon
+  },
+  tiktok: {
+    name: "TikTok",
+    description: "Connect your TikTok account",
+    available: false, // Coming soon
+  },
+};
+
+export default function SocialAccountsSettings() {
+  const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  const [stats, setStats] = useState<SocialAccountStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [editingAccount, setEditingAccount] = useState<SocialAccount | null>(
+    null
+  );
+  const [newAlias, setNewAlias] = useState("");
+  const [showAddAccountDialog, setShowAddAccountDialog] = useState(false);
+  const [hoveredAccount, setHoveredAccount] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchSocialAccounts();
+    fetchStats();
+  }, []);
+
+  const fetchSocialAccounts = async () => {
+    try {
+      const response = await fetch("/api/social-accounts");
+      if (!response.ok) throw new Error("Failed to fetch accounts");
+
+      const data = await response.json();
+      setAccounts(data.accounts || []);
+    } catch (error) {
+      toast.error("Failed to load social accounts");
+      console.error("Error fetching social accounts:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const response = await fetch("/api/social-accounts/stats");
+      if (!response.ok) throw new Error("Failed to fetch stats");
+
+      const data = await response.json();
+      setStats(data.stats);
+    } catch (error) {
+      console.error("Error fetching stats:", error);
+    }
+  };
+
+  const handleConnectAccount = (provider: string) => {
+    if (!PROVIDER_INFO[provider as keyof typeof PROVIDER_INFO]?.available) {
+      toast.error(
+        `${PROVIDER_INFO[provider as keyof typeof PROVIDER_INFO]?.name} integration is coming soon!`
+      );
+      return;
+    }
+
+    // Redirect to OAuth flow for the specific provider
+    window.location.href = `/api/auth/${provider}?returnUrl=/settings`;
+    setShowAddAccountDialog(false);
+  };
+
+  const handleDisconnectAccount = async (accountId: string) => {
+    try {
+      const response = await fetch(
+        `/api/social-accounts/${accountId}/disconnect`,
+        {
+          method: "POST",
+        }
+      );
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to disconnect account");
+      }
+
+      toast.success("Account disconnected successfully");
+      fetchSocialAccounts();
+      fetchStats();
+    } catch (error: any) {
+      toast.error(error.message || "Failed to disconnect account");
+    }
+  };
+
+  const handleSetDefault = async (accountId: string) => {
+    try {
+      const response = await fetch(
+        `/api/social-accounts/${accountId}/set-default`,
+        {
+          method: "POST",
+        }
+      );
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to set as default");
+      }
+
+      toast.success("Default account updated");
+      fetchSocialAccounts();
+    } catch (error: any) {
+      toast.error(error.message || "Failed to set as default");
+    }
+  };
+
+  const handleUpdateAlias = async () => {
+    if (!editingAccount) return;
+
+    try {
+      const response = await fetch(
+        `/api/social-accounts/${editingAccount.id}/alias`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ alias: newAlias }),
+        }
+      );
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to update alias");
+      }
+
+      toast.success("Account alias updated");
+      setEditingAccount(null);
+      setNewAlias("");
+      fetchSocialAccounts();
+    } catch (error: any) {
+      toast.error(error.message || "Failed to update alias");
+    }
+  };
+
+  const getProviderIcon = (provider: string, size = "h-4 w-4") => {
+    const Icon = PROVIDER_ICONS[provider as keyof typeof PROVIDER_ICONS];
+    return Icon ? <Icon className={size} /> : <Users className={size} />;
+  };
+
+  const getProviderColor = (provider: string) => {
+    return (
+      PROVIDER_COLORS[provider as keyof typeof PROVIDER_COLORS] || "bg-gray-500"
+    );
+  };
+
+  // Verification badge component matching the main editor pattern
+  const VerificationBadge = ({ metadata }: { metadata?: any }) => {
+    if (!metadata) return null;
+
+    // Check for verification in multiple formats (legacy migration + new format)
+    const verified = metadata.verified;
+    const verifiedType = metadata.verifiedType || metadata.verified_type;
+
+    // If not verified at all, don't show badge
+    if (!verified && !verifiedType) return null;
+    if (verifiedType === "none") return null;
+
+    const getBadgeColor = () => {
+      switch (verifiedType) {
+        case "blue":
+          return "#1DA1F2";
+        case "business":
+          return "#F5B014";
+        case "government":
+          return "#7856FF";
+        default:
+          // If just verified=true but no type, use blue
+          return "#1DA1F2";
+      }
+    };
+
+    return (
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill={getBadgeColor()}
+        stroke="none"
+        className="ml-1 flex-shrink-0"
+      >
+        <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z" />
+      </svg>
+    );
+  };
+
+  const formatFollowerCount = (count: number | undefined) => {
+    if (!count) return null;
+    if (count >= 1000000) {
+      return `${(count / 1000000).toFixed(1)}M`;
+    }
+    if (count >= 1000) {
+      return `${(count / 1000).toFixed(1)}K`;
+    }
+    return count.toLocaleString();
+  };
+
+  // Filter out Google accounts for the display (they're auth-only)
+  const contentAccounts = accounts.filter(
+    (account) => account.provider !== "google"
+  );
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="text-neutral-400">Loading social accounts...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Stats Overview */}
+      {stats && contentAccounts.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Card className="border-neutral-800 bg-black">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-white">
+                Connected Accounts
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-white">
+                {contentAccounts.length}
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-neutral-800 bg-black">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-white">
+                Platforms
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-white">
+                {
+                  Object.keys(stats.byProvider).filter((p) => p !== "google")
+                    .length
+                }
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-neutral-800 bg-black">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-white">
+                Default Accounts
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-white">
+                {stats.defaultAccounts}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Connected Accounts Grid */}
+      <Card className="border-neutral-800 bg-black">
+        <CardHeader>
+          <CardTitle className="text-white">Social Media Accounts</CardTitle>
+          <p className="text-sm text-neutral-400">
+            Manage your connected social media accounts. Connect multiple
+            accounts from the same platform.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* Connected Account Cards */}
+            {contentAccounts.map((account) => (
+              <div
+                key={account.id}
+                className={cn(
+                  "relative group p-4 bg-neutral-900 border border-neutral-800 rounded-lg transition-all duration-200",
+                  "hover:border-neutral-700 hover:bg-neutral-800/50 cursor-pointer"
+                )}
+                onMouseEnter={() => setHoveredAccount(account.id)}
+                onMouseLeave={() => setHoveredAccount(null)}
+              >
+                {/* Default Badge - Top Right Corner */}
+                {account.isDefault && (
+                  <div className="absolute top-3 right-3 z-10">
+                    <div className="bg-blue-500/20 border border-blue-500/30 rounded-full p-1.5">
+                      <Crown className="h-3 w-3 text-blue-400" />
+                    </div>
+                  </div>
+                )}
+
+                {/* Account Info */}
+                <div className="flex items-start space-x-3">
+                  {/* Profile Picture with Platform Badge */}
+                  <div className="relative">
+                    <Avatar className="h-12 w-12 border-2 border-neutral-700">
+                      <AvatarImage src={account.profileImageUrl} />
+                      <AvatarFallback
+                        className={cn(
+                          "text-white",
+                          getProviderColor(account.provider)
+                        )}
+                      >
+                        {getProviderIcon(account.provider, "h-6 w-6")}
+                      </AvatarFallback>
+                    </Avatar>
+                    {/* Platform Icon Badge - Bottom Right of Avatar */}
+                    <div
+                      className={cn(
+                        "absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-neutral-900 flex items-center justify-center",
+                        getProviderColor(account.provider)
+                      )}
+                    >
+                      {getProviderIcon(account.provider, "h-3 w-3 text-white")}
+                    </div>
+                  </div>
+
+                  <div className="flex-1 min-w-0 pr-8">
+                    {" "}
+                    {/* Add right padding for default badge */}
+                    {/* Display Name with Verification */}
+                    <div className="flex items-center mb-1">
+                      <p className="font-medium text-white truncate">
+                        {account.displayName ||
+                          account.alias ||
+                          account.username}
+                      </p>
+                      {/* Verification Badge using main editor pattern */}
+                      <VerificationBadge metadata={account.metadata} />
+                    </div>
+                    {/* Username */}
+                    <p className="text-sm text-neutral-400 truncate">
+                      @{account.username}
+                    </p>
+                    {/* Follower Count with Icon */}
+                    {account.metadata?.followers_count && (
+                      <div className="flex items-center mt-2">
+                        <Users className="h-3 w-3 text-neutral-500 mr-1" />
+                        <span className="text-xs text-neutral-500">
+                          {formatFollowerCount(
+                            account.metadata.followers_count
+                          )}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Hover Actions */}
+                {hoveredAccount === account.id && (
+                  <div className="absolute inset-0 bg-neutral-900/95 border border-neutral-700 rounded-lg flex items-center justify-center space-x-2">
+                    {!account.isDefault && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSetDefault(account.id);
+                        }}
+                        className="border-neutral-600 text-neutral-300 hover:bg-blue-500 hover:text-white"
+                      >
+                        <Crown className="h-4 w-4" />
+                      </Button>
+                    )}
+
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingAccount(account);
+                            setNewAlias(account.alias || "");
+                          }}
+                          className="border-neutral-600 text-neutral-300 hover:bg-neutral-700 hover:text-white"
+                        >
+                          <Settings2 className="h-4 w-4" />
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="bg-black border-neutral-800">
+                        <DialogHeader>
+                          <DialogTitle className="text-white">
+                            Edit Account Alias
+                          </DialogTitle>
+                          <DialogDescription className="text-neutral-400">
+                            Give this account a custom name to help you identify
+                            it.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                          <div>
+                            <Label htmlFor="alias" className="text-white">
+                              Alias
+                            </Label>
+                            <Input
+                              id="alias"
+                              value={newAlias}
+                              onChange={(e) => setNewAlias(e.target.value)}
+                              placeholder="e.g., Personal Twitter, Business LinkedIn"
+                              className="bg-neutral-900 border-neutral-700 text-white"
+                            />
+                          </div>
+                          <div className="flex justify-end space-x-2">
+                            <Button
+                              variant="outline"
+                              onClick={() => setEditingAccount(null)}
+                              className="border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              onClick={handleUpdateAlias}
+                              className="bg-blue-500 hover:bg-blue-600"
+                            >
+                              Update
+                            </Button>
+                          </div>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={(e) => e.stopPropagation()}
+                          className="border-red-500/50 text-red-400 hover:bg-red-500 hover:text-white"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent className="bg-black border-neutral-800">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle className="text-white flex items-center">
+                            <AlertTriangle className="mr-2 h-5 w-5 text-red-400" />
+                            Disconnect{" "}
+                            {account.provider.charAt(0).toUpperCase() +
+                              account.provider.slice(1)}{" "}
+                            Account
+                          </AlertDialogTitle>
+                          <AlertDialogDescription className="text-neutral-400">
+                            Are you sure you want to disconnect{" "}
+                            <span className="text-white font-medium">
+                              @{account.username}
+                            </span>
+                            ?
+                            <br />
+                            <br />
+                            This will remove your ability to publish content to
+                            this account until you reconnect it. Any scheduled
+                            content for this account will also be canceled.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+
+                        {/* Info container similar to LogoutModal */}
+                        <div className="relative my-2 overflow-hidden rounded-lg bg-neutral-900 p-4 border border-neutral-800">
+                          <div className="text-sm text-neutral-300">
+                            <div className="flex items-center space-x-2 mb-2">
+                              {getProviderIcon(account.provider, "h-4 w-4")}
+                              <span className="font-medium">
+                                {account.displayName || account.alias}
+                              </span>
+                            </div>
+                            <div className="text-xs text-neutral-500">
+                              {account.metadata?.followers_count && (
+                                <span>
+                                  {formatFollowerCount(
+                                    account.metadata.followers_count
+                                  )}{" "}
+                                  followers
+                                </span>
+                              )}
+                              {account.metadata?.verified && (
+                                <span className="ml-2">• Verified account</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <AlertDialogFooter>
+                          <AlertDialogCancel className="border-neutral-700 text-neutral-300 hover:bg-neutral-800">
+                            Cancel
+                          </AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => handleDisconnectAccount(account.id)}
+                            className="bg-red-500 text-white hover:bg-red-600 focus:ring-red-500"
+                          >
+                            Disconnect Account
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {/* Add Account Card */}
+            <div
+              onClick={() => setShowAddAccountDialog(true)}
+              className={cn(
+                "p-4 bg-neutral-900 border-2 border-dashed border-neutral-700 rounded-lg",
+                "hover:border-blue-500 hover:bg-neutral-800/50 cursor-pointer transition-all duration-200",
+                "flex flex-col items-center justify-center text-center min-h-[160px]"
+              )}
+            >
+              <div className="w-12 h-12 bg-blue-500/20 rounded-full flex items-center justify-center mb-3">
+                <Plus className="h-6 w-6 text-blue-400" />
+              </div>
+              <p className="font-medium text-white mb-1">Add Account</p>
+              <p className="text-sm text-neutral-400">
+                Connect a new social media account
+              </p>
+            </div>
+          </div>
+
+          {/* Empty State */}
+          {contentAccounts.length === 0 && (
+            <div className="text-center py-12">
+              <div className="w-16 h-16 bg-neutral-800 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Users className="h-8 w-8 text-neutral-500" />
+              </div>
+              <p className="text-neutral-400 mb-4">
+                No social accounts connected yet.
+              </p>
+              <Button
+                onClick={() => setShowAddAccountDialog(true)}
+                className="bg-blue-500 hover:bg-blue-600"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Connect Your First Account
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Add Account Dialog */}
+      <Dialog
+        open={showAddAccountDialog}
+        onOpenChange={setShowAddAccountDialog}
+      >
+        <DialogContent className="bg-black border-neutral-800 max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-white flex items-center">
+              <Plus className="h-5 w-5 mr-2" />
+              Connect Social Account
+            </DialogTitle>
+            <DialogDescription className="text-neutral-400">
+              Choose a platform to connect your social media account.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            {Object.entries(PROVIDER_INFO).map(([provider, info]) => (
+              <Button
+                key={provider}
+                variant="outline"
+                className={cn(
+                  "w-full h-14 justify-start border-neutral-700 hover:border-neutral-600",
+                  info.available
+                    ? "text-white hover:bg-neutral-800"
+                    : "text-neutral-500 cursor-not-allowed opacity-60"
+                )}
+                onClick={() => handleConnectAccount(provider)}
+                disabled={!info.available}
+              >
+                <div
+                  className={cn(
+                    "w-8 h-8 rounded-full flex items-center justify-center mr-3",
+                    getProviderColor(provider)
+                  )}
+                >
+                  {getProviderIcon(provider, "h-5 w-5 text-white")}
+                </div>
+                <div className="text-left">
+                  <div className="font-medium">{info.name}</div>
+                  <div className="text-xs text-neutral-400">
+                    {info.available ? info.description : "Coming soon"}
+                  </div>
+                </div>
+              </Button>
+            ))}
+          </div>
+          <div className="flex justify-end pt-4">
+            <Button
+              variant="outline"
+              onClick={() => setShowAddAccountDialog(false)}
+              className="border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+            >
+              Cancel
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

@@ -45,6 +45,7 @@ import { SyncStatus } from "../ui/SyncStatus";
 import crypto from "crypto";
 import toast from "react-hot-toast";
 import PublishConfirmationModal from "./PublishConfirmationModal";
+import { TeamSocialAccountDebug } from "../debug/TeamSocialAccountDebug";
 
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
 
@@ -2151,6 +2152,9 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
           className="text-xs"
         />
       </div>
+
+      {/* Debug Component - Remove in production */}
+      {process.env.NODE_ENV === "development" && <TeamSocialAccountDebug />}
 
       {/* ================== Modals ================== */}
 

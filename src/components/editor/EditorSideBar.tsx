@@ -44,7 +44,12 @@ export default function EditorSidebar() {
   } = useDraftStorage();
 
   const [searchQuery, setSearchQuery] = useState("");
-  const { name, handle, profileImageUrl, id: userId } = useUserAccount();
+  const {
+    id: userId,
+    getAvatar,
+    getCurrentDisplayName,
+    getCurrentHandle,
+  } = useUserAccount();
   const { showSearch, setShowSearch } = useKeyboard();
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -229,20 +234,14 @@ export default function EditorSidebar() {
           {/* Header */}
           <div className="p-4 border-b border-gray-800">
             <div className="flex items-center justify-between">
-              {/* User Avatar */}
+              {/* User Avatar - uses current social account */}
               <div className="w-10 h-10 rounded-full">
-                {profileImageUrl ? (
-                  <Image
-                    src={profileImageUrl}
-                    alt={name}
-                    className="w-full h-full rounded-full cursor-pointer hover:ring-2 hover:ring-blue-500"
-                    title={`${name} (${handle})`}
-                    width={24}
-                    height={24}
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gray-800 rounded-full" />
-                )}
+                <div
+                  className="cursor-pointer hover:ring-2 hover:ring-blue-500 rounded-full transition-all"
+                  title={`${getCurrentDisplayName?.()} (${getCurrentHandle?.()})`}
+                >
+                  {getAvatar()}
+                </div>
               </div>
 
               {/* Team/Account dropdown */}

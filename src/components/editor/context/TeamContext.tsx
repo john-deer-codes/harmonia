@@ -1,6 +1,12 @@
 // /components/editor/context/TeamContext.tsx
 "use client";
-import { createContext, useContext, useState, useEffect } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from "react";
 import { useUserAccount } from "./account";
 import { userPreferencesManager } from "@/utils/preferencesManager";
 import Image from "next/image";
@@ -32,11 +38,17 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
   const {
     id: userId,
     teamMemberships,
+    socialAccountTeamMemberships,
     getAvatar,
     handle,
     name,
     subscriptionType: userSubscriptionType,
     verifiedType: userVerifiedType,
+    getCurrentDisplayName,
+    getCurrentHandle,
+    getCurrentVerificationType,
+    getCurrentSubscriptionType,
+    getCurrentSocialAccount,
   } = useUserAccount();
   const [teams, setTeams] = useState<Team[]>([]);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
@@ -56,98 +68,181 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     </div>
   );
 
-  // Function to get team avatar (team creator's profile image)
-  const getTeamAvatar = (teamId?: string | null): JSX.Element => {
-    const targetTeamId = teamId || selectedTeamId;
+  // Helper function to get social account data for a team (prioritizes new system)
+  const getTeamSocialAccount = useCallback(
+    (teamId: string) => {
+      // If it's the user's personal team, return current social account
+      if (teamId === userId) {
+        return getCurrentSocialAccount?.();
+      }
 
-    // If it's the user's personal team, use their own avatar
-    if (!targetTeamId || targetTeamId === userId) {
-      return getAvatar();
-    }
+      // Try to get from new social account team memberships first
+      if (socialAccountTeamMemberships) {
+        for (const membership of socialAccountTeamMemberships) {
+          const team = membership.teams.find((t) => t.id === teamId);
+          if (team) {
+            // Return the TEAM OWNER's social account, not the member's social account
+            console.log(
+              `🔍 Found team ${teamId}, returning owner social account:`,
+              team.ownerSocialAccount
+            );
+            return team.ownerSocialAccount || membership.socialAccount;
+          }
+        }
+      }
 
-    // Find the team in memberships
-    const teamMembership = teamMemberships.find(
-      (membership) => membership.team.id === targetTeamId
-    );
+      return null;
+    },
+    [userId, getCurrentSocialAccount, socialAccountTeamMemberships]
+  );
 
-    if (!teamMembership) {
-      return <DefaultAvatar />;
-    }
+  // Function to get team avatar (prioritizes social account data)
+  const getTeamAvatar = useCallback(
+    (teamId?: string | null): JSX.Element => {
+      const targetTeamId = teamId || selectedTeamId;
 
-    // Find the team creator/admin (the team owner should be the creator)
-    // The team ID is the creator's user ID, so we look for a member with that userId
-    const teamCreator = teamMembership.team.members.find(
-      (member) => member.userId === targetTeamId
-    );
+      // If it's the user's personal team, use current social account avatar
+      if (!targetTeamId || targetTeamId === userId) {
+        return getAvatar(); // This already prioritizes social account avatar
+      }
 
-    if (!teamCreator?.user.profileImageUrl) {
-      return <DefaultAvatar />;
-    }
+      // Try to get from social account data first
+      const teamSocialAccount = getTeamSocialAccount(targetTeamId);
+      if (teamSocialAccount?.profileImageUrl) {
+        return (
+          <Image
+            src={teamSocialAccount.profileImageUrl}
+            alt={
+              teamSocialAccount.displayName ||
+              teamSocialAccount.username ||
+              "Team avatar"
+            }
+            width={48}
+            height={48}
+            className="w-12 h-12 rounded-full border-2 border-gray-700 hover:border-blue-500 transition-colors duration-200"
+          />
+        );
+      }
 
-    return (
-      <Image
-        src={teamCreator.user.profileImageUrl}
-        alt={teamCreator.user.name}
-        width={48}
-        height={48}
-        className="w-12 h-12 rounded-full border-2 border-gray-700 hover:border-blue-500 transition-colors duration-200"
-      />
-    );
-  };
+      // Fallback to legacy team membership data
+      const teamMembership = teamMemberships.find(
+        (membership) => membership.team.id === targetTeamId
+      );
 
-  // Function to get team handle
-  const getTeamHandle = (teamId?: string | null): string => {
-    const targetTeamId = teamId || selectedTeamId;
+      if (!teamMembership) {
+        return <DefaultAvatar />;
+      }
 
-    // If it's the user's personal team, use their own handle
-    if (!targetTeamId || targetTeamId === userId) {
-      return handle;
-    }
+      // Find the team creator/admin (the team owner should be the creator)
+      // The team ID is the creator's user ID, so we look for a member with that userId
+      const teamCreator = teamMembership.team.members?.find(
+        (member) => member && member.userId === targetTeamId
+      );
 
-    // Find the team in memberships
-    const teamMembership = teamMemberships.find(
-      (membership) => membership.team.id === targetTeamId
-    );
+      if (!teamCreator?.user.profileImageUrl) {
+        return <DefaultAvatar />;
+      }
 
-    if (!teamMembership) {
-      return handle; // Fallback to user's handle
-    }
+      return (
+        <Image
+          src={teamCreator.user.profileImageUrl}
+          alt={teamCreator.user.name}
+          width={48}
+          height={48}
+          className="w-12 h-12 rounded-full border-2 border-gray-700 hover:border-blue-500 transition-colors duration-200"
+        />
+      );
+    },
+    [selectedTeamId, userId, getAvatar, getTeamSocialAccount, teamMemberships]
+  );
 
-    // Find the team creator/admin
-    const teamCreator = teamMembership.team.members.find(
-      (member) => member.userId === targetTeamId
-    );
+  // Function to get team handle (prioritizes social account data)
+  const getTeamHandle = useCallback(
+    (teamId?: string | null): string => {
+      const targetTeamId = teamId || selectedTeamId;
 
-    return teamCreator?.user.username
-      ? `@${teamCreator.user.username}`
-      : handle;
-  };
+      // If it's the user's personal team, use current social account handle
+      if (!targetTeamId || targetTeamId === userId) {
+        return getCurrentHandle?.() || handle;
+      }
 
-  // Function to get team name
-  const getTeamName = (teamId?: string | null): string => {
-    const targetTeamId = teamId || selectedTeamId;
+      // Try to get from social account data first
+      const teamSocialAccount = getTeamSocialAccount(targetTeamId);
+      if (teamSocialAccount?.username) {
+        return `@${teamSocialAccount.username}`;
+      }
 
-    // If it's the user's personal team, use their own name
-    if (!targetTeamId || targetTeamId === userId) {
-      return name;
-    }
+      // Fallback to legacy team membership data
+      const teamMembership = teamMemberships.find(
+        (membership) => membership.team.id === targetTeamId
+      );
 
-    // Find the team in memberships
-    const teamMembership = teamMemberships.find(
-      (membership) => membership.team.id === targetTeamId
-    );
+      if (!teamMembership) {
+        return handle; // Fallback to user's handle
+      }
 
-    if (!teamMembership) {
-      return name; // Fallback to user's name
-    }
+      // Find the team creator/admin
+      const teamCreator = teamMembership.team.members?.find(
+        (member) => member && member.userId === targetTeamId
+      );
 
-    // Find the team creator/admin
-    const teamCreator = teamMembership.team.members.find(
-      (member) => member.userId === targetTeamId
-    );
+      return teamCreator?.user.username
+        ? `@${teamCreator.user.username}`
+        : handle;
+    },
+    [
+      selectedTeamId,
+      userId,
+      getCurrentHandle,
+      handle,
+      getTeamSocialAccount,
+      teamMemberships,
+    ]
+  );
 
-    return teamCreator?.user.name || name;
-  };
+  // Function to get team name (prioritizes social account data)
+  const getTeamName = useCallback(
+    (teamId?: string | null): string => {
+      const targetTeamId = teamId || selectedTeamId;
+
+      // If it's the user's personal team, use current social account name
+      if (!targetTeamId || targetTeamId === userId) {
+        return getCurrentDisplayName?.() || name;
+      }
+
+      // Try to get from social account data first
+      const teamSocialAccount = getTeamSocialAccount(targetTeamId);
+      if (teamSocialAccount) {
+        return (
+          teamSocialAccount.displayName || teamSocialAccount.username || name
+        );
+      }
+
+      // Fallback to legacy team membership data
+      const teamMembership = teamMemberships.find(
+        (membership) => membership.team.id === targetTeamId
+      );
+
+      if (!teamMembership) {
+        return name; // Fallback to user's name
+      }
+
+      // Find the team creator/admin
+      const teamCreator = teamMembership.team.members?.find(
+        (member) => member && member.userId === targetTeamId
+      );
+
+      return teamCreator?.user.name || name;
+    },
+    [
+      selectedTeamId,
+      userId,
+      getCurrentDisplayName,
+      name,
+      getTeamSocialAccount,
+      teamMemberships,
+    ]
+  );
 
   // Load initial selected team from preferences
   useEffect(() => {
@@ -187,17 +282,58 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
 
   // Transform teamMemberships to teams array
   useEffect(() => {
-    if (userId && teamMemberships) {
-      // Map team memberships to team format
-      const memberTeams = teamMemberships.map((membership) => {
-        return {
-          id: membership.team.id,
-          name:
-            membership.team.id == userId ? "Personal" : membership.team.name,
-          role: membership.role,
-          subscriptionType: membership.team.owner.subscriptionType ?? "None",
-        };
-      });
+    console.log("TeamContext - teamMemberships data:", {
+      userId,
+      teamMemberships,
+    });
+
+    if (userId && teamMemberships && Array.isArray(teamMemberships)) {
+      // Deduplicate teams by team ID to prevent duplicate entries
+      const uniqueTeamMemberships = teamMemberships.reduce(
+        (acc: any[], membership) => {
+          if (!membership || !membership.team) return acc;
+
+          const existingTeam = acc.find(
+            (m) => m.team.id === membership.team.id
+          );
+          if (!existingTeam) {
+            acc.push(membership);
+          }
+          return acc;
+        },
+        []
+      );
+
+      // Map team memberships to team format with proper null checking
+      const memberTeams = uniqueTeamMemberships
+        .filter((membership) => membership && membership.team) // Filter out any invalid entries
+        .map((membership) => {
+          console.log("TeamContext - processing membership:", membership);
+          try {
+            return {
+              id: membership.team.id,
+              name:
+                membership.team.id == userId
+                  ? "Personal"
+                  : membership.team.name || "Unknown Team",
+              role: membership.role || "member",
+              subscriptionType:
+                membership.team.owner?.subscriptionType ?? "None",
+            };
+          } catch (error) {
+            console.error(
+              "Error processing team membership:",
+              error,
+              membership
+            );
+            return {
+              id: membership.team?.id || "unknown",
+              name: "Error Team",
+              role: "member",
+              subscriptionType: "None",
+            };
+          }
+        });
 
       setTeams([...memberTeams]);
 
@@ -212,42 +348,94 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
   const isTeamAdmin = (teamId: string): boolean => {
     if (teamId === userId) return true; // User is always admin of personal team
 
-    const team = teamMemberships.find((t) => t.team.id === teamId);
+    const team = teamMemberships?.find(
+      (t) => t && t.team && t.team.id === teamId
+    );
     return team?.role === "admin";
   };
 
   // Function to get current subscription type (personal or team)
-  const getCurrentSubscriptionType = (): string => {
-    // If no team selected or personal team selected, use user's subscription
+  const getTeamSubscriptionType = useCallback((): string => {
+    // If no team selected or personal team selected, use current social account subscription
     if (!selectedTeamId || selectedTeamId === userId) {
-      return userSubscriptionType || "None";
+      return getCurrentSubscriptionType?.() || userSubscriptionType || "None";
     }
 
-    // Find the selected team's subscription type
+    // Try to get from team owner's social account data first
+    const teamSocialAccount = getTeamSocialAccount(selectedTeamId);
+    console.log(
+      `🔍 Getting subscription for team ${selectedTeamId}:`,
+      teamSocialAccount?.metadata
+    );
+
+    if (teamSocialAccount?.metadata?.subscriptionType) {
+      return teamSocialAccount.metadata.subscriptionType;
+    }
+
+    // Also try the 'subscription_type' field
+    if (teamSocialAccount?.metadata?.subscription_type) {
+      return teamSocialAccount.metadata.subscription_type;
+    }
+
+    // Find the selected team's subscription type (fallback)
     const selectedTeam = teams.find((team) => team.id === selectedTeamId);
 
     return selectedTeam?.subscriptionType || "None";
-  };
+  }, [
+    selectedTeamId,
+    userId,
+    getCurrentSubscriptionType,
+    userSubscriptionType,
+    teams,
+    getTeamSocialAccount,
+  ]);
 
   // Function to get current verification type (for badge display)
-  const getCurrentVerificationType = (): string | null => {
-    // If no team selected or personal team selected, use user's verification
+  const getTeamVerificationType = useCallback((): string | null => {
+    // If no team selected or personal team selected, use current social account verification
     if (!selectedTeamId || selectedTeamId === userId) {
-      return userVerifiedType;
+      return getCurrentVerificationType?.() || userVerifiedType;
     }
 
-    // Find the team in memberships to get the team owner's verification
+    // Try to get from social account data first
+    const teamSocialAccount = getTeamSocialAccount(selectedTeamId);
+    console.log(
+      `🔍 Getting verification for team ${selectedTeamId}:`,
+      teamSocialAccount?.metadata
+    );
+
+    if (teamSocialAccount?.metadata?.verifiedType) {
+      return teamSocialAccount.metadata.verifiedType;
+    }
+
+    // Also try the 'verified_type' field
+    if (teamSocialAccount?.metadata?.verified_type) {
+      return teamSocialAccount.metadata.verified_type;
+    }
+
+    // Fallback to legacy team membership data
     const teamMembership = teamMemberships.find(
       (membership) => membership.team.id === selectedTeamId
     );
 
     if (!teamMembership) {
-      return userVerifiedType; // Fallback to user's verification
+      return getCurrentVerificationType?.() || userVerifiedType; // Fallback to current social account verification
     }
 
-    // Return team owner's verification type, fallback to user's if not found
-    return teamMembership.team.owner?.verifiedType || userVerifiedType;
-  };
+    // Return team owner's verification type, fallback to current social account if not found
+    return (
+      teamMembership.team.owner?.verifiedType ||
+      getCurrentVerificationType?.() ||
+      userVerifiedType
+    );
+  }, [
+    selectedTeamId,
+    userId,
+    getTeamSocialAccount,
+    teamMemberships,
+    getCurrentVerificationType,
+    userVerifiedType,
+  ]);
 
   return (
     <TeamContext.Provider
@@ -260,8 +448,8 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
         getTeamAvatar,
         getTeamHandle,
         getTeamName,
-        getCurrentSubscriptionType,
-        getCurrentVerificationType,
+        getCurrentSubscriptionType: getTeamSubscriptionType,
+        getCurrentVerificationType: getTeamVerificationType,
       }}
     >
       {children}

@@ -25,15 +25,18 @@ import {
 } from "lucide-react";
 import { useUserAccount } from "@/components/editor/context/account";
 import { DisconnectTwitter } from "@/components/auth/DisconnectTwitter";
+import SocialAccountsSettings from "@/components/settings/SocialAccountsSettings";
 import Image from "next/image";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { cn } from "@/utils/ts-merge";
+import { Toaster } from "react-hot-toast";
 
 export default function SettingsPage() {
   const {
     handle,
     name,
+    email,
     profileImageUrl,
     verified,
     verifiedType,
@@ -80,89 +83,23 @@ export default function SettingsPage() {
             )}
             <div>
               <p className="text-lg font-semibold text-white">{name}</p>
-              {handle && <p className="text-neutral-400">{handle}</p>}
-              {verified && (
-                <div className="flex items-center gap-2 mt-1">
-                  <div className="flex items-center gap-1">
-                    <div className="w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center">
-                      <span className="text-white text-xs">✓</span>
-                    </div>
-                    <span className="text-blue-500 text-sm font-medium">
-                      Verified
-                    </span>
-                  </div>
-                  {subscriptionType && subscriptionType !== "None" && (
-                    <div className="px-2 py-1 bg-neutral-800 rounded-md">
-                      <span className="text-neutral-300 text-xs font-medium">
-                        {subscriptionType} Subscriber
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="text-neutral-300">First Name</Label>
-              <div className="p-3 bg-neutral-900 border border-neutral-700 rounded-md">
-                <p className="text-white">
-                  {name.split(" ")[0] || "Not provided"}
-                </p>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-neutral-300">Last Name</Label>
-              <div className="p-3 bg-neutral-900 border border-neutral-700 rounded-md">
-                <p className="text-white">
-                  {name.split(" ")[1] || "Not provided"}
-                </p>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-neutral-300">Email</Label>
-              <div className="p-3 bg-neutral-900 border border-neutral-700 rounded-md">
-                <p className="text-white">
-                  {handle
-                    ? `${handle.replace("@", "")}@example.com`
-                    : "Not provided"}
-                </p>
-              </div>
+              {email && <p className="text-neutral-400">{email}</p>}
             </div>
           </div>
         </CardContent>
       </Card>
 
+      {/* Enhanced Social Accounts Management */}
+      <SocialAccountsSettings />
+
       <Card className="border-neutral-800 bg-black shadow-lg">
         <CardHeader>
-          <CardTitle className="text-white">Connected Accounts</CardTitle>
+          <CardTitle className="text-white">Web3 Connections</CardTitle>
           <CardDescription className="text-neutral-400">
-            Manage your social media connections
+            Manage your blockchain and wallet connections
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Existing Twitter connection */}
-          {handle ? (
-            <DisconnectTwitter
-              onDisconnectSuccess={() => {
-                // Optional: handle successful disconnection
-              }}
-            />
-          ) : (
-            <div className="flex items-center justify-between p-4 bg-neutral-900 rounded-lg border border-neutral-800">
-              <div className="flex items-center space-x-4">
-                <Twitter className="w-12 h-12 text-blue-400" />
-                <div>
-                  <p className="font-semibold text-white">Twitter Account</p>
-                  <p className="text-neutral-400">Not Connected</p>
-                </div>
-              </div>
-              <Button className="bg-blue-500 text-white hover:bg-blue-600 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black rounded-full">
-                Connect Twitter
-              </Button>
-            </div>
-          )}
-
           {/* Solana Wallet Connection */}
           <div className="flex items-center justify-between p-4 bg-neutral-900 rounded-lg border border-neutral-800">
             <div className="flex items-center space-x-4">
@@ -394,6 +331,16 @@ export default function SettingsPage() {
           <PreferencesSection />
         </TabsContent>
       </Tabs>
+      <Toaster
+        position="bottom-right"
+        toastOptions={{
+          style: {
+            background: "#262626",
+            color: "#fff",
+            border: "1px solid #404040",
+          },
+        }}
+      />
     </div>
   );
 }

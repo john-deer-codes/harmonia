@@ -166,7 +166,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       const trimmedContent = content.trim();
       const words = trimmedContent ? trimmedContent.split(/\s+/).length : 0;
       const chars = content.length;
-      const readingTimeMinutes = Math.ceil(words / 200);
+      const readingTimeMinutes = Math.ceil(words / 250);
       const readingTime =
         readingTimeMinutes < 1
           ? `${Math.ceil(words / 3)}s`
