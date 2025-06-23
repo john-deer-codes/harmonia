@@ -35,6 +35,10 @@ const ConnectTwitterModal = ({
   const handleConnectTwitter = async () => {
     try {
       setIsConnecting(true);
+
+      // Set return URL cookie so user comes back to the content editor
+      document.cookie = `returnUrl=${window.location.pathname}; path=/; max-age=3600; SameSite=Lax`;
+
       // Redirect to Twitter auth page
       router.push("/auth/twitter");
     } catch (error) {

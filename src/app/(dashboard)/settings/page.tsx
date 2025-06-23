@@ -30,7 +30,8 @@ import Image from "next/image";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { cn } from "@/utils/ts-merge";
-import { Toaster } from "react-hot-toast";
+import { Toaster, toast } from "react-hot-toast";
+import { useSearchParams } from "next/navigation";
 
 export default function SettingsPage() {
   const {
@@ -44,6 +45,7 @@ export default function SettingsPage() {
   } = useUserAccount();
   const [activeTab, setActiveTab] = useState("account");
   const wallet = useWallet();
+  const searchParams = useSearchParams();
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -56,6 +58,39 @@ export default function SettingsPage() {
 
     fetchUserData();
   }, []);
+
+  // Handle success/error messages from Twitter auth
+  useEffect(() => {
+    const success = searchParams.get("success");
+    const error = searchParams.get("error");
+
+    if (success === "twitter_connected") {
+      toast.success("Twitter account connected successfully!");
+      // Clean up URL parameters
+      window.history.replaceState({}, "", "/settings");
+    } else if (error) {
+      let errorMessage = "Failed to connect Twitter account";
+      switch (error) {
+        case "twitter_auth_failed":
+          errorMessage = "Twitter authentication failed";
+          break;
+        case "no_auth_code":
+          errorMessage = "No authorization code received";
+          break;
+        case "not_authenticated":
+          errorMessage = "Please sign in first";
+          break;
+        case "twitter_connection_failed":
+          errorMessage = "Failed to connect Twitter account";
+          break;
+        default:
+          errorMessage = `Error: ${error}`;
+      }
+      toast.error(errorMessage);
+      // Clean up URL parameters
+      window.history.replaceState({}, "", "/settings");
+    }
+  }, [searchParams]);
 
   const AccountSection = () => (
     <div className="space-y-6">

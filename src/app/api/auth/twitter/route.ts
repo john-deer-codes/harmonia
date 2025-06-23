@@ -10,6 +10,10 @@ const STATE_STORE = new Map<string, any>();
 
 export async function GET(request: NextRequest) {
   try {
+    // Get returnUrl from query parameters
+    const returnUrl =
+      request.nextUrl.searchParams.get("returnUrl") || "/onboarding";
+
     // Initialize OAuth 1.0a client
     const oauth1Client = new TwitterApi({
       appKey: process.env.TWITTER_API_KEY!,
@@ -62,10 +66,19 @@ export async function GET(request: NextRequest) {
       })
     );
 
-    // Return the auth URL instead of redirecting
-    return NextResponse.json({
+    // Set return URL cookie
+    const response = NextResponse.json({
       url: oauth1AuthLink.url,
     });
+
+    response.cookies.set("returnUrl", returnUrl, {
+      httpOnly: false,
+      maxAge: 3600, // 1 hour
+      sameSite: "lax",
+      path: "/",
+    });
+
+    return response;
   } catch (error) {
     console.error("Error initiating Twitter auth:", error);
     return NextResponse.json(

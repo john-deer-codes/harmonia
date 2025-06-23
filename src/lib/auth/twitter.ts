@@ -1,9 +1,10 @@
 // lib/auth/twitter.ts
 import { TwitterApi, UserV2 } from "twitter-api-v2";
-import { getSession } from "../session";
+import { getSession, getCurrentUser } from "../session";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prismaDb } from "../db/prisma_service";
+import { connectSocialAccount } from "../social-accounts";
 
 interface OAuth2State {
   oauth1Token: string;
@@ -302,72 +303,90 @@ export async function handleOAuth2Callback(request: NextRequest) {
     if (resp.data) {
       const userData = resp.data as ExtendedUser;
 
-      // Add this new code to create/update user record
-      await prismaDb.user_tokens.upsert({
-        where: { userId: userData.id },
-        update: {
-          accessToken: oauth2AccessToken,
-          refreshToken: oauth2RefreshToken,
-          expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
-          username: userData.username,
-          name: userData.name,
-          profileImageUrl: userData.profile_image_url || null,
-          verified: userData.verified || false,
-          verifiedType: userData.verified_type,
-          subscriptionType: userData.subscription_type,
-          followerCount: userData.public_metrics?.followers_count,
-          followingCount: userData.public_metrics?.following_count,
-        },
-        create: {
-          userId: userData.id,
-          accessToken: oauth2AccessToken,
-          refreshToken: oauth2RefreshToken!,
-          expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
-          username: userData.username,
-          name: userData.name,
-          profileImageUrl: userData.profile_image_url || null,
-          verified: userData.verified || false,
-          verifiedType: userData.verified_type,
-          subscriptionType: (userData as any).subscription_type || "None",
-          followerCount: userData.public_metrics?.followers_count,
-          followingCount: userData.public_metrics?.following_count,
-          createdAt: new Date().toISOString(),
-        },
-      });
+      // Check if user is already authenticated with Google
+      const currentUser = await getCurrentUser();
 
-      // Create session data
-      const sessionData = {
-        tokens: {
-          accessToken: oauth2AccessToken,
-          refreshToken: oauth2RefreshToken,
-          expiresAt: Date.now() + expiresIn * 1000,
-          oauth1AccessToken: stateData.oauth1Token,
-          oauth1AccessSecret: stateData.oauth1Secret,
-        },
-        userData,
-      };
+      if (currentUser) {
+        // User is authenticated with Google - connect Twitter to their account
+        try {
+          await connectSocialAccount({
+            userId: currentUser.user.id,
+            provider: "twitter",
+            providerUserId: userData.id,
+            username: userData.username,
+            displayName: userData.name,
+            profileImageUrl: userData.profile_image_url,
+            accessToken: oauth2AccessToken,
+            refreshToken: oauth2RefreshToken,
+            expiresAt: new Date(Date.now() + expiresIn * 1000),
+            alias: `${userData.name} (@${userData.username})`,
+            setAsDefault: true,
+            metadata: {
+              verified: userData.verified,
+              verifiedType: userData.verified_type,
+              subscriptionType: userData.subscription_type,
+              followerCount: userData.public_metrics?.followers_count,
+              followingCount: userData.public_metrics?.following_count,
+              oauth1AccessToken: stateData.oauth1Token,
+              oauth1AccessSecret: stateData.oauth1Secret,
+            },
+          });
 
-      // Set session cookie
-      cookieStore.set("twitter_session", JSON.stringify(sessionData), {
-        httpOnly: true,
-        value: JSON.stringify(sessionData),
-        expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: 7 * 24 * 60 * 60,
-      });
+          console.log("✅ Twitter account connected to existing user");
 
-      await session.update("twitter_session", JSON.stringify(sessionData));
+          // Clean up state cookie
+          cookieStore.delete("twitter_auth_state");
 
-      // Clean up state cookie
-      cookieStore.delete("twitter_auth_state");
+          // Redirect to the stored return URL with success parameter
+          const redirectUrl = new URL(returnUrl, request.url);
 
-      // Redirect to the stored return URL or default
-      const redirectUrl = new URL(returnUrl, request.url);
-      console.log("🚀 Redirecting to:", redirectUrl.toString());
+          // Add success parameter if redirecting to settings
+          if (returnUrl === "/settings") {
+            redirectUrl.searchParams.set("success", "twitter_connected");
+          }
 
-      return NextResponse.redirect(redirectUrl);
+          console.log("🚀 Redirecting to:", redirectUrl.toString());
+          return NextResponse.redirect(redirectUrl);
+        } catch (error) {
+          console.error("Error connecting Twitter to existing user:", error);
+          throw new Error("Failed to connect Twitter account");
+        }
+      } else {
+        // No current user - this is a standalone Twitter auth (legacy flow)
+        // Create session data for standalone Twitter auth
+        const sessionData = {
+          tokens: {
+            accessToken: oauth2AccessToken,
+            refreshToken: oauth2RefreshToken,
+            expiresAt: Date.now() + expiresIn * 1000,
+            oauth1AccessToken: stateData.oauth1Token,
+            oauth1AccessSecret: stateData.oauth1Secret,
+          },
+          userData,
+        };
+
+        // Set session cookie
+        cookieStore.set("twitter_session", JSON.stringify(sessionData), {
+          httpOnly: true,
+          value: JSON.stringify(sessionData),
+          expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          path: "/",
+          maxAge: 7 * 24 * 60 * 60,
+        });
+
+        await session.update("twitter_session", JSON.stringify(sessionData));
+
+        // Clean up state cookie
+        cookieStore.delete("twitter_auth_state");
+
+        // Redirect to the stored return URL or default
+        const redirectUrl = new URL(returnUrl, request.url);
+        console.log("🚀 Redirecting to:", redirectUrl.toString());
+
+        return NextResponse.redirect(redirectUrl);
+      }
     } else {
       //
       throw Error(" failed to signin properly");

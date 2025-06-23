@@ -138,7 +138,7 @@ export default function SocialAccountsSettings() {
     }
   };
 
-  const handleConnectAccount = (provider: string) => {
+  const handleConnectAccount = async (provider: string) => {
     if (!PROVIDER_INFO[provider as keyof typeof PROVIDER_INFO]?.available) {
       toast.error(
         `${PROVIDER_INFO[provider as keyof typeof PROVIDER_INFO]?.name} integration is coming soon!`
@@ -146,8 +146,37 @@ export default function SocialAccountsSettings() {
       return;
     }
 
-    // Redirect to OAuth flow for the specific provider
-    window.location.href = `/api/auth/${provider}?returnUrl=/settings`;
+    try {
+      // Fetch the OAuth URL from the API
+      const response = await fetch(
+        `/api/auth/${provider}?returnUrl=/settings`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const { url } = await response.json();
+
+      if (url) {
+        // Redirect to the OAuth provider
+        window.location.href = url;
+      } else {
+        throw new Error("No authorization URL received");
+      }
+    } catch (error) {
+      console.error("Failed to initialize OAuth:", error);
+      toast.error(
+        `Failed to connect ${PROVIDER_INFO[provider as keyof typeof PROVIDER_INFO]?.name}`
+      );
+    }
+
     setShowAddAccountDialog(false);
   };
 
