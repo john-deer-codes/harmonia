@@ -95,7 +95,15 @@ const PROVIDER_INFO = {
   },
 };
 
-export default function SocialAccountsSettings() {
+interface SocialAccountsSettingsProps {
+  onLoadingChange?: (loading: boolean) => void;
+  hideLoadingStates?: boolean;
+}
+
+export default function SocialAccountsSettings({
+  onLoadingChange,
+  hideLoadingStates = false,
+}: SocialAccountsSettingsProps = {}) {
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [stats, setStats] = useState<SocialAccountStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -123,6 +131,7 @@ export default function SocialAccountsSettings() {
       console.error("Error fetching social accounts:", error);
     } finally {
       setLoading(false);
+      onLoadingChange?.(false);
     }
   };
 
@@ -197,6 +206,8 @@ export default function SocialAccountsSettings() {
       toast.success("Account disconnected successfully");
       fetchSocialAccounts();
       fetchStats();
+      // Refresh the page to ensure all components are updated
+      window.location.reload();
     } catch (error: any) {
       toast.error(error.message || "Failed to disconnect account");
     }
@@ -317,7 +328,7 @@ export default function SocialAccountsSettings() {
     (account) => account.provider !== "google"
   );
 
-  if (loading) {
+  if (loading && !hideLoadingStates) {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="text-neutral-400">Loading social accounts...</div>

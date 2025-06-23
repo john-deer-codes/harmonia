@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
     const forceRefresh =
       req.nextUrl.searchParams.get("forceRefresh") === "true";
 
-    // Get user profile with team memberships and social account data from the new users table
+    // Get user profile with social accounts
     const userProfileData = await prismaDb.users.findUnique({
       where: { id: userId },
       select: {
@@ -38,7 +38,6 @@ export async function GET(req: NextRequest) {
         profileImageUrl: true,
         emailVerified: true,
         walletAddress: true,
-
         onboardingCompleted: true,
         createdAt: true,
         updatedAt: true,
@@ -53,48 +52,23 @@ export async function GET(req: NextRequest) {
             isDefault: true,
             alias: true,
             metadata: true,
-            contentPreferences: true,
+            preferences: true,
             timezone: true,
-          },
-          orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
-        },
-        teamMemberships: {
-          where: {
-            // Get memberships for social accounts belonging to this user
-            socialAccount: {
-              userId: userId,
-              isActive: true,
-            },
-            // Filter out personal teams where teamId equals userId
-            teamId: {
-              not: userId,
-            },
-          },
-          select: {
-            role: true,
-            joinedAt: true,
-            teamId: true,
-            // Include social account details for context
-            socialAccount: {
+            team_memberships: {
+              where: {
+                // Filter out personal teams where teamId equals userId
+                teamId: {
+                  not: userId,
+                },
+              },
               select: {
-                id: true,
-                provider: true,
-                username: true,
-                displayName: true,
-                alias: true,
-                isDefault: true,
+                role: true,
+                joinedAt: true,
+                teamId: true,
               },
             },
           },
-        },
-        engagement_aggregations: {
-          orderBy: { periodStart: "desc" },
-          take: 1, // Get most recent
-          select: {
-            avgEngagementRate: true,
-            engagementScore: true,
-            overallAttentionScore: true,
-          },
+          orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
         },
       },
     });
@@ -105,25 +79,36 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Get detailed team information with ownership data in a separate query
+    // Flatten team memberships from all social accounts
+    const allTeamMemberships = userProfileData.socialAccounts.flatMap(
+      (account) =>
+        account.team_memberships.map((membership) => ({
+          ...membership,
+          socialAccount: {
+            id: account.id,
+            provider: account.provider,
+            username: account.username,
+            displayName: account.displayName,
+            alias: account.alias,
+            isDefault: account.isDefault,
+          },
+        }))
+    );
+
+    // Get detailed team information if there are memberships
     let teamsWithDetails: any[] = [];
-    if (userProfileData.teamMemberships.length > 0) {
-      const teamIds = userProfileData.teamMemberships.map(
-        (membership) => membership.teamId
-      );
+    if (allTeamMemberships.length > 0) {
+      const teamIds = [...new Set(allTeamMemberships.map((m) => m.teamId))];
 
       teamsWithDetails = await prismaDb.teams.findMany({
-        where: {
-          id: { in: teamIds },
-        },
+        where: { id: { in: teamIds } },
         select: {
           id: true,
           name: true,
           createdAt: true,
           updatedAt: true,
-          // Team owner information (social account-based) - exclude Google accounts
-          ownerSocialAccount: {
-            where: { provider: { not: "google" } },
+          ownerSocialAccountId: true,
+          owner: {
             select: {
               id: true,
               provider: true,
@@ -144,132 +129,61 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // console.log("team details");
-    // console.dir(teamsWithDetails, { depth: null });
-
-    // Handle teams where owner is a Google account (invalid for team ownership)
-    // Find alternative content account owners for such teams
-    const teamsWithGoogleOwners = teamsWithDetails.filter(
-      (team) => team.ownerSocialAccountId && !team.ownerSocialAccount
-    );
-
-    if (teamsWithGoogleOwners.length > 0) {
-      console.log(
-        "Found teams with Google owners, finding alternative content account owners..."
-      );
-
-      // Get the Google owner accounts to find their users
-      const googleOwnerAccountIds = teamsWithGoogleOwners.map(
-        (team) => team.ownerSocialAccountId
-      );
-
-      const googleOwnerAccounts = await prismaDb.social_accounts.findMany({
-        where: {
-          id: { in: googleOwnerAccountIds },
-          provider: "google",
+    // Get engagement data
+    const engagementData = await prismaDb.engagement_aggregations.findFirst({
+      where: {
+        socialAccountId: {
+          in: userProfileData.socialAccounts.map((acc) => acc.id),
         },
-        select: {
-          id: true,
-          userId: true,
-        },
-      });
-
-      // For each Google owner, find their default content account
-      for (const team of teamsWithGoogleOwners) {
-        const googleOwner = googleOwnerAccounts.find(
-          (acc) => acc.id === team.ownerSocialAccountId
-        );
-        if (googleOwner) {
-          // Find the user's default content account (non-Google)
-          const contentAccount = await prismaDb.social_accounts.findFirst({
-            where: {
-              userId: googleOwner.userId,
-              provider: { not: "google" },
-              isActive: true,
-              isDefault: true,
-            },
-            select: {
-              id: true,
-              provider: true,
-              username: true,
-              displayName: true,
-              profileImageUrl: true,
-              metadata: true,
-              alias: true,
-              user: {
-                select: {
-                  email: true,
-                  name: true,
-                },
-              },
-            },
-          });
-
-          if (contentAccount) {
-            // Update the team data with the content account as owner
-            team.ownerSocialAccount = contentAccount;
-            console.log(
-              `Assigned ${contentAccount.provider} account as team owner for team ${team.id}`
-            );
-          } else {
-            console.warn(
-              `No content account found for team ${team.id} with Google owner`
-            );
-          }
-        }
-      }
-    }
+      },
+      orderBy: { periodStart: "desc" },
+      select: {
+        avgEngagementRate: true,
+        engagementScore: true,
+      },
+    });
 
     // Get primary social accounts for backward compatibility
     const primaryTwitter = userProfileData.socialAccounts.find(
       (account) => account.provider === "twitter" && account.isDefault
-    );
-    const primaryGoogle = userProfileData.socialAccounts.find(
-      (account) => account.provider === "google" && account.isDefault
     );
 
     // Get typed metadata
     const twitterMeta = primaryTwitter
       ? getTwitterMetadata(primaryTwitter.metadata)
       : null;
-    const googleMeta = primaryGoogle
-      ? getGoogleMetadata(primaryGoogle.metadata)
-      : null;
-    // Get content preferences from the primary social account (not from user anymore)
+
+    // Get content preferences from the primary social account
     const primarySocialAccount =
       userProfileData.socialAccounts.find((account) => account.isDefault) ||
-      userProfileData.socialAccounts[0]; // Fallback to first account
+      userProfileData.socialAccounts[0];
 
     const contentPrefs = primarySocialAccount
-      ? getUserContentPreferences(primarySocialAccount.contentPreferences)
+      ? getUserContentPreferences(primarySocialAccount.preferences)
       : null;
 
-    // Merge team membership data with detailed team information
-    const enrichedTeamMemberships = userProfileData.teamMemberships.map(
-      (membership) => {
-        const teamDetails = teamsWithDetails.find(
-          (team) => team.id === membership.teamId
-        );
-        return {
-          ...membership,
-          team: teamDetails || {
-            id: membership.teamId,
-            name: "Unknown Team",
-            createdAt: "",
-            updatedAt: "",
-            ownerSocialAccount: null,
-            members: [],
-          },
-          // Include member social account info for context
-          memberSocialAccount: membership.socialAccount,
-        };
-      }
-    );
+    // Build enriched team memberships
+    const enrichedTeamMemberships = allTeamMemberships.map((membership) => {
+      const teamDetails = teamsWithDetails.find(
+        (team) => team.id === membership.teamId
+      );
+      return {
+        ...membership,
+        team: teamDetails || {
+          id: membership.teamId,
+          name: "Unknown Team",
+          createdAt: "",
+          updatedAt: "",
+          owner: null,
+          members: [],
+        },
+        memberSocialAccount: membership.socialAccount,
+      };
+    });
 
-    // Build social account team contexts properly
+    // Build social account team contexts
     const socialAccountTeamMemberships = userProfileData.socialAccounts.map(
       (socialAccount) => {
-        // Find all team memberships for this specific social account
         const socialAccountTeams = enrichedTeamMemberships
           .filter(
             (membership) => membership.socialAccount?.id === socialAccount.id
@@ -279,13 +193,12 @@ export async function GET(req: NextRequest) {
             name: membership.team.name,
             role: membership.role,
             joinedAt: membership.joinedAt,
-            ownerSocialAccount: membership.team.ownerSocialAccount,
+            ownerSocialAccount: membership.team.owner,
           }));
 
         return {
           socialAccount: {
             ...socialAccount,
-            // Ensure all required fields are present
             profileImageUrl: socialAccount.profileImageUrl,
             displayName: socialAccount.displayName,
             username: socialAccount.username,
@@ -296,52 +209,33 @@ export async function GET(req: NextRequest) {
       }
     );
 
-    // console.log(
-    //   "📊 socialAccountTeamMemberships built:",
-    //   JSON.stringify(socialAccountTeamMemberships, null, 2)
-    // );
+    // Build the response
+    const currentEngagementRate = engagementData?.avgEngagementRate || 0;
+    const engagementScore = engagementData?.engagementScore || 0;
 
-    // Destructure and create clean userProfile
-    const {
-      engagement_aggregations,
-      socialAccounts,
-      teamMemberships,
-      ...userProfileDestructured
-    } = userProfileData;
-    const currentEngagementRate =
-      engagement_aggregations?.[0]?.avgEngagementRate || 0;
-    const engagementScore = engagement_aggregations?.[0]?.engagementScore || 0;
-
-    // Final userProfile object with backward compatibility fields
     const userProfile = {
-      ...userProfileDestructured,
+      ...userProfileData,
       // Legacy fields for backward compatibility
       userId: userProfileData.id,
-      username:
-        primaryTwitter?.username ||
-        primaryGoogle?.username ||
-        userProfileData.email.split("@")[0],
+      username: primaryTwitter?.username || "",
       verified: twitterMeta?.verified || false,
       verifiedType: twitterMeta?.verified_type || null,
       subscriptionType: twitterMeta?.subscription_type || "None",
       followerCount: twitterMeta?.followers_count || 0,
       followingCount: twitterMeta?.following_count || 0,
       // New fields
-      socialAccounts,
+      socialAccounts: userProfileData.socialAccounts,
       teamMemberships: enrichedTeamMemberships,
-      socialAccountTeamMemberships, // Add the properly structured data
+      socialAccountTeamMemberships,
       currentEngagementRate,
       engagementScore,
       // Additional metadata
-      timezone: contentPrefs?.timezone || "UTC",
+      timezone:
+        contentPrefs?.timezone || primarySocialAccount?.timezone || "UTC",
+      contentPreferences: contentPrefs,
     };
 
-    console.log(
-      "🔄 Final API response includes socialAccountTeamMemberships:",
-      !!userProfile.socialAccountTeamMemberships
-    );
-
-    // If force refresh is requested, clear cache by adding a dynamic timestamp
+    // Handle caching headers
     const response = NextResponse.json(userProfile);
     if (forceRefresh) {
       response.headers.set("Cache-Control", "no-store, max-age=0");
@@ -419,14 +313,14 @@ export async function PATCH(req: NextRequest) {
         },
         data: {
           ...(updatedContentPreferences && {
-            contentPreferences: updatedContentPreferences,
+            preferences: updatedContentPreferences,
           }),
           ...(timezone && { timezone }),
         },
         select: {
           id: true,
           provider: true,
-          contentPreferences: true,
+          preferences: true,
           timezone: true,
         },
       });
@@ -440,14 +334,14 @@ export async function PATCH(req: NextRequest) {
         isDefault: true,
       },
       select: {
-        contentPreferences: true,
+        preferences: true,
         timezone: true,
       },
     });
 
     // Return profile with legacy field mapping for backward compatibility
     const updatedContentPrefs = primarySocialAccount
-      ? getUserContentPreferences(primarySocialAccount.contentPreferences)
+      ? getUserContentPreferences(primarySocialAccount.preferences)
       : null;
 
     const profileResponse = {

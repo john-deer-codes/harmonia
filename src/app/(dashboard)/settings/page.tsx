@@ -22,6 +22,7 @@ import {
   Twitter,
   Shield,
   Database,
+  Loader2,
 } from "lucide-react";
 import { useUserAccount } from "@/components/editor/context/account";
 import { DisconnectTwitter } from "@/components/auth/DisconnectTwitter";
@@ -42,22 +43,36 @@ export default function SettingsPage() {
     verified,
     verifiedType,
     subscriptionType,
+    isLoading: userLoading,
   } = useUserAccount();
+
   const [activeTab, setActiveTab] = useState("account");
+  const [socialAccountsLoading, setSocialAccountsLoading] = useState(true);
+  const [allDataLoaded, setAllDataLoaded] = useState(false);
   const wallet = useWallet();
   const searchParams = useSearchParams();
 
+  // Fallback timeout to prevent infinite loading
   useEffect(() => {
-    const fetchUserData = async () => {
-      const response = await fetch("/api/users/profile");
-      if (!response.ok) {
-        throw new Error("Failed to update onboarding data");
-      }
-      console.log(" fetched details", await response.json());
-    };
+    const timeout = setTimeout(() => {
+      console.log("⚠️ Loading timeout reached, forcing content to show");
+      setAllDataLoaded(true);
+    }, 10000); // 10 second timeout
 
-    fetchUserData();
+    return () => clearTimeout(timeout);
   }, []);
+
+  // Handle the consolidated loading state
+  useEffect(() => {
+    console.log("🔍 Loading state check:", {
+      userLoading,
+      socialAccountsLoading,
+    });
+    if (!userLoading && !socialAccountsLoading) {
+      console.log("✅ All data loaded, showing content");
+      setAllDataLoaded(true);
+    }
+  }, [userLoading, socialAccountsLoading]);
 
   // Handle success/error messages from Twitter auth
   useEffect(() => {
@@ -92,6 +107,24 @@ export default function SettingsPage() {
     }
   }, [searchParams]);
 
+  // Show loading screen until all data is ready (temporarily disabled for debugging)
+  if (!allDataLoaded && userLoading) {
+    return (
+      <div className="min-h-screen bg-black text-white">
+        <div className="flex items-center justify-center h-screen">
+          <div className="flex flex-col items-center space-y-4">
+            <Loader2 className="w-8 h-8 animate-spin text-blue-400" />
+            <p className="text-neutral-400">Loading settings...</p>
+            <p className="text-xs text-neutral-500">
+              User: {userLoading ? "Loading..." : "Ready"} | Social:{" "}
+              {socialAccountsLoading ? "Loading..." : "Ready"}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const AccountSection = () => (
     <div className="space-y-6">
       <Card className="border-neutral-800 bg-black shadow-lg">
@@ -125,7 +158,10 @@ export default function SettingsPage() {
       </Card>
 
       {/* Enhanced Social Accounts Management */}
-      <SocialAccountsSettings />
+      <SocialAccountsSettings
+        onLoadingChange={setSocialAccountsLoading}
+        hideLoadingStates={true}
+      />
 
       <Card className="border-neutral-800 bg-black shadow-lg">
         <CardHeader>
@@ -233,7 +269,7 @@ export default function SettingsPage() {
               <div>
                 <p className="font-medium text-white">Login Alerts</p>
                 <p className="text-sm text-neutral-400">
-                  Notify me of new login attempts
+                  Get notified of new logins
                 </p>
               </div>
             </div>
@@ -247,9 +283,9 @@ export default function SettingsPage() {
   const PreferencesSection = () => (
     <Card className="border-neutral-800 bg-black shadow-lg">
       <CardHeader>
-        <CardTitle className="text-white">System Preferences</CardTitle>
+        <CardTitle className="text-white">General Preferences</CardTitle>
         <CardDescription className="text-neutral-400">
-          Customize your application experience
+          Customize your experience
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -257,125 +293,77 @@ export default function SettingsPage() {
           <div className="flex items-center space-x-4">
             <Database className="w-6 h-6 text-blue-400" />
             <div>
-              <p className="font-medium text-white">Data Retention</p>
+              <p className="font-medium text-white">Data Export</p>
               <p className="text-sm text-neutral-400">
-                How long we keep your data
+                Download your data and content
               </p>
             </div>
           </div>
-          <select className="bg-neutral-800 border border-neutral-700 text-white rounded-md p-2 focus:ring-blue-500 focus:border-blue-500">
-            <option>30 Days</option>
-            <option>60 Days</option>
-            <option>90 Days</option>
-            <option>Indefinitely</option>
-          </select>
-        </div>
-        <div className="flex items-center justify-between p-4 bg-neutral-900 rounded-lg border border-neutral-800">
-          <div className="flex items-center space-x-4">
-            <SettingsIcon className="w-6 h-6 text-blue-400" />
-            <div>
-              <p className="font-medium text-white">Default View</p>
-              <p className="text-sm text-neutral-400">
-                Choose your preferred default view
-              </p>
-            </div>
-          </div>
-          <select className="bg-neutral-800 border border-neutral-700 text-white rounded-md p-2 focus:ring-blue-500 focus:border-blue-500">
-            <option>Dashboard</option>
-            <option>Content Studio</option>
-            <option>Calendar</option>
-          </select>
+          <Button
+            variant="outline"
+            className="border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+          >
+            Export Data
+          </Button>
         </div>
       </CardContent>
     </Card>
   );
 
   return (
-    <div className="container mx-auto p-6 space-y-6 bg-black text-white">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4">
-        <h1 className="text-2xl md:text-3xl font-semibold text-white">
-          Settings
-        </h1>
-        <p className="text-neutral-400">
-          Manage your account and application preferences
-        </p>
+    <div className="min-h-screen bg-black text-white">
+      <div className="container mx-auto px-6 py-8 max-w-4xl">
+        <div className="flex items-center space-x-4 mb-8">
+          <SettingsIcon className="w-8 h-8 text-blue-400" />
+          <h1 className="text-3xl font-bold text-white">Settings</h1>
+        </div>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-4 bg-neutral-900 border border-neutral-800">
+            <TabsTrigger
+              value="account"
+              className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"
+            >
+              Account
+            </TabsTrigger>
+            <TabsTrigger
+              value="notifications"
+              className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"
+            >
+              Notifications
+            </TabsTrigger>
+            <TabsTrigger
+              value="security"
+              className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"
+            >
+              Security
+            </TabsTrigger>
+            <TabsTrigger
+              value="preferences"
+              className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"
+            >
+              Preferences
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="account" className="mt-6">
+            <AccountSection />
+          </TabsContent>
+
+          <TabsContent value="notifications" className="mt-6">
+            <NotificationsSection />
+          </TabsContent>
+
+          <TabsContent value="security" className="mt-6">
+            <SecuritySection />
+          </TabsContent>
+
+          <TabsContent value="preferences" className="mt-6">
+            <PreferencesSection />
+          </TabsContent>
+        </Tabs>
       </div>
-
-      <Tabs
-        value={activeTab}
-        onValueChange={setActiveTab}
-        className="space-y-6"
-      >
-        <TabsList className="grid w-full grid-cols-4 bg-neutral-900 border-neutral-800 rounded-lg p-1">
-          <TabsTrigger
-            value="account"
-            className={cn(
-              "flex items-center gap-2 rounded-md text-sm",
-              activeTab === "account"
-                ? "bg-blue-500 text-white"
-                : "text-neutral-400 hover:text-white data-[state=active]:text-white data-[state=active]:bg-blue-500"
-            )}
-          >
-            <User className="h-4 w-4" /> Account
-          </TabsTrigger>
-          <TabsTrigger
-            value="notifications"
-            className={cn(
-              "flex items-center gap-2 rounded-md text-sm",
-              activeTab === "notifications"
-                ? "bg-blue-500 text-white"
-                : "text-neutral-400 hover:text-white data-[state=active]:text-white data-[state=active]:bg-blue-500"
-            )}
-          >
-            <Bell className="h-4 w-4" /> Notifications
-          </TabsTrigger>
-          <TabsTrigger
-            value="security"
-            className={cn(
-              "flex items-center gap-2 rounded-md text-sm",
-              activeTab === "security"
-                ? "bg-blue-500 text-white"
-                : "text-neutral-400 hover:text-white data-[state=active]:text-white data-[state=active]:bg-blue-500"
-            )}
-          >
-            <Lock className="h-4 w-4" /> Security
-          </TabsTrigger>
-          <TabsTrigger
-            value="preferences"
-            className={cn(
-              "flex items-center gap-2 rounded-md text-sm",
-              activeTab === "preferences"
-                ? "bg-blue-500 text-white"
-                : "text-neutral-400 hover:text-white data-[state=active]:text-white data-[state=active]:bg-blue-500"
-            )}
-          >
-            <SettingsIcon className="h-4 w-4" /> Preferences
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="account">
-          <AccountSection />
-        </TabsContent>
-        <TabsContent value="notifications">
-          <NotificationsSection />
-        </TabsContent>
-        <TabsContent value="security">
-          <SecuritySection />
-        </TabsContent>
-        <TabsContent value="preferences">
-          <PreferencesSection />
-        </TabsContent>
-      </Tabs>
-      <Toaster
-        position="bottom-right"
-        toastOptions={{
-          style: {
-            background: "#262626",
-            color: "#fff",
-            border: "1px solid #404040",
-          },
-        }}
-      />
+      <Toaster position="top-right" />
     </div>
   );
 }
