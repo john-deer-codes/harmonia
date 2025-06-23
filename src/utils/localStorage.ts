@@ -191,7 +191,7 @@ export class DraftStorage {
 
   // Get all tweets for current user
   async getTweets(teamId?: string | null): Promise<Tweet[]> {
-    const userId = this.currentUserId;
+    const userId = this.currentUserId || "guest-user";
     if (!userId) return [];
 
     if (teamId && teamId !== "all") {
@@ -228,7 +228,7 @@ export class DraftStorage {
 
   // Get all threads for current user
   async getThreads(teamId?: string | null): Promise<Thread[]> {
-    const userId = this.currentUserId;
+    const userId = this.currentUserId || "guest-user";
     if (!userId) return [];
 
     let query = this.db.threads.where("userId").equals(userId);
@@ -254,7 +254,7 @@ export class DraftStorage {
   async getThreadWithTweets(
     threadId: string
   ): Promise<ThreadWithTweets | null> {
-    const userId = this.currentUserId;
+    const userId = this.currentUserId || "guest-user";
     if (!userId) return null;
 
     const [storedThread, storedTweets] = await Promise.all([
@@ -353,7 +353,7 @@ export class DraftStorage {
       stackTrace: new Error().stack?.split("\n")[1], // Show where this was called from
     });
 
-    const userId = this.currentUserId;
+    const userId = this.currentUserId || "guest-user";
     if (!userId) return;
     const now = Date.now();
 
@@ -416,7 +416,7 @@ export class DraftStorage {
     tweets: Tweet[],
     immediate = false
   ): Promise<void> {
-    const userId = this.currentUserId;
+    const userId = this.currentUserId || "guest-user";
     if (!userId) return;
     const now = Date.now();
     const version = this.createVersion();

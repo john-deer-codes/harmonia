@@ -492,8 +492,9 @@ export function UserAccountProvider({
         userAccount.name
       );
     }
-    return userAccount.name;
-  }, [getCurrentSocialAccount, userAccount.name]);
+    // Fallback to user name or email for users without Twitter
+    return userAccount.name || userAccount.email?.split("@")[0] || "User";
+  }, [getCurrentSocialAccount, userAccount.name, userAccount.email]);
 
   // Get current handle for editors (prioritizes social account)
   const getCurrentHandle = useCallback(() => {
@@ -501,8 +502,12 @@ export function UserAccountProvider({
     if (currentSocialAccount && currentSocialAccount.username) {
       return `@${currentSocialAccount.username}`;
     }
-    return userAccount.handle;
-  }, [getCurrentSocialAccount, userAccount.handle]);
+    // Fallback for users without Twitter - use their email username or generic handle
+    if (userAccount.email) {
+      return `@${userAccount.email.split("@")[0]}`;
+    }
+    return userAccount.handle || "@user";
+  }, [getCurrentSocialAccount, userAccount.handle, userAccount.email]);
 
   // Get current verification type for editors (prioritizes social account)
   const getCurrentVerificationType = useCallback(() => {

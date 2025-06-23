@@ -104,6 +104,7 @@ export default function PlayGround({
     isLoading: isUserAccountDetailsLoading,
     getAvatar,
     verifiedType,
+    socialAccounts,
   } = useUserAccount();
 
   const {
@@ -251,9 +252,14 @@ export default function PlayGround({
 
   const isValidToPublish = validateTweetsLength();
 
-  // Check if user can publish/schedule (must be team admin)
+  // Check if user has Twitter account connected
+  const hasTwitterConnected =
+    socialAccounts?.some((account) => account.provider === "twitter") || false;
+
+  // Check if user can publish/schedule (must be team admin and have Twitter connected)
   const canUserPublish = selectedTeamId ? isTeamAdmin(selectedTeamId) : true;
-  const isValidAndAuthorized = isValidToPublish && canUserPublish;
+  const isValidAndAuthorized =
+    isValidToPublish && canUserPublish && hasTwitterConnected;
 
   // ================== Helper Functions ==================
 
@@ -339,7 +345,24 @@ export default function PlayGround({
       hasUserMadeChanges: prev.isLoading ? false : true,
     }));
 
-    console.log("🔍 hasUserMadeChanges set to TRUE");
+    // Calculate total character count across all tweets and emit event
+    const totalCharacterCount = newThreadContent.tweets.reduce(
+      (total, tweet) => {
+        return total + tweet.content.length;
+      },
+      0
+    );
+
+    // Emit character count change event for parent components
+    const characterCountEvent = new CustomEvent("editorContentChange", {
+      detail: { characterCount: totalCharacterCount },
+    });
+    window.dispatchEvent(characterCountEvent);
+
+    console.log(
+      "🔍 hasUserMadeChanges set to TRUE, total chars:",
+      totalCharacterCount
+    );
   };
 
   const handleDeleteTweet = async (index: number) => {
@@ -1803,9 +1826,11 @@ export default function PlayGround({
                 title={
                   !isValidToPublish
                     ? "Tweet content exceeds character limit"
-                    : !canUserPublish
-                      ? "Only team admins can schedule posts"
-                      : undefined
+                    : !hasTwitterConnected
+                      ? "Connect your Twitter account to schedule posts"
+                      : !canUserPublish
+                        ? "Only team admins can schedule posts"
+                        : undefined
                 }
               >
                 <Clock size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -1824,9 +1849,11 @@ export default function PlayGround({
                 title={
                   !isValidToPublish
                     ? "Tweet content exceeds character limit"
-                    : !canUserPublish
-                      ? "Only team admins can publish posts"
-                      : undefined
+                    : !hasTwitterConnected
+                      ? "Connect your Twitter account to publish posts"
+                      : !canUserPublish
+                        ? "Only team admins can publish posts"
+                        : undefined
                 }
               >
                 <Send size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -1869,9 +1896,11 @@ export default function PlayGround({
               title={
                 !isValidToPublish
                   ? "Tweet content exceeds character limit"
-                  : !canUserPublish
-                    ? "Only team admins can publish posts"
-                    : undefined
+                  : !hasTwitterConnected
+                    ? "Connect your Twitter account to publish posts"
+                    : !canUserPublish
+                      ? "Only team admins can publish posts"
+                      : undefined
               }
             >
               <Send size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -2154,7 +2183,7 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
       </div>
 
       {/* Debug Component - Remove in production */}
-      {process.env.NODE_ENV === "development" && <TeamSocialAccountDebug />}
+      {/* {process.env.NODE_ENV === "development" && <TeamSocialAccountDebug />} */}
 
       {/* ================== Modals ================== */}
 

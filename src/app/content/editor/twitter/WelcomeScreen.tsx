@@ -234,7 +234,7 @@ export default function WelcomeScreen() {
     } else {
       // Original non-team-specific titles
       if (totalDrafts === 0 && totalScheduled === 0) {
-        return "Create Your First Draft";
+        return "Start Writing Your Tweet";
       }
 
       if (totalDrafts > 0) {
@@ -323,7 +323,7 @@ export default function WelcomeScreen() {
     } else {
       // Original non-team-specific descriptions
       if (totalDrafts === 0 && totalScheduled === 0) {
-        return "Start composing your tweet or thread. Your drafts will be saved automatically.";
+        return "Experience our powerful Twitter editor. Start writing to explore features - you can connect your Twitter account later to save and publish.";
       }
 
       if (totalDrafts > 0) {
@@ -409,7 +409,7 @@ export default function WelcomeScreen() {
             {totalDrafts === 0 && totalScheduled === 0
               ? isTeamContext
                 ? `Create New ${teamName} Draft`
-                : "Create New Draft"
+                : "Start Writing"
               : "Continue Scribbling"}
           </button>
         )}

@@ -27,6 +27,7 @@ import { PromptExamplesModal } from "@/components/WritingPrompt/PromptExamplesMo
 import { useSearchParams } from "next/navigation";
 import SharedDraftLoaded from "@/components/notification/SharedDraftLoaded";
 import { draftStorage } from "@/utils/localStorage";
+import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
 
 function TwitterEditorContent() {
   const {
@@ -38,7 +39,8 @@ function TwitterEditorContent() {
     toggleComments,
     showEditor,
   } = useEditor();
-  const { isLoading } = useUserAccount();
+  const { isLoading, socialAccounts, email, name, profileImageUrl } =
+    useUserAccount();
   const [isMobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const {
     selectedPrompt,
@@ -51,8 +53,61 @@ function TwitterEditorContent() {
   const searchParams = useSearchParams();
   const [sharedDraftLoaded, setSharedDraftLoaded] = useState(false);
 
+  // Character counting and modal state for Twitter connection
+  const [totalCharacterCount, setTotalCharacterCount] = useState(0);
+  const [showConnectTwitterModal, setShowConnectTwitterModal] = useState(false);
+  const [hasShownConnectModal, setHasShownConnectModal] = useState(false);
+  const [reminderDisabled, setReminderDisabled] = useState(false);
+
   // Use editor context for metadata visibility
   const isMobileMetadataVisible = isSidebarVisible && isMetadataTabVisible;
+
+  // Check if user has a Twitter account connected
+  const hasTwitterAccount =
+    socialAccounts?.some((account) => account.provider === "twitter") || false;
+
+  // Check localStorage for reminder preference on mount
+  useEffect(() => {
+    const reminderDisabledFromStorage =
+      localStorage.getItem("twitter-connect-reminder-disabled") === "true";
+    setReminderDisabled(reminderDisabledFromStorage);
+  }, []);
+
+  // Save reminder preference to localStorage
+  const handleDontRemindAgain = () => {
+    localStorage.setItem("twitter-connect-reminder-disabled", "true");
+    setReminderDisabled(true);
+  };
+
+  // Periodic reminder effect - show modal every 1 minute if conditions are met
+  useEffect(() => {
+    // Don't set up reminders if user has Twitter or disabled reminders
+    if (hasTwitterAccount || reminderDisabled || !totalCharacterCount) {
+      return;
+    }
+
+    // Only start reminders after initial 100 characters and first modal has been shown
+    if (totalCharacterCount >= 100 && hasShownConnectModal) {
+      const reminderInterval = setInterval(() => {
+        // Check conditions again in case they changed
+        if (
+          !hasTwitterAccount &&
+          !reminderDisabled &&
+          !showConnectTwitterModal
+        ) {
+          setShowConnectTwitterModal(true);
+        }
+      }, 60000); // 60 seconds = 1 minute
+
+      return () => clearInterval(reminderInterval);
+    }
+  }, [
+    hasTwitterAccount,
+    reminderDisabled,
+    totalCharacterCount,
+    hasShownConnectModal,
+    showConnectTwitterModal,
+  ]);
 
   // Check for content token in URL parameters
   useEffect(
@@ -67,6 +122,36 @@ function TwitterEditorContent() {
       // searchParams
     ]
   );
+
+  // Character counting effect - listen for content changes in the editor
+  useEffect(() => {
+    const handleContentChange = (event: CustomEvent) => {
+      const { characterCount } = event.detail;
+      setTotalCharacterCount(characterCount);
+
+      // Show modal if user has typed 100+ characters, doesn't have Twitter, and hasn't seen modal yet
+      if (
+        characterCount >= 100 &&
+        !hasTwitterAccount &&
+        !hasShownConnectModal &&
+        !showConnectTwitterModal
+      ) {
+        setShowConnectTwitterModal(true);
+        setHasShownConnectModal(true);
+      }
+    };
+
+    window.addEventListener(
+      "editorContentChange",
+      handleContentChange as EventListener
+    );
+    return () => {
+      window.removeEventListener(
+        "editorContentChange",
+        handleContentChange as EventListener
+      );
+    };
+  }, [hasTwitterAccount, hasShownConnectModal, showConnectTwitterModal]);
 
   // Function to load a shared draft from token
   const loadSharedDraft = async (token: string) => {
@@ -104,6 +189,7 @@ function TwitterEditorContent() {
     }
   };
 
+  // Allow loading to complete for both authenticated and unauthenticated users
   if (isLoading) {
     return <LoadingState />;
   }
@@ -353,6 +439,14 @@ function TwitterEditorContent() {
           if (isMetadataTabVisible) toggleMetadataTab();
           if (isCommentsVisible) toggleComments();
         }}
+      />
+
+      {/* Connect Twitter Modal */}
+      <ConnectTwitterModal
+        isOpen={showConnectTwitterModal}
+        onClose={() => setShowConnectTwitterModal(false)}
+        onDontRemindAgain={handleDontRemindAgain}
+        characterCount={totalCharacterCount}
       />
 
       {/* Add the notification component */}

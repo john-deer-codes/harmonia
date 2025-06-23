@@ -204,7 +204,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
 
           const newThread: Thread = {
             id: threadNewId,
-            userId: currentUserId!,
+            userId: currentUserId || "guest-user",
             status: "draft",
             tweetIds: [newTweet.id],
             createdAt: creationDate,
@@ -236,7 +236,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [activeTab, selectedTeamId, saveTweet, getThreadWithTweets]
+    [activeTab, selectedTeamId, saveThread, currentUserId, mapTabToTweetStatus]
   );
 
   const hideEditor = useCallback(() => {
