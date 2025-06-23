@@ -120,7 +120,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    console.dir(teamsWithDetails, { depth: null });
+    // console.dir(teamsWithDetails, { depth: null });
 
     // Get engagement data
     const engagementData = await prismaDb.engagement_aggregations.findFirst({
@@ -155,11 +155,11 @@ export async function GET(req: NextRequest) {
       ? getUserContentPreferences(primarySocialAccount.preferences)
       : null;
 
-    // Build enriched team memberships
-    console.log(
-      `🔍 Processing ${allTeamMemberships.length} allTeamMemberships:`,
-      allTeamMemberships
-    );
+    // // Build enriched team memberships
+    // console.log(
+    //   `🔍 Processing ${allTeamMemberships.length} allTeamMemberships:`,
+    //   allTeamMemberships
+    // );
     console.log(
       `🔍 Found ${teamsWithDetails.length} teamsWithDetails:`,
       teamsWithDetails
@@ -187,7 +187,7 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    console.log(`🏢 Final enrichedTeamMemberships:`, enrichedTeamMemberships);
+    // console.log(`🏢 Final enrichedTeamMemberships:`, enrichedTeamMemberships);
 
     // Build social account team contexts
     const socialAccountTeamMemberships = userProfileData.socialAccounts.map(
@@ -222,10 +222,10 @@ export async function GET(req: NextRequest) {
       }
     );
 
-    console.log(
-      `🏢 Final socialAccountTeamMemberships:`,
-      JSON.stringify(socialAccountTeamMemberships, null, 2)
-    );
+    // console.log(
+    //   `🏢 Final socialAccountTeamMemberships:`,
+    //   JSON.stringify(socialAccountTeamMemberships, null, 2)
+    // );
 
     // Build the response
     const currentEngagementRate = engagementData?.avgEngagementRate || 0;

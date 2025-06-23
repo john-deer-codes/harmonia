@@ -1,6 +1,6 @@
 // /app/api/team/members/[memberId]/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getUserData, getCurrentUser } from "@/lib/session";
 import { teamInvitesService } from "@/lib/db/services";
 import { prismaDb } from "@/lib/db/prisma_service";
 
@@ -47,9 +47,35 @@ export async function DELETE(
   { params }: { params: { memberId: string } }
 ) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const socialAccountId = searchParams.get("socialAccountId");
+
+    if (!socialAccountId) {
+      return NextResponse.json(
+        { error: "Social account ID is required" },
+        { status: 400 }
+      );
+    }
+
+    // Verify the social account belongs to the current user
+    const contentAccount = await prismaDb.social_accounts.findFirst({
+      where: {
+        id: socialAccountId,
+        userId: session.user.id,
+        isActive: true,
+      },
+    });
+
+    if (!contentAccount) {
+      return NextResponse.json(
+        { error: "Social account not found or access denied" },
+        { status: 403 }
+      );
     }
 
     const { memberId } = params;
@@ -57,7 +83,7 @@ export async function DELETE(
     // First, find the member record to get its teamId
     const memberRecord = await prismaDb.team_members.findUnique({
       where: { id: memberId },
-      select: { teamId: true, userId: true },
+      select: { teamId: true, socialAccountId: true },
     });
 
     if (!memberRecord) {
@@ -71,7 +97,7 @@ export async function DELETE(
     const isAdmin = await prismaDb.team_members.findFirst({
       where: {
         teamId: memberRecord.teamId,
-        userId: userData.userId,
+        socialAccountId: contentAccount.id,
         role: "admin",
       },
     });
@@ -84,7 +110,7 @@ export async function DELETE(
     }
 
     // Prevent removing yourself (the last admin)
-    if (memberRecord.userId === userData.userId) {
+    if (memberRecord.socialAccountId === contentAccount.id) {
       // Check if you're the only admin
       const adminCount = await prismaDb.team_members.count({
         where: {

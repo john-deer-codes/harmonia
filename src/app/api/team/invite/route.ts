@@ -2,61 +2,69 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateInviteToken } from "@/utils/jwt";
 import { teamInvitesService } from "@/lib/db/services";
-import { getUserData } from "@/lib/session";
+import { getUserData, getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { nanoid } from "nanoid";
 import { EmailService } from "@/lib/email/emailService";
 
 export async function POST(req: NextRequest) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const socialAccountId = searchParams.get("socialAccountId");
+
+    if (!socialAccountId) {
+      return NextResponse.json(
+        { error: "Social account ID is required" },
+        { status: 400 }
+      );
+    }
+
+    // Verify the social account belongs to the current user
+    const contentAccount = await prismaDb.social_accounts.findFirst({
+      where: {
+        id: socialAccountId,
+        userId: session.user.id,
+        isActive: true,
+      },
+    });
+
+    if (!contentAccount) {
+      return NextResponse.json(
+        { error: "Social account not found or access denied" },
+        { status: 403 }
+      );
     }
 
     // Read the request body ONCE
     const body = await req.json();
     const { email, role } = body;
 
-    // Always derive team ID from the current user's Twitter ID
-    const teamId = userData.userId;
-
-    // Check if team exists, if not create one
-    let team = await prismaDb.teams.findUnique({
-      where: { id: teamId },
-    });
-
-    if (!team) {
-      // Create team with user's Twitter ID as team ID
-      const now = new Date().toISOString();
-      team = await prismaDb.teams.create({
-        data: {
-          id: teamId,
-          name: `${userData.userData.username}'s Team`,
-          createdAt: now,
-          updatedAt: now,
-          members: {
-            create: {
-              id: nanoid(),
-              userId: userData.userId,
-              role: "admin",
-              joinedAt: now,
-            },
-          },
-        },
-      });
-    }
-
-    // Check if user is a member of the team with admin role
-    const isAdmin = await prismaDb.team_members.findFirst({
+    // Find team where this social account is a member
+    const teamMembership = await prismaDb.team_members.findFirst({
       where: {
-        teamId,
-        userId: userData.userId,
-        role: "admin",
+        socialAccountId: contentAccount.id,
+      },
+      include: {
+        team: true,
       },
     });
 
-    if (!isAdmin) {
+    if (!teamMembership) {
+      return NextResponse.json(
+        { error: "You are not a member of any team" },
+        { status: 403 }
+      );
+    }
+
+    const teamId = teamMembership.teamId;
+
+    // Verify current user is an admin
+    if (teamMembership.role !== "admin") {
       return NextResponse.json(
         {
           error: "Only team admins can send invites",
@@ -64,6 +72,8 @@ export async function POST(req: NextRequest) {
         { status: 403 }
       );
     }
+
+    const team = teamMembership.team;
 
     // Generate token for the invite
     const token = generateInviteToken({
@@ -83,7 +93,7 @@ export async function POST(req: NextRequest) {
       email,
       role,
       token,
-      createdBy: userData.userId,
+      createdBy: contentAccount.id,
       expiresAt: expiresAt.toISOString(),
     });
 
@@ -95,7 +105,10 @@ export async function POST(req: NextRequest) {
     // Send invite email
     await EmailService.sendTeamInvite({
       email,
-      inviterName: userData.userData.name,
+      inviterName:
+        contentAccount.displayName ||
+        contentAccount.username ||
+        session.user.name,
       teamName: team.name,
       role,
       inviteUrl,
@@ -128,23 +141,48 @@ export async function POST(req: NextRequest) {
 // Get pending invites for a team
 export async function GET(req: NextRequest) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Use the user's ID as the team ID
-    const teamId = userData.userId;
+    const { searchParams } = new URL(req.url);
+    const socialAccountId = searchParams.get("socialAccountId");
 
-    // Verify the user is part of this team
-    const membership = await prismaDb.team_members.findFirst({
+    if (!socialAccountId) {
+      return NextResponse.json(
+        { error: "Social account ID is required" },
+        { status: 400 }
+      );
+    }
+
+    // Verify the social account belongs to the current user
+    const contentAccount = await prismaDb.social_accounts.findFirst({
       where: {
-        teamId,
-        userId: userData.userId,
+        id: socialAccountId,
+        userId: session.user.id,
+        isActive: true,
       },
     });
 
-    if (!membership) {
+    if (!contentAccount) {
+      return NextResponse.json(
+        { error: "Social account not found or access denied" },
+        { status: 403 }
+      );
+    }
+
+    // Find team where this social account is a member
+    const teamMembership = await prismaDb.team_members.findFirst({
+      where: {
+        socialAccountId: contentAccount.id,
+      },
+      include: {
+        team: true,
+      },
+    });
+
+    if (!teamMembership) {
       return NextResponse.json(
         { error: "You are not a member of this team" },
         { status: 403 }
@@ -152,7 +190,9 @@ export async function GET(req: NextRequest) {
     }
 
     // Fetch pending invites for the team
-    const invites = await teamInvitesService.getTeamPendingInvites(teamId);
+    const invites = await teamInvitesService.getTeamPendingInvites(
+      teamMembership.teamId
+    );
 
     return NextResponse.json({ invites });
   } catch (error) {

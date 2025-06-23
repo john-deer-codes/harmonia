@@ -1,23 +1,36 @@
 // app/api/users/teams/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getSession(req);
-    const twitterSession = session.get("twitter_session");
-
-    if (!twitterSession) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { userData } = JSON.parse(twitterSession);
-    const userId = userData.id;
+    const userId = session.user.id;
+
+    // Get user's social accounts
+    const socialAccounts = await prismaDb.social_accounts.findMany({
+      where: {
+        userId,
+        isActive: true,
+      },
+    });
+
+    if (socialAccounts.length === 0) {
+      return NextResponse.json([]);
+    }
+
+    const socialAccountIds = socialAccounts.map((account) => account.id);
 
     // Get user's teams with member counts and recent activity
     const teams = await prismaDb.team_members.findMany({
-      where: { userId },
+      where: {
+        socialAccountId: { in: socialAccountIds },
+      },
       select: {
         team: {
           select: {
@@ -37,11 +50,17 @@ export async function GET(req: NextRequest) {
               },
               select: {
                 role: true,
-                user: {
+                socialAccount: {
                   select: {
-                    name: true,
                     username: true,
+                    displayName: true,
                     profileImageUrl: true,
+                    user: {
+                      select: {
+                        name: true,
+                        profileImageUrl: true,
+                      },
+                    },
                   },
                 },
               },
@@ -52,7 +71,7 @@ export async function GET(req: NextRequest) {
               },
               select: {
                 id: true,
-                email: true,
+                targetEmail: true,
                 role: true,
                 createdAt: true,
               },
@@ -86,15 +105,12 @@ export async function GET(req: NextRequest) {
 // Leave a team
 export async function DELETE(req: NextRequest) {
   try {
-    const session = await getSession(req);
-    const twitterSession = session.get("twitter_session");
-
-    if (!twitterSession) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { userData } = JSON.parse(twitterSession);
-    const userId = userData.id;
+    const userId = session.user.id;
 
     const { searchParams } = new URL(req.url);
     const teamId = searchParams.get("teamId");
@@ -105,6 +121,16 @@ export async function DELETE(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Get user's social accounts
+    const socialAccounts = await prismaDb.social_accounts.findMany({
+      where: {
+        userId,
+        isActive: true,
+      },
+    });
+
+    const socialAccountIds = socialAccounts.map((account) => account.id);
 
     // Check if user is the only admin
     const teamAdmins = await prismaDb.team_members.count({
@@ -117,7 +143,7 @@ export async function DELETE(req: NextRequest) {
     const userRole = await prismaDb.team_members.findFirst({
       where: {
         teamId,
-        userId,
+        socialAccountId: { in: socialAccountIds },
       },
       select: {
         role: true,
@@ -135,7 +161,7 @@ export async function DELETE(req: NextRequest) {
     const memberRecord = await prismaDb.team_members.findFirst({
       where: {
         teamId,
-        userId,
+        socialAccountId: { in: socialAccountIds },
       },
     });
 
