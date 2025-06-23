@@ -6,6 +6,7 @@ const JWT_SECRET = process.env.JWT_SECRET!;
 
 export interface InviteTokenPayload {
   email: string;
+  handle: string;
   role: TeamRole;
   teamId: string;
   inviteId: string;

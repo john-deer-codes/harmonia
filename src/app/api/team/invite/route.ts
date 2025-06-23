@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
 
     // Read the request body ONCE
     const body = await req.json();
-    const { email, role } = body;
+    const { email, role, handle } = body;
 
     // Find team where this social account is a member
     const teamMembership = await prismaDb.team_members.findFirst({
@@ -63,11 +63,15 @@ export async function POST(req: NextRequest) {
 
     const teamId = teamMembership.teamId;
 
-    // Verify current user is an admin
-    if (teamMembership.role !== "admin") {
+    // Verify current user has permission to send invites
+    // Based on schema: owner, manager, and admin can send invites
+    const canSendInvites = ["owner", "manager", "admin"].includes(
+      teamMembership.role
+    );
+    if (!canSendInvites) {
       return NextResponse.json(
         {
-          error: "Only team admins can send invites",
+          error: "Only team owners, managers, and admins can send invites",
         },
         { status: 403 }
       );
@@ -75,9 +79,127 @@ export async function POST(req: NextRequest) {
 
     const team = teamMembership.team;
 
+    // Prevent users from inviting themselves
+    // Check if the email matches the current user's email
+    if (email.toLowerCase() === session.user.email.toLowerCase()) {
+      return NextResponse.json(
+        { error: "You cannot invite yourself to the team" },
+        { status: 400 }
+      );
+    }
+
+    // Check if the handle matches the current user's social account handle
+    if (handle === contentAccount.username) {
+      return NextResponse.json(
+        { error: "You cannot invite your own social account handle" },
+        { status: 400 }
+      );
+    }
+
+    // Check if they're already a team member with this email or handle
+    const existingMemberByEmail = await prismaDb.team_members.findFirst({
+      where: {
+        teamId,
+        socialAccount: {
+          user: {
+            email: email.toLowerCase(),
+          },
+        },
+      },
+      include: {
+        socialAccount: {
+          include: {
+            user: true,
+          },
+        },
+      },
+    });
+
+    if (existingMemberByEmail) {
+      return NextResponse.json(
+        { error: "A user with this email is already a team member" },
+        { status: 400 }
+      );
+    }
+
+    const existingMemberByHandle = await prismaDb.team_members.findFirst({
+      where: {
+        teamId,
+        socialAccount: {
+          username: handle,
+        },
+      },
+      include: {
+        socialAccount: true,
+      },
+    });
+
+    if (existingMemberByHandle) {
+      return NextResponse.json(
+        { error: "A user with this handle is already a team member" },
+        { status: 400 }
+      );
+    }
+
+    // Check if there's already a pending invite for this email or handle
+    const existingInviteByEmail = await prismaDb.team_invites.findFirst({
+      where: {
+        teamId,
+        targetEmail: email.toLowerCase(),
+        status: "pending",
+      },
+    });
+
+    if (existingInviteByEmail) {
+      return NextResponse.json(
+        {
+          error: "An invitation has already been sent to this email",
+          existingInvite: {
+            id: existingInviteByEmail.id,
+            email: existingInviteByEmail.targetEmail,
+            role: existingInviteByEmail.role,
+            handle: existingInviteByEmail.targetUsername,
+            createdAt: existingInviteByEmail.createdAt,
+            token: existingInviteByEmail.token,
+          },
+          suggestion:
+            "Please revoke the existing invitation first, then create a new one with the correct role.",
+        },
+        { status: 409 } // 409 Conflict status for existing resource
+      );
+    }
+
+    const existingInviteByHandle = await prismaDb.team_invites.findFirst({
+      where: {
+        teamId,
+        targetUsername: handle,
+        status: "pending",
+      },
+    });
+
+    if (existingInviteByHandle) {
+      return NextResponse.json(
+        {
+          error: "An invitation has already been sent to this handle",
+          existingInvite: {
+            id: existingInviteByHandle.id,
+            email: existingInviteByHandle.targetEmail,
+            role: existingInviteByHandle.role,
+            handle: existingInviteByHandle.targetUsername,
+            createdAt: existingInviteByHandle.createdAt,
+            token: existingInviteByHandle.token,
+          },
+          suggestion:
+            "Please revoke the existing invitation first, then create a new one with the correct role.",
+        },
+        { status: 409 } // 409 Conflict status for existing resource
+      );
+    }
+
     // Generate token for the invite
     const token = generateInviteToken({
       email,
+      handle,
       role,
       teamId,
       inviteId: nanoid(),
@@ -95,6 +217,7 @@ export async function POST(req: NextRequest) {
       token,
       createdBy: contentAccount.id,
       expiresAt: expiresAt.toISOString(),
+      handle,
     });
 
     // Generate invite URL
@@ -128,6 +251,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     console.error("Error creating team invite:", error);
+    console.dir(error, { depth: null });
     return NextResponse.json(
       {
         error: "Failed to create invite",
@@ -190,15 +314,131 @@ export async function GET(req: NextRequest) {
     }
 
     // Fetch pending invites for the team
-    const invites = await teamInvitesService.getTeamPendingInvites(
+    const rawInvites = await teamInvitesService.getTeamPendingInvites(
       teamMembership.teamId
     );
+
+    // Transform invites to match frontend expectations
+    const invites = rawInvites.map((invite: any) => ({
+      id: invite.id,
+      email: invite.targetEmail,
+      role: invite.role,
+      teamId: invite.teamId,
+      status: invite.status,
+      token: invite.token,
+      createdAt: invite.createdAt,
+      expiresAt: invite.expiresAt,
+      acceptedAt: invite.acceptedAt,
+      createdBy: invite.createdBySocialAccountId,
+      handle: invite.targetUsername,
+    }));
 
     return NextResponse.json({ invites });
   } catch (error) {
     console.error("Error fetching invites:", error);
     return NextResponse.json(
       { error: "Failed to fetch invites" },
+      { status: 500 }
+    );
+  }
+}
+
+// Revoke/delete pending invite
+export async function DELETE(req: NextRequest) {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const socialAccountId = searchParams.get("socialAccountId");
+    const inviteToken = searchParams.get("token");
+
+    if (!socialAccountId) {
+      return NextResponse.json(
+        { error: "Social account ID is required" },
+        { status: 400 }
+      );
+    }
+
+    if (!inviteToken) {
+      return NextResponse.json(
+        { error: "Invite token is required" },
+        { status: 400 }
+      );
+    }
+
+    // Verify the social account belongs to the current user
+    const contentAccount = await prismaDb.social_accounts.findFirst({
+      where: {
+        id: socialAccountId,
+        userId: session.user.id,
+        isActive: true,
+      },
+    });
+
+    if (!contentAccount) {
+      return NextResponse.json(
+        { error: "Social account not found or access denied" },
+        { status: 403 }
+      );
+    }
+
+    // Find team where this social account is a member
+    const teamMembership = await prismaDb.team_members.findFirst({
+      where: {
+        socialAccountId: contentAccount.id,
+      },
+      include: {
+        team: true,
+      },
+    });
+
+    if (!teamMembership) {
+      return NextResponse.json(
+        { error: "You are not a member of any team" },
+        { status: 403 }
+      );
+    }
+
+    // Verify current user has permission to revoke invites
+    const canRevokeInvites = ["owner", "manager", "admin"].includes(
+      teamMembership.role
+    );
+    if (!canRevokeInvites) {
+      return NextResponse.json(
+        {
+          error: "Only team owners, managers, and admins can revoke invites",
+        },
+        { status: 403 }
+      );
+    }
+
+    // Verify the invite belongs to this team
+    const invite = await teamInvitesService.getInviteByToken(inviteToken);
+    if (!invite || invite.teamId !== teamMembership.teamId) {
+      return NextResponse.json(
+        { error: "Invite not found or access denied" },
+        { status: 404 }
+      );
+    }
+
+    if (invite.status !== "pending") {
+      return NextResponse.json(
+        { error: "Can only revoke pending invites" },
+        { status: 400 }
+      );
+    }
+
+    // Revoke the invite
+    await teamInvitesService.revokeInvite(inviteToken);
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Error revoking invite:", error);
+    return NextResponse.json(
+      { error: "Failed to revoke invite" },
       { status: 500 }
     );
   }

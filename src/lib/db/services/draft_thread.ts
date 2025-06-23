@@ -614,7 +614,7 @@ export class PrismaDraftThreadsService {
     }
   }
 
-  // Get all team IDs where user is an admin
+  // Get all team IDs where user has leadership role
   async getUserAdminTeamIds(userId: string): Promise<string[]> {
     const teamMembers = await this.prisma.team_members.findMany({
       where: { userId },
@@ -624,7 +624,9 @@ export class PrismaDraftThreadsService {
       },
     });
     return teamMembers
-      .filter((member) => ["admin", "owner"].includes(member.role as TeamRole))
+      .filter((member) =>
+        ["owner", "manager", "admin"].includes(member.role as TeamRole)
+      )
       .map((member) => member.teamId);
   }
 

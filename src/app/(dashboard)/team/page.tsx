@@ -55,7 +55,14 @@ interface TeamMember {
   id: string;
   handle: string;
   publicKey?: string;
-  role: "admin" | "creator";
+  role:
+    | "owner"
+    | "manager"
+    | "admin"
+    | "editor"
+    | "reviewer"
+    | "creator"
+    | "viewer";
   addedAt: Date;
   lastActive: Date;
 }
@@ -77,7 +84,14 @@ interface TeamMemberData {
   id: string;
   teamId: string;
   userId: string;
-  role: "admin" | "creator";
+  role:
+    | "owner"
+    | "manager"
+    | "admin"
+    | "editor"
+    | "reviewer"
+    | "creator"
+    | "viewer";
   joinedAt: string;
   user: {
     name: string;
@@ -91,7 +105,14 @@ interface UserTeam {
   id: string;
   name: string;
   description?: string;
-  role: "admin" | "creator";
+  role:
+    | "owner"
+    | "manager"
+    | "admin"
+    | "editor"
+    | "reviewer"
+    | "creator"
+    | "viewer";
   memberCount: number;
   createdAt: Date;
   isCurrentTeam: boolean;
@@ -104,6 +125,153 @@ interface DeleteConfirmationModalProps {
   memberKey: string;
   isLoading: boolean;
 }
+
+interface ExistingInvite {
+  id: string;
+  email: string;
+  role: TeamRole;
+  handle: string;
+  createdAt: string;
+  token: string;
+}
+
+interface ConflictDialogState {
+  isOpen: boolean;
+  existingInvite?: ExistingInvite;
+  newInviteData?: {
+    email: string;
+    role: TeamRole;
+    handle: string;
+  };
+  suggestion?: string;
+}
+
+interface ConflictDialogProps {
+  isOpen: boolean;
+  onClose: () => void;
+  existingInvite: ExistingInvite;
+  newInviteData: {
+    email: string;
+    role: TeamRole;
+    handle: string;
+  };
+  suggestion: string;
+  onRevokeAndRecreate: () => Promise<void>;
+  isLoading: boolean;
+}
+
+const ConflictDialog: React.FC<ConflictDialogProps> = ({
+  isOpen,
+  onClose,
+  existingInvite,
+  newInviteData,
+  suggestion,
+  onRevokeAndRecreate,
+  isLoading,
+}) => {
+  return (
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => !isLoading && !open && onClose()}
+    >
+      <DialogContent className="sm:max-w-md max-w-[95vw] mx-auto rounded-xl border border-neutral-800 bg-black shadow-lg">
+        <DialogHeader className="space-y-3">
+          <DialogTitle className="flex items-center text-xl font-semibold text-white">
+            <Mail className="mr-2 h-5 w-5 text-orange-400" />
+            Invitation Already Exists
+          </DialogTitle>
+          <DialogDescription className="text-neutral-400">
+            There's already a pending invitation for this person with a
+            different role.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 py-4">
+          {/* Existing Invite Info */}
+          <div className="rounded-lg border border-neutral-800 bg-neutral-900 p-4">
+            <h4 className="text-sm font-medium text-white mb-2">
+              Existing Invitation:
+            </h4>
+            <div className="space-y-1 text-sm">
+              <div className="flex justify-between">
+                <span className="text-neutral-400">Email:</span>
+                <span className="text-white">{existingInvite.email}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-neutral-400">Handle:</span>
+                <span className="text-white">{existingInvite.handle}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-neutral-400">Current Role:</span>
+                <Badge className="bg-blue-500 text-white">
+                  {existingInvite.role}
+                </Badge>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-neutral-400">Sent:</span>
+                <span className="text-white">
+                  {new Date(existingInvite.createdAt).toLocaleDateString()}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* New Invite Info */}
+          <div className="rounded-lg border border-orange-600 bg-orange-950/20 p-4">
+            <h4 className="text-sm font-medium text-white mb-2">
+              New Invitation (requested):
+            </h4>
+            <div className="space-y-1 text-sm">
+              <div className="flex justify-between">
+                <span className="text-neutral-400">Email:</span>
+                <span className="text-white">{newInviteData.email}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-neutral-400">Handle:</span>
+                <span className="text-white">{newInviteData.handle}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-neutral-400">New Role:</span>
+                <Badge className="bg-orange-500 text-white">
+                  {newInviteData.role}
+                </Badge>
+              </div>
+            </div>
+          </div>
+
+          {/* Suggestion */}
+          <div className="rounded-lg border border-blue-600 bg-blue-950/20 p-4">
+            <p className="text-sm text-blue-200">{suggestion}</p>
+          </div>
+        </div>
+
+        <DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button
+            onClick={onClose}
+            disabled={isLoading}
+            className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 sm:w-auto"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onRevokeAndRecreate}
+            disabled={isLoading}
+            className="inline-flex w-full items-center justify-center rounded-full bg-orange-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70 sm:w-auto"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Processing...
+              </>
+            ) : (
+              "Revoke & Send New Invite"
+            )}
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
 
 const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
   isOpen,
@@ -283,9 +451,16 @@ const AddMemberModal: React.FC<AddMemberModalProps> = ({
 
 export default function TeamManagementPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<"all" | "admin" | "creator">(
-    "all"
-  );
+  const [roleFilter, setRoleFilter] = useState<
+    | "all"
+    | "owner"
+    | "manager"
+    | "admin"
+    | "editor"
+    | "reviewer"
+    | "creator"
+    | "viewer"
+  >("all");
   const [showAddMember, setShowAddMember] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isAddingMember, setIsAddingMember] = useState(false);
@@ -312,6 +487,10 @@ export default function TeamManagementPage() {
   const [isInviting, setIsInviting] = useState(false);
   const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>([]);
   const [userTeams, setUserTeams] = useState<UserTeam[]>([]);
+  const [isRevokingInvite, setIsRevokingInvite] = useState(false);
+  const [conflictDialog, setConflictDialog] = useState<ConflictDialogState>({
+    isOpen: false,
+  });
 
   // Function to copy invite link to clipboard
   const copyInviteLink = async (inviteLink: string, inviteId: string) => {
@@ -522,7 +701,11 @@ export default function TeamManagementPage() {
     }
   };
 
-  const handleInviteMember = async (email: string, role: TeamRole) => {
+  const handleInviteMember = async (
+    email: string,
+    role: TeamRole,
+    handle: string
+  ) => {
     if (!selectedSocialAccountId) {
       toast.error("Please select a social account first");
       return;
@@ -540,6 +723,7 @@ export default function TeamManagementPage() {
           body: JSON.stringify({
             email,
             role,
+            handle,
           }),
         }
       );
@@ -564,8 +748,17 @@ export default function TeamManagementPage() {
         ]);
         setShowInviteMember(false);
         toast.success("Invitation sent successfully!");
+      } else if (response.status === 409 && data.existingInvite) {
+        // Handle duplicate invite - show conflict dialog
+        setShowInviteMember(false);
+        setConflictDialog({
+          isOpen: true,
+          existingInvite: data.existingInvite,
+          newInviteData: { email, role, handle },
+          suggestion: data.suggestion,
+        });
       } else {
-        // Handle error
+        // Handle other errors
         console.error("Failed to send invite:", data.error);
         toast.error(data.error || "Failed to send invitation");
       }
@@ -574,6 +767,122 @@ export default function TeamManagementPage() {
       toast.error("Failed to send invitation");
     } finally {
       setIsInviting(false);
+    }
+  };
+
+  const handleRevokeInvite = async (inviteToken: string) => {
+    if (!selectedSocialAccountId) {
+      toast.error("Please select a social account first");
+      return;
+    }
+
+    setIsRevokingInvite(true);
+    try {
+      const response = await fetch(
+        `/api/team/invite?socialAccountId=${selectedSocialAccountId}&token=${inviteToken}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to revoke invitation");
+      }
+
+      // Remove the invite from the local state
+      setPendingInvites((prev) =>
+        prev.filter((invite) => invite.token !== inviteToken)
+      );
+
+      toast.success("Invitation revoked successfully!");
+    } catch (error) {
+      console.error("Error revoking invite:", error);
+      toast.error("Failed to revoke invitation");
+    } finally {
+      setIsRevokingInvite(false);
+    }
+  };
+
+  const handleRevokeAndRecreate = async () => {
+    if (!conflictDialog.existingInvite || !conflictDialog.newInviteData) {
+      return;
+    }
+
+    setIsRevokingInvite(true);
+    try {
+      // First, revoke the existing invite
+      const revokeResponse = await fetch(
+        `/api/team/invite?socialAccountId=${selectedSocialAccountId}&token=${conflictDialog.existingInvite.token}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (!revokeResponse.ok) {
+        const errorData = await revokeResponse.json();
+        throw new Error(
+          errorData.error || "Failed to revoke existing invitation"
+        );
+      }
+
+      // Remove the existing invite from local state
+      setPendingInvites((prev) =>
+        prev.filter(
+          (invite) => invite.token !== conflictDialog.existingInvite!.token
+        )
+      );
+
+      // Then create the new invite
+      const { email, role, handle } = conflictDialog.newInviteData;
+      const createResponse = await fetch(
+        `/api/team/invite?socialAccountId=${selectedSocialAccountId}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email,
+            role,
+            handle,
+          }),
+        }
+      );
+
+      const createData = await createResponse.json();
+
+      if (createData.success) {
+        // Add the new invite to pending invites
+        setPendingInvites((prev) => [
+          ...prev,
+          {
+            id: createData.invite.teamId,
+            email: createData.invite.email,
+            role: createData.invite.role,
+            sentAt: new Date(),
+            expiresAt: new Date(createData.invite.expiresAt),
+            status: "pending",
+            token: createData.invite.token,
+            inviteLink: `${window.location.origin}/team/join?token=${createData.invite.token}`,
+          },
+        ]);
+
+        // Close the conflict dialog
+        setConflictDialog({ isOpen: false });
+        toast.success(
+          "Previous invitation revoked and new invitation sent successfully!"
+        );
+      } else {
+        throw new Error(createData.error || "Failed to create new invitation");
+      }
+    } catch (error) {
+      console.error("Error in revoke and recreate:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Failed to update invitation"
+      );
+    } finally {
+      setIsRevokingInvite(false);
     }
   };
 
@@ -715,18 +1024,19 @@ export default function TeamManagementPage() {
               {/* Desktop view */}
               <div className="hidden md:block">
                 <div className="rounded-lg border border-neutral-800 overflow-hidden">
-                  <div className="grid grid-cols-5 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
+                  <div className="grid grid-cols-6 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
                     <div>Email</div>
                     <div>Role</div>
                     <div>Sent</div>
                     <div>Expires</div>
                     <div>Invite Link</div>
+                    <div>Actions</div>
                   </div>
                   <div className="divide-y divide-neutral-800">
                     {pendingInvites.map((invite) => (
                       <div
                         key={invite.id}
-                        className="grid grid-cols-5 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors"
+                        className="grid grid-cols-6 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors"
                       >
                         <div className="truncate text-white">
                           {invite.email}
@@ -734,12 +1044,16 @@ export default function TeamManagementPage() {
                         <div>
                           <Badge
                             variant={
-                              invite.role === "admin" ? "default" : "secondary"
+                              invite.role === "owner" || invite.role === "admin"
+                                ? "default"
+                                : "secondary"
                             }
                             className={cn(
-                              invite.role === "admin"
-                                ? "bg-blue-500 text-white hover:bg-blue-600"
-                                : "bg-neutral-700 text-neutral-300 hover:bg-neutral-600"
+                              invite.role === "owner"
+                                ? "bg-gradient-to-r from-yellow-500 to-orange-500 text-white hover:from-yellow-600 hover:to-orange-600"
+                                : invite.role === "admin"
+                                  ? "bg-blue-500 text-white hover:bg-blue-600"
+                                  : "bg-neutral-700 text-neutral-300 hover:bg-neutral-600"
                             )}
                           >
                             {invite.role}
@@ -769,6 +1083,22 @@ export default function TeamManagementPage() {
                             )}
                           </button>
                         </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() =>
+                              invite.token && handleRevokeInvite(invite.token)
+                            }
+                            disabled={isRevokingInvite}
+                            className="p-2 rounded-lg border border-red-700 bg-red-950 text-red-400 hover:bg-red-900 hover:text-red-300 transition-colors disabled:opacity-50"
+                            title="Revoke invitation"
+                          >
+                            {isRevokingInvite ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-4 w-4" />
+                            )}
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -788,12 +1118,16 @@ export default function TeamManagementPage() {
                       </div>
                       <Badge
                         variant={
-                          invite.role === "admin" ? "default" : "secondary"
+                          invite.role === "owner" || invite.role === "admin"
+                            ? "default"
+                            : "secondary"
                         }
                         className={cn(
-                          invite.role === "admin"
-                            ? "bg-blue-500 text-white"
-                            : "bg-neutral-700 text-neutral-300"
+                          invite.role === "owner"
+                            ? "bg-gradient-to-r from-yellow-500 to-orange-500 text-white"
+                            : invite.role === "admin"
+                              ? "bg-blue-500 text-white"
+                              : "bg-neutral-700 text-neutral-300"
                         )}
                       >
                         {invite.role}
@@ -834,6 +1168,23 @@ export default function TeamManagementPage() {
                           )}
                         </button>
                       </div>
+                    </div>
+
+                    <div className="flex justify-end pt-2 border-t border-neutral-800">
+                      <button
+                        onClick={() =>
+                          invite.token && handleRevokeInvite(invite.token)
+                        }
+                        disabled={isRevokingInvite}
+                        className="inline-flex items-center gap-2 rounded-full border border-red-700 bg-red-950 px-3 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-900 hover:text-red-300 disabled:opacity-50"
+                      >
+                        {isRevokingInvite ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" />
+                        )}
+                        Revoke
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -906,14 +1257,16 @@ export default function TeamManagementPage() {
                             <div>
                               <Badge
                                 variant={
-                                  team.role === "admin"
+                                  team.role === "owner" || team.role === "admin"
                                     ? "default"
                                     : "secondary"
                                 }
                                 className={cn(
-                                  team.role === "admin"
-                                    ? "bg-blue-500 text-white"
-                                    : "bg-neutral-700 text-neutral-300"
+                                  team.role === "owner"
+                                    ? "bg-gradient-to-r from-yellow-500 to-orange-500 text-white"
+                                    : team.role === "admin"
+                                      ? "bg-blue-500 text-white"
+                                      : "bg-neutral-700 text-neutral-300"
                                 )}
                               >
                                 {team.role}
@@ -966,12 +1319,16 @@ export default function TeamManagementPage() {
                           </div>
                           <Badge
                             variant={
-                              team.role === "admin" ? "default" : "secondary"
+                              team.role === "owner" || team.role === "admin"
+                                ? "default"
+                                : "secondary"
                             }
                             className={cn(
-                              team.role === "admin"
-                                ? "bg-blue-500 text-white"
-                                : "bg-neutral-700 text-neutral-300"
+                              team.role === "owner"
+                                ? "bg-gradient-to-r from-yellow-500 to-orange-500 text-white"
+                                : team.role === "admin"
+                                  ? "bg-blue-500 text-white"
+                                  : "bg-neutral-700 text-neutral-300"
                             )}
                           >
                             {team.role}
@@ -1021,9 +1378,9 @@ export default function TeamManagementPage() {
                   <Filter className="h-4 w-4 text-neutral-500" />
                   <Select
                     value={roleFilter}
-                    onValueChange={(value: "all" | "admin" | "creator") =>
-                      setRoleFilter(value)
-                    }
+                    onValueChange={(
+                      value: "all" | "owner" | "admin" | "creator"
+                    ) => setRoleFilter(value)}
                   >
                     <SelectTrigger className="w-full md:w-[180px] bg-neutral-900 border-neutral-700 text-white focus:border-blue-500 focus:ring-blue-500">
                       <SelectValue placeholder="Filter by role" />
@@ -1034,6 +1391,12 @@ export default function TeamManagementPage() {
                         className="text-white hover:bg-neutral-800"
                       >
                         All Roles
+                      </SelectItem>
+                      <SelectItem
+                        value="owner"
+                        className="text-white hover:bg-neutral-800"
+                      >
+                        Owners
                       </SelectItem>
                       <SelectItem
                         value="admin"
@@ -1088,14 +1451,17 @@ export default function TeamManagementPage() {
                             <div>
                               <Badge
                                 variant={
+                                  member.role === "owner" ||
                                   member.role === "admin"
                                     ? "default"
                                     : "secondary"
                                 }
                                 className={cn(
-                                  member.role === "admin"
-                                    ? "bg-blue-500 text-white hover:bg-blue-600"
-                                    : "bg-neutral-700 text-neutral-300 hover:bg-neutral-600"
+                                  member.role === "owner"
+                                    ? "bg-gradient-to-r from-yellow-500 to-orange-500 text-white hover:from-yellow-600 hover:to-orange-600"
+                                    : member.role === "admin"
+                                      ? "bg-blue-500 text-white hover:bg-blue-600"
+                                      : "bg-neutral-700 text-neutral-300 hover:bg-neutral-600"
                                 )}
                               >
                                 {member.role}
@@ -1108,18 +1474,20 @@ export default function TeamManagementPage() {
                               {member.lastActive.toLocaleDateString()}
                             </div>
                             <div className="flex items-center gap-2">
-                              <button
-                                onClick={() =>
-                                  setDeleteModal({
-                                    isOpen: true,
-                                    memberId: member.id,
-                                    memberKey: member.publicKey!,
-                                  })
-                                }
-                                className="p-2 rounded-lg border border-neutral-700 bg-black text-red-400 hover:bg-red-950 hover:border-red-700 transition-colors"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
+                              {member.role !== "owner" && (
+                                <button
+                                  onClick={() =>
+                                    setDeleteModal({
+                                      isOpen: true,
+                                      memberId: member.id,
+                                      memberKey: member.publicKey!,
+                                    })
+                                  }
+                                  className="p-2 rounded-lg border border-neutral-700 bg-black text-red-400 hover:bg-red-950 hover:border-red-700 transition-colors"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              )}
                               <button className="p-2 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-900 hover:text-neutral-300 transition-colors">
                                 <MoreVertical className="h-4 w-4" />
                               </button>
@@ -1163,12 +1531,16 @@ export default function TeamManagementPage() {
                           </div>
                           <Badge
                             variant={
-                              member.role === "admin" ? "default" : "secondary"
+                              member.role === "owner" || member.role === "admin"
+                                ? "default"
+                                : "secondary"
                             }
                             className={cn(
-                              member.role === "admin"
-                                ? "bg-blue-500 text-white"
-                                : "bg-neutral-700 text-neutral-300"
+                              member.role === "owner"
+                                ? "bg-gradient-to-r from-yellow-500 to-orange-500 text-white"
+                                : member.role === "admin"
+                                  ? "bg-blue-500 text-white"
+                                  : "bg-neutral-700 text-neutral-300"
                             )}
                           >
                             {member.role}
@@ -1197,19 +1569,21 @@ export default function TeamManagementPage() {
                         </div>
 
                         <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
-                          <button
-                            onClick={() =>
-                              setDeleteModal({
-                                isOpen: true,
-                                memberId: member.id,
-                                memberKey: member.publicKey!,
-                              })
-                            }
-                            className="inline-flex items-center gap-2 rounded-full border border-red-700 bg-red-950 px-3 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-900 hover:text-red-300"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            Remove
-                          </button>
+                          {member.role !== "owner" && (
+                            <button
+                              onClick={() =>
+                                setDeleteModal({
+                                  isOpen: true,
+                                  memberId: member.id,
+                                  memberKey: member.publicKey!,
+                                })
+                              }
+                              className="inline-flex items-center gap-2 rounded-full border border-red-700 bg-red-950 px-3 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-900 hover:text-red-300"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              Remove
+                            </button>
+                          )}
                           <button className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-3 py-2 text-sm font-medium text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-300">
                             <MoreVertical className="h-4 w-4" />
                           </button>
@@ -1240,6 +1614,7 @@ export default function TeamManagementPage() {
           onClose={() => setShowInviteMember(false)}
           onInvite={handleInviteMember}
           isLoading={isInviting}
+          selectedSocialAccountId={selectedSocialAccountId}
         />
 
         <AddMemberModal
@@ -1258,6 +1633,21 @@ export default function TeamManagementPage() {
           memberKey={deleteModal.memberKey}
           isLoading={isDeletingMember}
         />
+
+        {/* Conflict Dialog for duplicate invites */}
+        {conflictDialog.isOpen &&
+          conflictDialog.existingInvite &&
+          conflictDialog.newInviteData && (
+            <ConflictDialog
+              isOpen={conflictDialog.isOpen}
+              onClose={() => setConflictDialog({ isOpen: false })}
+              existingInvite={conflictDialog.existingInvite}
+              newInviteData={conflictDialog.newInviteData}
+              suggestion={conflictDialog.suggestion || ""}
+              onRevokeAndRecreate={handleRevokeAndRecreate}
+              isLoading={isRevokingInvite}
+            />
+          )}
       </div>
     </div>
   );

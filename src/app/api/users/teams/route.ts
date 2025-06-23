@@ -132,11 +132,13 @@ export async function DELETE(req: NextRequest) {
 
     const socialAccountIds = socialAccounts.map((account) => account.id);
 
-    // Check if user is the only admin
-    const teamAdmins = await prismaDb.team_members.count({
+    // Check if user is the only person with leadership role
+    const teamLeaders = await prismaDb.team_members.count({
       where: {
         teamId,
-        role: "admin",
+        role: {
+          in: ["owner", "manager", "admin"],
+        },
       },
     });
 
@@ -150,9 +152,15 @@ export async function DELETE(req: NextRequest) {
       },
     });
 
-    if (teamAdmins === 1 && userRole?.role === "admin") {
+    const hasLeadershipRole =
+      userRole?.role && ["owner", "manager", "admin"].includes(userRole.role);
+
+    if (teamLeaders === 1 && hasLeadershipRole) {
       return NextResponse.json(
-        { error: "Cannot leave team: you are the only admin" },
+        {
+          error:
+            "Cannot leave team: you are the only person with leadership role",
+        },
         { status: 400 }
       );
     }

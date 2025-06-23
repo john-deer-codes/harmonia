@@ -443,14 +443,16 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Function to check if user is admin of a team
+  // Function to check if user has leadership role on a team
   const isTeamAdmin = (teamId: string): boolean => {
     if (teamId === userId) return true; // User is always admin of personal team
 
     const team = teamMemberships?.find(
       (t) => t && t.team && t.team.id === teamId
     );
-    return team?.role === "admin";
+    return team?.role
+      ? ["owner", "manager", "admin"].includes(team.role)
+      : false;
   };
 
   // Function to get current subscription type (personal or team)

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, createContext, useContext } from 'react';
-import { TeamRole } from '@prisma/client';
+import { TeamRole } from '@/types/team';
 import { SocialAccountTeamContext } from '../lib/db/services/social-team-service';
 
 interface SocialAccountTeamState {
@@ -105,14 +105,18 @@ export const useSocialAccountTeamContext = (): SocialAccountTeamHook => {
     const currentTeam = currentContext.teams.find(t => t.id === state.currentTeamId);
     if (!currentTeam) return false;
 
-    // Role hierarchy: owner > admin > member
+    // Role hierarchy: owner > manager > admin > editor > reviewer > creator > viewer
     const roleHierarchy = {
-      [TeamRole.owner]: 3,
-      [TeamRole.admin]: 2,
-      [TeamRole.member]: 1,
+      "owner": 7,
+      "manager": 6,
+      "admin": 5,
+      "editor": 4,
+      "reviewer": 3,
+      "creator": 2,
+      "viewer": 1,
     };
 
-    return roleHierarchy[currentTeam.role] >= roleHierarchy[requiredRole];
+    return roleHierarchy[currentTeam.role as keyof typeof roleHierarchy] >= roleHierarchy[requiredRole as keyof typeof roleHierarchy];
   }, [getCurrentContext, state.currentTeamId]);
 
   // Refresh contexts (useful after team changes)
@@ -182,12 +186,12 @@ export const useTeamPermissions = () => {
   const { hasTeamPermission } = useSocialAccountTeam();
   
   return {
-    canInviteMembers: hasTeamPermission(TeamRole.admin),
-    canManageTeam: hasTeamPermission(TeamRole.admin),
-    canDeleteTeam: hasTeamPermission(TeamRole.owner),
-    canPostContent: hasTeamPermission(TeamRole.member),
-    canEditContent: hasTeamPermission(TeamRole.member),
-    canApproveContent: hasTeamPermission(TeamRole.admin),
+    canInviteMembers: hasTeamPermission("admin"), // admin+ can invite
+    canManageTeam: hasTeamPermission("admin"), // admin+ can manage
+    canDeleteTeam: hasTeamPermission("owner"), // only owner can delete
+    canPostContent: hasTeamPermission("creator"), // creator+ can post
+    canEditContent: hasTeamPermission("editor"), // editor+ can edit
+    canApproveContent: hasTeamPermission("reviewer"), // reviewer+ can approve
   };
 };
 

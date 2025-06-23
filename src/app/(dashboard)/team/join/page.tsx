@@ -13,6 +13,7 @@ interface InviteStatus {
   valid: boolean;
   teamName?: string;
   role?: string;
+  handle?: string;
   error?: string;
 }
 
@@ -89,7 +90,15 @@ export default function JoinTeamPage() {
         router.push("/team");
       } else {
         const data = await response.json();
-        setStatus({ valid: false, error: data.error });
+
+        if (data.requiresAccountSetup) {
+          setStatus({
+            valid: false,
+            error: `Account setup required: ${data.error}`,
+          });
+        } else {
+          setStatus({ valid: false, error: data.error });
+        }
 
         // Still refresh user data even when there's an error
         await reloadUserData?.();
@@ -121,25 +130,59 @@ export default function JoinTeamPage() {
         <CardContent>
           {status.valid ? (
             <div className="space-y-4">
-              <p>
-                You've been invited to join {status.teamName} as a {status.role}
-                .
-              </p>
-              <Button
-                className="w-full"
-                onClick={handleAcceptInvite}
-                disabled={isLoading}
-              >
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Accept Invitation
-              </Button>
+              <div className="space-y-3">
+                <div className="text-center">
+                  <p className="text-lg">
+                    <strong>{status.handle}</strong> has been invited to join{" "}
+                    <strong>{status.teamName}</strong> as a{" "}
+                    <strong>{status.role}</strong>.
+                  </p>
+                </div>
+
+                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg dark:bg-blue-950 dark:border-blue-800">
+                  <p className="text-sm text-blue-800 dark:text-blue-200">
+                    <strong>Note:</strong> You can only accept this invitation
+                    if the handle <strong>{status.handle}</strong> is connected
+                    to your account.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Button
+                  className="w-full"
+                  onClick={handleAcceptInvite}
+                  disabled={isLoading}
+                >
+                  {isLoading && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  Accept Invitation
+                </Button>
+
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => router.push("/")}
+                >
+                  Go Back Home
+                </Button>
+              </div>
             </div>
           ) : (
             <div className="text-center space-y-4">
-              <p className="text-red-500">{status.error}</p>
-              <Button variant="outline" onClick={() => router.push("/team")}>
-                View Teams
-              </Button>
+              <div className="space-y-2">
+                <p className="text-red-500 font-medium">Invitation Invalid</p>
+                <p className="text-sm text-gray-600">{status.error}</p>
+              </div>
+              <div className="space-y-2">
+                <Button variant="outline" onClick={() => router.push("/")}>
+                  Go Back Home
+                </Button>
+                <Button variant="ghost" onClick={() => router.push("/team")}>
+                  View Teams
+                </Button>
+              </div>
             </div>
           )}
         </CardContent>

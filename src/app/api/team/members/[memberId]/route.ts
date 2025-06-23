@@ -18,14 +18,32 @@ export async function PATCH(
     const { memberId } = params;
     const { role, teamId } = await req.json();
 
-    // Verify that the user making the request is an admin
-    const isAdmin = await teamInvitesService.isTeamAdmin(
-      teamId,
-      userData.userId
-    );
-    if (!isAdmin) {
+    // Get user's social account for this team context
+    const userSocialAccount = await prismaDb.social_accounts.findFirst({
+      where: {
+        userId: userData.userId,
+        isActive: true,
+      },
+    });
+
+    if (!userSocialAccount) {
       return NextResponse.json(
-        { error: "Only team admins can update member roles" },
+        { error: "No active social account found" },
+        { status: 403 }
+      );
+    }
+
+    // Verify that the user making the request is authorized
+    const isAuthorized = await teamInvitesService.isAuthorized(
+      teamId,
+      userSocialAccount.id
+    );
+    if (!isAuthorized) {
+      return NextResponse.json(
+        {
+          error:
+            "Only team owners, managers, and admins can update member roles",
+        },
         { status: 403 }
       );
     }
@@ -93,35 +111,44 @@ export async function DELETE(
       );
     }
 
-    // Verify that the user making the request is an admin of this team
-    const isAdmin = await prismaDb.team_members.findFirst({
+    // Verify that the user making the request has permission to remove members
+    // Based on schema: owner, manager, and admin can remove members
+    const userMembership = await prismaDb.team_members.findFirst({
       where: {
         teamId: memberRecord.teamId,
         socialAccountId: contentAccount.id,
-        role: "admin",
       },
     });
 
-    if (!isAdmin) {
+    const canRemoveMembers =
+      userMembership &&
+      ["owner", "manager", "admin"].includes(userMembership.role);
+
+    if (!canRemoveMembers) {
       return NextResponse.json(
-        { error: "Only team admins can remove members" },
+        { error: "Only team owners, managers, and admins can remove members" },
         { status: 403 }
       );
     }
 
-    // Prevent removing yourself (the last admin)
+    // Prevent removing yourself if you're the last person with leadership role
     if (memberRecord.socialAccountId === contentAccount.id) {
-      // Check if you're the only admin
-      const adminCount = await prismaDb.team_members.count({
+      // Check if you're the only person with leadership role (owner, manager, admin)
+      const leadershipCount = await prismaDb.team_members.count({
         where: {
           teamId: memberRecord.teamId,
-          role: "admin",
+          role: {
+            in: ["owner", "manager", "admin"],
+          },
         },
       });
 
-      if (adminCount <= 1) {
+      if (leadershipCount <= 1) {
         return NextResponse.json(
-          { error: "Cannot remove yourself as the last admin" },
+          {
+            error:
+              "Cannot remove yourself as the last person with leadership role",
+          },
           { status: 400 }
         );
       }

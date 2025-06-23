@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    console.dir(userProfileData, { depth: null });
+    // console.dir(userProfileData, { depth: null });
 
     if (!userProfileData) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -160,19 +160,19 @@ export async function GET(req: NextRequest) {
     //   `🔍 Processing ${allTeamMemberships.length} allTeamMemberships:`,
     //   allTeamMemberships
     // );
-    console.log(
-      `🔍 Found ${teamsWithDetails.length} teamsWithDetails:`,
-      teamsWithDetails
-    );
+    // console.log(
+    //   `🔍 Found ${teamsWithDetails.length} teamsWithDetails:`,
+    //   teamsWithDetails
+    // );
 
     const enrichedTeamMemberships = allTeamMemberships.map((membership) => {
       const teamDetails = teamsWithDetails.find(
         (team) => team.id === membership.teamId
       );
-      console.log(
-        `🔍 Processing membership for team ${membership.teamId}, found details:`,
-        teamDetails
-      );
+      // console.log(
+      //   `🔍 Processing membership for team ${membership.teamId}, found details:`,
+      //   teamDetails
+      // );
       return {
         ...membership,
         team: teamDetails || {
@@ -204,10 +204,10 @@ export async function GET(req: NextRequest) {
             ownerSocialAccount: membership.team.owner,
           }));
 
-        console.log(
-          `🔍 Social account ${socialAccount.id} (${socialAccount.provider}) has ${socialAccountTeams.length} teams:`,
-          socialAccountTeams
-        );
+        // console.log(
+        //   `🔍 Social account ${socialAccount.id} (${socialAccount.provider}) has ${socialAccountTeams.length} teams:`,
+        //   socialAccountTeams
+        // );
 
         return {
           socialAccount: {

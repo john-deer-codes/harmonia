@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { teamInvitesService } from "@/lib/db/services";
 import { verifyInviteToken } from "@/utils/jwt";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 
 // Verify invite token
 export async function GET(
@@ -32,6 +32,7 @@ export async function GET(
       valid: true,
       teamName: invite.team.name,
       role: invite.role,
+      handle: payload.handle,
     });
   } catch (error) {
     console.error("Error verifying invite:", error);
@@ -48,20 +49,44 @@ export async function POST(
   { params }: { params: { token: string } }
 ) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { token } = params;
 
-    await teamInvitesService.acceptInvite(token, userData.userId);
-    return NextResponse.json({ success: true });
+    try {
+      // Accept invite by email - the service will automatically find the matching social account by handle
+      const result = await teamInvitesService.acceptInviteByEmail(
+        token,
+        session.user.email
+      );
+
+      if (result.requiresAccountSetup) {
+        return NextResponse.json(
+          {
+            error:
+              "Account setup required. Please connect a social account with the invited handle first.",
+            requiresAccountSetup: true,
+          },
+          { status: 400 }
+        );
+      }
+
+      return NextResponse.json({ success: true });
+    } catch (error) {
+      console.error("Error accepting invite:", error);
+      const message =
+        error instanceof Error ? error.message : "Failed to accept invite";
+      return NextResponse.json({ error: message }, { status: 500 });
+    }
   } catch (error) {
-    console.error("Error accepting invite:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to accept invite";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("Unexpected error accepting invite:", error);
+    return NextResponse.json(
+      { error: "Failed to accept invite" },
+      { status: 500 }
+    );
   }
 }
 
@@ -71,8 +96,8 @@ export async function DELETE(
   { params }: { params: { token: string } }
 ) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

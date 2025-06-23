@@ -190,10 +190,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Verify current user is an admin
-    if (teamMembership.role !== "admin") {
+    // Verify current user has permission to add members
+    // Based on schema: owner, manager, and admin can add members
+    const canAddMembers = ["owner", "manager", "admin"].includes(
+      teamMembership.role
+    );
+    if (!canAddMembers) {
       return NextResponse.json(
-        { error: "Only team admins can add members" },
+        { error: "Only team owners, managers, and admins can add members" },
         { status: 403 }
       );
     }
