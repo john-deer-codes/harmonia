@@ -46,6 +46,8 @@ import crypto from "crypto";
 import toast from "react-hot-toast";
 import PublishConfirmationModal from "./PublishConfirmationModal";
 import { TeamSocialAccountDebug } from "../debug/TeamSocialAccountDebug";
+import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
+import { useSearchParams } from "next/navigation";
 
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
 
@@ -137,8 +139,13 @@ export default function PlayGround({
   // Use our new storage hook
   const { syncStatus, triggerSync, forceSyncItem } = useDraftStorage();
 
+  // URL search params to detect Twitter connection success
+  const searchParams = useSearchParams();
+
   // Component state
   const [isLoading, setIsLoading] = useState(true);
+  const [hasAutoSavedAfterTwitterConnect, setHasAutoSavedAfterTwitterConnect] =
+    useState(false);
   const [showScheduler, setShowScheduler] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showBasePrompt, setShowBasePrompt] = useState(true);
@@ -180,6 +187,7 @@ export default function PlayGround({
     errorCount: 0,
     isProcessing: false,
   });
+  const [showConnectTwitterModal, setShowConnectTwitterModal] = useState(false);
 
   const textareaRefs = useRef<HTMLTextAreaElement[]>([]);
 
@@ -260,6 +268,11 @@ export default function PlayGround({
   const canUserPublish = selectedTeamId ? isTeamAdmin(selectedTeamId) : true;
   const isValidAndAuthorized =
     isValidToPublish && canUserPublish && hasTwitterConnected;
+
+  // Handler for connecting Twitter account
+  const handleConnectAccount = () => {
+    setShowConnectTwitterModal(true);
+  };
 
   // ================== Helper Functions ==================
 
@@ -1765,6 +1778,80 @@ export default function PlayGround({
       }));
   }, []);
 
+  // Auto-save draft after successful Twitter connection
+  useEffect(() => {
+    const isTwitterConnected = searchParams.get("twitter_connected") === "true";
+
+    if (
+      isTwitterConnected &&
+      !hasAutoSavedAfterTwitterConnect &&
+      hasTwitterConnected &&
+      !isLoading &&
+      contentState.isInitialized
+    ) {
+      // Check if there's actual content to save
+      const hasContent = threadContent.tweets.some(
+        (tweet) =>
+          tweet.content.trim() ||
+          (tweet.media?.mediaIds && tweet.media.mediaIds.length > 0)
+      );
+
+      if (hasContent) {
+        console.log("🎉 Auto-saving draft after Twitter connection!");
+
+        // Auto-save the current draft
+        handleSaveAsDraft()
+          .then(() => {
+            toast.success(
+              "🎉 Welcome! Your draft has been automatically saved.",
+              {
+                duration: 4000,
+                icon: "✨",
+              }
+            );
+
+            // Mark as auto-saved to prevent repeated saves
+            setHasAutoSavedAfterTwitterConnect(true);
+
+            // Clean up URL parameter
+            const newUrl = new URL(window.location.href);
+            newUrl.searchParams.delete("twitter_connected");
+            window.history.replaceState({}, "", newUrl.toString());
+          })
+          .catch((error) => {
+            console.error(
+              "Failed to auto-save after Twitter connection:",
+              error
+            );
+            toast.error(
+              "Connected to Twitter successfully, but failed to save your draft. Please save manually."
+            );
+          });
+      } else {
+        // Just show welcome message and clean up URL if no content to save
+        toast.success("🎉 Twitter connected successfully!", {
+          duration: 3000,
+          icon: "✨",
+        });
+
+        setHasAutoSavedAfterTwitterConnect(true);
+
+        // Clean up URL parameter
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.delete("twitter_connected");
+        window.history.replaceState({}, "", newUrl.toString());
+      }
+    }
+  }, [
+    searchParams,
+    hasAutoSavedAfterTwitterConnect,
+    hasTwitterConnected,
+    isLoading,
+    contentState.isInitialized,
+    threadContent.tweets,
+    handleSaveAsDraft,
+  ]);
+
   // ================== Render Helpers ==================
 
   const tweetsWithUniqueIds = threadContent.tweets.map((tweet, index) => ({
@@ -1811,6 +1898,8 @@ export default function PlayGround({
               <SyncStatus
                 {...syncStatus}
                 onRetrySync={triggerSync}
+                onConnectAccount={handleConnectAccount}
+                hasTwitterAccounts={hasTwitterConnected}
                 className="hidden sm:flex"
               />
 
@@ -2178,12 +2267,14 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
         <SyncStatus
           {...syncStatus}
           onRetrySync={triggerSync}
+          onConnectAccount={handleConnectAccount}
+          hasTwitterAccounts={hasTwitterConnected}
           className="text-xs"
         />
       </div>
 
       {/* Debug Component - Remove in production */}
-      {/* {process.env.NODE_ENV === "development" && <TeamSocialAccountDebug />} */}
+      {process.env.NODE_ENV === "development" && <TeamSocialAccountDebug />}
 
       {/* ================== Modals ================== */}
 
@@ -2240,6 +2331,20 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
           hideEditor();
           refreshSidebar();
         }}
+      />
+
+      {/* Connect Twitter Modal */}
+      <ConnectTwitterModal
+        isOpen={showConnectTwitterModal}
+        onClose={() => setShowConnectTwitterModal(false)}
+        onDontRemindAgain={() => {
+          localStorage.setItem("twitter-connect-reminder-disabled", "true");
+          setShowConnectTwitterModal(false);
+        }}
+        characterCount={threadContent.tweets.reduce(
+          (total, tweet) => total + tweet.content.length,
+          0
+        )}
       />
     </div>
   );

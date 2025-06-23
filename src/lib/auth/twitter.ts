@@ -11,6 +11,7 @@ interface OAuth2State {
   oauth1Secret: string;
   codeVerifier: string;
   state: string;
+  returnUrl?: string;
 }
 
 // Helper function to safely parse JSON
@@ -208,8 +209,8 @@ export async function handleOAuth2Callback(request: NextRequest) {
     const codeVerifier = session.get("codeVerifier");
     const sessionState = session.get("state");
 
-    // Retrieve the return URL from cookies
-    const returnUrl = request.cookies.get("returnUrl")?.value || "/onboarding";
+    // We'll get the return URL from the state data later in the flow
+    let returnUrl = "/content/editor/twitter"; // Default fallback
 
     if (!codeVerifier || !state || !sessionState || !code) {
       console.error(
@@ -250,6 +251,11 @@ export async function handleOAuth2Callback(request: NextRequest) {
 
     if (!stateData || stateData.state !== state) {
       throw new Error("Invalid state");
+    }
+
+    // Get return URL from state data
+    if (stateData.returnUrl) {
+      returnUrl = stateData.returnUrl;
     }
 
     console.log("🔐 Attempting OAuth Login");
@@ -340,9 +346,11 @@ export async function handleOAuth2Callback(request: NextRequest) {
           // Redirect to the stored return URL with success parameter
           const redirectUrl = new URL(returnUrl, request.url);
 
-          // Add success parameter if redirecting to settings
+          // Add success parameter for both settings and editor pages
           if (returnUrl === "/settings") {
             redirectUrl.searchParams.set("success", "twitter_connected");
+          } else if (returnUrl.includes("/content/editor")) {
+            redirectUrl.searchParams.set("twitter_connected", "true");
           }
 
           console.log("🚀 Redirecting to:", redirectUrl.toString());

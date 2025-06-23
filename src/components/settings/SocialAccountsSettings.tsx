@@ -206,6 +206,29 @@ export default function SocialAccountsSettings({
       toast.success("Account disconnected successfully");
       fetchSocialAccounts();
       fetchStats();
+
+      // Clear editor context cache to ensure disconnected accounts don't show up in editor
+      try {
+        // Clear IndexedDB cache used by editor context (the actual cache is in IndexedDB, not localStorage)
+        const { draftStorage } = await import("@/utils/localStorage");
+        const userId = await draftStorage.getCurrentUserId();
+        if (userId) {
+          // Clear the user details from IndexedDB to force refresh from API
+          await draftStorage.clearUserData();
+        }
+
+        // Also clear any selected social account if it was the disconnected one
+        const selectedAccountId = localStorage.getItem(
+          "selectedSocialAccountId"
+        );
+        if (selectedAccountId === accountId) {
+          localStorage.removeItem("selectedSocialAccountId");
+          localStorage.removeItem("selectedTeamId");
+        }
+      } catch (cacheError) {
+        console.warn("Failed to clear editor cache:", cacheError);
+      }
+
       // Refresh the page to ensure all components are updated
       window.location.reload();
     } catch (error: any) {

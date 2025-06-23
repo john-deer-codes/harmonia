@@ -25,7 +25,6 @@ import {
   Loader2,
 } from "lucide-react";
 import { useUserAccount } from "@/components/editor/context/account";
-import { DisconnectTwitter } from "@/components/auth/DisconnectTwitter";
 import SocialAccountsSettings from "@/components/settings/SocialAccountsSettings";
 import Image from "next/image";
 import { useWallet } from "@solana/wallet-adapter-react";

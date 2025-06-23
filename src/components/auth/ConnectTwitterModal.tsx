@@ -36,11 +36,11 @@ const ConnectTwitterModal = ({
     try {
       setIsConnecting(true);
 
-      // Set return URL cookie so user comes back to the content editor
-      document.cookie = `returnUrl=${window.location.pathname}; path=/; max-age=3600; SameSite=Lax`;
+      // Get current URL to return to after auth
+      const returnUrl = window.location.pathname + window.location.search;
 
-      // Redirect to Twitter auth page
-      router.push("/auth/twitter");
+      // Redirect to Twitter auth page with return URL as query parameter
+      router.push(`/auth/twitter?returnUrl=${encodeURIComponent(returnUrl)}`);
     } catch (error) {
       console.error("Error connecting Twitter:", error);
     } finally {

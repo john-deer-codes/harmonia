@@ -17,11 +17,19 @@ export default function TwitterAuthPage() {
 
 function TwitterAuthPageContent() {
   const [isLoading, setIsLoading] = useState(false);
+  const searchParams = useSearchParams();
 
   const handleTwitterSignIn = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch("/api/auth/twitter/", {
+
+      // Get return URL from query parameters
+      const returnUrl = searchParams.get("returnUrl");
+      const apiUrl = returnUrl
+        ? `/api/auth/twitter/?returnUrl=${encodeURIComponent(returnUrl)}`
+        : "/api/auth/twitter/";
+
+      const response = await fetch(apiUrl, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",

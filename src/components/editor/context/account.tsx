@@ -178,133 +178,151 @@ export function UserAccountProvider({
 
   const fetchUserData = useCallback(async () => {
     try {
-      // TEMP: Skip cache to get fresh API data during debugging
-      const cachedDetails = null; // await draftStorage.getUserDetails();
+      // Check if we have cached details
+      const cachedDetails = await draftStorage.getUserDetails();
 
       if (
         cachedDetails &&
         cachedDetails.cachedAt &&
         Date.now() - cachedDetails.cachedAt < ONE_DAY_MS
       ) {
-        // Transform team memberships to social account format for new system
-        // For now, assign teams only to the first content account to avoid duplication
-        // Also deduplicate teams by team ID to prevent duplicate entries
-        const firstContentAccount = cachedDetails.socialAccounts?.find(
-          (account: any) => account.provider !== "google"
+        // Check if there's a mismatch in selected social account that might indicate stale cache
+        const selectedAccountId = localStorage.getItem(
+          "selectedSocialAccountId"
+        );
+        const accountExists = cachedDetails.socialAccounts?.find(
+          (account: any) =>
+            account.id === selectedAccountId && account.provider !== "google"
         );
 
-        // Deduplicate teams by team ID
-        const uniqueTeams =
-          cachedDetails.teamMemberships?.reduce(
-            (acc: any[], membership: any) => {
-              const existingTeam = acc.find(
-                (team: any) => team.id === membership.team.id
-              );
-              if (!existingTeam) {
-                acc.push({
-                  id: membership.team.id,
-                  name: membership.team.name,
-                  role: membership.role,
-                  joinedAt: new Date().toISOString(),
-                });
-              }
-              return acc;
-            },
-            []
-          ) || [];
+        // If user has a selected account that doesn't exist in cache, refresh from API
+        if (selectedAccountId && !accountExists) {
+          console.log(
+            "Detected stale cache - selected account not found, refreshing from API"
+          );
+          // Skip cache and fetch fresh data
+        } else {
+          // Transform team memberships to social account format for new system
+          // For now, assign teams only to the first content account to avoid duplication
+          // Also deduplicate teams by team ID to prevent duplicate entries
+          const firstContentAccount = cachedDetails.socialAccounts?.find(
+            (account: any) => account.provider !== "google"
+          );
 
-        const socialAccountTeamMemberships = firstContentAccount
-          ? [
-              {
-                socialAccount: firstContentAccount,
-                teams: uniqueTeams,
+          // Deduplicate teams by team ID
+          const uniqueTeams =
+            cachedDetails.teamMemberships?.reduce(
+              (acc: any[], membership: any) => {
+                const existingTeam = acc.find(
+                  (team: any) => team.id === membership.team.id
+                );
+                if (!existingTeam) {
+                  acc.push({
+                    id: membership.team.id,
+                    name: membership.team.name,
+                    role: membership.role,
+                    joinedAt: new Date().toISOString(),
+                  });
+                }
+                return acc;
               },
-            ]
-          : [];
+              []
+            ) || [];
 
-        setUserAccount({
-          id: cachedDetails.id,
-          name: cachedDetails.name,
-          handle: `@${cachedDetails.handle}`,
-          profileImageUrl: cachedDetails.profileImageUrl,
-          verified: cachedDetails.verified,
-          verifiedType: cachedDetails.verifiedType,
-          email: cachedDetails.email,
-          emailVerified: cachedDetails.emailVerified,
-          walletAddress: cachedDetails.walletAddress,
-          timezone: cachedDetails.timezone,
-          contentPreferences: cachedDetails.contentPreferences,
-          teamMemberships: cachedDetails.teamMemberships || [],
-          socialAccounts: cachedDetails.socialAccounts || [],
-          socialAccountTeamMemberships,
-          currentSocialAccountId:
-            localStorage.getItem("selectedSocialAccountId") ||
-            cachedDetails.socialAccounts?.find(
-              (account) => account.provider !== "google"
-            )?.id,
-          currentTeamId: localStorage.getItem("selectedTeamId"),
-          followerCount: cachedDetails.followerCount,
-          engagementRate: cachedDetails.engagementRate,
-          subscriptionType: cachedDetails.subscriptionType,
-          isLoading: false,
-        });
-        return;
-      } else {
-        console.log("Cache expired or not found, making request");
-        const response = await fetch("/api/users/profile");
-        setCount((prev) => prev + 1);
-        if (!response.ok) {
-          throw new Error("Failed to get user profile data");
+          const socialAccountTeamMemberships = firstContentAccount
+            ? [
+                {
+                  socialAccount: firstContentAccount,
+                  teams: uniqueTeams,
+                },
+              ]
+            : [];
+
+          setUserAccount({
+            id: cachedDetails.id,
+            name: cachedDetails.name,
+            handle: `@${cachedDetails.handle}`,
+            profileImageUrl: cachedDetails.profileImageUrl,
+            verified: cachedDetails.verified,
+            verifiedType: cachedDetails.verifiedType,
+            email: cachedDetails.email,
+            emailVerified: cachedDetails.emailVerified,
+            walletAddress: cachedDetails.walletAddress,
+            timezone: cachedDetails.timezone,
+            contentPreferences: cachedDetails.contentPreferences,
+            teamMemberships: cachedDetails.teamMemberships || [],
+            socialAccounts: cachedDetails.socialAccounts || [],
+            socialAccountTeamMemberships,
+            currentSocialAccountId:
+              localStorage.getItem("selectedSocialAccountId") ||
+              cachedDetails.socialAccounts?.find(
+                (account) => account.provider !== "google"
+              )?.id,
+            currentTeamId: localStorage.getItem("selectedTeamId"),
+            followerCount: cachedDetails.followerCount,
+            engagementRate: cachedDetails.engagementRate,
+            subscriptionType: cachedDetails.subscriptionType,
+            isLoading: false,
+          });
+          return;
         }
-
-        const profileData = await response.json();
-
-        // console.log("profile data received:", profileData);
-
-        const userDetails = {
-          id: profileData.userId,
-          name: profileData.name,
-          handle: profileData.username,
-          profileImageUrl: profileData.profileImageUrl,
-          verified: profileData.verified || false,
-          verifiedType: profileData.verifiedType || null,
-          subscriptionType: profileData.subscriptionType,
-          email: profileData.email,
-          emailVerified: profileData.emailVerified,
-          walletAddress: profileData.walletAddress,
-          timezone: profileData.timezone || "UTC",
-          contentPreferences: profileData.contentPreferences,
-          teamMemberships: profileData.teamMemberships || [],
-          socialAccounts: profileData.socialAccounts || [],
-          followerCount: profileData.followersCount,
-          engagementRate: profileData.currentEngagementRate,
-        };
-
-        // Save to localStorage
-        await draftStorage.saveUserDetails(userDetails);
-
-        // Use the properly structured social account team memberships from API
-        const socialAccountTeamMemberships =
-          profileData.socialAccountTeamMemberships || [];
-
-        console.log(
-          "🔄 Context setting socialAccountTeamMemberships:",
-          socialAccountTeamMemberships
-        );
-
-        setUserAccount({
-          ...userDetails,
-          handle: `@${userDetails.handle}`,
-          socialAccountTeamMemberships,
-          currentSocialAccountId:
-            localStorage.getItem("selectedSocialAccountId") ||
-            userDetails.socialAccounts.find(
-              (account) => account.provider !== "google"
-            )?.id,
-          currentTeamId: localStorage.getItem("selectedTeamId"),
-          isLoading: false,
-        });
       }
+
+      // Cache expired, not found, or detected stale data - fetch from API
+      console.log("Cache expired or stale, making request");
+      const response = await fetch("/api/users/profile");
+      setCount((prev) => prev + 1);
+      if (!response.ok) {
+        throw new Error("Failed to get user profile data");
+      }
+
+      const profileData = await response.json();
+
+      // console.log("profile data received:", profileData);
+
+      const userDetails = {
+        id: profileData.userId,
+        name: profileData.name,
+        handle: profileData.username,
+        profileImageUrl: profileData.profileImageUrl,
+        verified: profileData.verified || false,
+        verifiedType: profileData.verifiedType || null,
+        subscriptionType: profileData.subscriptionType,
+        email: profileData.email,
+        emailVerified: profileData.emailVerified,
+        walletAddress: profileData.walletAddress,
+        timezone: profileData.timezone || "UTC",
+        contentPreferences: profileData.contentPreferences,
+        teamMemberships: profileData.teamMemberships || [],
+        socialAccounts: profileData.socialAccounts || [],
+        followerCount: profileData.followersCount,
+        engagementRate: profileData.currentEngagementRate,
+      };
+
+      // Save to localStorage
+      await draftStorage.saveUserDetails(userDetails);
+
+      // Use the properly structured social account team memberships from API
+      const socialAccountTeamMemberships =
+        profileData.socialAccountTeamMemberships || [];
+
+      console.log(
+        "🔄 Context setting socialAccountTeamMemberships:",
+        socialAccountTeamMemberships
+      );
+
+      setUserAccount({
+        ...userDetails,
+        handle: `@${userDetails.handle}`,
+        socialAccountTeamMemberships,
+        currentSocialAccountId:
+          localStorage.getItem("selectedSocialAccountId") ||
+          userDetails.socialAccounts.find(
+            (account) => account.provider !== "google"
+          )?.id,
+        currentTeamId: localStorage.getItem("selectedTeamId"),
+        isLoading: false,
+      });
     } catch (error) {
       setUserAccount((prevState) => ({
         ...prevState,
