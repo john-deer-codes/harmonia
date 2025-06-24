@@ -42,6 +42,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
     socialAccounts,
     currentSocialAccountId,
     currentTeamId,
+    profileImageUrl,
     switchSocialAccount,
     getCurrentSocialAccount,
     getCurrentDisplayName,
@@ -188,9 +189,9 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
           className="relative flex h-8 w-8 overflow-hidden rounded-full bg-neutral-900 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all flex-shrink-0"
           title="Go to settings"
         >
-          {!imageError && currentSocialAccount?.profileImageUrl && (
+          {!imageError && profileImageUrl && (
             <Image
-              src={currentSocialAccount.profileImageUrl}
+              src={profileImageUrl}
               alt={`${displayName}'s profile`}
               fill
               className={cn(
@@ -202,7 +203,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
             />
           )}
           {/* Show initials as fallback when image fails to load */}
-          {(imageError || !currentSocialAccount?.profileImageUrl) &&
+          {(imageError || profileImageUrl) &&
             displayName && (
               <div className="flex h-full w-full items-center justify-center text-sm font-medium text-white">
                 {displayName.charAt(0).toUpperCase()}
