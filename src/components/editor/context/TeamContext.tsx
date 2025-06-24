@@ -29,6 +29,7 @@ interface TeamContextType {
   getTeamAvatar: (teamId?: string | null) => JSX.Element;
   getTeamHandle: (teamId?: string | null) => string;
   getTeamName: (teamId?: string | null) => string;
+  getTeamProfileImageUrl: (teamId?: string | null) => string | null;
   getCurrentSubscriptionType: () => string;
   getCurrentVerificationType: () => string | null;
 }
@@ -50,6 +51,9 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     getCurrentVerificationType,
     getCurrentSubscriptionType,
     getCurrentSocialAccount,
+    currentTeamId,
+    switchSocialAccount,
+    currentSocialAccountId,
   } = useUserAccount();
   const [teams, setTeams] = useState<Team[]>([]);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
@@ -82,12 +86,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
         for (const membership of socialAccountTeamMemberships) {
           const team = membership.teams.find((t) => t.id === teamId);
           if (team) {
-            // Return the TEAM OWNER's social account, not the member's social account
-            console.log(
-              `🔍 Found team ${teamId}, returning owner social account:`,
-              team.ownerSocialAccount
-            );
-            return team.ownerSocialAccount || membership.socialAccount;
+            return membership.socialAccount;
           }
         }
       }
@@ -245,6 +244,47 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
+  // Function to get team profile image URL (for tweet previews)
+  const getTeamProfileImageUrl = useCallback(
+    (teamId?: string | null): string | null => {
+      const targetTeamId = teamId || selectedTeamId;
+
+      // If it's the user's personal team, get current social account profile image
+      if (!targetTeamId || targetTeamId === userId) {
+        return getCurrentSocialAccount?.()?.profileImageUrl || null;
+      }
+
+      // Try to get from social account data first
+      const teamSocialAccount = getTeamSocialAccount(targetTeamId);
+      if (teamSocialAccount?.profileImageUrl) {
+        return teamSocialAccount.profileImageUrl;
+      }
+
+      // Fallback to legacy team membership data
+      const teamMembership = teamMemberships.find(
+        (membership) => membership.team.id === targetTeamId
+      );
+
+      if (!teamMembership) {
+        return null;
+      }
+
+      // Find the team creator/admin
+      const teamCreator = teamMembership.team.members?.find(
+        (member) => member && member.userId === targetTeamId
+      );
+
+      return teamCreator?.user.profileImageUrl || null;
+    },
+    [
+      selectedTeamId,
+      userId,
+      getCurrentSocialAccount,
+      getTeamSocialAccount,
+      teamMemberships,
+    ]
+  );
+
   // Load initial selected team from preferences
   useEffect(() => {
     const loadSelectedTeam = async () => {
@@ -280,6 +320,29 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
       }
     }
   };
+
+  // Sync with UserAccount context currentTeamId
+  useEffect(() => {
+    if (currentTeamId && currentTeamId !== selectedTeamId) {
+      console.log(
+        "🔄 TeamContext syncing with UserAccount currentTeamId:",
+        currentTeamId
+      );
+      setSelectedTeamId(currentTeamId);
+    }
+  }, [currentTeamId, selectedTeamId]);
+
+  // Custom setSelectedTeamId that syncs with UserAccount context
+  const setSelectedTeamIdSynced = useCallback(
+    (teamId: string | null) => {
+      setSelectedTeamId(teamId);
+      // Update the UserAccount context when team changes in editor
+      if (teamId && currentSocialAccountId && switchSocialAccount) {
+        switchSocialAccount(currentSocialAccountId, teamId);
+      }
+    },
+    [currentSocialAccountId, switchSocialAccount]
+  );
 
   // Transform teamMemberships to teams array
   useEffect(() => {
@@ -411,7 +474,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
       ]);
 
       // Find drafts without team assignment (stored in memory/personal)
-      const memoryTweets = tweets.filter((tweet) => !tweet.teamId);
+      const memoryTweets = tweets.filter((tweet) => !tweet);
       const memoryThreads = threads.filter((thread) => !thread.teamId);
 
       if (memoryTweets.length === 0 && memoryThreads.length === 0) {
@@ -543,12 +606,13 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
       value={{
         teams,
         selectedTeamId,
-        setSelectedTeamId: setSelectedTeamIdWithStorage,
+        setSelectedTeamId: setSelectedTeamIdSynced,
         isTeamAdmin,
         isLoadingSelectedTeam,
         getTeamAvatar,
         getTeamHandle,
         getTeamName,
+        getTeamProfileImageUrl,
         getCurrentSubscriptionType: getTeamSubscriptionType,
         getCurrentVerificationType: getTeamVerificationType,
       }}

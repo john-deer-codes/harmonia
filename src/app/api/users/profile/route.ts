@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    // console.dir(userProfileData, { depth: null });
+    console.dir(userProfileData, { depth: null });
 
     if (!userProfileData) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });

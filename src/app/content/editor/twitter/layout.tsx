@@ -3,7 +3,6 @@
 import { Suspense } from "react";
 import React, { useEffect } from "react";
 import { EditorProvider } from "@/components/editor/context/Editor";
-import { UserAccountProvider } from "@/components/editor/context/account";
 
 import LoadingState from "@/components/editor/LoadingState";
 import { KeyboardProvider, useKeyboard } from "@/contexts/keyboard-context";
@@ -76,13 +75,11 @@ export default function RootLayout({
 }) {
   return (
     <KeyboardProvider>
-      <UserAccountProvider>
-        <EditorProvider>
-          <Suspense fallback={<LoadingState />}>
-            <WholeEditor>{children}</WholeEditor>
-          </Suspense>
-        </EditorProvider>
-      </UserAccountProvider>
+      <EditorProvider>
+        <Suspense fallback={<LoadingState />}>
+          <WholeEditor>{children}</WholeEditor>
+        </Suspense>
+      </EditorProvider>
     </KeyboardProvider>
   );
 }

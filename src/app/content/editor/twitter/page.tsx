@@ -5,10 +5,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Menu, X, Info, MessageCircle } from "lucide-react";
-import {
-  UserAccountProvider,
-  useUserAccount,
-} from "@/components/editor/context/account";
+import { useUserAccount } from "@/components/editor/context/account";
 import { useEditor } from "@/components/editor/context/Editor";
 import LoadingState from "@/components/editor/LoadingState";
 import PlayGround from "@/components/editor/Main";
@@ -460,10 +457,8 @@ function TwitterEditorContent() {
 
 export default function TwitterEditor() {
   return (
-    <UserAccountProvider>
-      <WritingPromptProvider>
-        <TwitterEditorContent />
-      </WritingPromptProvider>
-    </UserAccountProvider>
+    <WritingPromptProvider>
+      <TwitterEditorContent />
+    </WritingPromptProvider>
   );
 }

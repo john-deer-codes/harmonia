@@ -40,9 +40,23 @@ interface Attachment {
 
 const SearchPage = () => {
   const router = useRouter();
-  const { name, handle, getAvatar, isLoading: userLoading } = useUserAccount();
-  const { selectedTeamId, getTeamAvatar, getTeamHandle, getTeamName } =
-    useTeam();
+  const {
+    id,
+    isLoading: userLoading,
+    socialAccounts,
+    getCurrentDisplayName,
+    getCurrentHandle,
+    getCurrentSocialAccount,
+    getCurrentVerificationType,
+  } = useUserAccount();
+  const {
+    selectedTeamId,
+    getTeamAvatar,
+    getTeamHandle,
+    getTeamName,
+    getTeamProfileImageUrl,
+    getCurrentVerificationType: getTeamVerificationType,
+  } = useTeam();
   const [input, setInput] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("Basic");
   const [showDropdown, setShowDropdown] = useState(false);
@@ -59,6 +73,22 @@ const SearchPage = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const MAX_ATTACHMENTS = 5;
+
+  // Get team-aware display info for the preview
+  const displayName = getTeamName() || "Your Name";
+  const handle = getTeamHandle() || "@yourhandle";
+  const profileImageUrl = getTeamProfileImageUrl();
+
+  // Get team-aware verification status
+  const teamVerificationType = getTeamVerificationType();
+  const getVerificationStatus = () => {
+    if (!teamVerificationType || teamVerificationType === "none") {
+      return { isVerified: false, verifiedType: null };
+    }
+    return { isVerified: true, verifiedType: teamVerificationType };
+  };
+
+  const { isVerified, verifiedType } = getVerificationStatus();
 
   const levels = [
     {
@@ -238,7 +268,7 @@ const SearchPage = () => {
     // Convert to Thread and Tweet format
     const thread: Thread = {
       id: threadId,
-      userId: "", // Will be set by storage
+      userId: id || "",
       tweetIds: content.map((_, idx) => `${threadId}-${idx}`),
       createdAt: new Date(),
       status: "draft",
@@ -696,13 +726,49 @@ const SearchPage = () => {
                   {/* Content Preview */}
                   <div className="bg-black/50 rounded-xl p-4 mb-4 border border-neutral-700">
                     <div className="mb-3 flex items-center gap-3">
-                      {getTeamAvatar()}
-                      <div>
-                        <p className="text-sm font-medium text-white">
-                          {getTeamName()}
-                        </p>
-                        <p className="text-xs text-neutral-400">
-                          {getTeamHandle()}
+                      {profileImageUrl ? (
+                        <img
+                          src={profileImageUrl}
+                          alt={displayName}
+                          className="w-8 h-8 rounded-full object-cover flex-shrink-0 ring-2 ring-neutral-700"
+                        />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-gray-800/50 border-2 border-gray-700 flex items-center justify-center flex-shrink-0">
+                          <span className="text-xs text-gray-600">
+                            {displayName
+                              ? displayName.charAt(0).toUpperCase()
+                              : "?"}
+                          </span>
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1">
+                          <p className="text-sm font-medium text-white truncate">
+                            {userLoading ? "Loading..." : displayName}
+                          </p>
+                          {isVerified && (
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill={
+                                verifiedType === "blue"
+                                  ? "#1DA1F2"
+                                  : verifiedType === "business"
+                                    ? "#F5B014"
+                                    : verifiedType === "government"
+                                      ? "#7856FF"
+                                      : "#1DA1F2" // Default blue for verified=true without type
+                              }
+                              stroke="none"
+                              className="flex-shrink-0"
+                            >
+                              <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z" />
+                            </svg>
+                          )}
+                        </div>
+                        <p className="text-xs text-neutral-400 truncate">
+                          {userLoading ? "Loading..." : handle}
                         </p>
                       </div>
                     </div>
