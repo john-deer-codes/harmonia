@@ -1,0 +1,449 @@
+import { DraftStatus, PrismaClient, Prisma } from "@prisma/client";
+import { PaginatedResponse, PaginationOptions } from "./common";
+
+// Content types for different platforms
+export interface ContentPost {
+  id: string;
+  content: string;
+  media?: {
+    mediaIds?: string[];
+    urls?: string[];
+    descriptions?: { [mediaId: string]: string };
+    taggedUsers?: { [mediaId: string]: any[] };
+  };
+  metadata?: any; // Platform-specific metadata
+}
+
+export interface Content {
+  id: string;
+  socialAccountId: string;
+  provider: string;
+  posts: ContentPost[]; // Array of posts in the content
+  status: DraftStatus;
+  slotId?: string;
+  tags: string[];
+  campaignId?: string;
+  teamId?: string;
+  scheduledFor?: Date;
+  requiresApproval: boolean;
+  approvedAt?: Date;
+  approvedBy?: string;
+  rejectedAt?: Date;
+  rejectionReason?: string;
+  checklist?: any;
+  metadata?: any;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ContentWithAuthor extends Content {
+  author?: {
+    socialAccount: {
+      id: string;
+      provider: string;
+      username: string | null;
+      displayName: string | null;
+      profileImageUrl: string | null;
+      alias: string | null;
+    };
+    user: {
+      name: string;
+    };
+  };
+}
+
+export interface ContentFilters {
+  socialAccountId?: string;
+  socialAccountIds?: string[];
+  userId?: string;
+  teamId?: string;
+  status?: DraftStatus | DraftStatus[];
+  slotId?: string;
+  campaignId?: string;
+  provider?: string;
+  viewerUserId: string;
+  isTeamAdmin?: boolean;
+  personalOnly?: boolean;
+}
+
+export class PrismaContentService {
+  private prisma: PrismaClient;
+
+  constructor(prismaClient: PrismaClient) {
+    this.prisma = prismaClient;
+  }
+
+  // Adapter method to convert Prisma draft to Content
+  private adaptContent(draft: any): Content {
+    return {
+      id: draft.id,
+      socialAccountId: draft.socialAccountId,
+      provider: draft.provider,
+      posts: Array.isArray(draft.content) ? draft.content : [],
+      status: draft.status,
+      slotId: draft.slotId || undefined,
+      tags: Array.isArray(draft.tags) ? draft.tags : [],
+      campaignId: draft.campaignId || undefined,
+      teamId: draft.teamId || undefined,
+      scheduledFor: draft.scheduledFor || undefined,
+      requiresApproval: draft.requiresApproval,
+      approvedAt: draft.approvedAt || undefined,
+      approvedBy: draft.approvedBy || undefined,
+      rejectedAt: draft.rejectedAt || undefined,
+      rejectionReason: draft.rejectionReason || undefined,
+      checklist: draft.checklist || undefined,
+      metadata: draft.metadata || undefined,
+      createdAt: draft.createdAt,
+      updatedAt: draft.updatedAt,
+    };
+  }
+
+  // Adapter method with author information
+  private adaptContentWithAuthor(draft: any): ContentWithAuthor {
+    const content = this.adaptContent(draft);
+    return {
+      ...content,
+      author: draft.socialAccount
+        ? {
+            socialAccount: {
+              id: draft.socialAccount.id,
+              provider: draft.socialAccount.provider,
+              username: draft.socialAccount.username,
+              displayName: draft.socialAccount.displayName,
+              profileImageUrl: draft.socialAccount.profileImageUrl,
+              alias: draft.socialAccount.alias,
+            },
+            user: {
+              name: draft.socialAccount.user?.name || "Unknown User",
+            },
+          }
+        : undefined,
+    };
+  }
+
+  // Save content
+  async saveContent(content: Content): Promise<void> {
+    const data: any = {
+      socialAccountId: content.socialAccountId,
+      provider: content.provider,
+      content: content.posts as unknown as Prisma.JsonValue,
+      status: content.status,
+      slotId: content.slotId || null,
+      tags: content.tags || [],
+      campaignId: content.campaignId || null,
+      teamId: content.teamId || null,
+      scheduledFor: content.scheduledFor || null,
+      requiresApproval: content.requiresApproval,
+      approvedAt: content.approvedAt || null,
+      approvedBy: content.approvedBy || null,
+      rejectedAt: content.rejectedAt || null,
+      rejectionReason: content.rejectionReason || null,
+      checklist: content.checklist as unknown as Prisma.JsonValue,
+      metadata: content.metadata as unknown as Prisma.JsonValue,
+      updatedAt: new Date(),
+    };
+
+    await this.prisma.drafts.upsert({
+      where: { id: content.id },
+      update: data,
+      create: {
+        id: content.id,
+        ...data,
+        createdAt: content.createdAt,
+      },
+    });
+  }
+
+  // Get content by ID
+  async getContent(
+    id: string,
+    viewerUserId: string
+  ): Promise<ContentWithAuthor | null> {
+    const draft = await this.prisma.drafts.findUnique({
+      where: { id },
+      include: {
+        socialAccount: {
+          include: {
+            user: {
+              select: { name: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!draft) return null;
+
+    // Check permissions
+    const hasAccess = await this.canAccessContent(draft, viewerUserId);
+    if (!hasAccess) return null;
+
+    return this.adaptContentWithAuthor(draft);
+  }
+
+  // Get paginated content for a user
+  async getPaginatedContent(
+    filters: ContentFilters,
+    options: PaginationOptions = {}
+  ): Promise<PaginatedResponse<ContentWithAuthor>> {
+    const page = options.page || 1;
+    const limit = Math.min(options.limit || 10, 100);
+    const skip = (page - 1) * limit;
+    const orderBy = options.orderBy || "updatedAt";
+    const orderDirection = options.orderDirection || "desc";
+
+    const where = await this.buildWhereClause(filters);
+
+    const [drafts, total] = await Promise.all([
+      this.prisma.drafts.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { [orderBy]: orderDirection },
+        include: {
+          socialAccount: {
+            include: {
+              user: {
+                select: { name: true },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.drafts.count({ where }),
+    ]);
+
+    const contentWithAuthors = drafts.map((draft) =>
+      this.adaptContentWithAuthor(draft)
+    );
+
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      data: contentWithAuthors,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1,
+      },
+    };
+  }
+
+  // Build where clause for content filtering
+  private async buildWhereClause(filters: ContentFilters): Promise<any> {
+    const where: any = {};
+
+    // Handle content visibility based on context
+    if (filters.personalOnly) {
+      // Personal content - get user's social accounts
+      const userSocialAccounts = await this.getUserSocialAccountIds(
+        filters.viewerUserId
+      );
+      where.socialAccountId = { in: userSocialAccounts };
+      where.teamId = null;
+    } else if (filters.teamId) {
+      // Team content
+      where.teamId = filters.teamId;
+      if (!filters.isTeamAdmin) {
+        // Regular team member - only show their content
+        const userSocialAccounts = await this.getUserSocialAccountIds(
+          filters.viewerUserId
+        );
+        where.socialAccountId = { in: userSocialAccounts };
+      }
+      // Team admin - show all team content (no socialAccount filter)
+    } else {
+      // All content - show personal content + team content based on roles
+      const [userSocialAccounts, adminTeamIds, memberTeamIds] =
+        await Promise.all([
+          this.getUserSocialAccountIds(filters.viewerUserId),
+          this.getUserAdminTeamIds(filters.viewerUserId),
+          this.getUserMemberTeamIds(filters.viewerUserId),
+        ]);
+
+      const conditions: any[] = [
+        { socialAccountId: { in: userSocialAccounts }, teamId: null }, // Personal content
+      ];
+
+      if (memberTeamIds.length > 0) {
+        conditions.push({
+          AND: [
+            { teamId: { in: memberTeamIds } },
+            { socialAccountId: { in: userSocialAccounts } },
+          ],
+        });
+      }
+
+      if (adminTeamIds.length > 0) {
+        conditions.push({ teamId: { in: adminTeamIds } });
+      }
+
+      where.OR = conditions;
+    }
+
+    // Apply additional filters
+    if (filters.socialAccountId) {
+      where.socialAccountId = filters.socialAccountId;
+    }
+
+    if (filters.socialAccountIds) {
+      where.socialAccountId = { in: filters.socialAccountIds };
+    }
+
+    if (filters.slotId) {
+      where.slotId = filters.slotId;
+    }
+
+    if (filters.campaignId) {
+      where.campaignId = filters.campaignId;
+    }
+
+    if (filters.status) {
+      if (Array.isArray(filters.status)) {
+        where.status = { in: filters.status };
+      } else {
+        where.status = filters.status;
+      }
+    }
+
+    if (filters.provider) {
+      where.provider = filters.provider;
+    }
+
+    return where;
+  }
+
+  // Check if user can access content
+  private async canAccessContent(
+    content: any,
+    viewerUserId: string
+  ): Promise<boolean> {
+    // Get viewer's social accounts
+    const userSocialAccounts = await this.getUserSocialAccountIds(viewerUserId);
+
+    // Can access if content belongs to user's social account
+    if (userSocialAccounts.includes(content.socialAccountId)) {
+      return true;
+    }
+
+    // Can access team content if user is team member/admin
+    if (content.teamId) {
+      const isTeamMember = await this.isUserTeamMember(
+        viewerUserId,
+        content.teamId
+      );
+      if (isTeamMember) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  // Helper methods for user/team relationships
+  private async getUserSocialAccountIds(userId: string): Promise<string[]> {
+    const accounts = await this.prisma.social_accounts.findMany({
+      where: { userId, isActive: true },
+      select: { id: true },
+    });
+    return accounts.map((account) => account.id);
+  }
+
+  private async getUserAdminTeamIds(userId: string): Promise<string[]> {
+    const userSocialAccounts = await this.getUserSocialAccountIds(userId);
+
+    const teamMembers = await this.prisma.team_members.findMany({
+      where: {
+        socialAccountId: { in: userSocialAccounts },
+        role: { in: ["owner", "admin"] },
+      },
+      select: { teamId: true },
+    });
+
+    return teamMembers.map((member) => member.teamId);
+  }
+
+  private async getUserMemberTeamIds(userId: string): Promise<string[]> {
+    const userSocialAccounts = await this.getUserSocialAccountIds(userId);
+
+    const teamMembers = await this.prisma.team_members.findMany({
+      where: {
+        socialAccountId: { in: userSocialAccounts },
+        role: { notIn: ["owner", "admin"] },
+      },
+      select: { teamId: true },
+    });
+
+    return teamMembers.map((member) => member.teamId);
+  }
+
+  private async isUserTeamMember(
+    userId: string,
+    teamId: string
+  ): Promise<boolean> {
+    const userSocialAccounts = await this.getUserSocialAccountIds(userId);
+
+    const membership = await this.prisma.team_members.findFirst({
+      where: {
+        teamId,
+        socialAccountId: { in: userSocialAccounts },
+      },
+    });
+
+    return !!membership;
+  }
+
+  // Delete content
+  async deleteContent(id: string, viewerUserId: string): Promise<void> {
+    const content = await this.getContent(id, viewerUserId);
+    if (!content) {
+      throw new Error("Content not found or access denied");
+    }
+
+    await this.prisma.drafts.delete({
+      where: { id },
+    });
+  }
+
+  // Update content status (for approval workflow)
+  async updateContentStatus(
+    id: string,
+    status: DraftStatus,
+    viewerUserId: string,
+    rejectionReason?: string
+  ): Promise<void> {
+    const content = await this.getContent(id, viewerUserId);
+    if (!content) {
+      throw new Error("Content not found or access denied");
+    }
+
+    const updateData: any = {
+      status,
+      updatedAt: new Date(),
+    };
+
+    if (status === "approved") {
+      updateData.approvedAt = new Date();
+      updateData.approvedBy = viewerUserId;
+    }
+
+    if (status === "rejected") {
+      updateData.rejectedAt = new Date();
+      updateData.rejectionReason = rejectionReason;
+    }
+
+    await this.prisma.drafts.update({
+      where: { id },
+      data: updateData,
+    });
+  }
+}
+
+// Helper function to create the service
+export function createContentService(prismaClient?: PrismaClient) {
+  const client = prismaClient || new PrismaClient();
+  return new PrismaContentService(client);
+}

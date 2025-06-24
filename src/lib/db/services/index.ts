@@ -155,3 +155,46 @@ export type {
   PrismaTwitterUserPoolService,
   PrismaTeamService,
 };
+
+// Core database services
+export * from "./common";
+
+// User and authentication services
+export * from "./user_token";
+export * from "./verification_codes";
+
+// Content services
+export * from "./draft_thread"; // Legacy service for backward compatibility
+export * from "./content_service"; // New generic content service
+export * from "./draft_tweet";
+export * from "./published_content";
+export * from "./scheduled_threads";
+export * from "./shared_draft";
+export * from "./shared_draft_comment";
+export * from "./content_approval";
+
+// Team and collaboration services
+export * from "./team-service";
+export * from "./team_invite";
+export * from "./social-team-service";
+
+// Campaign and auction services
+export * from "./campaign_service";
+export * from "./auction_service";
+export * from "./slot_service";
+
+// Analytics and engagement services
+export * from "./engagement_aggregation_service";
+
+// Notification services
+export * from "./notification_service";
+
+// Payment services
+export * from "./payment_service";
+
+// Twitter-specific services
+export * from "./twitter_user_pool_service";
+
+// New content service
+import { createContentService } from "./content_service";
+export const contentService = createContentService(prismaDb);

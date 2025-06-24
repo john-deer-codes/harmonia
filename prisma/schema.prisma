@@ -260,7 +260,6 @@ model tags {
     // Relationships
     socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
     slots         slots[]
-    drafts        drafts[]
 
     @@index([socialAccountId])
     @@map("tags")
@@ -270,12 +269,13 @@ model tags {
 model drafts {
     id              String      @id @default(cuid())
     socialAccountId String
+    provider        String // e.g., 'twitter', 'linkedin', 'tiktok', etc.
     content         Json // Array of posts/tweets in the thread
     status          DraftStatus @default(draft)
 
     // Optional associations
     slotId     String?
-    tagId      String?
+    tags       String[] // Array of tag strings
     campaignId String?
     teamId     String?
 
@@ -299,7 +299,6 @@ model drafts {
     // Relationships
     socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
     slot          slots?          @relation(fields: [slotId], references: [id])
-    tag           tags?           @relation(fields: [tagId], references: [id])
     campaign      campaigns?      @relation(fields: [campaignId], references: [id])
     team          teams?          @relation(fields: [teamId], references: [id])
 
@@ -309,8 +308,10 @@ model drafts {
     notifications      notifications[]
     engagement_metrics engagement_metrics[]
     content_approvals  content_approvals[]
+    tagsId             String?
 
     @@index([socialAccountId])
+    @@index([provider])
     @@index([status])
     @@index([slotId])
     @@index([campaignId])

@@ -1,0 +1,303 @@
+// src/app/api/content/route.ts
+
+import { NextRequest, NextResponse } from "next/server";
+import { DraftStatus } from "@prisma/client";
+import { contentService } from "@/lib/db/services";
+import { getCurrentUser } from "@/lib/session";
+import { prismaDb } from "@/lib/db/prisma_service";
+import { nanoid } from "nanoid";
+
+export const dynamic = "force-dynamic";
+
+type ContentType = "single" | "multi" | "all";
+type OrderBy = "createdAt" | "updatedAt";
+type OrderDirection = "asc" | "desc";
+
+interface ContentFilters {
+  socialAccountId?: string;
+  socialAccountIds?: string[];
+  teamId?: string;
+  status?: DraftStatus[];
+  slotId?: string;
+  campaignId?: string;
+  provider?: string;
+  personalOnly?: boolean;
+  viewerUserId: string;
+  isTeamAdmin?: boolean;
+}
+
+interface PaginationOptions {
+  page: number;
+  limit: number;
+  orderBy: OrderBy;
+  orderDirection: OrderDirection;
+}
+
+function parseStatus(status: string | null): DraftStatus[] | undefined {
+  if (!status) return undefined;
+  return status.split(",") as DraftStatus[];
+}
+
+function parsePaginationOptions(
+  searchParams: URLSearchParams
+): PaginationOptions {
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  const limit = Math.min(
+    100,
+    Math.max(1, Number(searchParams.get("limit")) || 10)
+  );
+  const orderBy = (searchParams.get("orderBy") as OrderBy) || "updatedAt";
+  const orderDirection =
+    (searchParams.get("orderDirection") as OrderDirection) || "desc";
+
+  return {
+    page,
+    limit,
+    orderBy,
+    orderDirection,
+  };
+}
+
+async function buildContentFilters(
+  searchParams: URLSearchParams,
+  session: { user: { id: string } }
+): Promise<ContentFilters> {
+  const teamId = searchParams.get("teamId");
+  const isPersonal = teamId === "personal";
+  const provider = searchParams.get("provider") || undefined;
+  const socialAccountId = searchParams.get("socialAccountId") || undefined;
+
+  // Check if user is team admin if teamId is provided
+  let isTeamAdmin = false;
+  if (teamId && teamId !== "personal") {
+    // Find user's social accounts that are members of this team
+    const userSocialAccounts = await prismaDb.social_accounts.findMany({
+      where: {
+        userId: session.user.id,
+        isActive: true,
+      },
+      select: { id: true },
+    });
+
+    const teamMembership = await prismaDb.team_members.findFirst({
+      where: {
+        teamId,
+        socialAccountId: { in: userSocialAccounts.map((acc) => acc.id) },
+        role: { in: ["admin", "owner"] },
+      },
+    });
+
+    isTeamAdmin = !!teamMembership;
+  }
+
+  return {
+    socialAccountId,
+    teamId: isPersonal ? undefined : teamId || undefined,
+    status: parseStatus(searchParams.get("status")),
+    slotId: searchParams.get("slotId") || undefined,
+    campaignId: searchParams.get("campaignId") || undefined,
+    provider,
+    personalOnly: isPersonal,
+    viewerUserId: session.user.id,
+    isTeamAdmin,
+  };
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const filters = await buildContentFilters(searchParams, session);
+    const options = parsePaginationOptions(searchParams);
+    const contentType = (searchParams.get("type") || "all") as ContentType;
+
+    const result = await contentService.getPaginatedContent(filters, options);
+
+    // Apply content type filtering if needed
+    if (contentType === "single") {
+      result.data = result.data.filter((item) => item.posts.length === 1);
+    } else if (contentType === "multi") {
+      result.data = result.data.filter((item) => item.posts.length > 1);
+    }
+
+    // Transform the data to match the expected frontend format
+    const transformedData = result.data.map((content) => ({
+      thread: {
+        id: content.id,
+        tweetIds: content.posts.map((post) => post.id), // For backward compatibility
+        postIds: content.posts.map((post) => post.id), // New naming
+        createdAt: content.createdAt.toISOString(),
+        updatedAt: content.updatedAt.toISOString(),
+        status: content.status,
+        tags: content.metadata?.tags || [],
+        userId: content.author?.socialAccount.id || content.socialAccountId, // For backward compatibility
+        socialAccountId: content.socialAccountId,
+        teamId: content.teamId,
+        slotId: content.slotId,
+        campaignId: content.campaignId,
+        provider: content.author?.socialAccount.provider,
+      },
+      tweets: content.posts.map((post, index) => ({
+        // For backward compatibility
+        id: post.id,
+        content: post.content,
+        media: post.media,
+        createdAt: content.createdAt.toISOString(),
+        updatedAt: content.updatedAt.toISOString(),
+        threadId: content.id,
+        position: index,
+      })),
+      posts: content.posts.map((post, index) => ({
+        // New naming
+        id: post.id,
+        content: post.content,
+        media: post.media,
+        metadata: post.metadata,
+        position: index,
+      })),
+      author: content.author
+        ? {
+            name: content.author.user.name,
+            username:
+              content.author.socialAccount.username ||
+              content.author.socialAccount.displayName,
+            profileImageUrl: content.author.socialAccount.profileImageUrl,
+            provider: content.author.socialAccount.provider,
+            alias: content.author.socialAccount.alias,
+          }
+        : undefined,
+    }));
+
+    return NextResponse.json({
+      data: transformedData,
+      pagination: result.pagination,
+    });
+  } catch (error) {
+    console.error("Error fetching content:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const {
+      id,
+      socialAccountId,
+      provider,
+      posts,
+      status = "draft",
+      slotId,
+      tags,
+      campaignId,
+      teamId,
+      scheduledFor,
+      requiresApproval = false,
+      checklist,
+      metadata,
+    } = body;
+
+    // Validate required fields
+    if (!socialAccountId || !provider || !posts || !Array.isArray(posts)) {
+      return NextResponse.json(
+        { error: "socialAccountId, provider, and posts array are required" },
+        { status: 400 }
+      );
+    }
+
+    // Validate posts structure
+    for (const post of posts) {
+      if (!post.content) {
+        return NextResponse.json(
+          { error: "Each post must have content" },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Verify the social account belongs to the current user
+    const socialAccount = await prismaDb.social_accounts.findFirst({
+      where: {
+        id: socialAccountId,
+        userId: session.user.id,
+        isActive: true,
+      },
+    });
+
+    if (!socialAccount) {
+      return NextResponse.json(
+        { error: "Social account not found or access denied" },
+        { status: 403 }
+      );
+    }
+
+    // If teamId is provided, verify user has access to that team
+    if (teamId) {
+      const teamMembership = await prismaDb.team_members.findFirst({
+        where: {
+          teamId,
+          socialAccountId,
+        },
+      });
+
+      if (!teamMembership) {
+        return NextResponse.json(
+          { error: "You don't have access to this team" },
+          { status: 403 }
+        );
+      }
+    }
+
+    // Add IDs to posts if not provided
+    const postsWithIds = posts.map((post: any) => ({
+      ...post,
+      id: post.id || nanoid(),
+    }));
+
+    const content = {
+      id: id || nanoid(),
+      socialAccountId,
+      provider,
+      posts: postsWithIds,
+      status: status as DraftStatus,
+      slotId: slotId || undefined,
+      tags: tags || [],
+      campaignId: campaignId || undefined,
+      teamId: teamId || undefined,
+      scheduledFor: scheduledFor ? new Date(scheduledFor) : undefined,
+      requiresApproval,
+      checklist,
+      metadata,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    await contentService.saveContent(content);
+
+    // Fetch the saved content with author information
+    const savedContent = await contentService.getContent(
+      content.id,
+      session.user.id
+    );
+
+    return NextResponse.json(savedContent, { status: 201 });
+  } catch (error) {
+    console.error("Error creating content:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
