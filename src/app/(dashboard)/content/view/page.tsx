@@ -164,6 +164,9 @@ const ContentManagementPage = () => {
   const [status, setStatus] = useState(searchParams.get("status") || "");
   const [searchQuery, setSearchQuery] = useState("");
 
+  // Track if user has explicitly cleared filters to prevent auto-defaults
+  const [hasExplicitlyCleared, setHasExplicitlyCleared] = useState(false);
+
   // Pagination
   const [page, setPage] = useState(parseInt(searchParams.get("page") || "1"));
   const [limit, setLimit] = useState(
@@ -340,8 +343,10 @@ const ContentManagementPage = () => {
     }
   };
 
-  // Set default values from user context when data loads (only if not already set by URL params)
+  // Set default values from user context when data loads (only if not already set by URL params or explicitly cleared)
   useEffect(() => {
+    if (hasExplicitlyCleared) return; // Don't set defaults if user has explicitly cleared
+
     if (socialAccounts && currentSocialAccountId) {
       // Only set defaults if no URL params were provided
       if (!searchParams.get("provider") && !provider) {
@@ -361,7 +366,13 @@ const ContentManagementPage = () => {
     if (currentTeamId && !searchParams.get("teamId") && !teamId) {
       setTeamId(currentTeamId);
     }
-  }, [socialAccounts, currentSocialAccountId, currentTeamId, searchParams]);
+  }, [
+    socialAccounts,
+    currentSocialAccountId,
+    currentTeamId,
+    searchParams,
+    hasExplicitlyCleared,
+  ]);
 
   useEffect(() => {
     fetchCampaigns();
@@ -390,6 +401,8 @@ const ContentManagementPage = () => {
         setSocialAccountId("");
         setTeamId("");
       }
+      // Reset explicitly cleared flag when user selects a filter
+      setHasExplicitlyCleared(false);
     }
   }, [provider, selectedSocialAccount]);
 
@@ -403,8 +416,23 @@ const ContentManagementPage = () => {
       if (!currentTeamValidForAccount) {
         setTeamId("");
       }
+      // Reset explicitly cleared flag when user selects a filter
+      setHasExplicitlyCleared(false);
     }
   }, [socialAccountId, selectedAccountTeams, teamId]);
+
+  // Reset explicitly cleared flag when user changes other filters
+  useEffect(() => {
+    if (teamId) setHasExplicitlyCleared(false);
+  }, [teamId]);
+
+  useEffect(() => {
+    if (campaignId) setHasExplicitlyCleared(false);
+  }, [campaignId]);
+
+  useEffect(() => {
+    if (status) setHasExplicitlyCleared(false);
+  }, [status]);
 
   // Update URL params
   const updateURL = () => {
@@ -679,6 +707,7 @@ const ContentManagementPage = () => {
                     setCampaignId("");
                     setStatus("");
                     setPage(1);
+                    setHasExplicitlyCleared(true);
                   }}
                   className="text-xs text-neutral-500 hover:text-white underline"
                 >
