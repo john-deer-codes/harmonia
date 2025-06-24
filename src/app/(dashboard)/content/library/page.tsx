@@ -362,7 +362,7 @@ const TweetTemplatesPage = () => {
   return (
     <div className="min-h-screen bg-black text-white">
       {/* Header */}
-      <div className="sticky top-0 z-[100] border-b border-neutral-800 bg-black/80 backdrop-blur-md">
+      <div className="sticky top-0 z-[20] border-b border-neutral-800 bg-black/80 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 py-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
