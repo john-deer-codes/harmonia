@@ -15,7 +15,6 @@ import {
 import { useRouter } from "next/navigation";
 import { cn } from "@/utils/ts-merge";
 import { useUserAccount } from "@/components/editor/context/account";
-import { useTeam } from "@/components/editor/context/TeamContext";
 import { draftStorage } from "@/utils/localStorage";
 import { draftSync } from "@/lib/sync/draftSync";
 import { Thread, Tweet } from "@/types/drafts";
@@ -44,19 +43,13 @@ const SearchPage = () => {
     id,
     isLoading: userLoading,
     socialAccounts,
+    currentTeamId,
     getCurrentDisplayName,
     getCurrentHandle,
     getCurrentSocialAccount,
-    getCurrentVerificationType,
+    getCurrentTeam,
+    socialAccountTeamMemberships,
   } = useUserAccount();
-  const {
-    selectedTeamId,
-    getTeamAvatar,
-    getTeamHandle,
-    getTeamName,
-    getTeamProfileImageUrl,
-    getCurrentVerificationType: getTeamVerificationType,
-  } = useTeam();
   const [input, setInput] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("Basic");
   const [showDropdown, setShowDropdown] = useState(false);
@@ -74,18 +67,55 @@ const SearchPage = () => {
 
   const MAX_ATTACHMENTS = 5;
 
-  // Get team-aware display info for the preview
-  const displayName = getTeamName() || "Your Name";
-  const handle = getTeamHandle() || "@yourhandle";
-  const profileImageUrl = getTeamProfileImageUrl();
+  // Get team-aware display info for the preview - using team owner's details when team is selected
+  const currentSocialAccount = getCurrentSocialAccount?.();
+  const currentTeam = getCurrentTeam?.();
 
-  // Get team-aware verification status
-  const teamVerificationType = getTeamVerificationType();
+  // Helper to get team owner's social account from socialAccountTeamMemberships
+  const getTeamOwnerSocialAccount = () => {
+    if (
+      !currentTeamId ||
+      !socialAccountTeamMemberships ||
+      currentTeamId === id
+    ) {
+      return currentSocialAccount; // Personal team or no team selected
+    }
+
+    // Find the team in socialAccountTeamMemberships to get the owner's social account
+    for (const membership of socialAccountTeamMemberships) {
+      const team = membership.teams.find((t) => t.id === currentTeamId);
+      if (team && team.ownerSocialAccount) {
+        return team.ownerSocialAccount;
+      }
+    }
+
+    return currentSocialAccount; // Fallback to current social account
+  };
+
+  const teamOwnerSocialAccount = getTeamOwnerSocialAccount();
+
+  // Display logic: Use team owner's social account details when team is selected
+  const displayName =
+    teamOwnerSocialAccount?.displayName ||
+    teamOwnerSocialAccount?.username ||
+    "Your Name";
+  const handle = teamOwnerSocialAccount?.username
+    ? `@${teamOwnerSocialAccount.username}`
+    : "@yourhandle";
+  const profileImageUrl = teamOwnerSocialAccount?.profileImageUrl;
+
+  // Get verification status from the team owner's social account
   const getVerificationStatus = () => {
-    if (!teamVerificationType || teamVerificationType === "none") {
+    if (!teamOwnerSocialAccount?.metadata?.verified) {
       return { isVerified: false, verifiedType: null };
     }
-    return { isVerified: true, verifiedType: teamVerificationType };
+    return {
+      isVerified: true,
+      verifiedType:
+        teamOwnerSocialAccount.metadata.verifiedType ||
+        teamOwnerSocialAccount.metadata.verified_type ||
+        "blue",
+    };
   };
 
   const { isVerified, verifiedType } = getVerificationStatus();
@@ -273,7 +303,7 @@ const SearchPage = () => {
       createdAt: new Date(),
       status: "draft",
       tags: [{ id: suggestion.tone, name: suggestion.tone }],
-      teamId: selectedTeamId || undefined,
+      teamId: currentTeamId || undefined, // Use currentTeamId from header context
     };
 
     const tweets: Tweet[] = content.map((text, idx) => ({
@@ -292,12 +322,12 @@ const SearchPage = () => {
       setIsSaving(true);
       const { thread, tweets } = createThreadFromSuggestion(suggestion);
 
-      // Debug logging
+      // Debug logging to verify teamId is set correctly
       console.log(
         "Using suggestion with teamId:",
         thread.teamId,
-        "selectedTeamId:",
-        selectedTeamId
+        "currentTeamId:",
+        currentTeamId
       );
 
       // Save to local storage and trigger immediate sync
@@ -319,12 +349,12 @@ const SearchPage = () => {
       setIsSaving(true);
       const { thread, tweets } = createThreadFromSuggestion(suggestion);
 
-      // Debug logging
+      // Debug logging to verify teamId is set correctly
       console.log(
         "Saving suggestion as draft with teamId:",
         thread.teamId,
-        "selectedTeamId:",
-        selectedTeamId
+        "currentTeamId:",
+        currentTeamId
       );
 
       // Save to local storage and trigger immediate sync

@@ -107,6 +107,10 @@ export default function PlayGround({
     getAvatar,
     verifiedType,
     socialAccounts,
+    currentTeamId,
+    getCurrentSocialAccount,
+    getCurrentTeam,
+    socialAccountTeamMemberships,
   } = useUserAccount();
 
   const {
@@ -1867,6 +1871,85 @@ export default function PlayGround({
 
   const isThread = threadContent.tweets.length > 1;
 
+  // Helper to get team owner's social account from socialAccountTeamMemberships
+  const getTeamOwnerSocialAccount = () => {
+    if (
+      !currentTeamId ||
+      !socialAccountTeamMemberships ||
+      currentTeamId === userId
+    ) {
+      return getCurrentSocialAccount?.(); // Personal team or no team selected
+    }
+
+    // Find the team in socialAccountTeamMemberships to get the owner's social account
+    for (const membership of socialAccountTeamMemberships) {
+      const team = membership.teams.find((t) => t.id === currentTeamId);
+      if (team && team.ownerSocialAccount) {
+        return team.ownerSocialAccount;
+      }
+    }
+
+    return getCurrentSocialAccount?.(); // Fallback to current social account
+  };
+
+  const teamOwnerSocialAccount = getTeamOwnerSocialAccount();
+
+  // Get team-aware display info - using team owner's details when team is selected
+  const displayName =
+    teamOwnerSocialAccount?.displayName ||
+    teamOwnerSocialAccount?.username ||
+    userName;
+  const handle = teamOwnerSocialAccount?.username
+    ? `@${teamOwnerSocialAccount.username}`
+    : userTwitterHandle;
+  const profileImageUrl = teamOwnerSocialAccount?.profileImageUrl;
+
+  // Create team-aware avatar function
+  const getTeamAwareAvatar = () => {
+    if (isUserAccountDetailsLoading) {
+      return (
+        <div className="w-12 h-12 rounded-full bg-gray-800 flex items-center justify-center animate-pulse">
+          <div className="w-6 h-6 bg-gray-600 rounded-full" />
+        </div>
+      );
+    }
+
+    if (!profileImageUrl) {
+      return (
+        <div className="w-12 h-12 rounded-full bg-gray-800/50 border-2 border-gray-700 flex items-center justify-center">
+          <span className="text-xs text-gray-600">
+            {displayName ? displayName.charAt(0).toUpperCase() : "?"}
+          </span>
+        </div>
+      );
+    }
+
+    return (
+      <img
+        src={profileImageUrl}
+        alt={displayName}
+        className="w-12 h-12 rounded-full border-2 border-gray-700 hover:border-blue-500 transition-colors duration-200 object-cover"
+      />
+    );
+  };
+
+  // Get verification status from the team owner's social account
+  const getVerificationStatus = () => {
+    if (!teamOwnerSocialAccount?.metadata?.verified) {
+      return { isVerified: false, verifiedType: null };
+    }
+    return {
+      isVerified: true,
+      verifiedType:
+        teamOwnerSocialAccount.metadata.verifiedType ||
+        teamOwnerSocialAccount.metadata.verified_type ||
+        "blue",
+    };
+  };
+
+  const { isVerified, verifiedType: teamAwareVerifiedType } =
+    getVerificationStatus();
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -2023,7 +2106,7 @@ export default function PlayGround({
 
             <div className="flex gap-2 sm:gap-3">
               {/* Avatar - shows team creator's avatar when team is selected */}
-              <div className="flex-shrink-0">{getTeamAvatar()}</div>
+              <div className="flex-shrink-0">{getTeamAwareAvatar()}</div>
 
               <div className="flex-1 min-w-0">
                 {/* User info header - shows team creator's info when team is selected */}
@@ -2038,10 +2121,10 @@ export default function PlayGround({
                             : "text-white"
                         )}
                       >
-                        {getTeamName()}
+                        {displayName}
                       </span>
                       <VerificationBadge
-                        variant={getCurrentVerificationType() as BadgeVariant}
+                        variant={teamAwareVerifiedType as BadgeVariant}
                       />
                     </div>
 
@@ -2053,7 +2136,7 @@ export default function PlayGround({
                           : "text-gray-400"
                       )}
                     >
-                      {getTeamHandle()}
+                      {handle}
                     </span>
                   </div>
 
@@ -2110,7 +2193,7 @@ export default function PlayGround({
                       adjustTextareaHeight(el);
                     }
                   }}
-                  isVerified={getCurrentSubscriptionType() !== "None"}
+                  isVerified={teamAwareVerifiedType !== null}
                 />
 
                 {/* Media Preview */}
@@ -2158,7 +2241,7 @@ export default function PlayGround({
                     />
                     <CharacterCount
                       content={tweet.content}
-                      isVerified={getCurrentSubscriptionType() !== "None"}
+                      isVerified={teamAwareVerifiedType !== null}
                     />
                     <MediaUpload
                       onUpload={(files) => handleMediaUpload(index, files)}

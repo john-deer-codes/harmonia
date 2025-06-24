@@ -55,6 +55,14 @@ export interface SocialAccountTeamMembership {
     name: string;
     role: string;
     joinedAt: string;
+    ownerSocialAccount?: {
+      id: string;
+      provider: string;
+      username: string | null;
+      displayName: string | null;
+      profileImageUrl: string | null;
+      metadata: any;
+    };
   }[];
 }
 

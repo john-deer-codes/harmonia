@@ -5,7 +5,6 @@ import { Edit3, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/utils/ts-merge";
 import { useUserAccount } from "@/components/editor/context/account";
-import { useTeam } from "@/components/editor/context/TeamContext";
 
 import { draftStorage } from "@/utils/localStorage";
 import { draftSync } from "@/lib/sync/draftSync";
@@ -215,16 +214,15 @@ const tweetTemplates: TweetTemplate[] = [
 
 const TweetTemplatesPage = () => {
   const router = useRouter();
-  const { id, isLoading, socialAccounts, getCurrentSocialAccount } =
-    useUserAccount();
   const {
-    selectedTeamId,
-    getTeamName,
-    getTeamHandle,
-    getTeamAvatar,
-    getTeamProfileImageUrl,
-    getCurrentVerificationType: getTeamVerificationType,
-  } = useTeam();
+    id,
+    isLoading,
+    socialAccounts,
+    currentTeamId,
+    getCurrentSocialAccount,
+    getCurrentTeam,
+    socialAccountTeamMemberships,
+  } = useUserAccount();
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
   const [dropdownOpen, setDropdownOpen] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -274,7 +272,7 @@ const TweetTemplatesPage = () => {
       createdAt: new Date(),
       status: "draft",
       tags: template.tags.map((tag) => ({ id: tag, name: tag })),
-      teamId: selectedTeamId || undefined,
+      teamId: currentTeamId || undefined, // Use currentTeamId from header context
     };
 
     const tweets: Tweet[] = template.content.map((content, idx) => ({
@@ -297,8 +295,8 @@ const TweetTemplatesPage = () => {
       console.log(
         "Using template with teamId:",
         thread.teamId,
-        "selectedTeamId:",
-        selectedTeamId
+        "currentTeamId:",
+        currentTeamId
       );
 
       // Save to local storage and trigger immediate sync
@@ -324,8 +322,8 @@ const TweetTemplatesPage = () => {
       console.log(
         "Saving template with teamId:",
         thread.teamId,
-        "selectedTeamId:",
-        selectedTeamId
+        "currentTeamId:",
+        currentTeamId
       );
 
       // Save to local storage and trigger immediate sync
@@ -343,18 +341,55 @@ const TweetTemplatesPage = () => {
     }
   };
 
-  // Get team-aware display info for the preview
-  const displayName = getTeamName() || "Your Name";
-  const handle = getTeamHandle() || "@yourhandle";
-  const profileImageUrl = getTeamProfileImageUrl();
+  // Get team-aware display info for the preview - using team owner's details when team is selected
+  const currentSocialAccount = getCurrentSocialAccount?.();
+  const currentTeam = getCurrentTeam?.();
 
-  // Get team-aware verification status
-  const teamVerificationType = getTeamVerificationType();
+  // Helper to get team owner's social account from socialAccountTeamMemberships
+  const getTeamOwnerSocialAccount = () => {
+    if (
+      !currentTeamId ||
+      !socialAccountTeamMemberships ||
+      currentTeamId === id
+    ) {
+      return currentSocialAccount; // Personal team or no team selected
+    }
+
+    // Find the team in socialAccountTeamMemberships to get the owner's social account
+    for (const membership of socialAccountTeamMemberships) {
+      const team = membership.teams.find((t) => t.id === currentTeamId);
+      if (team && team.ownerSocialAccount) {
+        return team.ownerSocialAccount;
+      }
+    }
+
+    return currentSocialAccount; // Fallback to current social account
+  };
+
+  const teamOwnerSocialAccount = getTeamOwnerSocialAccount();
+
+  // Display logic: Use team owner's social account details when team is selected
+  const displayName =
+    teamOwnerSocialAccount?.displayName ||
+    teamOwnerSocialAccount?.username ||
+    "Your Name";
+  const handle = teamOwnerSocialAccount?.username
+    ? `@${teamOwnerSocialAccount.username}`
+    : "@yourhandle";
+  const profileImageUrl = teamOwnerSocialAccount?.profileImageUrl;
+
+  // Get verification status from the team owner's social account
   const getVerificationStatus = () => {
-    if (!teamVerificationType || teamVerificationType === "none") {
+    if (!teamOwnerSocialAccount?.metadata?.verified) {
       return { isVerified: false, verifiedType: null };
     }
-    return { isVerified: true, verifiedType: teamVerificationType };
+    return {
+      isVerified: true,
+      verifiedType:
+        teamOwnerSocialAccount.metadata.verifiedType ||
+        teamOwnerSocialAccount.metadata.verified_type ||
+        "blue",
+    };
   };
 
   const { isVerified, verifiedType } = getVerificationStatus();
