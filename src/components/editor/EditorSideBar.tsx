@@ -351,15 +351,6 @@ export default function EditorSidebar() {
                 </button>
               </div>
             </div>
-
-            {/* Sync Status */}
-            {/* <div className="mt-3">
-              <SyncStatus
-                {...syncStatus}
-                onRetrySync={triggerSync}
-                className="justify-start"
-              />
-            </div> */}
           </div>
 
           {/* Navigation Tabs */}

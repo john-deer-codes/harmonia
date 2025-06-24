@@ -8,6 +8,19 @@ import React, {
   useCallback,
 } from "react";
 import debounce from "lodash/debounce";
+import { useEmoji } from "./context/EmojiContext";
+import { UserService } from "@/lib/db/services/user_service";
+import data from "@emoji-mart/data";
+import { init, SearchIndex } from "emoji-mart";
+
+// Initialize emoji-mart data once
+let isEmojiMartInitialized = false;
+const initializeEmojiMart = async () => {
+  if (!isEmojiMartInitialized) {
+    await init({ data });
+    isEmojiMartInitialized = true;
+  }
+};
 
 // Mock user data to simulate API responses
 interface User {
@@ -118,6 +131,12 @@ interface MentionPopup {
   selectedIndex: number;
 }
 
+interface EmojiResult {
+  emoji: string;
+  name: string;
+  keywords: string[];
+}
+
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
 const MAX_TWEET_LENGTH = 280;
 const TWITTER_BLUE = "text-[#1d9bf0]"; // Twitter's blue color
@@ -155,6 +174,14 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       selectedIndex: 0,
       isLoading: false,
     });
+
+    const [emojiResults, setEmojiResults] = useState<EmojiResult[]>([]);
+    const [showEmojiPopup, setShowEmojiPopup] = useState(false);
+    const [selectedEmojiIndex, setSelectedEmojiIndex] = useState(0);
+    const [popupPosition, setPopupPosition] = useState({ top: 0, left: 0 });
+
+    const { setCursorPosition, setInsertFunction, setActiveTextarea } =
+      useEmoji();
 
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
     const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -357,9 +384,99 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       setFormattedContent(formattedText);
     };
 
-    // Create a debounced search function
+    // Initialize emoji-mart on component mount
+    useEffect(() => {
+      initializeEmojiMart();
+    }, []);
+
+    const getCurrentEmojiQuery = useCallback(
+      (text: string, cursorPos: number) => {
+        // Look for :emoji pattern before cursor
+        const beforeCursor = text.slice(0, cursorPos);
+        const emojiMatch = beforeCursor.match(/:([a-zA-Z0-9_]+)$/);
+
+        if (emojiMatch) {
+          const query = emojiMatch[1];
+          const startPos = cursorPos - emojiMatch[0].length;
+          return { query, startPos, endPos: cursorPos };
+        }
+
+        return null;
+      },
+      []
+    );
+
+    const searchEmojis = useCallback(
+      async (query: string): Promise<EmojiResult[]> => {
+        if (!query || query.length < 1) return [];
+
+        try {
+          const emojis = await SearchIndex.search(query);
+          return emojis.slice(0, 5).map((emoji: any) => ({
+            emoji: emoji.skins[0].native,
+            name: emoji.name || emoji.id,
+            keywords: emoji.keywords || [],
+          }));
+        } catch (error) {
+          console.error("Error searching emojis:", error);
+          return [];
+        }
+      },
+      []
+    );
+
+    // Create a debounced search function for emojis
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const debouncedSearch = useCallback(
+    const debouncedSearchEmojis = useCallback(
+      debounce(async (query: string) => {
+        if (query.length > 0) {
+          const results = await searchEmojis(query);
+          setEmojiResults(results);
+          setShowEmojiPopup(results.length > 0);
+          setSelectedEmojiIndex(0);
+        } else {
+          setEmojiResults([]);
+          setShowEmojiPopup(false);
+        }
+      }, 300),
+      [searchEmojis]
+    );
+
+    // Set up emoji insertion function for emoji picker
+    useEffect(() => {
+      const insertEmojiAtCursor = (emoji: string) => {
+        if (!textareaRef.current) return;
+
+        const textarea = textareaRef.current;
+        const cursorPos = textarea.selectionStart;
+
+        const newValue =
+          value.substring(0, cursorPos) + emoji + value.substring(cursorPos);
+
+        onChange(newValue);
+
+        // Set cursor position after the inserted emoji
+        setTimeout(() => {
+          if (textareaRef.current) {
+            const newCursorPos = cursorPos + emoji.length;
+            textareaRef.current.selectionStart = newCursorPos;
+            textareaRef.current.selectionEnd = newCursorPos;
+            textareaRef.current.focus();
+          }
+        }, 0);
+      };
+
+      setInsertFunction(insertEmojiAtCursor);
+    }, [value, onChange, setInsertFunction]);
+
+    // Initialize emoji-mart on component mount
+    useEffect(() => {
+      initializeEmojiMart();
+    }, []);
+
+    // Create a debounced search function for mentions
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const debouncedMentionSearch = useCallback(
       debounce(async (query: string) => {
         if (query.length > 0) {
           setMentionPopup((prev) => ({ ...prev, isLoading: true }));
@@ -399,11 +516,48 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       return null;
     };
 
-    // Simple function that just returns fixed values for positioning
+    // Function to calculate accurate cursor position
     const getCursorPosition = (): { top: number; left: number } => {
+      if (!textareaRef.current) {
+        return { top: 30, left: 0 };
+      }
+
+      const textarea = textareaRef.current;
+      const cursorPos = textarea.selectionStart;
+
+      // Create a temporary div to measure text position
+      const tempDiv = document.createElement("div");
+      const computedStyle = window.getComputedStyle(textarea);
+
+      // Copy relevant styles from textarea
+      tempDiv.style.font = computedStyle.font;
+      tempDiv.style.fontSize = computedStyle.fontSize;
+      tempDiv.style.fontFamily = computedStyle.fontFamily;
+      tempDiv.style.lineHeight = computedStyle.lineHeight;
+      tempDiv.style.padding = computedStyle.padding;
+      tempDiv.style.border = computedStyle.border;
+      tempDiv.style.whiteSpace = "pre-wrap";
+      tempDiv.style.wordWrap = "break-word";
+      tempDiv.style.width = textarea.offsetWidth + "px";
+      tempDiv.style.visibility = "hidden";
+      tempDiv.style.position = "absolute";
+      tempDiv.style.top = "-9999px";
+
+      // Get text up to cursor
+      const textBeforeCursor = textarea.value.substring(0, cursorPos);
+      tempDiv.textContent = textBeforeCursor;
+
+      document.body.appendChild(tempDiv);
+
+      // Calculate position
+      const textHeight = tempDiv.offsetHeight;
+      const lineHeight = parseInt(computedStyle.lineHeight) || 20;
+
+      document.body.removeChild(tempDiv);
+
       return {
-        top: 30, // Fixed position that appears below the text
-        left: 0, // Align with the left edge of the textarea
+        top: textHeight + lineHeight + 4, // Add some spacing
+        left: 0,
       };
     };
 
@@ -445,6 +599,43 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       }, 0);
     };
 
+    const insertEmoji = useCallback(
+      (emoji: EmojiResult) => {
+        if (!textareaRef.current) return;
+
+        const textarea = textareaRef.current;
+        const cursorPos = textarea.selectionStart;
+        const currentQuery = getCurrentEmojiQuery(value, cursorPos);
+        if (!currentQuery) return;
+
+        const beforeEmoji = value.slice(0, currentQuery.startPos);
+        const afterEmoji = value.slice(currentQuery.endPos);
+        const newValue = beforeEmoji + emoji.emoji + afterEmoji;
+        const newCursorPos = currentQuery.startPos + emoji.emoji.length;
+
+        onChange(newValue);
+        setShowEmojiPopup(false);
+        setEmojiResults([]);
+
+        // Focus and set cursor position
+        setTimeout(() => {
+          if (textareaRef.current) {
+            textareaRef.current.focus();
+            textareaRef.current.setSelectionRange(newCursorPos, newCursorPos);
+          }
+        }, 0);
+      },
+      [value, onChange, getCurrentEmojiQuery]
+    );
+
+    const handleFocus = () => {
+      // Register this textarea as the active one for emoji insertion
+      setActiveTextarea(textareaRef);
+      if (onFocus) {
+        onFocus();
+      }
+    };
+
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
       const newValue = e.target.value;
       onChange(newValue);
@@ -455,30 +646,54 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
         ? DEFAULT_TEXTAREA_HEIGHT
         : `${e.target.scrollHeight}px`;
 
-      // Check for mention popup
+      // Update cursor position for emoji picker
       const cursorPos = e.target.selectionStart;
+      setCursorPosition({ start: cursorPos, end: e.target.selectionEnd });
+
+      // Check for mention popup
       const mentionData = getCurrentMentionQuery(newValue, cursorPos);
+
+      // Check for emoji popup
+      const emojiData = getCurrentEmojiQuery(newValue, cursorPos);
 
       if (mentionData) {
         const { query } = mentionData;
+        const position = getCursorPosition();
         // Update popup state
         setMentionPopup((prev) => ({
           ...prev,
           isVisible: true,
           query,
-          position: getCursorPosition(),
+          position,
           selectedIndex: 0,
         }));
+        setPopupPosition(position);
+
+        // Hide emoji popup if mention is active
+        setShowEmojiPopup(false);
+        setEmojiResults([]);
 
         // Search for matching users (debounced)
-        debouncedSearch(query);
+        debouncedMentionSearch(query);
+      } else if (emojiData) {
+        const { query } = emojiData;
+        const position = getCursorPosition();
+        // Update emoji popup state
+        setShowEmojiPopup(true);
+        setEmojiResults([]);
+        setPopupPosition(position);
+
+        // Search for matching emojis (debounced)
+        debouncedSearchEmojis(query);
       } else {
-        // Hide popup if no mention query found
+        // Hide both popups if no queries found
         setMentionPopup((prev) => ({
           ...prev,
           isVisible: false,
           query: "",
         }));
+        setShowEmojiPopup(false);
+        setEmojiResults([]);
       }
     };
 
@@ -524,6 +739,36 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
         }
       }
 
+      // Handle emoji popup navigation
+      if (showEmojiPopup && emojiResults.length > 0) {
+        switch (e.key) {
+          case "ArrowDown":
+            e.preventDefault();
+            setSelectedEmojiIndex((prev) =>
+              prev < emojiResults.length - 1 ? prev + 1 : 0
+            );
+            return;
+
+          case "ArrowUp":
+            e.preventDefault();
+            setSelectedEmojiIndex((prev) =>
+              prev > 0 ? prev - 1 : emojiResults.length - 1
+            );
+            return;
+
+          case "Enter":
+            e.preventDefault();
+            insertEmoji(emojiResults[selectedEmojiIndex]);
+            return;
+
+          case "Escape":
+            e.preventDefault();
+            setShowEmojiPopup(false);
+            setEmojiResults([]);
+            return;
+        }
+      }
+
       // Call the original onKeyDown if provided
       if (onKeyDown) {
         onKeyDown(e);
@@ -552,6 +797,7 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
         e.key === "ArrowUp" &&
         selectionStart === 0 &&
         !mentionPopup.isVisible &&
+        !showEmojiPopup &&
         onNavigateUp
       ) {
         e.preventDefault();
@@ -564,6 +810,7 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
         e.key === "ArrowDown" &&
         selectionStart === text.length &&
         !mentionPopup.isVisible &&
+        !showEmojiPopup &&
         onNavigateDown
       ) {
         e.preventDefault();
@@ -595,7 +842,7 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
     useEffect(() => {
       formatContent(value);
 
-      // Close mention popup when clicking outside
+      // Close popups when clicking outside
       const handleClickOutside = (e: MouseEvent) => {
         if (
           wrapperRef.current &&
@@ -606,6 +853,8 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
             isVisible: false,
             query: "",
           }));
+          setShowEmojiPopup(false);
+          setEmojiResults([]);
         }
       };
 
@@ -622,7 +871,7 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
             ref={setRefs}
             value={value}
             onChange={handleChange}
-            onFocus={onFocus}
+            onFocus={handleFocus}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
             className={`w-full bg-transparent border-none resize-none focus:ring-0 focus:outline-none text-transparent caret-white ${className}`}
@@ -648,14 +897,13 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
         {/* Mention popup - only show when not in display mode */}
         {!displayOnly && mentionPopup.isVisible && (
           <div
-            className="absolute z-10 bg-black border border-gray-700 rounded-lg shadow-lg overflow-hidden"
+            className="absolute z-50 bg-black border border-gray-700 rounded-lg shadow-lg overflow-hidden"
             style={{
-              top: "100%",
-              left: 0,
-              right: 0,
-              width: "100%",
+              top: `${popupPosition.top}px`,
+              left: `${popupPosition.left}px`,
+              minWidth: "300px",
+              maxWidth: "400px",
               maxHeight: "200px",
-              marginTop: "4px",
             }}
           >
             {mentionPopup.isLoading ? (
@@ -663,7 +911,7 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
                 Searching...
               </div>
             ) : mentionPopup.users.length > 0 ? (
-              <ul className="py-1">
+              <ul className="py-1 max-h-48 overflow-y-auto">
                 {mentionPopup.users.map((user, index) => (
                   <li
                     key={user.id}
@@ -693,6 +941,35 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
                 No users found for "{mentionPopup.query}"
               </div>
             )}
+          </div>
+        )}
+
+        {/* Emoji popup - only show when not in display mode */}
+        {!displayOnly && showEmojiPopup && emojiResults.length > 0 && (
+          <div
+            className="absolute z-50 bg-black border border-gray-700 rounded-lg shadow-lg overflow-hidden"
+            style={{
+              top: `${popupPosition.top}px`,
+              left: `${popupPosition.left}px`,
+              minWidth: "280px",
+              maxWidth: "350px",
+              maxHeight: "200px",
+            }}
+          >
+            <ul className="py-1 max-h-48 overflow-y-auto">
+              {emojiResults.map((emoji, index) => (
+                <li
+                  key={`${emoji.name}-${index}`}
+                  className={`px-3 py-2 cursor-pointer flex items-center gap-2 hover:bg-gray-800 ${
+                    index === selectedEmojiIndex ? "bg-gray-800" : ""
+                  }`}
+                  onClick={() => insertEmoji(emoji)}
+                >
+                  <span className="text-lg">{emoji.emoji}</span>
+                  <span className="text-sm text-gray-300">:{emoji.name}:</span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </div>

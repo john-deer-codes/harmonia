@@ -606,9 +606,9 @@ export function UserAccountProvider({
       <Image
         src={avatarUrl}
         alt={userAccount.name}
-        width={48}
-        height={48}
-        className="w-12 h-12 rounded-full border-2 border-gray-700 hover:border-blue-500 transition-colors duration-200"
+        width={10}
+        height={10}
+        className="w-10 h-10 rounded-full border-2 border-gray-700 hover:border-blue-500 transition-colors duration-200"
       />
     );
   };

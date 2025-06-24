@@ -25,6 +25,7 @@ import { useSearchParams } from "next/navigation";
 import SharedDraftLoaded from "@/components/notification/SharedDraftLoaded";
 import { draftStorage } from "@/utils/localStorage";
 import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
+import { EmojiProvider } from "@/components/editor/context/EmojiContext";
 
 function TwitterEditorContent() {
   const {
@@ -458,7 +459,9 @@ function TwitterEditorContent() {
 export default function TwitterEditor() {
   return (
     <WritingPromptProvider>
-      <TwitterEditorContent />
+      <EmojiProvider>
+        <TwitterEditorContent />
+      </EmojiProvider>
     </WritingPromptProvider>
   );
 }

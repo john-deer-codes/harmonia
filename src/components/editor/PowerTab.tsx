@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   Lightbulb,
   SmilePlus,
@@ -12,6 +12,9 @@ import {
   X,
 } from "lucide-react";
 import { useWritingPrompt } from "@/components/WritingPrompt/WritingPromptContext";
+import { useEmoji } from "./context/EmojiContext";
+import { Picker } from "emoji-mart";
+import data from "@emoji-mart/data";
 
 interface ActionButtonProps {
   icon: React.ReactNode;
@@ -49,8 +52,40 @@ const ActionButton: React.FC<ActionButtonProps> = ({
 const ActionsMenu: React.FC = () => {
   const [isExpanded, setIsExpanded] = useState(false);
   const { toggleCategoriesModal } = useWritingPrompt();
+  const { isEmojiPickerOpen, openEmojiPicker, closeEmojiPicker, insertEmoji } =
+    useEmoji();
+  const pickerRef = useRef<HTMLDivElement>(null);
 
   const toggleMenu = () => setIsExpanded(!isExpanded);
+
+  const handleEmojiSelect = useCallback(
+    (emoji: any) => {
+      insertEmoji(emoji.native);
+      closeEmojiPicker();
+    },
+    [insertEmoji, closeEmojiPicker]
+  );
+
+  // Initialize emoji-mart picker
+  useEffect(() => {
+    if (isEmojiPickerOpen && pickerRef.current) {
+      const picker = new Picker({
+        data,
+        onEmojiSelect: handleEmojiSelect,
+        theme: "dark",
+        set: "native",
+        showPreview: false,
+        showSkinTones: false,
+        emojiSize: 20,
+        perLine: 8,
+        maxFrequentRows: 2,
+      });
+
+      // Clear any existing content
+      pickerRef.current.innerHTML = "";
+      pickerRef.current.appendChild(picker);
+    }
+  }, [isEmojiPickerOpen, handleEmojiSelect]);
 
   // Define actions with their handlers
   const actions = [
@@ -72,7 +107,7 @@ const ActionsMenu: React.FC = () => {
       icon: <SmilePlus className="w-5 h-5" />,
       tooltip: "Emoji",
       label: "Emoji",
-      onClick: () => console.log("Emoji clicked"),
+      onClick: openEmojiPicker,
     },
     {
       icon: <Reply className="w-5 h-5" />,
@@ -157,6 +192,21 @@ const ActionsMenu: React.FC = () => {
           className="md:hidden fixed inset-0 bg-black/20 backdrop-blur-sm z-40 transition-opacity duration-200 ease-in-out"
           onClick={toggleMenu}
         />
+      )}
+
+      {/* Emoji Picker Modal */}
+      {isEmojiPickerOpen && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+          <div className="relative bg-gray-900 rounded-lg overflow-hidden shadow-xl">
+            <button
+              onClick={closeEmojiPicker}
+              className="absolute top-2 right-2 z-10 p-1 bg-gray-700 hover:bg-gray-600 rounded-full transition-colors"
+            >
+              <X className="w-4 h-4 text-gray-300" />
+            </button>
+            <div ref={pickerRef} className="emoji-mart-picker" />
+          </div>
+        </div>
       )}
     </>
   );
