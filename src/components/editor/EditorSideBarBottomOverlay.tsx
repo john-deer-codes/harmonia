@@ -111,7 +111,7 @@ export default function EditorSideBarBottomOverlay({
           <span>Content Studio</span>
         </Link>
         <Link
-          href="/content/view?status=pending_approval"
+          href="/content/view"
           className="flex items-center py-4 px-6 border-b border-gray-800 text-gray-400 hover:text-blue-400 transition-colors"
         >
           <ClipboardCheck className="mr-4"></ClipboardCheck>

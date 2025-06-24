@@ -485,6 +485,8 @@ export default function WeekView({
     <div className="flex flex-1 overflow-hidden bg-black">
       {/* Time column */}
       <div className="flex-none w-16 border-r border-neutral-800/70">
+        {/* Empty header space to align with day headers */}
+        <div className="h-16 border-b border-neutral-800/50"></div>
         {HOURS.map((hour) => (
           <div
             key={hour}
@@ -508,7 +510,7 @@ export default function WeekView({
             <div
               key={day}
               className={cn(
-                "border-b border-r border-neutral-800/70 px-2 py-2 relative",
+                "h-16 border-b border-r border-neutral-800/70 px-2 py-2 relative",
                 isCurrentDay && "bg-[#1D9BF0]/10",
                 isPastDay && !isCurrentDay && "bg-neutral-900/30"
               )}

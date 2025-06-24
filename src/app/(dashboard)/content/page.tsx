@@ -123,7 +123,7 @@ export default function ContentStudioPage() {
       description: "Track and Manage your Content",
       icon: BadgeCheck,
       color: "text-purple-500",
-      href: "/content/view?status=pending_approval",
+      href: "/content/view",
     },
     {
       title: "Content Calendar",

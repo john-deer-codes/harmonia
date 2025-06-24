@@ -2357,7 +2357,7 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
       </div>
 
       {/* Debug Component - Remove in production */}
-      {process.env.NODE_ENV === "development" && <TeamSocialAccountDebug />}
+      {/* {process.env.NODE_ENV === "development" && <TeamSocialAccountDebug />} */}
 
       {/* ================== Modals ================== */}
 
