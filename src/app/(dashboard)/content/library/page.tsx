@@ -8,7 +8,7 @@ import { useUserAccount } from "@/components/editor/context/account";
 
 import { draftStorage } from "@/utils/localStorage";
 import { draftSync } from "@/lib/sync/draftSync";
-import { Thread, Tweet } from "@/types/drafts";
+import { Content } from "@/types/drafts";
 import { nanoid } from "nanoid";
 import toast from "react-hot-toast";
 import { useEffect } from "react";
@@ -261,53 +261,70 @@ const TweetTemplatesPage = () => {
     };
   };
 
-  const createThreadFromTemplate = (template: TweetTemplate) => {
-    const threadId = nanoid();
+  const createContentFromTemplate = (template: TweetTemplate) => {
+    const contentId = nanoid();
 
-    // Convert template to Thread and Tweet format
-    const thread: Thread = {
-      id: threadId,
-      userId: id || "",
-      tweetIds: template.content.map((_, idx) => `${threadId}-${idx}`),
-      createdAt: new Date(),
+    // Get current social account ID
+    const currentSocialAccount = getCurrentSocialAccount?.();
+    const socialAccountId = currentSocialAccount?.id;
+
+    if (!socialAccountId) {
+      throw new Error(
+        "No social account available. Please connect a social account first."
+      );
+    }
+
+    // Convert template to Content format
+    const content: Content = {
+      id: contentId,
+      socialAccountId,
+      provider: "twitter",
+      posts: template.content.map((text, idx) => ({
+        id: `${contentId}-${idx}`,
+        content: text.trim(),
+        media: { mediaIds: [] },
+        position: idx,
+      })),
       status: "draft",
-      tags: template.tags.map((tag) => ({ id: tag, name: tag })),
-      teamId: currentTeamId || undefined, // Use currentTeamId from header context
+      tags: template.tags,
+      teamId: currentTeamId || undefined,
+      scheduledFor: undefined,
+      requiresApproval: false,
+      checklist: [],
+      slotId: undefined,
+      campaignId: undefined,
+      metadata: {},
+      createdAt: new Date(),
+      updatedAt: new Date(),
     };
 
-    const tweets: Tweet[] = template.content.map((content, idx) => ({
-      id: `${threadId}-${idx}`,
-      content,
-      createdAt: new Date(),
-      threadId,
-      position: idx,
-    }));
-
-    return { thread, tweets };
+    return content;
   };
 
   const handleUseTemplate = async (template: TweetTemplate) => {
     try {
       setIsSaving(true);
-      const { thread, tweets } = createThreadFromTemplate(template);
+      const content = createContentFromTemplate(template);
 
       // Debug logging to verify teamId is set correctly
       console.log(
         "Using template with teamId:",
-        thread.teamId,
+        content.teamId,
         "currentTeamId:",
         currentTeamId
       );
 
       // Save to local storage and trigger immediate sync
-      await draftStorage.saveThread(thread, tweets, true);
+      await draftStorage.saveContent(content, true);
       await draftSync.triggerImmediateSync();
 
-      // Navigate to compose page with the thread ID
-      router.push(`/content/editor/twitter?content=${thread.id}`);
+      // Navigate to compose page with the content ID
+      router.push(`/content/editor/twitter?content=${content.id}`);
     } catch (error) {
       console.error("Failed to save template:", error);
-      toast.error("Failed to save template");
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to save template";
+      toast.error(errorMessage);
     } finally {
       setIsSaving(false);
     }
@@ -316,18 +333,18 @@ const TweetTemplatesPage = () => {
   const handleSaveAsDraft = async (template: TweetTemplate) => {
     try {
       setIsSaving(true);
-      const { thread, tweets } = createThreadFromTemplate(template);
+      const content = createContentFromTemplate(template);
 
       // Debug logging to verify teamId is set correctly
       console.log(
-        "Saving template with teamId:",
-        thread.teamId,
+        "Saving template as draft with teamId:",
+        content.teamId,
         "currentTeamId:",
         currentTeamId
       );
 
       // Save to local storage and trigger immediate sync
-      await draftStorage.saveThread(thread, tweets, true);
+      await draftStorage.saveContent(content, true);
       await draftSync.triggerImmediateSync();
 
       // Close dropdown and show success message
@@ -335,7 +352,9 @@ const TweetTemplatesPage = () => {
       toast.success("Template saved as draft");
     } catch (error) {
       console.error("Failed to save template:", error);
-      toast.error("Failed to save template");
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to save template";
+      toast.error(errorMessage);
     } finally {
       setIsSaving(false);
     }

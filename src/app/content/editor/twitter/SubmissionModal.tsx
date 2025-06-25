@@ -5,9 +5,8 @@ import { AlertTriangle } from "lucide-react";
 import { useTeam } from "@/components/editor/context/TeamContext";
 import { useEditor } from "@/components/editor/context/Editor";
 import { hashThread, hashTweet } from "@/components/editor/utils";
-import { draftStorage } from "@/utils/localStorage";
 import { useUserAccount } from "@/components/editor/context/account";
-import { DraftStatus } from "@/types/drafts";
+import { DraftStatus, Content } from "@/types/drafts";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 
 interface SubmissionModalProps {
@@ -23,7 +22,8 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
 }) => {
   const { selectedTeamId } = useTeam();
   const { id: userId } = useUserAccount();
-  const { editorState, hideEditor, refreshSidebar } = useEditor();
+  const { editorState, hideEditor, refreshSidebar, loadDraft, saveDraft } =
+    useEditor();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentContent, setCurrentContent] = useState<{
@@ -35,7 +35,6 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
     type: null,
     isThread: false,
   });
-  const { saveTweet, saveThread } = useDraftStorage();
 
   // Sync with editor state when modal opens
   useEffect(() => {
@@ -43,44 +42,25 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
       const syncWithEditorState = async () => {
         setError(null);
         try {
-          // Get the current content from localStorage to ensure we're working with the most up-to-date state
-          const allTweets = await draftStorage.getTweets();
-          const allThreads = await draftStorage.getThreads();
+          // Get the current content from the editor
+          const content: Content | null = await loadDraft();
 
-          // First check if the selected draft is in a thread
-          const selectedTweet = allTweets.find(
-            (t) => t.id === editorState.selectedDraftId
-          );
+          if (content) {
+            // Determine if it's a thread based on number of posts
+            const isThread = content.posts.length > 1;
 
-          if (selectedTweet?.threadId) {
             setCurrentContent({
-              id: selectedTweet.threadId,
-              type: "thread",
-              isThread: true,
-            });
-          } else if (selectedTweet) {
-            setCurrentContent({
-              id: selectedTweet.id,
-              type: "tweet",
-              isThread: false,
+              id: content.id,
+              type: isThread ? "thread" : "tweet",
+              isThread,
             });
           } else {
-            const selectedThread = allThreads.find(
-              (t) => t.id === editorState.selectedDraftId
-            );
-            if (selectedThread) {
-              setCurrentContent({
-                id: selectedThread.id,
-                type: "thread",
-                isThread: true,
-              });
-            } else {
-              setCurrentContent({
-                id: editorState.selectedDraftId,
-                type: editorState.selectedDraftType,
-                isThread: editorState.selectedDraftType === "thread",
-              });
-            }
+            // Fallback to editor state
+            setCurrentContent({
+              id: editorState.selectedDraftId,
+              type: editorState.selectedDraftType,
+              isThread: editorState.selectedDraftType === "thread",
+            });
           }
         } catch (error) {
           console.error("Failed to sync with editor state:", error);
@@ -90,7 +70,12 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
 
       syncWithEditorState();
     }
-  }, [isOpen, editorState.selectedDraftId, editorState.selectedDraftType]);
+  }, [
+    isOpen,
+    editorState.selectedDraftId,
+    editorState.selectedDraftType,
+    loadDraft,
+  ]);
 
   const handleSubmit = async () => {
     // Only allow submission if content is associated with a team
@@ -118,101 +103,57 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
         contentType = "thread";
       }
 
-      // Prepare to submit but don't modify local storage yet
-      if (contentType === "thread") {
-        const threadData = await draftStorage.getThreadWithTweets(contentId);
-        if (!threadData) {
-          throw new Error("Thread not found");
-        }
-
-        // Hash the content for integrity checking
-        contentHash = hashThread(threadData.tweets);
-
-        // Create the updated thread object with pending_approval status
-        const updatedThread = {
-          ...threadData,
-          id: contentId,
-          tweetIds: threadData.tweets.map((t) => t.id),
-          createdAt: threadData.createdAt || new Date(),
-          status: "pending_approval" as DraftStatus,
-          teamId: selectedTeamId,
-          isSubmitted: true,
-        };
-
-        // Update tweets in thread
-        const updatedTweets = threadData.tweets.map((tweet) => ({
-          ...tweet,
-          status: "pending_approval" as DraftStatus,
-          teamId: selectedTeamId,
-          isSubmitted: true,
-        }));
-
-        // Make the API call
-        const response = await fetch("/api/team/content/approval", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            type: contentType,
-            id: contentId,
-            teamId: selectedTeamId,
-            contentHash,
-          }),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || "Failed to submit for approval");
-        }
-
-        // API call succeeded, now update local storage
-        await saveThread(updatedThread, updatedTweets, true);
-        const responseData = await response.json();
-        console.log("Submission succeeded:", responseData);
-        //
-      } else {
-        // Handle single tweet
-        const tweets = await draftStorage.getTweets();
-        const tweet = tweets.find((t) => t.id === contentId);
-        if (!tweet) {
-          throw new Error("Tweet not found");
-        }
-
-        contentHash = hashTweet(tweet);
-
-        // Create updated tweet object with pending_approval status
-        const updatedTweet = {
-          ...tweet,
-          status: "pending_approval" as DraftStatus,
-          teamId: selectedTeamId,
-          isSubmitted: true,
-        };
-
-        // Make the API call
-        const response = await fetch("/api/team/content/approval", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            type: "tweet",
-            id: contentId,
-            teamId: selectedTeamId,
-            contentHash,
-          }),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || "Failed to submit for approval");
-        }
-
-        // API call succeeded, now update local storage
-        await saveTweet(updatedTweet, true);
-        const responseData = await response.json();
-        console.log("Submission succeeded:", responseData);
+      // Get the current content
+      const content: Content | null = await loadDraft();
+      if (!content) {
+        throw new Error("Content not found");
       }
+
+      // Generate hash for content integrity
+      if (contentType === "thread" || content.posts.length > 1) {
+        // For threads, hash all posts content
+        const postsContent = content.posts
+          .map((post) => post.content)
+          .join("\n");
+        contentHash = hashThread([{ content: postsContent }] as any); // Using existing hash function
+      } else {
+        // For single posts, hash the first post content
+        const firstPost = content.posts[0];
+        contentHash = hashTweet({ content: firstPost?.content || "" } as any); // Using existing hash function
+      }
+
+      // Create the updated content object with pending_approval status
+      const updatedContent: Content = {
+        ...content,
+        status: "pending_approval" as DraftStatus,
+        teamId: selectedTeamId,
+        lastSaved: new Date().toISOString(),
+      };
+
+      // Make the API call first
+      const response = await fetch("/api/team/content/approval", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          type: contentType,
+          id: contentId,
+          teamId: selectedTeamId,
+          contentHash,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to submit for approval");
+      }
+
+      // API call succeeded, now update local storage
+      await saveDraft(updatedContent, true);
+
+      const responseData = await response.json();
+      console.log("Submission succeeded:", responseData);
 
       // After successful submission and local storage update, call onProceed
       onProceed();

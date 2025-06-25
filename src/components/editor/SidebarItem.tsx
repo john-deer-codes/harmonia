@@ -1,13 +1,13 @@
 // src/components/editor/SidebarItem.tsx
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { Tweet, Thread } from "@/types/drafts";
+import { Content } from "@/types/drafts";
 import ConfirmDialog from "./ConfirmDialog";
 import SharedDraftModal from "./SharedDraftModal";
 import { useEditor } from "./context/Editor";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 
 interface SidebarItemProps {
-  item: Thread;
+  item: Content;
   isSelected: boolean;
   onClick: () => void;
   onDelete: (id: string) => void;
@@ -26,19 +26,25 @@ export function SidebarItem({
   const [preview, setPreview] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const isThread = "tweetIds" in item;
-
   // Use the new storage hook
-  const { deleteTweet, deleteThread, getTweet, getThreadWithTweets } =
-    useDraftStorage();
+  const { deleteContent, getContent } = useDraftStorage();
 
   // Load preview content
   const loadPreview = async () => {
     try {
-      // For threads, get the first tweet's content
-      const threadWithTweets = await getThreadWithTweets(item.id);
-      const firstTweet = threadWithTweets?.tweets[0];
-      setPreview(firstTweet?.content || "");
+      // Get the first post's content
+      const content = await getContent(item.id);
+      const firstPost = content?.posts[0];
+      const newPreview = firstPost?.content || "";
+
+      console.log("🔍 SidebarItem loadPreview:", {
+        itemId: item.id,
+        contentFound: !!content,
+        firstPostContent: firstPost?.content?.substring(0, 20),
+        newPreview: newPreview.substring(0, 20),
+      });
+
+      setPreview(newPreview);
     } catch (error) {
       console.error("Failed to load preview:", error);
       setPreview("");
@@ -47,7 +53,7 @@ export function SidebarItem({
 
   useEffect(() => {
     loadPreview();
-  }, [item.id, isThread, item]);
+  }, [item.id, item]);
 
   const truncatedPreview = useMemo(
     () => preview.slice(0, 50) + (preview.length > 50 ? "..." : ""),
@@ -68,7 +74,7 @@ export function SidebarItem({
 
   const handleConfirmDelete = async () => {
     try {
-      await deleteThread(item.id);
+      await deleteContent(item.id);
 
       // Close editor if this item was selected
       if (isSelected) {
@@ -142,7 +148,7 @@ export function SidebarItem({
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center space-x-2">
               <span className="text-sm text-gray-400">
-                {item.tweetIds.length != 1 ? "🧵 Thread" : "💭 Tweet"}
+                {item.posts.length > 1 ? "🧵 Thread" : "💭 Post"}
               </span>
               {getStatusIndicator()}
             </div>
@@ -152,17 +158,15 @@ export function SidebarItem({
           <p className="text-gray-300 text-sm leading-relaxed">
             {truncatedPreview || (
               <span className="text-gray-500 italic">
-                {isThread ? "Empty thread" : "Empty tweet"}
+                {item.posts.length > 1 ? "Empty thread" : "Empty post"}
               </span>
             )}
           </p>
 
-          {/* Additional metadata for threads */}
-          {isThread && (
-            <div className="mt-1 text-xs text-gray-500">
-              {(item as Thread).tweetIds?.length || 0} tweets
-            </div>
-          )}
+          {/* Additional metadata */}
+          <div className="mt-1 text-xs text-gray-500">
+            {item.posts.length} {item.posts.length === 1 ? "post" : "posts"}
+          </div>
         </div>
 
         {/* Menu button */}
@@ -235,18 +239,15 @@ export function SidebarItem({
         isOpen={showConfirmDialog}
         onClose={() => setShowConfirmDialog(false)}
         onConfirm={handleConfirmDelete}
-        title="Confirm Deletion"
-        message={`Are you sure you want to delete this ${
-          isThread ? "thread" : "tweet"
-        }? This action cannot be undone.`}
+        title="Delete Content"
+        message="Are you sure you want to delete this content? This action cannot be undone."
       />
 
       {/* Share modal */}
       <SharedDraftModal
         isOpen={showShareModal}
-        draftId={item.id}
-        draftType={isThread ? "thread" : "tweet"}
         onClose={() => setShowShareModal(false)}
+        draftId={item.id}
       />
     </div>
   );

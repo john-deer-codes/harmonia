@@ -426,17 +426,7 @@ export default function MonthView({
   };
 
   return (
-    <div className="flex-1 grid grid-cols-7 grid-rows-6 bg-black border-t border-l border-neutral-800/70">
-      {/* Day headers */}
-      {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-        <div
-          key={day}
-          className="p-2 text-sm font-medium border-b border-r border-neutral-800/70 text-neutral-400"
-        >
-          {day}
-        </div>
-      ))}
-
+    <div className="flex-1 grid grid-cols-7 grid-rows-6 bg-black border-l border-neutral-800/70">
       {/* Calendar grid */}
       {days.map((day, index) => {
         const dayEvents = getEventsForDay(day);

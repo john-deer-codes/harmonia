@@ -5,40 +5,18 @@ import toast from "react-hot-toast";
 import { useEditor } from "./context/Editor";
 import { useTeam } from "./context/TeamContext";
 import { Calendar, Clock, RefreshCw, User } from "lucide-react";
-import { draftStorage } from "@/utils/localStorage";
 import { SoldSlotWithMetadata } from "@/lib/db/services/slot_service";
 import { useUserAccount } from "./context/account";
-import { Thread, Tweet } from "@/types/drafts";
+import { Content } from "@/types/drafts";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 
 const CreatorSlots: React.FC = () => {
-  const { editorState, setSubmitModalOpen, hideEditor } = useEditor();
+  const { editorState, setSubmitModalOpen, hideEditor, loadDraft, saveDraft } =
+    useEditor();
   const { id: userId, teamMemberships } = useUserAccount();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { selectedTeamId } = useTeam();
-
-  const [allTweets, setAllTweets] = useState<Tweet[]>([]);
-  const [allThreads, setAllThreads] = useState<Thread[]>([]);
-
-  const { saveTweet, saveThread } = useDraftStorage();
-
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [tweets, threads] = await Promise.all([
-          await draftStorage.getTweets(),
-          await draftStorage.getThreads(),
-        ]);
-        setAllTweets(tweets);
-        setAllThreads(threads);
-      } catch (error) {
-        console.error("Failed to load tweets/threads:", error);
-      }
-    };
-
-    loadData();
-  }, []);
 
   const [isLoading, setIsLoading] = useState(true);
   const [slot, setSlot] = useState<
@@ -48,6 +26,7 @@ const CreatorSlots: React.FC = () => {
     | null
   >(null);
   const [error, setError] = useState<string | null>(null);
+
   // Load slot data based on selected content
   useEffect(() => {
     const fetchSlotData = async () => {
@@ -58,12 +37,12 @@ const CreatorSlots: React.FC = () => {
         // Get the content slot ID based on the selected draft
         let contentSlotId: string | undefined;
 
-        const thread = allThreads.find(
-          (t) => t.id === editorState.selectedDraftId
-        );
-        contentSlotId = thread?.slotId;
+        const content: Content | null = await loadDraft();
+        if (content) {
+          contentSlotId = content.slotId;
+        }
 
-        // console.log("content slot id", contentSlotId);
+        console.log("content slot id", contentSlotId);
 
         // Check team permissions
         if (selectedTeamId !== userId) {
@@ -99,7 +78,6 @@ const CreatorSlots: React.FC = () => {
             const sharedDraftData = data.sharedDraft;
             const slotData = data.slot;
 
-            //
             setSlot({
               id: contentSlotId,
               slotDate: data.slotDate,
@@ -130,7 +108,7 @@ const CreatorSlots: React.FC = () => {
     };
 
     fetchSlotData();
-  }, [selectedTeamId, editorState.selectedDraftId, allTweets, allThreads]);
+  }, [selectedTeamId, editorState.selectedDraftId, loadDraft, slot]);
 
   const handleSlotSubmit = async () => {
     if (!slot) {
@@ -143,41 +121,25 @@ const CreatorSlots: React.FC = () => {
     try {
       console.log("the content type", editorState.selectedDraftType);
 
-      const content = allThreads.find(
-        (t) => t.id === editorState.selectedDraftId
-      );
+      const content: Content | null = await loadDraft();
 
       if (!content) {
-        toast.error("Thread content not found");
+        toast.error("Content not found");
         return;
       }
 
-      // console.log(" content id ", content.tweetIds);
-
-      const updatedThreadTweets = content.tweetIds.map((eachTweetId) => {
-        const eachTweetInThread = allTweets.find((t) => t.id === eachTweetId)!;
-        return {
-          ...eachTweetInThread,
-          status: "pending_approval",
-          lastSaved: Date.now().toString(),
-        } as Tweet;
-      });
-
-      console.dir(updatedThreadTweets);
-      // return;
-
       console.log("retrieved slot id", slot.id);
 
-      await saveThread(
-        {
-          ...content,
-          slotId: slot.id,
-          status: "pending_approval",
-          lastSaved: Date.now().toString(),
-        },
-        updatedThreadTweets,
-        true
-      );
+      // Update content with slot information and pending approval status
+      const updatedContent: Content = {
+        ...content,
+        slotId: slot.id,
+        status: "pending_approval",
+        lastSaved: new Date().toISOString(),
+      };
+
+      // Save the updated content
+      await saveDraft(updatedContent, true);
 
       // User submits content for review
       const response = await fetch(`/api/auctions/won/${slot.id}`, {
@@ -191,7 +153,6 @@ const CreatorSlots: React.FC = () => {
 
       const updatedWonBid = await response.json();
       console.log("Revisions incremented:", updatedWonBid);
-      // alert(`Content submitted to ${slot.creatorName}'s slot`);
 
       hideEditor();
     } catch (err) {

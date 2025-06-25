@@ -10,7 +10,7 @@ import {
   WandSparkles,
   Loader2,
 } from "lucide-react";
-import { DraftMetadata, Tag } from "@/types/drafts";
+import { ContentMetadata, Tag, Content } from "@/types/drafts";
 import { UnifiedChecklist } from "./UnifiedChecklist";
 import { cn } from "@/utils/ts-merge";
 import { useTeam } from "./context/TeamContext";
@@ -129,8 +129,8 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
     refreshCounter,
     hideEditor,
     refreshSidebar,
+    saveDraft,
   } = useEditor();
-  const { saveTweet, saveThread } = useDraftStorage();
 
   const { selectedTeamId, isTeamAdmin, teams } = useTeam();
   const { id: userId } = useUserAccount();
@@ -144,7 +144,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
     slotId: undefined,
   });
 
-  const [draftData, setDraftData] = useState<DraftMetadata>({
+  const [draftData, setDraftData] = useState<ContentMetadata>({
     title: "Draft title...",
     createdAt: new Date(),
     lastEdited: new Date(),
@@ -153,7 +153,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       wordCount: 0,
       characterCount: 0,
       readingTime: "0s",
-      threadLength: 0,
+      postCount: 0,
     },
   });
 
@@ -162,7 +162,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
   const [isLoading, setIsLoading] = useState(true);
 
   const calculateStats = useCallback(
-    (content: string, threadLength: number = 1): DraftMetadata["stats"] => {
+    (content: string, postCount: number = 1): ContentMetadata["stats"] => {
       const trimmedContent = content.trim();
       const words = trimmedContent ? trimmedContent.split(/\s+/).length : 0;
       const chars = content.length;
@@ -176,7 +176,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
         wordCount: words,
         characterCount: chars,
         readingTime,
-        threadLength,
+        postCount,
       };
     },
     []
@@ -222,31 +222,37 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       try {
         setIsLoading(true);
 
-        const drafts =
+        const content: Content | null =
           activeTab === "scheduled" || activeTab === "published"
             ? await loadScheduledItem()
             : await loadDraft();
 
-        if (!drafts) {
+        if (!content) {
           setIsLoading(false);
           return;
         }
 
-        let content = "";
-        let threadLength = 1;
+        let contentText = "";
+        let postCount = 1;
         let tags: Tag[] = [];
         let campaignId: string | undefined;
         let slotId: string | undefined;
 
-        //
-        content = drafts.tweets.map((t: any) => t.content).join("\n");
-        threadLength = drafts.tweets.length;
-        tags = drafts.tags || [];
-        campaignId = drafts.campaignId;
-        slotId = drafts.slotId;
+        // Extract content from posts
+        contentText = content.posts.map((post) => post.content).join("\n");
+        postCount = content.posts.length;
+        tags =
+          content.tags?.map((tag, idx) => {
+            if (typeof tag === "string") {
+              return { id: `tag-${idx}`, name: tag };
+            }
+            return tag as Tag;
+          }) || [];
+        campaignId = content.campaignId;
+        slotId = content.slotId;
 
         // Store the current content for title generation
-        setCurrentContent(content);
+        setCurrentContent(contentText);
 
         // Set extra data for campaign/slot information
         setExtraData({
@@ -254,28 +260,20 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
           slotId,
         });
 
-        const stats = calculateStats(content, threadLength);
+        const stats = calculateStats(contentText, postCount);
 
-        // Process tags - ensure they're Tag objects
-        const processedTags = tags.map((tag, idx) => {
-          if (typeof tag === "string") {
-            return { id: `tag-${idx}`, name: tag };
-          }
-          return tag as Tag;
-        });
-
-        // Use the draft's own lastSaved field, fallback to createdAt
-        const lastEditedTime = drafts.lastSaved
-          ? new Date(drafts.lastSaved)
-          : new Date(drafts.createdAt);
+        // Use the content's own lastSaved field, fallback to createdAt
+        const lastEditedTime = content.lastSaved
+          ? new Date(content.lastSaved)
+          : new Date(content.createdAt);
 
         setDraftData({
           title:
-            content.split(" ").slice(0, 5).join(" ") + "..." ||
+            contentText.split(" ").slice(0, 5).join(" ") + "..." ||
             "Untitled Draft",
-          createdAt: new Date(drafts.createdAt),
+          createdAt: new Date(content.createdAt),
           lastEdited: lastEditedTime,
-          tags: processedTags,
+          tags,
           stats,
         });
       } catch (error) {
@@ -301,32 +299,56 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       // Optimistically update UI
       setDraftData((prev) => ({ ...prev, tags: newTags }));
       try {
-        const content =
+        const content: Content | null =
           activeTab === "scheduled" || activeTab === "published"
             ? await loadScheduledItem()
             : await loadDraft();
 
         if (!content) return;
 
-        await saveThread({ ...content, tags: newTags }, content.tweets, true);
+        // Convert Tag objects to strings for storage
+        const tagStrings = newTags.map((tag) => tag.name);
 
-        // Optionally, re-set tags from backend if needed (not strictly necessary)
-        // setDraftData((prev) => ({ ...prev, tags: newTags }));
+        const updatedContent: Content = {
+          ...content,
+          tags: tagStrings,
+        };
+
+        await saveDraft(updatedContent, true);
+
         refreshSidebar();
       } catch (error) {
         // Rollback if save fails
         console.error("Error saving tags:", error);
-        // Optionally, reload tags from backend here
+        toast.error("Failed to save tags");
+
+        // Reload content to get current state
+        try {
+          const content =
+            activeTab === "scheduled" || activeTab === "published"
+              ? await loadScheduledItem()
+              : await loadDraft();
+
+          if (content) {
+            const currentTags =
+              content.tags?.map((tag, idx) => {
+                if (typeof tag === "string") {
+                  return { id: `tag-${idx}`, name: tag };
+                }
+                return tag as Tag;
+              }) || [];
+
+            setDraftData((prev) => ({ ...prev, tags: currentTags }));
+          }
+        } catch (reloadError) {
+          console.error(
+            "Error reloading content after tag save failure:",
+            reloadError
+          );
+        }
       }
     },
-    [
-      activeTab,
-      loadDraft,
-      loadScheduledItem,
-      saveThread,
-      saveTweet,
-      refreshSidebar,
-    ]
+    [activeTab, loadDraft, loadScheduledItem, saveDraft, refreshSidebar]
   );
 
   return (
@@ -426,16 +448,15 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
             </span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-500">No. of Tweets</span>
+            <span className="text-sm text-gray-500">No. of Posts</span>
             <span className="font-medium text-gray-300">
-              {draftData.stats.threadLength}
+              {draftData.stats.postCount}
             </span>
           </div>
         </div>
       </CollapsibleSection>
 
       {/* Tags Section */}
-      {/* <TagsSection /> */}
       <CollapsibleSection
         id="metadata-tags"
         title="Tags"

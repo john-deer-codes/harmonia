@@ -17,7 +17,7 @@ import { cn } from "@/utils/ts-merge";
 import { useUserAccount } from "@/components/editor/context/account";
 import { draftStorage } from "@/utils/localStorage";
 import { draftSync } from "@/lib/sync/draftSync";
-import { Thread, Tweet } from "@/types/drafts";
+import { Content } from "@/types/drafts";
 import { nanoid } from "nanoid";
 import toast from "react-hot-toast";
 
@@ -290,55 +290,72 @@ const SearchPage = () => {
   };
 
   const createThreadFromSuggestion = (suggestion: TweetSuggestion) => {
-    const threadId = nanoid();
+    const contentId = nanoid();
+
+    // Get current social account ID
+    const currentSocialAccount = getCurrentSocialAccount?.();
+    const socialAccountId = currentSocialAccount?.id;
+
+    if (!socialAccountId) {
+      throw new Error(
+        "No social account available. Please connect a social account first."
+      );
+    }
 
     // Content is already an array of strings
     const content = suggestion.content;
 
-    // Convert to Thread and Tweet format
-    const thread: Thread = {
-      id: threadId,
-      userId: id || "",
-      tweetIds: content.map((_, idx) => `${threadId}-${idx}`),
-      createdAt: new Date(),
+    // Convert to Content format directly
+    const contentObj: Content = {
+      id: contentId,
+      socialAccountId,
+      provider: "twitter",
+      posts: content.map((text, idx) => ({
+        id: `${contentId}-${idx}`,
+        content: text.trim(),
+        media: { mediaIds: [] },
+        position: idx,
+      })),
       status: "draft",
-      tags: [{ id: suggestion.tone, name: suggestion.tone }],
-      teamId: currentTeamId || undefined, // Use currentTeamId from header context
+      tags: [suggestion.tone],
+      teamId: currentTeamId || undefined,
+      scheduledFor: undefined,
+      requiresApproval: false,
+      checklist: [],
+      slotId: undefined,
+      campaignId: undefined,
+      metadata: {},
+      createdAt: new Date(),
+      updatedAt: new Date(),
     };
 
-    const tweets: Tweet[] = content.map((text, idx) => ({
-      id: `${threadId}-${idx}`,
-      content: text.trim(),
-      createdAt: new Date(),
-      threadId,
-      position: idx,
-    }));
-
-    return { thread, tweets };
+    return contentObj;
   };
 
   const handleUseSuggestion = async (suggestion: TweetSuggestion) => {
     try {
       setIsSaving(true);
-      const { thread, tweets } = createThreadFromSuggestion(suggestion);
+      const content = createThreadFromSuggestion(suggestion);
 
       // Debug logging to verify teamId is set correctly
       console.log(
         "Using suggestion with teamId:",
-        thread.teamId,
+        content.teamId,
         "currentTeamId:",
         currentTeamId
       );
 
       // Save to local storage and trigger immediate sync
-      await draftStorage.saveThread(thread, tweets, true);
+      await draftStorage.saveContent(content, true);
       await draftSync.triggerImmediateSync();
 
-      // Navigate to compose page with the thread ID
-      router.push(`/content/editor/twitter?content=${thread.id}`);
+      // Navigate to compose page with the content ID
+      router.push(`/content/editor/twitter?content=${content.id}`);
     } catch (error) {
       console.error("Failed to save suggestion:", error);
-      toast.error("Failed to save suggestion");
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to save suggestion";
+      toast.error(errorMessage);
     } finally {
       setIsSaving(false);
     }
@@ -347,18 +364,18 @@ const SearchPage = () => {
   const handleSaveAsDraft = async (suggestion: TweetSuggestion) => {
     try {
       setIsSaving(true);
-      const { thread, tweets } = createThreadFromSuggestion(suggestion);
+      const content = createThreadFromSuggestion(suggestion);
 
       // Debug logging to verify teamId is set correctly
       console.log(
         "Saving suggestion as draft with teamId:",
-        thread.teamId,
+        content.teamId,
         "currentTeamId:",
         currentTeamId
       );
 
       // Save to local storage and trigger immediate sync
-      await draftStorage.saveThread(thread, tweets, true);
+      await draftStorage.saveContent(content, true);
       await draftSync.triggerImmediateSync();
 
       // Close dropdown and show success message
@@ -366,7 +383,9 @@ const SearchPage = () => {
       toast.success("Suggestion saved as draft");
     } catch (error) {
       console.error("Failed to save suggestion:", error);
-      toast.error("Failed to save suggestion");
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to save suggestion";
+      toast.error(errorMessage);
     } finally {
       setIsSaving(false);
     }

@@ -1,5 +1,6 @@
 // /lib/sync/draftSync.ts
 import { draftStorage } from "@/utils/localStorage";
+import { Content } from "@/types/drafts";
 
 interface SyncResult {
   success: boolean;
@@ -134,15 +135,11 @@ export class DraftSyncService {
     switch (syncOp.operation) {
       case "create":
       case "update":
-        if (syncOp.type === "tweet") {
-          result = await this.syncTweet(syncOp.id);
-        } else {
-          result = await this.syncThread(syncOp.id);
-        }
+        result = await this.syncContent(syncOp.id);
         break;
 
       case "delete":
-        result = await this.deleteDraft(syncOp.id, syncOp.type);
+        result = await this.deleteContent(syncOp.id);
         break;
 
       default:
@@ -155,7 +152,7 @@ export class DraftSyncService {
     } else if (result.needsRefresh) {
       // Server has newer version - we should refresh from server
       console.log(`🔄 Refreshing ${syncOp.type} ${syncOp.id} from server`);
-      await this.refreshFromServer(syncOp.id, syncOp.type);
+      await this.refreshFromServer(syncOp.id);
       await draftStorage.markSyncComplete(syncOp.id);
     } else {
       await draftStorage.markSyncFailed(syncOp.id, true);
@@ -168,21 +165,39 @@ export class DraftSyncService {
 
   // ================== Individual Sync Operations ==================
 
-  private async syncTweet(tweetId: string): Promise<SyncResult> {
+  private async syncContent(contentId: string): Promise<SyncResult> {
     try {
-      const tweet = await draftStorage.getTweet(tweetId);
-      if (!tweet) {
+      const content = await draftStorage.getContent(contentId);
+      if (!content) {
         return { success: true }; // Already deleted locally
       }
 
-      const response = await this.apiCall("/api/drafts", {
+      // Don't sync content without a valid social account ID
+      if (!content.socialAccountId || content.socialAccountId.trim() === "") {
+        console.log(
+          `Skipping sync for content ${contentId} - no social account ID`
+        );
+        return { success: true }; // Skip sync, but don't mark as failed
+      }
+
+      // Don't sync content with completely empty posts (unless they have media)
+      const hasValidContent = content.posts.some(
+        (post) =>
+          post.content.trim() ||
+          (post.media?.mediaIds && post.media.mediaIds.length > 0)
+      );
+
+      if (!hasValidContent) {
+        console.log(
+          `Skipping sync for content ${contentId} - no valid content`
+        );
+        return { success: true }; // Skip sync, but don't mark as failed
+      }
+
+      const response = await this.apiCall("/api/content", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "tweet",
-          data: tweet,
-          clientVersion: Date.now(), // Send our version
-        }),
+        body: JSON.stringify(content),
       });
 
       return this.handleSyncResponse(response);
@@ -194,49 +209,9 @@ export class DraftSyncService {
     }
   }
 
-  private async syncThread(threadId: string): Promise<SyncResult> {
+  private async deleteContent(id: string): Promise<SyncResult> {
     try {
-      const threadWithTweets = await draftStorage.getThreadWithTweets(threadId);
-      if (!threadWithTweets) {
-        return { success: true }; // Already deleted locally
-      }
-
-      const response = await this.apiCall("/api/drafts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "thread",
-          data: {
-            id: threadWithTweets.id,
-            tweetIds: threadWithTweets.tweetIds,
-            createdAt: threadWithTweets.createdAt,
-            updatedAt: threadWithTweets.lastSaved || new Date().toISOString(),
-            status: threadWithTweets.status,
-            scheduledFor: threadWithTweets.scheduledFor,
-            tags: threadWithTweets.tags,
-            tweets: threadWithTweets.tweets,
-            teamId: threadWithTweets.teamId,
-            checklist: threadWithTweets.checklist,
-          },
-          clientVersion: Date.now(),
-        }),
-      });
-
-      return this.handleSyncResponse(response);
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : "Unknown error",
-      };
-    }
-  }
-
-  private async deleteDraft(
-    id: string,
-    type: "tweet" | "thread"
-  ): Promise<SyncResult> {
-    try {
-      const response = await this.apiCall(`/api/drafts?type=${type}&id=${id}`, {
+      const response = await this.apiCall(`/api/content/${id}`, {
         method: "DELETE",
       });
 
@@ -284,12 +259,9 @@ export class DraftSyncService {
     return { success: data.success };
   }
 
-  private async refreshFromServer(
-    id: string,
-    type: "tweet" | "thread"
-  ): Promise<void> {
+  private async refreshFromServer(id: string): Promise<void> {
     try {
-      const response = await this.apiCall(`/api/drafts?type=${type}&id=${id}`);
+      const response = await this.apiCall(`/api/content/${id}`);
 
       if (!response.ok) {
         throw new Error(`Failed to fetch from server: ${response.status}`);
@@ -297,17 +269,9 @@ export class DraftSyncService {
 
       const serverData = await response.json();
 
-      if (type === "tweet") {
-        await draftStorage.saveTweet(serverData, false);
-      } else {
-        await draftStorage.saveThread(
-          serverData.thread,
-          serverData.tweets,
-          false
-        );
-      }
+      await draftStorage.saveContent(serverData, false);
     } catch (error) {
-      console.error(`Failed to refresh ${type} ${id} from server:`, error);
+      console.error(`Failed to refresh content ${id} from server:`, error);
       throw error;
     }
   }
@@ -349,14 +313,14 @@ export class DraftSyncService {
   }
 
   // Force sync specific item
-  async forceSyncItem(id: string, type: "tweet" | "thread"): Promise<void> {
+  async forceSyncItem(id: string): Promise<void> {
     if (!this.isOnline) {
       throw new Error("Cannot sync while offline");
     }
 
     const syncOp = {
       id,
-      type,
+      type: "content" as const,
       operation: "update" as const,
       timestamp: Date.now(),
       attempts: 0,

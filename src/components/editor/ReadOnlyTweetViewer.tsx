@@ -1,13 +1,12 @@
 import React from "react";
-import { Tweet } from "@/types/drafts";
+import { Content, ContentPost } from "@/types/drafts";
 import MediaPreview from "./media/MediaPreview";
 import MentionInput from "./MentionInput";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
 import { ThreadPosition } from "./extras";
 
 interface ReadOnlyTweetViewerProps {
-  tweets: Tweet[];
-  isThread: boolean;
+  content: Content;
   author: {
     name: string;
     handle: string;
@@ -19,18 +18,19 @@ interface ReadOnlyTweetViewerProps {
 }
 
 export default function ReadOnlyTweetViewer({
-  tweets,
-  isThread,
+  content,
   author,
   contentRefs,
   hasExtendedCharacters = true,
 }: ReadOnlyTweetViewerProps) {
+  const isThread = content.posts.length > 1;
+
   return (
     <div className="bg-gray-900 rounded-lg">
-      {tweets.map((tweet, index) => (
-        <div key={tweet.id} className="relative p-2 sm:p-4">
-          {/* Thread line - only show if more than one tweet */}
-          {isThread && index < tweets.length - 1 && (
+      {content.posts.map((post, index) => (
+        <div key={post.id} className="relative p-2 sm:p-4">
+          {/* Thread line - only show if more than one post */}
+          {isThread && index < content.posts.length - 1 && (
             <div
               className="absolute left-8 sm:left-10 w-0.5 bg-gray-800"
               style={{
@@ -70,10 +70,10 @@ export default function ReadOnlyTweetViewer({
                 </span>
               </div>
 
-              {/* Tweet content */}
+              {/* Post content */}
               <div ref={contentRefs?.[index]}>
                 <MentionInput
-                  value={tweet.content}
+                  value={post.content}
                   onChange={() => {}} // No-op function for displayOnly mode
                   className="text-white text-sm sm:text-base min-h-[60px] mt-2 w-full"
                   displayOnly
@@ -83,12 +83,12 @@ export default function ReadOnlyTweetViewer({
               </div>
 
               {/* Media Preview */}
-              {tweet.media && tweet.media.mediaIds?.length > 0 && (
+              {post.media && post.media.mediaIds?.length > 0 && (
                 <div className="mt-2 w-full">
                   <MediaPreview
-                    mediaIds={tweet.media.mediaIds}
-                    taggedUsers={tweet.media.taggedUsers || {}}
-                    descriptions={tweet.media.descriptions || {}}
+                    mediaIds={post.media.mediaIds}
+                    taggedUsers={post.media.taggedUsers || {}}
+                    descriptions={post.media.descriptions || {}}
                     isDraft={false}
                     getMediaUrl={async (id: string) => id} // Return the URL as-is since it's already a signed URL
                     onRemove={function (index: number): void {
@@ -103,7 +103,7 @@ export default function ReadOnlyTweetViewer({
                 <div className="flex justify-end items-center gap-1 sm:gap-3">
                   <ThreadPosition
                     position={index + 1}
-                    totalTweets={tweets.length}
+                    totalTweets={content.posts.length}
                   />
                 </div>
               </div>

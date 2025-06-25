@@ -99,11 +99,11 @@ export function KeyboardProvider({ children }: { children: React.ReactNode }) {
           e.preventDefault();
           window.dispatchEvent(new CustomEvent("newDraft"));
           break;
-        case "s": // Schedule current draft
+        case "s": // Save current draft (Ctrl+S) or Schedule (Ctrl+Shift+S)
           e.preventDefault();
           window.dispatchEvent(new CustomEvent("scheduleDraft"));
           break;
-        case "p": // Publish current draft
+        case "p": // Publish current draft (Ctrl+Shift+P)
           e.preventDefault();
           window.dispatchEvent(new CustomEvent("publishDraft"));
           break;

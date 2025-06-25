@@ -3,7 +3,7 @@ import { Slot, Tag, SlotManagerConfig, SlotManagerData } from "./slotStorage";
 
 export class SlotApiService {
   private static instance: SlotApiService;
-  private readonly API_BASE_URL = "/api/slots";
+  private readonly API_BASE_URL = "/api/users/slots";
 
   private constructor() {}
 

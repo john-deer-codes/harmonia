@@ -7,17 +7,18 @@ import React, {
   useCallback,
   useEffect,
 } from "react";
-import { Tweet, Thread, ThreadWithTweets, DraftStatus } from "@/types/drafts";
+import { Content, DraftStatus } from "@/types/drafts";
 import { v4 as uuidv4 } from "uuid";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 import { useTeam } from "./TeamContext";
 import { mapTabToTweetStatus, Tab } from "@/utils/tweetUtils";
 import { userPreferencesManager } from "@/utils/preferencesManager";
+import { useUserAccount } from "./account";
 
 type EditorState = {
   isVisible: boolean;
   selectedDraftId: string | null;
-  selectedDraftType: "thread" | null;
+  selectedDraftType: "content" | null;
   selectedItemStatus?: DraftStatus;
 };
 
@@ -27,8 +28,8 @@ type EditorContextType = {
   editorState: EditorState;
   showEditor: (draftId?: string) => void;
   hideEditor: () => void;
-  loadDraft: () => Promise<ThreadWithTweets | null>;
-  loadScheduledItem: () => Promise<ThreadWithTweets | null>;
+  loadDraft: () => Promise<Content | null>;
+  loadScheduledItem: () => Promise<Content | null>;
   refreshSidebar: () => void;
   refreshCounter: number;
   isSidebarVisible: boolean;
@@ -48,15 +49,9 @@ type EditorContextType = {
   isLoadingPreferences: boolean;
 
   // New storage-related methods
-  saveDraft: (
-    data: Tweet | { thread: Thread; tweets: Tweet[] },
-    immediate?: boolean
-  ) => Promise<void>;
-  deleteDraft: (id: string, type: "tweet" | "thread") => Promise<void>;
-  getDraftById: (
-    id: string,
-    type: "tweet" | "thread"
-  ) => Promise<Tweet | ThreadWithTweets | null>;
+  saveDraft: (data: Content, immediate?: boolean) => Promise<void>;
+  deleteDraft: (id: string, type: "content") => Promise<void>;
+  getDraftById: (id: string, type: "content") => Promise<Content | null>;
 };
 
 const EditorContext = createContext<EditorContextType | undefined>(undefined);
@@ -80,12 +75,9 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
   const {
     currentUserId,
     userDetails,
-    saveTweet,
-    saveThread,
-    deleteTweet: deleteStoredTweet,
-    deleteThread: deleteStoredThread,
-    getTweet,
-    getThreadWithTweets,
+    saveContent,
+    deleteContent,
+    getContent,
     refresh: refreshStorage,
     saveUserDetails,
   } = useDraftStorage();
@@ -95,6 +87,9 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     setSelectedTeamId,
     isTeamAdmin: checkIsTeamAdmin,
   } = useTeam();
+
+  // Get current social account for content creation
+  const { getCurrentSocialAccount } = useUserAccount();
 
   // Load user preferences on mount
   useEffect(() => {
@@ -176,7 +171,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
           setEditorState({
             isVisible: true,
             selectedDraftId: draftId,
-            selectedDraftType: "thread",
+            selectedDraftType: "content",
             selectedItemStatus: activeTab,
           });
         }
@@ -186,57 +181,79 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
       // Handle draft creation/editing
       if (activeTab === "drafts") {
         if (!draftId) {
-          // Create new tweet
-          console.log("Creating new tweet");
-          const threadNewId = `thread-${uuidv4()}`;
-          const tweetNewId = `tweet-${uuidv4()}`;
+          // Create new content
+          console.log("Creating new content");
 
+          // Get current social account ID
+          const currentSocialAccount = getCurrentSocialAccount?.();
+          const socialAccountId = currentSocialAccount?.id;
+
+          if (!socialAccountId) {
+            console.error("Cannot create content: No social account available");
+            // You could show a toast notification here or redirect to account setup
+            return;
+          }
+
+          const contentId = `content-${uuidv4()}`;
           const creationDate = new Date();
 
-          const newTweet: Tweet = {
-            id: tweetNewId,
-            content: "",
-            media: { mediaIds: [] },
-            createdAt: creationDate,
-            threadId: threadNewId,
-            position: 0,
-          };
-
-          const newThread: Thread = {
-            id: threadNewId,
-            userId: currentUserId || "guest-user",
+          const newContent: Content = {
+            id: contentId,
+            socialAccountId,
+            provider: "twitter",
+            posts: [
+              {
+                id: `post-${uuidv4()}`,
+                content: "",
+                media: { mediaIds: [] },
+                position: 0,
+              },
+            ],
             status: "draft",
-            tweetIds: [newTweet.id],
+            teamId: selectedTeamId || undefined,
+            scheduledFor: undefined,
+            requiresApproval: false,
+            tags: [],
+            checklist: [],
+            slotId: undefined,
+            campaignId: undefined,
+            metadata: {},
             createdAt: creationDate,
-            teamId: selectedTeamId ?? undefined,
+            updatedAt: creationDate,
           };
 
+          // Save the new content to storage first
           try {
-            await saveThread(newThread, [newTweet], true);
-            // await saveTweet(newTweet, true);
-
-            setEditorState({
-              isVisible: true,
-              selectedDraftId: newThread.id,
-              selectedDraftType: "thread",
-              selectedItemStatus: mapTabToTweetStatus(activeTab),
-            });
-            setRefreshCounter((prev) => prev + 1);
+            await saveContent(newContent, true);
           } catch (error) {
-            console.error("Error creating new tweet:", error);
+            console.error("Error saving new content:", error);
           }
+
+          setEditorState({
+            isVisible: true,
+            selectedDraftId: newContent.id,
+            selectedDraftType: "content",
+            selectedItemStatus: mapTabToTweetStatus(activeTab),
+          });
         } else {
+          // Edit existing content
           setEditorState({
             isVisible: true,
             selectedDraftId: draftId,
-            selectedDraftType: "thread",
+            selectedDraftType: "content",
             selectedItemStatus: mapTabToTweetStatus(activeTab),
           });
-          setRefreshCounter((prev) => prev + 1);
         }
       }
     },
-    [activeTab, selectedTeamId, saveThread, currentUserId, mapTabToTweetStatus]
+    [
+      activeTab,
+      selectedTeamId,
+      currentUserId,
+      mapTabToTweetStatus,
+      saveContent,
+      getCurrentSocialAccount,
+    ]
   );
 
   const hideEditor = useCallback(() => {
@@ -245,47 +262,42 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
       selectedDraftId: null,
       selectedDraftType: null,
     });
-    setRefreshCounter((prev) => prev + 1);
   }, []);
 
   // ================== Data Loading ==================
 
-  const loadScheduledItem =
-    useCallback(async (): Promise<ThreadWithTweets | null> => {
-      if (!editorState.selectedDraftId || !editorState.selectedDraftType) {
-        return null;
-      }
-
-      try {
-        const thread = await getThreadWithTweets(editorState.selectedDraftId);
-        if (
-          thread &&
-          (thread.status === "scheduled" || thread.status === "published")
-        ) {
-          return thread;
-        }
-
-        return null;
-      } catch (error) {
-        console.error("Error loading scheduled item:", error);
-        return null;
-      }
-    }, [
-      editorState.selectedDraftId,
-      editorState.selectedDraftType,
-      getTweet,
-      getThreadWithTweets,
-    ]);
-
-  const loadDraft = useCallback(async (): Promise<ThreadWithTweets | null> => {
+  const loadScheduledItem = useCallback(async (): Promise<Content | null> => {
     if (!editorState.selectedDraftId || !editorState.selectedDraftType) {
       return null;
     }
 
     try {
-      const thread = await getThreadWithTweets(editorState.selectedDraftId);
-      if (thread && thread.status === "draft") {
-        return thread;
+      const content = await getContent(editorState.selectedDraftId);
+      if (
+        content &&
+        (content.status === "scheduled" || content.status === "published")
+      ) {
+        return content;
+      }
+
+      return null;
+    } catch (error) {
+      console.error("Error loading scheduled item:", error);
+      return null;
+    }
+  }, [editorState.selectedDraftId, editorState.selectedDraftType, getContent]);
+
+  const loadDraft = useCallback(async (): Promise<Content | null> => {
+    if (!editorState.selectedDraftId || !editorState.selectedDraftType) {
+      return null;
+    }
+
+    try {
+      const content = await getContent(editorState.selectedDraftId);
+      if (content) {
+        // Return any content that exists, not just drafts
+        // The calling component can decide what to do based on status
+        return content;
       }
 
       return null;
@@ -293,82 +305,61 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
       console.error("Error loading draft:", error);
       return null;
     }
-  }, [
-    editorState.selectedDraftId,
-    editorState.selectedDraftType,
-    getTweet,
-    getThreadWithTweets,
-  ]);
+  }, [editorState.selectedDraftId, editorState.selectedDraftType, getContent]);
 
   // ================== Storage Operations ==================
 
   const saveDraft = useCallback(
-    async (
-      data: Tweet | { thread: Thread; tweets: Tweet[] },
-      immediate = false
-    ) => {
+    async (data: Content, immediate = false) => {
       try {
-        if ("thread" in data) {
-          // It's a thread with tweets
-          await saveThread(data.thread, data.tweets, immediate);
-        } else {
-          // It's a single tweet
-          await saveTweet(data, immediate);
-        }
+        await saveContent(data, immediate);
       } catch (error) {
         console.error("Error saving draft:", error);
         throw error;
       }
     },
-    [saveTweet, saveThread]
-  );
-
-  const deleteDraft = useCallback(
-    async (id: string, type: "tweet" | "thread") => {
-      try {
-        if (type === "tweet") {
-          await deleteStoredTweet(id);
-        } else {
-          await deleteStoredThread(id);
-        }
-
-        // Close editor if we're deleting the currently open item
-        if (editorState.selectedDraftId === id) {
-          hideEditor();
-        }
-      } catch (error) {
-        console.error("Error deleting draft:", error);
-        throw error;
-      }
-    },
-    [
-      deleteStoredTweet,
-      deleteStoredThread,
-      editorState.selectedDraftId,
-      hideEditor,
-    ]
-  );
-
-  const getDraftById = useCallback(
-    async (id: string, type: "tweet" | "thread") => {
-      try {
-        if (type === "tweet") {
-          return await getTweet(id);
-        } else {
-          return await getThreadWithTweets(id);
-        }
-      } catch (error) {
-        console.error("Error getting draft:", error);
-        return null;
-      }
-    },
-    [getTweet, getThreadWithTweets]
+    [saveContent]
   );
 
   const refreshSidebar = useCallback(() => {
     setRefreshCounter((prev) => prev + 1);
     refreshStorage(); // Also refresh the underlying storage
   }, [refreshStorage]);
+
+  const deleteDraft = useCallback(
+    async (id: string, type: "content") => {
+      try {
+        console.log("🔍 Deleting draft:", id);
+        await deleteContent(id);
+
+        // Close editor if we're deleting the currently open item
+        if (editorState.selectedDraftId === id) {
+          console.log("🔍 Deleted draft was currently open, hiding editor");
+          hideEditor();
+        }
+
+        // Always refresh sidebar after deletion to update the list
+        console.log("🔍 Refreshing sidebar after draft deletion");
+        refreshSidebar();
+      } catch (error) {
+        console.error("Error deleting draft:", error);
+        throw error;
+      }
+    },
+    [deleteContent, editorState.selectedDraftId, hideEditor, refreshSidebar]
+  );
+
+  const getDraftById = useCallback(
+    async (id: string, type: "content") => {
+      try {
+        return await getContent(id);
+      } catch (error) {
+        console.error("Error getting draft:", error);
+        return null;
+      }
+    },
+    [getContent]
+  );
 
   // ================== Keyboard Shortcuts ==================
 

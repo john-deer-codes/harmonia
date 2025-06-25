@@ -13,9 +13,8 @@ import {
   RefreshCw,
   User,
 } from "lucide-react";
-import { draftStorage } from "@/utils/localStorage";
 import { useUserAccount } from "./context/account";
-import { Thread, Tweet } from "@/types/drafts";
+import { Content } from "@/types/drafts";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 
 export interface CampaignSlotWithMetadata {
@@ -35,33 +34,12 @@ export interface CampaignSlotWithMetadata {
 }
 
 const BrandCampaignSlots: React.FC = () => {
-  const { editorState, setSubmitModalOpen, hideEditor, loadDraft } =
+  const { editorState, setSubmitModalOpen, hideEditor, loadDraft, saveDraft } =
     useEditor();
   const { id: userId } = useUserAccount();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { selectedTeamId } = useTeam();
-  const [allTweets, setAllTweets] = useState<Tweet[]>([]);
-  const [allThreads, setAllThreads] = useState<Thread[]>([]);
-
-  const { saveTweet, saveThread } = useDraftStorage();
-
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [tweets, threads] = await Promise.all([
-          await draftStorage.getTweets(),
-          await draftStorage.getThreads(),
-        ]);
-        setAllTweets(tweets);
-        setAllThreads(threads);
-      } catch (error) {
-        console.error("Failed to load tweets/threads:", error);
-      }
-    };
-
-    loadData();
-  }, []);
 
   const [isLoading, setIsLoading] = useState(true);
   const [campaignSlot, setCampaignSlot] = useState<
@@ -82,12 +60,12 @@ const BrandCampaignSlots: React.FC = () => {
         // Get the content campaign slot ID based on the selected draft
         let contentCampaignId: string | undefined;
 
-        const drafts = await loadDraft();
-        if (drafts) {
-          contentCampaignId = drafts.campaignId;
+        const content: Content | null = await loadDraft();
+        if (content) {
+          contentCampaignId = content.campaignId;
         }
 
-        // console.log("content campaign slot id", contentCampaignId);
+        console.log("content campaign slot id", contentCampaignId);
 
         // Check team permissions
         if (selectedTeamId !== userId) {
@@ -122,7 +100,7 @@ const BrandCampaignSlots: React.FC = () => {
             }
           } else {
             const data = await response.json();
-            // console.log(" data lol lol", data);
+            console.log(" data lol lol", data);
 
             const campaignData = data.campaign;
             const creatorData = data.campaignOwner;
@@ -163,7 +141,7 @@ const BrandCampaignSlots: React.FC = () => {
     };
 
     fetchCampaignSlotData();
-  }, [selectedTeamId, editorState.selectedDraftId, allTweets, allThreads]);
+  }, [selectedTeamId, editorState.selectedDraftId, loadDraft, campaignSlot]);
 
   const handleCampaignSlotSubmit = async () => {
     if (!campaignSlot) {
@@ -176,45 +154,25 @@ const BrandCampaignSlots: React.FC = () => {
     try {
       console.log("the content type", editorState.selectedDraftType);
 
-      if (editorState.selectedDraftType === "thread") {
-        const content = allThreads.find(
-          (t) => t.id === editorState.selectedDraftId
-        );
+      const content: Content | null = await loadDraft();
 
-        if (!content) {
-          toast.error("Thread content not found");
-          return;
-        }
-
-        // console.log(" content id ", content.tweetIds);
-
-        const updatedThreadTweets = content.tweetIds.map((eachTweetId) => {
-          const eachTweetInThread = allTweets.find(
-            (t) => t.id === eachTweetId
-          )!;
-          return {
-            ...eachTweetInThread,
-            campaignId: campaignSlot.id,
-            status: "pending_approval",
-            lastSaved: Date.now().toString(),
-          } as Tweet;
-        });
-
-        console.dir(updatedThreadTweets, { depth: null });
-
-        console.log("retrieved campaign slot id", campaignSlot.id);
-
-        await saveThread(
-          {
-            ...content,
-            campaignId: campaignSlot.id,
-            status: "pending_approval",
-            lastSaved: Date.now().toString(),
-          },
-          updatedThreadTweets,
-          true
-        );
+      if (!content) {
+        toast.error("Content not found");
+        return;
       }
+
+      console.log("retrieved campaign slot id", campaignSlot.id);
+
+      // Update content with campaign information and pending approval status
+      const updatedContent: Content = {
+        ...content,
+        campaignId: campaignSlot.id,
+        status: "pending_approval",
+        lastSaved: new Date().toISOString(),
+      };
+
+      // Save the updated content
+      await saveDraft(updatedContent, true);
 
       // User submits content for review
       const response = await fetch(`/api/campaigns/won/${campaignSlot.id}`, {
@@ -289,12 +247,6 @@ const BrandCampaignSlots: React.FC = () => {
           </h4>
         </div>
 
-        {/* <div className="flex items-center gap-2 text-gray-300">
-          <Calendar className="w-3 h-3 text-gray-400" />
-          <span>{new Date(parseInt(slot.startsAt)).toLocaleDateString()}</span>
-          <ArrowRight className="w-3 h-3 text-gray-400" />
-          <span>{new Date(parseInt(slot.endsAt)).toLocaleDateString()}</span>
-        </div> */}
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="flex items-center gap-1 text-gray-400">
             <CalendarDays className="w-3 h-3" />

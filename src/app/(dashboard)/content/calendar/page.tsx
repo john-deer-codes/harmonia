@@ -1,14 +1,46 @@
 // /app/content/calendar/page.tsx
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import CalendarView from "@/components/calendar/CalendarView";
 import { draftStorage } from "@/utils/localStorage";
 import { KeyboardProvider } from "@/contexts/keyboard-context";
 import { CalendarEvent } from "@/types/calendar";
-import { Loader2 } from "lucide-react";
-import { Tweet, Thread } from "@/types/drafts";
+import { Loader2, Globe, User, Users } from "lucide-react";
 import { Toast } from "@/components/ui/toast";
-import { useDraftStorage } from "@/hooks/useDraftStorage";
+import { Content } from "@/types/drafts";
+import { useUserAccount } from "@/components/editor/context/account";
+
+/**
+ * Get platform display name and icon
+ */
+const getPlatformInfo = (provider: string) => {
+  const platformMap = {
+    twitter: { name: "Twitter", icon: "🐦" },
+    linkedin: { name: "LinkedIn", icon: "💼" },
+    instagram: { name: "Instagram", icon: "📷" },
+    tiktok: { name: "TikTok", icon: "🎵" },
+    facebook: { name: "Facebook", icon: "📘" },
+    youtube: { name: "YouTube", icon: "📺" },
+  };
+  return (
+    platformMap[provider as keyof typeof platformMap] || {
+      name: provider,
+      icon: "🌐",
+    }
+  );
+};
+
+/**
+ * Get social account display name
+ */
+const getSocialAccountDisplayName = (account: any) => {
+  return (
+    account.alias ||
+    account.displayName ||
+    account.username ||
+    `${account.provider} Account`
+  );
+};
 
 export default function CalendarPage() {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
@@ -18,7 +50,77 @@ export default function CalendarPage() {
     type: "success" | "error" | "warning";
   } | null>(null);
   const refreshInterval = useRef<NodeJS.Timeout | null>(null);
-  const { saveTweet, saveThread } = useDraftStorage();
+
+  // Filter states
+  const [platformFilter, setPlatformFilter] = useState("");
+  const [socialAccountFilter, setSocialAccountFilter] = useState("");
+  const [teamFilter, setTeamFilter] = useState("");
+
+  const {
+    socialAccounts,
+    socialAccountTeamMemberships,
+    currentSocialAccountId,
+    currentTeamId,
+    id: userId,
+  } = useUserAccount();
+
+  // Get available platforms, social accounts, and teams based on user's data
+  const { availablePlatforms, availableSocialAccounts, availableTeams } =
+    useMemo(() => {
+      const platforms = new Set<string>();
+      const accounts: any[] = [];
+      const teams: any[] = [];
+
+      // Get all platforms and social accounts from user's accounts
+      if (socialAccounts) {
+        socialAccounts.forEach((account) => {
+          if (account.provider !== "google") {
+            // Exclude auth accounts
+            platforms.add(account.provider);
+            accounts.push(account);
+          }
+        });
+      }
+
+      // Get all teams from team memberships
+      if (socialAccountTeamMemberships) {
+        socialAccountTeamMemberships.forEach((membership) => {
+          membership.teams.forEach((team) => {
+            const existingTeam = teams.find((t) => t.id === team.id);
+            if (!existingTeam) {
+              teams.push({
+                ...team,
+                socialAccount: membership.socialAccount,
+              });
+            }
+          });
+        });
+      }
+
+      // Add personal team
+      if (userId) {
+        teams.unshift({
+          id: userId,
+          name: "Personal",
+          role: "owner",
+          socialAccount: null,
+        });
+      }
+
+      return {
+        availablePlatforms: Array.from(platforms),
+        availableSocialAccounts: accounts,
+        availableTeams: teams,
+      };
+    }, [socialAccounts, socialAccountTeamMemberships, userId]);
+
+  // Filter social accounts based on platform filter
+  const filteredSocialAccounts = useMemo(() => {
+    if (!platformFilter) return availableSocialAccounts;
+    return availableSocialAccounts.filter(
+      (account) => account.provider === platformFilter
+    );
+  }, [availableSocialAccounts, platformFilter]);
 
   // Load scheduled content and set up auto-refresh
   useEffect(() => {
@@ -26,31 +128,47 @@ export default function CalendarPage() {
       try {
         setLoading(true);
 
-        // // Get standalone scheduled tweets (those without threadId)
-        // const tweets = (await draftStorage.getTweets()).filter(
-        //   (t) => t.scheduledFor && !t.threadId
-        // );
+        // Get all content from storage
+        const allContents = await draftStorage.getContents();
 
-        // Get threads with scheduled dates
-        const threads = (await draftStorage.getThreads()).filter(
-          (t) => t.scheduledFor
+        // Filter content based on current filters
+        let filteredContents = allContents.filter(
+          (content) => content.scheduledFor
         );
 
-        // // Convert standalone tweets to calendar events
-        // const tweetEvents: CalendarEvent[] = tweets.map((tweet) =>
-        //   mapTweetToEvent(tweet)
-        // );
+        if (platformFilter) {
+          filteredContents = filteredContents.filter(
+            (content) => content.provider === platformFilter
+          );
+        }
 
-        // Convert threads to calendar events
-        const threadEvents: CalendarEvent[] = await Promise.all(
-          threads.map((thread) => mapThreadToEvent(thread))
+        if (socialAccountFilter) {
+          filteredContents = filteredContents.filter(
+            (content) => content.socialAccountId === socialAccountFilter
+          );
+        }
+
+        if (teamFilter && teamFilter !== "all") {
+          if (teamFilter === userId) {
+            // Personal team - content without teamId or with teamId === userId
+            filteredContents = filteredContents.filter(
+              (content) => !content.teamId || content.teamId === userId
+            );
+          } else {
+            // Specific team
+            filteredContents = filteredContents.filter(
+              (content) => content.teamId === teamFilter
+            );
+          }
+        }
+
+        // Convert content to calendar events
+        const contentEvents: CalendarEvent[] = await Promise.all(
+          filteredContents.map((content) => mapContentToEvent(content))
         );
 
-        // Combine all events and sort by date
-        const allEvents = [
-          // ...tweetEvents,
-          ...threadEvents,
-        ].sort(
+        // Sort by date
+        const allEvents = contentEvents.sort(
           (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime()
         );
 
@@ -78,45 +196,32 @@ export default function CalendarPage() {
         clearInterval(refreshInterval.current);
       }
     };
-  }, []);
+  }, [platformFilter, socialAccountFilter, teamFilter, userId]);
 
-  // // Convert a tweet to a calendar event
-  // const mapTweetToEvent = (tweet: Tweet): CalendarEvent => {
-  //   return {
-  //     id: tweet.id,
-  //     title:
-  //       tweet.content.slice(0, 50) + (tweet.content.length > 50 ? "..." : ""),
-  //     start: new Date(tweet.scheduledFor!),
-  //     type: "tweet",
-  //     tags: tweet.tags?.map((tag) => tag.name) || [],
-  //     isDeletable: true,
-  //     status: tweet.status,
-  //   };
-  // };
-
-  // Convert a thread to a calendar event
-  const mapThreadToEvent = async (thread: Thread): Promise<CalendarEvent> => {
-    const firstTweet = await draftStorage.getThreadPreview(thread.id);
+  // Convert content to a calendar event
+  const mapContentToEvent = async (
+    content: Content
+  ): Promise<CalendarEvent> => {
+    const firstPost = content.posts[0];
 
     return {
-      id: thread.id,
-      title: firstTweet
-        ? firstTweet.content.slice(0, 40) +
-          (firstTweet.content.length > 40 ? "..." : "")
-        : `Thread (${thread.tweetIds.length} tweets)`,
-      start: new Date(thread.scheduledFor!),
-      type: "thread",
-      tags: thread.tags?.map((tag) => tag.name) || [],
+      id: content.id,
+      title: firstPost
+        ? firstPost.content.slice(0, 40) +
+          (firstPost.content.length > 40 ? "..." : "")
+        : `Content (${content.posts.length} posts)`,
+      start: new Date(content.scheduledFor!),
+      type: content.posts.length > 1 ? "thread" : "tweet",
+      tags: content.tags || [],
       isDeletable: true,
-      status: thread.status,
+      status: content.status,
     };
   };
 
   // Handle event creation (creating an empty slot)
   const handleEventCreate = (eventData: Partial<CalendarEvent>) => {
     setToast({
-      message:
-        "Use the composer to create tweets or threads first, then schedule them.",
+      message: "Use the composer to create content first, then schedule it.",
       type: "warning",
     });
   };
@@ -124,42 +229,27 @@ export default function CalendarPage() {
   // Handle rescheduling events
   const handleEventUpdate = async (updatedEvent: CalendarEvent) => {
     try {
-      const tweets = await draftStorage.getTweets();
-      const threads = await draftStorage.getThreads();
+      const contents = await draftStorage.getContents();
+      const content = contents.find((c) => c.id === updatedEvent.id);
 
-      const tweet = tweets.find((t) => t.id === updatedEvent.id);
-      const thread = threads.find((t) => t.id === updatedEvent.id);
-
-      if (tweet) {
-        const updatedTweet = {
-          ...tweet,
+      if (content) {
+        const updatedContent = {
+          ...content,
           scheduledFor: updatedEvent.start,
         };
-        await saveTweet(updatedTweet, true);
+        await draftStorage.saveContent(updatedContent, true);
 
         setToast({
-          message: "Tweet rescheduled successfully",
+          message: "Content rescheduled successfully",
           type: "success",
         });
-      } else if (thread) {
-        const updatedThread = {
-          ...thread,
-          scheduledFor: updatedEvent.start,
-        };
-        const threadTweets = tweets.filter((t) => t.threadId === thread.id);
-        await saveThread(updatedThread, threadTweets, true);
 
-        setToast({
-          message: "Thread rescheduled successfully",
-          type: "success",
-        });
+        setEvents((prev) =>
+          prev.map((event) =>
+            event.id === updatedEvent.id ? updatedEvent : event
+          )
+        );
       }
-
-      setEvents((prev) =>
-        prev.map((event) =>
-          event.id === updatedEvent.id ? updatedEvent : event
-        )
-      );
     } catch (error) {
       console.error("Error updating event:", error);
       setToast({
@@ -184,42 +274,26 @@ export default function CalendarPage() {
   // Handle unscheduling (removing schedule but keeping as draft)
   const handleEventDelete = async (eventToDelete: CalendarEvent) => {
     try {
-      const tweets = await draftStorage.getTweets();
-      const threads = await draftStorage.getThreads();
+      const contents = await draftStorage.getContents();
+      const content = contents.find((c) => c.id === eventToDelete.id);
 
-      const tweet = tweets.find((t) => t.id === eventToDelete.id);
-      const thread = threads.find((t) => t.id === eventToDelete.id);
-
-      if (tweet) {
-        const updatedTweet = {
-          ...tweet,
+      if (content) {
+        const updatedContent = {
+          ...content,
           status: "draft" as const,
           scheduledFor: undefined,
         };
-        await saveTweet(updatedTweet, true);
+        await draftStorage.saveContent(updatedContent, true);
 
         setToast({
-          message: "Tweet unscheduled and moved to drafts",
+          message: "Content unscheduled and moved to drafts",
           type: "success",
         });
-      } else if (thread) {
-        const updatedThread = {
-          ...thread,
-          status: "draft" as const,
-          scheduledFor: undefined,
-        };
-        const threadTweets = tweets.filter((t) => t.threadId === thread.id);
-        await saveThread(updatedThread, threadTweets, true);
 
-        setToast({
-          message: "Thread unscheduled and moved to drafts",
-          type: "success",
-        });
+        setEvents((prev) =>
+          prev.filter((event) => event.id !== eventToDelete.id)
+        );
       }
-
-      setEvents((prev) =>
-        prev.filter((event) => event.id !== eventToDelete.id)
-      );
     } catch (error) {
       console.error("Error deleting event:", error);
       setToast({
@@ -235,6 +309,89 @@ export default function CalendarPage() {
   return (
     <KeyboardProvider>
       <div className="h-screen bg-black text-gray-100 flex flex-col">
+        {/* Filters section - moved above the calendar */}
+        <div className="p-4 border-b border-neutral-800">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Platform Filter */}
+            <div>
+              <label className="block text-sm font-medium text-neutral-300 mb-2 flex items-center">
+                <Globe className="h-4 w-4 mr-1" />
+                Platform
+              </label>
+              <select
+                className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                value={platformFilter}
+                onChange={(e) => {
+                  setPlatformFilter(e.target.value);
+                  setSocialAccountFilter(""); // Reset social account when platform changes
+                }}
+              >
+                <option value="">All Platforms</option>
+                {availablePlatforms.map((platform) => {
+                  const platformInfo = getPlatformInfo(platform);
+                  return (
+                    <option key={platform} value={platform}>
+                      {platformInfo.icon} {platformInfo.name}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            {/* Social Account Filter */}
+            <div>
+              <label className="block text-sm font-medium text-neutral-300 mb-2 flex items-center">
+                <User className="h-4 w-4 mr-1" />
+                Social Account
+              </label>
+              <select
+                className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                value={socialAccountFilter}
+                onChange={(e) => setSocialAccountFilter(e.target.value)}
+                disabled={filteredSocialAccounts.length === 0}
+              >
+                <option value="">
+                  {platformFilter
+                    ? `All ${getPlatformInfo(platformFilter).name} Accounts`
+                    : "All Accounts"}
+                </option>
+                {filteredSocialAccounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {getPlatformInfo(account.provider).icon}{" "}
+                    {getSocialAccountDisplayName(account)}
+                  </option>
+                ))}
+              </select>
+              {platformFilter && filteredSocialAccounts.length === 0 && (
+                <p className="text-xs text-neutral-500 mt-1">
+                  No {getPlatformInfo(platformFilter).name} accounts connected
+                </p>
+              )}
+            </div>
+
+            {/* Team Filter */}
+            <div>
+              <label className="block text-sm font-medium text-neutral-300 mb-2 flex items-center">
+                <Users className="h-4 w-4 mr-1" />
+                Team
+              </label>
+              <select
+                className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                value={teamFilter}
+                onChange={(e) => setTeamFilter(e.target.value)}
+              >
+                <option value="">All Teams</option>
+                {availableTeams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.id === userId ? "👤 Personal" : `👥 ${team.name}`} (
+                    {team.role})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
         {loading ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="flex flex-col items-center gap-3">
@@ -252,6 +409,9 @@ export default function CalendarPage() {
             onEventDrop={handleEventDrop}
             onEventDelete={handleEventDelete}
             timezone={userTimezone}
+            platformFilter={platformFilter}
+            socialAccountFilter={socialAccountFilter}
+            teamFilter={teamFilter}
           />
         )}
 

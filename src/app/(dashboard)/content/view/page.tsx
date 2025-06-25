@@ -413,11 +413,16 @@ const ContentManagementPage = () => {
       const currentTeamValidForAccount = selectedAccountTeams.some(
         (team) => team.id === teamId
       );
-      if (!currentTeamValidForAccount) {
+      if (teamId && !currentTeamValidForAccount) {
         setTeamId("");
       }
       // Reset explicitly cleared flag when user selects a filter
       setHasExplicitlyCleared(false);
+    } else {
+      // Clear team filter when no social account is selected
+      if (teamId) {
+        setTeamId("");
+      }
     }
   }, [socialAccountId, selectedAccountTeams, teamId]);
 
@@ -600,26 +605,27 @@ const ContentManagementPage = () => {
               <label className="block text-sm font-medium text-neutral-300 mb-2">
                 Team Context
               </label>
-              <select
-                value={teamId}
-                onChange={(e) => {
-                  setTeamId(e.target.value);
-                  setPage(1);
-                }}
-                disabled={!socialAccountId}
-                className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <option value="">
-                  {socialAccountId
-                    ? "Personal Content Only"
-                    : "Select account first"}
-                </option>
-                {selectedAccountTeams.map((team) => (
-                  <option key={team.id} value={team.id}>
-                    {team.name} ({team.role})
-                  </option>
-                ))}
-              </select>
+              {!socialAccountId ? (
+                <div className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-500 text-center">
+                  Select a social account first
+                </div>
+              ) : (
+                <select
+                  value={teamId}
+                  onChange={(e) => {
+                    setTeamId(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">All Teams</option>
+                  {selectedAccountTeams.map((team) => (
+                    <option key={team.id} value={team.id}>
+                      {team.name} ({team.role})
+                    </option>
+                  ))}
+                </select>
+              )}
               {!socialAccountId && (
                 <p className="text-xs text-neutral-500 mt-1">
                   Select a social account to see available teams

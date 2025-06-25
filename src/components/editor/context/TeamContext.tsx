@@ -32,6 +32,7 @@ interface TeamContextType {
   getTeamProfileImageUrl: (teamId?: string | null) => string | null;
   getCurrentSubscriptionType: () => string;
   getCurrentVerificationType: () => string | null;
+  isPersonalTeam: (teamId: string) => boolean;
 }
 
 const TeamContext = createContext<TeamContextType | undefined>(undefined);
@@ -41,6 +42,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     id: userId,
     teamMemberships,
     socialAccountTeamMemberships,
+    socialAccounts,
     getAvatar,
     handle,
     name,
@@ -73,11 +75,37 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     </div>
   );
 
+  // Helper function to check if a team is the user's personal team
+  const isPersonalTeam = useCallback(
+    (teamId: string): boolean => {
+      if (!socialAccountTeamMemberships || !socialAccounts) return false;
+
+      // Get the user's social account IDs (excluding Google)
+      const userSocialAccountIds = socialAccounts
+        .filter((account) => account.provider !== "google")
+        .map((account) => account.id);
+
+      if (userSocialAccountIds.length === 0) return false;
+
+      // Check if this team is owned by one of the user's social accounts
+      for (const membership of socialAccountTeamMemberships) {
+        const team = membership.teams.find((t) => t.id === teamId);
+        if (team && team.ownerSocialAccount) {
+          // Check if the team owner's social account belongs to this user
+          return userSocialAccountIds.includes(team.ownerSocialAccount.id);
+        }
+      }
+
+      return false;
+    },
+    [socialAccountTeamMemberships, socialAccounts]
+  );
+
   // Helper function to get social account data for a team (prioritizes new system)
   const getTeamSocialAccount = useCallback(
     (teamId: string) => {
-      // If it's the user's personal team, return current social account
-      if (teamId === userId) {
+      // Check if it's a personal team - if so, return current social account
+      if (isPersonalTeam(teamId)) {
         return getCurrentSocialAccount?.();
       }
 
@@ -93,7 +121,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
 
       return null;
     },
-    [userId, getCurrentSocialAccount, socialAccountTeamMemberships]
+    [isPersonalTeam, getCurrentSocialAccount, socialAccountTeamMemberships]
   );
 
   // Function to get team avatar (prioritizes social account data)
@@ -102,7 +130,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
       const targetTeamId = teamId || selectedTeamId;
 
       // If it's the user's personal team, use current social account avatar
-      if (!targetTeamId || targetTeamId === userId) {
+      if (!targetTeamId || isPersonalTeam(targetTeamId)) {
         return getAvatar(); // This already prioritizes social account avatar
       }
 
@@ -153,7 +181,13 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
         />
       );
     },
-    [selectedTeamId, userId, getAvatar, getTeamSocialAccount, teamMemberships]
+    [
+      selectedTeamId,
+      isPersonalTeam,
+      getAvatar,
+      getTeamSocialAccount,
+      teamMemberships,
+    ]
   );
 
   // Function to get team handle (prioritizes social account data)
@@ -162,7 +196,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
       const targetTeamId = teamId || selectedTeamId;
 
       // If it's the user's personal team, use current social account handle
-      if (!targetTeamId || targetTeamId === userId) {
+      if (!targetTeamId || isPersonalTeam(targetTeamId)) {
         return getCurrentHandle?.() || handle;
       }
 
@@ -192,7 +226,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     },
     [
       selectedTeamId,
-      userId,
+      isPersonalTeam,
       getCurrentHandle,
       handle,
       getTeamSocialAccount,
@@ -206,7 +240,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
       const targetTeamId = teamId || selectedTeamId;
 
       // If it's the user's personal team, use current social account name
-      if (!targetTeamId || targetTeamId === userId) {
+      if (!targetTeamId || isPersonalTeam(targetTeamId)) {
         return getCurrentDisplayName?.() || name;
       }
 
@@ -236,7 +270,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     },
     [
       selectedTeamId,
-      userId,
+      isPersonalTeam,
       getCurrentDisplayName,
       name,
       getTeamSocialAccount,
@@ -250,7 +284,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
       const targetTeamId = teamId || selectedTeamId;
 
       // If it's the user's personal team, get current social account profile image
-      if (!targetTeamId || targetTeamId === userId) {
+      if (!targetTeamId || isPersonalTeam(targetTeamId)) {
         return getCurrentSocialAccount?.()?.profileImageUrl || null;
       }
 
@@ -278,7 +312,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     },
     [
       selectedTeamId,
-      userId,
+      isPersonalTeam,
       getCurrentSocialAccount,
       getTeamSocialAccount,
       teamMemberships,
@@ -344,160 +378,75 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     [currentSocialAccountId, switchSocialAccount]
   );
 
-  // Transform teamMemberships to teams array
+  // Build teams list from team memberships
   useEffect(() => {
-    console.log("TeamContext - teamMemberships data:", {
-      userId,
-      teamMemberships,
-    });
+    const buildTeamsList = () => {
+      const allTeams: Team[] = [];
 
-    if (userId && teamMemberships && Array.isArray(teamMemberships)) {
-      // Deduplicate teams by team ID to prevent duplicate entries
-      const uniqueTeamMemberships = teamMemberships.reduce(
-        (acc: any[], membership) => {
-          if (!membership || !membership.team) return acc;
-
-          const existingTeam = acc.find(
-            (m) => m.team.id === membership.team.id
-          );
-          if (!existingTeam) {
-            acc.push(membership);
-          }
-          return acc;
-        },
-        []
-      );
-
-      // Map team memberships to team format with proper null checking
-      const memberTeams = uniqueTeamMemberships
-        .filter((membership) => membership && membership.team) // Filter out any invalid entries
-        .map((membership) => {
-          console.log("TeamContext - processing membership:", membership);
-          try {
-            return {
+      // Add teams from both legacy and new system
+      if (teamMemberships && teamMemberships.length > 0) {
+        teamMemberships.forEach((membership) => {
+          if (membership?.team) {
+            allTeams.push({
               id: membership.team.id,
-              name:
-                membership.team.id == userId
-                  ? "Personal"
-                  : membership.team.name || "Unknown Team",
-              role: membership.role || "member",
+              name: membership.team.name,
+              role: membership.role,
               subscriptionType:
-                membership.team.owner?.subscriptionType ?? "None",
-            };
-          } catch (error) {
-            console.error(
-              "Error processing team membership:",
-              error,
-              membership
-            );
-            return {
-              id: membership.team?.id || "unknown",
-              name: "Error Team",
-              role: "member",
-              subscriptionType: "None",
-            };
+                membership.team.owner?.subscriptionType || "None",
+            });
           }
         });
+      }
 
-      setTeams([...memberTeams]);
-
-      // Auto-detect newly created team for users who just connected a social account
-      const autoSwitchToNewTeam = async () => {
-        try {
-          // Check URL parameters for social account connection success
-          const urlParams = new URLSearchParams(window.location.search);
-          const twitterConnected =
-            urlParams.get("twitter_connected") === "true";
-          const linkedinConnected =
-            urlParams.get("linkedin_connected") === "true";
-          const socialAccountConnected = twitterConnected || linkedinConnected;
-
-          if (socialAccountConnected) {
-            const provider = twitterConnected ? "Twitter" : "LinkedIn";
-            console.log(
-              `🔍 Detected ${provider} connection, checking for new team...`
-            );
-
-            // Find a team where the user is the owner (auto-created team)
-            const ownedTeam = memberTeams.find(
-              (team) => team.role === "owner" && team.id !== userId
-            );
-
-            if (ownedTeam && (!selectedTeamId || selectedTeamId === userId)) {
-              console.log(
-                "✅ Auto-switching to newly created team:",
-                ownedTeam.name
-              );
-
-              // Transfer any in-memory drafts to the new team before switching
-              await transferMemoryDraftsToTeam(ownedTeam.id);
-
-              // Switch to the new team
-              setSelectedTeamId(ownedTeam.id);
-              await userPreferencesManager.setSelectedTeam(ownedTeam.id);
-
-              // Clean up URL parameters
-              const newUrl = new URL(window.location.href);
-              newUrl.searchParams.delete("twitter_connected");
-              newUrl.searchParams.delete("linkedin_connected");
-              window.history.replaceState({}, "", newUrl.toString());
-
-              console.log(
-                "🎉 Successfully switched to team and transferred drafts"
-              );
-              return; // Exit early, we've handled the auto-switch
+      // Also add teams from social account team memberships
+      if (
+        socialAccountTeamMemberships &&
+        socialAccountTeamMemberships.length > 0
+      ) {
+        socialAccountTeamMemberships.forEach((membership) => {
+          membership.teams.forEach((team) => {
+            if (!allTeams.find((t) => t.id === team.id)) {
+              allTeams.push({
+                id: team.id,
+                name: team.name,
+                role: team.role,
+                subscriptionType:
+                  team.ownerSocialAccount?.metadata?.subscriptionType || "None",
+              });
             }
-          }
-        } catch (error) {
-          console.error("Failed to auto-switch to new team:", error);
-        }
+          });
+        });
+      }
 
-        // Default behavior: use personal team if no team is selected and we're done loading
-        if (!selectedTeamId && !isLoadingSelectedTeam) {
-          setSelectedTeamId(userId);
-        }
-      };
+      console.log("🏢 Built teams list:", allTeams);
+      setTeams(allTeams);
+    };
 
-      autoSwitchToNewTeam();
-    }
-  }, [userId, teamMemberships, selectedTeamId, isLoadingSelectedTeam]);
+    buildTeamsList();
+  }, [teamMemberships, socialAccountTeamMemberships]);
 
   // Function to transfer in-memory drafts to a team
   const transferMemoryDraftsToTeam = async (teamId: string) => {
     try {
       console.log("🔄 Transferring memory drafts to team:", teamId);
 
-      // Get all current drafts that don't have a teamId set (memory drafts)
-      const [tweets, threads] = await Promise.all([
-        draftStorage.getTweets(),
-        draftStorage.getThreads(),
-      ]);
+      // Get all current content that doesn't have a teamId set (memory drafts)
+      const contents = await draftStorage.getContents();
 
-      // Find drafts without team assignment (stored in memory/personal)
-      const memoryTweets = tweets.filter((tweet) => !tweet);
-      const memoryThreads = threads.filter((thread) => !thread.teamId);
+      // Find content without team assignment (stored in memory/personal)
+      const memoryContents = contents.filter((content) => !content.teamId);
 
-      if (memoryTweets.length === 0 && memoryThreads.length === 0) {
+      if (memoryContents.length === 0) {
         console.log("No memory drafts to transfer");
         return;
       }
 
-      console.log(
-        `Found ${memoryTweets.length} tweets and ${memoryThreads.length} threads to transfer`
-      );
+      console.log(`Found ${memoryContents.length} content items to transfer`);
 
-      // Update tweets to belong to the new team
-      for (const tweet of memoryTweets) {
-        const updatedTweet = { ...tweet, teamId };
-        await draftStorage.saveTweet(updatedTweet, true); // immediate save
-      }
-
-      // Update threads to belong to the new team
-      for (const thread of memoryThreads) {
-        const threadTweets = tweets.filter((t) => t.threadId === thread.id);
-        const updatedThread = { ...thread, teamId };
-        const updatedTweets = threadTweets.map((t) => ({ ...t, teamId }));
-        await draftStorage.saveThread(updatedThread, updatedTweets, true); // immediate save
+      // Update content to belong to the new team
+      for (const content of memoryContents) {
+        const updatedContent = { ...content, teamId };
+        await draftStorage.saveContent(updatedContent, true); // immediate save
       }
 
       console.log("✅ Successfully transferred drafts to team");
@@ -508,7 +457,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
 
   // Function to check if user has leadership role on a team
   const isTeamAdmin = (teamId: string): boolean => {
-    if (teamId === userId) return true; // User is always admin of personal team
+    if (isPersonalTeam(teamId)) return true; // User is always admin of personal team
 
     const team = teamMemberships?.find(
       (t) => t && t.team && t.team.id === teamId
@@ -521,7 +470,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
   // Function to get current subscription type (personal or team)
   const getTeamSubscriptionType = useCallback((): string => {
     // If no team selected or personal team selected, use current social account subscription
-    if (!selectedTeamId || selectedTeamId === userId) {
+    if (!selectedTeamId || isPersonalTeam(selectedTeamId)) {
       return getCurrentSubscriptionType?.() || userSubscriptionType || "None";
     }
 
@@ -547,7 +496,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     return selectedTeam?.subscriptionType || "None";
   }, [
     selectedTeamId,
-    userId,
+    isPersonalTeam,
     getCurrentSubscriptionType,
     userSubscriptionType,
     teams,
@@ -557,7 +506,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
   // Function to get current verification type (for badge display)
   const getTeamVerificationType = useCallback((): string | null => {
     // If no team selected or personal team selected, use current social account verification
-    if (!selectedTeamId || selectedTeamId === userId) {
+    if (!selectedTeamId || isPersonalTeam(selectedTeamId)) {
       return getCurrentVerificationType?.() || userVerifiedType;
     }
 
@@ -594,12 +543,72 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     );
   }, [
     selectedTeamId,
-    userId,
+    isPersonalTeam,
     getTeamSocialAccount,
     teamMemberships,
     getCurrentVerificationType,
     userVerifiedType,
   ]);
+
+  // Handle team auto-switching and default selection
+  useEffect(() => {
+    const autoSwitchToNewTeam = async () => {
+      try {
+        // Check URL parameters for social account connection success
+        const urlParams = new URLSearchParams(window.location.search);
+        const twitterConnected = urlParams.get("twitter_connected") === "true";
+        const linkedinConnected =
+          urlParams.get("linkedin_connected") === "true";
+        const socialAccountConnected = twitterConnected || linkedinConnected;
+
+        if (socialAccountConnected) {
+          const provider = twitterConnected ? "Twitter" : "LinkedIn";
+          console.log(
+            `🔍 Detected ${provider} connection, checking for new team...`
+          );
+
+          // Find a team where the user is the owner (auto-created team)
+          const ownedTeam = teams.find(
+            (team) => team.role === "owner" && !isPersonalTeam(team.id)
+          );
+
+          if (
+            ownedTeam &&
+            (!selectedTeamId || isPersonalTeam(selectedTeamId))
+          ) {
+            console.log(
+              "✅ Auto-switching to newly created team:",
+              ownedTeam.name
+            );
+
+            // Transfer any in-memory drafts to the new team before switching
+            await transferMemoryDraftsToTeam(ownedTeam.id);
+
+            // Switch to the new team
+            setSelectedTeamId(ownedTeam.id);
+            await userPreferencesManager.setSelectedTeam(ownedTeam.id);
+
+            // Clean up URL parameters
+            const newUrl = new URL(window.location.href);
+            newUrl.searchParams.delete("twitter_connected");
+            newUrl.searchParams.delete("linkedin_connected");
+            window.history.replaceState({}, "", newUrl.toString());
+
+            console.log(
+              "🎉 Successfully switched to team and transferred drafts"
+            );
+            return; // Exit early, we've handled the auto-switch
+          }
+        }
+      } catch (error) {
+        console.error("Failed to auto-switch to new team:", error);
+      }
+    };
+
+    if (teams.length > 0) {
+      autoSwitchToNewTeam();
+    }
+  }, [teams, selectedTeamId, isPersonalTeam]);
 
   return (
     <TeamContext.Provider
@@ -615,6 +624,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
         getTeamProfileImageUrl,
         getCurrentSubscriptionType: getTeamSubscriptionType,
         getCurrentVerificationType: getTeamVerificationType,
+        isPersonalTeam,
       }}
     >
       {children}

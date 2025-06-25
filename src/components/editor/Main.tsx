@@ -2,8 +2,8 @@
 "use client";
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
-  Tweet,
-  Thread,
+  Content,
+  ContentPost,
   UnifiedTweetComposerProps,
   DraftStatus,
   TaggedUser,
@@ -42,19 +42,15 @@ import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
 import { useTeam } from "./context/TeamContext";
 import { WritingPromptBase } from "../WritingPrompt/WritingPromptBase";
 import { SyncStatus } from "../ui/SyncStatus";
-import crypto from "crypto";
+import { createHash } from "crypto";
 import toast from "react-hot-toast";
 import PublishConfirmationModal from "./PublishConfirmationModal";
 import { TeamSocialAccountDebug } from "../debug/TeamSocialAccountDebug";
 import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
 import { useSearchParams } from "next/navigation";
+import Image from "next/image";
 
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
-
-interface ThreadContent {
-  thread: Thread;
-  tweets: Tweet[];
-}
 
 interface MediaUploadStatus {
   [key: string]: "uploading" | "success" | "error";
@@ -69,30 +65,23 @@ interface ContentState {
 }
 
 // Hash generation utility
-const generateContentHash = (threadContent: ThreadContent): string => {
+const generateContentHash = (content: Content): string => {
   const hashInput = {
-    thread: {
-      id: threadContent.thread.id,
-      status: threadContent.thread.status,
-      scheduledFor: threadContent.thread.scheduledFor,
-      teamId: threadContent.thread.teamId,
-      tweetIds: threadContent.thread.tweetIds,
-    },
-    tweets: threadContent.tweets.map((tweet) => ({
-      id: tweet.id,
-      content: tweet.content.trim(),
-      mediaIds: tweet.media?.mediaIds || [],
-      taggedUsers: tweet.media?.taggedUsers || {},
-      descriptions: tweet.media?.descriptions || {},
-      threadId: tweet.threadId,
-      position: tweet.position,
+    id: content.id,
+    status: content.status,
+    scheduledFor: content.scheduledFor,
+    teamId: content.teamId,
+    posts: content.posts.map((post) => ({
+      id: post.id,
+      content: post.content.trim(),
+      mediaIds: post.media?.mediaIds || [],
+      taggedUsers: post.media?.taggedUsers || {},
+      descriptions: post.media?.descriptions || {},
+      position: post.position,
     })),
   };
 
-  return crypto
-    .createHash("md5")
-    .update(JSON.stringify(hashInput))
-    .digest("hex");
+  return createHash("md5").update(JSON.stringify(hashInput)).digest("hex");
 };
 
 export default function PlayGround({
@@ -153,20 +142,27 @@ export default function PlayGround({
   const [showScheduler, setShowScheduler] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showBasePrompt, setShowBasePrompt] = useState(true);
-  const [threadContent, setThreadContent] = useState<ThreadContent>({
-    thread: {
-      id: "",
-      userId: "",
-      tweetIds: [],
-      createdAt: new Date(),
-      status: "draft",
-    },
-    tweets: [],
+  const [threadContent, setThreadContent] = useState<Content>({
+    id: "",
+    socialAccountId: "",
+    provider: "twitter",
+    posts: [],
+    status: "draft",
+    teamId: selectedTeamId || undefined,
+    scheduledFor: undefined,
+    requiresApproval: false,
+    tags: [],
+    checklist: [],
+    slotId: undefined,
+    campaignId: undefined,
+    metadata: {},
+    createdAt: new Date(),
+    updatedAt: new Date(),
   });
   const [mediaUploadStatus, setMediaUploadStatus] = useState<MediaUploadStatus>(
     {}
   );
-  const [currentlyEditedTweet, setCurrentlyEditedTweet] = useState<number>(0);
+  const [currentlyEditedPost, setCurrentlyEditedPost] = useState(0);
   const isInitializingRef = useRef(false);
 
   // Enhanced content state tracking
@@ -199,7 +195,7 @@ export default function PlayGround({
 
   // ================== Hash-based Change Detection ==================
 
-  const updateContentHash = useCallback((newThreadContent: ThreadContent) => {
+  const updateContentHash = useCallback((newThreadContent: Content) => {
     const newHash = generateContentHash(newThreadContent);
     setContentState((prev) => ({
       ...prev,
@@ -212,7 +208,7 @@ export default function PlayGround({
     return contentState.currentHash !== contentState.lastSavedHash;
   }, [contentState.currentHash, contentState.lastSavedHash]);
 
-  const markContentAsSaved = useCallback((threadContent: ThreadContent) => {
+  const markContentAsSaved = useCallback((threadContent: Content) => {
     const hash = generateContentHash(threadContent);
     setContentState((prev) => ({
       ...prev,
@@ -223,24 +219,36 @@ export default function PlayGround({
 
   // ================== Validation Functions ==================
 
-  const validateTweets = (): boolean => {
+  const validateTweetsLength = useCallback((): boolean => {
     const STANDARD_LIMIT = 280;
     const EXTENDED_LIMIT = 25000;
     const subscriptionType = getCurrentSubscriptionType();
     const hasExtendedCharacters = subscriptionType !== "None";
     const MAX_CHARS = hasExtendedCharacters ? EXTENDED_LIMIT : STANDARD_LIMIT;
 
-    const invalidTweets = threadContent.tweets.filter(
+    return !threadContent.posts.some(
+      (tweet) => tweet.content.length > MAX_CHARS
+    );
+  }, [threadContent.posts, getCurrentSubscriptionType]);
+
+  const validateTweets = useCallback((): boolean => {
+    const STANDARD_LIMIT = 280;
+    const EXTENDED_LIMIT = 25000;
+    const subscriptionType = getCurrentSubscriptionType();
+    const hasExtendedCharacters = subscriptionType !== "None";
+    const MAX_CHARS = hasExtendedCharacters ? EXTENDED_LIMIT : STANDARD_LIMIT;
+
+    const invalidTweets = threadContent.posts.filter(
       (tweet) => tweet.content.length > MAX_CHARS
     );
 
     if (invalidTweets.length > 0) {
       const position =
-        threadContent.tweets.findIndex(
+        threadContent.posts.findIndex(
           (tweet) => tweet.content.length > MAX_CHARS
         ) + 1;
       const message =
-        threadContent.tweets.length > 1
+        threadContent.posts.length > 1
           ? `Tweet ${position} exceeds ${MAX_CHARS} characters`
           : `Tweet exceeds ${MAX_CHARS} characters`;
 
@@ -248,19 +256,7 @@ export default function PlayGround({
       return false;
     }
     return true;
-  };
-
-  const validateTweetsLength = (): boolean => {
-    const STANDARD_LIMIT = 280;
-    const EXTENDED_LIMIT = 25000;
-    const subscriptionType = getCurrentSubscriptionType();
-    const hasExtendedCharacters = subscriptionType !== "None";
-    const MAX_CHARS = hasExtendedCharacters ? EXTENDED_LIMIT : STANDARD_LIMIT;
-
-    return !threadContent.tweets.some(
-      (tweet) => tweet.content.length > MAX_CHARS
-    );
-  };
+  }, [threadContent.posts, getCurrentSubscriptionType]);
 
   const isValidToPublish = validateTweetsLength();
 
@@ -273,14 +269,456 @@ export default function PlayGround({
   const isValidAndAuthorized =
     isValidToPublish && canUserPublish && hasTwitterConnected;
 
-  // Handler for connecting Twitter account
-  const handleConnectAccount = () => {
+  // ================== Publishing Actions ==================
+
+  const handleConnectAccount = useCallback(() => {
     setShowConnectTwitterModal(true);
-  };
+  }, []);
+
+  const handlePublish = useCallback(async () => {
+    if (!validateTweets()) return;
+    setShowPublishConfirmation(true);
+  }, [validateTweets]);
+
+  const handleSaveAsDraft = useCallback(async () => {
+    try {
+      // Prevent auto-save during manual save
+      setSaveState((prev) => ({ ...prev, isProcessing: true }));
+
+      const draftThread: Content = {
+        ...threadContent,
+        status: "draft",
+        teamId: selectedTeamId || threadContent.teamId,
+        updatedAt: new Date(), // Update the timestamp
+      };
+
+      // Do final save with immediate sync
+      await saveDraft(draftThread, true);
+
+      // Mark content as saved
+      markContentAsSaved(draftThread);
+
+      // Refresh sidebar to show updated content
+      refreshSidebar();
+
+      // Show success feedback
+      toast.success(
+        threadContent.posts.length > 1
+          ? "Thread saved as draft"
+          : "Tweet saved as draft"
+      );
+
+      // Close the editor after a brief delay to allow toast to show
+      setTimeout(() => {
+        hideEditor();
+      }, 500);
+    } catch (error) {
+      console.error("Error saving draft:", error);
+      toast.error("Failed to save draft. Please try again.");
+    } finally {
+      setSaveState((prev) => ({ ...prev, isProcessing: false }));
+    }
+  }, [
+    threadContent,
+    selectedTeamId,
+    saveDraft,
+    markContentAsSaved,
+    refreshSidebar,
+    hideEditor,
+  ]);
+
+  // ================== Initialization & Loading Effects ==================
+
+  // Reset editor content when editor is hidden or draft ID changes
+  useEffect(() => {
+    console.log("🔍 Editor visibility/draft change:", {
+      isVisible: editorState.isVisible,
+      selectedDraftId: editorState.selectedDraftId,
+      currentDraftId: draftId,
+    });
+
+    // Reset content when editor is hidden
+    if (!editorState.isVisible) {
+      console.log("🔍 Editor hidden, resetting content state");
+      setThreadContent({
+        id: "",
+        socialAccountId: "",
+        provider: "twitter",
+        posts: [],
+        status: "draft",
+        teamId: selectedTeamId || undefined,
+        scheduledFor: undefined,
+        requiresApproval: false,
+        tags: [],
+        checklist: [],
+        slotId: undefined,
+        campaignId: undefined,
+        metadata: {},
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      setContentState({
+        hasUserMadeChanges: false,
+        isInitialized: false,
+        lastSavedHash: null,
+        currentHash: null,
+        isLoading: false,
+      });
+      setCurrentlyEditedPost(0);
+      setMediaUploadStatus({});
+      isInitializingRef.current = false;
+      return;
+    }
+
+    // Reset when switching to a different draft
+    if (
+      editorState.selectedDraftId &&
+      editorState.selectedDraftId !== draftId
+    ) {
+      console.log("🔍 Draft ID changed, resetting for new draft:", {
+        from: draftId,
+        to: editorState.selectedDraftId,
+      });
+      setContentState((prev) => ({
+        ...prev,
+        hasUserMadeChanges: false,
+        isInitialized: false,
+        isLoading: true,
+      }));
+      setCurrentlyEditedPost(0);
+      setMediaUploadStatus({});
+      isInitializingRef.current = false;
+    }
+  }, [
+    editorState.isVisible,
+    editorState.selectedDraftId,
+    draftId,
+    selectedTeamId,
+  ]);
+
+  // Initialize draft content
+  useEffect(() => {
+    const initializeDraft = async () => {
+      if (isInitializingRef.current || !draftId || !editorState.isVisible)
+        return;
+      isInitializingRef.current = true;
+
+      console.log("🔍 Initializing draft:", {
+        draftId,
+        editorVisible: editorState.isVisible,
+        selectedDraftId: editorState.selectedDraftId,
+      });
+
+      try {
+        setIsLoading(true);
+        const loadedDraft = await loadDraft();
+
+        if (loadedDraft) {
+          console.log("🔍 Loaded existing draft:", loadedDraft.id);
+          setThreadContent(loadedDraft);
+          updateContentHash(loadedDraft);
+          markContentAsSaved(loadedDraft);
+          setContentState((prev) => ({
+            ...prev,
+            isInitialized: true,
+            isLoading: false,
+          }));
+        } else {
+          // No draft found, create a new one for this draftId
+          console.log(
+            "🔍 No draft found, creating default content for:",
+            draftId
+          );
+
+          // Get current social account ID
+          const currentSocialAccount = getCurrentSocialAccount?.();
+          const socialAccountId = currentSocialAccount?.id;
+
+          if (!socialAccountId) {
+            console.error(
+              "Cannot create default content: No social account available"
+            );
+            toast.error(
+              "Please connect a social account before creating content"
+            );
+            setIsLoading(false);
+            return;
+          }
+
+          const defaultContent: Content = {
+            id: draftId,
+            socialAccountId,
+            provider: "twitter",
+            posts: [
+              {
+                id: `post-${uuidv4()}`,
+                content: "",
+                media: { mediaIds: [] },
+                position: 0,
+              },
+            ],
+            status: "draft",
+            teamId: selectedTeamId || undefined,
+            scheduledFor: undefined,
+            requiresApproval: false,
+            tags: [],
+            checklist: [],
+            slotId: undefined,
+            campaignId: undefined,
+            metadata: {},
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          };
+
+          console.log("🔍 Created default content:", defaultContent.id);
+          setThreadContent(defaultContent);
+          updateContentHash(defaultContent);
+          markContentAsSaved(defaultContent);
+          setContentState((prev) => ({
+            ...prev,
+            isInitialized: true,
+            isLoading: false,
+          }));
+
+          // Save the default content
+          try {
+            await saveDraft(defaultContent, true);
+            console.log("🔍 Saved default content to storage");
+          } catch (error) {
+            console.error("Error saving default content:", error);
+          }
+        }
+      } catch (error) {
+        console.error("Error initializing draft:", error);
+        toast.error("Failed to load draft");
+      } finally {
+        setIsLoading(false);
+        isInitializingRef.current = false;
+      }
+    };
+
+    initializeDraft();
+  }, [
+    draftId,
+    editorState.isVisible,
+    editorState.selectedDraftId,
+    loadDraft,
+    updateContentHash,
+    markContentAsSaved,
+    selectedTeamId,
+    saveDraft,
+    getCurrentSocialAccount,
+  ]);
+
+  // Handle Twitter connection success
+  useEffect(() => {
+    const success = searchParams.get("success");
+    const error = searchParams.get("error");
+
+    if (success === "twitter_connected" && !hasAutoSavedAfterTwitterConnect) {
+      // Auto-save after Twitter connection
+      handleSaveAsDraft();
+      setHasAutoSavedAfterTwitterConnect(true);
+    } else if (error) {
+      let errorMessage = "Failed to connect Twitter account";
+      switch (error) {
+        case "twitter_auth_failed":
+          errorMessage = "Twitter authentication failed";
+          break;
+        case "no_auth_code":
+          errorMessage = "No authorization code received";
+          break;
+        case "not_authenticated":
+          errorMessage = "Please sign in first";
+          break;
+        case "twitter_connection_failed":
+          errorMessage = "Failed to connect Twitter account";
+          break;
+        default:
+          errorMessage = `Error: ${error}`;
+      }
+      toast.error(errorMessage);
+    }
+  }, [searchParams, hasAutoSavedAfterTwitterConnect, handleSaveAsDraft]);
+
+  // Adjust textarea heights when content changes
+  useEffect(() => {
+    adjustAllTextareas();
+  }, [threadContent.posts]);
+
+  // Show Twitter connect modal if needed
+  useEffect(() => {
+    const shouldShowReminder = !localStorage.getItem(
+      "twitter-connect-reminder-disabled"
+    );
+    if (
+      shouldShowReminder &&
+      !hasTwitterConnected &&
+      !showConnectTwitterModal
+    ) {
+      const timeoutId = setTimeout(() => {
+        setShowConnectTwitterModal(true);
+      }, 5000);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [hasTwitterConnected, showConnectTwitterModal]);
+
+  // Handle keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Only handle shortcuts when editor is active
+      if (!editorState.isVisible) return;
+
+      // Don't trigger shortcuts when typing in textareas
+      if (
+        event.target instanceof HTMLTextAreaElement ||
+        event.target instanceof HTMLInputElement
+      ) {
+        return;
+      }
+
+      if (event.metaKey || event.ctrlKey) {
+        switch (event.key.toLowerCase()) {
+          case "s":
+            event.preventDefault();
+            // Cmd/Ctrl + S = Save as draft (standard save shortcut)
+            if (event.shiftKey) {
+              // Cmd/Ctrl + Shift + S = Schedule
+              setShowScheduler(true);
+            } else {
+              handleSaveAsDraft();
+            }
+            break;
+          case "p":
+            event.preventDefault();
+            // Cmd/Ctrl + Shift + P = Publish (for consistency with other secondary actions)
+            if (event.shiftKey && isValidAndAuthorized) {
+              handlePublish();
+            }
+            break;
+          case "enter":
+            event.preventDefault();
+            // Cmd/Ctrl + Shift + Enter = Publish (alternative shortcut)
+            if (event.shiftKey && isValidAndAuthorized) {
+              handlePublish();
+            }
+            break;
+        }
+      }
+
+      // Handle Escape key
+      if (event.key === "Escape") {
+        if (showPreview) {
+          setShowPreview(false);
+        } else if (showScheduler) {
+          setShowScheduler(false);
+        } else if (showPublishConfirmation) {
+          setShowPublishConfirmation(false);
+        } else if (showConnectTwitterModal) {
+          setShowConnectTwitterModal(false);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    editorState.isVisible,
+    showPreview,
+    showScheduler,
+    showPublishConfirmation,
+    showConnectTwitterModal,
+    isValidAndAuthorized,
+    handlePublish,
+    handleSaveAsDraft,
+  ]);
+
+  // Handle window beforeunload
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (contentState.hasUserMadeChanges && hasContentChanged()) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [contentState.hasUserMadeChanges, hasContentChanged]);
+
+  // Auto-save functionality
+  const autoSave = useCallback(async () => {
+    // Don't save empty content
+    const hasNonEmptyContent = threadContent.posts.some(
+      (tweet) =>
+        tweet.content.trim() ||
+        (tweet.media?.mediaIds && tweet.media.mediaIds.length > 0)
+    );
+
+    // Don't auto-save if manual save is in progress or no changes made
+    if (
+      !hasNonEmptyContent ||
+      !contentState.hasUserMadeChanges ||
+      saveState.isProcessing
+    ) {
+      console.log("🔍 Auto-save skipped:", {
+        hasNonEmptyContent,
+        hasUserMadeChanges: contentState.hasUserMadeChanges,
+        isProcessing: saveState.isProcessing,
+      });
+      return;
+    }
+
+    try {
+      const threadTeamId = selectedTeamId || threadContent.teamId || undefined;
+
+      const threadToSave: Content = {
+        ...threadContent,
+        teamId: threadTeamId,
+      };
+
+      console.log("🔍 Auto-saving content:", {
+        contentId: threadToSave.id,
+        teamId: threadTeamId,
+        postsCount: threadToSave.posts.length,
+      });
+
+      await saveDraft(threadToSave, false);
+
+      markContentAsSaved(threadToSave);
+
+      // Trigger sidebar refresh after auto-save
+      refreshSidebar();
+
+      console.log("🔍 Auto-save completed and sidebar refreshed");
+    } catch (error) {
+      console.error("Auto-save failed:", error);
+    }
+  }, [
+    threadContent,
+    selectedTeamId,
+    contentState.hasUserMadeChanges,
+    saveDraft,
+    markContentAsSaved,
+    refreshSidebar,
+  ]);
+
+  // Auto-save effect
+  useEffect(() => {
+    if (
+      !isLoading &&
+      contentState.isInitialized &&
+      threadContent.posts.length > 0 &&
+      autoSave !== undefined
+    ) {
+      const timeoutId = setTimeout(autoSave, 2000);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [autoSave, isLoading, contentState.isInitialized, threadContent.posts]);
 
   // ================== Helper Functions ==================
 
-  const ensureUniqueIds = (tweetsArray: Tweet[]): Tweet[] => {
+  const ensureUniqueIds = (tweetsArray: ContentPost[]): ContentPost[] => {
     const seenIds = new Set<string>();
     return tweetsArray.map((tweet, index) => {
       if (!tweet.id || seenIds.has(tweet.id)) {
@@ -327,14 +765,14 @@ export default function PlayGround({
 
     if (activeTab !== "drafts") return;
 
-    if (threadContent.thread.status === "pending_approval") {
+    if (threadContent.status === "pending_approval") {
       toast.error(
         "This content has been submitted for approval and cannot be edited."
       );
       return;
     }
 
-    const newTweets = [...threadContent.tweets];
+    const newTweets = [...threadContent.posts];
     newTweets[index] = {
       ...newTweets[index],
       content: newContent,
@@ -345,12 +783,9 @@ export default function PlayGround({
       adjustTextareaHeight(textarea);
     }
 
-    const newThreadContent: ThreadContent = {
-      thread: {
-        ...threadContent.thread,
-        teamId: selectedTeamId || threadContent.thread.teamId,
-      },
-      tweets: ensureUniqueIds(newTweets),
+    const newThreadContent: Content = {
+      ...threadContent,
+      posts: ensureUniqueIds(newTweets),
     };
 
     setThreadContent(newThreadContent);
@@ -363,7 +798,7 @@ export default function PlayGround({
     }));
 
     // Calculate total character count across all tweets and emit event
-    const totalCharacterCount = newThreadContent.tweets.reduce(
+    const totalCharacterCount = newThreadContent.posts.reduce(
       (total, tweet) => {
         return total + tweet.content.length;
       },
@@ -384,18 +819,16 @@ export default function PlayGround({
 
   const handleDeleteTweet = async (index: number) => {
     try {
-      const newTweets = [...threadContent.tweets];
+      const newTweets = [...threadContent.posts];
       const tweetToDelete = newTweets[index];
       const mediaToDelete = tweetToDelete.media?.mediaIds || [];
 
-      if (threadContent.tweets.length === 1) {
+      if (threadContent.posts.length === 1) {
         // Last tweet - reset to empty but keep as thread
-        const resetTweet = {
+        const resetTweet: ContentPost = {
           ...newTweets[0],
           content: "",
           media: { mediaIds: [] },
-          createdAt: new Date(),
-          status: "draft" as const,
           position: 0,
         };
 
@@ -404,58 +837,59 @@ export default function PlayGround({
           mediaToDelete.map((mediaId) => removeMediaFile(mediaId))
         );
 
-        const newThreadContent: ThreadContent = {
-          thread: {
-            ...threadContent.thread,
-            tweetIds: [resetTweet.id],
-          },
-          tweets: [resetTweet],
+        const newThreadContent: Content = {
+          ...threadContent,
+          posts: [resetTweet],
         };
 
         setThreadContent(newThreadContent);
         updateContentHash(newThreadContent);
         setContentState((prev) => ({
           ...prev,
-          hasUserMadeChanges: prev.isLoading ? false : true,
+          hasUserMadeChanges: true,
         }));
       } else {
-        // Remove tweet from thread and reindex positions
+        // Remove the tweet and reindex
         newTweets.splice(index, 1);
-        const updatedTweets = newTweets.map((tweet, i) => ({
-          ...tweet,
-          position: i,
-        }));
 
         // Clean up media
         await Promise.allSettled(
           mediaToDelete.map((mediaId) => removeMediaFile(mediaId))
         );
 
-        const newThreadContent: ThreadContent = {
-          thread: {
-            ...threadContent.thread,
-            tweetIds: updatedTweets.map((t) => t.id),
-          },
-          tweets: updatedTweets,
+        // Reindex positions
+        const updatedTweets = newTweets.map((tweet, newIndex) => ({
+          ...tweet,
+          position: newIndex,
+        }));
+
+        const newThreadContent: Content = {
+          ...threadContent,
+          posts: updatedTweets,
         };
 
         setThreadContent(newThreadContent);
         updateContentHash(newThreadContent);
         setContentState((prev) => ({
           ...prev,
-          hasUserMadeChanges: prev.isLoading ? false : true,
+          hasUserMadeChanges: true,
         }));
+
+        // Adjust textarea heights after deletion
+        setTimeout(() => {
+          adjustAllTextareas();
+        }, 0);
       }
     } catch (error) {
       console.error("Error deleting tweet:", error);
-      toast.error("Failed to delete tweet. Please try again.");
+      toast.error("Failed to delete tweet");
     }
   };
 
   const addTweetToThread = async (index: number) => {
     if (activeTab !== "drafts") return;
 
-    if (threadContent.thread.status === "pending_approval") {
+    if (threadContent.status === "pending_approval") {
       toast.error(
         "This thread has been submitted for approval and cannot be modified."
       );
@@ -463,67 +897,60 @@ export default function PlayGround({
     }
 
     try {
-      const threadTeamId = selectedTeamId || threadContent.thread.teamId;
+      const threadTeamId = selectedTeamId || threadContent.teamId;
 
-      const newTweet = {
+      const newTweet: ContentPost = {
         id: `tweet-${uuidv4()}`,
         content: "",
         media: { mediaIds: [] },
-        tags: [],
-        createdAt: new Date(),
-        status: "draft" as const,
-        threadId: threadContent.thread.id,
         position: index + 1,
       };
 
-      const newTweets = [...threadContent.tweets];
+      const newTweets = [...threadContent.posts];
       newTweets.splice(index + 1, 0, newTweet);
 
-      // Reindex positions
-      const reindexedTweets = newTweets.map((tweet, idx) => ({
+      // Reindex all tweets after the insertion point
+      const reindexedTweets = newTweets.map((tweet, newIndex) => ({
         ...tweet,
-        position: idx,
+        position: newIndex,
       }));
 
-      const newThreadContent: ThreadContent = {
-        thread: {
-          ...threadContent.thread,
-          teamId: threadTeamId,
-          tweetIds: reindexedTweets.map((t) => t.id),
-        },
-        tweets: reindexedTweets,
+      const newThreadContent: Content = {
+        ...threadContent,
+        posts: reindexedTweets,
       };
 
       setThreadContent(newThreadContent);
       updateContentHash(newThreadContent);
       setContentState((prev) => ({
         ...prev,
-        hasUserMadeChanges: prev.isLoading ? false : true,
+        hasUserMadeChanges: true,
       }));
 
-      // Focus the new textarea
+      // Focus the new textarea after a brief delay
       setTimeout(() => {
-        const nextTextarea = textareaRefs.current[index + 1];
-        if (nextTextarea) {
-          nextTextarea.focus();
+        const newTextarea = textareaRefs.current[index + 1];
+        if (newTextarea) {
+          newTextarea.focus();
+          setCurrentlyEditedPost(index + 1);
         }
-      }, 0);
+      }, 100);
     } catch (error) {
       console.error("Error adding tweet to thread:", error);
-      toast.error("Failed to add tweet to thread. Please try again.");
+      toast.error("Failed to add tweet to thread");
     }
   };
 
   // Continue with media management functions...
   const handleMediaUpload = async (tweetIndex: number, files: File[]) => {
-    if (threadContent.thread.status === "pending_approval") {
+    if (threadContent.status === "pending_approval") {
       toast.error(
         "This content has been submitted for approval and cannot be edited."
       );
       return;
     }
 
-    const newTweets = [...threadContent.tweets];
+    const newTweets = [...threadContent.posts];
     const tweet = newTweets[tweetIndex];
     const currentMedia = tweet.media?.mediaIds || [];
     const totalFiles = currentMedia.length + files.length;
@@ -554,12 +981,9 @@ export default function PlayGround({
     setMediaUploadStatus(newUploadStatus);
 
     // Update UI optimistically
-    const newThreadContent: ThreadContent = {
-      thread: {
-        ...threadContent.thread,
-        tweetIds: newTweets.map((t) => t.id),
-      },
-      tweets: newTweets,
+    const newThreadContent: Content = {
+      ...threadContent,
+      posts: newTweets,
     };
 
     setThreadContent(newThreadContent);
@@ -619,7 +1043,7 @@ export default function PlayGround({
         }
       });
 
-      const finalTweets = [...threadContent.tweets];
+      const finalTweets = [...threadContent.posts];
       const finalMediaIds = optimisticMediaIds.map((id) => {
         const match = mediaIds.find((item) => item.tempId === id);
         return match && match.realId && !match.error ? match.realId : id;
@@ -640,16 +1064,13 @@ export default function PlayGround({
         );
       }
 
-      const finalThreadContent: ThreadContent = {
-        thread: {
-          ...threadContent.thread,
-          tweetIds: finalTweets.map((t) => t.id),
-        },
-        tweets: finalTweets,
+      const newThreadContent: Content = {
+        ...threadContent,
+        posts: finalTweets,
       };
 
-      setThreadContent(finalThreadContent);
-      updateContentHash(finalThreadContent);
+      setThreadContent(newThreadContent);
+      updateContentHash(newThreadContent);
     } catch (error) {
       console.error("Error handling uploads:", error);
       toast.error("Some media files failed to upload");
@@ -659,17 +1080,17 @@ export default function PlayGround({
   // ================== Media Management (Continued) ==================
 
   const handleRemoveMedia = async (tweetIndex: number, mediaIndex: number) => {
-    if (threadContent.thread.status === "pending_approval") {
+    if (threadContent.status === "pending_approval") {
       toast.error(
         "This content has been submitted for approval and cannot be edited."
       );
       return;
     }
 
-    const newTweets = [...threadContent.tweets];
+    const newTweets = [...threadContent.posts];
     const tweet = newTweets[tweetIndex];
 
-    if (!tweet.media || !tweet.media.mediaIds.length) return;
+    if (!tweet.media || !tweet.media.mediaIds?.length) return;
 
     const mediaIdToRemove = tweet.media.mediaIds[mediaIndex];
 
@@ -687,12 +1108,9 @@ export default function PlayGround({
         },
       };
 
-      const newThreadContent: ThreadContent = {
-        thread: {
-          ...threadContent.thread,
-          tweetIds: newTweets.map((t) => t.id),
-        },
-        tweets: newTweets,
+      const newThreadContent: Content = {
+        ...threadContent,
+        posts: newTweets,
       };
 
       setThreadContent(newThreadContent);
@@ -747,12 +1165,9 @@ export default function PlayGround({
           },
         };
 
-        const newThreadContent: ThreadContent = {
-          thread: {
-            ...threadContent.thread,
-            tweetIds: newTweets.map((t) => t.id),
-          },
-          tweets: newTweets,
+        const newThreadContent: Content = {
+          ...threadContent,
+          posts: newTweets,
         };
 
         setThreadContent(newThreadContent);
@@ -770,7 +1185,7 @@ export default function PlayGround({
 
   const handleRetryUpload = async (tweetIndex: number, mediaIndex: number) => {
     const mediaId =
-      threadContent.tweets[tweetIndex].media?.mediaIds[mediaIndex];
+      threadContent.posts[tweetIndex].media?.mediaIds?.[mediaIndex];
     if (!mediaId || !mediaId.startsWith("temp-")) return;
 
     const fileInput = document.createElement("input");
@@ -803,8 +1218,9 @@ export default function PlayGround({
         await storeMediaFile(data.id, files[0]);
 
         // Update with real ID
-        const newTweets = [...threadContent.tweets];
-        const newMediaIds = [...newTweets[tweetIndex].media!.mediaIds];
+        const newTweets = [...threadContent.posts];
+        const currentMediaIds = newTweets[tweetIndex].media?.mediaIds || [];
+        const newMediaIds = [...currentMediaIds];
         newMediaIds[mediaIndex] = data.id;
 
         newTweets[tweetIndex] = {
@@ -821,12 +1237,9 @@ export default function PlayGround({
           return newStatus;
         });
 
-        const newThreadContent: ThreadContent = {
-          thread: {
-            ...threadContent.thread,
-            tweetIds: newTweets.map((t) => t.id),
-          },
-          tweets: newTweets,
+        const newThreadContent: Content = {
+          ...threadContent,
+          posts: newTweets,
         };
 
         setThreadContent(newThreadContent);
@@ -855,11 +1268,11 @@ export default function PlayGround({
     beforeCursor: string,
     afterCursor: string
   ) => {
-    if (threadContent.thread.status === "pending_approval") {
+    if (threadContent.status === "pending_approval") {
       return;
     }
 
-    const newTweets = [...threadContent.tweets];
+    const newTweets = [...threadContent.posts];
 
     // Update current tweet with content before cursor
     newTweets[index] = {
@@ -869,12 +1282,10 @@ export default function PlayGround({
 
     // Create new tweet with content after cursor
     const newTweetId = `tweet-${uuidv4()}`;
-    const newTweet: Tweet = {
+    const newTweet: ContentPost = {
       id: newTweetId,
       content: afterCursor,
       media: { mediaIds: [] },
-      createdAt: new Date(),
-      threadId: threadContent.thread.id,
       position: index + 1,
     };
 
@@ -888,20 +1299,16 @@ export default function PlayGround({
       };
     }
 
-    const newThreadContent: ThreadContent = {
-      thread: {
-        ...threadContent.thread,
-        teamId: selectedTeamId || threadContent.thread.teamId,
-        tweetIds: newTweets.map((t) => t.id),
-      },
-      tweets: newTweets,
+    const newThreadContent: Content = {
+      ...threadContent,
+      posts: newTweets,
     };
 
     setThreadContent(newThreadContent);
     updateContentHash(newThreadContent);
     setContentState((prev) => ({
       ...prev,
-      hasUserMadeChanges: prev.isLoading ? false : true,
+      hasUserMadeChanges: true,
     }));
 
     // Focus new textarea
@@ -919,30 +1326,30 @@ export default function PlayGround({
       const prevTextarea = textareaRefs.current[index - 1];
       if (prevTextarea) {
         prevTextarea.focus();
-        const contentLength = threadContent.tweets[index - 1].content.length;
+        const contentLength = threadContent.posts[index - 1].content.length;
         prevTextarea.setSelectionRange(contentLength, contentLength);
-        setCurrentlyEditedTweet(index - 1);
+        setCurrentlyEditedPost(index - 1);
       }
     }
   };
 
   const handleNavigateDown = (index: number) => {
-    if (index < threadContent.tweets.length - 1) {
+    if (index < threadContent.posts.length - 1) {
       const nextTextarea = textareaRefs.current[index + 1];
       if (nextTextarea) {
         nextTextarea.focus();
         nextTextarea.setSelectionRange(0, 0);
-        setCurrentlyEditedTweet(index + 1);
+        setCurrentlyEditedPost(index + 1);
       }
     }
   };
 
   const handleMergeWithPrevious = async (index: number) => {
-    if (index === 0 || threadContent.thread.status === "pending_approval") {
+    if (index === 0 || threadContent.status === "pending_approval") {
       return;
     }
 
-    const newTweets = [...threadContent.tweets];
+    const newTweets = [...threadContent.posts];
     const previousContent = newTweets[index - 1].content;
     const currentContent = newTweets[index].content;
 
@@ -963,19 +1370,16 @@ export default function PlayGround({
       };
     }
 
-    const newThreadContent: ThreadContent = {
-      thread: {
-        ...threadContent.thread,
-        tweetIds: newTweets.map((t) => t.id),
-      },
-      tweets: newTweets,
+    const newThreadContent: Content = {
+      ...threadContent,
+      posts: newTweets,
     };
 
     setThreadContent(newThreadContent);
     updateContentHash(newThreadContent);
     setContentState((prev) => ({
       ...prev,
-      hasUserMadeChanges: prev.isLoading ? false : true,
+      hasUserMadeChanges: true,
     }));
 
     // Focus previous textarea at merge point
@@ -987,7 +1391,7 @@ export default function PlayGround({
           previousContent.length,
           previousContent.length
         );
-        setCurrentlyEditedTweet(index - 1);
+        setCurrentlyEditedPost(index - 1);
       }
     }, 0);
   };
@@ -998,8 +1402,8 @@ export default function PlayGround({
     mediaId: string,
     users: TaggedUser[]
   ) => {
-    const newTweets = [...threadContent.tweets];
-    const tweetIndex = currentlyEditedTweet;
+    const newTweets = [...threadContent.posts];
+    const tweetIndex = currentlyEditedPost;
 
     newTweets[tweetIndex] = {
       ...newTweets[tweetIndex],
@@ -1013,27 +1417,24 @@ export default function PlayGround({
       },
     };
 
-    const newThreadContent: ThreadContent = {
-      thread: {
-        ...threadContent.thread,
-        tweetIds: newTweets.map((t) => t.id),
-      },
-      tweets: newTweets,
+    const newThreadContent: Content = {
+      ...threadContent,
+      posts: newTweets,
     };
 
     setThreadContent(newThreadContent);
     updateContentHash(newThreadContent);
     setContentState((prev) => ({
       ...prev,
-      hasUserMadeChanges: prev.isLoading ? false : true,
+      hasUserMadeChanges: true,
     }));
   };
 
   const handleUpdateDescriptions = async (descriptions: {
     [mediaId: string]: string;
   }) => {
-    const newTweets = [...threadContent.tweets];
-    const tweetIndex = currentlyEditedTweet;
+    const newTweets = [...threadContent.posts];
+    const tweetIndex = currentlyEditedPost;
 
     newTweets[tweetIndex] = {
       ...newTweets[tweetIndex],
@@ -1047,19 +1448,16 @@ export default function PlayGround({
       },
     };
 
-    const newThreadContent: ThreadContent = {
-      thread: {
-        ...threadContent.thread,
-        tweetIds: newTweets.map((t) => t.id),
-      },
-      tweets: newTweets,
+    const newThreadContent: Content = {
+      ...threadContent,
+      posts: newTweets,
     };
 
     setThreadContent(newThreadContent);
     updateContentHash(newThreadContent);
     setContentState((prev) => ({
       ...prev,
-      hasUserMadeChanges: prev.isLoading ? false : true,
+      hasUserMadeChanges: true,
     }));
   };
 
@@ -1077,34 +1475,18 @@ export default function PlayGround({
       const userId = userData.id;
 
       // Update thread and tweets with scheduled status
-      const scheduledThread: Thread = {
-        ...threadContent.thread,
+      const scheduledThread: Content = {
+        ...threadContent,
         scheduledFor: scheduledDate,
         status: "scheduled",
-        teamId: selectedTeamId || threadContent.thread.teamId,
+        teamId: selectedTeamId || threadContent.teamId,
       };
-
-      const scheduledTweets = threadContent.tweets.map((tweet) => ({
-        ...tweet,
-        scheduledFor: scheduledDate,
-        status: "scheduled" as const,
-      }));
 
       // Save to storage
-      await saveDraft(
-        {
-          thread: scheduledThread,
-          tweets: scheduledTweets,
-        },
-        true
-      );
+      await saveDraft(scheduledThread, true);
 
       // Mark as saved
-      const savedThreadContent: ThreadContent = {
-        thread: scheduledThread,
-        tweets: scheduledTweets,
-      };
-      markContentAsSaved(savedThreadContent);
+      markContentAsSaved(scheduledThread);
 
       // Save to backend
       const scheduleResponse = await fetch("/api/scheduler/schedule", {
@@ -1113,28 +1495,18 @@ export default function PlayGround({
         body: JSON.stringify({
           type: "thread",
           teamId: selectedTeamId,
-          thread: scheduledThread,
-          tweets: scheduledTweets,
+          content: scheduledThread,
         }),
       });
 
       if (!scheduleResponse.ok) {
         // Revert local state on failure
-        await saveDraft(
-          {
-            thread: {
-              ...scheduledThread,
-              status: "draft",
-              scheduledFor: undefined,
-            },
-            tweets: threadContent.tweets.map((t) => ({
-              ...t,
-              status: "draft" as const,
-              scheduledFor: undefined,
-            })),
-          },
-          true
-        );
+        const revertedThread: Content = {
+          ...scheduledThread,
+          status: "draft",
+          scheduledFor: undefined,
+        };
+        await saveDraft(revertedThread, true);
         throw new Error("Failed to schedule thread");
       }
 
@@ -1148,11 +1520,6 @@ export default function PlayGround({
     }
   };
 
-  const handlePublish = async () => {
-    if (!validateTweets()) return;
-    setShowPublishConfirmation(true);
-  };
-
   const handleConfirmPublish = async () => {
     setShowPublishConfirmation(false);
     setPublishingStatus("publishing");
@@ -1161,7 +1528,7 @@ export default function PlayGround({
     try {
       // Get media data for each tweet
       const tweetsWithMedia = await Promise.all(
-        threadContent.tweets.map(async (tweet) => {
+        threadContent.posts.map(async (tweet) => {
           let mediaContent: string[] = [];
           if (tweet.media?.mediaIds && tweet.media?.mediaIds.length > 0) {
             mediaContent = await Promise.all(
@@ -1193,28 +1560,14 @@ export default function PlayGround({
       }
 
       // Update local storage
-      const publishedThread: Thread = {
-        ...threadContent.thread,
+      const publishedThread: Content = {
+        ...threadContent,
         status: "published",
       };
 
-      const publishedTweets = threadContent.tweets.map((t) => ({
-        ...t,
-        status: "published" as const,
-      }));
+      await saveDraft(publishedThread, true);
 
-      await saveDraft(
-        {
-          thread: publishedThread,
-          tweets: publishedTweets,
-        },
-        true
-      );
-
-      markContentAsSaved({
-        thread: publishedThread,
-        tweets: publishedTweets,
-      });
+      markContentAsSaved(publishedThread);
 
       setPublishingStatus("success");
       setTimeout(() => {
@@ -1234,642 +1587,54 @@ export default function PlayGround({
     }
   };
 
-  const handleSaveAsDraft = async () => {
-    const draftThread: Thread = {
-      ...threadContent.thread,
-      status: "draft",
-      teamId: selectedTeamId || threadContent.thread.teamId,
-    };
-
-    const draftTweets = threadContent.tweets.map((tweet) => ({
-      ...tweet,
-    }));
-
-    await saveDraft(
-      {
-        thread: draftThread,
-        tweets: draftTweets,
-      },
-      true
-    );
-
-    markContentAsSaved({
-      thread: draftThread,
-      tweets: draftTweets,
-    });
-
-    hideEditor();
-    setActiveTab("drafts");
-    refreshSidebar();
-  };
-
   const handleRepurpose = async () => {
     const newThreadId = `thread-${uuidv4()}`;
-    const threadTeamId =
-      threadContent.thread.teamId || selectedTeamId || undefined;
+    const threadTeamId = threadContent.teamId || selectedTeamId || undefined;
 
-    const repurposedThread: Thread = {
-      id: newThreadId,
-      userId: userId,
-      tweetIds: [],
-      createdAt: new Date(),
-      status: "draft",
-      teamId: threadTeamId,
-    };
-
-    const repurposedTweets = threadContent.tweets.map((tweet, index) => ({
+    const repurposedTweets = threadContent.posts.map((tweet, index) => ({
       ...tweet,
-      scheduledFor: undefined,
-      id: `tweet-${uuidv4()}`,
-      createdAt: new Date(),
-      status: "draft" as const,
-      threadId: newThreadId,
       position: index,
     }));
 
-    repurposedThread.tweetIds = repurposedTweets.map((t) => t.id);
+    const repurposedThread: Content = {
+      id: newThreadId,
+      socialAccountId: "",
+      provider: "twitter",
+      posts: repurposedTweets,
+      status: "draft",
+      teamId: threadTeamId,
+      scheduledFor: undefined,
+      requiresApproval: false,
+      tags: [],
+      checklist: [],
+      slotId: undefined,
+      campaignId: undefined,
+      metadata: {},
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
 
-    await saveDraft(
-      {
-        thread: repurposedThread,
-        tweets: repurposedTweets,
-      },
-      true
-    );
+    await saveDraft(repurposedThread, true);
 
     hideEditor();
     setActiveTab("drafts");
     refreshSidebar();
   };
 
-  // ================== Auto-save and Content Management ==================
-
-  const performAutoSave = useCallback(async () => {
-    console.log("🔍 performAutoSave called", {
-      hasUserMadeChanges: contentState.hasUserMadeChanges,
-      isInitialized: contentState.isInitialized,
-      hasContentChanged: hasContentChanged(),
-      currentHash: contentState.currentHash?.substring(0, 8),
-      lastSavedHash: contentState.lastSavedHash?.substring(0, 8),
-    });
-
-    // Only auto-save if user has made changes, content actually changed, AND not loading
-    if (
-      !contentState.hasUserMadeChanges ||
-      !contentState.isInitialized ||
-      !hasContentChanged() ||
-      contentState.isLoading
-    ) {
-      console.log("🔍 performAutoSave: Conditions not met, returning early");
-      return;
-    }
-
-    console.log(
-      "🔍 performAutoSave: Actually saving now - this should NOT happen on load"
-    );
-
-    // Don't save empty content
-    const hasNonEmptyContent = threadContent.tweets.some(
-      (tweet) =>
-        tweet.content.trim() ||
-        (tweet.media?.mediaIds && tweet.media.mediaIds.length > 0)
-    );
-
-    if (!hasNonEmptyContent) {
-      return;
-    }
-
-    setSaveState((prev) => ({
-      ...prev,
-      isProcessing: true,
-      pendingOperations: prev.pendingOperations + 1,
-      lastSaveAttempt: new Date(),
-    }));
-
-    try {
-      const threadTeamId =
-        selectedTeamId || threadContent.thread.teamId || undefined;
-
-      const threadToSave: Thread = {
-        ...threadContent.thread,
-        teamId: threadTeamId,
-        tweetIds: threadContent.tweets.map((t) => t.id),
-      };
-
-      const tweetsToSave = threadContent.tweets.map((tweet) => ({
-        ...tweet,
-      }));
-
-      await saveDraft(
-        {
-          thread: threadToSave,
-          tweets: tweetsToSave,
-        },
-        false
-      );
-
-      markContentAsSaved({
-        thread: threadToSave,
-        tweets: tweetsToSave,
-      });
-
-      setSaveState((prev) => ({
-        ...prev,
-        isProcessing: false,
-        pendingOperations: Math.max(0, prev.pendingOperations - 1),
-        lastSuccessfulSave: new Date(),
-        errorCount: 0,
-      }));
-    } catch (error) {
-      setSaveState((prev) => ({
-        ...prev,
-        isProcessing: false,
-        errorCount: prev.errorCount + 1,
-        pendingOperations: Math.max(0, prev.pendingOperations - 1),
-      }));
-      console.error("Error saving draft:", error);
-    }
-  }, [
-    selectedTeamId,
-    contentState,
-    hasContentChanged,
-    saveDraft,
-    markContentAsSaved,
-    threadContent,
-  ]);
-
-  // ================== Paste Handling ==================
-
-  const handleMediaUploadCallback = useCallback(
-    (tweetIndex: number, files: File[]) => {
-      if (threadContent.thread.status === "pending_approval") {
-        toast.error(
-          "This content has been submitted for approval and cannot be edited."
-        );
-        return;
-      }
-
-      handleMediaUpload(tweetIndex, files);
-    },
-    [threadContent.tweets]
-  );
-
-  // ================== Effects ==================
-
-  // Initialize editor with content
-  useEffect(() => {
-    const initializeEditor = async () => {
-      console.log("🔍 INITIALIZATION STARTED");
-
-      try {
-        setIsLoading(true);
-
-        // Set loading state to prevent auto-save triggers
-        setContentState((prev) => ({
-          ...prev,
-          isLoading: true,
-        }));
-
-        if (draftId) {
-          const isScheduled =
-            editorState.selectedItemStatus === "scheduled" ||
-            editorState.selectedItemStatus === "published";
-          const content = isScheduled
-            ? await loadScheduledItem()
-            : await loadDraft();
-
-          await new Promise((resolve) => setTimeout(resolve, 0));
-
-          if (content) {
-            console.log(
-              "🔍 Setting initial thread content, lastSaved:",
-              content.lastSaved
-            );
-
-            let initialThreadContent: ThreadContent;
-
-            // Since everything is now a thread, we always expect thread + tweets structure
-            if ("tweets" in content && Array.isArray(content.tweets)) {
-              // This is already a thread with tweets
-              initialThreadContent = {
-                thread: {
-                  id: content.id,
-                  userId: userId,
-                  tweetIds: content.tweetIds,
-                  createdAt: content.createdAt,
-                  status: content.status,
-                  scheduledFor: content.scheduledFor,
-                  teamId: content.teamId,
-                  tags: content.tags,
-                  checklist: content.checklist,
-                  slotId: content.slotId,
-                  campaignId: content.campaignId,
-                },
-                tweets: content.tweets,
-              };
-            } else {
-              // Legacy single tweet - convert to thread structure
-              const tweet = content.tweets[0];
-              const threadId = `thread-${uuidv4()}`;
-
-              initialThreadContent = {
-                thread: {
-                  id: threadId,
-                  userId: userId,
-                  tweetIds: [tweet.id],
-                  createdAt: tweet.createdAt,
-                  status: "draft",
-                  teamId: selectedTeamId || undefined,
-                },
-                tweets: [
-                  {
-                    ...tweet,
-                    threadId,
-                    position: 0,
-                  },
-                ],
-              };
-            }
-
-            isInitializingRef.current = true;
-
-            setThreadContent(initialThreadContent);
-
-            // Initialize content state with loaded content - NO USER CHANGES
-            const initialHash = generateContentHash(initialThreadContent);
-            console.log(
-              "🔍 Initial hash generated:",
-              initialHash.substring(0, 8)
-            );
-
-            setContentState({
-              hasUserMadeChanges: false, // Keep this false for loaded content
-              isInitialized: true,
-              lastSavedHash: initialHash,
-              currentHash: initialHash,
-              isLoading: false, // Done loading
-            });
-
-            console.log("🔍 Content state set - no user changes");
-
-            setTimeout(() => {
-              isInitializingRef.current = false;
-            }, 100);
-          }
-        } else if (activeTab === "drafts" && !editorState.selectedDraftId) {
-          // Create new empty thread with single tweet
-          const newThreadId = `thread-${uuidv4()}`;
-          const newTweet: Tweet = {
-            id: `tweet-${uuidv4()}`,
-            content: "",
-            media: { mediaIds: [] },
-            createdAt: new Date(),
-            threadId: newThreadId,
-            position: 0,
-          };
-
-          const initialThreadContent: ThreadContent = {
-            thread: {
-              id: newThreadId,
-              userId: userId,
-              tweetIds: [newTweet.id],
-              createdAt: new Date(),
-              status: "draft",
-              teamId: selectedTeamId || undefined,
-            },
-            tweets: [newTweet],
-          };
-
-          setThreadContent(initialThreadContent);
-
-          // Initialize content state for new content (don't mark as saved since it's empty)
-          const initialHash = generateContentHash(initialThreadContent);
-          setContentState({
-            hasUserMadeChanges: false, // New content, no changes yet
-            isInitialized: true,
-            lastSavedHash: null, // No saved state yet
-            currentHash: initialHash,
-            isLoading: false,
-          });
-        }
-      } catch (error) {
-        console.error("Error initializing editor:", error);
-      } finally {
-        setIsLoading(false);
-        console.log("🔍 INITIALIZATION FINISHED");
-
-        // Ensure loading state is cleared
-        setContentState((prev) => ({
-          ...prev,
-          isLoading: false,
-        }));
-      }
-    };
-
-    initializeEditor();
-  }, [
-    draftId,
-    draftType,
-    loadDraft,
-    activeTab,
-    loadScheduledItem,
-    editorState.selectedDraftId,
-    editorState.selectedItemStatus,
-    selectedTeamId,
-  ]);
-
-  // Auto-save effect with hash-based change detection
-  useEffect(() => {
-    console.log("🔍 Auto-save effect triggered", {
-      isLoading,
-      isInitialized: contentState.isInitialized,
-      hasUserMadeChanges: contentState.hasUserMadeChanges,
-      hasContentChanged: hasContentChanged(),
-      currentHash: contentState.currentHash?.substring(0, 8),
-      lastSavedHash: contentState.lastSavedHash?.substring(0, 8),
-    });
-
-    // Only trigger auto-save if:
-    // - Not loading
-    // - Content is initialized
-    // - User has made changes
-    // - Content hash is different
-    // - Not during initialization
-    if (
-      !isLoading &&
-      contentState.isInitialized &&
-      contentState.hasUserMadeChanges &&
-      hasContentChanged() &&
-      !isInitializingRef.current
-    ) {
-      console.log("🔍 AUTO-SAVE TRIGGERED! This should NOT happen on load");
-
-      // Debounce auto-save to 5 seconds
-      const timeoutId = setTimeout(performAutoSave, 5000); // 5 second debounce
-      return () => clearTimeout(timeoutId);
-    } else {
-      console.log("🔍 Auto-save conditions not met - good!");
-    }
-  }, [
-    isLoading,
-    contentState.isInitialized,
-    contentState.hasUserMadeChanges,
-    hasContentChanged,
-    performAutoSave,
-  ]);
-
-  // Adjust textarea heights
-  useEffect(() => {
-    adjustAllTextareas();
-  }, [threadContent.tweets]);
-
-  // Keyboard shortcuts for editor switching
-  useEffect(() => {
-    const handleSwitchDraft = (e: CustomEvent) => {
-      const direction = e.detail as "prev" | "next";
-      if (!threadContent.tweets.length) return;
-
-      const currentIndex = currentlyEditedTweet;
-      let newIndex;
-
-      if (direction === "prev") {
-        newIndex =
-          currentIndex > 0 ? currentIndex - 1 : threadContent.tweets.length - 1;
-      } else {
-        newIndex =
-          currentIndex < threadContent.tweets.length - 1 ? currentIndex + 1 : 0;
-      }
-
-      setCurrentlyEditedTweet(newIndex);
-      textareaRefs.current[newIndex]?.focus();
-    };
-
-    window.addEventListener("switchDraft", handleSwitchDraft as EventListener);
-
-    return () => {
-      window.removeEventListener(
-        "switchDraft",
-        handleSwitchDraft as EventListener
-      );
-    };
-  }, [currentlyEditedTweet, threadContent.tweets.length]);
-
-  // Publishing and scheduling shortcuts
-  useEffect(() => {
-    const handlePublishShortcut = async () => {
-      if (isValidAndAuthorized) {
-        setShowPublishConfirmation(true);
-      }
-    };
-
-    const handleScheduleShortcut = () => {
-      if (isValidAndAuthorized) {
-        setShowScheduler(true);
-      }
-    };
-
-    const handleKeyDown = async (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey) {
-        switch (e.key) {
-          case "s":
-            e.preventDefault();
-            handleScheduleShortcut();
-            break;
-          case "p":
-            e.preventDefault();
-            await handlePublishShortcut();
-            break;
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("publishDraft", handlePublishShortcut);
-    window.addEventListener("scheduleDraft", handleScheduleShortcut);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("publishDraft", handlePublishShortcut);
-      window.removeEventListener("scheduleDraft", handleScheduleShortcut);
-    };
-  }, [isValidAndAuthorized]);
-
-  // Draft switching with keyboard
-  useEffect(() => {
-    const handleDraftSwitch = (e: KeyboardEvent) => {
-      if (e.metaKey && e.altKey) {
-        switch (e.key) {
-          case "ArrowUp":
-            e.preventDefault();
-            if (currentlyEditedTweet > 0) {
-              setCurrentlyEditedTweet((prev) => prev - 1);
-              textareaRefs.current[currentlyEditedTweet - 1]?.focus();
-            }
-            break;
-          case "ArrowDown":
-            e.preventDefault();
-            if (currentlyEditedTweet < threadContent.tweets.length - 1) {
-              setCurrentlyEditedTweet((prev) => prev + 1);
-              textareaRefs.current[currentlyEditedTweet + 1]?.focus();
-            }
-            break;
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleDraftSwitch);
-    return () => window.removeEventListener("keydown", handleDraftSwitch);
-  }, [currentlyEditedTweet, threadContent.tweets.length]);
-
-  // Paste handling for images
-  useEffect(() => {
-    const handlePaste = (e: ClipboardEvent) => {
-      const activeElement = document.activeElement;
-      const textareaIndex = textareaRefs.current.findIndex(
-        (ref) => ref === activeElement
-      );
-
-      if (textareaIndex === -1 || activeTab !== "drafts") {
-        return;
-      }
-
-      if (threadContent.thread.status === "pending_approval") {
-        return;
-      }
-
-      if (e.clipboardData && e.clipboardData.items) {
-        const items = e.clipboardData.items;
-        const imageFiles: File[] = [];
-
-        for (let i = 0; i < items.length; i++) {
-          if (items[i].type.indexOf("image") !== -1) {
-            const file = items[i].getAsFile();
-            if (file) {
-              imageFiles.push(file);
-            }
-          }
-        }
-
-        if (imageFiles.length > 0) {
-          e.preventDefault();
-
-          const currentMedia =
-            threadContent.tweets[textareaIndex].media?.mediaIds || [];
-          const totalFiles = currentMedia.length + imageFiles.length;
-
-          if (totalFiles > 4) {
-            toast.error("Maximum 4 media files per tweet");
-            return;
-          }
-
-          handleMediaUploadCallback(textareaIndex, imageFiles);
-        }
-      }
-    };
-
-    document.addEventListener("paste", handlePaste);
-    return () => {
-      document.removeEventListener("paste", handlePaste);
-    };
-  }, [activeTab, threadContent.tweets, handleMediaUploadCallback]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () =>
-      setThreadContent((prev) => ({
-        thread: prev.thread,
-        tweets: [],
-      }));
-  }, []);
-
-  // Auto-save draft after successful Twitter connection
-  useEffect(() => {
-    const isTwitterConnected = searchParams.get("twitter_connected") === "true";
-
-    if (
-      isTwitterConnected &&
-      !hasAutoSavedAfterTwitterConnect &&
-      hasTwitterConnected &&
-      !isLoading &&
-      contentState.isInitialized
-    ) {
-      // Check if there's actual content to save
-      const hasContent = threadContent.tweets.some(
-        (tweet) =>
-          tweet.content.trim() ||
-          (tweet.media?.mediaIds && tweet.media.mediaIds.length > 0)
-      );
-
-      if (hasContent) {
-        console.log("🎉 Auto-saving draft after Twitter connection!");
-
-        // Auto-save the current draft
-        handleSaveAsDraft()
-          .then(() => {
-            toast.success(
-              "🎉 Welcome! Your draft has been automatically saved.",
-              {
-                duration: 4000,
-                icon: "✨",
-              }
-            );
-
-            // Mark as auto-saved to prevent repeated saves
-            setHasAutoSavedAfterTwitterConnect(true);
-
-            // Clean up URL parameter
-            const newUrl = new URL(window.location.href);
-            newUrl.searchParams.delete("twitter_connected");
-            window.history.replaceState({}, "", newUrl.toString());
-          })
-          .catch((error) => {
-            console.error(
-              "Failed to auto-save after Twitter connection:",
-              error
-            );
-            toast.error(
-              "Connected to Twitter successfully, but failed to save your draft. Please save manually."
-            );
-          });
-      } else {
-        // Just show welcome message and clean up URL if no content to save
-        toast.success("🎉 Twitter connected successfully!", {
-          duration: 3000,
-          icon: "✨",
-        });
-
-        setHasAutoSavedAfterTwitterConnect(true);
-
-        // Clean up URL parameter
-        const newUrl = new URL(window.location.href);
-        newUrl.searchParams.delete("twitter_connected");
-        window.history.replaceState({}, "", newUrl.toString());
-      }
-    }
-  }, [
-    searchParams,
-    hasAutoSavedAfterTwitterConnect,
-    hasTwitterConnected,
-    isLoading,
-    contentState.isInitialized,
-    threadContent.tweets,
-    handleSaveAsDraft,
-  ]);
-
   // ================== Render Helpers ==================
 
-  const tweetsWithUniqueIds = threadContent.tweets.map((tweet, index) => ({
+  const tweetsWithUniqueIds = threadContent.posts.map((tweet, index) => ({
     ...tweet,
     id: tweet.id || `${uuidv4()}-${index}`,
   }));
 
-  const isContentEmpty = threadContent.tweets.every(
+  const isContentEmpty = threadContent.posts.every(
     (tweet) =>
       !tweet.content.trim() &&
       (!tweet.media?.mediaIds || tweet.media.mediaIds.length === 0)
   );
 
-  const isThread = threadContent.tweets.length > 1;
+  const isThread = threadContent.posts.length > 1;
 
   // Helper to get team owner's social account from socialAccountTeamMemberships
   const getTeamOwnerSocialAccount = () => {
@@ -1925,9 +1690,11 @@ export default function PlayGround({
     }
 
     return (
-      <img
+      <Image
         src={profileImageUrl}
         alt={displayName}
+        width={48}
+        height={48}
         className="w-12 h-12 rounded-full border-2 border-gray-700 hover:border-blue-500 transition-colors duration-200 object-cover"
       />
     );
@@ -1966,10 +1733,17 @@ export default function PlayGround({
       <div className="flex sm:flex-row justify-between items-center mb-4 gap-2 sm:gap-0">
         <div className="flex items-center gap-2">
           <button
-            onClick={hideEditor}
-            className="p-2 hover:bg-gray-800 rounded-full"
+            onClick={() => {
+              console.log("🔍 Close button clicked, hiding editor");
+              hideEditor();
+            }}
+            className="p-2 hover:bg-gray-800 rounded-full transition-colors duration-200"
+            aria-label="Close editor"
           >
-            <X size={20} className="text-gray-400 hover:text-red-500" />
+            <X
+              size={20}
+              className="text-gray-400 hover:text-red-500 transition-colors duration-200"
+            />
           </button>
         </div>
 
@@ -2088,13 +1862,11 @@ export default function PlayGround({
           <div
             key={tweet.id}
             className={`relative p-2 sm:p-4 ${
-              threadContent.thread.status === "pending_approval"
-                ? "opacity-80"
-                : ""
+              threadContent.status === "pending_approval" ? "opacity-80" : ""
             }`}
           >
             {/* Thread line - only show if more than one tweet */}
-            {isThread && index < threadContent.tweets.length - 1 && (
+            {isThread && index < threadContent.posts.length - 1 && (
               <div
                 className="absolute left-8 sm:left-10 w-0.5 bg-gray-800"
                 style={{
@@ -2141,7 +1913,7 @@ export default function PlayGround({
                   </div>
 
                   {/* Delete button - show for all tweets in multi-tweet threads, or if single tweet and can be reset */}
-                  {(threadContent.tweets.length > 1 || index === 0) &&
+                  {(threadContent.posts.length > 1 || index === 0) &&
                     activeTab === "drafts" && (
                       <button
                         onClick={() => handleDeleteTweet(index)}
@@ -2154,7 +1926,7 @@ export default function PlayGround({
                 </div>
 
                 {/* Submission status */}
-                {threadContent.thread.status === "pending_approval" && (
+                {threadContent.status === "pending_approval" && (
                   <div className="mt-1 px-2 py-0.5 bg-yellow-900/30 text-yellow-500 text-xs rounded-full inline-block">
                     Pending Approval
                   </div>
@@ -2163,7 +1935,7 @@ export default function PlayGround({
                 {/* Mention input */}
                 <MentionInput
                   value={tweet.content}
-                  onFocus={() => setCurrentlyEditedTweet(index)}
+                  onFocus={() => setCurrentlyEditedPost(index)}
                   onChange={(value) => {
                     if (activeTab === "drafts") {
                       handleTweetChange(index, value);
@@ -2173,7 +1945,7 @@ export default function PlayGround({
                     index === 0 ? "What's happening?" : "Add to thread..."
                   }
                   className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
-                    threadContent.thread.status === "pending_approval"
+                    threadContent.status === "pending_approval"
                       ? "cursor-not-allowed"
                       : ""
                   }`}
@@ -2197,47 +1969,49 @@ export default function PlayGround({
                 />
 
                 {/* Media Preview */}
-                {tweet.media && tweet.media.mediaIds?.length > 0 && (
-                  <div className="mt-2 w-full">
-                    <MediaPreview
-                      mediaIds={tweet.media.mediaIds}
-                      onRemove={(mediaIndex) => {
-                        activeTab === "scheduled"
-                          ? undefined
-                          : handleRemoveMedia(index, mediaIndex);
-                      }}
-                      getMediaUrl={getMediaFile}
-                      isDraft={activeTab === "drafts"}
-                      onUpdateTaggedUsers={(mediaId, users) => {
-                        if (activeTab !== "drafts") return;
-                        handleUpdateTaggedUsers(mediaId, users);
-                      }}
-                      onUpdateDescriptions={(descriptions) => {
-                        if (activeTab !== "drafts") return;
-                        handleUpdateDescriptions(descriptions);
-                      }}
-                      taggedUsers={tweet.media.taggedUsers || {}}
-                      descriptions={tweet.media.descriptions || {}}
-                      uploadStatus={mediaUploadStatus}
-                      onRetryUpload={(mediaIndex) =>
-                        handleRetryUpload(index, mediaIndex)
-                      }
-                    />
-                  </div>
-                )}
+                {tweet.media?.mediaIds &&
+                  Array.isArray(tweet.media.mediaIds) &&
+                  tweet.media.mediaIds.length > 0 && (
+                    <div className="mt-2 w-full">
+                      <MediaPreview
+                        mediaIds={tweet.media.mediaIds}
+                        onRemove={(mediaIndex) => {
+                          activeTab === "scheduled"
+                            ? undefined
+                            : handleRemoveMedia(index, mediaIndex);
+                        }}
+                        getMediaUrl={getMediaFile}
+                        isDraft={activeTab === "drafts"}
+                        onUpdateTaggedUsers={(mediaId, users) => {
+                          if (activeTab !== "drafts") return;
+                          handleUpdateTaggedUsers(mediaId, users);
+                        }}
+                        onUpdateDescriptions={(descriptions) => {
+                          if (activeTab !== "drafts") return;
+                          handleUpdateDescriptions(descriptions);
+                        }}
+                        taggedUsers={tweet.media.taggedUsers || {}}
+                        descriptions={tweet.media.descriptions || {}}
+                        uploadStatus={mediaUploadStatus}
+                        onRetryUpload={(mediaIndex) =>
+                          handleRetryUpload(index, mediaIndex)
+                        }
+                      />
+                    </div>
+                  )}
 
                 {/* Extra Options */}
                 <div className="mt-3 sm:mt-4 flex items-center justify-end">
                   <div
                     className={
-                      currentlyEditedTweet === index
+                      currentlyEditedPost === index
                         ? "flex justify-end items-center gap-1 sm:gap-3"
                         : "hidden"
                     }
                   >
                     <ThreadPosition
                       position={index + 1}
-                      totalTweets={threadContent.tweets.length}
+                      totalTweets={threadContent.posts.length}
                     />
                     <CharacterCount
                       content={tweet.content}
@@ -2252,7 +2026,7 @@ export default function PlayGround({
                     {activeTab === "drafts" && (
                       <div
                         className={
-                          currentlyEditedTweet === index ? "" : "hidden"
+                          currentlyEditedPost === index ? "" : "hidden"
                         }
                       >
                         <AddTweetButton
@@ -2294,25 +2068,13 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
         ) : activeTab === "scheduled" ? (
           <button
             onClick={async () => {
-              const draftThread: Thread = {
-                ...threadContent.thread,
+              const draftThread: Content = {
+                ...threadContent,
                 status: "draft",
                 scheduledFor: undefined,
               };
 
-              const draftTweets = threadContent.tweets.map((tweet) => ({
-                ...tweet,
-                status: "draft" as const,
-                scheduledFor: undefined,
-              }));
-
-              await saveDraft(
-                {
-                  thread: draftThread,
-                  tweets: draftTweets,
-                },
-                true
-              );
+              await saveDraft(draftThread, true);
 
               hideEditor();
               setActiveTab("drafts");
@@ -2366,8 +2128,8 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="max-w-2xl w-full max-h-[90vh] overflow-hidden">
             <ThreadPreview
-              tweets={threadContent.tweets}
-              status={threadContent.thread.status}
+              content={threadContent}
+              status={threadContent.status}
               onClose={() => setShowPreview(false)}
               getMediaUrl={getMediaFile}
             />
@@ -2387,8 +2149,7 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
         isOpen={showPublishConfirmation}
         onClose={() => setShowPublishConfirmation(false)}
         onConfirm={handleConfirmPublish}
-        tweets={threadContent.tweets}
-        isThread={isThread}
+        content={threadContent}
         isLoading={publishingStatus === "publishing"}
         hasExtendedCharacters={getCurrentSubscriptionType() !== "None"}
       />
@@ -2424,7 +2185,7 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
           localStorage.setItem("twitter-connect-reminder-disabled", "true");
           setShowConnectTwitterModal(false);
         }}
-        characterCount={threadContent.tweets.reduce(
+        characterCount={threadContent.posts.reduce(
           (total, tweet) => total + tweet.content.length,
           0
         )}

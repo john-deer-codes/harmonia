@@ -1,41 +1,32 @@
-import { ThreadData, Tweet } from "@/types/drafts";
+import { Content } from "@/types/drafts";
 import { draftStorage } from "./localStorage";
 
 // TODO: need to improve this for pagination;
 // pull the last 10 updated stuff
 export async function syncAllDraftsFromServer() {
   try {
-    const response = await fetch("/api/drafts");
+    const response = await fetch("/api/content");
 
     if (!response.ok) {
-      throw new Error("Failed to fetch drafts from server");
+      throw new Error("Failed to fetch content from server");
     }
 
     const data = await response.json();
 
-    // console.dir(data, { depth: null });
-    // Process tweets
-    if (data.tweets && Array.isArray(data.tweets)) {
-      data.tweets.forEach(async (tweet: Tweet) => {
-        await draftStorage.saveTweet(tweet, false);
-      });
+    // Process content from server
+    if (data.data && Array.isArray(data.data)) {
+      for (const contentItem of data.data) {
+        // The API returns content in the new unified format
+        if (contentItem.content && contentItem.posts) {
+          await draftStorage.saveContent(contentItem.content, false);
+        }
+      }
     }
 
-    // Process threads
-    if (data.threads && Array.isArray(data.threads)) {
-      data.threads.forEach(async (threadData: ThreadData) => {
-        await draftStorage.saveThread(
-          threadData.thread,
-          threadData.tweets,
-          false
-        );
-      });
-    }
-
-    console.log("Successfully synced all drafts from server");
+    console.log("Successfully synced all content from server");
     return true;
   } catch (error) {
-    console.error("Error syncing drafts from server:", error);
+    console.error("Error syncing content from server:", error);
     return false;
   }
 }

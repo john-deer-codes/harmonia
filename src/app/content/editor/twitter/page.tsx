@@ -22,7 +22,7 @@ import {
 import { PromptCategoriesModal } from "@/components/WritingPrompt/PromptCategoriesModal";
 import { PromptExamplesModal } from "@/components/WritingPrompt/PromptExamplesModal";
 import { useSearchParams } from "next/navigation";
-import SharedDraftLoaded from "@/components/notification/SharedDraftLoaded";
+
 import { draftStorage } from "@/utils/localStorage";
 import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
 import { EmojiProvider } from "@/components/editor/context/EmojiContext";
@@ -49,7 +49,6 @@ function TwitterEditorContent() {
     selectPrompt,
   } = useWritingPrompt();
   const searchParams = useSearchParams();
-  const [sharedDraftLoaded, setSharedDraftLoaded] = useState(false);
 
   // Character counting and modal state for Twitter connection
   const [totalCharacterCount, setTotalCharacterCount] = useState(0);
@@ -155,35 +154,33 @@ function TwitterEditorContent() {
   const loadSharedDraft = async (token: string) => {
     try {
       let newDraftId: string = token;
-      let draftType: "thread" = "thread";
 
-      const draftStatus = (await draftStorage.getThreads()).find(
-        (t) => t.id === newDraftId
-      )?.status;
+      // Try to get the content from storage
+      const content = await draftStorage.getContent(newDraftId);
 
-      // console.log("the draft status", draftStatus);
-
-      if (!draftStatus) {
+      if (!content) {
+        // Content not found - show error and behave as if no content was clicked
+        toast.error("Content not found");
+        console.log("Content not found for ID:", newDraftId);
         return;
       }
 
-      if (draftStatus == "pending_approval") {
-        // TODO: for now --need better fail safe ui;
-        // need to let user know it's be submitted
-        toast(
-          "This draft has been submitted already for revision. Please wait for approval"
+      // Check if content is pending approval
+      if (content.status === "pending_approval") {
+        toast.error(
+          "This content has been submitted for approval and cannot be edited. Please wait for approval."
         );
         return;
       }
 
-      // Show the editor with the imported draft
+      // Show the editor with the found content
       showEditor(newDraftId);
 
-      // After successfully loading the draft
-      setSharedDraftLoaded(true);
+      // Show success toast
+      toast.success("Content loaded successfully");
     } catch (error) {
-      console.error("Error loading shared draft:", error);
-      // Optionally show an error message to the user
+      console.error("Error loading content:", error);
+      toast.error("Failed to load content");
     }
   };
 
@@ -445,12 +442,6 @@ function TwitterEditorContent() {
         onClose={() => setShowConnectTwitterModal(false)}
         onDontRemindAgain={handleDontRemindAgain}
         characterCount={totalCharacterCount}
-      />
-
-      {/* Add the notification component */}
-      <SharedDraftLoaded
-        isVisible={sharedDraftLoaded}
-        onDismiss={() => setSharedDraftLoaded(false)}
       />
     </div>
   );

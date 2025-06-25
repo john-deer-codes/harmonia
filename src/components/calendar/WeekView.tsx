@@ -482,11 +482,10 @@ export default function WeekView({
   const currentMinutes = now.getMinutes();
 
   return (
-    <div className="flex flex-1 overflow-hidden bg-black">
-      {/* Time column */}
+    <div className="flex flex-1 bg-black">
+      {/* Time column with sticky header */}
       <div className="flex-none w-16 border-r border-neutral-800/70">
-        {/* Empty header space to align with day headers */}
-        <div className="h-16 border-b border-neutral-800/50"></div>
+        {/* Time labels */}
         {HOURS.map((hour) => (
           <div
             key={hour}
@@ -497,164 +496,105 @@ export default function WeekView({
         ))}
       </div>
 
-      {/* Days grid */}
-      <div className="flex-1 grid grid-cols-7">
-        {/* Day headers */}
-        {DAYS.map((day) => {
-          const date = addDays(weekStart, day);
-          const isCurrentDay = isToday(date);
-          const isPastDay = isPast(addDays(date, 1));
-          const daySlots = getSlotsForDate(date);
+      {/* Days container */}
+      <div className="flex-1">
+        {/* Time slots grid */}
+        <div className="grid grid-cols-7">
+          {/* Time slots */}
+          {HOURS.map((hour) => (
+            <React.Fragment key={hour}>
+              {DAYS.map((day) => {
+                const slotEvents = getEventsForSlot(day, hour);
+                const date = addDays(weekStart, day);
+                date.setHours(hour);
 
-          return (
-            <div
-              key={day}
-              className={cn(
-                "h-16 border-b border-r border-neutral-800/70 px-2 py-2 relative",
-                isCurrentDay && "bg-[#1D9BF0]/10",
-                isPastDay && !isCurrentDay && "bg-neutral-900/30"
-              )}
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <div
-                    className={cn(
-                      "text-sm font-medium",
-                      isCurrentDay ? "text-[#1D9BF0]" : "text-neutral-300"
-                    )}
-                  >
-                    {format(date, "EEE")}
-                  </div>
-                  <div
-                    className={cn(
-                      "text-lg font-semibold",
-                      isCurrentDay ? "text-[#1D9BF0]" : "text-neutral-300"
-                    )}
-                  >
-                    {format(date, "d")}
-                  </div>
-                </div>
+                const isCurrentDay = isToday(date);
+                const isPastTime = isPast(addMinutes(date, 30));
+                const isCurrentTimeSlot = isCurrentDay && hour === currentHour;
 
-                {/* Simplified day header slot indicators */}
-                {!slotsLoading && daySlots.length > 0 && (
-                  <div className="flex items-center gap-2">
-                    <div className="flex gap-1">
-                      {daySlots.slice(0, 4).map((slot) => (
-                        <div
-                          key={slot.id}
-                          className="w-2 h-2 rounded-full ring-1 ring-white/20"
-                          style={{
-                            backgroundColor: slot.tagInfo?.color || "#6B7280",
-                          }}
-                        />
-                      ))}
-                      {daySlots.length > 4 && (
-                        <span className="text-xs text-neutral-400">
-                          +{daySlots.length - 4}
-                        </span>
-                      )}
+                const allSlotsForDate: SlotInfo[] = getSlotsForDate(date);
+                const slotsAtThisHour = allSlotsForDate.filter((slot) => {
+                  const slotHour = parseInt(slot.startTime.split(":")[0], 10);
+                  return slotHour === hour;
+                });
+
+                const slotTypes = slotTypeManager.getSlotTypesForDate(date);
+                const hasSlotTypes = slotTypes.length > 0;
+
+                return (
+                  <div
+                    key={`${day}-${hour}`}
+                    className={cn(
+                      "h-20 border-b border-r border-neutral-800/50 relative transition-colors duration-150 group",
+                      isCurrentDay && "bg-[#1D9BF0]/5",
+                      isPastTime && "bg-neutral-900/20",
+                      isCurrentTimeSlot && "bg-[#1D9BF0]/10",
+                      dragTarget?.day === day &&
+                        dragTarget?.hour === hour &&
+                        "bg-[#1D9BF0]/20",
+                      hasSlotTypes && "border-l-2",
+                      "hover:bg-neutral-900/40"
+                    )}
+                    style={{
+                      borderLeftColor: hasSlotTypes
+                        ? slotTypes[0].color
+                        : undefined,
+                    }}
+                    onClick={() => onSlotClick(date)}
+                    onDragOver={(e) => handleDragOver(day, hour, e)}
+                    onDrop={() => handleDrop(day, hour)}
+                    ref={isCurrentTimeSlot ? currentTimeRef : undefined}
+                  >
+                    {/* 15-minute subdivision lines */}
+                    <div className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                      <div
+                        className="absolute left-0 right-0 h-px bg-neutral-700/60"
+                        style={{ top: "25%" }}
+                      />
+                      <div
+                        className="absolute left-0 right-0 h-px bg-neutral-600/70"
+                        style={{ top: "50%" }}
+                      />
+                      <div
+                        className="absolute left-0 right-0 h-px bg-neutral-700/60"
+                        style={{ top: "75%" }}
+                      />
                     </div>
+
+                    {/* Current time indicator */}
+                    {isCurrentDay && hour === currentHour && (
+                      <div
+                        className="absolute left-0 right-0 h-0.5 bg-red-500 z-10"
+                        style={{
+                          top: `${(currentMinutes / 60) * 100}%`,
+                        }}
+                      />
+                    )}
+
+                    {/* New consolidated slot card */}
+                    {!slotsLoading && slotsAtThisHour.length > 0 && (
+                      <SlotCard
+                        slots={slotsAtThisHour}
+                        hasEvents={slotEvents.length > 0}
+                        onSlotClick={() => onSlotClick(date)}
+                      />
+                    )}
+
+                    {/* Event stack */}
+                    {slotEvents.length > 0 && (
+                      <StackedEvents
+                        events={slotEvents}
+                        onEventClick={onEventClick}
+                        onDragStart={handleDragStart}
+                        onDragEnd={handleDragEnd}
+                      />
+                    )}
                   </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-
-        {/* Time slots */}
-        {HOURS.map((hour) => (
-          <React.Fragment key={hour}>
-            {DAYS.map((day) => {
-              const slotEvents = getEventsForSlot(day, hour);
-              const date = addDays(weekStart, day);
-              date.setHours(hour);
-
-              const isCurrentDay = isToday(date);
-              const isPastTime = isPast(addMinutes(date, 30));
-              const isCurrentTimeSlot = isCurrentDay && hour === currentHour;
-
-              const allSlotsForDate: SlotInfo[] = getSlotsForDate(date);
-              const slotsAtThisHour = allSlotsForDate.filter((slot) => {
-                const slotHour = parseInt(slot.startTime.split(":")[0], 10);
-                return slotHour === hour;
-              });
-
-              const slotTypes = slotTypeManager.getSlotTypesForDate(date);
-              const hasSlotTypes = slotTypes.length > 0;
-
-              return (
-                <div
-                  key={`${day}-${hour}`}
-                  className={cn(
-                    "h-20 border-b border-r border-neutral-800/50 relative transition-colors duration-150 group",
-                    isCurrentDay && "bg-[#1D9BF0]/5",
-                    isPastTime && "bg-neutral-900/20",
-                    isCurrentTimeSlot && "bg-[#1D9BF0]/10",
-                    dragTarget?.day === day &&
-                      dragTarget?.hour === hour &&
-                      "bg-[#1D9BF0]/20",
-                    hasSlotTypes && "border-l-2",
-                    "hover:bg-neutral-900/40"
-                  )}
-                  style={{
-                    borderLeftColor: hasSlotTypes
-                      ? slotTypes[0].color
-                      : undefined,
-                  }}
-                  onClick={() => onSlotClick(date)}
-                  onDragOver={(e) => handleDragOver(day, hour, e)}
-                  onDrop={() => handleDrop(day, hour)}
-                  ref={isCurrentTimeSlot ? currentTimeRef : undefined}
-                >
-                  {/* 15-minute subdivision lines */}
-                  <div className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                    <div
-                      className="absolute left-0 right-0 h-px bg-neutral-700/60"
-                      style={{ top: "25%" }}
-                    />
-                    <div
-                      className="absolute left-0 right-0 h-px bg-neutral-600/70"
-                      style={{ top: "50%" }}
-                    />
-                    <div
-                      className="absolute left-0 right-0 h-px bg-neutral-700/60"
-                      style={{ top: "75%" }}
-                    />
-                  </div>
-
-                  {/* Current time indicator */}
-                  {isCurrentDay && hour === currentHour && (
-                    <div
-                      className="absolute left-0 right-0 h-0.5 bg-red-500 z-10"
-                      style={{
-                        top: `${(currentMinutes / 60) * 100}%`,
-                      }}
-                    />
-                  )}
-
-                  {/* New consolidated slot card */}
-                  {!slotsLoading && slotsAtThisHour.length > 0 && (
-                    <SlotCard
-                      slots={slotsAtThisHour}
-                      hasEvents={slotEvents.length > 0}
-                      onSlotClick={() => onSlotClick(date)}
-                    />
-                  )}
-
-                  {/* Event stack */}
-                  {slotEvents.length > 0 && (
-                    <StackedEvents
-                      events={slotEvents}
-                      onEventClick={onEventClick}
-                      onDragStart={handleDragStart}
-                      onDragEnd={handleDragEnd}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </React.Fragment>
-        ))}
+                );
+              })}
+            </React.Fragment>
+          ))}
+        </div>
       </div>
 
       {/* Drag preview */}

@@ -217,11 +217,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Validate posts structure
+    // Validate posts structure - allow empty content for drafts
     for (const post of posts) {
-      if (!post.content) {
+      // For non-draft content, require content to be non-empty
+      if (status !== "draft" && (!post.content || post.content.trim() === "")) {
         return NextResponse.json(
-          { error: "Each post must have content" },
+          { error: "Each post must have content for non-draft status" },
+          { status: 400 }
+        );
+      }
+      // For drafts, just ensure the content property exists (can be empty)
+      if (post.content === undefined || post.content === null) {
+        return NextResponse.json(
+          { error: "Each post must have a content property" },
           { status: 400 }
         );
       }
