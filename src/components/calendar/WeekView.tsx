@@ -31,10 +31,11 @@ interface WeekViewProps {
   events: CalendarEvent[];
   currentDate: Date;
   onEventClick: (event: CalendarEvent) => void;
-  onEventDrop: (event: CalendarEvent, start: Date) => void;
+  onEventDrop?: (event: CalendarEvent, start: Date) => void;
   onSlotClick: (start: Date) => void;
   timezone: string;
   slotTypeManager: ReturnType<typeof useSlotTypes>;
+  teamId?: string;
 }
 
 interface EventCardProps {
@@ -385,6 +386,7 @@ export default function WeekView({
   onSlotClick,
   timezone,
   slotTypeManager,
+  teamId,
 }: WeekViewProps) {
   const [draggingEvent, setDraggingEvent] = useState<CalendarEvent | null>(
     null
@@ -399,7 +401,7 @@ export default function WeekView({
     getSlotsForDate,
     getSlotForDateTime,
     loading: slotsLoading,
-  } = useCalendarSlots();
+  } = useCalendarSlots(teamId);
 
   // Scroll to current time on initial render
   useEffect(() => {
@@ -462,7 +464,7 @@ export default function WeekView({
         slotTypes.length === 0 ||
         slotTypes.some((type) => type.id === draggingEvent.type);
 
-      onEventDrop(draggingEvent, newStart);
+      onEventDrop?.(draggingEvent, newStart);
 
       setDraggingEvent(null);
       setDragTarget(null);

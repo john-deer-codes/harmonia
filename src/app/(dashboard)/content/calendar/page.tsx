@@ -46,6 +46,7 @@ const getSocialAccountDisplayName = (account: any) => {
 export default function CalendarPage() {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [teamTimezone, setTeamTimezone] = useState<string>("UTC");
   const [toast, setToast] = useState<{
     message: string;
     type: "success" | "error" | "warning";
@@ -58,34 +59,57 @@ export default function CalendarPage() {
     id: userId,
   } = useUserAccount();
 
+  // Load team configuration including timezone
+  useEffect(() => {
+    const loadTeamConfig = async () => {
+      if (!currentTeamId) {
+        setTeamTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+        return;
+      }
+
+      try {
+        // Fetch team slot configuration which includes timezone
+        const response = await fetch(
+          `/api/users/slots?teamId=${encodeURIComponent(currentTeamId)}`
+        );
+        if (response.ok) {
+          const data = await response.json();
+          const timezone =
+            data.config?.timezone ||
+            Intl.DateTimeFormat().resolvedOptions().timeZone;
+          setTeamTimezone(timezone);
+        } else {
+          // Fallback to user's system timezone
+          setTeamTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+        }
+      } catch (error) {
+        console.error("Error loading team config:", error);
+        setTeamTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+      }
+    };
+
+    loadTeamConfig();
+  }, [currentTeamId]);
+
   // Load scheduled content and set up auto-refresh
   useEffect(() => {
     const loadScheduledContent = async () => {
       try {
         setLoading(true);
 
-        // Get all content from storage
-        const allContents = await draftStorage.getContents();
+        // Get all content from storage filtered by team
+        const allContents = await draftStorage.getContents(currentTeamId);
 
-        // Filter content based on current team
-        let filteredContents = allContents.filter(
-          (content) => content.scheduledFor
+        // Filter for scheduled content only
+        const filteredContents = allContents.filter(
+          (content) => content.scheduledFor && content.status !== "published"
         );
 
-        // Filter by current team
-        if (currentTeamId) {
-          if (currentTeamId === userId) {
-            // Personal team - content without teamId or with teamId === userId
-            filteredContents = filteredContents.filter(
-              (content) => !content.teamId || content.teamId === userId
-            );
-          } else {
-            // Specific team
-            filteredContents = filteredContents.filter(
-              (content) => content.teamId === currentTeamId
-            );
-          }
-        }
+        console.log("🔍 Calendar loading content:", {
+          teamId: currentTeamId,
+          totalContent: allContents.length,
+          scheduledContent: filteredContents.length,
+        });
 
         // Convert content to calendar events
         const contentEvents: CalendarEvent[] = await Promise.all(
@@ -109,11 +133,16 @@ export default function CalendarPage() {
       }
     };
 
-    // Load content immediately
-    loadScheduledContent();
+    // Only load content if we have a team selected
+    if (currentTeamId) {
+      loadScheduledContent();
 
-    // Set up auto-refresh
-    refreshInterval.current = setInterval(loadScheduledContent, 60000); // Refresh every minute
+      // Set up auto-refresh
+      refreshInterval.current = setInterval(loadScheduledContent, 60000); // Refresh every minute
+    } else {
+      setLoading(false);
+      setEvents([]);
+    }
 
     return () => {
       if (refreshInterval.current) {
@@ -153,7 +182,7 @@ export default function CalendarPage() {
   // Handle rescheduling events
   const handleEventUpdate = async (updatedEvent: CalendarEvent) => {
     try {
-      const contents = await draftStorage.getContents();
+      const contents = await draftStorage.getContents(currentTeamId);
       const content = contents.find((c) => c.id === updatedEvent.id);
 
       if (content) {
@@ -198,7 +227,7 @@ export default function CalendarPage() {
   // Handle unscheduling (removing schedule but keeping as draft)
   const handleEventDelete = async (eventToDelete: CalendarEvent) => {
     try {
-      const contents = await draftStorage.getContents();
+      const contents = await draftStorage.getContents(currentTeamId);
       const content = contents.find((c) => c.id === eventToDelete.id);
 
       if (content) {
@@ -227,13 +256,19 @@ export default function CalendarPage() {
     }
   };
 
-  // Get user timezone
-  const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
   return (
     <KeyboardProvider>
       <div className="h-screen bg-black text-gray-100 flex flex-col">
-        {loading ? (
+        {!currentTeamId ? (
+          <div className="flex-1 flex items-center justify-center">
+            <div className="flex flex-col items-center gap-3">
+              <Users className="h-8 w-8 text-[#1D9BF0]" />
+              <p className="text-neutral-400">
+                Please select a team to view the calendar
+              </p>
+            </div>
+          </div>
+        ) : loading ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="flex flex-col items-center gap-3">
               <Loader2 className="h-8 w-8 text-[#1D9BF0] animate-spin" />
@@ -249,7 +284,8 @@ export default function CalendarPage() {
             onEventUpdate={handleEventUpdate}
             onEventDrop={handleEventDrop}
             onEventDelete={handleEventDelete}
-            timezone={userTimezone}
+            timezone={teamTimezone}
+            teamId={currentTeamId}
           />
         )}
 

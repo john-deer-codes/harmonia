@@ -11,6 +11,7 @@ export type CalendarSlot = {
   isRecurring: boolean;
   specificDate?: string;
   tag?: string;
+  tagId?: string; // Add tagId for new API
   createdAt: string;
   updatedAt: string;
 };
@@ -44,21 +45,28 @@ const convertTagToCalendarTag = (tag: Tag): CalendarTag => {
   };
 };
 
-export const useCalendarSlots = () => {
+export const useCalendarSlots = (teamId?: string) => {
   const [slots, setSlots] = useState<CalendarSlot[]>([]);
   const [tags, setTags] = useState<CalendarTag[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Load slots and tags
+  // Load slots and tags for a specific team
   const loadSlotsAndTags = useCallback(async () => {
+    if (!teamId) {
+      setSlots([]);
+      setTags([]);
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError(null);
 
       // First try localStorage for immediate display
-      const storedSlots = await slotStorage.getSlots();
-      const storedTags = await slotStorage.getTags();
+      const storedSlots = await slotStorage.getSlots(teamId);
+      const storedTags = await slotStorage.getTags(teamId);
 
       if (storedSlots.length > 0 || storedTags.length > 0) {
         setSlots(storedSlots.map(convertSlotToCalendarSlot));
@@ -66,14 +74,14 @@ export const useCalendarSlots = () => {
       }
 
       // Then try to fetch from server
-      const serverData = await slotApiService.fetchSlotData();
+      const serverData = await slotApiService.fetchSlotData(teamId);
 
       if (serverData) {
         setSlots(serverData.slots.map(convertSlotToCalendarSlot));
         setTags(serverData.tags.map(convertTagToCalendarTag));
 
         // Update localStorage with server data
-        slotStorage.saveAll({
+        slotStorage.saveAll(teamId, {
           slots: serverData.slots,
           tags: serverData.tags,
           config: serverData.config,
@@ -85,7 +93,7 @@ export const useCalendarSlots = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [teamId]);
 
   // Get slots for a specific date
   const getSlotsForDate = useCallback(
@@ -109,9 +117,10 @@ export const useCalendarSlots = () => {
       return allSlots
         .map((slot) => ({
           ...slot,
-          tagInfo: slot.tag
-            ? tags.find((tag) => tag.id === slot.tag)
-            : undefined,
+          tagInfo:
+            slot.tag || slot.tagId
+              ? tags.find((tag) => tag.id === (slot.tag || slot.tagId))
+              : undefined,
         }))
         .sort((a, b) => {
           // Sort by time
@@ -155,7 +164,7 @@ export const useCalendarSlots = () => {
     [getSlotsForDate]
   );
 
-  // Initialize on mount
+  // Initialize on mount and when teamId changes
   useEffect(() => {
     loadSlotsAndTags();
   }, [loadSlotsAndTags]);

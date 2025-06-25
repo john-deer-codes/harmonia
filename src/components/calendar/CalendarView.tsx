@@ -46,6 +46,7 @@ interface Props {
   onEventDelete?: (event: CalendarEvent) => void;
   initialViewType?: "month" | "week";
   timezone?: string;
+  teamId?: string;
 }
 
 export default function CalendarView({
@@ -56,6 +57,7 @@ export default function CalendarView({
   onEventDelete,
   initialViewType = "week",
   timezone = "UTC",
+  teamId,
 }: Props) {
   const [viewType, setViewType] = useState<CalendarViewType>(initialViewType);
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -63,7 +65,7 @@ export default function CalendarView({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const { showShortcuts, setShowShortcuts } = useKeyboard();
 
-  const slotTypeManager = useSlotTypes();
+  const slotTypeManager = useSlotTypes(teamId);
   const calendarContainerRef = useRef<HTMLDivElement>(null);
 
   const [selectedEvent, setSelectedEvent] = useState<
@@ -89,10 +91,10 @@ export default function CalendarView({
   };
 
   const handleSaveEvent = (eventData: Partial<CalendarEvent>) => {
-    if (selectedEvent) {
+    if (selectedEvent && onEventUpdate) {
       onEventUpdate({ ...selectedEvent, ...(eventData as CalendarEvent) });
-    } else {
-      onEventCreate(eventData);
+    } else if (onEventCreate && selectedDate) {
+      onEventCreate(selectedDate);
     }
     setShowEventModal(false);
   };
@@ -165,37 +167,10 @@ export default function CalendarView({
 
   return (
     <div className="flex flex-col h-full bg-black text-gray-100">
-      {/* Top Bar - Back button and Settings */}
-      <div className="flex items-center justify-between p-4 border-b border-neutral-800/50">
-        {/* Back to Editor Link */}
-        <Link
-          href="/content/editor/twitter"
-          className="flex items-center gap-2 text-gray-300 hover:text-white transition-colors group"
-        >
-          <ArrowLeft className="w-5 h-5 group-hover:translate-x-[-2px] transition-transform" />
-          <span className="text-sm font-medium">Back to Editor</span>
-        </Link>
-
-        {/* Right side - Settings and timezone info */}
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 text-xs text-gray-400">
-            <Globe className="w-3.5 h-3.5" />
-            <span>{timezone}</span>
-          </div>
-
-          <button
-            className="p-2 rounded-full hover:bg-neutral-900 transition-colors"
-            aria-label="Calendar Settings"
-          >
-            <Settings className="w-4 h-4 text-gray-400 hover:text-white" />
-          </button>
-        </div>
-      </div>
-
-      {/* Sticky Navigation Header - Date and Controls */}
+      {/* Unified Header - Date, Controls, Timezone, and Settings */}
       <div className="sticky top-0 z-10 bg-black/95 backdrop-blur-sm border-b border-neutral-800">
         <div className="flex items-center justify-between p-4">
-          {/* Date Display */}
+          {/* Left side - Date Display */}
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-bold text-white">
               {viewType === "week"
@@ -207,7 +182,7 @@ export default function CalendarView({
             </h1>
           </div>
 
-          {/* Navigation Controls */}
+          {/* Center - Navigation Controls */}
           <div className="flex items-center gap-4">
             {/* Today Button */}
             <Button
@@ -271,6 +246,21 @@ export default function CalendarView({
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Right side - Timezone and Settings */}
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 text-xs text-gray-400">
+              <Globe className="w-3.5 h-3.5" />
+              <span>{timezone}</span>
+            </div>
+
+            <button
+              className="p-2 rounded-full hover:bg-neutral-900 transition-colors"
+              aria-label="Calendar Settings"
+            >
+              <Settings className="w-4 h-4 text-gray-400 hover:text-white" />
+            </button>
           </div>
         </div>
 
@@ -353,6 +343,7 @@ export default function CalendarView({
             onSlotClick={handleSlotClick}
             timezone={timezone}
             slotTypeManager={slotTypeManager}
+            teamId={teamId}
           />
         ) : (
           <MonthView
@@ -363,6 +354,7 @@ export default function CalendarView({
             onSlotClick={handleSlotClick}
             timezone={timezone}
             slotTypeManager={slotTypeManager}
+            teamId={teamId}
           />
         )}
 

@@ -13,7 +13,7 @@ export type DaySlotConfig = {
   slotTypes: string[]; // Array of slot type IDs
 };
 
-export const useSlotTypes = (teamId: string) => {
+export const useSlotTypes = (teamId?: string) => {
   const [slotTypes, setSlotTypes] = useState<SlotType[]>([]);
   const [dayConfigs, setDayConfigs] = useState<DaySlotConfig[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -21,6 +21,11 @@ export const useSlotTypes = (teamId: string) => {
   // Load configs from IndexedDB on mount
   useEffect(() => {
     const loadConfigs = async () => {
+      if (!teamId) {
+        setIsLoading(false);
+        return;
+      }
+
       try {
         setIsLoading(true);
         const [loadedSlotTypes, loadedDayConfigs] = await Promise.all([
@@ -54,7 +59,7 @@ export const useSlotTypes = (teamId: string) => {
 
   // Save to IndexedDB when configs change
   useEffect(() => {
-    if (isLoading) return; // Don't save during initial load
+    if (isLoading || !teamId) return; // Don't save during initial load or without teamId
     const saveConfigs = async () => {
       try {
         await Promise.all([

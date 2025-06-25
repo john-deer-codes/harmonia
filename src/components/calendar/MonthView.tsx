@@ -26,10 +26,11 @@ interface MonthViewProps {
   events: CalendarEvent[];
   currentDate: Date;
   onEventClick: (event: CalendarEvent) => void;
-  onEventDrop: (event: CalendarEvent, start: Date) => void;
+  onEventDrop?: (event: CalendarEvent, start: Date) => void;
   onSlotClick: (start: Date) => void;
   timezone: string;
   slotTypeManager: ReturnType<typeof useSlotTypes>;
+  teamId?: string;
 }
 
 // Types for slot data
@@ -343,6 +344,7 @@ export default function MonthView({
   onEventDrop,
   onSlotClick,
   slotTypeManager,
+  teamId,
 }: MonthViewProps) {
   const [draggingEvent, setDraggingEvent] = useState<CalendarEvent | null>(
     null
@@ -351,7 +353,7 @@ export default function MonthView({
   const [isDragging, setIsDragging] = useState(false);
   const mousePosition = useMousePosition();
 
-  const { getSlotsForDate, loading: slotsLoading } = useCalendarSlots();
+  const { getSlotsForDate, loading: slotsLoading } = useCalendarSlots(teamId);
 
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
@@ -411,7 +413,7 @@ export default function MonthView({
         slotTypes.length === 0 ||
         slotTypes.some((type) => type.id === draggingEvent.type);
 
-      onEventDrop(draggingEvent, newStart);
+      onEventDrop?.(draggingEvent, newStart);
 
       setDraggingEvent(null);
       setDragTargetDay(null);
