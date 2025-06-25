@@ -16,6 +16,7 @@ export interface Slot {
   tag?: string; // Tag ID reference
   isRecurring: boolean; // New field to distinguish recurring vs one-off
   specificDate?: string; // ISO date string for one-off slots (YYYY-MM-DD)
+  status?: "available" | "auctioned" | "filled" | "completed" | "deleted"; // Slot status
   createdAt?: string;
   updatedAt?: string;
 }
@@ -61,85 +62,123 @@ export class SlotStorageService {
     return await configStorage.getCurrentUserId();
   }
 
-  // Save slots to IndexedDB with validation
-  async saveSlots(slots: Slot[]): Promise<void> {
-    await configStorage.saveSlots(slots);
+  // Save slots to IndexedDB with validation, keyed by teamId
+  async saveSlots(teamId: string, slots: Slot[]): Promise<void> {
+    await configStorage.saveSlots(teamId, slots);
   }
 
-  // Get slots from IndexedDB with validation
-  async getSlots(): Promise<Slot[]> {
-    return await configStorage.getSlots();
+  // Get slots from IndexedDB with validation, keyed by teamId
+  async getSlots(teamId: string): Promise<Slot[]> {
+    return await configStorage.getSlots(teamId);
   }
 
-  // Save tags to IndexedDB with validation
-  async saveTags(tags: Tag[]): Promise<void> {
-    await configStorage.saveTags(tags);
+  // Save tags to IndexedDB with validation, keyed by teamId
+  async saveTags(teamId: string, tags: Tag[]): Promise<void> {
+    await configStorage.saveTags(teamId, tags);
   }
 
-  // Get tags from IndexedDB with validation
-  async getTags(): Promise<Tag[]> {
-    return await configStorage.getTags();
+  // Get tags from IndexedDB with validation, keyed by teamId
+  async getTags(teamId: string): Promise<Tag[]> {
+    return await configStorage.getTags(teamId);
   }
 
-  // Save config to IndexedDB
-  async saveConfig(config: SlotManagerConfig): Promise<void> {
-    await configStorage.saveSlotManagerConfig(config);
+  // Save config to IndexedDB, keyed by teamId
+  async saveConfig(teamId: string, config: SlotManagerConfig): Promise<void> {
+    await configStorage.saveSlotManagerConfig(teamId, config);
   }
 
-  // Get config from IndexedDB
-  async getConfig(): Promise<SlotManagerConfig> {
-    return await configStorage.getSlotManagerConfig();
+  // Get config from IndexedDB, keyed by teamId
+  async getConfig(teamId: string): Promise<SlotManagerConfig> {
+    return await configStorage.getSlotManagerConfig(teamId);
   }
 
-  // Save everything at once with validation
-  async saveAll(data: SlotManagerData): Promise<void> {
-    await Promise.all([
-      this.saveSlots(data.slots),
-      this.saveTags(data.tags),
-      this.saveConfig(data.config),
-    ]);
+  // Save everything at once with validation, keyed by teamId
+  async saveAll(teamId: string, data: SlotManagerData): Promise<void> {
+    if (!data || !data.slots || !data.tags || !data.config) {
+      console.error("Invalid data provided to saveAll:", data);
+      throw new Error("Invalid data: missing slots, tags, or config");
+    }
+
+    try {
+      await Promise.all([
+        this.saveSlots(teamId, data.slots),
+        this.saveTags(teamId, data.tags),
+        this.saveConfig(teamId, data.config),
+      ]);
+    } catch (error) {
+      // Handle IndexedDB key conflicts by clearing and retrying
+      if (
+        error &&
+        typeof error === "object" &&
+        "name" in error &&
+        error.name === "BulkError" &&
+        "message" in error &&
+        typeof error.message === "string" &&
+        error.message.includes("Key already exists")
+      ) {
+        console.log(
+          "Detected IndexedDB key conflict, clearing data and retrying..."
+        );
+        try {
+          await this.clearAllSlotData();
+          await Promise.all([
+            this.saveSlots(teamId, data.slots),
+            this.saveTags(teamId, data.tags),
+            this.saveConfig(teamId, data.config),
+          ]);
+          console.log("Successfully recovered from key conflict");
+          return;
+        } catch (retryError) {
+          console.error("Failed to recover from key conflict:", retryError);
+          throw retryError;
+        }
+      }
+
+      console.error("Error in saveAll:", error);
+      throw error;
+    }
   }
 
-  // Get everything at once
-  async getAll(): Promise<SlotManagerData> {
+  // Get everything at once, keyed by teamId
+  async getAll(teamId: string): Promise<SlotManagerData> {
     const [slots, tags, config] = await Promise.all([
-      this.getSlots(),
-      this.getTags(),
-      this.getConfig(),
+      this.getSlots(teamId),
+      this.getTags(teamId),
+      this.getConfig(teamId),
     ]);
-
     return { slots, tags, config };
   }
 
-  // Clear all data for current user
-  async clearAll(): Promise<void> {
-    const userId = await this.getCurrentUserId();
-    if (!userId) return;
-
+  // Clear all data for current team
+  async clearAll(teamId: string): Promise<void> {
     await Promise.all([
-      configStorage.saveSlots([]),
-      configStorage.saveTags([]),
-      configStorage.saveSlotManagerConfig({
+      configStorage.saveSlots(teamId, []),
+      configStorage.saveTags(teamId, []),
+      configStorage.saveSlotManagerConfig(teamId, {
         timezone: "America > New York",
         naturalPosting: false,
       }),
     ]);
   }
 
-  // Migrate old data format to new format
-  async migrateData(): Promise<void> {
+  // Migrate old data format to new format (per team)
+  async migrateData(teamId: string): Promise<void> {
     try {
-      const slots = await this.getSlots();
+      const slots = await this.getSlots(teamId);
       const migratedSlots = slots.map((slot) => ({
         ...slot,
         isRecurring: slot.isRecurring !== false,
         specificDate: slot.specificDate || undefined,
       }));
-
-      await this.saveSlots(migratedSlots);
+      await this.saveSlots(teamId, migratedSlots);
     } catch (error) {
       console.error("Error migrating slot data:", error);
     }
+  }
+
+  // Clear all slot data to resolve IndexedDB key conflicts
+  async clearAllSlotData(): Promise<void> {
+    await configStorage.clearSlotData();
   }
 }
 

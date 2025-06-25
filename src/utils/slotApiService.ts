@@ -27,7 +27,11 @@ export class SlotApiService {
       startTime: slot.startTime,
       tag: slot.tag || undefined,
       isRecurring: slot.isRecurring !== false, // Default to true
-      specificDate: slot.specificDate || undefined,
+      specificDate: slot.specificDate
+        ? slot.specificDate.includes("T")
+          ? slot.specificDate.split("T")[0]
+          : slot.specificDate
+        : undefined,
       createdAt: slot.createdAt || now,
       updatedAt: now,
     }));
@@ -55,6 +59,37 @@ export class SlotApiService {
   }
 
   /**
+   * Validates and formats a single slot object from the API
+   */
+  private _validateAndFormatSlot(slot: any): Slot | null {
+    if (!slot || typeof slot !== "object") {
+      return null;
+    }
+
+    const validatedSlot: Slot = {
+      id: slot.id || "",
+      day: slot.day || "Monday",
+      startTime: slot.startTime || "09:00",
+      tag: slot.tagId || undefined,
+      isRecurring: slot.isRecurring !== false,
+      specificDate: slot.specificDate
+        ? slot.specificDate.includes("T")
+          ? slot.specificDate.split("T")[0]
+          : slot.specificDate
+        : undefined,
+      createdAt: slot.createdAt || new Date().toISOString(),
+      updatedAt: slot.updatedAt || new Date().toISOString(),
+      status: slot.status,
+    };
+
+    if (validatedSlot.id && validatedSlot.day && validatedSlot.startTime) {
+      return validatedSlot;
+    }
+
+    return null;
+  }
+
+  /**
    * Validate response data from API
    */
   private validateResponseData(data: any): SlotManagerData | null {
@@ -67,18 +102,8 @@ export class SlotApiService {
       // Validate slots array
       const slots = Array.isArray(data.slots) ? data.slots : [];
       const validSlots: Slot[] = slots
-        .filter((slot: Slot) => slot && typeof slot === "object")
-        .map((slot: Slot) => ({
-          id: slot.id || "",
-          day: slot.day || "Monday",
-          startTime: slot.startTime || "09:00",
-          tag: slot.tag || undefined,
-          isRecurring: slot.isRecurring !== false,
-          specificDate: slot.specificDate || undefined,
-          createdAt: slot.createdAt || new Date().toISOString(),
-          updatedAt: slot.updatedAt || new Date().toISOString(),
-        }))
-        .filter((slot: Slot) => slot.id && slot.day && slot.startTime);
+        .map((slot: any) => this._validateAndFormatSlot(slot))
+        .filter((s: Slot | null): s is Slot => s !== null);
 
       // Validate tags array
       const tags = Array.isArray(data.tags) ? data.tags : [];
@@ -111,14 +136,17 @@ export class SlotApiService {
   }
 
   // Fetch all slot data from the server
-  async fetchSlotData(): Promise<SlotManagerData | null> {
+  async fetchSlotData(teamId: string): Promise<SlotManagerData | null> {
     try {
-      const response = await fetch(`${this.API_BASE_URL}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      const response = await fetch(
+        `${this.API_BASE_URL}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
 
       if (!response.ok) {
         if (response.status === 404) {
@@ -140,18 +168,17 @@ export class SlotApiService {
     }
   }
 
-  // // Save all slot data to the server
-  async saveSlotData(data: SlotManagerData): Promise<boolean> {
+  // Save all slot data to the server
+  async saveSlotData(teamId: string, data: SlotManagerData): Promise<boolean> {
     try {
       // Prepare data with all required fields
       const preparedData = this.prepareDataForSubmission(data);
-
       const response = await fetch(`${this.API_BASE_URL}/all`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(preparedData),
+        body: JSON.stringify({ ...preparedData, teamId }),
       });
 
       if (!response.ok) {
@@ -169,14 +196,17 @@ export class SlotApiService {
   }
 
   // Fetch a single slot
-  async fetchSlot(slotId: string): Promise<Slot | null> {
+  async fetchSlot(teamId: string, slotId: string): Promise<Slot | null> {
     try {
-      const response = await fetch(`${this.API_BASE_URL}/${slotId}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      const response = await fetch(
+        `${this.API_BASE_URL}/${slotId}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to fetch slot: ${response.statusText}`);
@@ -195,7 +225,11 @@ export class SlotApiService {
         startTime: slot.startTime,
         tag: slot.tag || undefined,
         isRecurring: slot.isRecurring !== false,
-        specificDate: slot.specificDate || undefined,
+        specificDate: slot.specificDate
+          ? slot.specificDate.includes("T")
+            ? slot.specificDate.split("T")[0]
+            : slot.specificDate
+          : undefined,
         createdAt: slot.createdAt || new Date().toISOString(),
         updatedAt: slot.updatedAt || new Date().toISOString(),
       };
@@ -205,20 +239,19 @@ export class SlotApiService {
     }
   }
 
-  // Update a single slot
-  async updateSlot(slotId: string, slotData: Partial<Slot>): Promise<boolean> {
+  // Update a slot
+  async updateSlot(
+    teamId: string,
+    slotId: string,
+    slotData: Partial<Slot>
+  ): Promise<boolean> {
     try {
-      const updateData = {
-        ...slotData,
-        updatedAt: slotData.updatedAt || new Date().toISOString(),
-      };
-
       const response = await fetch(`${this.API_BASE_URL}/${slotId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(updateData),
+        body: JSON.stringify({ ...slotData, teamId }),
       });
 
       if (!response.ok) {
@@ -235,11 +268,15 @@ export class SlotApiService {
     }
   }
 
-  // Delete a single slot
-  async deleteSlot(slotId: string): Promise<boolean> {
+  // Delete a slot
+  async deleteSlot(teamId: string, slotId: string): Promise<boolean> {
     try {
       const response = await fetch(`${this.API_BASE_URL}/${slotId}`, {
         method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ teamId }),
       });
 
       if (!response.ok) {
@@ -253,8 +290,9 @@ export class SlotApiService {
     }
   }
 
-  // Create a new slot
+  // Create a slot
   async createSlot(
+    teamId: string,
     slotData: Omit<Slot, "id" | "createdAt" | "updatedAt">
   ): Promise<Slot | null> {
     try {
@@ -271,7 +309,7 @@ export class SlotApiService {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(newSlot),
+        body: JSON.stringify({ ...newSlot, teamId }),
       });
 
       if (!response.ok) {
@@ -282,7 +320,7 @@ export class SlotApiService {
       }
 
       const result = await response.json();
-      return result || newSlot;
+      return this._validateAndFormatSlot(result);
     } catch (error) {
       console.error(`Error creating slot:`, error);
       return null;
@@ -290,14 +328,17 @@ export class SlotApiService {
   }
 
   // Tag-related methods
-  async fetchTag(tagId: string): Promise<Tag | null> {
+  async fetchTag(teamId: string, tagId: string): Promise<Tag | null> {
     try {
-      const response = await fetch(`${this.API_BASE_URL}/tag/${tagId}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      const response = await fetch(
+        `${this.API_BASE_URL}/tag/${tagId}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to fetch tag: ${response.statusText}`);
@@ -324,12 +365,14 @@ export class SlotApiService {
 
   // Create a new tag
   async createTag(
+    teamId: string,
     tagData: Omit<Tag, "id" | "createdAt" | "updatedAt">
   ): Promise<Tag | null> {
     try {
       const now = new Date().toISOString();
       const newTag = {
         ...tagData,
+        teamId, // Include teamId in the request body
         id: `tag_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         createdAt: now,
         updatedAt: now,
@@ -358,20 +401,27 @@ export class SlotApiService {
     }
   }
 
-  async updateTag(tagId: string, tagData: Partial<Tag>): Promise<boolean> {
+  async updateTag(
+    teamId: string,
+    tagId: string,
+    tagData: Partial<Tag>
+  ): Promise<boolean> {
     try {
       const updateData = {
         ...tagData,
         updatedAt: tagData.updatedAt || new Date().toISOString(),
       };
 
-      const response = await fetch(`${this.API_BASE_URL}/tag/${tagId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updateData),
-      });
+      const response = await fetch(
+        `${this.API_BASE_URL}/tag/${tagId}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(updateData),
+        }
+      );
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -387,11 +437,14 @@ export class SlotApiService {
     }
   }
 
-  async deleteTag(tagId: string): Promise<boolean> {
+  async deleteTag(teamId: string, tagId: string): Promise<boolean> {
     try {
-      const response = await fetch(`${this.API_BASE_URL}/tag/${tagId}`, {
-        method: "DELETE",
-      });
+      const response = await fetch(
+        `${this.API_BASE_URL}/tag/${tagId}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "DELETE",
+        }
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to delete tag: ${response.statusText}`);
@@ -405,14 +458,20 @@ export class SlotApiService {
   }
 
   // Save configuration only
-  async saveConfig(config: SlotManagerConfig): Promise<boolean> {
+  async saveConfig(
+    teamId: string,
+    config: SlotManagerConfig
+  ): Promise<boolean> {
     try {
       const response = await fetch(`${this.API_BASE_URL}/config`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(config),
+        body: JSON.stringify({
+          teamId,
+          ...config,
+        }),
       });
 
       if (!response.ok) {
@@ -430,14 +489,14 @@ export class SlotApiService {
   }
 
   // Bulk operations for efficiency
-  async bulkUpdateSlots(slots: Slot[]): Promise<boolean> {
+  async bulkUpdateSlots(teamId: string, slots: Slot[]): Promise<boolean> {
     try {
       const response = await fetch(`${this.API_BASE_URL}/bulk`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ slots }),
+        body: JSON.stringify({ teamId, slots }),
       });
 
       if (!response.ok) {
@@ -451,14 +510,14 @@ export class SlotApiService {
     }
   }
 
-  async bulkDeleteSlots(slotIds: string[]): Promise<boolean> {
+  async bulkDeleteSlots(teamId: string, slotIds: string[]): Promise<boolean> {
     try {
       const response = await fetch(`${this.API_BASE_URL}/bulk`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ slotIds }),
+        body: JSON.stringify({ teamId, slotIds }),
       });
 
       if (!response.ok) {

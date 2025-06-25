@@ -9,6 +9,7 @@ import { Loader2, Globe, User, Users } from "lucide-react";
 import { Toast } from "@/components/ui/toast";
 import { Content } from "@/types/drafts";
 import { useUserAccount } from "@/components/editor/context/account";
+import { cn } from "@/utils/ts-merge";
 
 /**
  * Get platform display name and icon
@@ -51,76 +52,11 @@ export default function CalendarPage() {
   } | null>(null);
   const refreshInterval = useRef<NodeJS.Timeout | null>(null);
 
-  // Filter states
-  const [platformFilter, setPlatformFilter] = useState("");
-  const [socialAccountFilter, setSocialAccountFilter] = useState("");
-  const [teamFilter, setTeamFilter] = useState("");
-
   const {
-    socialAccounts,
-    socialAccountTeamMemberships,
     currentSocialAccountId,
     currentTeamId,
     id: userId,
   } = useUserAccount();
-
-  // Get available platforms, social accounts, and teams based on user's data
-  const { availablePlatforms, availableSocialAccounts, availableTeams } =
-    useMemo(() => {
-      const platforms = new Set<string>();
-      const accounts: any[] = [];
-      const teams: any[] = [];
-
-      // Get all platforms and social accounts from user's accounts
-      if (socialAccounts) {
-        socialAccounts.forEach((account) => {
-          if (account.provider !== "google") {
-            // Exclude auth accounts
-            platforms.add(account.provider);
-            accounts.push(account);
-          }
-        });
-      }
-
-      // Get all teams from team memberships
-      if (socialAccountTeamMemberships) {
-        socialAccountTeamMemberships.forEach((membership) => {
-          membership.teams.forEach((team) => {
-            const existingTeam = teams.find((t) => t.id === team.id);
-            if (!existingTeam) {
-              teams.push({
-                ...team,
-                socialAccount: membership.socialAccount,
-              });
-            }
-          });
-        });
-      }
-
-      // Add personal team
-      if (userId) {
-        teams.unshift({
-          id: userId,
-          name: "Personal",
-          role: "owner",
-          socialAccount: null,
-        });
-      }
-
-      return {
-        availablePlatforms: Array.from(platforms),
-        availableSocialAccounts: accounts,
-        availableTeams: teams,
-      };
-    }, [socialAccounts, socialAccountTeamMemberships, userId]);
-
-  // Filter social accounts based on platform filter
-  const filteredSocialAccounts = useMemo(() => {
-    if (!platformFilter) return availableSocialAccounts;
-    return availableSocialAccounts.filter(
-      (account) => account.provider === platformFilter
-    );
-  }, [availableSocialAccounts, platformFilter]);
 
   // Load scheduled content and set up auto-refresh
   useEffect(() => {
@@ -131,25 +67,14 @@ export default function CalendarPage() {
         // Get all content from storage
         const allContents = await draftStorage.getContents();
 
-        // Filter content based on current filters
+        // Filter content based on current team
         let filteredContents = allContents.filter(
           (content) => content.scheduledFor
         );
 
-        if (platformFilter) {
-          filteredContents = filteredContents.filter(
-            (content) => content.provider === platformFilter
-          );
-        }
-
-        if (socialAccountFilter) {
-          filteredContents = filteredContents.filter(
-            (content) => content.socialAccountId === socialAccountFilter
-          );
-        }
-
-        if (teamFilter && teamFilter !== "all") {
-          if (teamFilter === userId) {
+        // Filter by current team
+        if (currentTeamId) {
+          if (currentTeamId === userId) {
             // Personal team - content without teamId or with teamId === userId
             filteredContents = filteredContents.filter(
               (content) => !content.teamId || content.teamId === userId
@@ -157,7 +82,7 @@ export default function CalendarPage() {
           } else {
             // Specific team
             filteredContents = filteredContents.filter(
-              (content) => content.teamId === teamFilter
+              (content) => content.teamId === currentTeamId
             );
           }
         }
@@ -187,16 +112,15 @@ export default function CalendarPage() {
     // Load content immediately
     loadScheduledContent();
 
-    // Set up refresh every 30 seconds
-    refreshInterval.current = setInterval(loadScheduledContent, 30000);
+    // Set up auto-refresh
+    refreshInterval.current = setInterval(loadScheduledContent, 60000); // Refresh every minute
 
-    // Clean up on unmount
     return () => {
       if (refreshInterval.current) {
         clearInterval(refreshInterval.current);
       }
     };
-  }, [platformFilter, socialAccountFilter, teamFilter, userId]);
+  }, [currentTeamId, userId]);
 
   // Convert content to a calendar event
   const mapContentToEvent = async (
@@ -309,89 +233,6 @@ export default function CalendarPage() {
   return (
     <KeyboardProvider>
       <div className="h-screen bg-black text-gray-100 flex flex-col">
-        {/* Filters section - moved above the calendar */}
-        <div className="p-4 border-b border-neutral-800">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Platform Filter */}
-            <div>
-              <label className="block text-sm font-medium text-neutral-300 mb-2 flex items-center">
-                <Globe className="h-4 w-4 mr-1" />
-                Platform
-              </label>
-              <select
-                className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                value={platformFilter}
-                onChange={(e) => {
-                  setPlatformFilter(e.target.value);
-                  setSocialAccountFilter(""); // Reset social account when platform changes
-                }}
-              >
-                <option value="">All Platforms</option>
-                {availablePlatforms.map((platform) => {
-                  const platformInfo = getPlatformInfo(platform);
-                  return (
-                    <option key={platform} value={platform}>
-                      {platformInfo.icon} {platformInfo.name}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-
-            {/* Social Account Filter */}
-            <div>
-              <label className="block text-sm font-medium text-neutral-300 mb-2 flex items-center">
-                <User className="h-4 w-4 mr-1" />
-                Social Account
-              </label>
-              <select
-                className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                value={socialAccountFilter}
-                onChange={(e) => setSocialAccountFilter(e.target.value)}
-                disabled={filteredSocialAccounts.length === 0}
-              >
-                <option value="">
-                  {platformFilter
-                    ? `All ${getPlatformInfo(platformFilter).name} Accounts`
-                    : "All Accounts"}
-                </option>
-                {filteredSocialAccounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {getPlatformInfo(account.provider).icon}{" "}
-                    {getSocialAccountDisplayName(account)}
-                  </option>
-                ))}
-              </select>
-              {platformFilter && filteredSocialAccounts.length === 0 && (
-                <p className="text-xs text-neutral-500 mt-1">
-                  No {getPlatformInfo(platformFilter).name} accounts connected
-                </p>
-              )}
-            </div>
-
-            {/* Team Filter */}
-            <div>
-              <label className="block text-sm font-medium text-neutral-300 mb-2 flex items-center">
-                <Users className="h-4 w-4 mr-1" />
-                Team
-              </label>
-              <select
-                className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                value={teamFilter}
-                onChange={(e) => setTeamFilter(e.target.value)}
-              >
-                <option value="">All Teams</option>
-                {availableTeams.map((team) => (
-                  <option key={team.id} value={team.id}>
-                    {team.id === userId ? "👤 Personal" : `👥 ${team.name}`} (
-                    {team.role})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-
         {loading ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="flex flex-col items-center gap-3">
@@ -409,20 +250,20 @@ export default function CalendarPage() {
             onEventDrop={handleEventDrop}
             onEventDelete={handleEventDelete}
             timezone={userTimezone}
-            platformFilter={platformFilter}
-            socialAccountFilter={socialAccountFilter}
-            teamFilter={teamFilter}
           />
         )}
 
         {/* Toast notifications */}
         {toast && (
-          <div className="fixed bottom-4 right-4 z-50">
-            <Toast
-              message={toast.message}
-              type={toast.type}
-              onClose={() => setToast(null)}
-            />
+          <div
+            className={cn(
+              "fixed bottom-4 right-4 p-4 rounded-lg shadow-lg",
+              toast.type === "success" && "bg-green-500",
+              toast.type === "error" && "bg-red-500",
+              toast.type === "warning" && "bg-yellow-500"
+            )}
+          >
+            <p className="text-white">{toast.message}</p>
           </div>
         )}
       </div>

@@ -18,14 +18,12 @@ import {
   Save,
   Calendar,
   Repeat,
-  AlertCircle,
-  CheckCircle2,
 } from "lucide-react";
 import { slotStorage, Slot, Tag, SlotManagerConfig } from "@/utils/slotStorage";
 import { slotApiService } from "@/utils/slotApiService";
-import debounce from "lodash/debounce";
+import { useUserAccount } from "@/components/editor/context/account";
 
-const MAX_TAB_LENGTH = 10;
+const MAX_TAB_LENGTH = 12;
 
 const getTimezoneInfo = (timezoneName: string) => {
   try {
@@ -73,6 +71,13 @@ const getAllTimezones = () => {
 };
 
 const SchedulingPage: React.FC = () => {
+  // Get current team data
+  const {
+    currentTeamId,
+    getCurrentTeam,
+    isLoading: userLoading,
+  } = useUserAccount();
+
   // State
   const [timezone, setTimezone] = useState<string>("");
   const [detectingTimezone, setDetectingTimezone] = useState<boolean>(false);
@@ -94,9 +99,7 @@ const SchedulingPage: React.FC = () => {
   const [tagToDelete, setTagToDelete] = useState<Tag | null>(null);
   const [showOneOffForm, setShowOneOffForm] = useState<boolean>(false);
   const [newOneOffDate, setNewOneOffDate] = useState<string>("");
-  const [saveStatus, setSaveStatus] = useState<"idle" | "success" | "error">(
-    "idle"
-  );
+
   const [isDirty, setIsDirty] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -131,6 +134,14 @@ const SchedulingPage: React.FC = () => {
     "Saturday",
   ];
 
+  // Convert 24-hour time to 12-hour format
+  const formatTime12Hour = (time24: string): string => {
+    const [hour, minute] = time24.split(":").map(Number);
+    const hour12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+    const ampm = hour < 12 ? "AM" : "PM";
+    return `${hour12}:${minute.toString().padStart(2, "0")} ${ampm}`;
+  };
+
   // Generate time options (24-hour format, 15-minute intervals)
   const generateTimeOptions = (): string[] => {
     const options = [];
@@ -144,33 +155,41 @@ const SchedulingPage: React.FC = () => {
     return options;
   };
 
-  const timeOptions = generateTimeOptions();
+  // Get current time rounded to nearest 15-minute interval
+  const getCurrentTimeRounded = (): string => {
+    const now = new Date();
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
 
-  // Centralized debounced save for all data
-  const debouncedSaveAll = useCallback(
-    debounce(async (slots: Slot[], tags: Tag[], config: SlotManagerConfig) => {
-      setSaveStatus("idle");
-      try {
-        const success = await slotApiService.saveSlotData({
-          slots,
-          tags,
-          config,
-        });
-        if (success) {
-          setSaveStatus("success");
-          setIsDirty(false);
-          setTimeout(() => setSaveStatus("idle"), 3000);
-        } else {
-          setSaveStatus("error");
-          setTimeout(() => setSaveStatus("idle"), 3000);
-        }
-      } catch (error) {
-        setSaveStatus("error");
-        setTimeout(() => setSaveStatus("idle"), 3000);
-      }
-    }, 2000),
-    []
-  );
+    // Round to nearest 15-minute interval
+    const roundedMinute = Math.ceil(currentMinute / 15) * 15;
+    let adjustedHour = roundedMinute >= 60 ? currentHour + 1 : currentHour;
+    const finalMinute = roundedMinute >= 60 ? 0 : roundedMinute;
+
+    // Handle overflow past 23:59
+    if (adjustedHour >= 24) {
+      adjustedHour = 0;
+    }
+
+    return `${adjustedHour.toString().padStart(2, "0")}:${finalMinute.toString().padStart(2, "0")}`;
+  };
+
+  // Generate time options starting from current time or a specific time
+  const generateTimeOptionsStartingFrom = (startTime?: string): string[] => {
+    const allOptions = generateTimeOptions();
+    const startFromTime = startTime || getCurrentTimeRounded();
+    const startIndex = allOptions.findIndex((time) => time === startFromTime);
+
+    if (startIndex === -1) return allOptions;
+
+    // Reorder array to start from the specified time
+    return [
+      ...allOptions.slice(startIndex),
+      ...allOptions.slice(0, startIndex),
+    ];
+  };
+
+  const timeOptions = generateTimeOptions();
 
   // Truncate text to specified length
   const truncateText = (text: string, maxLength: number): string => {
@@ -242,13 +261,17 @@ const SchedulingPage: React.FC = () => {
   // Initialize the page with data from localStorage and then try to fetch from server
   useEffect(() => {
     const initializeData = async () => {
+      if (!currentTeamId || userLoading) {
+        return; // Wait for team to be selected
+      }
+
       setIsLoading(true);
 
       try {
         // First try to load from localStorage for immediate display
-        const storedSlots = await slotStorage.getSlots();
-        const storedTags = await slotStorage.getTags();
-        const storedConfig = await slotStorage.getConfig();
+        const storedSlots = await slotStorage.getSlots(currentTeamId);
+        const storedTags = await slotStorage.getTags(currentTeamId);
+        const storedConfig = await slotStorage.getConfig(currentTeamId);
 
         if (storedSlots.length > 0 || storedTags.length > 0) {
           setSlots(storedSlots);
@@ -261,7 +284,7 @@ const SchedulingPage: React.FC = () => {
         }
 
         // Then try to fetch from server
-        const serverData = await slotApiService.fetchSlotData();
+        const serverData = await slotApiService.fetchSlotData(currentTeamId);
 
         if (serverData) {
           setSlots(serverData.slots);
@@ -271,7 +294,7 @@ const SchedulingPage: React.FC = () => {
           initializeGridFromSlots(serverData.slots);
 
           // Update localStorage with server data
-          slotStorage.saveAll({
+          slotStorage.saveAll(currentTeamId, {
             slots: serverData.slots,
             tags: serverData.tags,
             config: serverData.config,
@@ -287,7 +310,7 @@ const SchedulingPage: React.FC = () => {
     };
 
     initializeData();
-  }, []);
+  }, [currentTeamId, userLoading]);
 
   // Initialize grid state from existing slots
   const initializeGridFromSlots = (existingSlots: Slot[]) => {
@@ -348,36 +371,51 @@ const SchedulingPage: React.FC = () => {
   };
 
   // Auto-detect timezone
-  const detectTimezone = () => {
+  const detectTimezone = async () => {
     setDetectingTimezone(true);
 
-    setTimeout(() => {
-      try {
-        const detectedTimezone =
-          Intl.DateTimeFormat().resolvedOptions().timeZone;
-        console.log("Detected timezone:", detectedTimezone);
+    try {
+      const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      console.log("Detected timezone:", detectedTimezone);
 
-        const timezoneInfo = getTimezoneInfo(detectedTimezone);
-        const newTimezone = timezoneInfo
-          ? timezoneInfo.displayName
-          : "America > New York";
+      const timezoneInfo = getTimezoneInfo(detectedTimezone);
+      const newTimezone = timezoneInfo
+        ? timezoneInfo.displayName
+        : "America > New York";
 
-        console.log("Selected timezone:", newTimezone);
+      console.log("Selected timezone:", newTimezone);
 
-        setTimezone(newTimezone);
-        setDetectingTimezone(false);
-        setIsDirty(true);
+      setTimezone(newTimezone);
 
-        debouncedSaveAll(slots, tags, {
+      // Save to backend immediately
+      if (currentTeamId) {
+        const config: SlotManagerConfig = {
           timezone: newTimezone,
           naturalPosting,
-        });
-      } catch (error) {
-        console.error("Error detecting timezone:", error);
-        setTimezone("America > New York");
-        setDetectingTimezone(false);
+        };
+        try {
+          const success = await slotApiService.saveConfig(
+            currentTeamId,
+            config
+          );
+          if (success) {
+            toast.success("Timezone updated successfully");
+          } else {
+            toast.error("Failed to update timezone");
+          }
+        } catch (error) {
+          console.error("Error saving timezone:", error);
+          toast.error("Error saving timezone");
+        }
       }
-    }, 1000);
+
+      setDetectingTimezone(false);
+      setIsDirty(true);
+    } catch (error) {
+      console.error("Error detecting timezone:", error);
+      setTimezone("America > New York");
+      setDetectingTimezone(false);
+    }
   };
 
   // Convert grid selections back to Slot objects
@@ -417,27 +455,68 @@ const SchedulingPage: React.FC = () => {
   const toggleSlot = async (time: string, gridDay: string) => {
     const slotKey = `${time}-${gridDay}`;
     const newSelectedSlots = new Set(selectedSlots);
+    const dayIndex = gridDays.indexOf(gridDay);
+    const fullDay = fullDays[dayIndex];
 
     if (newSelectedSlots.has(slotKey)) {
       newSelectedSlots.delete(slotKey);
 
       // Find and delete the slot from backend if it exists
-      const dayIndex = gridDays.indexOf(gridDay);
-      const fullDay = fullDays[dayIndex];
       const existingSlot = slots.find(
         (slot) =>
           slot.startTime === time && slot.day === fullDay && slot.isRecurring
       );
 
-      if (existingSlot) {
+      if (existingSlot && currentTeamId) {
         try {
-          await slotApiService.deleteSlot(existingSlot.id);
+          await slotApiService.deleteSlot(currentTeamId, existingSlot.id);
+          toast.success(
+            `Removed recurring slot for ${fullDay} at ${formatTime12Hour(time)}`
+          );
         } catch (error) {
           console.error("Error deleting slot:", error);
+          toast.error("Failed to remove recurring slot");
+          return;
         }
       }
     } else {
       newSelectedSlots.add(slotKey);
+
+      // Get the existing tag for this time (if any)
+      const existingTagForTime = slots.find(
+        (slot) => slot.startTime === time && slot.isRecurring
+      )?.tag;
+
+      // Create new slot in the backend
+      if (currentTeamId) {
+        try {
+          const newSlotData = {
+            day: fullDay as Slot["day"],
+            startTime: time,
+            isRecurring: true,
+            tag: existingTagForTime,
+          };
+
+          const createdSlot = await slotApiService.createSlot(
+            currentTeamId,
+            newSlotData
+          );
+          if (createdSlot) {
+            toast.success(
+              `Added recurring slot for ${fullDay} at ${formatTime12Hour(time)}`
+            );
+          } else {
+            toast.error("Failed to create recurring slot");
+            newSelectedSlots.delete(slotKey);
+            return;
+          }
+        } catch (error) {
+          console.error("Error creating slot:", error);
+          toast.error("Failed to create recurring slot");
+          newSelectedSlots.delete(slotKey);
+          return;
+        }
+      }
     }
 
     setSelectedSlots(newSelectedSlots);
@@ -471,27 +550,6 @@ const SchedulingPage: React.FC = () => {
           // For new slots at this time, inherit the existing tag
           const tagToUse = slotTime === time ? existingTagForTime : undefined;
 
-          // For new slots, create them individually
-          const newSlotData = {
-            day: fullDay as Slot["day"],
-            startTime: slotTime,
-            isRecurring: true,
-            tag: tagToUse,
-          };
-
-          // Create the slot via API
-          slotApiService
-            .createSlot(newSlotData)
-            .then((createdSlot) => {
-              if (createdSlot) {
-                recurringSlots.push(createdSlot);
-              }
-            })
-            .catch((error) => {
-              console.error("Error creating slot:", error);
-            });
-
-          // For immediate UI update, add a temporary slot
           recurringSlots.push({
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
             day: fullDay as Slot["day"],
@@ -543,11 +601,13 @@ const SchedulingPage: React.FC = () => {
     );
 
     // Delete from backend
-    for (const slot of slotsToDelete) {
-      try {
-        await slotApiService.deleteSlot(slot.id);
-      } catch (error) {
-        console.error("Error deleting slot:", error);
+    if (currentTeamId) {
+      for (const slot of slotsToDelete) {
+        try {
+          await slotApiService.deleteSlot(currentTeamId, slot.id);
+        } catch (error) {
+          console.error("Error deleting slot:", error);
+        }
       }
     }
 
@@ -652,16 +712,18 @@ const SchedulingPage: React.FC = () => {
     const date = new Date(newOneOffDate);
     const day = fullDays[date.getDay()];
 
-    let time = "09:00";
+    // Start from current time for better UX
+    const timeOptionsFromCurrent = generateTimeOptionsStartingFrom();
+    let time = timeOptionsFromCurrent[0];
     let timeIndex = 0;
 
-    // Find an available time
+    // Find an available time starting from current time
     while (
       timeSlotExists(day, time, false, newOneOffDate) &&
-      timeIndex < timeOptions.length - 1
+      timeIndex < timeOptionsFromCurrent.length - 1
     ) {
       timeIndex++;
-      time = timeOptions[timeIndex];
+      time = timeOptionsFromCurrent[timeIndex];
     }
 
     if (timeSlotExists(day, time, false, newOneOffDate)) {
@@ -678,21 +740,26 @@ const SchedulingPage: React.FC = () => {
       specificDate: newOneOffDate,
     };
 
+    if (!currentTeamId) {
+      toast.error("No team selected");
+      return;
+    }
+
     try {
-      const createdSlot = await slotApiService.createSlot(newSlotData);
+      const createdSlot = await slotApiService.createSlot(
+        currentTeamId,
+        newSlotData
+      );
 
       if (createdSlot) {
         setSlots([...slots, createdSlot]);
-        setSaveStatus("success");
-        setTimeout(() => setSaveStatus("idle"), 3000);
+        toast.success("One-off slot created successfully");
       } else {
-        setSaveStatus("error");
-        setTimeout(() => setSaveStatus("idle"), 3000);
+        toast.error("Failed to create one-off slot");
       }
     } catch (error) {
       console.error("Error creating slot:", error);
-      setSaveStatus("error");
-      setTimeout(() => setSaveStatus("idle"), 3000);
+      toast.error("Error creating one-off slot");
     }
 
     setShowOneOffForm(false);
@@ -787,61 +854,93 @@ const SchedulingPage: React.FC = () => {
   };
 
   // Update slot time
-  const updateSlotTime = (slotId: string, newTime: string) => {
+  const updateSlotTime = async (slotId: string, newTime: string) => {
     const slotToUpdate = slots.find((slot) => slot.id === slotId);
 
-    if (slotToUpdate) {
-      const isOneOff = !slotToUpdate.isRecurring;
+    if (!slotToUpdate || !currentTeamId) {
+      return;
+    }
 
-      if (isOneOff && slotToUpdate.specificDate) {
-        if (
-          timeSlotExists(
-            slotToUpdate.day,
-            newTime,
-            false,
-            slotToUpdate.specificDate
-          )
-        ) {
-          toast.error(`A slot at ${newTime} already exists for this date.`);
-          return;
-        }
-      } else {
-        if (timeSlotExists(slotToUpdate.day, newTime, true)) {
-          toast.error(
-            `A slot at ${newTime} already exists for ${slotToUpdate.day}.`
-          );
-          return;
-        }
+    const isOneOff = !slotToUpdate.isRecurring;
+
+    if (isOneOff && slotToUpdate.specificDate) {
+      if (
+        timeSlotExists(
+          slotToUpdate.day,
+          newTime,
+          false,
+          slotToUpdate.specificDate
+        )
+      ) {
+        toast.error(`A slot at ${newTime} already exists for this date.`);
+        return;
       }
+    } else {
+      if (timeSlotExists(slotToUpdate.day, newTime, true)) {
+        toast.error(
+          `A slot at ${newTime} already exists for ${slotToUpdate.day}.`
+        );
+        return;
+      }
+    }
 
-      const updatedSlot = {
-        ...slotToUpdate,
-        startTime: newTime,
-        updatedAt: new Date().toISOString(),
-      };
+    const updatedSlot = {
+      ...slotToUpdate,
+      startTime: newTime,
+      updatedAt: new Date().toISOString(),
+    };
 
-      setSlots(slots.map((slot) => (slot.id === slotId ? updatedSlot : slot)));
-      setIsDirty(true);
+    try {
+      const success = await slotApiService.updateSlot(
+        currentTeamId,
+        slotId,
+        updatedSlot
+      );
+      if (success) {
+        setSlots(
+          slots.map((slot) => (slot.id === slotId ? updatedSlot : slot))
+        );
+        toast.success("Slot time updated successfully.");
+        setIsDirty(true);
+      } else {
+        toast.error("Failed to update slot time.");
+      }
+    } catch (error) {
+      console.error("Error updating slot time:", error);
+      toast.error("An error occurred while updating the slot time.");
     }
   };
 
   // Delete a slot
   const deleteSlot = async (slotId: string) => {
+    if (!currentTeamId) {
+      console.error("No team selected for deleting slot");
+      return;
+    }
+
+    // Check if slot is auctioned (only for one-off slots)
+    const slotToDelete = slots.find((slot) => slot.id === slotId);
+    if (
+      slotToDelete &&
+      !slotToDelete.isRecurring &&
+      slotToDelete.status === "auctioned"
+    ) {
+      toast.error("Cannot delete an auctioned slot");
+      return;
+    }
+
     try {
-      const success = await slotApiService.deleteSlot(slotId);
+      const success = await slotApiService.deleteSlot(currentTeamId, slotId);
 
       if (success) {
         setSlots(slots.filter((slot) => slot.id !== slotId));
-        setSaveStatus("success");
-        setTimeout(() => setSaveStatus("idle"), 3000);
+        toast.success("Slot deleted successfully");
       } else {
-        setSaveStatus("error");
-        setTimeout(() => setSaveStatus("idle"), 3000);
+        toast.error("Failed to delete slot");
       }
     } catch (error) {
       console.error("Error deleting slot:", error);
-      setSaveStatus("error");
-      setTimeout(() => setSaveStatus("idle"), 3000);
+      toast.error("Error deleting slot");
     }
   };
 
@@ -862,21 +961,26 @@ const SchedulingPage: React.FC = () => {
       color: newTagColor,
     };
 
+    if (!currentTeamId) {
+      toast.error("No team selected");
+      return;
+    }
+
     try {
-      const createdTag = await slotApiService.createTag(newTagData);
+      const createdTag = await slotApiService.createTag(
+        currentTeamId,
+        newTagData
+      );
 
       if (createdTag) {
         setTags([...tags, createdTag]);
-        setSaveStatus("success");
-        setTimeout(() => setSaveStatus("idle"), 3000);
+        toast.success(`Tag "${createdTag.name}" created successfully`);
       } else {
-        setSaveStatus("error");
-        setTimeout(() => setSaveStatus("idle"), 3000);
+        toast.error("Failed to create tag");
       }
     } catch (error) {
       console.error("Error creating tag:", error);
-      setSaveStatus("error");
-      setTimeout(() => setSaveStatus("idle"), 3000);
+      toast.error("Error creating tag");
     }
 
     setNewTagName("");
@@ -889,6 +993,11 @@ const SchedulingPage: React.FC = () => {
 
   // Create individual slots when grid selections are made
   const createSlotFromGrid = async (time: string, gridDay: string) => {
+    if (!currentTeamId) {
+      console.error("No team selected for creating slot");
+      return null;
+    }
+
     const dayIndex = gridDays.indexOf(gridDay);
     const fullDay = fullDays[dayIndex];
 
@@ -899,7 +1008,10 @@ const SchedulingPage: React.FC = () => {
     };
 
     try {
-      const createdSlot = await slotApiService.createSlot(newSlotData);
+      const createdSlot = await slotApiService.createSlot(
+        currentTeamId,
+        newSlotData
+      );
       return createdSlot;
     } catch (error) {
       console.error("Error creating slot from grid:", error);
@@ -917,8 +1029,16 @@ const SchedulingPage: React.FC = () => {
   const confirmDeleteTag = async () => {
     if (!tagToDelete) return;
 
+    if (!currentTeamId) {
+      console.error("No team selected for deleting tag");
+      return;
+    }
+
     try {
-      const success = await slotApiService.deleteTag(tagToDelete.id);
+      const success = await slotApiService.deleteTag(
+        currentTeamId,
+        tagToDelete.id
+      );
 
       if (success) {
         const updatedSlots = slots.map((slot) =>
@@ -928,16 +1048,13 @@ const SchedulingPage: React.FC = () => {
         setSlots(updatedSlots);
         setTags(tags.filter((t) => t.id !== tagToDelete.id));
 
-        setSaveStatus("success");
-        setTimeout(() => setSaveStatus("idle"), 3000);
+        toast.success(`Tag "${tagToDelete.name}" deleted successfully`);
       } else {
-        setSaveStatus("error");
-        setTimeout(() => setSaveStatus("idle"), 3000);
+        toast.error("Failed to delete tag");
       }
     } catch (error) {
       console.error("Error deleting tag:", error);
-      setSaveStatus("error");
-      setTimeout(() => setSaveStatus("idle"), 3000);
+      toast.error("Error deleting tag");
     }
 
     setShowTagDeleteModal(false);
@@ -951,46 +1068,103 @@ const SchedulingPage: React.FC = () => {
   };
 
   // Assign a tag to a slot
-  const assignTag = (slotId: string, tagId: string) => {
+  const assignTag = async (slotId: string, tagId: string | undefined) => {
     const slotToUpdate = slots.find((slot) => slot.id === slotId);
 
-    if (slotToUpdate) {
-      const updatedSlot = {
-        ...slotToUpdate,
-        tag: tagId || undefined,
-        updatedAt: new Date().toISOString(),
-      };
+    if (!slotToUpdate || !currentTeamId) {
+      return;
+    }
 
-      setSlots(slots.map((slot) => (slot.id === slotId ? updatedSlot : slot)));
+    try {
+      if (slotToUpdate.isRecurring) {
+        // For recurring slots, update all slots at the same time
+        const slotsToUpdate = slots.filter(
+          (slot) =>
+            slot.isRecurring && slot.startTime === slotToUpdate.startTime
+        );
+
+        // Update all slots in parallel
+        await Promise.all(
+          slotsToUpdate.map(async (slot) => {
+            const updatedSlot = {
+              ...slot,
+              tag: tagId,
+              updatedAt: new Date().toISOString(),
+            };
+            await slotApiService.updateSlot(
+              currentTeamId,
+              slot.id,
+              updatedSlot
+            );
+          })
+        );
+
+        // Update local state
+        setSlots(
+          slots.map((slot) =>
+            slot.isRecurring && slot.startTime === slotToUpdate.startTime
+              ? {
+                  ...slot,
+                  tag: tagId,
+                  updatedAt: new Date().toISOString(),
+                }
+              : slot
+          )
+        );
+      } else {
+        // For one-off slots, just update the single slot
+        const updatedSlot = {
+          ...slotToUpdate,
+          tag: tagId,
+          updatedAt: new Date().toISOString(),
+        };
+
+        await slotApiService.updateSlot(currentTeamId, slotId, updatedSlot);
+
+        // Update local state
+        setSlots(
+          slots.map((slot) => (slot.id === slotId ? updatedSlot : slot))
+        );
+      }
+
       setIsDirty(true);
+      toast.success("Tag updated successfully");
+    } catch (error) {
+      console.error("Error updating slot tag:", error);
+      toast.error("Failed to update slot tag");
     }
   };
 
   // Save changes
   const saveChanges = async () => {
     setIsSaving(true);
-    setSaveStatus("idle");
+
+    if (!currentTeamId) {
+      console.error("No team selected for saving config");
+      toast.error("No team selected");
+      setIsSaving(false);
+      return;
+    }
 
     try {
       // Only save config, since slots are already saved individually
       const config: SlotManagerConfig = { timezone, naturalPosting };
 
-      slotStorage.saveAll({ slots, tags, config });
+      slotStorage.saveAll(currentTeamId, { slots, tags, config });
 
-      const success = await slotApiService.saveConfig(config);
+      const success = await slotApiService.saveConfig(currentTeamId, config);
 
       if (success) {
-        setSaveStatus("success");
+        toast.success("Configuration saved successfully");
         setIsDirty(false);
       } else {
-        setSaveStatus("error");
+        toast.error("Failed to save configuration");
       }
     } catch (error) {
       console.error("Error saving config:", error);
-      setSaveStatus("error");
+      toast.error("Error saving configuration");
     } finally {
       setIsSaving(false);
-      setTimeout(() => setSaveStatus("idle"), 3000);
     }
   };
 
@@ -1016,23 +1190,31 @@ const SchedulingPage: React.FC = () => {
 
   // Mark data as dirty when changes are made
   useEffect(() => {
-    if (!isLoading) {
+    if (!isLoading && currentTeamId) {
       setIsDirty(true);
       // Save to localStorage for immediate persistence
       const config: SlotManagerConfig = { timezone, naturalPosting };
-      slotStorage.saveAll({ slots, tags, config });
-      // Debounced save to backend
-      debouncedSaveAll(slots, tags, config);
+
+      // Save to IndexedDB (error recovery is handled automatically)
+      slotStorage
+        .saveAll(currentTeamId, { slots, tags, config })
+        .catch((error) => {
+          console.error("Error saving to IndexedDB:", error);
+        });
     }
   }, [slots, tags, timezone, naturalPosting, isLoading]);
 
-  // Show loading UI while data is being fetched
-  if (isLoading) {
+  // Show loading UI while data is being fetched or if no team is selected
+  if (isLoading || userLoading || !currentTeamId) {
     return (
       <div className="min-h-screen bg-black text-white flex items-center justify-center">
         <div className="flex flex-col items-center">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mb-4"></div>
-          <p className="text-lg">Loading slot configuration...</p>
+          <p className="text-lg">
+            {!currentTeamId
+              ? "Please select a team to manage slots..."
+              : "Loading slot configuration..."}
+          </p>
         </div>
       </div>
     );
@@ -1089,10 +1271,31 @@ const SchedulingPage: React.FC = () => {
                       <button
                         key={index}
                         className="w-full text-left px-3 py-2 hover:bg-neutral-800 flex items-center justify-between"
-                        onClick={() => {
-                          setTimezone(tz.displayName);
-                          setShowTimezoneDropdown(false);
-                          setTimezoneSearch("");
+                        onClick={async () => {
+                          if (!currentTeamId) return;
+
+                          try {
+                            const config: SlotManagerConfig = {
+                              timezone: tz.displayName,
+                              naturalPosting,
+                            };
+                            const success = await slotApiService.saveConfig(
+                              currentTeamId,
+                              config
+                            );
+
+                            if (success) {
+                              setTimezone(tz.displayName);
+                              setShowTimezoneDropdown(false);
+                              setTimezoneSearch("");
+                              toast.success("Timezone updated successfully");
+                            } else {
+                              toast.error("Failed to update timezone");
+                            }
+                          } catch (error) {
+                            console.error("Error updating timezone:", error);
+                            toast.error("Error updating timezone");
+                          }
                         }}
                       >
                         <span>{tz.displayName}</span>
@@ -1161,7 +1364,38 @@ const SchedulingPage: React.FC = () => {
                     type="checkbox"
                     className="sr-only"
                     checked={naturalPosting}
-                    onChange={() => setNaturalPosting(!naturalPosting)}
+                    onChange={async () => {
+                      const newNaturalPosting = !naturalPosting;
+                      setNaturalPosting(newNaturalPosting);
+
+                      // Save to backend immediately
+                      if (currentTeamId) {
+                        const config: SlotManagerConfig = {
+                          timezone,
+                          naturalPosting: newNaturalPosting,
+                        };
+                        try {
+                          const success = await slotApiService.saveConfig(
+                            currentTeamId,
+                            config
+                          );
+                          if (success) {
+                            toast.success("Natural posting setting updated");
+                          } else {
+                            toast.error(
+                              "Failed to update natural posting setting"
+                            );
+                          }
+                        } catch (error) {
+                          console.error(
+                            "Error saving natural posting setting:",
+                            error
+                          );
+                          toast.error("Error saving natural posting setting");
+                        }
+                      }
+                      setIsDirty(true);
+                    }}
                   />
                   <div
                     className={`block w-12 h-6 rounded-full transition-colors ${naturalPosting ? "bg-blue-500" : "bg-neutral-700"}`}
@@ -1362,21 +1596,115 @@ const SchedulingPage: React.FC = () => {
                             }`}
                           >
                             <td className="p-4">
-                              <div className="flex items-center justify-between">
-                                <button
-                                  onClick={() => toggleAllDaysForTime(time)}
-                                  className="font-mono text-sm hover:text-blue-400 transition-colors cursor-pointer"
-                                  title={
-                                    areAllDaysSelected(time)
-                                      ? "Deselect all days"
-                                      : "Select all days"
-                                  }
-                                >
-                                  {time}
-                                </button>
-                                <span className="text-xs text-neutral-500 ml-2">
-                                  {getSelectedDaysCount(time)}/{gridDays.length}
-                                </span>
+                              <div className="flex items-center justify-between group">
+                                <div className="relative">
+                                  <select
+                                    className="font-mono text-sm bg-transparent hover:text-blue-400 transition-colors cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500 rounded px-2 py-1 appearance-none pr-6"
+                                    value={time}
+                                    onChange={async (e) => {
+                                      const newTime = e.target.value;
+                                      const slotsToUpdate = slots.filter(
+                                        (slot) =>
+                                          slot.isRecurring &&
+                                          slot.startTime === time
+                                      );
+
+                                      if (!currentTeamId) return;
+
+                                      try {
+                                        // Update all slots with this time
+                                        await Promise.all(
+                                          slotsToUpdate.map(async (slot) => {
+                                            const updatedSlot = {
+                                              ...slot,
+                                              startTime: newTime,
+                                              updatedAt:
+                                                new Date().toISOString(),
+                                            };
+                                            await slotApiService.updateSlot(
+                                              currentTeamId,
+                                              slot.id,
+                                              updatedSlot
+                                            );
+                                          })
+                                        );
+
+                                        // Update timeSlots array
+                                        setTimeSlots((prevTimeSlots) => {
+                                          const newTimeSlots =
+                                            prevTimeSlots.filter(
+                                              (t) => t !== time
+                                            );
+                                          return [
+                                            ...newTimeSlots,
+                                            newTime,
+                                          ].sort();
+                                        });
+
+                                        // Update selectedSlots
+                                        const newSelectedSlots = new Set(
+                                          selectedSlots
+                                        );
+                                        selectedSlots.forEach((slotKey) => {
+                                          if (slotKey.startsWith(`${time}-`)) {
+                                            const [_, day] = slotKey.split("-");
+                                            newSelectedSlots.delete(slotKey);
+                                            newSelectedSlots.add(
+                                              `${newTime}-${day}`
+                                            );
+                                          }
+                                        });
+                                        setSelectedSlots(newSelectedSlots);
+
+                                        toast.success(
+                                          "Time updated successfully"
+                                        );
+                                      } catch (error) {
+                                        console.error(
+                                          "Error updating time:",
+                                          error
+                                        );
+                                        toast.error("Failed to update time");
+                                      }
+                                    }}
+                                  >
+                                    {generateTimeOptions().map((t) => (
+                                      <option key={t} value={t}>
+                                        {formatTime12Hour(t)}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <ChevronDown className="h-3 w-3 absolute right-1 top-1/2 transform -translate-y-1/2 pointer-events-none text-neutral-400" />
+                                </div>
+
+                                <div className="flex items-center space-x-2">
+                                  <span className="text-xs text-neutral-500">
+                                    {getSelectedDaysCount(time)}/
+                                    {gridDays.length}
+                                  </span>
+
+                                  <div className="relative">
+                                    <button
+                                      onClick={() => toggleAllDaysForTime(time)}
+                                      className={`p-1 rounded hover:bg-neutral-800 transition-colors ${
+                                        areAllDaysSelected(time)
+                                          ? "text-blue-400"
+                                          : "text-neutral-400"
+                                      }`}
+                                      title={
+                                        areAllDaysSelected(time)
+                                          ? "Deselect all days"
+                                          : "Select all days"
+                                      }
+                                    >
+                                      {areAllDaysSelected(time) ? (
+                                        <Check className="h-4 w-4" />
+                                      ) : (
+                                        <Plus className="h-4 w-4" />
+                                      )}
+                                    </button>
+                                  </div>
+                                </div>
                               </div>
                             </td>
 
@@ -1445,7 +1773,7 @@ const SchedulingPage: React.FC = () => {
                                       ""
                                     }
                                     onChange={async (e) => {
-                                      const tagId = e.target.value || undefined;
+                                      const tagId = e.target.value;
                                       // Update all recurring slots for this time
                                       const slotsToUpdate = slots.filter(
                                         (slot) =>
@@ -1453,41 +1781,55 @@ const SchedulingPage: React.FC = () => {
                                           slot.isRecurring
                                       );
 
-                                      // Update each slot in the backend
-                                      for (const slot of slotsToUpdate) {
-                                        const updatedSlot = {
-                                          ...slot,
-                                          tag: tagId,
-                                          updatedAt: new Date().toISOString(),
-                                        };
-                                        try {
-                                          await slotApiService.updateSlot(
-                                            slot.id,
-                                            updatedSlot
-                                          );
-                                        } catch (error) {
-                                          console.error(
-                                            "Error updating slot tag:",
-                                            error
-                                          );
-                                        }
-                                      }
+                                      if (!currentTeamId) return;
 
-                                      const updatedSlots = slots.map((slot) => {
-                                        if (
-                                          slot.startTime === time &&
-                                          slot.isRecurring
-                                        ) {
-                                          return {
-                                            ...slot,
-                                            tag: tagId,
-                                            updatedAt: new Date().toISOString(),
-                                          };
-                                        }
-                                        return slot;
-                                      });
-                                      setSlots(updatedSlots);
-                                      setIsDirty(true);
+                                      try {
+                                        // Update each slot in the backend
+                                        await Promise.all(
+                                          slotsToUpdate.map(async (slot) => {
+                                            const updatedSlot = {
+                                              ...slot,
+                                              tag: tagId || undefined,
+                                              updatedAt:
+                                                new Date().toISOString(),
+                                            };
+                                            await slotApiService.updateSlot(
+                                              currentTeamId,
+                                              slot.id,
+                                              updatedSlot
+                                            );
+                                          })
+                                        );
+
+                                        // Update local state after all backend updates succeed
+                                        const updatedSlots = slots.map(
+                                          (slot) => {
+                                            if (
+                                              slot.startTime === time &&
+                                              slot.isRecurring
+                                            ) {
+                                              return {
+                                                ...slot,
+                                                tag: tagId || undefined,
+                                                updatedAt:
+                                                  new Date().toISOString(),
+                                              };
+                                            }
+                                            return slot;
+                                          }
+                                        );
+                                        setSlots(updatedSlots);
+                                        setIsDirty(true);
+                                        toast.success(
+                                          "Tags updated successfully"
+                                        );
+                                      } catch (error) {
+                                        console.error(
+                                          "Error updating slot tags:",
+                                          error
+                                        );
+                                        toast.error("Failed to update tags");
+                                      }
                                     }}
                                     title="Assign tag to all slots at this time"
                                   >
@@ -1525,24 +1867,27 @@ const SchedulingPage: React.FC = () => {
                               <div className="flex-grow max-w-xs">
                                 <select
                                   className="w-full p-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
-                                  value={newTimeInput}
+                                  value={
+                                    newTimeInput || getCurrentTimeRounded()
+                                  }
                                   onChange={(e) =>
                                     setNewTimeInput(e.target.value)
                                   }
                                 >
-                                  <option value="">Choose a time...</option>
-                                  {timeOptions
+                                  {generateTimeOptions()
                                     .filter((time) => !timeSlots.includes(time))
                                     .map((time) => (
                                       <option key={time} value={time}>
-                                        {time}
+                                        {formatTime12Hour(time)}
                                       </option>
                                     ))}
                                 </select>
                               </div>
                               <button
                                 onClick={addTimeSlot}
-                                disabled={!newTimeInput}
+                                disabled={
+                                  !newTimeInput && !getCurrentTimeRounded()
+                                }
                                 className="bg-blue-500 hover:bg-blue-600 disabled:bg-neutral-700 disabled:cursor-not-allowed text-white py-2 px-4 rounded-lg flex items-center transition-colors text-sm"
                               >
                                 <Plus className="h-4 w-4 mr-1" />
@@ -1708,7 +2053,7 @@ const SchedulingPage: React.FC = () => {
                           <input
                             type="date"
                             className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-sm w-36 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                            value={slot.specificDate}
+                            value={slot.specificDate || ""}
                             onChange={(e) =>
                               updateOneOffDate(slot.id, e.target.value)
                             }
@@ -1719,15 +2064,49 @@ const SchedulingPage: React.FC = () => {
                         <div className="flex items-center mr-4 mb-2 sm:mb-0">
                           <Clock className="h-4 w-4 text-neutral-400 mr-2" />
                           <select
-                            className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-sm w-24 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-sm w-32 focus:outline-none focus:ring-1 focus:ring-blue-500"
                             value={slot.startTime}
-                            onChange={(e) =>
-                              updateSlotTime(slot.id, e.target.value)
-                            }
+                            onChange={async (e) => {
+                              if (!currentTeamId) return;
+                              const newTime = e.target.value;
+
+                              try {
+                                const updatedSlot = {
+                                  ...slot,
+                                  startTime: newTime,
+                                  updatedAt: new Date().toISOString(),
+                                };
+
+                                const success = await slotApiService.updateSlot(
+                                  currentTeamId,
+                                  slot.id,
+                                  updatedSlot
+                                );
+
+                                if (success) {
+                                  setSlots(
+                                    slots.map((s) =>
+                                      s.id === slot.id ? updatedSlot : s
+                                    )
+                                  );
+                                  toast.success("Time updated successfully");
+                                  setIsDirty(true);
+                                } else {
+                                  toast.error("Failed to update time");
+                                }
+                              } catch (error) {
+                                console.error("Error updating time:", error);
+                                toast.error(
+                                  "An error occurred while updating the time"
+                                );
+                              }
+                            }}
                           >
-                            {timeOptions.map((time) => (
+                            {generateTimeOptionsStartingFrom(
+                              slot.startTime
+                            ).map((time) => (
                               <option key={time} value={time}>
-                                {time}
+                                {formatTime12Hour(time)}
                               </option>
                             ))}
                           </select>
@@ -1737,7 +2116,38 @@ const SchedulingPage: React.FC = () => {
                           <select
                             className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-sm w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
                             value={slot.tag || ""}
-                            onChange={(e) => assignTag(slot.id, e.target.value)}
+                            onChange={async (e) => {
+                              const tagId = e.target.value || undefined;
+                              if (!currentTeamId) return;
+                              try {
+                                const success = await slotApiService.updateSlot(
+                                  currentTeamId,
+                                  slot.id,
+                                  { tag: tagId }
+                                );
+                                if (success) {
+                                  const updatedSlot = {
+                                    ...slot,
+                                    tag: tagId,
+                                    updatedAt: new Date().toISOString(),
+                                  };
+                                  setSlots(
+                                    slots.map((s) =>
+                                      s.id === slot.id ? updatedSlot : s
+                                    )
+                                  );
+                                  toast.success("Tag updated successfully.");
+                                  setIsDirty(true);
+                                } else {
+                                  toast.error("Failed to update tag.");
+                                }
+                              } catch (error) {
+                                console.error("Error updating tag:", error);
+                                toast.error(
+                                  "An error occurred while updating the tag."
+                                );
+                              }
+                            }}
                           >
                             <option value="">No Tag</option>
                             {tags.map((tag) => (
@@ -1767,9 +2177,20 @@ const SchedulingPage: React.FC = () => {
                         )}
 
                         <button
-                          className="p-2 text-neutral-400 hover:text-red-400 hover:bg-red-500/10 rounded-md transition-colors"
+                          className={`p-2 rounded-md transition-colors ${
+                            !slot.isRecurring && slot.status === "auctioned"
+                              ? "text-neutral-600 cursor-not-allowed"
+                              : "text-neutral-400 hover:text-red-400 hover:bg-red-500/10"
+                          }`}
                           onClick={() => deleteSlot(slot.id)}
-                          title="Delete slot"
+                          disabled={
+                            !slot.isRecurring && slot.status === "auctioned"
+                          }
+                          title={
+                            !slot.isRecurring && slot.status === "auctioned"
+                              ? "Cannot delete auctioned slot"
+                              : "Delete slot"
+                          }
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -1876,7 +2297,7 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
                                       {/* Time display */}
                                       <div className="w-full flex justify-between">
                                         <span className="text-neutral-300">
-                                          {slot.startTime}
+                                          {formatTime12Hour(slot.startTime)}
                                         </span>
                                       </div>
 
@@ -1944,30 +2365,6 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
                 <div className="text-center mt-3 text-xs text-neutral-500 md:hidden">
                   <span>← Swipe to see more →</span>
                 </div>
-              </div>
-            )}
-          </div>
-
-          {/* Save Status Indicator */}
-          <div className="flex justify-end mt-6">
-            {saveStatus === "success" && (
-              <div className="flex items-center text-green-400 transition-opacity">
-                <CheckCircle2 className="h-5 w-5 mr-1" />
-                <span>Saved successfully</span>
-              </div>
-            )}
-
-            {saveStatus === "error" && (
-              <div className="flex items-center text-red-400 transition-opacity">
-                <AlertCircle className="h-5 w-5 mr-1" />
-                <span>Error saving changes</span>
-              </div>
-            )}
-
-            {isDirty && saveStatus === "idle" && (
-              <div className="text-amber-400 text-sm flex items-center transition-opacity">
-                <span className="inline-block w-2 h-2 rounded-full bg-amber-400 mr-2"></span>
-                <span>Auto-saving changes...</span>
               </div>
             )}
           </div>

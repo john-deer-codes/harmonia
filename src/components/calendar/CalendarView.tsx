@@ -38,16 +38,14 @@ import { useSlotTypes } from "./hooks/useSlotTypes";
 import CurrentTimeIndicator from "./CurrentTimeIndicator";
 import { cn } from "@/utils/ts-merge";
 
-interface Props
-  extends Omit<
-    CalendarViewProps,
-    "onEventClick" | "onSlotClick" | "timezone" | "viewType"
-  > {
-  initialViewType?: CalendarViewType;
+interface Props {
+  events: CalendarEvent[];
+  onEventDrop?: (event: CalendarEvent, newStart: Date) => void;
+  onEventCreate?: (start: Date) => void;
+  onEventUpdate?: (event: CalendarEvent) => void;
+  onEventDelete?: (event: CalendarEvent) => void;
+  initialViewType?: "month" | "week";
   timezone?: string;
-  platformFilter?: string;
-  socialAccountFilter?: string;
-  teamFilter?: string;
 }
 
 export default function CalendarView({
@@ -58,9 +56,6 @@ export default function CalendarView({
   onEventDelete,
   initialViewType = "week",
   timezone = "UTC",
-  platformFilter = "",
-  socialAccountFilter = "",
-  teamFilter = "",
 }: Props) {
   const [viewType, setViewType] = useState<CalendarViewType>(initialViewType);
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -168,34 +163,6 @@ export default function CalendarView({
     };
   });
 
-  // Get filter info for display
-  const getFilterInfo = () => {
-    const filters = [];
-    if (platformFilter) {
-      const platformMap = {
-        twitter: "🐦 Twitter",
-        linkedin: "💼 LinkedIn",
-        instagram: "📷 Instagram",
-        tiktok: "🎵 TikTok",
-        facebook: "📘 Facebook",
-        youtube: "📺 YouTube",
-      };
-      filters.push(
-        platformMap[platformFilter as keyof typeof platformMap] ||
-          platformFilter
-      );
-    }
-    if (socialAccountFilter) {
-      filters.push("Social Account");
-    }
-    if (teamFilter) {
-      filters.push(teamFilter === "personal" ? "👤 Personal" : "👥 Team");
-    }
-    return filters;
-  };
-
-  const activeFilters = getFilterInfo();
-
   return (
     <div className="flex flex-col h-full bg-black text-gray-100">
       {/* Top Bar - Back button and Settings */}
@@ -214,13 +181,6 @@ export default function CalendarView({
           <div className="flex items-center gap-2 text-xs text-gray-400">
             <Globe className="w-3.5 h-3.5" />
             <span>{timezone}</span>
-            {activeFilters.length > 0 && (
-              <>
-                <span className="text-neutral-600">•</span>
-                <Filter className="w-3.5 h-3.5" />
-                <span>{activeFilters.join(", ")}</span>
-              </>
-            )}
           </div>
 
           <button

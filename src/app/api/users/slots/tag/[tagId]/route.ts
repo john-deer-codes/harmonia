@@ -1,7 +1,9 @@
-// app/api/slots/tag/[tagId]/route.ts
+// app/api/users/slots/tag/[tagId]/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
+import { SocialAccountTeamService } from "@/lib/db/services/social-team-service";
+import { TeamRole } from "@prisma/client";
 
 // GET - Fetch a specific tag
 export async function GET(
@@ -9,15 +11,34 @@ export async function GET(
   { params }: { params: { tagId: string } }
 ) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const user = await getCurrentUser();
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const tag = await prismaDb.user_tags.findFirst({
+    const { searchParams } = new URL(req.url);
+    const teamId = searchParams.get("teamId");
+    if (!teamId) {
+      return NextResponse.json({ error: "Missing teamId" }, { status: 400 });
+    }
+
+    // Permission: must be at least a viewer
+    const hasPermission = await SocialAccountTeamService.userHasTeamPermission(
+      user.user.id,
+      teamId,
+      TeamRole.viewer
+    );
+    if (!hasPermission) {
+      return NextResponse.json(
+        { error: "You do not have permission to view tags for this team" },
+        { status: 403 }
+      );
+    }
+
+    const tag = await prismaDb.tags.findFirst({
       where: {
         id: params.tagId,
-        userId: userData.userId,
+        teamId,
       },
     });
 
@@ -38,18 +59,37 @@ export async function PUT(
   { params }: { params: { tagId: string } }
 ) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const user = await getCurrentUser();
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const teamId = searchParams.get("teamId");
+    if (!teamId) {
+      return NextResponse.json({ error: "Missing teamId" }, { status: 400 });
+    }
+
+    // Permission: must be at least an editor
+    const hasPermission = await SocialAccountTeamService.userHasTeamPermission(
+      user.user.id,
+      teamId,
+      TeamRole.editor
+    );
+    if (!hasPermission) {
+      return NextResponse.json(
+        { error: "You do not have permission to update tags for this team" },
+        { status: 403 }
+      );
     }
 
     const updateData = await req.json();
 
-    // Check if tag exists and belongs to user
-    const existingTag = await prismaDb.user_tags.findFirst({
+    // Check if tag exists and belongs to team
+    const existingTag = await prismaDb.tags.findFirst({
       where: {
         id: params.tagId,
-        userId: userData.userId,
+        teamId,
       },
     });
 
@@ -57,11 +97,11 @@ export async function PUT(
       return NextResponse.json({ error: "Tag not found" }, { status: 404 });
     }
 
-    // If updating name, check for conflicts
+    // If updating name, check for conflicts within the team
     if (updateData.name && updateData.name.trim() !== existingTag.name) {
-      const conflictTag = await prismaDb.user_tags.findFirst({
+      const conflictTag = await prismaDb.tags.findFirst({
         where: {
-          userId: userData.userId,
+          teamId,
           name: updateData.name.trim(),
           id: { not: params.tagId },
         },
@@ -69,14 +109,14 @@ export async function PUT(
 
       if (conflictTag) {
         return NextResponse.json(
-          { error: "A tag with this name already exists" },
+          { error: "A tag with this name already exists in this team" },
           { status: 409 }
         );
       }
     }
 
     // Update the tag
-    const updatedTag = await prismaDb.user_tags.update({
+    const updatedTag = await prismaDb.tags.update({
       where: { id: params.tagId },
       data: {
         ...updateData,
@@ -101,16 +141,35 @@ export async function DELETE(
   { params }: { params: { tagId: string } }
 ) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const user = await getCurrentUser();
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Check if tag exists and belongs to user
-    const existingTag = await prismaDb.user_tags.findFirst({
+    const { searchParams } = new URL(req.url);
+    const teamId = searchParams.get("teamId");
+    if (!teamId) {
+      return NextResponse.json({ error: "Missing teamId" }, { status: 400 });
+    }
+
+    // Permission: must be at least an editor
+    const hasPermission = await SocialAccountTeamService.userHasTeamPermission(
+      user.user.id,
+      teamId,
+      TeamRole.editor
+    );
+    if (!hasPermission) {
+      return NextResponse.json(
+        { error: "You do not have permission to delete tags for this team" },
+        { status: 403 }
+      );
+    }
+
+    // Check if tag exists and belongs to team
+    const existingTag = await prismaDb.tags.findFirst({
       where: {
         id: params.tagId,
-        userId: userData.userId,
+        teamId,
       },
     });
 
@@ -121,19 +180,19 @@ export async function DELETE(
     // Use transaction to safely delete tag and update associated slots
     await prismaDb.$transaction(async (tx) => {
       // First, remove the tag reference from all slots that use it
-      await tx.user_slots.updateMany({
+      await tx.slots.updateMany({
         where: {
-          userId: userData.userId,
-          tag: params.tagId,
+          teamId,
+          tagId: params.tagId,
         },
         data: {
-          tag: null,
+          tagId: null,
           updatedAt: new Date().toISOString(),
         },
       });
 
       // Then delete the tag
-      await tx.user_tags.delete({
+      await tx.tags.delete({
         where: { id: params.tagId },
       });
     });

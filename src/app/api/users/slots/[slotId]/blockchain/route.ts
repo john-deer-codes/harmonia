@@ -1,30 +1,57 @@
-// /app/api/slots/[slotId]/blockchain/route.ts:
+// /app/api/users/slots/[slotId]/blockchain/route.ts:
 
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
-import { slotService } from "@/lib/db/services";
+import { getCurrentUser } from "@/lib/session";
+import { prismaDb } from "@/lib/db/prisma_service";
+import { SocialAccountTeamService } from "@/lib/db/services/social-team-service";
+import { TeamRole } from "@prisma/client";
 
 export async function POST(
   req: NextRequest,
   { params }: { params: { slotId: string } }
 ) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const user = await getCurrentUser();
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-
-    const { blockchainSlotId } = await req.json();
-    if (!blockchainSlotId) {
+    const { blockchainSlotId, teamId } = await req.json();
+    if (!blockchainSlotId || !teamId) {
       return NextResponse.json(
-        { error: "Missing blockchain slot ID" },
+        { error: "Missing blockchainSlotId or teamId" },
         { status: 400 }
       );
     }
-
+    // Permission: must be at least an editor
+    const hasPermission = await SocialAccountTeamService.userHasTeamPermission(
+      user.user.id,
+      teamId,
+      TeamRole.editor
+    );
+    if (!hasPermission) {
+      return NextResponse.json(
+        { error: "No access to this team" },
+        { status: 403 }
+      );
+    }
+    // Check if slot exists and belongs to the team
+    const existingSlot = await prismaDb.slots.findUnique({
+      where: {
+        id: params.slotId,
+        teamId,
+      },
+    });
+    if (!existingSlot) {
+      return NextResponse.json({ error: "Slot not found" }, { status: 404 });
+    }
     // Update the slot with the blockchain ID
-    await slotService.linkSlotToBlockchain(params.slotId, blockchainSlotId);
-
+    await prismaDb.slots.update({
+      where: { id: params.slotId },
+      data: {
+        blockchainSlotId,
+        updatedAt: new Date().toISOString(),
+      },
+    });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Error updating slot with blockchain ID:", error);

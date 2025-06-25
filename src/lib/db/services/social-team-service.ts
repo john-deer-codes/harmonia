@@ -104,14 +104,51 @@ export class SocialAccountTeamService {
 
     if (!membership) return false;
 
-    // Role hierarchy: owner > admin > member
+    // Role hierarchy: owner > manager > admin > editor > reviewer > creator > viewer
     const roleHierarchy = {
-      [TeamRole.owner]: 3,
-      [TeamRole.admin]: 2,
-      [TeamRole.member]: 1,
+      [TeamRole.owner]: 7,
+      [TeamRole.manager]: 6,
+      [TeamRole.admin]: 5,
+      [TeamRole.editor]: 4,
+      [TeamRole.reviewer]: 3,
+      [TeamRole.creator]: 2,
+      [TeamRole.viewer]: 1,
     };
 
     return roleHierarchy[membership.role] >= roleHierarchy[requiredRole];
+  }
+
+  /**
+   * Check if a user has permission for a specific team action
+   * Checks all of the user's social accounts for team membership
+   */
+  static async userHasTeamPermission(
+    userId: string,
+    teamId: string,
+    requiredRole: TeamRole = TeamRole.viewer
+  ): Promise<boolean> {
+    // Get all social accounts for the user
+    const socialAccounts = await prismaDb.social_accounts.findMany({
+      where: {
+        userId,
+        isActive: true,
+      },
+      select: { id: true },
+    });
+
+    if (socialAccounts.length === 0) return false;
+
+    // Check if any social account has the required permission
+    for (const account of socialAccounts) {
+      const hasPermission = await this.checkSocialAccountTeamPermission(
+        account.id,
+        teamId,
+        requiredRole
+      );
+      if (hasPermission) return true;
+    }
+
+    return false;
   }
 
   /**

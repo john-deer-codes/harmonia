@@ -1,41 +1,51 @@
-// /app/api/slots/[slotId]/auction/route.ts:
+// /app/api/users/slots/[slotId]/auction/route.ts:
 
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
+import { SocialAccountTeamService } from "@/lib/db/services/social-team-service";
+import { TeamRole } from "@prisma/client";
 
 export async function POST(
   req: NextRequest,
   { params }: { params: { slotId: string } }
 ) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const user = await getCurrentUser();
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-
-    const { auctionId, blockchainSlotId } = await req.json();
-    if (!auctionId) {
+    const { auctionId, blockchainSlotId, teamId } = await req.json();
+    if (!auctionId || !teamId) {
       return NextResponse.json(
-        { error: "Missing auction ID" },
+        { error: "Missing auctionId or teamId" },
         { status: 400 }
       );
     }
-
-    // Check if slot exists and belongs to user
-    const existingSlot = await prismaDb.user_slots.findUnique({
+    // Permission: must be at least an editor
+    const hasPermission = await SocialAccountTeamService.userHasTeamPermission(
+      user.user.id,
+      teamId,
+      TeamRole.editor
+    );
+    if (!hasPermission) {
+      return NextResponse.json(
+        { error: "No access to this team" },
+        { status: 403 }
+      );
+    }
+    // Check if slot exists and belongs to the team
+    const existingSlot = await prismaDb.slots.findUnique({
       where: {
         id: params.slotId,
-        userId: userData.userId,
+        teamId,
       },
     });
-
     if (!existingSlot) {
       return NextResponse.json({ error: "Slot not found" }, { status: 404 });
     }
-
     // Update the slot with auction data
-    await prismaDb.user_slots.update({
+    await prismaDb.slots.update({
       where: { id: params.slotId },
       data: {
         status: "auctioned",
@@ -44,7 +54,6 @@ export async function POST(
         updatedAt: new Date().toISOString(),
       },
     });
-
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Error marking slot as auctioned:", error);

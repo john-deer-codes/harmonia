@@ -209,7 +209,7 @@ model notifications {
 /// Content slots for scheduling posts
 model slots {
     id                 String     @id @default(cuid())
-    socialAccountId    String
+    teamId             String
     day                String // Day of week or specific date
     startTime          String // Time in 24h format
     isRecurring        Boolean    @default(true)
@@ -229,8 +229,8 @@ model slots {
     updatedAt DateTime @updatedAt
 
     // Relationships
-    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    tag           tags?           @relation(fields: [tagId], references: [id])
+    team teams @relation(fields: [teamId], references: [id], onDelete: Cascade)
+    tag  tags? @relation(fields: [tagId], references: [id])
 
     drafts             drafts[]
     scheduled_posts    scheduled_posts[]
@@ -240,8 +240,10 @@ model slots {
     shared_drafts      shared_drafts[]
     notifications      notifications[]
     engagement_metrics engagement_metrics[]
+    social_accounts    social_accounts?     @relation(fields: [social_accountsId], references: [id])
+    social_accountsId  String?
 
-    @@index([socialAccountId])
+    @@index([teamId])
     @@index([day, startTime])
     @@index([status])
     @@map("slots")
@@ -249,19 +251,21 @@ model slots {
 
 /// Tags for categorizing content and slots
 model tags {
-    id              String @id @default(cuid())
-    socialAccountId String
-    name            String
-    color           String
+    id     String @id @default(cuid())
+    teamId String
+    name   String
+    color  String
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
     // Relationships
-    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    slots         slots[]
+    team              teams            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+    slots             slots[]
+    social_accounts   social_accounts? @relation(fields: [social_accountsId], references: [id])
+    social_accountsId String?
 
-    @@index([socialAccountId])
+    @@index([teamId])
     @@map("tags")
 }
 
@@ -483,6 +487,9 @@ model teams {
     name                 String
     ownerSocialAccountId String
 
+    //  Preferences
+    slotConfig Json? // JSON string of slot configuration settings
+
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
@@ -497,6 +504,8 @@ model teams {
     usage_tracking          usage_tracking[]
     error_logs              error_logs[]
     audit_logs              audit_logs[]
+    slots                   slots[]
+    tags                    tags[]
 
     @@index([ownerSocialAccountId])
     @@map("teams")
