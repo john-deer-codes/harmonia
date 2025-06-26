@@ -16,14 +16,14 @@ type WhereCondition = {
   }>;
 };
 
-export interface ContentFilters {
-  userId?: string;
-  threadId?: string;
-  teamId?: string;
-  status?: DraftStatus | DraftStatus[];
-  slotId?: string;
-  campaignId?: string;
-}
+// export interface ContentFilters {
+//   userId?: string;
+//   threadId?: string;
+//   teamId?: string;
+//   status?: DraftStatus | DraftStatus[];
+//   slotId?: string;
+//   campaignId?: string;
+// }
 
 export class PrismaDraftThreadsService {
   private prisma: PrismaClient;

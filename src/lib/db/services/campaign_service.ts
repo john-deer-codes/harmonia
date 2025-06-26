@@ -61,7 +61,7 @@ export interface CampaignFilters {
   countSubmittedContent?: string;
 }
 
-export interface PaginationOptions {
+interface PaginationOptions {
   page?: number;
   limit?: number;
   orderBy?:

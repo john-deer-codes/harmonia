@@ -23,10 +23,12 @@ import { useParams } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
 import { BN } from "@coral-xyz/anchor";
+import { useUserAccount } from "@/components/editor/context/account";
 
 // Import hooks from your data access layer
 import {
   Auction,
+  Bid,
   useAuction,
   useAuctionBids,
   usePlaceBid,
@@ -36,20 +38,14 @@ import { usePlatformConfig } from "@/hooks/helm/slot-auction-data-access";
 import { formatDate } from "@/utils/dataTransformers";
 import { USDCMINT } from "@/utils/helm";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-
-// Interface for a bid in our UI
-interface BidInfo {
-  id: number;
-  bidder: string;
-  amount: number;
-  time: string;
-  publicKey?: PublicKey;
-}
+import { nanoid } from "nanoid";
 
 const AuctionDetails = () => {
   const params = useParams();
   const auctionId = params.id as string;
   const { publicKey, connected } = useWallet();
+  const { getCurrentSocialAccount } = useUserAccount();
+  const currentSocialAccount = getCurrentSocialAccount?.();
   const transactionToast = useTransactionToast();
 
   // Fetch auction data
@@ -80,29 +76,32 @@ const AuctionDetails = () => {
   const [showBidForm, setShowBidForm] = useState(false);
   const [bidAmount, setBidAmount] = useState("");
   const [auctionDetails, setAuctionDetails] = useState<any>(null);
-  const [bids, setBids] = useState<BidInfo[]>([]);
+  const [bids, setBids] = useState<Bid[]>([]);
 
   // NFT Gating
   const [hasRequiredNFT, setHasRequiredNFT] = useState(true);
 
-  // Process auction data and slot data to create UI-friendly auction details
+  // Check NFT ownership when auction details change
+  useEffect(() => {
+    if (auctionDetails?.visibility === "nft-gated" && connected && publicKey) {
+      checkNFTOwnership(publicKey, auctionDetails?.nftCollectionAddress);
+    }
+  }, [auctionDetails, connected, publicKey]);
+
+  // Update bids when bidData changes
+  useEffect(() => {
+    if (bidData && !bidLoading) {
+      setBids(bidData);
+    }
+  }, [bidData, bidLoading]);
+
+  // Update auction details when auction data changes (including current bid info)
   useEffect(() => {
     if (auctionData && !auctionLoading) {
-      // Create auction details object from blockchain data
       const details = processAuctionData(auctionData);
       setAuctionDetails(details);
-
-      // Generate mock bid history (in a real app, this would come from an indexer or API)
-      // const mockBids = generateBidHistory(auctionData);
-      // setBids(mockBids);
-      setBids(bidData);
-
-      // Check if user owns required NFT (if auction is NFT-gated)
-      if (details?.visibility === "nft-gated" && connected && publicKey) {
-        checkNFTOwnership(publicKey, details?.nftCollectionAddress);
-      }
     }
-  }, [auctionData, auctionLoading, connected, publicKey]);
+  }, [auctionData, auctionLoading]);
 
   // Process auction data into UI-friendly format
   const processAuctionData = (auctionData: Auction) => {
@@ -124,8 +123,8 @@ const AuctionDetails = () => {
     const isNftGated = auctionData.nftCollection || false;
 
     // USDC has 6 decimals
-    const basePrice = auctionData.basePrice / 1_000_000;
-    const currentBid = auctionData.currentBid / 1_000_000 || basePrice;
+    const basePrice = auctionData.basePrice;
+    const currentBid = auctionData.currentBid || basePrice;
 
     return {
       id: auctionId,
@@ -146,6 +145,7 @@ const AuctionDetails = () => {
             : "active",
       startsAt: auctionData.startsAt * 1000,
       endsAt: endsAt * 1000,
+      followers: auctionData.followers,
       slotDateTime: auctionData.slotDateTime,
       expectedEngagement: auctionData.expectedEngagement,
       highestBidder: auctionData.highestBidder,
@@ -233,7 +233,7 @@ const AuctionDetails = () => {
       );
 
       // Get escrow account from auction data
-      const escrowPDA = auctionData.escrowPDA;
+      const escrowPDA = new PublicKey(auctionData.escrowPDA);
 
       // Get platform config and fee vault token account
       const platformConfigPDA = platformConfig?.publicKey!;
@@ -260,25 +260,13 @@ const AuctionDetails = () => {
 
         // Success! Close the bid form
         setShowBidForm(false);
+        setBidAmount("");
 
-        // Add the new bid to the top of the bids list
-        const newBid: BidInfo = {
-          id: bids.length + 1,
-          bidder: "You", // Show as "You" for the current user
-          amount: bidAmountNum,
-          time: "Just now",
-          publicKey: publicKey,
-        };
+        // Clear any previous errors
+        setError(null);
 
-        // Update bid history
-        setBids([newBid, ...bids]);
-
-        // Update auction details with new bid
-        setAuctionDetails({
-          ...auctionDetails,
-          currentBid: bidAmountNum,
-          bidCount: auctionDetails.bidCount + 1,
-        });
+        // The usePlaceBid hook will automatically invalidate queries and refresh the data
+        // No need to manually update local state as the server data will be refetched
       }
     } catch (err) {
       console.error("Error placing bid:", err);
@@ -849,16 +837,24 @@ const AuctionDetails = () => {
                         key={bid.id}
                         className="py-3 flex justify-between items-center"
                       >
-                        <div>
-                          <div className="font-medium text-white">
-                            {bid.bidder}
-                            {bid.publicKey &&
-                              publicKey &&
-                              bid.publicKey.equals(publicKey) &&
-                              " (You)"}
-                          </div>
-                          <div className="text-sm text-neutral-500">
-                            {bid.time}
+                        <div className="flex items-center">
+                          <img
+                            src={
+                              bid.profileImageUrl || "/img/default-avatar.png"
+                            }
+                            alt={bid.bidder}
+                            className="h-10 w-10 rounded-full mr-3"
+                          />
+                          <div>
+                            <div className="font-medium text-white">
+                              {currentSocialAccount?.username &&
+                              bid.bidder === currentSocialAccount.username
+                                ? "You"
+                                : bid.bidder}
+                            </div>
+                            <div className="text-sm text-neutral-500">
+                              {bid.time}
+                            </div>
                           </div>
                         </div>
                         <div className="font-bold text-blue-400">

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
 import * as d3 from "d3";
 import {
   ArrowUpRight,
@@ -142,12 +143,36 @@ const TwitterUserRating: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [showInfoTooltip, setShowInfoTooltip] = useState<InfoTooltip>(null);
+  const [realUserData, setRealUserData] = useState<any>(null);
+
+  const params = useParams();
+  const username = params.username as string;
+
+  // Fetch real user data from database
+  const fetchRealUserData = async () => {
+    try {
+      const response = await fetch(`/api/creators/${username}`);
+      if (!response.ok) {
+        throw new Error("Creator not found");
+      }
+      const data = await response.json();
+      setRealUserData(data.socialAccount);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load creator");
+      setRealUserData(null);
+    }
+  };
 
   // This would be replaced with your actual API fetch
   useEffect(() => {
-    // Simulating API data fetching for tweets within the selected timeframe
-    fetchUserTweets(timeframe);
-  }, [timeframe]);
+    // First fetch real user data from database
+    if (username) {
+      fetchRealUserData();
+      // Then simulate API data fetching for tweets within the selected timeframe
+      fetchUserTweets(timeframe);
+    }
+  }, [timeframe, username]);
 
   const fetchUserTweets = (days: number): void => {
     setLoading(true);
@@ -184,8 +209,11 @@ const TwitterUserRating: React.FC = () => {
 
       // Simulate an aggregation of tweet metrics
       const mockAggregatedData: UserData = {
-        username: "@samuel_bassey",
-        displayName: "Samuel Bassey",
+        username: `@${username}`,
+        displayName: username
+          .split("_")
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(" "),
         profileImage: "https://avatar.iran.liara.run/public",
         totalTweets: days === 30 ? 87 : days === 60 ? 176 : 245,
         timeframe: `Last ${days} days`,
@@ -749,7 +777,10 @@ const TwitterUserRating: React.FC = () => {
           <div className="text-red-500 mb-2">Error loading data</div>
           <div className="text-neutral-400">{error}</div>
           <button
-            onClick={() => fetchUserTweets(timeframe)}
+            onClick={() => {
+              fetchRealUserData();
+              fetchUserTweets(timeframe);
+            }}
             className="mt-4 inline-flex items-center justify-center rounded-full bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-blue-600"
           >
             Try Again
@@ -765,18 +796,31 @@ const TwitterUserRating: React.FC = () => {
         <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-4 mb-4">
           <div className="flex items-center">
             <img
-              src={userData?.profileImage}
+              src={
+                realUserData?.profileImageUrl ||
+                userData?.profileImage ||
+                "https://avatar.iran.liara.run/public"
+              }
               alt="Profile"
               className="w-12 h-12 rounded-full mr-3 border border-neutral-800"
             />
             <div>
-              <h2 className="font-bold text-xl">{userData?.displayName}</h2>
-              <p className="text-gray-500">{userData?.username}</p>
+              <h2 className="font-bold text-xl">
+                {realUserData?.displayName ||
+                  realUserData?.user?.name ||
+                  userData?.displayName}
+              </h2>
+              <p className="text-gray-500">
+                @
+                {realUserData?.username || userData?.username?.replace("@", "")}
+              </p>
             </div>
             <div className="ml-auto text-right">
               <div className="text-sm text-gray-400">Attention Score</div>
               <div className="text-2xl font-bold text-blue-400">
-                {userData?.attentionScore}
+                {realUserData?.metrics?.overallScore ||
+                  userData?.attentionScore ||
+                  0}
               </div>
             </div>
           </div>

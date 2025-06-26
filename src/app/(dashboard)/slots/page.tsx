@@ -29,6 +29,7 @@ import { formatDate } from "@/utils/dataTransformers";
 import { USDCMINT } from "@/utils/helm";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { draftStorage } from "@/utils/localStorage";
+import { PublicKey } from "@solana/web3.js";
 
 type TabType = "all" | "ending-soon" | AuctionCategory | "nft-gated";
 
@@ -92,12 +93,12 @@ const PremiumSlotMarketplace: React.FC = () => {
                 creatorImg: auction.creatorImg,
                 title: auction.title,
                 description: auction.description,
-                basePrice: auction.basePrice / 1_000_000, // USDC has 6 decimals
-                currentBid: auction.currentBid / 1_000_000,
-                bidCount: auction.bidCount,
+                basePrice: auction.basePrice,
+                currentBid: auction.currentBid,
                 endsIn: auction.endsIn,
                 followers: auction.followers,
-                creatorEngagement: auction.creatorEngagement,
+                bidCount: auction.bidCount,
+                engagement: auction.expectedEngagement,
                 category: auction.category,
                 status: auction.status,
                 slotDateTime: auction.slotDateTime,
@@ -204,12 +205,12 @@ const PremiumSlotMarketplace: React.FC = () => {
       // Place bid using the hook
       const result = await placeBidMutation({
         auctionId: selectedAuction.id,
-        auctionPDA: selectedAuction.auctionPDA,
+        auctionPDA: new PublicKey(selectedAuction.auctionPDA),
         bidAmount: bidAmountUSDC,
         bidderTokenAccount,
         previousHighestBid,
         nftTokenAccount,
-        escrowPDA: selectedAuction.escrowPDA,
+        escrowPDA: new PublicKey(selectedAuction.escrowPDA),
         platformConfigPDA: platformConfig?.publicKey!,
       });
 
@@ -396,24 +397,31 @@ const PremiumSlotMarketplace: React.FC = () => {
                   {/* Card Content */}
                   <div className="p-6">
                     {/* Creator Info */}
-                    <div className="flex items-center mb-4">
-                      <img
-                        src={auction.creatorImg}
-                        alt={auction.creator}
-                        className="h-10 w-10 rounded-full border border-neutral-700"
-                      />
-                      <div className="ml-3">
-                        <h3 className="text-sm font-medium text-white">
-                          {auction.creator}
-                        </h3>
-                        <div className="flex items-center text-xs text-neutral-400">
-                          <Users className="h-3 w-3 mr-1" />
-                          <span>{auction.followers} followers</span>
-                          <span className="mx-1">•</span>
-                          <span>{auction.creatorEngagement} engagement</span>
+                    <Link
+                      href={`/creator/profile/${auction.creator.replace(
+                        "@",
+                        ""
+                      )}`}
+                    >
+                      <div className="flex items-center mb-4">
+                        <img
+                          src={auction.creatorImg}
+                          alt={auction.creator}
+                          className="h-10 w-10 rounded-full border border-neutral-700"
+                        />
+                        <div className="ml-3">
+                          <h3 className="text-sm font-medium text-white">
+                            {auction.creator.replace("@", "")}
+                          </h3>
+                          <div className="flex items-center text-xs text-neutral-400">
+                            <Users className="h-3 w-3 mr-1" />
+                            <span>{auction.followers} followers</span>
+                            <span className="mx-1">•</span>
+                            <span>{auction.engagement} engagement</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    </Link>
 
                     {/* Auction Details */}
                     <h2 className="text-xl font-bold text-white mb-2">

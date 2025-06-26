@@ -469,6 +469,13 @@ const CreatePremiumSlotAuction = () => {
               }),
             }
           );
+          if (updateResponse.status === 403) {
+            toast.error(
+              "You do not have permission to create an auction for this slot."
+            );
+            setSubmitting(false);
+            return;
+          }
           if (!updateResponse.ok) {
             throw new Error("Failed to update slot with blockchain ID");
           }
@@ -715,7 +722,6 @@ const CreatePremiumSlotAuction = () => {
 
       // Create the auction using our hook
       const result = await createAuctionMutation({
-        slotPDA: slotPublicKey,
         title: auctionFormData.title,
         description: auctionFormData.description,
         category: auctionFormData.category,

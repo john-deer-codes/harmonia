@@ -418,7 +418,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
-      console.log("🏢 Built teams list:", allTeams);
+      // console.log("🏢 Built teams list:", allTeams);
       setTeams(allTeams);
     };
 

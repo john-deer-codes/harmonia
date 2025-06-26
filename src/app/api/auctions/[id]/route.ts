@@ -1,9 +1,7 @@
-import { createAuctionService } from "@/lib/db/services/auction_service";
+import { prismaDb } from "@/lib/db/prisma_service";
+import { auctionService } from "@/lib/db/services";
 import { getCurrentUserWithSocialAccounts } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
-import { prismaDb } from "@/lib/db/prisma_service";
-
-const auctionService = createAuctionService();
 
 // GET /api/auctions/:id - Get auction details
 export async function GET(
@@ -23,6 +21,8 @@ export async function GET(
     if (!auction) {
       return NextResponse.json({ error: "Auction not found" }, { status: 404 });
     }
+
+    // console.log(" seen auctions", auction);
 
     return NextResponse.json(auction);
   } catch (error) {
@@ -55,9 +55,20 @@ export async function PUT(
 
     // Authorization check
     const socialAccountIds = userSession.socialAccounts.map((sa) => sa.id);
+
+    // Get the actual auction from database to get the creatorTeamId
+    const auctionFromDb = await prismaDb.auctions.findUnique({
+      where: { id: auctionId },
+      select: { creatorTeamId: true },
+    });
+
+    if (!auctionFromDb) {
+      return NextResponse.json({ error: "Auction not found" }, { status: 404 });
+    }
+
     const teamMembership = await prismaDb.team_members.findFirst({
       where: {
-        teamId: auction.creatorId,
+        teamId: auctionFromDb.creatorTeamId,
         socialAccountId: { in: socialAccountIds },
       },
     });
@@ -95,16 +106,21 @@ export async function DELETE(
     }
 
     const auctionId = params.id;
-    const auction = await auctionService.getAuctionById(auctionId);
 
-    if (!auction) {
+    // Get the actual auction from database to get the creatorTeamId
+    const auctionFromDb = await prismaDb.auctions.findUnique({
+      where: { id: auctionId },
+      select: { creatorTeamId: true },
+    });
+
+    if (!auctionFromDb) {
       return NextResponse.json({ error: "Auction not found" }, { status: 404 });
     }
 
     // Authorization check
     const teamMembership = await prismaDb.team_members.findFirst({
       where: {
-        teamId: auction.creatorId,
+        teamId: auctionFromDb.creatorTeamId,
         socialAccountId: {
           in: userSession.socialAccounts.map((sa) => sa.id),
         },

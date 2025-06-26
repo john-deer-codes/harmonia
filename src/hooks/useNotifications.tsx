@@ -145,7 +145,7 @@ export function useNotifications() {
       fetchNotificationCount();
     }, 30000); // 30 seconds
 
-    console.log("Started notification count polling");
+    // console.log("Started notification count polling");
   }, [fetchNotificationCount]);
 
   // Stop polling

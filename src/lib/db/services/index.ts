@@ -165,7 +165,7 @@ export * from "./verification_codes";
 
 // Content services
 export * from "./draft_thread"; // Legacy service for backward compatibility
-export * from "./content_service"; // New generic content service
+export * from "./content_service"; 
 export * from "./draft_tweet";
 export * from "./published_content";
 export * from "./scheduled_threads";

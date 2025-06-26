@@ -15,16 +15,18 @@ export interface AuctionWithDetails {
   currentPrice: number;
   startsAt: string;
   endsAt: string;
+  bidCount: number;
   status: string;
   category: string[];
   slotDate: string;
   slotTime: string;
   expectedEngagement: number;
-  creatorId: string;
-  creatorUsername?: string;
-  creatorProfileImageUrl?: string;
-  creatorFollowers?: number;
-  bidsCount: number;
+  creator: {
+    id: string;
+    username?: string;
+    profileImageUrl?: string;
+    followers?: number;
+  };
   isNftGated: boolean;
   nftCollectionId?: string;
   maxRevisions: number;
@@ -44,6 +46,7 @@ export interface Bid {
   updatedAt: string;
   username?: string;
   profileImageUrl?: string;
+  walletAddress?: string;
 }
 
 export interface CreateAuctionInput {
@@ -160,6 +163,7 @@ export class PrismaAuctionService {
               owner: true,
             },
           },
+
           _count: {
             select: { bids: true },
           },
@@ -180,19 +184,20 @@ export class PrismaAuctionService {
           basePrice: auction.basePrice,
           currentPrice: auction.currentHighestBid || auction.basePrice,
           startsAt: auction.startsAt.toISOString(),
+          bidCount: auction._count.bids,
+
           endsAt: endDate.toISOString(),
           status: auction.status,
           category: auction.category,
           slotDate: auction.slot.specificDate?.toISOString() || "",
           slotTime: auction.slot.startTime,
           expectedEngagement: auction.slot.expectedEngagement || 4.5,
-          creatorId: auction.creator.ownerSocialAccountId,
-          creatorUsername: auction.creator.owner.username,
-          creatorProfileImageUrl:
-            auction.creator.owner.profileImageUrl ?? undefined,
-          creatorFollowers: (auction.creator.owner.metadata as any)
-            ?.followerCount,
-          bidsCount: auction._count.bids,
+          creator: {
+            id: auction.creator.ownerSocialAccountId,
+            username: auction.creator.owner.username,
+            profileImageUrl: auction.creator.owner.profileImageUrl ?? undefined,
+            followers: (auction.creator.owner.metadata as any)?.followerCount,
+          },
           isNftGated: auction.nftRequired,
           nftCollectionId: auction.nftCollectionId || undefined,
           maxRevisions: auction.maxRevisions,
@@ -224,7 +229,19 @@ export class PrismaAuctionService {
           },
           bids: {
             orderBy: { amount: "desc" },
-            take: 1,
+            select: {
+              bidder: {
+                select: {
+                  owner: {
+                    select: {
+                      displayName: true,
+                      profileImageUrl: true,
+                      username: true,
+                    },
+                  },
+                },
+              },
+            },
           },
           _count: {
             select: { bids: true },
@@ -253,18 +270,18 @@ export class PrismaAuctionService {
         currentPrice: auction.currentHighestBid || auction.basePrice,
         startsAt: auction.startsAt.toISOString(),
         endsAt: endDate.toISOString(),
+        bidCount: auction._count.bids,
         status: auction.status,
         category: auction.category,
         slotDate: auction.slot.specificDate?.toISOString() || "",
         slotTime: auction.slot.startTime,
         expectedEngagement: auction.slot.expectedEngagement || 4.5,
-        creatorId: auction.creator.ownerSocialAccountId,
-        creatorUsername: auction.creator.owner.username ?? undefined,
-        creatorProfileImageUrl:
-          auction.creator.owner.profileImageUrl ?? undefined,
-        creatorFollowers: (auction.creator.owner.metadata as any)
-          ?.followerCount,
-        bidsCount: auction._count.bids,
+        creator: {
+          id: auction.creator.ownerSocialAccountId,
+          username: auction.creator.owner.username ?? undefined,
+          profileImageUrl: auction.creator.owner.profileImageUrl ?? undefined,
+          followers: (auction.creator.owner.metadata as any)?.followerCount,
+        },
         isNftGated: auction.nftRequired,
         nftCollectionId: auction.nftCollectionId || undefined,
         maxRevisions: auction.maxRevisions,
@@ -294,7 +311,11 @@ export class PrismaAuctionService {
         include: {
           bidder: {
             include: {
-              owner: true,
+              owner: {
+                include: {
+                  user: true,
+                },
+              },
             },
           },
         },
@@ -316,6 +337,7 @@ export class PrismaAuctionService {
                 ? undefined
                 : bid.bidder.owner.username,
             profileImageUrl: bid.bidder.owner.profileImageUrl,
+            walletAddress: bid.bidder.owner.user.walletAddress,
           }) as Bid
       );
     } catch (error) {
@@ -332,7 +354,7 @@ export class PrismaAuctionService {
       // Start a transaction to ensure data consistency
       const result = await this.prisma.$transaction(async (tx) => {
         const slot = await tx.slots.findFirst({
-          where: { blockchainSlotId: input.blockchainSlotId },
+          where: { id: input.slotId },
         });
 
         if (!slot) {
@@ -514,6 +536,7 @@ export class PrismaAuctionService {
             highestBidderId: true,
             nftRequired: true,
             nftCollectionId: true,
+            creatorTeamId: true, // Add this to check for conflicts
           },
         });
 
@@ -523,6 +546,11 @@ export class PrismaAuctionService {
 
         if (auction.status !== "active") {
           throw new Error("Auction is not active");
+        }
+
+        // Prevent conflict of interest: teams cannot bid on their own auctions
+        if (auction.creatorTeamId === bidderTeamId) {
+          throw new Error("Teams cannot bid on their own auctions");
         }
 
         // 2. Validate bid amount
@@ -570,12 +598,13 @@ export class PrismaAuctionService {
           });
 
           if (auctionDetails && previousBidderTeam) {
-            await notificationService.createOutbidNotification(
-              auctionDetails,
-              previousBidderTeam.ownerSocialAccountId, // Notify the team owner
-              amount,
-              bidderTeam.owner.username ?? bidderTeam.name
-            );
+            // TODO:
+            // await notificationService.createOutbidNotification(
+            //   auctionDetails,
+            //   previousBidderTeam.ownerSocialAccountId, // Notify the team owner
+            //   amount,
+            //   bidderTeam.owner.username ?? bidderTeam.name
+            // );
           }
         }
 
@@ -611,13 +640,14 @@ export class PrismaAuctionService {
         });
 
         if (auctionData && auctionData.creator.ownerSocialAccountId) {
-          await notificationService.createNewBidNotification(
-            auctionData.creator.ownerSocialAccountId,
-            auctionId,
-            amount,
-            auctionData.title,
-            bidderTeam.owner.username ?? bidderTeam.name
-          );
+          // TODO: notification
+          // await notificationService.createNewBidNotification(
+          //   auctionData.creator.ownerSocialAccountId,
+          //   auctionId,
+          //   amount,
+          //   auctionData.title,
+          //   bidderTeam.owner.username ?? bidderTeam.name
+          // );
         }
       });
 
@@ -671,7 +701,7 @@ export class PrismaAuctionService {
 
         // 3. Update slot status
         const slot = await tx.slots.update({
-          where: { blockchainSlotId: auction.slot.blockchainSlotId! },
+          where: { id: auction.slotId },
           data: {
             status: auction.highestBidderId ? "filled" : "available",
           },

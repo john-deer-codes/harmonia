@@ -7,7 +7,7 @@ import {
   CommentMetadata,
   SharedDraft,
 } from "../schema";
-import {  DraftStatus } from "@/types/drafts";
+import { DraftStatus } from "@/types/drafts";
 
 export class PrismaSharedDraftsService {
   private prisma: PrismaClient;
@@ -280,18 +280,22 @@ export class PrismaSharedDraftsService {
         blockchainSlotId
       );
 
-      // Get user information for the creator
-      const auctionBuyer = await this.prisma.user_tokens.findUnique({
-        where: { userId: auctionBuyerId },
-        select: {
-          name: true,
-          username: true,
-          profileImageUrl: true,
+      // Get team information for the buyer
+      const auctionBuyerTeam = await this.prisma.teams.findUnique({
+        where: { id: auctionBuyerId },
+        include: {
+          owner: {
+            select: {
+              displayName: true,
+              username: true,
+              profileImageUrl: true,
+            },
+          },
         },
       });
 
-      if (!auctionBuyer) {
-        throw new Error("Creator not found");
+      if (!auctionBuyerTeam || !auctionBuyerTeam.owner) {
+        throw new Error("Buyer team not found");
       }
 
       // Calculate expiration date (30 days from now by default)
@@ -309,9 +313,9 @@ export class PrismaSharedDraftsService {
         creatorId: auctionBuyerId,
         accessToken,
         status: "draft",
-        authorName: auctionBuyer.name,
-        authorHandle: auctionBuyer.username,
-        authorProfileUrl: auctionBuyer.profileImageUrl ?? undefined,
+        authorName: auctionBuyerTeam.owner.displayName || auctionBuyerTeam.name,
+        authorHandle: auctionBuyerTeam.owner.username,
+        authorProfileUrl: auctionBuyerTeam.owner.profileImageUrl ?? undefined,
         shareState: "active",
         slotId,
         auctionBuyerId,
@@ -343,18 +347,22 @@ export class PrismaSharedDraftsService {
         campaignId
       );
 
-      // Get user information for the creator
-      const campaignAcceptedCreator = await this.prisma.user_tokens.findUnique({
-        where: { userId: campaignCreatorId },
-        select: {
-          name: true,
-          username: true,
-          profileImageUrl: true,
+      // Get team information for the creator
+      const campaignCreatorTeam = await this.prisma.teams.findUnique({
+        where: { id: campaignCreatorId },
+        include: {
+          owner: {
+            select: {
+              displayName: true,
+              username: true,
+              profileImageUrl: true,
+            },
+          },
         },
       });
 
-      if (!campaignAcceptedCreator) {
-        throw new Error("Creator not found");
+      if (!campaignCreatorTeam || !campaignCreatorTeam.owner) {
+        throw new Error("Creator team not found");
       }
 
       // Calculate expiration date (30 days from now by default)
@@ -374,9 +382,11 @@ export class PrismaSharedDraftsService {
         creatorId: campaignCreatorId,
         accessToken,
         status: "draft",
-        authorName: campaignAcceptedCreator.name,
-        authorHandle: campaignAcceptedCreator.username,
-        authorProfileUrl: campaignAcceptedCreator.profileImageUrl ?? undefined,
+        authorName:
+          campaignCreatorTeam.owner.displayName || campaignCreatorTeam.name,
+        authorHandle: campaignCreatorTeam.owner.username,
+        authorProfileUrl:
+          campaignCreatorTeam.owner.profileImageUrl ?? undefined,
         shareState: "active",
         campaignId: campaignId,
         campaignCreatorId: campaignCreatorId,

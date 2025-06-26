@@ -320,10 +320,10 @@ export function UserAccountProvider({
       const socialAccountTeamMemberships =
         profileData.socialAccountTeamMemberships || [];
 
-      console.log(
-        "🔄 Context setting socialAccountTeamMemberships:",
-        socialAccountTeamMemberships
-      );
+      // console.log(
+      //   "🔄 Context setting socialAccountTeamMemberships:",
+      //   socialAccountTeamMemberships
+      // );
 
       // Auto-select first available team if none is currently selected
       const storedTeamId = localStorage.getItem("selectedTeamId");

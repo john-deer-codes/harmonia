@@ -2,8 +2,7 @@ import { createAuctionService } from "@/lib/db/services/auction_service";
 import { getCurrentUserWithSocialAccounts } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
 import { prismaDb } from "@/lib/db/prisma_service";
-
-const auctionService = createAuctionService();
+import { auctionService } from "@/lib/db/services";
 
 // GET /api/auctions/:id/bids - Get bids for an auction
 export async function GET(
@@ -78,6 +77,23 @@ export async function POST(
       return NextResponse.json(
         { error: "Not authorized to place a bid for this team" },
         { status: 403 }
+      );
+    }
+
+    // Prevent conflict of interest: get auction details to check creator
+    const auction = await prismaDb.auctions.findUnique({
+      where: { id: auctionId },
+      select: { creatorTeamId: true },
+    });
+
+    if (!auction) {
+      return NextResponse.json({ error: "Auction not found" }, { status: 404 });
+    }
+
+    if (auction.creatorTeamId === bidderTeamId) {
+      return NextResponse.json(
+        { error: "Teams cannot bid on their own auctions" },
+        { status: 400 }
       );
     }
 
