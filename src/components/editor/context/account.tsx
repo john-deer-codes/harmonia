@@ -55,6 +55,7 @@ export interface SocialAccountTeamMembership {
     name: string;
     role: string;
     joinedAt: string;
+    slotConfig?: any;
     ownerSocialAccount?: {
       id: string;
       provider: string;
@@ -98,7 +99,12 @@ export interface UserAccountType {
   // New methods for social account management
   switchSocialAccount?: (socialAccountId: string, teamId?: string) => void;
   getCurrentSocialAccount?: () => SocialAccount | null;
-  getCurrentTeam?: () => { id: string; name: string; role: string } | null;
+  getCurrentTeam?: () => {
+    id: string;
+    name: string;
+    role: string;
+    slotConfig?: any;
+  } | null;
   // Methods for editor display (prioritizes social account)
   getCurrentDisplayName?: () => string;
   getCurrentHandle?: () => string;

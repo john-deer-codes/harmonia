@@ -10,6 +10,7 @@ import toast from "react-hot-toast";
 import { useCluster } from "@/components/cluster/cluster-data-access";
 import { useHelmProgram } from "./helm-program-data-access";
 import { USDCMINT } from "@/utils/helm";
+import { nanoid } from "nanoid";
 
 // Define types for our domain model
 export type AuctionStatus = "active" | "ending-soon" | "ended" | "cancelled";
@@ -487,12 +488,13 @@ export function useCreateAuction() {
       nftCollection,
       maxRevisions,
       visibility,
+      creatorTeamId,
     }: {
       slotId: string;
       slotPDA: PublicKey;
       title: string;
       description: string;
-      category: string;
+      category: string[];
       basePrice: number;
       startsAt: number;
       duration: number;
@@ -500,6 +502,7 @@ export function useCreateAuction() {
       nftCollection?: PublicKey;
       maxRevisions: number;
       visibility: string;
+      creatorTeamId: string;
     }) => {
       if (!wallet) throw new Error("Wallet not connected");
 
@@ -540,31 +543,33 @@ export function useCreateAuction() {
           programId
         );
 
-        // const signature = "lmao ";
-        // 5. Create auction on blockchain
-        const signature = await program.methods
-          .createAuction(
-            title,
-            description,
-            category,
-            basePriceBN,
-            startsAtBN,
-            endsAtBN,
-            nftRequired,
-            nftCollection || null
-          )
-          .accountsPartial({
-            slot: slotPDA,
-            auction: auctionPDA,
-            escrow: escrowPDA,
-            platformConfig: platformConfigPDA,
-            usdcMint: USDCMINT,
-            owner: wallet,
-            systemProgram: SystemProgram.programId,
-            tokenProgram: TOKEN_PROGRAM_ID,
-            rent: SYSVAR_RENT_PUBKEY,
-          })
-          .rpc({ skipPreflight: false });
+        // TODO: to fix
+
+        const signature = nanoid();
+        // // 5. Create auction on blockchain
+        // const signature = await program.methods
+        //   .createAuction(
+        //     title,
+        //     description,
+        //     category,
+        //     basePriceBN,
+        //     startsAtBN,
+        //     endsAtBN,
+        //     nftRequired,
+        //     nftCollection || null
+        //   )
+        //   .accountsPartial({
+        //     slot: slotPDA,
+        //     auction: auctionPDA,
+        //     escrow: escrowPDA,
+        //     platformConfig: platformConfigPDA,
+        //     usdcMint: USDCMINT,
+        //     owner: wallet,
+        //     systemProgram: SystemProgram.programId,
+        //     tokenProgram: TOKEN_PROGRAM_ID,
+        //     rent: SYSVAR_RENT_PUBKEY,
+        //   })
+        //   .rpc({ skipPreflight: false });
 
         // clean up duration for something else;
 
@@ -575,23 +580,22 @@ export function useCreateAuction() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            auctionData: {
-              slotId,
-              title,
-              description,
-              category,
-              basePrice: basePrice * 1_000_000,
-              startsAt: new Date(startsAt * 1000).toISOString(),
-              duration,
-              visibility,
-              nftRequired,
-              nftCollectionId: nftCollection?.toString(),
-              maxRevisions,
-              configHash,
-              blockchainAuctionId: auctionPDA.toString(),
-              blockchainSlotId: slotPDA.toString(),
-              escrowAccount: escrowPDA.toString(),
-            },
+            slotId,
+            title,
+            description,
+            category,
+            basePrice: basePrice * 1_000_000,
+            startsAt: new Date(startsAt * 1000).toISOString(),
+            duration,
+            visibility,
+            nftRequired,
+            nftCollectionId: nftCollection?.toString(),
+            maxRevisions,
+            configHash,
+            blockchainAuctionId: auctionPDA.toString(),
+            blockchainSlotId: slotPDA.toString(),
+            escrowAccount: escrowPDA.toString(),
+            creatorTeamId,
           }),
         });
 

@@ -1,92 +1,107 @@
+import { createAuctionService } from "@/lib/db/services/auction_service";
+import { getCurrentUserWithSocialAccounts } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
-import { auctionService } from "@/lib/db/services";
+import { prismaDb } from "@/lib/db/prisma_service";
+
+const auctionService = createAuctionService();
 
 // GET /api/auctions/:id/bids - Get bids for an auction
 export async function GET(
-  request: NextRequest,
+  req: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    const auctionId = params.id;
+    if (!auctionId) {
+      return NextResponse.json(
+        { error: "Auction ID required" },
+        { status: 400 }
+      );
     }
 
-    const auctionId = params.id;
+    const { searchParams } = new URL(req.url);
+    const limit = searchParams.get("limit")
+      ? parseInt(searchParams.get("limit")!)
+      : 10;
+    const offset = searchParams.get("offset")
+      ? parseInt(searchParams.get("offset")!)
+      : 0;
 
-    // Get bids for auction
-    const bids = await auctionService.getAuctionBids(auctionId);
-
+    const bids = await auctionService.getAuctionBids(auctionId, {
+      limit,
+      offset,
+    });
     return NextResponse.json(bids);
-  } catch (error: any) {
-    console.error(`Error in GET /api/auctions/${params.id}/bids:`, error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error(`Error fetching bids for auction ${params.id}:`, error);
+    return NextResponse.json(
+      { error: "Failed to fetch bids" },
+      { status: 500 }
+    );
   }
 }
 
-// POST /api/auctions/:id/bids - Place a bid on an auction
+// POST /api/auctions/:id/bids - Place a bid
 export async function POST(
-  request: NextRequest,
+  req: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const userSession = await getCurrentUserWithSocialAccounts();
+    if (!userSession) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const auctionId = params.id;
-    const data = await request.json();
+    const body = await req.json();
 
-    // console.log(" pritning request body");
-    // console.log(data);
+    const { amount, bidderTeamId, blockchainBidId, blockchainTxId } = body;
 
-    const { amount, blockchainBidId, blockchainTxId } = data;
-
-    // Validate input
-    if (!amount || amount <= 0) {
+    if (!amount || !bidderTeamId || !blockchainBidId || !blockchainTxId) {
       return NextResponse.json(
-        { error: "Invalid bid amount" },
+        { error: "Missing required fields" },
         { status: 400 }
       );
     }
 
-    if (!blockchainBidId) {
+    // Authorization check
+    const socialAccountIds = userSession.socialAccounts.map((sa) => sa.id);
+
+    const teamMembership = await prismaDb.team_members.findFirst({
+      where: {
+        teamId: bidderTeamId,
+        socialAccountId: { in: socialAccountIds },
+      },
+    });
+
+    if (!teamMembership) {
       return NextResponse.json(
-        { error: "Blockchain bid ID is required" },
-        { status: 400 }
+        { error: "Not authorized to place a bid for this team" },
+        { status: 403 }
       );
     }
 
-    // Place bid
     const success = await auctionService.placeBid(
       auctionId,
-      userData.userId,
+      bidderTeamId,
       amount,
       blockchainBidId,
-      blockchainTxId || ""
+      blockchainTxId
     );
 
-    if (!success) {
+    if (success) {
+      return NextResponse.json({ success: true });
+    } else {
       return NextResponse.json(
         { error: "Failed to place bid" },
-        { status: 400 }
+        { status: 500 }
       );
     }
-
-    // Get updated auction
-    const auction = await auctionService.getAuctionById(auctionId);
-
-    return NextResponse.json({
-      success: true,
-      message: "Bid placed successfully",
-      auction,
-    });
-  } catch (error: any) {
-    console.error(`Error in POST /api/auctions/${params.id}/bids:`, error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error(`Error placing bid on auction ${params.id}:`, error);
+    if (error instanceof Error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return NextResponse.json({ error: "Failed to place bid" }, { status: 500 });
   }
 }

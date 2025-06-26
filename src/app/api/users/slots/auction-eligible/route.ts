@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
         isRecurring: false,
         status: "available",
         specificDate: {
-          gte: new Date().toISOString().split("T")[0],
+          gte: new Date().toISOString(),
         },
       },
       orderBy: { specificDate: "asc" },

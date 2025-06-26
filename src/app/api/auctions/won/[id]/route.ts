@@ -1,6 +1,6 @@
 // app/api/auctions/won/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getUserData, getCurrentUserWithSocialAccounts } from "@/lib/session";
 import { scheduledThreadsService, slotService } from "@/lib/db/services";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { ScheduledThread, ScheduledTweet } from "@/lib/db/schema";
@@ -8,30 +8,85 @@ export const dynamic = "force-dynamic";
 
 // GET /api/auctions/won/[id] - Get this auction won by the authenticated user
 export async function GET(
-  request: NextRequest,
+  req: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const userSession = await getCurrentUserWithSocialAccounts();
+    if (!userSession) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const wonAuctions = await slotService.getWonAuctionedSlotBidDetailsBySlotId(
-      params.id
-    );
-
-    // need to check that
-    // it's in fact user's own;
-    if (wonAuctions.buyerId != userData.userId) {
-      return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
+    const wonAuctionId = params.id;
+    if (!wonAuctionId) {
+      return NextResponse.json(
+        { error: "Won auction ID is required" },
+        { status: 400 }
+      );
     }
 
-    return NextResponse.json(wonAuctions);
-  } catch (error: any) {
-    console.error("Error in GET /api/auctions/won:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const wonAuction = await prismaDb.won_auction_bids.findUnique({
+      where: { id: wonAuctionId },
+      include: {
+        auction: true,
+      },
+    });
+
+    if (!wonAuction) {
+      return NextResponse.json(
+        { error: "Won auction not found" },
+        { status: 404 }
+      );
+    }
+
+    // Authorization check
+    const socialAccountIds = userSession.socialAccounts.map((sa) => sa.id);
+
+    const teamMemberships = await prismaDb.team_members.findMany({
+      where: {
+        socialAccountId: { in: socialAccountIds },
+        teamId: { in: [wonAuction.winnerTeamId, wonAuction.creatorTeamId] },
+      },
+      select: { teamId: true },
+    });
+
+    const isAuthorized = teamMemberships.some(
+      (tm) =>
+        tm.teamId === wonAuction.winnerTeamId ||
+        tm.teamId === wonAuction.creatorTeamId
+    );
+
+    if (!isAuthorized) {
+      return NextResponse.json(
+        { error: "Not authorized to view this resource" },
+        { status: 403 }
+      );
+    }
+
+    // Fetch full details for the response
+    const fullWonAuctionDetails = await prismaDb.won_auction_bids.findUnique({
+      where: { id: wonAuctionId },
+      include: {
+        auction: {
+          include: {
+            creator: { include: { owner: true } },
+            bids: true,
+            slot: true,
+          },
+        },
+        winner: { include: { owner: true } },
+        creator: { include: { owner: true } },
+        bid: true,
+      },
+    });
+
+    return NextResponse.json(fullWonAuctionDetails);
+  } catch (error) {
+    console.error("Error fetching won auction details:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch won auction details" },
+      { status: 500 }
+    );
   }
 }
 

@@ -1,111 +1,132 @@
+import { createAuctionService } from "@/lib/db/services/auction_service";
+import { getCurrentUserWithSocialAccounts } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
-import { auctionService } from "@/lib/db/services";
+import { prismaDb } from "@/lib/db/prisma_service";
+
+const auctionService = createAuctionService();
 
 // GET /api/auctions/:id - Get auction details
 export async function GET(
-  request: NextRequest,
+  req: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    const auctionId = params.id;
+    if (!auctionId) {
+      return NextResponse.json(
+        { error: "Auction ID required" },
+        { status: 400 }
+      );
     }
 
-    const auctionId = params.id;
-
-    // Get auction details
     const auction = await auctionService.getAuctionById(auctionId);
-
     if (!auction) {
       return NextResponse.json({ error: "Auction not found" }, { status: 404 });
     }
 
     return NextResponse.json(auction);
-  } catch (error: any) {
-    console.error(`Error in GET /api/auctions/${params.id}:`, error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error(`Error fetching auction ${params.id}:`, error);
+    return NextResponse.json(
+      { error: "Failed to fetch auction" },
+      { status: 500 }
+    );
   }
 }
 
 // PATCH /api/auctions/:id - Update auction
-export async function PATCH(
-  request: NextRequest,
+export async function PUT(
+  req: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const userSession = await getCurrentUserWithSocialAccounts();
+    if (!userSession) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const auctionId = params.id;
-    const body = await request.json();
+    const body = await req.json();
 
-    // Get the auction to check ownership
     const auction = await auctionService.getAuctionById(auctionId);
-
     if (!auction) {
       return NextResponse.json({ error: "Auction not found" }, { status: 404 });
     }
 
-    // Only the creator can update the auction
-    if (auction.creatorId !== userData.userId) {
-      return NextResponse.json({ error: "Not authorized" }, { status: 403 });
+    // Authorization check
+    const socialAccountIds = userSession.socialAccounts.map((sa) => sa.id);
+    const teamMembership = await prismaDb.team_members.findFirst({
+      where: {
+        teamId: auction.creatorId,
+        socialAccountId: { in: socialAccountIds },
+      },
+    });
+
+    if (
+      !teamMembership ||
+      !["owner", "manager", "admin"].includes(teamMembership.role)
+    ) {
+      return NextResponse.json(
+        { error: "Not authorized to update this auction" },
+        { status: 403 }
+      );
     }
 
-    // Update auction
     await auctionService.updateAuction(auctionId, body);
-
-    // Return the updated auction
-    const updatedAuction = await auctionService.getAuctionById(auctionId);
-    return NextResponse.json(updatedAuction);
-  } catch (error: any) {
-    console.error(`Error in PATCH /api/auctions/${params.id}:`, error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error(`Error updating auction ${params.id}:`, error);
+    return NextResponse.json(
+      { error: "Failed to update auction" },
+      { status: 500 }
+    );
   }
 }
 
 // DELETE /api/auctions/:id - Cancel auction
 export async function DELETE(
-  request: NextRequest,
+  req: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const userSession = await getCurrentUserWithSocialAccounts();
+    if (!userSession) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const auctionId = params.id;
-    const body = await request.json();
-
-    // Get the auction to check ownership
     const auction = await auctionService.getAuctionById(auctionId);
 
     if (!auction) {
       return NextResponse.json({ error: "Auction not found" }, { status: 404 });
     }
 
-    // Only the creator can cancel the auction
-    if (auction.creatorId !== userData.userId) {
-      return NextResponse.json({ error: "Not authorized" }, { status: 403 });
+    // Authorization check
+    const teamMembership = await prismaDb.team_members.findFirst({
+      where: {
+        teamId: auction.creatorId,
+        socialAccountId: {
+          in: userSession.socialAccounts.map((sa) => sa.id),
+        },
+        role: { in: ["owner", "manager"] }, // Only owners and managers can delete
+      },
+    });
+
+    if (!teamMembership) {
+      return NextResponse.json(
+        { error: "Not authorized to delete this auction" },
+        { status: 403 }
+      );
     }
 
-    // Cancel auction
-    await auctionService.cancelAuction(
-      auctionId,
-      userData.userId,
-      body.blockchainTxId
-    );
-
+    // Using the user's primary social account ID for the cancellation for now
+    await auctionService.cancelAuction(auctionId, teamMembership.teamId);
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    console.error(`Error in DELETE /api/auctions/${params.id}:`, error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error(`Error deleting auction ${params.id}:`, error);
+    return NextResponse.json(
+      { error: "Failed to delete auction" },
+      { status: 500 }
+    );
   }
 }

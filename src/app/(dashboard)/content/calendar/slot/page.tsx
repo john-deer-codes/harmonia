@@ -2043,159 +2043,179 @@ const SchedulingPage: React.FC = () => {
                 {/* Display One-off Slots */}
                 {getOneOffSlots().length > 0 ? (
                   <div className="space-y-3">
-                    {getOneOffSlots().map((slot) => (
-                      <div
-                        key={slot.id}
-                        className="flex flex-wrap items-center bg-black p-3 rounded-lg border border-neutral-800 hover:bg-neutral-800/30 transition-colors"
-                      >
-                        <div className="flex items-center mr-4 mb-2 sm:mb-0">
-                          <Calendar className="h-4 w-4 text-neutral-400 mr-2" />
-                          <input
-                            type="date"
-                            className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-sm w-36 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                            value={slot.specificDate || ""}
-                            onChange={(e) =>
-                              updateOneOffDate(slot.id, e.target.value)
-                            }
-                            min={new Date().toISOString().split("T")[0]}
-                          />
-                        </div>
+                    {getOneOffSlots().map((slot) => {
+                      const isAuctioned =
+                        !slot.isRecurring && slot.status === "auctioned";
 
-                        <div className="flex items-center mr-4 mb-2 sm:mb-0">
-                          <Clock className="h-4 w-4 text-neutral-400 mr-2" />
-                          <select
-                            className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-sm w-32 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                            value={slot.startTime}
-                            onChange={async (e) => {
-                              if (!currentTeamId) return;
-                              const newTime = e.target.value;
-
-                              try {
-                                const updatedSlot = {
-                                  ...slot,
-                                  startTime: newTime,
-                                  updatedAt: new Date().toISOString(),
-                                };
-
-                                const success = await slotApiService.updateSlot(
-                                  currentTeamId,
-                                  slot.id,
-                                  updatedSlot
-                                );
-
-                                if (success) {
-                                  setSlots(
-                                    slots.map((s) =>
-                                      s.id === slot.id ? updatedSlot : s
-                                    )
-                                  );
-                                  toast.success("Time updated successfully");
-                                  setIsDirty(true);
-                                } else {
-                                  toast.error("Failed to update time");
-                                }
-                              } catch (error) {
-                                console.error("Error updating time:", error);
-                                toast.error(
-                                  "An error occurred while updating the time"
-                                );
+                      return (
+                        <div
+                          key={slot.id}
+                          className={`flex flex-wrap items-center bg-black p-3 rounded-lg border hover:bg-neutral-800/30 transition-colors ${
+                            isAuctioned
+                              ? "border-yellow-500/30"
+                              : "border-neutral-800"
+                          }`}
+                        >
+                          <div className="flex items-center mr-4 mb-2 sm:mb-0">
+                            <Calendar className="h-4 w-4 text-neutral-400 mr-2" />
+                            <input
+                              type="date"
+                              className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-sm w-36 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                              value={slot.specificDate || ""}
+                              onChange={(e) =>
+                                updateOneOffDate(slot.id, e.target.value)
                               }
-                            }}
-                          >
-                            {generateTimeOptionsStartingFrom(
-                              slot.startTime
-                            ).map((time) => (
-                              <option key={time} value={time}>
-                                {formatTime12Hour(time)}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                              min={new Date().toISOString().split("T")[0]}
+                              disabled={isAuctioned}
+                            />
+                          </div>
 
-                        <div className="flex-grow mr-4 mb-2 sm:mb-0 min-w-[150px]">
-                          <select
-                            className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-sm w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
-                            value={slot.tag || ""}
-                            onChange={async (e) => {
-                              const tagId = e.target.value || undefined;
-                              if (!currentTeamId) return;
-                              try {
-                                const success = await slotApiService.updateSlot(
-                                  currentTeamId,
-                                  slot.id,
-                                  { tag: tagId }
-                                );
-                                if (success) {
+                          <div className="flex items-center mr-4 mb-2 sm:mb-0">
+                            <Clock className="h-4 w-4 text-neutral-400 mr-2" />
+                            <select
+                              className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-sm w-32 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                              value={slot.startTime}
+                              onChange={async (e) => {
+                                if (!currentTeamId) return;
+                                const newTime = e.target.value;
+
+                                try {
                                   const updatedSlot = {
                                     ...slot,
-                                    tag: tagId,
+                                    startTime: newTime,
                                     updatedAt: new Date().toISOString(),
                                   };
-                                  setSlots(
-                                    slots.map((s) =>
-                                      s.id === slot.id ? updatedSlot : s
-                                    )
+
+                                  const success =
+                                    await slotApiService.updateSlot(
+                                      currentTeamId,
+                                      slot.id,
+                                      updatedSlot
+                                    );
+
+                                  if (success) {
+                                    setSlots(
+                                      slots.map((s) =>
+                                        s.id === slot.id ? updatedSlot : s
+                                      )
+                                    );
+                                    toast.success("Time updated successfully");
+                                    setIsDirty(true);
+                                  } else {
+                                    toast.error("Failed to update time");
+                                  }
+                                } catch (error) {
+                                  console.error("Error updating time:", error);
+                                  toast.error(
+                                    "An error occurred while updating the time"
                                   );
-                                  toast.success("Tag updated successfully.");
-                                  setIsDirty(true);
-                                } else {
-                                  toast.error("Failed to update tag.");
                                 }
-                              } catch (error) {
-                                console.error("Error updating tag:", error);
-                                toast.error(
-                                  "An error occurred while updating the tag."
-                                );
-                              }
-                            }}
-                          >
-                            <option value="">No Tag</option>
-                            {tags.map((tag) => (
-                              <option key={tag.id} value={tag.id}>
-                                {tag.name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        {slot.tag && getTagById(slot.tag) && (
-                          <div
-                            className="mr-4 px-3 py-1 rounded-full text-xs inline-flex items-center mb-2 sm:mb-0"
-                            style={{
-                              backgroundColor: `${getTagById(slot.tag)?.color}40`,
-                              color: getTagById(slot.tag)?.color,
-                            }}
-                          >
-                            <span
-                              className="w-2 h-2 rounded-full inline-block mr-1"
-                              style={{
-                                backgroundColor: getTagById(slot.tag)?.color,
                               }}
-                            ></span>
-                            {getTagById(slot.tag)?.name}
+                              disabled={isAuctioned}
+                            >
+                              {generateTimeOptionsStartingFrom(
+                                slot.startTime
+                              ).map((time) => (
+                                <option key={time} value={time}>
+                                  {formatTime12Hour(time)}
+                                </option>
+                              ))}
+                            </select>
                           </div>
-                        )}
 
-                        <button
-                          className={`p-2 rounded-md transition-colors ${
-                            !slot.isRecurring && slot.status === "auctioned"
-                              ? "text-neutral-600 cursor-not-allowed"
-                              : "text-neutral-400 hover:text-red-400 hover:bg-red-500/10"
-                          }`}
-                          onClick={() => deleteSlot(slot.id)}
-                          disabled={
-                            !slot.isRecurring && slot.status === "auctioned"
-                          }
-                          title={
-                            !slot.isRecurring && slot.status === "auctioned"
-                              ? "Cannot delete auctioned slot"
-                              : "Delete slot"
-                          }
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    ))}
+                          <div className="flex-grow mr-4 mb-2 sm:mb-0 min-w-[150px]">
+                            <select
+                              className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-sm w-full focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                              value={slot.tag || ""}
+                              onChange={async (e) => {
+                                const tagId = e.target.value || undefined;
+                                if (!currentTeamId) return;
+                                try {
+                                  const success =
+                                    await slotApiService.updateSlot(
+                                      currentTeamId,
+                                      slot.id,
+                                      { tag: tagId }
+                                    );
+                                  if (success) {
+                                    const updatedSlot = {
+                                      ...slot,
+                                      tag: tagId,
+                                      updatedAt: new Date().toISOString(),
+                                    };
+                                    setSlots(
+                                      slots.map((s) =>
+                                        s.id === slot.id ? updatedSlot : s
+                                      )
+                                    );
+                                    toast.success("Tag updated successfully.");
+                                    setIsDirty(true);
+                                  } else {
+                                    toast.error("Failed to update tag.");
+                                  }
+                                } catch (error) {
+                                  console.error("Error updating tag:", error);
+                                  toast.error(
+                                    "An error occurred while updating the tag."
+                                  );
+                                }
+                              }}
+                              disabled={isAuctioned}
+                            >
+                              <option value="">No Tag</option>
+                              {tags.map((tag) => (
+                                <option key={tag.id} value={tag.id}>
+                                  {tag.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {slot.tag && getTagById(slot.tag) && (
+                            <div
+                              className="mr-4 px-3 py-1 rounded-full text-xs inline-flex items-center mb-2 sm:mb-0"
+                              style={{
+                                backgroundColor: `${
+                                  getTagById(slot.tag)?.color
+                                }40`,
+                                color: getTagById(slot.tag)?.color,
+                              }}
+                            >
+                              <span
+                                className="w-2 h-2 rounded-full inline-block mr-1"
+                                style={{
+                                  backgroundColor: getTagById(slot.tag)?.color,
+                                }}
+                              ></span>
+                              {getTagById(slot.tag)?.name}
+                            </div>
+                          )}
+
+                          {isAuctioned && (
+                            <div className="mr-4 px-3 py-1 rounded-full text-xs inline-flex items-center mb-2 sm:mb-0 bg-yellow-900/30 text-yellow-400">
+                              Auctioned
+                            </div>
+                          )}
+
+                          <button
+                            className={`p-2 rounded-md transition-colors ${
+                              isAuctioned
+                                ? "text-neutral-600 cursor-not-allowed"
+                                : "text-neutral-400 hover:text-red-400 hover:bg-red-500/10"
+                            }`}
+                            onClick={() => deleteSlot(slot.id)}
+                            disabled={isAuctioned}
+                            title={
+                              isAuctioned
+                                ? "Cannot delete auctioned slot"
+                                : "Delete slot"
+                            }
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="text-center py-8">

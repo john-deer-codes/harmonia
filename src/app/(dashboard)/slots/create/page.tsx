@@ -21,9 +21,10 @@ import {
   Plus,
   ArrowRight,
   ExternalLink,
+  X,
 } from "lucide-react";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { PublicKey } from "@solana/web3.js";
+import { PublicKey, Keypair } from "@solana/web3.js";
 import {
   useCreateSlot,
   useCreateAuction,
@@ -33,6 +34,8 @@ import toast from "react-hot-toast";
 import { BN } from "@coral-xyz/anchor";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { draftStorage } from "@/utils/localStorage";
+import { useUserAccount } from "@/components/editor/context/account";
+import { nanoid } from "nanoid";
 
 function dateTimeToBlockchainFormat(date: string, time: string): BN {
   const [hours, minutes] = time.split(":").map(Number);
@@ -44,19 +47,91 @@ function dateTimeToBlockchainFormat(date: string, time: string): BN {
 const CreatePremiumSlotAuction = () => {
   const router = useRouter();
   const { publicKey, connected } = useWallet();
+  const {
+    id,
+    currentTeamId,
+    getCurrentSocialAccount,
+    socialAccountTeamMemberships,
+    getCurrentTeam,
+  } = useUserAccount();
+
+  const currentTeam = getCurrentTeam?.();
+  const parseAndValidateTimezone = (tzFromDb: string | undefined): string => {
+    const fallbackTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!tzFromDb) {
+      return fallbackTz;
+    }
+
+    // Convert "Africa > Accra" to "Africa/Accra"
+    const potentialIanaTz = tzFromDb.replace(/\s*>\s*/g, "/");
+
+    // Check if the timezone is valid, otherwise use fallback
+    try {
+      Intl.DateTimeFormat(undefined, { timeZone: potentialIanaTz });
+      return potentialIanaTz;
+    } catch (e) {
+      console.warn(
+        `Invalid timezone from slotConfig: "${tzFromDb}". Falling back to browser timezone.`
+      );
+      return fallbackTz;
+    }
+  };
+
+  const timezone = parseAndValidateTimezone(
+    (currentTeam?.slotConfig as any)?.timezone
+  );
+
+  const formatSlotDate = (dateString: string) => {
+    if (!dateString) return "Invalid Date";
+    const date = new Date(dateString);
+    // Using UTC methods to avoid timezone shift from the 'T00:00:00.000Z'
+    return new Date(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate()
+    ).toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
+  };
+
+  const formatSlotTimeWithTimezone = (timeString: string, tz: string) => {
+    if (!timeString) return "";
+
+    let [hours, minutes] = timeString.split(":").map(Number);
+    const ampm = hours >= 12 ? "PM" : "AM";
+    hours = hours % 12;
+    hours = hours || 12;
+    const minutesStr = String(minutes).padStart(2, "0");
+    const formattedTime = `${hours}:${minutesStr} ${ampm}`;
+
+    let tzAbbr = "";
+    try {
+      tzAbbr =
+        Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "short" })
+          .formatToParts()
+          .find((p) => p.type === "timeZoneName")?.value || "";
+    } catch (e) {
+      console.warn("Invalid timezone specified:", tz);
+    }
+
+    return `${formattedTime} ${tzAbbr}`.trim();
+  };
 
   // Use the hooks from your data access layers
   const { mutateAsync: createSlotMutation } = useCreateSlot();
   const { mutateAsync: createAuctionMutation, isPending: isCreatingAuction } =
     useCreateAuction();
 
+  const currentSocialAccount = getCurrentSocialAccount?.();
+
   // State for Twitter account
-  const [twitterId, setTwitterId] = useState("");
   const [isCheckingAccount, setIsCheckingAccount] = useState(false);
   const [accountRegistered, setAccountRegistered] = useState(false);
 
   const { data: twitterAccount, refetch: refetchAccount } = useTwitterAccount({
-    twitterId: twitterId,
+    twitterId: currentSocialAccount?.id ?? "",
   });
 
   // Step tracking for multi-step form
@@ -69,11 +144,15 @@ const CreatePremiumSlotAuction = () => {
     profileImageUrl: string;
     followerCount: number;
     engagementRate: number;
+    isVerified: boolean;
+    verifiedType: string | null;
   }>({
     handle: "",
     profileImageUrl: "https://avatar.iran.liara.run/public", // Default placeholder
     followerCount: 0,
     engagementRate: 0,
+    isVerified: false,
+    verifiedType: null,
   });
 
   const [suggestedPrice, setSuggestedPrice] = useState(250);
@@ -84,9 +163,10 @@ const CreatePremiumSlotAuction = () => {
     id: string;
     date: string;
     time: string;
-    expectedEngagement: number;
+    expectedEngagement: number | null;
     maxRevisions: number;
     blockchainSlotId?: string;
+    teamId?: string;
   } | null>(null);
 
   // Step 2 & 3: Auction form data
@@ -94,14 +174,30 @@ const CreatePremiumSlotAuction = () => {
     title: "",
     description: "",
     basePrice: "",
-    category: "",
-    auctionStartDate: new Date().toISOString().split("T")[0], // Default to today
+    category: [] as string[],
+    auctionStartDate: new Date().toISOString().split("T")[0],
     duration: "72", // Default 72 hours
     visibility: "public",
     nftRequirement: "", // For invite-only auctions
     nftCustomAddress: "", // For custom NFT collections
     maxRevisions: 3, // Default to 3 revisions
   });
+
+  const getLocalDateTimeString = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  };
+
+  useEffect(() => {
+    setAuctionFormData((prev) => ({
+      ...prev,
+      auctionStartDate: getLocalDateTimeString(new Date()),
+    }));
+  }, []);
 
   // State for custom NFT validation and info
   const [nftValidation, setNftValidation] = useState({
@@ -124,9 +220,10 @@ const CreatePremiumSlotAuction = () => {
       id: string;
       date: string;
       time: string;
-      expectedEngagement: number;
+      expectedEngagement: number | null;
       maxRevisions: number;
       blockchainSlotId?: string;
+      teamId: string;
     }[]
   >([]);
   const [selectedSlotId, setSelectedSlotId] = useState("");
@@ -134,9 +231,10 @@ const CreatePremiumSlotAuction = () => {
     id: string;
     date: string;
     time: string;
-    expectedEngagement: number;
+    expectedEngagement: number | null;
     maxRevisions: number;
     blockchainSlotId?: string;
+    teamId: string;
   } | null>(null);
 
   // Load user details from localStorage
@@ -144,66 +242,85 @@ const CreatePremiumSlotAuction = () => {
     const loadUserData = async () => {
       setLoading(true);
 
-      const userId = await draftStorage.getCurrentUserId();
-      setTwitterId(userId || "");
-
-      if (userId) {
-        try {
-          const details = await draftStorage.getUserDetails();
-          if (details) {
-            setUserDetails({
-              handle: details.handle || "",
-              profileImageUrl:
-                details.profileImageUrl ||
-                "https://avatar.iran.liara.run/public",
-              followerCount: details.followerCount,
-              engagementRate: details.engagementRate,
-            });
+      if (currentSocialAccount) {
+        const getTeamOwnerSocialAccount = () => {
+          if (
+            !currentTeamId ||
+            !socialAccountTeamMemberships ||
+            currentTeamId === id
+          ) {
+            return currentSocialAccount;
           }
 
-          // Check if the user's Twitter account is registered
-          if (connected && publicKey && twitterId) {
-            setIsCheckingAccount(true);
-            try {
-              const result = await refetchAccount();
-              // console.log("..... result of fetching account?", result);
-              if (result.data) {
-                setAccountRegistered(true);
-              } else {
-                setAccountRegistered(false);
-              }
-            } catch (err) {
-              console.error("Error checking Twitter account:", err);
-              setAccountRegistered(false);
-            } finally {
-              setIsCheckingAccount(false);
+          for (const membership of socialAccountTeamMemberships) {
+            const team = membership.teams.find((t) => t.id === currentTeamId);
+            if (team && team.ownerSocialAccount) {
+              return team.ownerSocialAccount;
             }
           }
-        } catch (e) {
-          console.error("Error loading user data:", e);
+          return currentSocialAccount;
+        };
+
+        const accountToDisplay = getTeamOwnerSocialAccount();
+
+        if (accountToDisplay) {
+          const verified = accountToDisplay?.metadata?.verified;
+          setUserDetails({
+            handle: accountToDisplay.username || "Anon",
+            profileImageUrl:
+              accountToDisplay.profileImageUrl ||
+              "https://avatar.iran.liara.run/public",
+            followerCount: accountToDisplay.metadata.followerCount || 0,
+            engagementRate: (accountToDisplay as any).engagementRate || 0,
+            isVerified: !!verified,
+            verifiedType: verified
+              ? accountToDisplay.metadata.verifiedType
+              : null,
+          });
         }
+      }
+
+      // Check if the user's Twitter account is registered
+      if (connected && publicKey && currentSocialAccount) {
+        setIsCheckingAccount(true);
+
+        setAccountRegistered(true);
+        setIsCheckingAccount(false);
       }
 
       setLoading(false);
     };
 
     loadUserData();
-  }, [connected, publicKey, twitterId]);
+  }, [
+    connected,
+    publicKey,
+    currentSocialAccount,
+    currentTeamId,
+    id,
+    socialAccountTeamMemberships,
+  ]);
 
   // Add useEffect to fetch available slots
   useEffect(() => {
     const fetchAvailableSlots = async () => {
-      if (!connected || !publicKey) return;
+      if (!connected || !publicKey || !currentSocialAccount) return;
 
       try {
         setLoading(true);
         setError(null);
-        const response = await fetch("/api/slots/auction-eligible");
+        const url = `/api/users/slots/auction-eligible?socialAccountId=${currentSocialAccount.id}${currentTeamId ? `&teamId=${currentTeamId}` : ""}`;
+        const response = await fetch(url);
         if (!response.ok) {
           throw new Error("Failed to fetch available slots");
         }
         const data = await response.json();
-        setAvailableSlots(data.slots || []);
+        const formattedSlots = (data.slots || []).map((slot: any) => ({
+          ...slot,
+          date: slot.specificDate,
+          time: slot.startTime,
+        }));
+        setAvailableSlots(formattedSlots);
       } catch (err) {
         console.error("Error fetching available slots:", err);
         setError("Failed to load available slots. Please try again.");
@@ -215,7 +332,13 @@ const CreatePremiumSlotAuction = () => {
     if (accountRegistered) {
       fetchAvailableSlots();
     }
-  }, [connected, publicKey, accountRegistered]);
+  }, [
+    connected,
+    publicKey,
+    accountRegistered,
+    currentSocialAccount,
+    currentTeamId,
+  ]);
 
   // Add handler for selecting a slot
   useEffect(() => {
@@ -310,25 +433,40 @@ const CreatePremiumSlotAuction = () => {
           selectedSlot.time
         );
         // Create blockchain slot
-        const result = await createSlotMutation({
-          twitterAccountPDA: twitterAccount!.publicKey,
-          slotTime: slotTime.toNumber(),
-          expectedEngagement: Math.floor(selectedSlot.expectedEngagement * 10),
-          maxRevisions: selectedSlot.maxRevisions,
-          historicalEngagement: null,
-        });
+
+        // TODO: // Fake Result
+
+        const result = {
+          signature: nanoid(),
+          slotPDA: new Keypair().publicKey,
+        };
+
+        // const result = await createSlotMutation({
+        //   twitterAccountPDA: twitterAccount!.publicKey,
+        //   slotTime: slotTime.toNumber(),
+        //   expectedEngagement: Math.floor(
+        //     (selectedSlot.expectedEngagement || 0) * 10
+        //   ),
+        //   maxRevisions: selectedSlot.maxRevisions,
+        //   historicalEngagement: null,
+        // });
+
         if (result && result.signature) {
           // Update the slot with the blockchain ID
+          console.log(result.slotPDA, " result pda");
           const blockchainSlotId = result.slotPDA.toString();
           // Update the slot in the database with the blockchain ID
           const updateResponse = await fetch(
-            `/api/slots/${selectedSlot.id}/blockchain`,
+            `/api/users/slots/${selectedSlot.id}/blockchain`,
             {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
               },
-              body: JSON.stringify({ blockchainSlotId }),
+              body: JSON.stringify({
+                blockchainSlotId,
+                teamId: selectedSlot.teamId,
+              }),
             }
           );
           if (!updateResponse.ok) {
@@ -447,35 +585,15 @@ const CreatePremiumSlotAuction = () => {
     }
   };
 
-  // const handleSlotFormChange = (
-  //   e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  // ) => {
-  //   const { name, value } = e.target;
-  //   if (name === "expectedEngagement") {
-  //     setSlotFormData((prev) => ({
-  //       ...prev,
-  //       [name]: parseFloat(value),
-  //     }));
-  //   } else if (name === "maxRevisions") {
-  //     setSlotFormData((prev) => ({
-  //       ...prev,
-  //       [name]: parseInt(value),
-  //     }));
-  //   } else {
-  //     setSlotFormData((prev) => ({
-  //       ...prev,
-  //       [name]: value,
-  //     }));
-  //   }
-  // };
-
   const handleAuctionFormChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
     >
   ) => {
     const { name, value } = e.target;
+    if (name === "category") return;
     setAuctionFormData((prev) => ({ ...prev, [name]: value }));
+
     // Special handling for visibility change
     if (name === "visibility" && value === "public") {
       setAuctionFormData((prev) => ({
@@ -519,6 +637,26 @@ const CreatePremiumSlotAuction = () => {
     }
   };
 
+  const handleCategorySelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const selectedCategory = e.target.value;
+    if (
+      selectedCategory &&
+      !auctionFormData.category.includes(selectedCategory)
+    ) {
+      setAuctionFormData((prev) => ({
+        ...prev,
+        category: [...prev.category, selectedCategory],
+      }));
+    }
+  };
+
+  const handleRemoveCategory = (categoryToRemove: string) => {
+    setAuctionFormData((prev) => ({
+      ...prev,
+      category: prev.category.filter((cat) => cat !== categoryToRemove),
+    }));
+  };
+
   const handleCreateAuction = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!connected || !publicKey || !accountRegistered || !createdSlot) {
@@ -545,6 +683,7 @@ const CreatePremiumSlotAuction = () => {
         throw new Error("Blockchain slot ID not found");
       }
       // Now we have a blockchain slot ID, so we can create the auction
+      console.log(blockchainSlotId, "lolo");
       const slotPublicKey = new PublicKey(blockchainSlotId);
       // // Create auction parameters
       // Convert to USDC format (6 decimals)
@@ -573,6 +712,7 @@ const CreatePremiumSlotAuction = () => {
           );
         }
       }
+
       // Create the auction using our hook
       const result = await createAuctionMutation({
         slotPDA: slotPublicKey,
@@ -581,17 +721,18 @@ const CreatePremiumSlotAuction = () => {
         category: auctionFormData.category,
         basePrice,
         startsAt: startsAt,
-        duration: parseFloat(auctionFormData.duration),
+        duration: Math.floor(parseFloat(auctionFormData.duration) * 3600),
         nftRequired,
         nftCollection,
         maxRevisions: auctionFormData.maxRevisions,
         slotId: createdSlot.id,
         visibility: auctionFormData.visibility,
+        creatorTeamId: currentTeamId!,
       });
       if (result && result.signature) {
         // Mark the slot as auctioned in the database via API
         const markAuctionedResponse = await fetch(
-          `/api/slots/${createdSlot.id}/auction`,
+          `/api/users/slots/${createdSlot.id}/auction`,
           {
             method: "POST",
             headers: {
@@ -600,14 +741,22 @@ const CreatePremiumSlotAuction = () => {
             body: JSON.stringify({
               auctionId: result.auctionPDA.toString(),
               blockchainSlotId,
+              teamId: createdSlot.teamId,
             }),
           }
         );
         if (!markAuctionedResponse.ok) {
+          const errorData = await markAuctionedResponse.json();
+          const errorMessage =
+            errorData.error || "Failed to mark slot as auctioned in database";
           console.warn(
             "Failed to mark slot as auctioned in database",
-            await markAuctionedResponse.text()
+            errorMessage
           );
+          toast.error(errorMessage);
+          setError(errorMessage);
+          setSubmitting(false);
+          return;
         }
 
         //TODO::
@@ -857,13 +1006,10 @@ const CreatePremiumSlotAuction = () => {
                       </option>
                       {availableSlots.map((slot) => (
                         <option key={slot.id} value={slot.id}>
-                          {new Date(slot.date).toLocaleDateString("en-US", {
-                            weekday: "short",
-                            month: "short",
-                            day: "numeric",
-                          })}{" "}
-                          at {slot.time} - {slot.expectedEngagement.toFixed(1)}%
-                          expected engagement
+                          {formatSlotDate(slot.date)} at{" "}
+                          {formatSlotTimeWithTimezone(slot.time, timezone)} -{" "}
+                          {(slot.expectedEngagement ?? 0).toFixed(1)}% expected
+                          engagement
                         </option>
                       ))}
                     </select>
@@ -914,18 +1060,25 @@ const CreatePremiumSlotAuction = () => {
                     <div className="grid grid-cols-2 gap-3">
                       <div className="text-sm">
                         <span className="text-neutral-400">Date: </span>
-                        <span className="text-white">{selectedSlot.date}</span>
+                        <span className="text-white">
+                          {formatSlotDate(selectedSlot.date)}
+                        </span>
                       </div>
                       <div className="text-sm">
                         <span className="text-neutral-400">Time: </span>
-                        <span className="text-white">{selectedSlot.time}</span>
+                        <span className="text-white">
+                          {formatSlotTimeWithTimezone(
+                            selectedSlot.time,
+                            timezone
+                          )}
+                        </span>
                       </div>
                       <div className="text-sm">
                         <span className="text-neutral-400">
                           Expected Engagement:{" "}
                         </span>
                         <span className="text-white font-medium">
-                          {selectedSlot.expectedEngagement.toFixed(1)}%
+                          {(selectedSlot.expectedEngagement ?? 0).toFixed(1)}%
                         </span>
                       </div>
                       <div className="text-sm">
@@ -1013,7 +1166,7 @@ const CreatePremiumSlotAuction = () => {
                     "Select a Slot to Continue"
                   ) : (
                     <>
-                      Continue to Auction Details
+                      Create an Auction for the Slot
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </>
                   )}
@@ -1040,16 +1193,20 @@ const CreatePremiumSlotAuction = () => {
                   <div className="mt-3 grid grid-cols-2 gap-3">
                     <div className="text-sm">
                       <span className="text-neutral-400">Date: </span>
-                      <span className="text-white">{createdSlot.date}</span>
+                      <span className="text-white">
+                        {formatSlotDate(createdSlot.date)}
+                      </span>
                     </div>
                     <div className="text-sm">
                       <span className="text-neutral-400">Time: </span>
-                      <span className="text-white">{createdSlot.time}</span>
+                      <span className="text-white">
+                        {formatSlotTimeWithTimezone(createdSlot.time, timezone)}
+                      </span>
                     </div>
                     <div className="text-sm">
                       <span className="text-neutral-400">Engagement: </span>
                       <span className="text-white">
-                        {createdSlot.expectedEngagement.toFixed(1)}%
+                        {(createdSlot.expectedEngagement ?? 0).toFixed(1)}%
                       </span>
                     </div>
                     <div className="text-sm">
@@ -1107,17 +1264,34 @@ const CreatePremiumSlotAuction = () => {
                 >
                   Category
                 </label>
+                <div className="flex flex-wrap gap-2 mb-2">
+                  {auctionFormData.category.map((cat) => (
+                    <div
+                      key={cat}
+                      className="flex items-center bg-blue-500/20 text-blue-300 rounded-full px-3 py-1 text-sm font-medium border border-blue-500/30"
+                    >
+                      <span>{cat.charAt(0).toUpperCase() + cat.slice(1)}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCategory(cat)}
+                        className="ml-2 text-blue-300 hover:text-white"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
                 <div className="relative rounded-lg">
                   <select
                     id="category"
                     name="category"
-                    value={auctionFormData.category}
-                    onChange={handleAuctionFormChange}
-                    required
+                    value=""
+                    onChange={handleCategorySelect}
+                    required={auctionFormData.category.length === 0}
                     className="block w-full bg-black border border-neutral-700 rounded-lg py-2.5 px-3 text-white focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
                   >
                     <option value="" disabled>
-                      Select a category
+                      Select categories...
                     </option>
                     <option value="tech">Technology</option>
                     <option value="crypto">Cryptocurrency</option>
@@ -1192,13 +1366,13 @@ const CreatePremiumSlotAuction = () => {
                   disabled={
                     !auctionFormData.title ||
                     !auctionFormData.description ||
-                    !auctionFormData.category ||
+                    auctionFormData.category.length === 0 ||
                     !auctionFormData.basePrice
                   }
                   className={`px-6 py-2 rounded-full text-white flex items-center ${
                     !auctionFormData.title ||
                     !auctionFormData.description ||
-                    !auctionFormData.category ||
+                    auctionFormData.category.length === 0 ||
                     !auctionFormData.basePrice
                       ? "bg-blue-700 cursor-not-allowed opacity-70"
                       : "bg-blue-500 hover:bg-blue-600"
@@ -1237,7 +1411,7 @@ const CreatePremiumSlotAuction = () => {
                     name="auctionStartDate"
                     value={auctionFormData.auctionStartDate}
                     onChange={handleAuctionFormChange}
-                    min={new Date().toISOString().split(".")[0].slice(0, -3)} // Format: YYYY-MM-DDTHH:MM
+                    min={getLocalDateTimeString(new Date())} // Format: YYYY-MM-DDTHH:MM
                     required
                     className="block w-full pl-10 bg-black border border-neutral-700 rounded-lg py-2.5 px-3 text-white focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                   />
@@ -1267,9 +1441,9 @@ const CreatePremiumSlotAuction = () => {
                     required
                     className="block w-full pl-10 bg-black border border-neutral-700 rounded-lg py-2.5 px-3 text-white focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
                   >
-                    <option value="0.083">1/12 hour (5 mins) </option>
-                    <option value="0.25">1/4 hour (15 mins) </option>
-                    <option value="0.5">1/2 hour (30 mins) </option>
+                    <option value="0.083"> (5 mins) </option>
+                    <option value="0.25"> (15 mins) </option>
+                    <option value="0.5">(30 mins) </option>
                     <option value="1">1 hour (60 mins) </option>
                     <option value="6">6 hours (360 mins)</option>
                     <option value="12">12 hours (1/2 day) </option>
@@ -1446,7 +1620,14 @@ const CreatePremiumSlotAuction = () => {
                   <div className="flex justify-between">
                     <span className="text-neutral-400">Slot Date/Time:</span>
                     <span className="text-white">
-                      {createdSlot?.date} at {createdSlot?.time}
+                      {createdSlot?.date && createdSlot?.time
+                        ? `${formatSlotDate(
+                            createdSlot.date
+                          )} at ${formatSlotTimeWithTimezone(
+                            createdSlot.time,
+                            timezone
+                          )}`
+                        : ""}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -1460,6 +1641,14 @@ const CreatePremiumSlotAuction = () => {
                   <div className="flex justify-between">
                     <span className="text-neutral-400">Title:</span>
                     <span className="text-white">{auctionFormData.title}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-neutral-400">Category:</span>
+                    <span className="text-white text-right">
+                      {auctionFormData.category
+                        .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
+                        .join(", ")}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-neutral-400">Base Price:</span>

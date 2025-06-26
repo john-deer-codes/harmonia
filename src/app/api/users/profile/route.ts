@@ -105,6 +105,7 @@ export async function GET(req: NextRequest) {
         select: {
           id: true,
           name: true,
+          slotConfig: true,
           ownerSocialAccountId: true,
           owner: {
             select: {
@@ -201,6 +202,7 @@ export async function GET(req: NextRequest) {
             name: membership.team.name,
             role: membership.role,
             joinedAt: membership.joinedAt,
+            slotConfig: membership.team.slotConfig,
             ownerSocialAccount: membership.team.owner,
           }));
 
