@@ -28,19 +28,7 @@ export async function GET(request: NextRequest) {
 
     // If we reach here, we need to fetch fresh data
     const client = await getTwitterClient(sessionData, request);
-    // const { data: userObject } = await client.v2Client.v2.me({
-    //   "user.fields": [
-    //     "name",
-    //     "username",
-    //     "profile_image_url",
-    //     "verified",
-    //     "verified_type",
-    //     "profile_banner_url",
-    //     "public_metrics",
-    //     "subscription_type",
-    //   ],
-    // });
-
+  
     const resp = await client.v2Client.v2.get("users/me", {
       "user.fields": [
         "name",

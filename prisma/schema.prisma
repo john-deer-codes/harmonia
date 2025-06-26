@@ -104,7 +104,6 @@ model social_accounts {
     campaign_applications   campaign_applications[]
     campaign_participations campaign_participants[]
 
-    created_auctions      auctions[]         @relation("AuctionCreator")
     auction_bids          bids[]
     won_auction_slots     won_auction_bids[] @relation("AuctionSlotWinner")
     created_auction_slots won_auction_bids[] @relation("AuctionSlotCreator")
@@ -506,6 +505,7 @@ model teams {
     audit_logs              audit_logs[]
     slots                   slots[]
     tags                    tags[]
+    auctions                auctions[]                @relation("AuctionCreator")
 
     @@index([ownerSocialAccountId])
     @@map("teams")
@@ -707,26 +707,26 @@ model campaign_participants {
 
 /// Content slot auctions
 model auctions {
-    id                     String  @id @default(cuid())
-    creatorSocialAccountId String
-    slotId                 String
-    title                  String
-    description            String
-    category               String?
-    basePrice              Float
-    currentHighestBid      Float?
-    highestBidderId        String? // Social account ID
+    id                String   @id @default(cuid())
+    creatorTeamId     String
+    slotId            String // Reference to the slot being auctioned
+    title             String
+    description       String
+    category          String[] // Content category
+    basePrice         Float
+    currentHighestBid Float?
+    highestBidderId   String? // Social account ID
 
     // Timing
     startsAt DateTime
     endsAt   DateTime?
-    duration Float // Hours
+    duration Int // Seconds
 
     // Settings
     visibility      String  @default("public") // public, invite
     nftRequired     Boolean @default(false)
     nftCollectionId String?
-    maxRevisions    Int     @default(3)
+    maxRevisions    Int     @default(3) // Maximum number of content revisions
 
     // Blockchain
     blockchainTxId String?
@@ -737,14 +737,14 @@ model auctions {
     updatedAt DateTime      @updatedAt
 
     // Relationships
-    creator            social_accounts      @relation("AuctionCreator", fields: [creatorSocialAccountId], references: [id], onDelete: Cascade)
+    creator            teams                @relation("AuctionCreator", fields: [creatorTeamId], references: [id], onDelete: Cascade)
     slot               slots                @relation(fields: [slotId], references: [id], onDelete: Cascade)
     bids               bids[]
     won_auction_bid    won_auction_bids?
     notifications      notifications[]
     engagement_metrics engagement_metrics[]
 
-    @@index([creatorSocialAccountId])
+    @@index([creatorTeamId])
     @@index([slotId])
     @@index([status])
     @@index([startsAt, endsAt])

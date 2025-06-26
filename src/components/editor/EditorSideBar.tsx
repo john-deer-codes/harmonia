@@ -97,11 +97,11 @@ export default function EditorSidebar() {
         break;
     }
 
-    console.log("🔍 After status filter:", {
-      activeTab,
-      itemsCount: items.length,
-      itemIds: items.map((item) => item.id),
-    });
+    // console.log("🔍 After status filter:", {
+    //   activeTab,
+    //   itemsCount: items.length,
+    //   itemIds: items.map((item) => item.id),
+    // });
 
     // Apply search filter
     if (searchQuery.trim()) {
@@ -127,17 +127,17 @@ export default function EditorSidebar() {
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
 
-    console.log("🔍 Final filtered items:", {
-      count: sortedItems.length,
-      items: sortedItems.map((item) => ({
-        id: item.id,
-        status: item.status,
-        teamId: item.teamId,
-        postsCount: item.posts.length,
-        firstPostPreview: item.posts[0]?.content?.substring(0, 20) || "empty",
-        createdAt: item.createdAt,
-      })),
-    });
+    // console.log("🔍 Final filtered items:", {
+    //   count: sortedItems.length,
+    //   items: sortedItems.map((item) => ({
+    //     id: item.id,
+    //     status: item.status,
+    //     teamId: item.teamId,
+    //     postsCount: item.posts.length,
+    //     firstPostPreview: item.posts[0]?.content?.substring(0, 20) || "empty",
+    //     createdAt: item.createdAt,
+    //   })),
+    // });
 
     return sortedItems;
   })();

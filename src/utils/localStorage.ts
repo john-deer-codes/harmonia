@@ -260,11 +260,6 @@ export class DraftStorage {
         filteredContent = allUserContent.filter((content) => {
           // Content must be assigned to the selected team
           if (content.teamId !== teamId) {
-            console.log("🔍 Content filtered out - wrong team:", {
-              contentId: content.id,
-              contentTeamId: content.teamId,
-              selectedTeamId: teamId,
-            });
             return false;
           }
 

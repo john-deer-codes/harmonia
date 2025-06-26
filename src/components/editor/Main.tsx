@@ -2142,6 +2142,10 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
         isOpen={showScheduler}
         onClose={() => setShowScheduler(false)}
         onSchedule={handleSchedulePost}
+        teamId={selectedTeamId || currentTeamId || undefined}
+        socialAccountId={
+          threadContent.socialAccountId || getCurrentSocialAccount()?.id
+        }
       />
 
       {/* Publish Confirmation Modal */}

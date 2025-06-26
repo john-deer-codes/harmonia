@@ -32,6 +32,8 @@ interface SchedulePickerModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSchedule: (date: Date) => void;
+  teamId?: string; // Make team context available
+  socialAccountId?: string; // Current social account context
 }
 
 // Confirmation step component
@@ -146,6 +148,8 @@ export default function SchedulePickerModal({
   isOpen,
   onClose,
   onSchedule,
+  teamId,
+  socialAccountId,
 }: SchedulePickerModalProps) {
   const [customTimeInput, setCustomTimeInput] = useState("");
   const [customTimeError, setCustomTimeError] = useState("");
@@ -155,34 +159,47 @@ export default function SchedulePickerModal({
   const [scrollDateCount, setScrollDateCount] = useState(7);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [tags, setTags] = useState<Tag[]>([]);
+  const [currentTeamId, setCurrentTeamId] = useState<string | null>(null);
 
   // New state for confirmation step
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
 
-  // Fetch slots on open
+  // Set team context from props
   useEffect(() => {
-    if (!isOpen) return;
+    if (isOpen && teamId) {
+      setCurrentTeamId(teamId);
+    } else if (isOpen && !teamId) {
+      setSlotError("No team context available. Please select a team first.");
+    }
+  }, [isOpen, teamId]);
+
+  // Fetch slots on open with team context
+  useEffect(() => {
+    if (!isOpen || !currentTeamId) return;
+
     setLoadingSlots(true);
     setSlotError("");
 
     SlotApiService.getInstance()
-      .fetchSlotData()
+      .fetchSlotData(currentTeamId)
       .then((data) => {
         if (data && data.slots) {
           setSlots(data.slots);
           setTags(data.tags || []);
         } else {
-          setSlotError("Could not load slots.");
+          setSlotError("Could not load slots for this team.");
         }
         setLoadingSlots(false);
       })
       .catch((error) => {
         console.error("Failed to fetch slots:", error);
-        setSlotError("Could not load slots.");
+        setSlotError(
+          "Could not load slots. Please check your team permissions."
+        );
         setLoadingSlots(false);
       });
-  }, [isOpen]);
+  }, [isOpen, currentTeamId]);
 
   // Reset form when modal closes
   useEffect(() => {
@@ -192,6 +209,7 @@ export default function SchedulePickerModal({
       setSelectedDate(null);
       setShowConfirmation(false);
       setScrollDateCount(7); // Reset scroll
+      setCurrentTeamId(null);
     }
   }, [isOpen]);
 
@@ -298,6 +316,36 @@ export default function SchedulePickerModal({
     }
   };
 
+  // Retry loading slots with current team context
+  const retryLoadingSlots = () => {
+    if (!currentTeamId) {
+      setSlotError("No team context available. Please select a team first.");
+      return;
+    }
+
+    setLoadingSlots(true);
+    setSlotError("");
+
+    SlotApiService.getInstance()
+      .fetchSlotData(currentTeamId)
+      .then((data) => {
+        if (data && data.slots) {
+          setSlots(data.slots);
+          setTags(data.tags || []);
+        } else {
+          setSlotError("Could not load slots for this team.");
+        }
+        setLoadingSlots(false);
+      })
+      .catch((error) => {
+        console.error("Retry failed:", error);
+        setSlotError(
+          "Could not load slots. Please check your team permissions."
+        );
+        setLoadingSlots(false);
+      });
+  };
+
   // Dates to show
   const today = new Date();
   const dates = Array.from({ length: scrollDateCount }, (_, i) => {
@@ -305,6 +353,9 @@ export default function SchedulePickerModal({
     d.setDate(today.getDate() + i);
     return d;
   });
+
+  // Show team context info if available
+  const showTeamInfo = currentTeamId && !loadingSlots;
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -321,6 +372,12 @@ export default function SchedulePickerModal({
             {showConfirmation
               ? "Review your selected time before scheduling"
               : "Choose when to publish your post. All times are in your local timezone."}
+            {showTeamInfo && (
+              <div className="mt-2 text-xs text-neutral-500">
+                Using team slots • {slots.length} available slots •{" "}
+                {tags.length} tags
+              </div>
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -392,6 +449,11 @@ export default function SchedulePickerModal({
               <div className="space-y-3">
                 <label className="block text-sm font-medium text-white">
                   Available time slots
+                  {!currentTeamId && (
+                    <span className="text-red-400 text-xs ml-2">
+                      (No team selected)
+                    </span>
+                  )}
                 </label>
                 <div
                   ref={scrollRef}
@@ -408,26 +470,7 @@ export default function SchedulePickerModal({
                       <AlertCircle className="w-5 h-5 mb-2" />
                       <p className="text-center text-sm">{slotError}</p>
                       <button
-                        onClick={() => {
-                          setLoadingSlots(true);
-                          setSlotError("");
-                          // Retry loading slots
-                          SlotApiService.getInstance()
-                            .fetchSlotData()
-                            .then((data) => {
-                              if (data && data.slots) {
-                                setSlots(data.slots);
-                                setTags(data.tags || []);
-                              } else {
-                                setSlotError("Could not load slots.");
-                              }
-                              setLoadingSlots(false);
-                            })
-                            .catch(() => {
-                              setSlotError("Could not load slots.");
-                              setLoadingSlots(false);
-                            });
-                        }}
+                        onClick={retryLoadingSlots}
                         className="mt-2 text-xs text-blue-400 hover:text-blue-300 underline"
                       >
                         Try again
@@ -520,10 +563,11 @@ export default function SchedulePickerModal({
                         <div className="text-center py-8 text-neutral-400">
                           <Calendar className="w-8 h-8 mx-auto mb-3 opacity-50" />
                           <p className="text-sm">
-                            No available time slots found.
+                            No available time slots found for this team.
                           </p>
                           <p className="text-xs mt-1">
-                            Try using custom time instead.
+                            Try using custom time instead or contact your team
+                            admin to set up slots.
                           </p>
                         </div>
                       )}
