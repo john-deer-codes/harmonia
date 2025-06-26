@@ -35,10 +35,6 @@ export interface Content {
   teamId?: string;
   scheduledFor?: Date;
   requiresApproval: boolean;
-  approvedAt?: Date;
-  approvedBy?: string;
-  rejectedAt?: Date;
-  rejectionReason?: string;
   checklist?: ChecklistItem[];
   metadata?: any;
   createdAt: Date;

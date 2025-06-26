@@ -116,6 +116,7 @@ model social_accounts {
     rate_limit_violations   rate_limit_violations[]
     error_logs              error_logs[]
     audit_logs              audit_logs[]
+    draft_access_logs       draft_access_logs[]
 
     @@unique([provider, providerUserId]) // Each platform account can only be connected once
     @@index([userId])
@@ -272,11 +273,7 @@ model drafts {
     scheduledFor DateTime?
 
     // Approval workflow
-    requiresApproval Boolean   @default(false)
-    approvedAt       DateTime?
-    approvedBy       String? // Social account ID
-    rejectedAt       DateTime?
-    rejectionReason  String?
+    requiresApproval Boolean @default(false)
 
     // Metadata
     checklist Json? // Checklist items
@@ -408,26 +405,84 @@ model content_approvals {
 
 /// Shared drafts for feedback
 model shared_drafts {
-    id              String           @id @default(cuid())
+    id              String  @id @default(cuid())
     socialAccountId String
     draftId         String
     slotId          String?
-    accessToken     String           @unique
-    canComment      Boolean          @default(true)
-    status          DraftShareStatus @default(active)
-    expiresAt       DateTime?
+    accessToken     String  @unique
+
+    // Enhanced sharing configuration
+    shareType   ShareType   @default(external)
+    accessLevel AccessLevel @default(view)
+
+    // Privacy and security controls
+    requiresAuth           Boolean @default(false)
+    allowAnonymousComments Boolean @default(true)
+    sessionTimeoutMinutes  Int? // Session timeout in minutes
+    maxViews               Int? // Maximum number of views allowed
+    currentViews           Int     @default(0)
+
+    // Team-specific restrictions
+    restrictedToTeamId String? // If set, only team members can access
+    requiredTeamRole   TeamRole? // Minimum team role required
+    allowedMemberIds   Json? // Array of specific social account IDs allowed
+
+    // Audit and tracking
+    trackViews         Boolean @default(true)
+    logAccess          Boolean @default(false)
+    preventScreenshots Boolean @default(false)
+
+    // Watermark settings
+    watermarkEnabled Boolean @default(false)
+    watermarkText    String?
+    watermarkOpacity Float?  @default(0.3)
+
+    // Legacy fields (keeping for backward compatibility)
+    canComment Boolean          @default(true)
+    status     DraftShareStatus @default(active)
+    expiresAt  DateTime?
 
     createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 
     // Relationships
-    socialAccount social_accounts  @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    draft         drafts           @relation(fields: [draftId], references: [id], onDelete: Cascade)
-    slot          slots?           @relation(fields: [slotId], references: [id])
-    comments      draft_comments[]
+    socialAccount  social_accounts     @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    draft          drafts              @relation(fields: [draftId], references: [id], onDelete: Cascade)
+    slot           slots?              @relation(fields: [slotId], references: [id])
+    restrictedTeam teams?              @relation("RestrictedShares", fields: [restrictedToTeamId], references: [id])
+    comments       draft_comments[]
+    accessLogs     draft_access_logs[]
+    teams          teams?              @relation(fields: [teamsId], references: [id])
+    teamsId        String?
 
     @@index([accessToken])
     @@index([socialAccountId])
+    @@index([shareType])
+    @@index([restrictedToTeamId])
+    @@index([expiresAt])
     @@map("shared_drafts")
+}
+
+/// Access logs for shared drafts (for audit and analytics)
+model draft_access_logs {
+    id              String   @id @default(cuid())
+    sharedDraftId   String
+    socialAccountId String? // Null for anonymous access
+    ipAddress       String?
+    userAgent       String?
+    accessType      String // "view", "comment", "edit", "download"
+    metadata        Json? // Additional context data
+    accessedAt      DateTime @default(now())
+
+    // Relationships
+    sharedDraft   shared_drafts    @relation(fields: [sharedDraftId], references: [id], onDelete: Cascade)
+    socialAccount social_accounts? @relation(fields: [socialAccountId], references: [id])
+
+    @@index([sharedDraftId])
+    @@index([socialAccountId])
+    @@index([accessedAt])
+    @@index([ipAddress])
+    @@map("draft_access_logs")
 }
 
 /// Comments on shared drafts
@@ -491,6 +546,7 @@ model teams {
     audit_logs              audit_logs[]
     slots                   slots[]
     tags                    tags[]
+    restricted_shares       shared_drafts[]           @relation("RestrictedShares")
 
     // Auctions  participation
     auctions auctions[] @relation("AuctionCreator")
@@ -508,6 +564,7 @@ model teams {
     won_campaign_slots     won_campaign_bids[] @relation("CampaignSlotWinner")
     created_campaign_slots won_campaign_bids[] @relation("CampaignSlotCreator")
     owned_campaign_slots   won_campaign_bids[] @relation("CampaignSlotOwner")
+    shared_drafts          shared_drafts[]
 
     @@index([ownerSocialAccountId])
     @@map("teams")
@@ -1255,6 +1312,21 @@ enum DraftShareStatus {
     active
     expired
     revoked
+}
+
+enum ShareType {
+    team
+    external
+    personal
+    campaign
+    auction
+}
+
+enum AccessLevel {
+    view
+    comment
+    edit
+    approve
 }
 
 enum TeamInviteStatus {

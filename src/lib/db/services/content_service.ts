@@ -26,10 +26,6 @@ export interface Content {
   teamId?: string;
   scheduledFor?: Date;
   requiresApproval: boolean;
-  approvedAt?: Date;
-  approvedBy?: string;
-  rejectedAt?: Date;
-  rejectionReason?: string;
   checklist?: any;
   metadata?: any;
   createdAt: Date;
@@ -87,10 +83,6 @@ export class PrismaContentService {
       teamId: draft.teamId || undefined,
       scheduledFor: draft.scheduledFor || undefined,
       requiresApproval: draft.requiresApproval,
-      approvedAt: draft.approvedAt || undefined,
-      approvedBy: draft.approvedBy || undefined,
-      rejectedAt: draft.rejectedAt || undefined,
-      rejectionReason: draft.rejectionReason || undefined,
       checklist: draft.checklist || undefined,
       metadata: draft.metadata || undefined,
       createdAt: draft.createdAt,
@@ -134,10 +126,6 @@ export class PrismaContentService {
       teamId: content.teamId || null,
       scheduledFor: content.scheduledFor || null,
       requiresApproval: content.requiresApproval,
-      approvedAt: content.approvedAt || null,
-      approvedBy: content.approvedBy || null,
-      rejectedAt: content.rejectedAt || null,
-      rejectionReason: content.rejectionReason || null,
       checklist: content.checklist as unknown as Prisma.JsonValue,
       metadata: content.metadata as unknown as Prisma.JsonValue,
       updatedAt: new Date(),
@@ -420,25 +408,49 @@ export class PrismaContentService {
       throw new Error("Content not found or access denied");
     }
 
-    const updateData: any = {
-      status,
-      updatedAt: new Date(),
-    };
-
-    if (status === "approved") {
-      updateData.approvedAt = new Date();
-      updateData.approvedBy = viewerUserId;
-    }
-
-    if (status === "rejected") {
-      updateData.rejectedAt = new Date();
-      updateData.rejectionReason = rejectionReason;
-    }
-
+    // Update the draft status
     await this.prisma.drafts.update({
       where: { id },
-      data: updateData,
+      data: {
+        status,
+        updatedAt: new Date(),
+      },
     });
+
+    // If this is an approval/rejection, handle it through the content_approvals table
+    if (status === "approved" || status === "rejected") {
+      const approvalData: any = {
+        socialAccountId: content.socialAccountId,
+        contentId: id,
+        contentType: "draft",
+        teamId: content.teamId!,
+        status,
+        updatedAt: new Date(),
+      };
+
+      if (status === "approved") {
+        approvalData.approvedAt = new Date();
+        approvalData.currentApprovals = 1;
+      } else if (status === "rejected") {
+        approvalData.rejectedAt = new Date();
+        approvalData.rejectionReason = rejectionReason;
+      }
+
+      // Upsert the content approval record
+      await this.prisma.content_approvals.upsert({
+        where: {
+          contentId_contentType: {
+            contentId: id,
+            contentType: "draft",
+          },
+        },
+        update: approvalData,
+        create: {
+          id: `approval-${id}`,
+          ...approvalData,
+        },
+      });
+    }
   }
 }
 

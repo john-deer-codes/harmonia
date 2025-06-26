@@ -2,9 +2,9 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Content } from "@/types/drafts";
 import ConfirmDialog from "./ConfirmDialog";
-import SharedDraftModal from "./SharedDraftModal";
 import { useEditor } from "./context/Editor";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
+import toast from "react-hot-toast";
 
 interface SidebarItemProps {
   item: Content;
@@ -20,9 +20,8 @@ export function SidebarItem({
   onDelete,
 }: SidebarItemProps) {
   const [showMenu, setShowMenu] = useState(false);
-  const { hideEditor } = useEditor();
+  const { hideEditor, showEditor } = useEditor();
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  const [showShareModal, setShowShareModal] = useState(false);
   const [preview, setPreview] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -93,7 +92,19 @@ export function SidebarItem({
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
     setShowMenu(false);
-    setShowShareModal(true);
+
+    // Show the editor with this draft, which will enable the share button in Main.tsx
+    if (!isSelected) {
+      onClick(); // Select this item first
+    }
+
+    // Add a small delay to ensure the editor is loaded, then trigger share modal
+    setTimeout(() => {
+      // Dispatch a custom event to trigger the share modal in Main.tsx
+      window.dispatchEvent(
+        new CustomEvent("openShareModal", { detail: { draftId: item.id } })
+      );
+    }, 100);
   };
 
   const handleMenuToggle = (e: React.MouseEvent) => {
@@ -241,13 +252,6 @@ export function SidebarItem({
         onConfirm={handleConfirmDelete}
         title="Delete Content"
         message="Are you sure you want to delete this content? This action cannot be undone."
-      />
-
-      {/* Share modal */}
-      <SharedDraftModal
-        isOpen={showShareModal}
-        onClose={() => setShowShareModal(false)}
-        draftId={item.id}
       />
     </div>
   );

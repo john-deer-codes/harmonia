@@ -47,6 +47,7 @@ import toast from "react-hot-toast";
 import PublishConfirmationModal from "./PublishConfirmationModal";
 import { TeamSocialAccountDebug } from "../debug/TeamSocialAccountDebug";
 import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
+import SharedDraftModal from "./SharedDraftModal";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 
@@ -188,6 +189,7 @@ export default function PlayGround({
     isProcessing: false,
   });
   const [showConnectTwitterModal, setShowConnectTwitterModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
 
   const textareaRefs = useRef<HTMLTextAreaElement[]>([]);
 
@@ -616,6 +618,8 @@ export default function PlayGround({
           setShowPublishConfirmation(false);
         } else if (showConnectTwitterModal) {
           setShowConnectTwitterModal(false);
+        } else if (showShareModal) {
+          setShowShareModal(false);
         }
       }
     };
@@ -628,6 +632,7 @@ export default function PlayGround({
     showScheduler,
     showPublishConfirmation,
     showConnectTwitterModal,
+    showShareModal,
     isValidAndAuthorized,
     handlePublish,
     handleSaveAsDraft,
@@ -645,6 +650,21 @@ export default function PlayGround({
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [contentState.hasUserMadeChanges, hasContentChanged]);
+
+  // Handle share modal trigger from sidebar
+  useEffect(() => {
+    const handleOpenShareModal = (event: CustomEvent) => {
+      const { draftId } = event.detail;
+      if (draftId === threadContent.id) {
+        setShowShareModal(true);
+      }
+    };
+
+    window.addEventListener(
+      "openShareModal",
+      handleOpenShareModal as EventListener
+    );
+  }, [threadContent.id]);
 
   // Auto-save functionality
   const autoSave = useCallback(async () => {
@@ -1820,6 +1840,22 @@ export default function PlayGround({
               </button>
 
               <button
+                className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white"
+                onClick={() => setShowShareModal(true)}
+                aria-label="Share draft"
+              >
+                <svg
+                  className="w-4 h-4 sm:w-[18px] sm:h-[18px]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
+                </svg>
+              </button>
+
+              <button
                 className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full"
                 onClick={toggleMetadataTab}
                 aria-label="Show metadata"
@@ -2193,6 +2229,13 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
           (total, tweet) => total + tweet.content.length,
           0
         )}
+      />
+
+      {/* Share Draft Modal */}
+      <SharedDraftModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        draftId={threadContent.id}
       />
     </div>
   );
