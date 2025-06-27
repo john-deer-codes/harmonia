@@ -13,8 +13,12 @@ export interface PaginatedResponse<T> {
 export interface PaginationOptions {
   page?: number;
   limit?: number;
-  orderBy?: "createdAt" | "updatedAt";
+  orderBy?:
+    | "createdAt"
+    | "updatedAt"
+    | "startDate"
+    | "endDate"
+    | "budget"
+    | "baseFee";
   orderDirection?: "asc" | "desc";
 }
-
-

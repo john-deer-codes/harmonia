@@ -2,10 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserData } from "@/lib/session";
 import { campaignService } from "@/lib/db/services";
 import { CampaignStatus, CampaignType } from "@prisma/client";
-import {
-  CampaignFilters,
-  PaginationOptions,
-} from "@/lib/db/services/campaign_service";
+import { CampaignFilters } from "@/lib/db/services/campaign_service";
+import { PaginationOptions } from "@/lib/db/services/common";
 
 // POST /api/campaigns - Create a new campaign
 export async function POST(request: NextRequest) {
@@ -19,13 +17,17 @@ export async function POST(request: NextRequest) {
     // Parse request body
     const { campaignData } = await request.json();
 
-    console.dir(campaignData, { depth: null });
-
-    // return;
+    // Require teamId from client
+    if (!campaignData.teamId) {
+      return NextResponse.json(
+        { error: "teamId is required" },
+        { status: 400 }
+      );
+    }
 
     // Create campaign
     const campaignId = await campaignService.createCampaign({
-      ownerId: userData.userId,
+      ownerId: campaignData.teamId, // Use teamId as ownerId
       campaignId: campaignData.campaignId,
       name: campaignData.name,
       description: campaignData.description,
@@ -86,12 +88,12 @@ export async function GET(request: NextRequest) {
     // Build filters object
     const filters: CampaignFilters = {};
 
-    // Owner filters
-    if (searchParams.get("ownerId")) {
-      filters.ownerId = searchParams.get("ownerId")!;
+    // Team-based owner filters
+    if (searchParams.get("ownerTeamId")) {
+      filters.ownerTeamId = searchParams.get("ownerTeamId")!;
     }
     if (searchParams.get("teamId")) {
-      filters.teamId = searchParams.get("teamId")!;
+      filters.ownerTeamId = searchParams.get("teamId")!;
     }
 
     // Status filters
@@ -142,21 +144,6 @@ export async function GET(request: NextRequest) {
     if (searchParams.get("verifiedOnly")) {
       filters.verifiedOnly = searchParams.get("verifiedOnly") === "true";
     }
-    if (searchParams.get("audienceType")) {
-      filters.audienceType = searchParams.get("audienceType")!;
-    }
-
-    // Content filters
-    if (searchParams.get("creatorCategories")) {
-      filters.creatorCategories = searchParams
-        .get("creatorCategories")!
-        .split(",");
-    }
-    if (searchParams.get("allowedContentTypes")) {
-      filters.allowedContentTypes = searchParams
-        .get("allowedContentTypes")!
-        .split(",");
-    }
 
     // Payment filters
     if (searchParams.get("minBaseFee")) {
@@ -177,10 +164,7 @@ export async function GET(request: NextRequest) {
       filters.searchTerm = searchParams.get("searchTerm")!;
     }
 
-    // Availability filters (for creators)
-    if (searchParams.get("hasAvailableSlots") === "true") {
-      filters.hasAvailableSlots = true;
-    }
+    
     if (searchParams.get("excludeApplied")) {
       filters.excludeApplied = searchParams.get("excludeApplied")!;
     }
@@ -208,8 +192,6 @@ export async function GET(request: NextRequest) {
 
     // Get campaigns with filters and pagination
     const result = await campaignService.getCampaigns(filters, pagination);
-
-    // console.dir(result, { depth: null });
 
     return NextResponse.json(result);
   } catch (error: any) {

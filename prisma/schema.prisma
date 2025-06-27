@@ -446,14 +446,16 @@ model shared_drafts {
     updatedAt DateTime @updatedAt
 
     // Relationships
-    socialAccount  social_accounts     @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    draft          drafts              @relation(fields: [draftId], references: [id], onDelete: Cascade)
-    slot           slots?              @relation(fields: [slotId], references: [id])
-    restrictedTeam teams?              @relation("RestrictedShares", fields: [restrictedToTeamId], references: [id])
-    comments       draft_comments[]
-    accessLogs     draft_access_logs[]
-    teams          teams?              @relation(fields: [teamsId], references: [id])
-    teamsId        String?
+    socialAccount     social_accounts     @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    draft             drafts              @relation(fields: [draftId], references: [id], onDelete: Cascade)
+    slot              slots?              @relation(fields: [slotId], references: [id])
+    restrictedTeam    teams?              @relation("RestrictedShares", fields: [restrictedToTeamId], references: [id])
+    comments          draft_comments[]
+    accessLogs        draft_access_logs[]
+    teams             teams?              @relation(fields: [teamsId], references: [id])
+    teamsId           String?
+    won_campaign_bids won_campaign_bids?
+    won_auction_bids  won_auction_bids?
 
     @@index([accessToken])
     @@index([socialAccountId])
@@ -561,10 +563,9 @@ model teams {
     campaign_participations campaign_participants[]
 
     // Campaign bidding relationships
-    won_campaign_slots     won_campaign_bids[] @relation("CampaignSlotWinner")
-    created_campaign_slots won_campaign_bids[] @relation("CampaignSlotCreator")
-    owned_campaign_slots   won_campaign_bids[] @relation("CampaignSlotOwner")
-    shared_drafts          shared_drafts[]
+    won_campaign_slots   won_campaign_bids[] @relation("CampaignSlotCreator")
+    owned_campaign_slots won_campaign_bids[] @relation("CampaignSlotOwner")
+    shared_drafts        shared_drafts[]
 
     @@index([ownerSocialAccountId])
     @@map("teams")
@@ -680,9 +681,12 @@ model campaigns {
     maxRevisions    Int     @default(3)
 
     // Metadata
-    tags           Json? // Array of tags
-    targetAudience Json? // Audience criteria
-    prizes         Json? // Prize structure for bounty campaigns
+    metadata Json // (Tags, targetAudience, preferredTimezones )
+    prizes   Json? // Prize structure for 
+
+    // Terms and conditions
+    exclusivityDays      Int? // Exclusivity period in days
+    restrictContentTypes String[] // Restricted Content types
 
     // Blockchain
     blockchainCampaignId String?
@@ -690,6 +694,11 @@ model campaigns {
 
     // Status
     status CampaignStatus @default(draft)
+
+    // for cron jobs
+    hasPendingNotifications Boolean @default(false)
+    pendingUpdateFields     Json? //-- JSON string of updated field names
+    reminderSent            Boolean @default(false)
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
@@ -739,24 +748,20 @@ model campaign_applications {
 
 /// Won campaign slots with full relationships
 model won_campaign_bids {
-    id            String        @id @default(cuid())
+    id            String  @id @default(cuid())
     campaignId    String
     winnerTeamId  String
-    creatorTeamId String
     ownerTeamId   String // Campaign owner (brand)
-    applicationId String?       @unique // Reference to the campaign application
-    amount        Float
-    paymentStatus PaymentStatus @default(pending)
-    paymentType   PaymentType   @default(campaign_base)
+    applicationId String? @unique // Reference to the campaign application
 
     // Content delivery
-    contentDelivered Boolean   @default(false)
-    deliveredAt      DateTime?
-    revisionCount    Int       @default(0)
+    sharedDraftId String?   @unique // Reference to shared draft for collaboration 
+    revisionsUsed Int       @default(0) // Number of revisions already used
+    isSubmitted   Boolean   @default(false)
+    deliveredAt   DateTime?
 
-    // Performance tracking
-    performanceBonus Float? @default(0)
-    finalAmount      Float? // Final amount including bonuses
+    paymentStatus PaymentStatus @default(pending)
+    paymentType   PaymentType   @default(campaign_base)
 
     // Blockchain
     contractAddress String?
@@ -768,16 +773,14 @@ model won_campaign_bids {
     // Relationships
     campaign      campaigns              @relation(fields: [campaignId], references: [id])
     application   campaign_applications? @relation(fields: [applicationId], references: [id])
-    winner        teams                  @relation("CampaignSlotWinner", fields: [winnerTeamId], references: [id])
-    creator       teams                  @relation("CampaignSlotCreator", fields: [creatorTeamId], references: [id])
+    winner        teams                  @relation("CampaignSlotCreator", fields: [winnerTeamId], references: [id])
     campaignOwner teams                  @relation("CampaignSlotOwner", fields: [ownerTeamId], references: [id])
+    sharedDraft   shared_drafts?         @relation(fields: [sharedDraftId], references: [id], onDelete: SetNull)
 
     @@index([campaignId])
     @@index([winnerTeamId])
-    @@index([creatorTeamId])
     @@index([ownerTeamId])
     @@index([paymentStatus])
-    @@index([contentDelivered])
     @@index([applicationId])
     @@map("won_campaign_bids")
 }
@@ -890,9 +893,10 @@ model won_auction_bids {
     paymentStatus PaymentStatus @default(pending)
 
     // Content delivery
-    contentDelivered Boolean   @default(false)
-    deliveredAt      DateTime?
-    revisionCount    Int       @default(0)
+    sharedDraftId String?   @unique // Reference to shared draft for collaboration
+    isSubmitted   Boolean   @default(false)
+    deliveredAt   DateTime?
+    revisionCount Int       @default(0)
 
     // Blockchain
     contractAddress String?
@@ -902,18 +906,19 @@ model won_auction_bids {
     updatedAt DateTime @updatedAt
 
     // Relationships
-    auction auctions     @relation(fields: [auctionId], references: [id])
-    bid     auction_bids @relation(fields: [bidId], references: [id])
-    slot    slots        @relation(fields: [slotId], references: [id])
-    winner  teams        @relation("AuctionSlotWinner", fields: [winnerTeamId], references: [id])
-    creator teams        @relation("AuctionSlotCreator", fields: [creatorTeamId], references: [id])
+    auction     auctions       @relation(fields: [auctionId], references: [id])
+    bid         auction_bids   @relation(fields: [bidId], references: [id])
+    slot        slots          @relation(fields: [slotId], references: [id])
+    winner      teams          @relation("AuctionSlotWinner", fields: [winnerTeamId], references: [id])
+    creator     teams          @relation("AuctionSlotCreator", fields: [creatorTeamId], references: [id])
+    sharedDraft shared_drafts? @relation(fields: [sharedDraftId], references: [id])
 
     @@index([winnerTeamId])
     @@index([creatorTeamId])
     @@index([paymentStatus])
     @@index([auctionId])
     @@index([slotId])
-    @@index([contentDelivered])
+    @@index([isSubmitted])
     @@map("won_auction_bids")
 }
 

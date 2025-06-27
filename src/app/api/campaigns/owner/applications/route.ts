@@ -3,15 +3,14 @@ import { campaignService } from "@/lib/db/services";
 import { NextRequest, NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
-
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const userId = searchParams.get("userId");
+    const teamId = searchParams.get("teamId");
 
-    if (!userId) {
+    if (!teamId) {
       return NextResponse.json(
-        { error: "User ID is required" },
+        { error: "teamId is required" },
         { status: 400 }
       );
     }
@@ -38,15 +37,17 @@ export async function GET(request: NextRequest) {
       orderDirection: (searchParams.get("orderDirection") || "desc") as any,
     };
 
-    const result = await campaignService.getUserCampaignApplications(
-      userId,
-      filters,
+    const result = await campaignService.listApplications(
+      {
+        ownerTeamId: teamId,
+        ...filters,
+      },
       pagination
     );
 
     return NextResponse.json(result);
   } catch (error) {
-    console.error("Error fetching user campaign applications:", error);
+    console.error("Error fetching team campaign applications:", error);
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : "Internal server error",
