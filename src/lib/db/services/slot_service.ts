@@ -3,7 +3,8 @@ import { PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
 import { PublicKey } from "@solana/web3.js";
 import { BN } from "@coral-xyz/anchor";
-import { notificationService, sharedDraftsService } from "@/lib/db/services";
+import { createNotificationService } from "./notification_service";
+import { createSharedDraftsService } from "./shared_draft";
 
 export interface SlotWithMeta {
   id: string;
@@ -34,9 +35,13 @@ export interface SoldSlotWithMetadata {
 
 export class PrismaSlotService {
   private prisma: PrismaClient;
+  private notificationService: ReturnType<typeof createNotificationService>;
+  private sharedDraftsService: ReturnType<typeof createSharedDraftsService>;
 
   constructor(prismaClient: PrismaClient) {
     this.prisma = prismaClient;
+    this.notificationService = createNotificationService(prismaClient);
+    this.sharedDraftsService = createSharedDraftsService(prismaClient);
   }
 
   /**

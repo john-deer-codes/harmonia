@@ -302,10 +302,10 @@ export default function CampaignApplication({
   // Add helpers
   const now = Date.now();
   const appStart = campaign?.applicationStartDate
-    ? parseInt(campaign.applicationStartDate)
+    ? new Date(campaign.applicationStartDate).getTime()
     : 0;
   const appEnd = campaign?.applicationEndDate
-    ? parseInt(campaign.applicationEndDate)
+    ? new Date(campaign.applicationEndDate).getTime()
     : 0;
   const isBeforeApplication = now < appStart;
   const isAfterApplication = now > appEnd;
@@ -424,15 +424,11 @@ export default function CampaignApplication({
                 <>
                   Application window:{" "}
                   <b>
-                    {new Date(
-                      parseInt(campaign.applicationStartDate)
-                    ).toLocaleString()}
+                    {new Date(campaign.applicationStartDate).toLocaleString()}
                   </b>{" "}
                   to{" "}
                   <b>
-                    {new Date(
-                      parseInt(campaign.applicationEndDate)
-                    ).toLocaleString()}
+                    {new Date(campaign.applicationEndDate).toLocaleString()}
                   </b>
                   .
                 </>
@@ -589,14 +585,14 @@ export default function CampaignApplication({
                             {prize.label}:
                           </span>
                           <span className="font-medium text-white">
-                            ${prize.amount}
+                            ${(prize.amount / 1_000_000).toFixed(2)}
                           </span>
                         </div>
                       ))}
                       <div className="flex justify-between text-sm border-t border-neutral-700 pt-2 mt-2">
                         <span className="text-neutral-400">Total Pool:</span>
                         <span className="font-medium text-blue-400">
-                          ${calculateTotalEarnings(campaign)}
+                          ${calculateTotalEarnings(campaign).toFixed(2)}
                         </span>
                       </div>
                     </div>
@@ -619,7 +615,7 @@ export default function CampaignApplication({
                       <div className="flex justify-between border-t border-neutral-700 pt-1 mt-2">
                         <span className="text-neutral-400">Maximum:</span>
                         <span className="font-medium text-blue-400">
-                          ${calculateTotalEarnings(campaign)}
+                          ${calculateTotalEarnings(campaign).toFixed(2)}
                         </span>
                       </div>
                     </div>
@@ -1310,12 +1306,12 @@ export default function CampaignApplication({
                       <div className="h-2 w-2 rounded-full bg-green-500"></div>
                       <div className="text-sm">
                         <span className="text-white font-medium">
-                          Campaign Started:
+                          {new Date(campaign.startDate).getTime() > Date.now()
+                            ? "Campaign Starts:"
+                            : "Campaign Started:"}
                         </span>
                         <span className="text-neutral-400 ml-2">
-                          {new Date(
-                            parseInt(campaign.startDate)
-                          ).toLocaleDateString()}
+                          {new Date(campaign.startDate).toLocaleDateString()}
                         </span>
                       </div>
                     </div>

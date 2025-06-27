@@ -16,6 +16,9 @@ export async function POST(request: NextRequest) {
     // Parse request body
     const campaignData = await request.json();
 
+    // Debug log
+    console.log("Incoming campaignData:", campaignData);
+
     // Require teamId from client
     if (!campaignData.teamId) {
       return NextResponse.json(
@@ -23,6 +26,50 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Parse and validate dates
+    function parseDate(val: any) {
+      if (!val) return undefined;
+      if (typeof val === "number") return new Date(val);
+      if (typeof val === "string" && !isNaN(Number(val)))
+        return new Date(Number(val));
+      if (typeof val === "string") {
+        const d = new Date(val);
+        if (!isNaN(d.getTime())) return d;
+      }
+      return undefined;
+    }
+    const startDate = parseDate(campaignData.startDate);
+    const endDate = parseDate(campaignData.endDate);
+    const applicationStartDate = parseDate(campaignData.applicationStartDate);
+    const applicationEndDate = parseDate(campaignData.applicationEndDate);
+    if (
+      !startDate ||
+      !endDate ||
+      !applicationStartDate ||
+      !applicationEndDate
+    ) {
+      return NextResponse.json(
+        { error: "Invalid or missing date fields" },
+        { status: 400 }
+      );
+    }
+
+    // Prizes as JSON (do not stringify)
+    let prizes = campaignData.prizes;
+    // If engagementMetrics is present, move it into prizes
+    if (campaignData.engagementMetrics) {
+      if (!prizes || typeof prizes !== "object") prizes = {};
+      prizes.engagementMetrics = campaignData.engagementMetrics;
+      // Remove from top-level
+      delete campaignData.engagementMetrics;
+    }
+    // restrictContentTypes as array
+    const restrictContentTypes = campaignData.restrictContentTypes
+      ? Array.isArray(campaignData.allowedContentTypes)
+        ? campaignData.allowedContentTypes
+        : []
+      : [];
 
     // Create campaign
     const campaignId = await campaignService.createCampaign({
@@ -32,10 +79,10 @@ export async function POST(request: NextRequest) {
       description: campaignData.description,
       contentGuidelines: campaignData.contentGuidelines,
       budget: campaignData.budget,
-      startDate: campaignData.startDate,
-      endDate: campaignData.endDate,
-      applicationStartDate: campaignData.applicationStartDate,
-      applicationEndDate: campaignData.applicationEndDate,
+      startDate,
+      endDate,
+      applicationStartDate,
+      applicationEndDate,
       tags: campaignData.tags,
       campaignType: campaignData.campaignType,
       maxCreators: campaignData.maxCreators,
@@ -53,14 +100,14 @@ export async function POST(request: NextRequest) {
       contentApproval: campaignData.contentApproval,
       maxRevisions: campaignData.maxRevisions,
       requireProof: campaignData.requireProof,
-      restrictContentTypes: campaignData.restrictContentTypes,
+      restrictContentTypes,
       allowedContentTypes: (campaignData.restrictContentTypes as boolean)
         ? campaignData.allowedContentTypes
         : ["text", "image", "video", "link", "thread", "poll"],
       configHash: campaignData.configHash,
       blockchainCampaignId: campaignData.blockchainCampaignId,
       teamId: campaignData.teamId,
-      prizes: campaignData.prizes,
+      prizes,
     });
 
     // Return the created campaign

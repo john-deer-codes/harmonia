@@ -78,11 +78,13 @@ import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { nanoid } from "nanoid";
 import { draftStorage } from "@/utils/localStorage";
 import toast from "react-hot-toast";
+import { useUserAccount } from "@/components/editor/context/account";
 
 export default function CreateCampaignPage() {
   const { publicKey, connected } = useWallet();
   const router = useRouter();
   const transactionToast = useTransactionToast();
+  const { currentTeamId } = useUserAccount();
 
   // Use the campaign creation hook from your data access layer
   const {
@@ -160,7 +162,6 @@ export default function CreateCampaignPage() {
   const [exclusivityDays, setExclusivityDays] = useState(7);
   const [contentApproval, setContentApproval] = useState(false);
   const [maxRevisions, setMaxRevisions] = useState(2);
-  const [requireProof, setRequireProof] = useState(true);
   const [restrictContentTypes, setRestrictContentTypes] = useState(false);
   const [allowedContentTypes, setAllowedContentTypes] = useState<string[]>([
     "text",
@@ -487,14 +488,15 @@ export default function CreateCampaignPage() {
       toast.error("Please connect your wallet to create a campaign.");
       return;
     }
-
+    if (!currentTeamId) {
+      toast.error("Please select a team before creating a campaign.");
+      return;
+    }
     if (!twitterId || !campaignId) {
       toast.error("Missing Twitter ID or campaign ID.");
       return;
     }
-
     setIsSubmitting(true);
-
     try {
       const startUnixTime = startDate
         ? Math.floor(startDate.getTime())
@@ -550,7 +552,6 @@ export default function CreateCampaignPage() {
           exclusivityDays,
           contentApproval,
           maxRevisions,
-          requireProof,
           restrictContentTypes,
           allowedContentTypes: restrictContentTypes
             ? allowedContentTypes
@@ -558,6 +559,7 @@ export default function CreateCampaignPage() {
           applicationStartDate:
             applicationStartDate?.getTime().toString() || "",
           applicationEndDate: applicationEndDate?.getTime().toString() || "",
+          teamId: currentTeamId,
         } as CreateCampaignData;
       } else {
         // For approval and open campaigns, use the existing structure
@@ -596,7 +598,6 @@ export default function CreateCampaignPage() {
           exclusivityDays,
           contentApproval,
           maxRevisions,
-          requireProof,
           restrictContentTypes,
           allowedContentTypes: restrictContentTypes
             ? allowedContentTypes
@@ -604,6 +605,7 @@ export default function CreateCampaignPage() {
           applicationStartDate:
             applicationStartDate?.getTime().toString() || "",
           applicationEndDate: applicationEndDate?.getTime().toString() || "",
+          teamId: currentTeamId,
         } as CreateCampaignData;
       }
 
@@ -683,7 +685,6 @@ export default function CreateCampaignPage() {
             exclusivityDays,
             contentApproval,
             maxRevisions,
-            requireProof,
             restrictContentTypes,
             allowedContentTypes: restrictContentTypes
               ? allowedContentTypes
@@ -746,7 +747,7 @@ export default function CreateCampaignPage() {
             <h3 className="font-medium text-amber-500">Wallet Not Connected</h3>
             <p className="text-amber-400/80 mt-1">
               You need to connect your wallet to create a campaign. All campaign
-              data will be stored on the Solana blockchain.
+              data will be stored on the blockchain.
             </p>
           </div>
         </div>
@@ -1887,36 +1888,6 @@ export default function CreateCampaignPage() {
                   )}
                 </div>
               )}
-
-              <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
-                <div className="flex items-center justify-between">
-                  <div className="flex flex-col">
-                    <h3 className="font-medium text-white">
-                      Performance Verification
-                    </h3>
-                    <p className="text-sm text-neutral-400">
-                      Require creators to provide proof of performance metrics
-                    </p>
-                  </div>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger>
-                        <Switch
-                          checked={requireProof}
-                          onCheckedChange={setRequireProof}
-                          className="data-[state=checked]:bg-blue-600"
-                        />
-                      </TooltipTrigger>
-                      <TooltipContent className="bg-neutral-900 border-neutral-700 text-white">
-                        <p className="text-sm">
-                          For metrics that can't be automatically verified,
-                          creators will need to provide screenshots
-                        </p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </div>
-              </div>
 
               <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
                 <div className="flex items-center justify-between">

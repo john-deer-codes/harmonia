@@ -27,6 +27,9 @@ const nextConfig = {
       },
     ],
   },
+  experimental: {
+    serverComponentsExternalPackages: [`require-in-the-middle`],
+  },
 };
 
 export default nextConfig;

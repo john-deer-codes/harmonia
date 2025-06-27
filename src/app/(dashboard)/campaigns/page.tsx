@@ -119,10 +119,10 @@ const statusLabelMap: Record<string, string> = {
 const isWithinApplicationPeriod = (campaign: Campaign) => {
   const now = Date.now();
   const appStart = campaign.applicationStartDate
-    ? parseInt(campaign.applicationStartDate)
+    ? new Date(campaign.applicationStartDate).getTime()
     : 0;
   const appEnd = campaign.applicationEndDate
-    ? parseInt(campaign.applicationEndDate)
+    ? new Date(campaign.applicationEndDate).getTime()
     : 0;
   return now >= appStart && now <= appEnd;
 };
@@ -131,7 +131,7 @@ const isWithinApplicationPeriod = (campaign: Campaign) => {
 const getApplicationDaysLeft = (campaign: Campaign) => {
   if (!campaign.applicationEndDate) return null;
   const now = new Date();
-  const appEnd = new Date(parseInt(campaign.applicationEndDate));
+  const appEnd = new Date(campaign.applicationEndDate);
   const days = differenceInDays(appEnd, now);
   return days >= 0 ? days : 0;
 };
@@ -145,7 +145,7 @@ const getCampaignAction = (campaign: Campaign) => {
       if (
         Date.now() <
         (campaign.applicationStartDate
-          ? parseInt(campaign.applicationStartDate)
+          ? new Date(campaign.applicationStartDate).getTime()
           : 0)
       ) {
         return { label: "Applications Not Open", enabled: false };
@@ -1189,13 +1189,13 @@ export default function CampaignMarketplace() {
                         Applications:{" "}
                         {campaign.applicationStartDate
                           ? new Date(
-                              parseInt(campaign.applicationStartDate)
+                              campaign.applicationStartDate
                             ).toLocaleDateString()
                           : "-"}{" "}
                         -{" "}
                         {campaign.applicationEndDate
                           ? new Date(
-                              parseInt(campaign.applicationEndDate)
+                              campaign.applicationEndDate
                             ).toLocaleDateString()
                           : "-"}
                       </span>

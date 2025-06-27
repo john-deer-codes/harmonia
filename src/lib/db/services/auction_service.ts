@@ -1,8 +1,5 @@
-import {
-  notificationService,
-  sharedDraftsService,
-  userTokensService,
-} from "@/lib/db/services";
+import { sharedDraftsService, userTokensService } from "@/lib/db/services";
+import { createNotificationService } from "./notification_service";
 import { createDraftsService } from "./drafts_service";
 import { AuctionStatus, PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
@@ -98,9 +95,11 @@ const draftsService = createDraftsService();
 
 export class PrismaAuctionService {
   private prisma: PrismaClient;
+  private notificationService: ReturnType<typeof createNotificationService>;
 
   constructor(prismaClient: PrismaClient) {
     this.prisma = prismaClient;
+    this.notificationService = createNotificationService(prismaClient);
   }
 
   /**
@@ -407,7 +406,7 @@ export class PrismaAuctionService {
         // Once the auction is created, send a notification
         const auctionDetails = await this.getAuctionById(auction.id);
         if (auctionDetails) {
-          await notificationService.createAuctionCreatedNotification(
+          await this.notificationService.createAuctionCreatedNotification(
             auctionDetails
           );
         }
@@ -599,7 +598,7 @@ export class PrismaAuctionService {
 
           if (auctionDetails && previousBidderTeam) {
             // TODO:
-            // await notificationService.createOutbidNotification(
+            // await this.notificationService.createOutbidNotification(
             //   auctionDetails,
             //   previousBidderTeam.ownerSocialAccountId, // Notify the team owner
             //   amount,
@@ -641,7 +640,7 @@ export class PrismaAuctionService {
 
         if (auctionData && auctionData.creator.ownerSocialAccountId) {
           // TODO: notification
-          // await notificationService.createNewBidNotification(
+          // await this.notificationService.createNewBidNotification(
           //   auctionData.creator.ownerSocialAccountId,
           //   auctionId,
           //   amount,
@@ -791,13 +790,13 @@ export class PrismaAuctionService {
           // Send notifications
           const auctionDetails = await this.getAuctionById(auctionId);
           if (auctionDetails) {
-            await notificationService.createAuctionWonNotification(
+            await this.notificationService.createAuctionWonNotification(
               auctionDetails,
               winnerTeam.ownerSocialAccountId,
               draft.id
             );
 
-            await notificationService.createAuctionEndedNotification(
+            await this.notificationService.createAuctionEndedNotification(
               auctionDetails,
               true // has winner
             );

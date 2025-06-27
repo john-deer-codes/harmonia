@@ -1,7 +1,7 @@
 // File: app/campaigns/[id]/page.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -54,8 +54,12 @@ import toast from "react-hot-toast";
 export default function CampaignDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  // Unwrap the params Promise
+  const resolvedParams = use(params);
+  const campaignId = resolvedParams.id;
+
   const router = useRouter();
   const { connected, publicKey } = useWallet();
   const { program, programId } = useHelmProgram();
@@ -64,7 +68,7 @@ export default function CampaignDetailPage({
   // Use the campaign hooks from your data access layer
   const [twitterId, setTwitterId] = useState<string>("demo-twitter-account");
   const { data: campaignDetails, isLoading: isLoadingCampaign } = useCampaign({
-    campaignId: params.id,
+    campaignId,
   });
 
   const [activeTab, setActiveTab] = useState("overview");
@@ -76,7 +80,7 @@ export default function CampaignDetailPage({
   const [applicationsPage, setApplicationsPage] = useState(1);
   const { data: applicationsData, isLoading: isLoadingApplications } =
     useCampaignApplications({
-      campaignId: params.id,
+      campaignId,
       page: applicationsPage,
       limit: 10,
     });
@@ -87,7 +91,7 @@ export default function CampaignDetailPage({
   const [creatorsPage, setCreatorsPage] = useState(1);
   const { data: approvedCreatorsData, isLoading: isLoadingCreators } =
     useCampaignApplications({
-      campaignId: params.id,
+      campaignId,
       page: creatorsPage,
       limit: 10,
     });
@@ -134,7 +138,7 @@ export default function CampaignDetailPage({
         setError("Failed to process campaign data");
       }
     }
-  }, [campaignDetails, isLoadingCampaign, params.id]);
+  }, [campaignDetails, isLoadingCampaign, campaignId]);
 
   // Determine if the current user is the campaign owner
   const isOwner = twitterId === campaignDetails?.ownerId;
@@ -146,7 +150,7 @@ export default function CampaignDetailPage({
   // Handle edit campaign (owner only)
   const handleEditCampaign = () => {
     if (!isOwner) return;
-    router.push(`/campaigns/${params.id}/edit`);
+    router.push(`/campaigns/${campaignId}/edit`);
   };
 
   // Handle apply to campaign (non-owners only)
@@ -155,7 +159,7 @@ export default function CampaignDetailPage({
       toast.error("Please connect your wallet to apply for this campaign");
       return;
     }
-    router.push(`/campaigns/${params.id}/apply`);
+    router.push(`/campaigns/${campaignId}/apply`);
   };
 
   // Handle create content (for open campaigns)
@@ -164,12 +168,12 @@ export default function CampaignDetailPage({
       toast.error("Please connect your wallet to create content");
       return;
     }
-    router.push(`/campaigns/${params.id}/create`);
+    router.push(`/campaigns/${campaignId}/create`);
   };
 
   // Handle share campaign
   const handleShareCampaign = () => {
-    const shareUrl = `${window.location.origin}/campaigns/${params.id}`;
+    const shareUrl = `${window.location.origin}/campaigns/${campaignId}`;
     navigator.clipboard.writeText(shareUrl);
     toast.success("Campaign URL copied to clipboard!");
   };
@@ -286,10 +290,10 @@ export default function CampaignDetailPage({
     if (!campaignDetails) return { isOpen: false, daysLeft: 0 };
     const now = Date.now();
     const appStart = campaignDetails.applicationStartDate
-      ? parseInt(campaignDetails.applicationStartDate)
+      ? new Date(campaignDetails.applicationStartDate).getTime()
       : null;
     const appEnd = campaignDetails.applicationEndDate
-      ? parseInt(campaignDetails.applicationEndDate)
+      ? new Date(campaignDetails.applicationEndDate).getTime()
       : null;
     let isOpen = false;
     let daysLeft = 0;
@@ -315,7 +319,7 @@ export default function CampaignDetailPage({
         days: applicationPeriod.daysLeft,
       };
     } else if (campaignDetails) {
-      const campaignEnd = parseInt(campaignDetails.endDate);
+      const campaignEnd = new Date(campaignDetails.endDate).getTime();
       const now = Date.now();
       const days = Math.max(
         0,
@@ -330,9 +334,7 @@ export default function CampaignDetailPage({
   // Helper: Format date
   const formatDate = (timestamp: string | number | null | undefined) => {
     if (!timestamp) return "-";
-    const date = new Date(
-      typeof timestamp === "string" ? parseInt(timestamp) : timestamp
-    );
+    const date = new Date(timestamp);
     return date.toLocaleDateString();
   };
 
@@ -357,7 +359,10 @@ export default function CampaignDetailPage({
   const calculateAllocated = () => {
     if (campaignDetails?.campaignType === "bounty") {
       // Sum all prizes (convert from micro-units to dollars)
-      return (campaignDetails.prizes || []).reduce(
+      const prizes = Array.isArray(campaignDetails.prizes)
+        ? campaignDetails.prizes
+        : [];
+      return prizes.reduce(
         (sum, prize) => sum + (prize.amount || 0) / 1_000_000,
         0
       );
@@ -445,10 +450,7 @@ export default function CampaignDetailPage({
                 <span className="mx-1">•</span>
                 <Clock className="h-4 w-4" />
                 <span>
-                  Ends{" "}
-                  {new Date(
-                    parseInt(campaignDetails.endDate)
-                  ).toLocaleDateString()}
+                  Ends {new Date(campaignDetails.endDate).toLocaleDateString()}
                 </span>
                 {/* Application period display */}
                 {/* Removed from here: application period and dynamic days left */}
@@ -476,7 +478,7 @@ export default function CampaignDetailPage({
               disabled={campaignDetails.status !== "accepting_apps"}
               onClick={() => {
                 if (campaignDetails.status === "accepting_apps") {
-                  router.push(`/campaigns/${params.id}/apply`);
+                  router.push(`/campaigns/${campaignId}/apply`);
                 }
               }}
             >
@@ -820,7 +822,7 @@ export default function CampaignDetailPage({
                     {campaignDetails.campaignType === "bounty" ? (
                       // Bounty Campaign Payment Display
                       <div className="space-y-4">
-                        {campaignDetails.prizes &&
+                        {Array.isArray(campaignDetails.prizes) &&
                         campaignDetails.prizes.length > 0 ? (
                           <div className="space-y-3">
                             {campaignDetails.prizes.map((prize, index) => (
@@ -2012,7 +2014,7 @@ export default function CampaignDetailPage({
                                         )
                                       ) {
                                         reviewApplicationMutation.mutate({
-                                          campaignId: params.id,
+                                          campaignId,
                                           applicationId: application.id,
                                           status: "rejected",
                                           rejectionReason:
@@ -2029,7 +2031,7 @@ export default function CampaignDetailPage({
                                     onClick={() => {
                                       reviewApplicationMutation.mutate(
                                         {
-                                          campaignId: params.id,
+                                          campaignId,
                                           applicationId: application.id,
                                           status: "approved",
                                           agreedBaseFee:
@@ -2312,7 +2314,7 @@ export default function CampaignDetailPage({
           <div className="text-center sm:text-left">
             <p className="text-neutral-400 text-sm">
               Campaign ID:{" "}
-              <span className="font-mono text-neutral-300">{params.id}</span>
+              <span className="font-mono text-neutral-300">{campaignId}</span>
             </p>
             <p className="text-neutral-400 text-sm">
               Created by {campaignDetails.brandName} •
@@ -2328,7 +2330,7 @@ export default function CampaignDetailPage({
               size="sm"
               className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
               onClick={() => {
-                navigator.clipboard.writeText(params.id);
+                navigator.clipboard.writeText(campaignId);
                 toast.success("Campaign ID copied to clipboard!");
               }}
             >

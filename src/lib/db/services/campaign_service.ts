@@ -100,8 +100,6 @@ export class PrismaCampaignService {
       // Build metadata for complex fields
       const metadata: any = {};
       if (data.tags) metadata.tags = data.tags;
-      if (data.engagementMetrics)
-        metadata.engagementMetrics = data.engagementMetrics;
       if (data.creatorCategories)
         metadata.creatorCategories = data.creatorCategories;
       if (data.allowedContentTypes)
@@ -266,7 +264,7 @@ export class PrismaCampaignService {
       // Apply complex filters
       const filteredCampaigns = transformedCampaigns.filter((campaign) => {
         // Check if team has already applied
-          if (filters.excludeApplied) {
+        if (filters.excludeApplied) {
           // We'll need to check this async, for now skip this filter in the transform
           return true;
         }
@@ -433,8 +431,8 @@ export class PrismaCampaignService {
               name: true,
               owner: {
                 select: {
-              username: true,
-              profileImageUrl: true,
+                  username: true,
+                  profileImageUrl: true,
                 },
               },
             },
@@ -558,8 +556,8 @@ export class PrismaCampaignService {
               name: true,
               owner: {
                 select: {
-              username: true,
-              profileImageUrl: true,
+                  username: true,
+                  profileImageUrl: true,
                 },
               },
             },
@@ -593,9 +591,12 @@ export class PrismaCampaignService {
     // Parse metadata
     const metadata = campaign.metadata || {};
     const tags = metadata.tags || [];
-    const engagementMetrics = metadata.engagementMetrics || [];
     const creatorCategories = metadata.creatorCategories || [];
     const allowedContentTypes = metadata.allowedContentTypes || [];
+
+    // Parse engagement metrics from prizes field (where they're actually stored)
+    const prizes = campaign.prizes || {};
+    const engagementMetrics = prizes.engagementMetrics || [];
 
     // Get counts
     const [applicationCount, approvedCreatorCount] = await Promise.all([
@@ -623,7 +624,7 @@ export class PrismaCampaignService {
       ? Math.max(0, campaign.maxCreators - approvedCreatorCount)
       : undefined;
 
-      return {
+    return {
       ...campaign,
       startDate: campaign.startDate.toISOString(),
       endDate: campaign.endDate.toISOString(),
@@ -639,7 +640,16 @@ export class PrismaCampaignService {
         campaign.restrictContentTypes.length > 0
           ? allowedContentTypes
           : undefined,
-      prizes: campaign.campaignType === "bounty" ? campaign.prizes : undefined,
+      prizes:
+        campaign.campaignType === "bounty"
+          ? Array.isArray(prizes.prizes)
+            ? prizes.prizes
+            : Array.isArray(campaign.prizes)
+              ? campaign.prizes
+              : campaign.prizes
+                ? [campaign.prizes]
+                : []
+          : undefined,
       applicationCount,
       approvedCreatorCount,
       contentCount: 0, // TODO: Implement content counting
@@ -688,32 +698,32 @@ export class PrismaCampaignService {
     }
   ): Promise<void> {
     // Validate campaign exists and ownership
-      const campaign = await this.prisma.campaigns.findUnique({
-        where: { id: campaignId },
-      });
-      if (!campaign) {
-        throw new Error("Campaign not found");
-      }
+    const campaign = await this.prisma.campaigns.findUnique({
+      where: { id: campaignId },
+    });
+    if (!campaign) {
+      throw new Error("Campaign not found");
+    }
     if (campaign.ownerTeamId !== teamId) {
       throw new Error("Unauthorized");
     }
     const data: any = {};
     // Details fields
-        const allowedFields = [
-        "name",
-        "description",
-        "contentGuidelines",
-        "endDate",
+    const allowedFields = [
+      "name",
+      "description",
+      "contentGuidelines",
+      "endDate",
       "tags",
-        "maxCreators",
-        "baseFee",
-        "enablePerformanceBonus",
+      "maxCreators",
+      "baseFee",
+      "enablePerformanceBonus",
       "engagementMetrics",
-        "audienceType",
-        "preferredTimezone",
+      "audienceType",
+      "preferredTimezone",
       "creatorCategories",
-        "exclusivityDays",
-        "maxRevisions",
+      "exclusivityDays",
+      "maxRevisions",
       "allowedContentTypes",
     ];
     for (const key of allowedFields) {
@@ -799,34 +809,34 @@ export class PrismaCampaignService {
    */
   async getWonCampaignBidWithTeam(campaignId: string, teamId: string) {
     return this.prisma.won_campaign_bids.findFirst({
-        where: {
-          campaignId,
+      where: {
+        campaignId,
         OR: [{ winnerTeamId: teamId }, { ownerTeamId: teamId }],
-        },
-        include: {
-          campaign: {
-            select: {
-              name: true,
-              endDate: true,
+      },
+      include: {
+        campaign: {
+          select: {
+            name: true,
+            endDate: true,
             ownerTeamId: true,
             maxRevisions: true,
-            },
           },
+        },
         winner: {
-            select: {
-              id: true,
+          select: {
+            id: true,
             name: true,
           },
         },
         campaignOwner: {
-        select: {
-          id: true,
-          name: true,
+          select: {
+            id: true,
+            name: true,
           },
         },
         // sharedDraft: { ... } // Omitted/commented for now
-        },
-      });
+      },
+    });
   }
 
   /**
@@ -850,9 +860,9 @@ export class PrismaCampaignService {
                 select: {
                   username: true,
                   profileImageUrl: true,
+                },
+              },
             },
-          },
-        },
           },
         },
       });
