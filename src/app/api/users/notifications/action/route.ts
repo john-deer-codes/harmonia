@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { notificationService } from "@/lib/db/services";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 
 // POST /api/notifications/action - Handle notification actions (pin, mark important, delete)
 export async function POST(req: NextRequest) {
   try {
-    const userData = await getUserData(req);
-
-    if (!userData) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const body = await req.json();
@@ -33,7 +32,10 @@ export async function POST(req: NextRequest) {
         result = await notificationService.toggleImportance(id);
         break;
       case "delete":
-        result = await notificationService.deleteNotification(id, userData.userId);
+        result = await notificationService.deleteNotification(
+          id,
+          session.user.id
+        );
         break;
       default:
         return NextResponse.json(

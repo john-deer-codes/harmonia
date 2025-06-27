@@ -1,21 +1,21 @@
 // /app/api/team/content/submissions/route.ts
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 
 export async function GET(req: NextRequest) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const { searchParams } = new URL(req.url);
     const status = searchParams.get("status"); // "pending_approval", "approved", "rejected", "all"
 
     // Default to the user's ID as creator
-    const creatorId = userData.userId;
+    const creatorId = session.user.id;
 
     // Construct base URL for shared links
     const baseUrl =

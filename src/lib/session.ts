@@ -68,49 +68,6 @@ export async function getCurrentUser(): Promise<UserSession | null> {
 }
 
 /**
- * Migration helper: Get user from either old or new session format
- * This function helps during the transition period
- */
-export async function getCurrentUserOrLegacy(): Promise<{
-  userId: string;
-  email?: string;
-  name?: string;
-  profileImageUrl?: string;
-  isLegacy: boolean;
-} | null> {
-  // Try new session first
-  const newSession = await getCurrentUser();
-  if (newSession) {
-    return {
-      userId: newSession.user.id,
-      email: newSession.user.email,
-      name: newSession.user.name,
-      profileImageUrl: newSession.user.profileImageUrl,
-      isLegacy: false,
-    };
-  }
-
-  // Fallback to legacy session
-  const cookieStore = cookies();
-  const legacySession = cookieStore.get("twitter_session");
-
-  if (!legacySession?.value) return null;
-
-  try {
-    const sessionData = JSON.parse(legacySession.value) as TwitterSessionData;
-    return {
-      userId: sessionData.userData.id,
-      email: undefined, // Twitter session doesn't have email
-      name: sessionData.userData.name,
-      profileImageUrl: sessionData.userData.profile_image_url,
-      isLegacy: true,
-    };
-  } catch {
-    return null;
-  }
-}
-
-/**
  * Get current user with social accounts
  */
 export async function getCurrentUserWithSocialAccounts() {
@@ -174,55 +131,11 @@ export async function getUserFromSession(): Promise<TwitterUserData | null> {
 }
 
 /**
- * Legacy function - get user data from Twitter session (for backward compatibility)
- * @deprecated Use getCurrentUser() instead
- */
-export async function getUserData(request: NextRequest): Promise<{
-  userId: string;
-  tokens: {
-    accessToken: string;
-    refreshToken: string;
-    expiresAt: string;
-  };
-  userData: {
-    id: string;
-    name: string;
-    username: string;
-    profile_image_url: string;
-    verified: boolean;
-    verified_type: string;
-    followerCount: number;
-    averageEngagement: number;
-  };
-} | null> {
-  const session = await getSession(request);
-  const twitterSession = session.get("twitter_session");
-
-  if (!twitterSession) return null;
-
-  try {
-    const sessionData = JSON.parse(twitterSession);
-
-    if (!sessionData.userData?.id || !sessionData.tokens) return null;
-
-    return {
-      userId: sessionData.userData.id,
-      tokens: sessionData.tokens,
-      userData: sessionData.userData,
-    };
-  } catch (error) {
-    console.error("Error parsing session:", error);
-    return null;
-  }
-}
-
-/**
  * Clear user session (logout)
  */
 export async function clearUserSession() {
   const cookieStore = cookies();
   cookieStore.delete("user_session");
-  cookieStore.delete("twitter_session"); // Clear legacy session too
 }
 
 /**

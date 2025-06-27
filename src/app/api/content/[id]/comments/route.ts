@@ -1,19 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sharedDraftCommentsService } from "@/lib/db/services";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ draftId: string }> }
 ) {
   try {
-    // Get user data to ensure they're authenticated
-    const userData = await getUserData(req);
-    if (!userData) {
-      return NextResponse.json(
-        { error: "Authentication required" },
-        { status: 401 }
-      );
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const { draftId } = await params;

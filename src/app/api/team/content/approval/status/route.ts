@@ -2,7 +2,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import {
   draftThreadsService,
   contentApprovalsService,
@@ -18,9 +18,9 @@ import {
  */
 export async function GET(req: NextRequest) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const { searchParams } = new URL(req.url);
@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
 
     const thread = await draftThreadsService.getDraftThread(
       contentId,
-      userData.userId
+      session.user.id
     );
     isOwner = !!thread;
     if (thread?.thread.teamId) {
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
     if (!isOwner && teamId) {
       isTeamAdmin = await teamInvitesService.isTeamAdmin(
         teamId,
-        userData.userId
+        session.user.id
       );
     }
 

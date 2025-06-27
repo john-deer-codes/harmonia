@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { auctionService } from "@/lib/db/services";
 import {
   AuctionWithDetails,
@@ -14,6 +14,10 @@ export async function GET(
   req: NextRequest
 ): Promise<NextResponse<AuctionWithDetails[] | { error: string }>> {
   try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
     const { searchParams } = new URL(req.url);
     const category = searchParams.get("category") || undefined;
     const creatorTeamId = searchParams.get("creatorTeamId") || undefined;
@@ -59,8 +63,8 @@ export async function POST(
   req: NextRequest
 ): Promise<NextResponse<{ auctionId: string } | { error: string }>> {
   try {
-    const userSession = await getCurrentUserWithSocialAccounts();
-    if (!userSession) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
@@ -82,7 +86,7 @@ export async function POST(
     }
 
     // Authorization check
-    const socialAccountIds = userSession.socialAccounts.map((sa) => sa.id);
+    const socialAccountIds = session.socialAccounts.map((sa) => sa.id);
 
     const teamMembership = await prismaDb.team_members.findFirst({
       where: {
@@ -119,9 +123,8 @@ export async function POST(
 // PATCH /api/auctions - Update blockchain auction ID or status
 export async function PATCH(request: NextRequest) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 

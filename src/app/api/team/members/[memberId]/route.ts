@@ -1,6 +1,6 @@
 // /app/api/team/members/[memberId]/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData, getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { teamInvitesService } from "@/lib/db/services";
 import { prismaDb } from "@/lib/db/prisma_service";
 
@@ -10,8 +10,8 @@ export async function PATCH(
   { params }: { params: { memberId: string } }
 ) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -21,7 +21,7 @@ export async function PATCH(
     // Get user's social account for this team context
     const userSocialAccount = await prismaDb.social_accounts.findFirst({
       where: {
-        userId: userData.userId,
+        userId: session.user.id,
         isActive: true,
       },
     });

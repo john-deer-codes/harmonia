@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { notificationService } from "@/lib/db/services";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 5; // Limit function duration to 5 seconds
@@ -8,17 +8,16 @@ export const maxDuration = 5; // Limit function duration to 5 seconds
 // GET /api/notifications/count - Get notification count (unread or total)
 export async function GET(req: NextRequest) {
   try {
-    const userData = await getUserData(req);
-
-    if (!userData) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const url = new URL(req.url);
     const unreadOnly = url.searchParams.get("unreadOnly") === "true";
 
     const count = await notificationService.getNotificationCount(
-      userData.userId,
+      session.user.id,
       unreadOnly
     );
 

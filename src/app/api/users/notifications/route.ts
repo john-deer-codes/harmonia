@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { notificationService } from "@/lib/db/services";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
 // GET /api/notifications - Get user notifications with pagination and filters
 export async function GET(req: NextRequest) {
   try {
-    const userData = await getUserData(req);
-
-    if (!userData) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const url = new URL(req.url);
@@ -19,7 +18,7 @@ export async function GET(req: NextRequest) {
     const category = url.searchParams.get("category") || "all";
 
     const { notifications, total } =
-      await notificationService.getUserNotifications(userData.userId, {
+      await notificationService.getUserNotifications(session.user.id, {
         page,
         limit,
         unreadOnly,

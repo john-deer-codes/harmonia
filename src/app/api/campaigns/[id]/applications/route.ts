@@ -1,6 +1,6 @@
 // src/app/api/campaigns/[id]/applications/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { campaignService } from "@/lib/db/services";
 import { PaginationOptions } from "@/lib/db/services/common";
 
@@ -10,8 +10,8 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
     const campaignId = params.id;
@@ -70,8 +70,8 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
     const campaignId = params.id;

@@ -1,17 +1,17 @@
 // src/app/api/activity/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prismaDb } from "@/lib/db/prisma_service";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const userId = userData.userId;
+    const userId = session.user.id;
     const { searchParams } = new URL(req.url);
     const timeRange = searchParams.get("timeRange") || "year";
 

@@ -1,7 +1,7 @@
 // app/api/notifications/stream/route.ts - Fixed version with one connection per user
 import { NextRequest, NextResponse } from "next/server";
 import { notificationService } from "@/lib/db/services";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 5; // Limit function duration to 5 seconds
@@ -17,15 +17,14 @@ const connections = new Map<
 >();
 
 // Simple polling endpoint instead of SSE
-export async function GET(req: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
-    const userData = await getUserData(req);
-
-    if (!userData) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const userId = userData.userId;
+    const userId = session.user.id;
 
     // Get current notification count
     const count = await notificationService.getNotificationCount(userId, true);

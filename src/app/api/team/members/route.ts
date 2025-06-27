@@ -1,6 +1,6 @@
 // /app/api/team/members/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser, getUserData } from "@/lib/session";
+import { getCurrentUser,} from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { nanoid } from "nanoid";
 

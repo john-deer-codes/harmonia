@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateInviteToken } from "@/utils/jwt";
 import { teamInvitesService } from "@/lib/db/services";
-import { getUserData, getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { nanoid } from "nanoid";
 import { EmailService } from "@/lib/email/emailService";

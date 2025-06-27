@@ -65,6 +65,7 @@ import { debounce } from "lodash";
 import { draftStorage } from "@/utils/localStorage";
 import { differenceInDays } from "date-fns";
 import toast from "react-hot-toast";
+import { useUserAccount } from "@/components/editor/context/account";
 
 // Categories for filtering
 const categories = [
@@ -197,6 +198,7 @@ const getCampaignAction = (campaign: Campaign) => {
 export default function CampaignMarketplace() {
   const router = useRouter();
   const { connected, publicKey } = useWallet();
+  const { currentTeamId, getCurrentTeam } = useUserAccount();
   const {
     isPending: isCampaignApplicationPending,
     data: campaignApplicationData,
@@ -256,38 +258,31 @@ export default function CampaignMarketplace() {
   }, [searchInput, debouncedSetSearchQuery]);
 
   // Load user details from localStorage
-  useEffect(() => {
-    const fetchUserId = async () => {
-      const userId = await draftStorage.getCurrentUserId();
-
-      setCurrentUserId(userId || "");
-    };
-
-    fetchUserId();
-  }, []);
+  // useEffect(() => {
+  //   const fetchUserId = async () => {
+  //     const userId = await draftStorage.getCurrentUserId();
+  //     setCurrentUserId(userId || "");
+  //   };
+  //   fetchUserId();
+  // }, []);
 
   // Build filters for the campaigns hook
   const campaignFilters = useMemo(() => {
     const filters: any = {
-      // TODO:
-      // activeOnly: true,
       activeOnly: false,
       page: currentPage,
       limit: campaignsPerPage,
     };
-
     if (searchQuery) filters.searchTerm = searchQuery;
     if (campaignType !== "all") filters.campaignType = campaignType;
-
-    // TODO: disabled for testing purposes
-    // if (currentUserId) {
-    //   filters.excludeOwned = currentUserId;
-    //   filters.excludeApplied = currentUserId;
-    // }
+    // Use currentTeamId for exclusion/ownership filters
+    if (currentTeamId) {
+      filters.excludeOwned = currentTeamId;
+      filters.excludeApplied = currentTeamId;
+    }
     filters.hasAvailableSlots = true;
-
     return filters;
-  }, [campaignType, searchQuery, currentPage, currentUserId]);
+  }, [campaignType, searchQuery, currentPage, currentTeamId]);
 
   // Use the campaigns hook
   const {

@@ -1,6 +1,6 @@
 // app/api/twitter-users/sync/route.ts
 import { twitterUserPoolService } from "@/lib/db/services";
-import { getSession, getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { getTwitterClient } from "@/lib/twitter";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -8,29 +8,22 @@ export async function POST(request: NextRequest) {
   try {
     const { syncType = "both", batchSize = 1000 } = await request.json();
 
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    } // Get auth tokens from session
-    const session = await getSession(request);
-    const sessionData = session.get("twitter_session");
-
-    if (!sessionData) {
-      return NextResponse.json(
-        { error: "Not authenticated with Twitter" },
-        { status: 401 }
-      );
     }
 
-    const { v1Client, v2Client } = await getTwitterClient(sessionData, request);
+    const { v1Client, v2Client } = await getTwitterClient(
+      session.twitter_session,
+      request
+    );
 
     let result;
     if (syncType === "followers") {
       result = {
         followers: await twitterUserPoolService.syncUserFollowers(
           v2Client,
-          userData.userId,
+          session.user.id,
           batchSize
         ),
       };
@@ -38,14 +31,14 @@ export async function POST(request: NextRequest) {
       result = {
         following: await twitterUserPoolService.syncUserFollowing(
           v2Client,
-          userData.userId,
+          session.user.id,
           batchSize
         ),
       };
     } else {
       result = await twitterUserPoolService.syncUserConnections(
         v2Client,
-        userData.userId,
+        session.user.id,
         batchSize
       );
     }

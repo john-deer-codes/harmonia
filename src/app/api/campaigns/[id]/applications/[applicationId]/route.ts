@@ -1,6 +1,6 @@
 // src/app/api/campaigns/[id]/applications/[applicationId]/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { campaignService } from "@/lib/db/services";
 
 // PATCH /api/campaigns/[id]/applications/[applicationId] - Review an application
@@ -9,9 +9,8 @@ export async function PATCH(
   { params }: { params: { id: string; applicationId: string } }
 ) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
@@ -26,7 +25,7 @@ export async function PATCH(
       );
     }
 
-    if (campaign.ownerId !== userData.userId) {
+    if (campaign.ownerId !== session.user.id) {
       return NextResponse.json(
         {
           error:
@@ -89,7 +88,7 @@ export async function PATCH(
       await campaignService.reviewApplication({
         applicationId,
         status: body.status,
-        reviewedBy: userData.userId,
+        reviewedBy: session.user.id,
         rejectionReason:
           body.status === "rejected" ? body.rejectionReason?.trim() : undefined,
         agreedBaseFee:
@@ -141,9 +140,8 @@ export async function GET(
   { params }: { params: { id: string; applicationId: string } }
 ) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
@@ -158,7 +156,7 @@ export async function GET(
       );
     }
 
-    if (campaign.ownerId !== userData.userId) {
+    if (campaign.ownerId !== session.user.id) {
       return NextResponse.json(
         {
           error:

@@ -8,15 +8,17 @@ import {
   slotService,
 } from "@/lib/db/services";
 import { getMediaUrls } from "@/utils/mediaUrl";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ token: string }> }
 ) {
   try {
-    // Must
-    const userData = await getUserData(req);
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
 
     const { token } = await params;
     // console.log(" extracted token ", token);
@@ -43,7 +45,7 @@ export async function GET(
       // TODO: 1. check if it's for an auctioned slot
       console.log(" got into slot id check lmao");
       // Must be Authenticated to see this draft
-      if (!userData) {
+      if (!session) {
         return NextResponse.json(
           {
             error: "You need to be signed in to view this  Draft",
@@ -54,8 +56,8 @@ export async function GET(
 
       // Prevent watching over someone
       if (sharedDraft.status != "pending_approval") {
-        console.log("halo", draftCreatorId, userData.userId);
-        if (draftCreatorId == userData.userId) {
+        console.log("halo", draftCreatorId, session.userId);
+        if (draftCreatorId == session.userId) {
           return NextResponse.json(
             {
               error: "Submit this content from the content editor for review",
@@ -84,8 +86,8 @@ export async function GET(
       // Check authorization -
       // both buyer and creator can view
       if (
-        sharedDraft.auctionBuyerId! !== userData.userId &&
-        sharedDraft.auctionCreatorId !== userData.userId
+        sharedDraft.auctionBuyerId! !== session.userId &&
+        sharedDraft.auctionCreatorId !== session.userId
       ) {
         return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
       }
@@ -94,7 +96,7 @@ export async function GET(
       console.log(" i'm inside checkinf for brand campaign slot id");
 
       // Must be Authenticated to see this draft
-      if (!userData) {
+      if (!session) {
         return NextResponse.json(
           {
             error: "You need to be signed in to view this Draft",
@@ -105,8 +107,8 @@ export async function GET(
 
       // Prevent watching over someone
       if (sharedDraft.status != "pending_approval") {
-        console.log("halo", draftCreatorId, userData.userId);
-        if (draftCreatorId == userData.userId) {
+        console.log("halo", draftCreatorId, session.userId);
+        if (draftCreatorId == session.userId) {
           return NextResponse.json(
             {
               error: "Submit this content from the content editor for review",
@@ -136,8 +138,8 @@ export async function GET(
       // Check authorization -
       // both buyer and creator can view
       if (
-        sharedDraft.campaignCreatorId! !== userData.userId &&
-        sharedDraft.campaignOwnerId !== userData.userId
+        sharedDraft.campaignCreatorId! !== session.userId &&
+        sharedDraft.campaignOwnerId !== session.userId
       ) {
         return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
       }
@@ -146,7 +148,7 @@ export async function GET(
       console.log(" i'm inside checking for team id");
 
       // Must be Authenticated to see this draft
-      if (!userData) {
+      if (!session) {
         return NextResponse.json(
           {
             error: "You need to be signed in to view this Draft",
@@ -157,8 +159,8 @@ export async function GET(
 
       // Prevent watching over someone
       if (sharedDraft.status != "pending_approval") {
-        console.log("halo", draftCreatorId, userData.userId);
-        if (draftCreatorId == userData.userId) {
+        console.log("halo", draftCreatorId, session.userId);
+        if (draftCreatorId == session.userId) {
           return NextResponse.json(
             {
               error: "Submit this content from the content editor for review",
@@ -177,10 +179,7 @@ export async function GET(
 
       // Check authorization -
       // both admin and creator can view
-      if (
-        draftCreatorId !== userData.userId &&
-        draftTeamId !== userData.userId
-      ) {
+      if (draftCreatorId !== session.userId && draftTeamId !== session.userId) {
         return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
       }
     } else {

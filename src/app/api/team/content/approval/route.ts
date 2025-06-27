@@ -1,6 +1,6 @@
 // /app/api/team/content/approval/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import {
   draftThreadsService,
   contentApprovalsService,
@@ -20,9 +20,9 @@ import { DraftStatus } from "@/types/drafts";
  */
 export async function POST(req: NextRequest) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const body = await req.json();
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Verify the user is a member of this team
-    const isMember = await teamInvitesService.getUserTeams(userData.userId);
+    const isMember = await teamInvitesService.getUserTeams(session.user.id);
     const belongsToTeam = isMember.some(
       (membership) => membership.teamId === teamId
     );
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     // console.dir({ type, id, teamId, contentHash }, { depth: null });
     // console.log("=========");
 
-    threadData = await draftThreadsService.getDraftThread(id, userData.userId);
+    threadData = await draftThreadsService.getDraftThread(id, session.user.id);
     console.log(" printing thread to drafts in approval stage: ", threadData);
     if (!threadData) {
       return NextResponse.json({ error: "Thread not found" }, { status: 404 });
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
 
     await draftThreadsService.submitThreadForApproval(
       id,
-      userData.userId,
+      session.user.id,
       approval.id
     );
 
@@ -113,12 +113,12 @@ export async function POST(req: NextRequest) {
         expiresAt: expiresAt.toISOString(),
         canComment: true,
         status: "pending_approval" as DraftStatus,
-        creatorId: userData.userId,
+        creatorId: session.user.id,
         accessToken: sharedDraftToken,
         shareState: "active" as const,
-        authorName: userData.userData.name,
-        authorHandle: userData.userData.username,
-        authorProfileUrl: userData.userData.profile_image_url,
+        authorName: session.user.name,
+        authorHandle: session.user.username,
+        authorProfileUrl: session.user.profile_image_url,
         teamId: teamId,
       };
 
@@ -130,14 +130,14 @@ export async function POST(req: NextRequest) {
       userId: teamId, // Team admin's user ID
       type: "content_submitted",
       title: "Content Submitted for Approval",
-      content: `<a href='/profile/${userData.userData.username}'>${userData.userData.name}</a> has submitted a draft for your approval. <a href='/shared/${sharedDraftToken}'>Review the content</a>.`,
+      content: `<a href='/profile/${session.user.username}'>${session.user.name}</a> has submitted a draft for your approval. <a href='/shared/${sharedDraftToken}'>Review the content</a>.`,
       sourceId: id,
       sourceType: "content",
       isRead: false,
       isPinned: false,
       isImportant: true,
       createdAt: new Date().toISOString(),
-      actorId: userData.userId,
+      actorId: session.user.id,
       teamId: teamId,
     });
 
@@ -175,9 +175,9 @@ export async function POST(req: NextRequest) {
  */
 export async function GET(req: NextRequest) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const { searchParams } = new URL(req.url);
@@ -193,7 +193,7 @@ export async function GET(req: NextRequest) {
     // Verify the user is a team admin
     const isAdmin = await teamInvitesService.isTeamAdmin(
       teamId,
-      userData.userId
+      session.user.id
     );
 
     if (!isAdmin) {
@@ -255,9 +255,9 @@ export async function GET(req: NextRequest) {
  */
 export async function PATCH(req: NextRequest) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const body = await req.json();
@@ -281,7 +281,7 @@ export async function PATCH(req: NextRequest) {
     // Verify the user is a team admin
     const isAdmin = await teamInvitesService.isTeamAdmin(
       teamId,
-      userData.userId
+      session.user.id
     );
 
     if (!isAdmin) {
@@ -332,7 +332,7 @@ export async function PATCH(req: NextRequest) {
 
     if (approve) {
       // 1. Update thread status
-      await draftThreadsService.approveThread(draftId, userData.userId);
+      await draftThreadsService.approveThread(draftId, session.user.id);
 
       // 2. Update approval record
       await contentApprovalsService.updateApprovalStatus(
@@ -340,7 +340,7 @@ export async function PATCH(req: NextRequest) {
         "approved",
         {
           currentApprovals: 1,
-          approvers: [userData.userId],
+          approvers: [session.user.id],
         }
       );
 
@@ -368,7 +368,7 @@ export async function PATCH(req: NextRequest) {
           isPinned: false,
           isImportant: true,
           createdAt: new Date().toISOString(),
-          actorId: userData.userId,
+          actorId: session.user.id,
           teamId: teamId,
         });
       }
@@ -415,7 +415,7 @@ export async function PATCH(req: NextRequest) {
           isPinned: false,
           isImportant: true,
           createdAt: new Date().toISOString(),
-          actorId: userData.userId,
+          actorId: session.user.id,
           teamId: teamId,
         });
       }

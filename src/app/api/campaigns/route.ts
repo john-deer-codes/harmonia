@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { campaignService } from "@/lib/db/services";
 import { CampaignStatus, CampaignType } from "@prisma/client";
 import { CampaignFilters } from "@/lib/db/services/campaign_service";
@@ -8,14 +8,13 @@ import { PaginationOptions } from "@/lib/db/services/common";
 // POST /api/campaigns - Create a new campaign
 export async function POST(request: NextRequest) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     // Parse request body
-    const { campaignData } = await request.json();
+    const campaignData = await request.json();
 
     // Require teamId from client
     if (!campaignData.teamId) {
@@ -76,9 +75,8 @@ export async function POST(request: NextRequest) {
 // GET /api/campaigns - Get campaigns with filtering and pagination
 export async function GET(request: NextRequest) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
@@ -164,7 +162,6 @@ export async function GET(request: NextRequest) {
       filters.searchTerm = searchParams.get("searchTerm")!;
     }
 
-    
     if (searchParams.get("excludeApplied")) {
       filters.excludeApplied = searchParams.get("excludeApplied")!;
     }

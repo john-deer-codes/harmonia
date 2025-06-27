@@ -1,6 +1,6 @@
 // app/api/auctions/won/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData, getCurrentUserWithSocialAccounts } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { scheduledThreadsService, slotService } from "@/lib/db/services";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { ScheduledThread, ScheduledTweet } from "@/lib/db/schema";
@@ -12,8 +12,8 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    const userSession = await getCurrentUserWithSocialAccounts();
-    if (!userSession) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
@@ -40,7 +40,7 @@ export async function GET(
     }
 
     // Authorization check
-    const socialAccountIds = userSession.socialAccounts.map((sa) => sa.id);
+    const socialAccountIds = session.socialAccounts.map((sa) => sa.id);
 
     const teamMemberships = await prismaDb.team_members.findMany({
       where: {
@@ -96,8 +96,8 @@ export async function PATCH(
   { params }: { params: { id: string } }
 ) {
   try {
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
@@ -114,8 +114,8 @@ export async function PATCH(
 
     // Check authorization - both buyer and creator can update
     if (
-      wonBid.buyerId !== userData.userId &&
-      wonBid.creator.userId !== userData.userId
+      wonBid.buyerId !== session.userId &&
+      wonBid.creator.userId !== session.userId
     ) {
       return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
     }
@@ -124,7 +124,7 @@ export async function PATCH(
     let incrementRevision = false;
 
     // If creator is sending back for revisions
-    if (sendBackForRevisions && wonBid.creator.userId === userData.userId) {
+    if (sendBackForRevisions && wonBid.creator.userId === session.userId) {
       updateIsSubmitted = false;
       incrementRevision = true;
     }
@@ -132,7 +132,7 @@ export async function PATCH(
     // Handle approval and scheduling if the creator approved the content
     if (
       approve &&
-      wonBid.creator.userId === userData.userId &&
+      wonBid.creator.userId === session.userId &&
       wonBid.sharedDraft &&
       wonBid.sharedDraft.accessToken // Make sure accessToken exists
     ) {
@@ -184,7 +184,7 @@ export async function PATCH(
               scheduledFor: scheduledDateTime, // Schedule for slot time
               status: "scheduled",
               createdAt: new Date().toISOString(),
-              userId: userData.userId,
+              userId: session.userId,
               slotId: params.id,
             },
             tweets: threadData.tweets.map((tweet) => ({
@@ -196,7 +196,7 @@ export async function PATCH(
               position: tweet.position || 0,
               status: "scheduled",
               createdAt: new Date().toISOString(),
-              userId: userData.userId,
+              userId: session.userId,
               slotId: params.id,
             })),
           };
