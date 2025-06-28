@@ -10,6 +10,7 @@ import {
 } from "react";
 import { User, UserSquare2, Loader2 } from "lucide-react";
 import { draftStorage } from "@/utils/localStorage";
+import { recordLogoutForSync } from "@/utils/sync";
 import Image from "next/image";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -464,6 +465,9 @@ export function UserAccountProvider({
       if (!response.ok) {
         throw new Error("Logout failed");
       }
+
+      // Record logout time for sync tracking
+      await recordLogoutForSync();
 
       // Clear IndexedDB data and localStorage auth data
       const userId = await draftStorage.getCurrentUserId();

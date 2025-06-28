@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { draftSync } from "@/lib/sync/draftSync";
 import { Content, ContentPost } from "@/types/drafts";
 import { TwitterUserDetails, draftStorage } from "@/utils/localStorage";
+import { syncService, loadMoreDrafts } from "@/utils/sync";
 
 interface SyncStatus {
   isOnline: boolean;
@@ -12,10 +13,18 @@ interface SyncStatus {
   lastSync?: number;
 }
 
+interface PaginationInfo {
+  currentPage: number;
+  hasMore: boolean;
+  total: number;
+  isLoading: boolean;
+}
+
 interface UseDraftStorageReturn {
   // Data
   contents: Content[];
   isLoading: boolean;
+  pagination: PaginationInfo;
 
   // Current user
   currentUserId: string | null;
@@ -41,6 +50,9 @@ interface UseDraftStorageReturn {
   forceSyncItem: (id: string) => Promise<void>;
   triggerSync: () => Promise<void>;
 
+  // Pagination
+  loadMore: () => Promise<void>;
+
   // Utilities
   refresh: () => Promise<void>;
   clearAllData: () => Promise<void>;
@@ -60,10 +72,19 @@ export function useDraftStorage(): UseDraftStorageReturn {
     pending: 0,
     failed: 0,
   });
+  const [pagination, setPagination] = useState<PaginationInfo>({
+    currentPage: 1,
+    hasMore: true,
+    total: 0,
+    isLoading: false,
+  });
 
   // Use ref to prevent stale closures in event handlers
   const teamFilterRef = useRef(teamFilter);
   teamFilterRef.current = teamFilter;
+
+  // Track initial sync completion
+  const [hasPerformedInitialSync, setHasPerformedInitialSync] = useState(false);
 
   // ================== Data Loading ==================
 
@@ -97,6 +118,14 @@ export function useDraftStorage(): UseDraftStorageReturn {
         setCurrentUserIdState(userId);
         setContents(contentsData);
         setUserDetails(userDetailsData);
+
+        // Reset pagination info when loading new data
+        setPagination((prev) => ({
+          ...prev,
+          currentPage: 1,
+          total: contentsData.length,
+          hasMore: true, // We'll determine this when we try to load more
+        }));
       } catch (error) {
         console.error("Failed to load data:", error);
       } finally {
@@ -115,6 +144,25 @@ export function useDraftStorage(): UseDraftStorageReturn {
     }
   }, []);
 
+  // ================== Initial Sync ==================
+
+  const performInitialSync = useCallback(async () => {
+    if (hasPerformedInitialSync || !currentUserId) {
+      return;
+    }
+
+    console.log("🚀 Performing initial sync...");
+    setHasPerformedInitialSync(true);
+
+    try {
+      await syncService.syncContentSinceLastLogout();
+      // Reload data after initial sync
+      await loadData();
+    } catch (error) {
+      console.error("Initial sync failed:", error);
+    }
+  }, [hasPerformedInitialSync, currentUserId, loadData]);
+
   // ================== Effects ==================
 
   // Initial load
@@ -122,6 +170,13 @@ export function useDraftStorage(): UseDraftStorageReturn {
     loadData();
     loadSyncStatus();
   }, [loadData, loadSyncStatus]);
+
+  // Perform initial sync when user is available
+  useEffect(() => {
+    if (currentUserId && !hasPerformedInitialSync) {
+      performInitialSync();
+    }
+  }, [currentUserId, hasPerformedInitialSync, performInitialSync]);
 
   // Listen for storage changes - use fresh loadData call
   useEffect(() => {
@@ -132,7 +187,7 @@ export function useDraftStorage(): UseDraftStorageReturn {
     });
 
     return unsubscribe;
-  }, [teamFilter]); // Include teamFilter as dependency
+  }, [teamFilter, loadData]);
 
   // Reload data when team filter changes
   useEffect(() => {
@@ -155,6 +210,7 @@ export function useDraftStorage(): UseDraftStorageReturn {
       await draftStorage.setCurrentUser(userId, userDetails);
       setCurrentUserIdState(userId);
       setUserDetails(userDetails);
+      setHasPerformedInitialSync(false); // Reset so we sync for new user
       await loadData();
     },
     [loadData]
@@ -166,6 +222,7 @@ export function useDraftStorage(): UseDraftStorageReturn {
       setUserDetails(details);
       if (details.id !== currentUserId) {
         setCurrentUserIdState(details.id);
+        setHasPerformedInitialSync(false); // Reset for new user
         await loadData();
       }
     },
@@ -173,10 +230,20 @@ export function useDraftStorage(): UseDraftStorageReturn {
   );
 
   const logout = useCallback(async () => {
+    // Record logout time for sync tracking
+    await syncService.recordLogout();
+
     await draftStorage.logout();
     setCurrentUserIdState(null);
     setUserDetails(null);
     setContents([]);
+    setHasPerformedInitialSync(false);
+    setPagination({
+      currentPage: 1,
+      hasMore: true,
+      total: 0,
+      isLoading: false,
+    });
   }, []);
 
   // ================== Data Operations ==================
@@ -214,6 +281,55 @@ export function useDraftStorage(): UseDraftStorageReturn {
     return await draftStorage.getContent(contentId);
   }, []);
 
+  // ================== Pagination ==================
+
+  const loadMore = useCallback(async () => {
+    if (pagination.isLoading || !pagination.hasMore) {
+      console.log(
+        "🔍 Skipping loadMore: isLoading =",
+        pagination.isLoading,
+        "hasMore =",
+        pagination.hasMore
+      );
+      return;
+    }
+
+    setPagination((prev) => ({ ...prev, isLoading: true }));
+
+    try {
+      console.log("🔍 Loading more content, current count:", contents.length);
+
+      const result = await loadMoreDrafts(contents.length, teamFilter);
+
+      console.log("🔍 LoadMore result:", {
+        newContentCount: result.content.length,
+        hasMore: result.hasMore,
+        total: result.total,
+      });
+
+      // The content is already saved to storage in loadMoreDrafts
+      // So we just need to reload from storage to get the updated list
+      await loadData(teamFilter);
+
+      setPagination((prev) => ({
+        ...prev,
+        currentPage: prev.currentPage + 1,
+        hasMore: result.hasMore,
+        total: result.total,
+        isLoading: false,
+      }));
+    } catch (error) {
+      console.error("Failed to load more content:", error);
+      setPagination((prev) => ({ ...prev, isLoading: false }));
+    }
+  }, [
+    pagination.isLoading,
+    pagination.hasMore,
+    contents.length,
+    teamFilter,
+    loadData,
+  ]);
+
   // ================== Sync Operations ==================
 
   const forceSyncItem = useCallback(
@@ -245,17 +361,32 @@ export function useDraftStorage(): UseDraftStorageReturn {
     await draftStorage.clearUserData();
     setContents([]);
     setCurrentUserIdState(null);
+    setHasPerformedInitialSync(false);
+    setPagination({
+      currentPage: 1,
+      hasMore: true,
+      total: 0,
+      isLoading: false,
+    });
   }, []);
 
   const setTeamFilterWithRefresh = useCallback((teamId: string | null) => {
     console.log("🔍 Setting team filter:", teamId);
     setTeamFilter(teamId);
+    // Reset pagination when team filter changes
+    setPagination((prev) => ({
+      ...prev,
+      currentPage: 1,
+      hasMore: true,
+      total: 0,
+    }));
   }, []);
 
   return {
     // Data
     contents,
     isLoading,
+    pagination,
 
     // Current user
     currentUserId,
@@ -277,6 +408,9 @@ export function useDraftStorage(): UseDraftStorageReturn {
     syncStatus,
     forceSyncItem,
     triggerSync,
+
+    // Pagination
+    loadMore,
 
     // Utilities
     refresh,

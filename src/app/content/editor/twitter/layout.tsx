@@ -8,7 +8,6 @@ import LoadingState from "@/components/editor/LoadingState";
 import { KeyboardProvider, useKeyboard } from "@/contexts/keyboard-context";
 import KeyboardShortcutsDialog from "@/components/keyboard/KeyboardShortcutsDialog";
 import SearchModal from "@/components/search/SearchModal";
-import { syncAllDraftsFromServer } from "@/utils/sync";
 
 function WholeEditor({ children }: { children: React.ReactNode }) {
   const { showSearch, setShowSearch, showShortcuts, setShowShortcuts } =
@@ -20,10 +19,6 @@ function WholeEditor({ children }: { children: React.ReactNode }) {
     if (showSearch && showShortcuts) {
       setShowShortcuts(false);
     }
-  });
-
-  useEffect(() => {
-    syncAllDraftsFromServer();
   });
 
   // Monitor showShortcuts changes

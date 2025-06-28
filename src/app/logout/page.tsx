@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { recordLogoutForSync } from "@/utils/sync";
 
 export default function LogoutPage() {
   const router = useRouter();
@@ -9,6 +10,9 @@ export default function LogoutPage() {
   useEffect(() => {
     const performLogout = async () => {
       try {
+        // Record logout time for sync tracking
+        await recordLogoutForSync();
+
         // Call logout API
         await fetch("/api/auth/logout", {
           method: "POST",

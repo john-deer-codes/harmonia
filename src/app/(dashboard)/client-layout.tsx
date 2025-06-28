@@ -6,17 +6,12 @@ import { useState, useEffect } from "react";
 import Sidebar from "@/components/navigation/sidebar";
 import Header from "@/components/navigation/header";
 import { useUserAccount } from "@/components/editor/context/account";
-import { syncAllDraftsFromServer } from "@/utils/sync";
 import { configStorage } from "@/utils/configStorage";
 
 function ApplicationContainer({ children }: { children: React.ReactNode }) {
   const userAccount = useUserAccount();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
-  useEffect(() => {
-    syncAllDraftsFromServer();
-  });
 
   // Load sidebar collapsed state from localStorage
   useEffect(() => {

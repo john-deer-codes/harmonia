@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   Calendar,
   ChevronRight,
+  Loader2,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useUserAccount } from "./context/account";
@@ -29,13 +30,15 @@ export default function EditorSidebar() {
     refreshCounter,
   } = useEditor();
 
-  // Use our storage hook
+  // Use our storage hook with pagination
   const {
     contents: threads,
     setTeamFilter,
     getContent: getThreadWithTweets,
     syncStatus,
     triggerSync,
+    pagination,
+    loadMore,
   } = useDraftStorage();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -50,6 +53,11 @@ export default function EditorSidebar() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Refs for infinite scroll
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const loadingRef = useRef<HTMLDivElement>(null);
+
   const {
     teams,
     selectedTeamId,
@@ -141,6 +149,39 @@ export default function EditorSidebar() {
 
     return sortedItems;
   })();
+
+  // ================== Infinite Scroll ==================
+
+  // Intersection Observer for infinite scroll
+  useEffect(() => {
+    const loadingElement = loadingRef.current;
+    if (!loadingElement) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (
+          entry.isIntersecting &&
+          pagination.hasMore &&
+          !pagination.isLoading
+        ) {
+          console.log("🔍 Loading trigger activated - loading more content");
+          loadMore();
+        }
+      },
+      {
+        root: scrollContainerRef.current,
+        rootMargin: "100px", // Start loading 100px before the element comes into view
+        threshold: 0.1,
+      }
+    );
+
+    observer.observe(loadingElement);
+
+    return () => {
+      observer.unobserve(loadingElement);
+    };
+  }, [pagination.hasMore, pagination.isLoading, loadMore]);
 
   // ================== Effects ==================
 
@@ -456,27 +497,57 @@ export default function EditorSidebar() {
               </Link>
             )}
 
-            {/* Items list */}
-            <div className="flex-grow overflow-y-auto">
-              {filteredItems.length === 0 ? (
+            {/* Items list with infinite scroll */}
+            <div ref={scrollContainerRef} className="flex-grow overflow-y-auto">
+              {filteredItems.length === 0 && !pagination.isLoading ? (
                 <div className="text-center text-gray-500 py-8">
                   No {activeTab === "drafts" ? activeTab : `${activeTab} posts`}{" "}
                   available
                 </div>
               ) : (
-                filteredItems.map((item) => (
-                  <SidebarItem
-                    key={item.id}
-                    item={item}
-                    isSelected={editorState.selectedDraftId === item.id}
-                    onClick={() => handleItemClick(item)}
-                    onDelete={(id) => {
-                      if (editorState.selectedDraftId === id) {
-                        hideEditor();
-                      }
-                    }}
-                  />
-                ))
+                <>
+                  {filteredItems.map((item) => (
+                    <SidebarItem
+                      key={item.id}
+                      item={item}
+                      isSelected={editorState.selectedDraftId === item.id}
+                      onClick={() => handleItemClick(item)}
+                      onDelete={(id) => {
+                        if (editorState.selectedDraftId === id) {
+                          hideEditor();
+                        }
+                      }}
+                    />
+                  ))}
+
+                  {/* Loading indicator for infinite scroll */}
+                  {pagination.hasMore && (
+                    <div
+                      ref={loadingRef}
+                      className="flex justify-center items-center py-4"
+                    >
+                      {pagination.isLoading ? (
+                        <div className="flex items-center gap-2 text-gray-400">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span className="text-sm">Loading more...</span>
+                        </div>
+                      ) : (
+                        <div className="text-gray-500 text-sm">
+                          Scroll down to load more
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* End indicator */}
+                  {!pagination.hasMore && filteredItems.length > 0 && (
+                    <div className="flex justify-center items-center py-4">
+                      <div className="text-gray-500 text-sm">
+                        You've reached the end
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>

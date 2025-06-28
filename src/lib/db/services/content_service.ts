@@ -60,6 +60,7 @@ export interface ContentFilters {
   viewerUserId: string;
   isTeamAdmin?: boolean;
   personalOnly?: boolean;
+  updatedSince?: Date;
 }
 
 export class PrismaContentService {
@@ -299,6 +300,10 @@ export class PrismaContentService {
 
     if (filters.provider) {
       where.provider = filters.provider;
+    }
+
+    if (filters.updatedSince) {
+      where.updatedAt = { gte: filters.updatedSince };
     }
 
     return where;

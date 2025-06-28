@@ -16,6 +16,7 @@ import {
   Instagram,
 } from "lucide-react";
 import { draftStorage } from "@/utils/localStorage";
+import { recordLogoutForSync } from "@/utils/sync";
 import Image from "next/image";
 import {
   SocialAccountTeamProvider,
@@ -325,6 +326,9 @@ function SocialAccountDataProvider({
       if (!response.ok) {
         throw new Error("Logout failed");
       }
+
+      // Record logout time for sync tracking
+      await recordLogoutForSync();
 
       // Clear IndexedDB data and localStorage auth data
       const userId = await draftStorage.getCurrentUserId();

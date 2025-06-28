@@ -24,6 +24,7 @@ interface ContentFilters {
   personalOnly?: boolean;
   viewerUserId: string;
   isTeamAdmin?: boolean;
+  updatedSince?: Date;
 }
 
 interface PaginationOptions {
@@ -66,6 +67,9 @@ async function buildContentFilters(
   const isPersonal = teamId === "personal";
   const provider = searchParams.get("provider") || undefined;
   const socialAccountId = searchParams.get("socialAccountId") || undefined;
+  const updatedSince = searchParams.get("updatedSince")
+    ? new Date(searchParams.get("updatedSince")!)
+    : undefined;
 
   // Check if user is team admin if teamId is provided
   let isTeamAdmin = false;
@@ -100,6 +104,7 @@ async function buildContentFilters(
     personalOnly: isPersonal,
     viewerUserId: session.user.id,
     isTeamAdmin,
+    updatedSince,
   };
 }
 

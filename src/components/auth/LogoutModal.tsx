@@ -13,6 +13,7 @@ import {
 import { LogOut, Loader2 } from "lucide-react";
 import { cn } from "@/utils/ts-merge";
 import { draftStorage } from "@/utils/localStorage";
+import { recordLogoutForSync } from "@/utils/sync";
 
 interface LogoutModalProps {
   isOpen: boolean;
@@ -61,6 +62,9 @@ const LogoutModal = ({ isOpen, onClose, className }: LogoutModalProps) => {
             window.location.hostname;
         });
       }
+
+      // Record logout time for sync tracking
+      await recordLogoutForSync();
 
       // Clear local storage auth data with draftStorage
       const userId = await draftStorage.getCurrentUserId();
