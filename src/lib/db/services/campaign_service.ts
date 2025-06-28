@@ -2,7 +2,6 @@ import {
   Campaign,
   CreateCampaignData,
 } from "@/hooks/helm/campaign-management-data-access";
-import { sharedDraftsService } from "@/lib/db/services";
 import {
   CampaignType,
   CampaignStatus,
@@ -11,6 +10,9 @@ import {
 import { PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
 import { PaginatedResponse, PaginationOptions } from "./common";
+import type { ShareConfig } from "@/services/sharing/draft-access-service";
+import type { PrismaDraftsService } from "./drafts_service";
+import type { DraftAccessService } from "@/services/sharing/draft-access-service";
 
 export interface CampaignFilters {
   // Owner filters - using team-based ownership
@@ -44,6 +46,9 @@ export interface CampaignFilters {
   // Team filters
   excludeApplied?: string; // Exclude campaigns this team has applied to
   excludeOwned?: string; // Exclude campaigns owned by this team
+
+  // Availability filters
+  hasAvailableSlots?: boolean; // Only show campaigns with available slots
 }
 
 export interface ApplicationData {
@@ -52,6 +57,8 @@ export interface ApplicationData {
   pitch?: string;
   portfolioLinks?: string[];
   engagementStats?: any;
+  socialAccountId: string;
+  provider: string;
 }
 
 export interface ReviewApplicationData {
@@ -63,9 +70,19 @@ export interface ReviewApplicationData {
 
 export class PrismaCampaignService {
   private prisma: PrismaClient;
+  private draftsService?: PrismaDraftsService;
+  private draftAccessService?: DraftAccessService;
 
-  constructor(prismaClient: PrismaClient) {
+  constructor(
+    prismaClient: PrismaClient,
+    dependencies?: {
+      draftsService?: PrismaDraftsService;
+      draftAccessService?: DraftAccessService;
+    }
+  ) {
     this.prisma = prismaClient;
+    this.draftsService = dependencies?.draftsService;
+    this.draftAccessService = dependencies?.draftAccessService;
   }
 
   /**
@@ -231,6 +248,33 @@ export class PrismaCampaignService {
         where.ownerTeamId = { not: filters.excludeOwned };
       }
 
+      // Exclude campaigns this team has already applied to
+      if (filters.excludeApplied) {
+        const appliedCampaignIds =
+          await this.prisma.campaign_applications.findMany({
+            where: {
+              teamId: filters.excludeApplied,
+            },
+            select: {
+              campaignId: true,
+            },
+          });
+
+        const appliedIds = appliedCampaignIds.map(
+          (app: { campaignId: string }) => app.campaignId
+        );
+        if (appliedIds.length > 0) {
+          where.id = { notIn: appliedIds };
+        }
+      }
+
+      // Filter for campaigns with available slots
+      if (filters.hasAvailableSlots) {
+        // We'll need to check this post-query since it involves counting participants
+        // For now, we can add a basic filter for campaigns that haven't reached maxCreators
+        // More complex logic will be applied after transformation
+      }
+
       // Get total count
       const total = await this.prisma.campaigns.count({ where });
 
@@ -257,24 +301,27 @@ export class PrismaCampaignService {
       });
 
       // Transform campaigns
-      const transformedCampaigns = await Promise.all(
+      let transformedCampaigns = await Promise.all(
         campaigns.map((campaign) => this.transformCampaign(campaign))
       );
 
-      // Apply complex filters
-      const filteredCampaigns = transformedCampaigns.filter((campaign) => {
-        // Check if team has already applied
-        if (filters.excludeApplied) {
-          // We'll need to check this async, for now skip this filter in the transform
-          return true;
-        }
-        return true;
-      });
+      // Apply post-transformation filters
+      if (filters.hasAvailableSlots) {
+        transformedCampaigns = transformedCampaigns.filter((campaign) => {
+          // Check if campaign has available slots
+          const maxCreators = campaign.maxCreators || 0;
+          const approvedCreatorCount = campaign.approvedCreatorCount || 0;
+          const availableSlots =
+            campaign.availableSlots || maxCreators - approvedCreatorCount;
+
+          return availableSlots > 0;
+        });
+      }
 
       const totalPages = Math.ceil(total / limit);
 
       return {
-        data: filteredCampaigns,
+        data: transformedCampaigns,
         pagination: {
           page,
           limit,
@@ -327,10 +374,11 @@ export class PrismaCampaignService {
   /**
    * Apply to a campaign (team-based)
    */
-  async applyToCampaign(data: ApplicationData): Promise<string> {
+  async applyToCampaign(
+    data: ApplicationData
+  ): Promise<{ applicationId: string; draftId?: string }> {
     try {
       const now = new Date();
-
       // Check if team already applied
       const existingApplication =
         await this.prisma.campaign_applications.findFirst({
@@ -339,11 +387,9 @@ export class PrismaCampaignService {
             teamId: data.teamId,
           },
         });
-
       if (existingApplication) {
         throw new Error("Team has already applied to this campaign");
       }
-
       // Get campaign details
       const campaign = await this.prisma.campaigns.findUnique({
         where: { id: data.campaignId },
@@ -356,23 +402,18 @@ export class PrismaCampaignService {
           },
         },
       });
-
       if (!campaign) {
         throw new Error("Campaign not found");
       }
-
       // Check application period
       const appStart = new Date(campaign.applicationStartDate);
       const appEnd = new Date(campaign.applicationEndDate);
-
       if (now < appStart) {
         throw new Error("Application period has not started yet");
       }
-
       if (now > appEnd) {
         throw new Error("Application period has ended");
       }
-
       // Get team info
       const team = await this.prisma.teams.findUnique({
         where: { id: data.teamId },
@@ -386,29 +427,96 @@ export class PrismaCampaignService {
           },
         },
       });
-
       if (!team) {
         throw new Error("Team not found");
       }
-
+      // Determine application status
+      let applicationStatus: "pending" | "approved" = "pending";
+      let draftId: string | undefined = undefined;
+      if (campaign.campaignType !== "approval") {
+        applicationStatus = "approved";
+      }
       // Create application
       const application = await this.prisma.campaign_applications.create({
         data: {
           id: uuidv4(),
           campaignId: data.campaignId,
           teamId: data.teamId,
-          status: "pending",
+          socialAccountId: data.socialAccountId,
+          status: applicationStatus,
           pitch: data.pitch,
           portfolioLinks: data.portfolioLinks || undefined,
           engagementStats: data.engagementStats || undefined,
           createdAt: now,
         },
       });
-
+      // If auto-approved, create participant and draft
+      if (applicationStatus === "approved") {
+        // Create starting draft post
+        let draft;
+        if (this.draftsService) {
+          draft = await this.draftsService.createDraft({
+            socialAccountId: data.socialAccountId,
+            provider: data.provider,
+            content: {},
+            status: "draft",
+            campaignId: data.campaignId,
+            teamId: data.teamId,
+            scheduledFor:
+              campaign.startDate instanceof Date
+                ? campaign.startDate.toISOString()
+                : campaign.startDate,
+            requiresApproval: campaign.campaignType === "approval",
+          });
+        }
+        draftId = draft?.id;
+        // Create shared draft for campaign participant using singleton sharing service
+        const shareConfig: ShareConfig = {
+          shareType: "team",
+          accessLevel: "edit",
+          requiresAuth: true,
+          allowAnonymousComments: false,
+          trackViews: true,
+          logAccess: false,
+          preventScreenshots: false,
+          teamRestrictions: {
+            teamId: data.teamId,
+            requiredRole: "editor",
+          },
+        };
+        let sharedDraft;
+        if (this.draftAccessService && draft) {
+          sharedDraft = await this.draftAccessService.createSecureShare(
+            draft.id,
+            data.socialAccountId,
+            shareConfig
+          );
+        }
+        await this.prisma.campaign_participants.create({
+          data: {
+            id: uuidv4(),
+            campaignId: data.campaignId,
+            teamId: data.teamId,
+            socialAccountId: data.socialAccountId,
+            status: "active",
+            sharedDraftId: sharedDraft?.id || null,
+            revisionsUsed: 0,
+            isSubmitted: false,
+            deliveredAt: null,
+            agreedBaseFee: campaign.baseFee || 0,
+            paymentStatus: "pending",
+            paymentType: "campaign_base",
+            contractAddress: null,
+            escrowReleased: false,
+            createdAt: now,
+            updatedAt: now,
+            teamsId: data.teamId,
+          },
+        });
+      }
       // TODO: Add notification
       console.log(`Team ${team.name} applied to campaign ${campaign.name}`);
-
-      return application.id;
+      return { applicationId: application.id, ...(draftId ? { draftId } : {}) };
     } catch (error) {
       console.error("Error applying to campaign:", error);
       throw error;
@@ -421,36 +529,39 @@ export class PrismaCampaignService {
   async reviewApplication(data: ReviewApplicationData): Promise<void> {
     try {
       const now = new Date();
-
       // Get application
       const application = await this.prisma.campaign_applications.findUnique({
         where: { id: data.applicationId },
         include: {
-          socialAccount: {
+          team: {
             select: {
               name: true,
-              owner: {
-                select: {
-                  username: true,
-                  profileImageUrl: true,
-                },
-              },
+            },
+          },
+          socialAccount: {
+            select: {
+              id: true,
+              provider: true,
+              displayName: true,
+              username: true,
+              profileImageUrl: true,
             },
           },
           campaign: {
             select: {
+              id: true,
               name: true,
               maxRevisions: true,
               ownerTeamId: true,
+              startDate: true,
+              campaignType: true,
             },
           },
         },
       });
-
       if (!application) {
         throw new Error("Application not found");
       }
-
       // Update application
       await this.prisma.campaign_applications.update({
         where: { id: data.applicationId },
@@ -460,26 +571,49 @@ export class PrismaCampaignService {
           rejectionReason: data.rejectionReason,
         },
       });
-
-      // If approved, create participant record
+      // If approved, create participant record and starting draft
       if (data.status === "approved") {
+        // Create starting draft post
+        let draft;
+        if (this.draftsService) {
+          draft = await this.draftsService.createDraft({
+            socialAccountId: application.socialAccountId,
+            provider: application.socialAccount?.provider || "unknown",
+            content: {},
+            status: "draft",
+            campaignId: application.campaignId,
+            teamId: application.teamId,
+            scheduledFor:
+              application.campaign.startDate instanceof Date
+                ? application.campaign.startDate.toISOString()
+                : application.campaign.startDate,
+            requiresApproval: application.campaign.campaignType === "approval",
+          });
+        }
         await this.prisma.campaign_participants.create({
           data: {
             id: uuidv4(),
             campaignId: application.campaignId,
             teamId: application.teamId,
+            socialAccountId: application.socialAccountId,
             status: "active",
+            sharedDraftId: draft?.id || null,
+            revisionsUsed: 0,
+            isSubmitted: false,
+            deliveredAt: null,
             agreedBaseFee: 0, // TODO: Get base fee from campaign budget calculation
+            paymentStatus: "pending",
+            paymentType: "campaign_base",
+            contractAddress: null,
+            escrowReleased: false,
             createdAt: now,
+            updatedAt: now,
+            teamsId: application.teamId,
           },
         });
-
-        // TODO: Create shared draft for collaboration
-        // TODO: Add notifications
       }
-
       console.log(
-        `Application ${data.applicationId} ${data.status} for team ${application.socialAccount.name}`
+        `Application ${data.applicationId} ${data.status} for team ${application.team.name} by ${application.socialAccount.displayName}`
       );
     } catch (error) {
       console.error("Error reviewing application:", error);
@@ -550,23 +684,65 @@ export class PrismaCampaignService {
               metadata: true,
             },
           },
-          socialAccount: {
+          team: {
             select: {
               id: true,
               name: true,
+              ownerSocialAccountId: true,
               owner: {
                 select: {
+                  id: true,
                   username: true,
+                  displayName: true,
                   profileImageUrl: true,
+                  provider: true,
+                  metadata: true,
+                  timezone: true,
                 },
               },
             },
           },
         },
       });
+      // Map to include applicant details for frontend
+      const mappedApplications = applications.map((app) => {
+        const owner = app.team?.owner;
+        let verified = false;
+        let followerCount = 0;
+        let followingCount = 0;
+        let verifiedType = undefined;
+        let timezone = owner?.timezone || undefined;
+        if (owner?.metadata) {
+          try {
+            const meta =
+              typeof owner.metadata === "string"
+                ? JSON.parse(owner.metadata)
+                : owner.metadata;
+            verified = !!meta.verified;
+            verifiedType = meta.verified_type || meta.verifiedType;
+            followerCount = meta.followerCount || 0;
+            followingCount = meta.followingCount || 0;
+            timezone = meta.timezone || timezone;
+          } catch {}
+        }
+        return {
+          ...app,
+          applicant: {
+            userId: owner?.id,
+            username: owner?.username,
+            name: owner?.displayName || app.team?.name,
+            profileImageUrl: owner?.profileImageUrl,
+            verified,
+            verifiedType,
+            followerCount,
+            followingCount,
+            timezone,
+          },
+        };
+      });
       const totalPages = Math.ceil(total / limit);
       return {
-        data: applications,
+        data: mappedApplications,
         pagination: {
           page,
           limit,
@@ -805,13 +981,14 @@ export class PrismaCampaignService {
   }
 
   /**
-   * Get the won campaign bid for a given campaign and team
+   * Get the won campaign participant for a given campaign and team
    */
   async getWonCampaignBidWithTeam(campaignId: string, teamId: string) {
-    return this.prisma.won_campaign_bids.findFirst({
+    // Find the participant for this campaign and team
+    return this.prisma.campaign_participants.findFirst({
       where: {
         campaignId,
-        OR: [{ winnerTeamId: teamId }, { ownerTeamId: teamId }],
+        teamId,
       },
       include: {
         campaign: {
@@ -822,19 +999,14 @@ export class PrismaCampaignService {
             maxRevisions: true,
           },
         },
-        winner: {
+        teams: {
           select: {
             id: true,
             name: true,
           },
         },
-        campaignOwner: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-        // sharedDraft: { ... } // Omitted/commented for now
+        // Optionally include sharedDraft if needed
+        sharedDraft: true,
       },
     });
   }
@@ -852,7 +1024,7 @@ export class PrismaCampaignService {
       const participants = await this.prisma.campaign_participants.findMany({
         where,
         include: {
-          socialAccount: {
+          teams: {
             select: {
               id: true,
               name: true,
@@ -971,9 +1143,15 @@ export class PrismaCampaignService {
 }
 
 // Export helper functions
-export function createCampaignService(prismaClient?: PrismaClient) {
+export function createCampaignService(
+  prismaClient?: PrismaClient,
+  dependencies?: {
+    draftsService?: PrismaDraftsService;
+    draftAccessService?: DraftAccessService;
+  }
+) {
   const client = prismaClient || new PrismaClient();
-  return new PrismaCampaignService(client);
+  return new PrismaCampaignService(client, dependencies);
 }
 
 export type CampaignServiceType = PrismaCampaignService;

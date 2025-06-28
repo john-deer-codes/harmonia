@@ -613,21 +613,21 @@ export class PrismaSlotService {
   }
 
   /**
-   * Get won campaign bid details by campaign ID and accepted creator ID
+   * Get campaign participant details by campaign ID and team ID
    * @param campaignId The ID of the campaign
-   * @param acceptedCreatorId The ID of the accepted creator
-   * @returns Won campaign bid details with related entities, or null if no won bid exists
+   * @param teamId The ID of the team
+   * @returns Campaign participant details with related entities, or null if no participant exists
    */
-  async getWonCampaignBidDetails(
+  async getCampaignParticipantDetails(
     campaignId: string,
-    acceptedCreatorId: string
+    teamId: string
   ): Promise<any> {
     try {
-      const wonCampaignBid = await this.prisma.won_campaign_bids.findUnique({
+      const participant = await this.prisma.campaign_participants.findUnique({
         where: {
-          campaignId_acceptedCreatorId: {
+          campaignId_teamId: {
             campaignId: campaignId,
-            acceptedCreatorId: acceptedCreatorId,
+            teamId: teamId,
           },
         },
         select: {
@@ -645,13 +645,11 @@ export class PrismaSlotService {
               baseFee: true,
             },
           },
-          campaignOwnerId: true,
-          campaignOwner: {
+          teams: {
             select: {
               name: true,
-              userId: true,
+              id: true,
               profileImageUrl: true,
-              verified: true,
             },
           },
           sharedDraft: {
@@ -663,31 +661,33 @@ export class PrismaSlotService {
         },
       });
 
-      if (!wonCampaignBid) {
+      if (!participant) {
         return null;
       }
 
-      return wonCampaignBid;
+      return participant;
     } catch (error) {
-      console.error("Error getting won campaign bid details:", error);
+      console.error("Error getting campaign participant details:", error);
       throw error;
     }
   }
 
   /**
-   * Get all won campaign bids for a specific campaign
+   * Get all campaign participants for a specific campaign
    * @param campaignId The ID of the campaign
-   * @returns Array of won campaign bid details with related entities
+   * @returns Array of campaign participant details with related entities
    */
-  async getWonCampaignBidsByCampaignId(campaignId: string): Promise<any[]> {
+  async getCampaignParticipantsByCampaignId(
+    campaignId: string
+  ): Promise<any[]> {
     try {
-      const wonCampaignBids = await this.prisma.won_campaign_bids.findMany({
+      const participants = await this.prisma.campaign_participants.findMany({
         where: {
           campaignId: campaignId,
         },
         select: {
           id: true,
-          acceptedCreatorId: true,
+          teamId: true,
           maxRevisions: true,
           revisionsUsed: true,
           isSubmitted: true,
@@ -702,21 +702,11 @@ export class PrismaSlotService {
               baseFee: true,
             },
           },
-          campaignOwner: {
+          teams: {
             select: {
               name: true,
-              userId: true,
+              id: true,
               profileImageUrl: true,
-              verified: true,
-            },
-          },
-          campaignCreator: {
-            select: {
-              name: true,
-              username: true,
-              userId: true,
-              profileImageUrl: true,
-              verified: true,
             },
           },
           sharedDraft: {
@@ -731,9 +721,12 @@ export class PrismaSlotService {
         },
       });
 
-      return wonCampaignBids;
+      return participants;
     } catch (error) {
-      console.error("Error getting won campaign bids by campaign ID:", error);
+      console.error(
+        "Error getting campaign participants by campaign ID:",
+        error
+      );
       throw error;
     }
   }

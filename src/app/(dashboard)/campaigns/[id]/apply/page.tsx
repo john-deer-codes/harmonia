@@ -46,6 +46,7 @@ import { useTransactionToast } from "@/components/ui/ui-layout";
 import toast from "react-hot-toast";
 import { draftStorage, TwitterUserDetails } from "@/utils/localStorage";
 import { ca } from "date-fns/locale";
+import { useUserAccount } from "@/components/editor/context/account";
 
 // Simplified form interface
 interface ApplicationFormData {
@@ -82,6 +83,7 @@ export default function CampaignApplication({
   const router = useRouter();
   const { connected } = useWallet();
   const transactionToast = useTransactionToast();
+  const userAccount = useUserAccount();
 
   // Hooks for data fetching and mutations
   const {
@@ -268,15 +270,25 @@ export default function CampaignApplication({
   // Submit application
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!validateForm() || !campaign || !userProfile) {
       return;
     }
-
+    const currentSocialAccount =
+      userAccount.getCurrentSocialAccount &&
+      userAccount.getCurrentSocialAccount();
+    if (
+      !currentSocialAccount ||
+      !currentSocialAccount.id ||
+      !currentSocialAccount.provider
+    ) {
+      toast.error(
+        "No active social account selected. Please select a social account."
+      );
+      return;
+    }
     try {
       // Filter out empty links
       const validMediaLinks = formData.mediaLinks.filter((link) => link.trim());
-
       // Submit application
       await applyToCampaign({
         campaignId: params.id,
@@ -285,8 +297,10 @@ export default function CampaignApplication({
         engagementStats: {
           recentPostPerformance: formData.recentPostPerformance,
         },
+        teamId: userAccount.currentTeamId,
+        socialAccountId: currentSocialAccount.id,
+        provider: currentSocialAccount.provider,
       });
-
       toast.success("Application submitted successfully!");
       router.push("/dashboard?tab=applications");
     } catch (error) {

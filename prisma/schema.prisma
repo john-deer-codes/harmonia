@@ -117,6 +117,8 @@ model social_accounts {
     error_logs              error_logs[]
     audit_logs              audit_logs[]
     draft_access_logs       draft_access_logs[]
+    campaign_applications   campaign_applications[]
+    campaign_participants   campaign_participants[]
 
     @@unique([provider, providerUserId]) // Each platform account can only be connected once
     @@index([userId])
@@ -446,16 +448,17 @@ model shared_drafts {
     updatedAt DateTime @updatedAt
 
     // Relationships
-    socialAccount     social_accounts     @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    draft             drafts              @relation(fields: [draftId], references: [id], onDelete: Cascade)
-    slot              slots?              @relation(fields: [slotId], references: [id])
-    restrictedTeam    teams?              @relation("RestrictedShares", fields: [restrictedToTeamId], references: [id])
-    comments          draft_comments[]
-    accessLogs        draft_access_logs[]
-    teams             teams?              @relation(fields: [teamsId], references: [id])
-    teamsId           String?
-    won_campaign_bids won_campaign_bids?
-    won_auction_bids  won_auction_bids?
+    socialAccount         social_accounts        @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    draft                 drafts                 @relation(fields: [draftId], references: [id], onDelete: Cascade)
+    slot                  slots?                 @relation(fields: [slotId], references: [id])
+    restrictedTeam        teams?                 @relation("RestrictedShares", fields: [restrictedToTeamId], references: [id])
+    comments              draft_comments[]
+    accessLogs            draft_access_logs[]
+    teams                 teams?                 @relation(fields: [teamsId], references: [id])
+    teamsId               String?
+    won_auction_bids      won_auction_bids?
+    won_campaign_bidsId   String?
+    campaign_participants campaign_participants?
 
     @@index([accessToken])
     @@index([socialAccountId])
@@ -563,9 +566,7 @@ model teams {
     campaign_participations campaign_participants[]
 
     // Campaign bidding relationships
-    won_campaign_slots   won_campaign_bids[] @relation("CampaignSlotCreator")
-    owned_campaign_slots won_campaign_bids[] @relation("CampaignSlotOwner")
-    shared_drafts        shared_drafts[]
+    shared_drafts shared_drafts[]
 
     @@index([ownerSocialAccountId])
     @@map("teams")
@@ -708,7 +709,6 @@ model campaigns {
     applications            campaign_applications[]
     participants            campaign_participants[]
     drafts                  drafts[]
-    won_bids                won_campaign_bids[]
     notifications           notifications[]
     engagement_metrics      engagement_metrics[]
     engagement_aggregations engagement_aggregations[]
@@ -724,6 +724,7 @@ model campaigns {
 model campaign_applications {
     id              String                    @id @default(cuid())
     campaignId      String
+    socialAccountId String
     teamId          String
     status          CampaignApplicationStatus @default(pending)
     pitch           String?
@@ -735,9 +736,9 @@ model campaign_applications {
     rejectionReason String?
 
     // Relationships
-    campaign      campaigns          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-    socialAccount teams              @relation(fields: [teamId], references: [id], onDelete: Cascade)
-    wonSlot       won_campaign_bids?
+    campaign      campaigns       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    team          teams           @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
     @@unique([campaignId, teamId])
     @@index([campaignId])
@@ -746,13 +747,15 @@ model campaign_applications {
     @@map("campaign_applications")
 }
 
-/// Won campaign slots with full relationships
-model won_campaign_bids {
-    id            String  @id @default(cuid())
-    campaignId    String
-    winnerTeamId  String
-    ownerTeamId   String // Campaign owner (brand)
-    applicationId String? @unique // Reference to the campaign application
+/// Approved campaign participants
+model campaign_participants {
+    id         String @id @default(cuid())
+    campaignId String
+
+    // 
+    socialAccountId String
+    teamId          String
+    status          String @default("active") // active, completed, removed
 
     // Content delivery
     sharedDraftId String?   @unique // Reference to shared draft for collaboration 
@@ -760,50 +763,26 @@ model won_campaign_bids {
     isSubmitted   Boolean   @default(false)
     deliveredAt   DateTime?
 
-    paymentStatus PaymentStatus @default(pending)
-    paymentType   PaymentType   @default(campaign_base)
-
-    // Blockchain
-    contractAddress String?
-    escrowReleased  Boolean @default(false)
-
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
-
-    // Relationships
-    campaign      campaigns              @relation(fields: [campaignId], references: [id])
-    application   campaign_applications? @relation(fields: [applicationId], references: [id])
-    winner        teams                  @relation("CampaignSlotCreator", fields: [winnerTeamId], references: [id])
-    campaignOwner teams                  @relation("CampaignSlotOwner", fields: [ownerTeamId], references: [id])
-    sharedDraft   shared_drafts?         @relation(fields: [sharedDraftId], references: [id], onDelete: SetNull)
-
-    @@index([campaignId])
-    @@index([winnerTeamId])
-    @@index([ownerTeamId])
-    @@index([paymentStatus])
-    @@index([applicationId])
-    @@map("won_campaign_bids")
-}
-
-/// Approved campaign participants
-model campaign_participants {
-    id              String        @id @default(cuid())
-    campaignId      String
-    teamId          String
-    status          String        @default("active") // active, completed, removed
+    //    Payments
     agreedBaseFee   Float
     paymentStatus   PaymentStatus @default(pending)
+    paymentType     PaymentType   @default(campaign_base)
     contractAddress String? // On-chain contract
+    escrowReleased  Boolean       @default(false)
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
     // Relationships
-    campaign      campaigns @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-    socialAccount teams     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+    campaign      campaigns       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    sharedDraft   shared_drafts?  @relation(fields: [sharedDraftId], references: [id], onDelete: SetNull)
+    teams         teams?          @relation(fields: [teamsId], references: [id])
+    teamsId       String?
 
     @@unique([campaignId, teamId])
     @@index([campaignId])
+    @@index([paymentStatus])
     @@index([teamId])
     @@map("campaign_participants")
 }

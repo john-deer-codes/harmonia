@@ -87,57 +87,43 @@ export async function PATCH(
       );
     }
 
-    // Get the won campaign bid with all necessary details
-    const wonCampaignBid = await prismaDb.won_campaign_bids.findFirst({
-      where: {
-        campaignId: params.campaignId,
-        OR: [
-          { winnerTeamId: teamId }, // Team can submit
-          { ownerTeamId: teamId }, // Campaign owner team can review
-        ],
-      },
-      include: {
-        campaign: {
-          select: {
-            name: true,
-            endDate: true,
-            ownerTeamId: true,
-            maxRevisions: true,
-          },
+    // Get the won campaign participant with all necessary details
+    const wonCampaignParticipant =
+      await prismaDb.campaign_participants.findFirst({
+        where: {
+          campaignId: params.campaignId,
+          teamId: teamId,
         },
-        winner: {
-          select: {
-            id: true,
-            name: true,
+        include: {
+          campaign: {
+            select: {
+              name: true,
+              endDate: true,
+              ownerTeamId: true,
+              maxRevisions: true,
+            },
           },
+          teams: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          sharedDraft: true,
         },
-        campaignOwner: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-        /* sharedDraft: {
-          select: {
-            id: true,
-            draftId: true,
-            accessToken: true,
-            status: true,
-          },
-        }, */
-      },
-    });
+      });
 
-    if (!wonCampaignBid) {
+    if (!wonCampaignParticipant) {
       return NextResponse.json(
-        { error: "Campaign slot not found or not authorized" },
+        { error: "Campaign participant not found or not authorized" },
         { status: 404 }
       );
     }
 
     // Check specific authorization based on action
-    const isCreatorTeam = wonCampaignBid.winnerTeamId === teamId;
-    const isCampaignOwnerTeam = wonCampaignBid.ownerTeamId === teamId;
+    const isCreatorTeam = wonCampaignParticipant.teamId === teamId;
+    const isCampaignOwnerTeam =
+      wonCampaignParticipant.campaign.ownerTeamId === teamId;
 
     if (!isCreatorTeam && !isCampaignOwnerTeam) {
       return NextResponse.json({ error: "Not authorized" }, { status: 403 });
@@ -146,7 +132,7 @@ export async function PATCH(
     // Only creators can submit content
     if (isSubmitted && !isCreatorTeam) {
       return NextResponse.json(
-        { error: "Only winning team can submit content" },
+        { error: "Only participating team can submit content" },
         { status: 403 }
       );
     }
@@ -171,20 +157,6 @@ export async function PATCH(
       updateData.isSubmitted = isSubmitted;
       if (isSubmitted) {
         updateData.status = "pending_approval";
-        // DRAFT LOGIC COMMENTED OUT
-        // if (wonCampaignBid.sharedDraft) {
-        //   try {
-        //     await prismaDb.shared_drafts.update({
-        //       where: { accessToken: wonCampaignBid.sharedDraft.accessToken },
-        //       data: { status: "pending_approval" },
-        //     });
-        //   } catch (error) {
-        //     console.error(
-        //       "Error updating shared draft status on submission:",
-        //       error
-        //     );
-        //   }
-        // }
       }
     }
 
@@ -192,7 +164,8 @@ export async function PATCH(
     if (sendBackForRevisions && isCampaignOwnerTeam) {
       // Check if creator has remaining revisions
       if (
-        wonCampaignBid.revisionsUsed >= wonCampaignBid.campaign.maxRevisions
+        wonCampaignParticipant.revisionsUsed >=
+        wonCampaignParticipant.campaign.maxRevisions
       ) {
         return NextResponse.json(
           { error: "Maximum number of revisions reached" },
@@ -203,173 +176,28 @@ export async function PATCH(
       updateData.isSubmitted = false;
       updateData.status = "draft";
       incrementRevision = true;
-
-      // DRAFT LOGIC COMMENTED OUT
-      // if (wonCampaignBid.sharedDraft) {
-      //   try {
-      //     const sharedDraftData = await prismaDb.shared_drafts.findUnique({
-      //       where: { accessToken: wonCampaignBid.sharedDraft.accessToken },
-      //       select: {
-      //         id: true,
-      //         draftId: true,
-      //       },
-      //     });
-      //     if (sharedDraftData) {
-      //       await prismaDb.shared_drafts.update({
-      //         where: { id: sharedDraftData.id },
-      //         data: { status: "draft" },
-      //       });
-      //       await prismaDb.draft_threads.update({
-      //         where: { id: sharedDraftData.draftId },
-      //         data: { status: "draft" },
-      //       });
-      //       await prismaDb.draft_tweets.findMany({
-      //         where: { threadId: sharedDraftData.draftId },
-      //       });
-      //     }
-      //   } catch (error) {
-      //     console.error(
-      //       "Error updating draft content status during revision:",
-      //       error
-      //     );
-      //   }
-      // }
     }
 
     // Handle approval and scheduling
-    // if (approve && isCampaignOwnerTeam && wonCampaignBid.sharedDraft) {
-    //   shouldSchedule = true;
-    //   updateData.status = "approved";
-    // }
     if (approve && isCampaignOwnerTeam) {
       updateData.status = "approved";
     }
 
     // Update revision count if needed
     if (incrementRevision) {
-      updateData.revisionsUsed = wonCampaignBid.revisionsUsed + 1;
+      updateData.revisionsUsed = wonCampaignParticipant.revisionsUsed + 1;
     }
 
-    // Update the won campaign bid
-    const updatedWonCampaignBid = await prismaDb.won_campaign_bids.update({
-      where: { id: wonCampaignBid.id },
-      data: updateData,
-    });
-
-    // SCHEDULING AND DRAFT LOGIC COMMENTED OUT
-    // if (shouldSchedule && wonCampaignBid.sharedDraft) {
-    //   try {
-    //     const sharedDraftData = await prismaDb.shared_drafts.findUnique({
-    //       where: { accessToken: wonCampaignBid.sharedDraft.accessToken },
-    //       select: {
-    //         id: true,
-    //         draftId: true,
-    //       },
-    //     });
-    //     if (!sharedDraftData) {
-    //       return NextResponse.json(
-    //         { error: "Shared draft not found" },
-    //         { status: 404 }
-    //       );
-    //     }
-    //     const scheduledDateTime = wonCampaignBid.campaign.endDate;
-    //     const threadData = await prismaDb.draft_threads.findUnique({
-    //       where: { id: sharedDraftData.draftId },
-    //       include: { tweets: true },
-    //     });
-    //     if (threadData) {
-    //       const schedulingPayload = {
-    //         type: "thread",
-    //         thread: {
-    //           id: threadData.id,
-    //           tweetIds: JSON.parse(threadData.tweetIds),
-    //           scheduledFor: scheduledDateTime,
-    //           status: "scheduled",
-    //           createdAt: new Date().toISOString(),
-    //           userId: wonCampaignBid.acceptedCreatorId,
-    //         },
-    //         tweets: threadData.tweets.map((tweet) => ({
-    //           id: tweet.id,
-    //           content: tweet.content,
-    //           media: tweet.mediaMetadata ? tweet.mediaMetadata : undefined,
-    //           scheduledFor: scheduledDateTime,
-    //           threadId: threadData.id,
-    //           position: tweet.position || 0,
-    //           status: "scheduled",
-    //           createdAt: new Date().toISOString(),
-    //           userId: wonCampaignBid.acceptedCreatorId,
-    //         })),
-    //       };
-    //       await scheduledThreadsService.saveScheduledThread(
-    //         schedulingPayload.thread as ScheduledThread
-    //       );
-    //       await prismaDb.draft_threads.update({
-    //         where: { id: sharedDraftData.draftId },
-    //         data: {
-    //           status: "scheduled",
-    //           scheduledFor: scheduledDateTime,
-    //         },
-    //       });
-    //     }
-    //     await prismaDb.shared_drafts.update({
-    //       where: { id: sharedDraftData.id },
-    //       data: { status: "scheduled" },
-    //     });
-    //     await prismaDb.won_campaign_bids.update({
-    //       where: { id: wonCampaignBid.id },
-    //       data: { status: "scheduled" },
-    //     });
-    //   } catch (error) {
-    //     console.error("Error scheduling approved campaign content:", error);
-    //     return NextResponse.json(
-    //       { error: "Failed to schedule approved content" },
-    //       { status: 500 }
-    //     );
-    //   }
-    // }
-
-    // NOTIFICATION LOGIC COMMENTED OUT
-    // try {
-    //   if (isSubmitted && isCreatorTeam) {
-    //     await notificationService.createCampaignContentSubmittedNotification(
-    //       params.campaignId,
-    //       wonCampaignBid.ownerTeamId,
-    //       wonCampaignBid.campaign.name,
-    //       wonCampaignBid.winner.name,
-    //       wonCampaignBid.winnerTeamId,
-    //       wonCampaignBid.sharedDraft?.accessToken
-    //     );
-    //   }
-    //   if (sendBackForRevisions && isCampaignOwnerTeam) {
-    //     await notificationService.createCampaignRevisionRequestedNotification(
-    //       params.campaignId,
-    //       wonCampaignBid.winnerTeamId,
-    //       wonCampaignBid.campaign.name,
-    //       wonCampaignBid.campaignOwner.name,
-    //       wonCampaignBid.ownerTeamId,
-    //       updatedWonCampaignBid.revisionsUsed,
-    //       updatedWonCampaignBid.maxRevisions,
-    //       rejectionReason,
-    //       wonCampaignBid.sharedDraft?.draftId
-    //     );
-    //   }
-    //   if (approve && isCampaignOwnerTeam) {
-    //     await notificationService.createCampaignContentApprovedNotification(
-    //       params.campaignId,
-    //       wonCampaignBid.winnerTeamId,
-    //       wonCampaignBid.campaign.name,
-    //       wonCampaignBid.campaignOwner.name,
-    //       wonCampaignBid.ownerTeamId,
-    //       wonCampaignBid.campaign.endDate
-    //     );
-    //   }
-    // } catch (notificationError) {
-    //   console.error("Error creating notifications:", notificationError);
-    // }
+    // Update the campaign participant
+    const updatedCampaignParticipant =
+      await prismaDb.campaign_participants.update({
+        where: { id: wonCampaignParticipant.id },
+        data: updateData,
+      });
 
     return NextResponse.json({
       success: true,
-      data: updatedWonCampaignBid,
+      data: updatedCampaignParticipant,
       message: isSubmitted
         ? "Content submitted for review"
         : sendBackForRevisions

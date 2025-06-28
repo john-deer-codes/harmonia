@@ -198,7 +198,8 @@ const getCampaignAction = (campaign: Campaign) => {
 export default function CampaignMarketplace() {
   const router = useRouter();
   const { connected, publicKey } = useWallet();
-  const { currentTeamId, getCurrentTeam } = useUserAccount();
+  const { currentTeamId, getCurrentTeam, getCurrentSocialAccount } =
+    useUserAccount();
   const {
     isPending: isCampaignApplicationPending,
     data: campaignApplicationData,
@@ -528,15 +529,23 @@ export default function CampaignMarketplace() {
       toast.error("Please connect your wallet to apply for campaigns");
       return;
     }
-
+    const currentSocialAccount =
+      getCurrentSocialAccount && getCurrentSocialAccount();
+    if (!currentTeamId || !currentSocialAccount) {
+      toast.error("Please select a team and social account to apply.");
+      return;
+    }
     if (campaignType !== "approval") {
       // For open and bounty campaigns
       const response = await applyToCampaign({
         campaignId,
         pitch: "",
         engagementStats: [],
+        teamId: currentTeamId,
+        socialAccountId: currentSocialAccount.id,
+        provider: currentSocialAccount.provider,
       });
-      if (response) {
+      if (response && response.draftId) {
         const contentId = response.draftId;
         router.push(`/content/editor/twitter?content=${contentId}`);
       }
@@ -1146,16 +1155,19 @@ export default function CampaignMarketplace() {
                   <div className="w-full space-y-2">
                     {(() => {
                       const { label, enabled } = getCampaignAction(campaign);
+                      const isLoading = isCampaignApplicationPending;
+                      const isDisabled = !enabled || isLoading;
+
                       return (
                         <Button
                           className={
-                            enabled
+                            enabled && !isLoading
                               ? "w-full bg-blue-600 hover:bg-blue-700 text-white"
                               : "w-full bg-neutral-700 text-neutral-400 cursor-not-allowed"
                           }
-                          disabled={!enabled}
+                          disabled={isDisabled}
                           onClick={
-                            enabled
+                            enabled && !isLoading
                               ? (e) => {
                                   e.stopPropagation();
                                   handleApply(
@@ -1167,14 +1179,21 @@ export default function CampaignMarketplace() {
                               : undefined
                           }
                           onKeyDown={
-                            enabled
+                            enabled && !isLoading
                               ? (e) => {
                                   e.stopPropagation();
                                 }
                               : undefined
                           }
                         >
-                          {label}
+                          {isLoading ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              Applying...
+                            </>
+                          ) : (
+                            label
+                          )}
                         </Button>
                       );
                     })()}

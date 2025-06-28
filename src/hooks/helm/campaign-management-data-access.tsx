@@ -735,10 +735,16 @@ export function useCampaignApplications({
   campaignId,
   page = 1,
   limit = 20,
+  teamId,
+  status,
+  searchTerm,
 }: {
   campaignId: string;
   page?: number;
   limit?: number;
+  teamId?: string;
+  status?: string;
+  searchTerm?: string;
 }) {
   const { cluster } = useCluster();
 
@@ -746,7 +752,7 @@ export function useCampaignApplications({
     queryKey: [
       "helm",
       "campaign-applications",
-      { cluster, campaignId, page, limit },
+      { cluster, campaignId, page, limit, teamId, status, searchTerm },
     ],
     queryFn: async () => {
       try {
@@ -756,6 +762,9 @@ export function useCampaignApplications({
           page: page.toString(),
           limit: limit.toString(),
         });
+        if (teamId) params.append("teamId", teamId);
+        if (status && status !== "all") params.append("status", status);
+        if (searchTerm) params.append("searchTerm", searchTerm);
 
         const response = await fetch(
           `/api/campaigns/${campaignId}/applications?${params.toString()}`
@@ -765,14 +774,13 @@ export function useCampaignApplications({
         }
 
         const data = await response.json();
-        console.dir(data, { depth: null });
         return data;
       } catch (error) {
         console.error("Failed to fetch campaign applications:", error);
         throw error;
       }
     },
-    enabled: !!campaignId,
+    enabled: !!campaignId && !!teamId,
   });
 }
 
@@ -786,11 +794,17 @@ export function useApplyToCampaign() {
       pitch,
       mediaLinks,
       engagementStats,
+      teamId,
+      socialAccountId,
+      provider,
     }: {
       campaignId: string;
       pitch: string;
       mediaLinks?: string[];
       engagementStats?: any;
+      teamId?: string;
+      socialAccountId: string;
+      provider: string;
     }) => {
       try {
         const response = await fetch(
@@ -804,15 +818,16 @@ export function useApplyToCampaign() {
               pitch,
               mediaLinks,
               engagementStats,
+              teamId,
+              socialAccountId,
+              provider,
             }),
           }
         );
-
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(errorData.error || "Failed to apply to campaign");
         }
-
         return await response.json();
       } catch (error) {
         console.error("Failed to apply to campaign:", error);

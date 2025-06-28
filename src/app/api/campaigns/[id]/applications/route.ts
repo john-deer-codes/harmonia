@@ -7,14 +7,14 @@ import { PaginationOptions } from "@/lib/db/services/common";
 // GET /api/campaigns/[id]/applications - List all applications for a campaign (team-based)
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getCurrentUser();
     if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
-    const campaignId = params.id;
+    const { id: campaignId } = await params;
     const { searchParams } = new URL(request.url);
     const teamId = searchParams.get("teamId");
     if (!teamId) {
@@ -52,9 +52,17 @@ export async function GET(
       pagination.orderDirection = searchParams.get("orderDirection") as
         | "asc"
         | "desc";
+    // Filters
+    const filters: any = { campaignId };
+    if (searchParams.get("status") && searchParams.get("status") !== "all") {
+      filters.status = searchParams.get("status");
+    }
+    if (searchParams.get("searchTerm")) {
+      filters.searchTerm = searchParams.get("searchTerm");
+    }
     // Use unified listApplications method
     const applications = await campaignService.listApplications(
-      { campaignId },
+      filters,
       pagination
     );
     return NextResponse.json(applications);
@@ -67,19 +75,33 @@ export async function GET(
 // POST /api/campaigns/[id]/applications - Apply to a campaign (team-based)
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getCurrentUser();
     if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
-    const campaignId = params.id;
+    const { id: campaignId } = await params;
     const body = await request.json();
     const teamId = body.teamId;
+    const socialAccountId = body.socialAccountId;
+    const provider = body.provider;
     if (!teamId) {
       return NextResponse.json(
         { error: "teamId is required" },
+        { status: 400 }
+      );
+    }
+    if (!socialAccountId) {
+      return NextResponse.json(
+        { error: "socialAccountId is required" },
+        { status: 400 }
+      );
+    }
+    if (!provider) {
+      return NextResponse.json(
+        { error: "provider is required" },
         { status: 400 }
       );
     }
@@ -142,15 +164,16 @@ export async function POST(
       }
     }
     // Apply to campaign (unified method)
-    const applicationId = await campaignService.applyToCampaign({
+    const result = await campaignService.applyToCampaign({
       campaignId,
       teamId,
       pitch: body.pitch ? body.pitch.trim() : undefined,
       portfolioLinks: body.mediaLinks || [],
       engagementStats: body.engagementStats,
-      // Add any other fields as needed
+      socialAccountId,
+      provider,
     });
-    return NextResponse.json({ applicationId });
+    return NextResponse.json(result);
   } catch (error: any) {
     console.error(`Error in POST /api/campaigns/[id]/applications:`, error);
     return NextResponse.json({ error: error.message }, { status: 500 });

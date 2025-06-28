@@ -7,7 +7,7 @@ import type { CampaignStatus } from "@prisma/client";
 // GET /api/campaigns/[id] - Get a specific campaign
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     // Get user data from session
@@ -16,7 +16,8 @@ export async function GET(
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const campaignId = params.id;
+    // Always await params (Next.js 14+)
+    const { id: campaignId } = await context.params;
 
     // Get campaign details
     const campaign = await campaignService.getCampaignById(campaignId);
@@ -30,7 +31,12 @@ export async function GET(
 
     return NextResponse.json(campaign);
   } catch (error: any) {
-    console.error(`Error in GET /api/campaigns/${params.id}:`, error);
+    // Use campaignId if available for error logging
+    let campaignId = "unknown";
+    try {
+      campaignId = (await context.params).id;
+    } catch {}
+    console.error(`Error in GET /api/campaigns/${campaignId}:`, error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
@@ -38,7 +44,7 @@ export async function GET(
 // PATCH /api/campaigns/[id] - Update campaign details, status, blockchain ID, or application period
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getCurrentUser();
@@ -46,7 +52,8 @@ export async function PATCH(
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const campaignId = params.id;
+    // Always await params (Next.js 14+)
+    const { id: campaignId } = await context.params;
     const body = await request.json();
 
     // Require teamId from client
@@ -121,7 +128,11 @@ export async function PATCH(
     const updatedCampaign = await campaignService.getCampaignById(campaignId);
     return NextResponse.json(updatedCampaign);
   } catch (error: any) {
-    console.error(`Error in PATCH /api/campaigns/${params.id}:`, error);
+    let campaignId = "unknown";
+    try {
+      campaignId = (await context.params).id;
+    } catch {}
+    console.error(`Error in PATCH /api/campaigns/${campaignId}:`, error);
     // Handle specific error types
     if (error.message.includes("Unauthorized")) {
       return NextResponse.json({ error: error.message }, { status: 403 });
@@ -142,7 +153,7 @@ export async function PATCH(
 // DELETE /api/campaigns/[id] - Cancel or delete a campaign
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getCurrentUser();
@@ -150,7 +161,8 @@ export async function DELETE(
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const campaignId = params.id;
+    // Always await params (Next.js 14+)
+    const { id: campaignId } = await context.params;
     const { searchParams } = new URL(request.url);
     const forceDelete = searchParams.get("force") === "true";
     const teamId = searchParams.get("teamId");
@@ -213,7 +225,11 @@ export async function DELETE(
       return NextResponse.json({ success: true, cancelled: true });
     }
   } catch (error: any) {
-    console.error(`Error in DELETE /api/campaigns/${params.id}:`, error);
+    let campaignId = "unknown";
+    try {
+      campaignId = (await context.params).id;
+    } catch {}
+    console.error(`Error in DELETE /api/campaigns/${campaignId}:`, error);
 
     // Handle specific error types
     if (error.message.includes("Unauthorized")) {

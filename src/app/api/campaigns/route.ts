@@ -216,6 +216,10 @@ export async function GET(request: NextRequest) {
       filters.excludeOwned = searchParams.get("excludeOwned")!;
     }
 
+    if (searchParams.get("hasAvailableSlots") === "true") {
+      filters.hasAvailableSlots = true;
+    }
+
     // Build pagination options
     const pagination: PaginationOptions = {};
 

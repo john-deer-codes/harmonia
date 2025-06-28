@@ -50,6 +50,8 @@ import {
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { draftStorage } from "@/utils/localStorage";
 import toast from "react-hot-toast";
+import { useUserAccount } from "@/components/editor/context/account";
+import { useApplyToCampaign } from "@/hooks/helm/campaign-management-data-access";
 
 export default function CampaignDetailPage({
   params,
@@ -64,6 +66,12 @@ export default function CampaignDetailPage({
   const { connected, publicKey } = useWallet();
   const { program, programId } = useHelmProgram();
   const transactionToast = useTransactionToast();
+  const { currentTeamId, getCurrentSocialAccount } = useUserAccount();
+  const {
+    isPending: isCampaignApplicationPending,
+    data: campaignApplicationData,
+    mutateAsync: applyToCampaign,
+  } = useApplyToCampaign();
 
   // Use the campaign hooks from your data access layer
   const [twitterId, setTwitterId] = useState<string>("demo-twitter-account");
@@ -140,12 +148,28 @@ export default function CampaignDetailPage({
     }
   }, [campaignDetails, isLoadingCampaign, campaignId]);
 
-  // Determine if the current user is the campaign owner
-  const isOwner = twitterId === campaignDetails?.ownerId;
+  // Debug: Log campaignDetails and currentTeamId
+  useEffect(() => {
+    console.log("[DEBUG] campaignDetails:", campaignDetails);
+    console.log("[DEBUG] currentTeamId:", currentTeamId);
+  }, [campaignDetails, currentTeamId]);
+
+  // Determine if the current user is the campaign owner (by twitterId or team)
+  const isOwner =
+    twitterId === campaignDetails?.ownerId ||
+    (typeof campaignDetails?.ownerId === "string" &&
+      currentTeamId &&
+      campaignDetails.ownerId === currentTeamId);
 
   // Check if user can apply/join this campaign
   const canApplyOrJoin =
-    connected && !isOwner && campaignDetails?.status === "active";
+    connected &&
+    !isOwner &&
+    campaignDetails?.status === "accepting_apps" &&
+    (!campaignDetails?.ownerId ||
+      typeof campaignDetails.ownerId !== "string" ||
+      !currentTeamId ||
+      campaignDetails.ownerId !== currentTeamId);
 
   // Handle edit campaign (owner only)
   const handleEditCampaign = () => {
@@ -163,12 +187,32 @@ export default function CampaignDetailPage({
   };
 
   // Handle create content (for open campaigns)
-  const handleCreateContent = () => {
+  const handleCreateContent = async () => {
     if (!canApplyOrJoin) {
       toast.error("Please connect your wallet to create content");
       return;
     }
-    router.push(`/campaigns/${campaignId}/create`);
+    const currentSocialAccount =
+      getCurrentSocialAccount && getCurrentSocialAccount();
+    if (!currentTeamId || !currentSocialAccount) {
+      toast.error("Please select a team and social account to start creating.");
+      return;
+    }
+    try {
+      const response = await applyToCampaign({
+        campaignId,
+        pitch: "",
+        engagementStats: [],
+        teamId: currentTeamId,
+        socialAccountId: currentSocialAccount.id,
+        provider: currentSocialAccount.provider,
+      });
+      if (response && response.draftId) {
+        router.push(`/content/editor/twitter?content=${response.draftId}`);
+      }
+    } catch (error) {
+      toast.error("Failed to start creating content. Please try again.");
+    }
   };
 
   // Handle share campaign
@@ -469,27 +513,51 @@ export default function CampaignDetailPage({
               Share
             </Button>
             <span className="mx-2 h-6 w-px bg-neutral-800 inline-block align-middle"></span>
-            <Button
-              className={
-                campaignDetails.status === "accepting_apps"
-                  ? "bg-blue-500 hover:bg-blue-600 text-white"
-                  : "bg-neutral-800 text-neutral-400 cursor-not-allowed border border-neutral-800"
-              }
-              disabled={campaignDetails.status !== "accepting_apps"}
-              onClick={() => {
-                if (campaignDetails.status === "accepting_apps") {
-                  router.push(`/campaigns/${campaignId}/apply`);
-                }
-              }}
-            >
-              <Check className="mr-2 h-4 w-4" />
-              {campaignDetails.status === "accepting_apps"
-                ? "Apply Now"
-                : applicationPeriod.appStart &&
-                    Date.now() < applicationPeriod.appStart
-                  ? "Applications Not Started"
-                  : "Applications Closed"}
-            </Button>
+            {/* Only show Apply Now or Start Creating if current team does NOT own the campaign */}
+            {!(currentTeamId && campaignDetails.ownerId === currentTeamId) && (
+              <>
+                {campaignDetails.campaignType === "approval" ? (
+                  <Button
+                    className={
+                      canApplyOrJoin
+                        ? "bg-blue-500 hover:bg-blue-600 text-white"
+                        : "bg-neutral-800 text-neutral-400 cursor-not-allowed border border-neutral-800"
+                    }
+                    disabled={!canApplyOrJoin}
+                    onClick={() => {
+                      if (canApplyOrJoin) {
+                        router.push(`/campaigns/${campaignId}/apply`);
+                      }
+                    }}
+                  >
+                    <Check className="mr-2 h-4 w-4" />
+                    {campaignDetails.status === "accepting_apps"
+                      ? "Apply Now"
+                      : applicationPeriod.appStart &&
+                          Date.now() < applicationPeriod.appStart
+                        ? "Applications Not Started"
+                        : "Applications Closed"}
+                  </Button>
+                ) : (
+                  <Button
+                    className={
+                      canApplyOrJoin
+                        ? "bg-green-500 hover:bg-green-600 text-white"
+                        : "bg-neutral-800 text-neutral-400 cursor-not-allowed border border-neutral-800"
+                    }
+                    disabled={!canApplyOrJoin}
+                    onClick={() => {
+                      if (canApplyOrJoin) {
+                        handleCreateContent();
+                      }
+                    }}
+                  >
+                    <Zap className="mr-2 h-4 w-4" />
+                    Start Creating
+                  </Button>
+                )}
+              </>
+            )}
             {isOwner && (
               <Button
                 className="bg-blue-500 hover:bg-blue-600 text-white"
@@ -499,16 +567,8 @@ export default function CampaignDetailPage({
                 Edit Campaign
               </Button>
             )}
-            {canApplyOrJoin && campaignDetails.campaignType === "open" && (
-              <Button
-                className="bg-green-500 hover:bg-green-600 text-white"
-                onClick={handleCreateContent}
-              >
-                <Zap className="mr-2 h-4 w-4" />
-                Start Creating
-              </Button>
-            )}
-            {!connected && (
+            {/* Remove duplicate Start Creating button below, as it's now handled above */}
+            {/* {!connected && (
               <Button
                 variant="outline"
                 className="bg-transparent border border-neutral-800 text-neutral-400 cursor-not-allowed"
@@ -516,7 +576,7 @@ export default function CampaignDetailPage({
               >
                 Connect Wallet to Join
               </Button>
-            )}
+            )} */}
           </div>
         </div>
 

@@ -47,6 +47,9 @@ import {
   createTwitterUserPoolService,
 } from "./twitter_user_pool_service";
 import { PrismaTeamService, createTeamService } from "./team-service";
+import { createDraftsService, PrismaDraftsService } from "./drafts_service";
+import { DraftAccessService } from "@/services/sharing/draft-access-service";
+import { createContentService, PrismaContentService } from "./content_service";
 
 // Service instances
 let draftThreadsService: PrismaDraftThreadsService;
@@ -64,6 +67,9 @@ let slotService: PrismaSlotService;
 let engagementAggregationService: PrismaEngagementAggregationService;
 let twitterUserPoolService: PrismaTwitterUserPoolService;
 let teamService: PrismaTeamService;
+let draftsService: PrismaDraftsService;
+let contentService: PrismaContentService;
+let draftAccessService: DraftAccessService;
 
 // Initialize all services
 function initializeServices() {
@@ -93,7 +99,10 @@ function initializeServices() {
     publishedContentService = createPublishedContentService(prismaDb);
   }
   if (!campaignService) {
-    campaignService = createCampaignService(prismaDb);
+    campaignService = createCampaignService(prismaDb, {
+      draftsService: draftsService || createDraftsService(prismaDb),
+      draftAccessService: draftAccessService || new DraftAccessService(),
+    });
   }
   if (!notificationService) {
     notificationService = createNotificationService(prismaDb);
@@ -112,6 +121,15 @@ function initializeServices() {
   }
   if (!teamService) {
     teamService = createTeamService(prismaDb);
+  }
+  if (!draftsService) {
+    draftsService = createDraftsService(prismaDb);
+  }
+  if (!contentService) {
+    contentService = createContentService(prismaDb);
+  }
+  if (!draftAccessService) {
+    draftAccessService = new DraftAccessService();
   }
 }
 
@@ -135,6 +153,9 @@ export {
   engagementAggregationService,
   twitterUserPoolService,
   teamService,
+  draftsService,
+  contentService,
+  draftAccessService,
 };
 
 // Types export
@@ -154,6 +175,7 @@ export type {
   PrismaEngagementAggregationService,
   PrismaTwitterUserPoolService,
   PrismaTeamService,
+  PrismaDraftsService,
 };
 
 // Core database services
@@ -165,7 +187,7 @@ export * from "./verification_codes";
 
 // Content services
 export * from "./draft_thread"; // Legacy service for backward compatibility
-export * from "./content_service"; 
+export * from "./content_service";
 export * from "./draft_tweet";
 export * from "./published_content";
 export * from "./scheduled_threads";
@@ -194,7 +216,3 @@ export * from "./payment_service";
 
 // Twitter-specific services
 export * from "./twitter_user_pool_service";
-
-// New content service
-import { createContentService } from "./content_service";
-export const contentService = createContentService(prismaDb);

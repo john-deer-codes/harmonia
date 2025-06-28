@@ -54,7 +54,7 @@ export async function getSession(request: NextRequest) {
  * Get current user from the new session format (Google-based auth)
  */
 export async function getCurrentUser(): Promise<UserSession | null> {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const sessionCookie = cookieStore.get("user_session");
 
   if (!sessionCookie?.value) return null;
