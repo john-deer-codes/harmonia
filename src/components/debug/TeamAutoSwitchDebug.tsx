@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTeam } from "../editor/context/TeamContext";
 import { useUserAccount } from "../editor/context/account";
 import { draftStorage } from "@/utils/localStorage";
+import { Content } from "@/types/drafts";
 
 export function TeamAutoSwitchDebug() {
   const { selectedTeamId, teams } = useTeam();
@@ -15,20 +16,12 @@ export function TeamAutoSwitchDebug() {
   useEffect(() => {
     const checkDrafts = async () => {
       try {
-        const [tweets, threads] = await Promise.all([
-          draftStorage.getTweets(),
-          draftStorage.getThreads(),
-        ]);
+        const contents = await draftStorage.getContents();
 
-        const tweetsWithTeam = tweets.filter((t) => t.teamId);
-        const tweetsWithoutTeam = tweets.filter((t) => !t.teamId);
-        const threadsWithTeam = threads.filter((t) => t.teamId);
-        const threadsWithoutTeam = threads.filter((t) => !t.teamId);
+        const withTeam = contents.filter((c: Content) => c.teamId).length;
+        const withoutTeam = contents.filter((c: Content) => !c.teamId).length;
 
-        setDraftCounts({
-          withTeam: tweetsWithTeam.length + threadsWithTeam.length,
-          withoutTeam: tweetsWithoutTeam.length + threadsWithoutTeam.length,
-        });
+        setDraftCounts({ withTeam, withoutTeam });
       } catch (error) {
         console.error("Failed to check drafts:", error);
       }

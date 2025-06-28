@@ -36,12 +36,12 @@ export function SidebarItem({
       const firstPost = content?.posts[0];
       const newPreview = firstPost?.content || "";
 
-      console.log("🔍 SidebarItem loadPreview:", {
-        itemId: item.id,
-        contentFound: !!content,
-        firstPostContent: firstPost?.content?.substring(0, 20),
-        newPreview: newPreview.substring(0, 20),
-      });
+      // console.log("🔍 SidebarItem loadPreview:", {
+      //   itemId: item.id,
+      //   contentFound: !!content,
+      //   firstPostContent: firstPost?.content?.substring(0, 20),
+      //   newPreview: newPreview.substring(0, 20),
+      // });
 
       setPreview(newPreview);
     } catch (error) {

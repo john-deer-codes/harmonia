@@ -97,11 +97,11 @@ export function useDraftStorage(): UseDraftStorageReturn {
         const filterToUse =
           forceTeamFilter !== undefined ? forceTeamFilter : teamFilter;
 
-        console.log("🔍 useDraftStorage loadData called with:", {
-          forceTeamFilter,
-          currentTeamFilter: teamFilter,
-          filterToUse,
-        });
+        // console.log("🔍 useDraftStorage loadData called with:", {
+        //   forceTeamFilter,
+        //   currentTeamFilter: teamFilter,
+        //   filterToUse,
+        // });
 
         const [userId, contentsData, userDetailsData] = await Promise.all([
           draftStorage.getCurrentUserId(),
@@ -109,11 +109,11 @@ export function useDraftStorage(): UseDraftStorageReturn {
           draftStorage.getUserDetails(),
         ]);
 
-        console.log("🔍 useDraftStorage loadData results:", {
-          userId,
-          contentsCount: contentsData.length,
-          filterUsed: filterToUse,
-        });
+        // console.log("🔍 useDraftStorage loadData results:", {
+        //   userId,
+        //   contentsCount: contentsData.length,
+        //   filterUsed: filterToUse,
+        // });
 
         setCurrentUserIdState(userId);
         setContents(contentsData);
@@ -181,7 +181,7 @@ export function useDraftStorage(): UseDraftStorageReturn {
   // Listen for storage changes - use fresh loadData call
   useEffect(() => {
     const unsubscribe = draftStorage.onChange(() => {
-      console.log("🔍 Storage changed, reloading data...");
+      // console.log("🔍 Storage changed, reloading data...");
       // Force reload with current team filter
       loadData(teamFilter);
     });

@@ -12,6 +12,8 @@ export interface CreateDraftInput {
   teamId?: string;
   scheduledFor?: string;
   requiresApproval?: boolean;
+  checklist?: any; // JSON checklist array
+  metadata?: any; // Additional metadata
 }
 
 export class PrismaDraftsService {
@@ -39,6 +41,8 @@ export class PrismaDraftsService {
           ? new Date(input.scheduledFor)
           : undefined,
         requiresApproval: input.requiresApproval,
+        checklist: input.checklist,
+        metadata: input.metadata,
       },
     });
 

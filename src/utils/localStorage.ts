@@ -192,20 +192,20 @@ export class DraftStorage {
       return [];
     }
 
-    console.log("🔍 getContents called with:", {
-      teamId,
-      userId,
-      socialAccountsCount: userDetails.socialAccounts?.length,
-      socialAccountTeamMembershipsCount:
-        userDetails.socialAccountTeamMemberships?.length,
-    });
+    // console.log("🔍 getContents called with:", {
+    //   teamId,
+    //   userId,
+    //   socialAccountsCount: userDetails.socialAccounts?.length,
+    //   socialAccountTeamMembershipsCount:
+    //     userDetails.socialAccountTeamMemberships?.length,
+    // });
 
     // Get all social account IDs for this user
     const userSocialAccountIds = userDetails.socialAccounts.map(
       (acc) => acc.id
     );
 
-    console.log("🔍 User social account IDs:", userSocialAccountIds);
+    // console.log("🔍 User social account IDs:", userSocialAccountIds);
 
     // Get all content belonging to any of the user's social accounts
     const allUserContent = await this.db.contents
@@ -213,17 +213,17 @@ export class DraftStorage {
       .anyOf(userSocialAccountIds)
       .toArray();
 
-    console.log("🔍 Found content:", {
-      totalContent: allUserContent.length,
-      contentBySocialAccount: allUserContent.reduce(
-        (acc, content) => {
-          acc[content.socialAccountId] =
-            (acc[content.socialAccountId] || 0) + 1;
-          return acc;
-        },
-        {} as Record<string, number>
-      ),
-    });
+    // console.log("🔍 Found content:", {
+    //   totalContent: allUserContent.length,
+    //   contentBySocialAccount: allUserContent.reduce(
+    //     (acc, content) => {
+    //       acc[content.socialAccountId] =
+    //         (acc[content.socialAccountId] || 0) + 1;
+    //       return acc;
+    //     },
+    //     {} as Record<string, number>
+    //   ),
+    // });
 
     let filteredContent = allUserContent;
 
@@ -234,7 +234,7 @@ export class DraftStorage {
         filteredContent = allUserContent.filter(
           (content) => !content.teamId || content.teamId === userId
         );
-        console.log("🔍 Personal team filter result:", filteredContent.length);
+        // console.log("🔍 Personal team filter result:", filteredContent.length);
       } else {
         // Specific team - show content assigned to that team
         // For now, be more lenient and show any content assigned to this team
@@ -247,12 +247,12 @@ export class DraftStorage {
           )
           .map((membership) => membership.socialAccount.id);
 
-        console.log("🔍 Team filter:", {
-          teamId,
-          teamMemberSocialAccountIds,
-          socialAccountTeamMemberships,
-          userSocialAccountIds,
-        });
+        // console.log("🔍 Team filter:", {
+        //   teamId,
+        //   teamMemberSocialAccountIds,
+        //   socialAccountTeamMemberships,
+        //   userSocialAccountIds,
+        // });
 
         // Show content that is either:
         // 1. Assigned to this team AND created by user's social accounts, OR
@@ -265,11 +265,11 @@ export class DraftStorage {
 
           // If the content's socialAccountId is one of the user's accounts, include it
           if (userSocialAccountIds.includes(content.socialAccountId)) {
-            console.log("🔍 Content included - user's social account:", {
-              contentId: content.id,
-              contentSocialAccountId: content.socialAccountId,
-              userSocialAccountIds,
-            });
+            // console.log("🔍 Content included - user's social account:", {
+            //   contentId: content.id,
+            //   contentSocialAccountId: content.socialAccountId,
+            //   userSocialAccountIds,
+            // });
             return true;
           }
 
@@ -278,12 +278,12 @@ export class DraftStorage {
             const included = teamMemberSocialAccountIds.includes(
               content.socialAccountId
             );
-            console.log("🔍 Content team membership check:", {
-              contentId: content.id,
-              contentSocialAccountId: content.socialAccountId,
-              teamMemberSocialAccountIds,
-              included,
-            });
+            // console.log("🔍 Content team membership check:", {
+            //   contentId: content.id,
+            //   contentSocialAccountId: content.socialAccountId,
+            //   teamMemberSocialAccountIds,
+            //   included,
+            // });
             return included;
           }
 
@@ -292,26 +292,26 @@ export class DraftStorage {
           const fallbackIncluded = userSocialAccountIds.includes(
             content.socialAccountId
           );
-          console.log("🔍 Content fallback check:", {
-            contentId: content.id,
-            contentSocialAccountId: content.socialAccountId,
-            userSocialAccountIds,
-            fallbackIncluded,
-          });
+          // console.log("🔍 Content fallback check:", {
+          //   contentId: content.id,
+          //   contentSocialAccountId: content.socialAccountId,
+          //   userSocialAccountIds,
+          //   fallbackIncluded,
+          // });
           return fallbackIncluded;
         });
 
-        console.log("🔍 Team filter result:", filteredContent.length);
+        // console.log("🔍 Team filter result:", filteredContent.length);
       }
     } else {
-      console.log(
-        "🔍 No team filter applied, showing all content:",
-        allUserContent.length
-      );
+      // console.log(
+      //   "🔍 No team filter applied, showing all content:",
+      //   allUserContent.length
+      // );
     }
 
     const result = filteredContent.map(this.stripStorageFields);
-    console.log("🔍 Final result:", result.length, "items");
+    // console.log("🔍 Final result:", result.length, "items");
     return result;
   }
 
@@ -324,15 +324,15 @@ export class DraftStorage {
   // ================== Write Operations ==================
 
   async saveContent(content: Content, immediate = false): Promise<void> {
-    console.log("🔍 saveContent called with:", {
-      contentId: content.id,
-      socialAccountId: content.socialAccountId,
-      teamId: content.teamId,
-      status: content.status,
-      immediate,
-      currentLastSaved: content.lastSaved,
-      stackTrace: new Error().stack?.split("\n")[1], // Show where this was called from
-    });
+    // console.log("🔍 saveContent called with:", {
+    //   contentId: content.id,
+    //   socialAccountId: content.socialAccountId,
+    //   teamId: content.teamId,
+    //   status: content.status,
+    //   immediate,
+    //   currentLastSaved: content.lastSaved,
+    //   stackTrace: new Error().stack?.split("\n")[1], // Show where this was called from
+    // });
 
     const now = Date.now();
 

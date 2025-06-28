@@ -99,6 +99,9 @@ export class SyncService {
 
         const data: PaginatedSyncResponse = await response.json();
 
+        // console.log(" content from backend");
+        // console.dir(data, { depth: null });
+
         // Set total on first page
         if (page === 1) {
           totalItems = data.pagination.total;
@@ -113,19 +116,14 @@ export class SyncService {
                 id: contentItem.thread.id,
                 socialAccountId: contentItem.thread.socialAccountId,
                 provider: contentItem.thread.provider || "twitter",
-                posts: contentItem.posts.map((post: any) => ({
-                  id: post.id,
-                  content: post.content || "",
-                  media: post.media || { mediaIds: [] },
-                  metadata: post.metadata || {},
-                })),
+                posts: contentItem.thread.posts,
                 status: contentItem.thread.status,
                 teamId: contentItem.thread.teamId,
                 slotId: contentItem.thread.slotId,
                 campaignId: contentItem.thread.campaignId,
                 scheduledFor: contentItem.thread.scheduledFor,
                 requiresApproval: contentItem.thread.requiresApproval || false,
-                checklist: contentItem.thread.checklist || {},
+                checklist: contentItem.thread.checklist || [],
                 tags: contentItem.thread.tags || [],
                 metadata: contentItem.thread.metadata || {},
                 createdAt: contentItem.thread.createdAt,
@@ -166,7 +164,7 @@ export class SyncService {
         isComplete: true,
       });
 
-      console.log(`✅ Initial sync complete: ${totalSynced} items synced`);
+      // console.log(`✅ Initial sync complete: ${totalSynced} items synced`);
       return true;
     } catch (error) {
       console.error("❌ Error during initial sync:", error);
@@ -248,7 +246,7 @@ export class SyncService {
               campaignId: contentItem.thread.campaignId,
               scheduledFor: contentItem.thread.scheduledFor,
               requiresApproval: contentItem.thread.requiresApproval || false,
-              checklist: contentItem.thread.checklist || {},
+              checklist: contentItem.thread.checklist || [],
               tags: contentItem.thread.tags || [],
               metadata: contentItem.thread.metadata || {},
               createdAt: contentItem.thread.createdAt,

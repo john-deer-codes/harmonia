@@ -55,7 +55,28 @@ export const UnifiedChecklist: React.FC = () => {
         try {
           const content: Content | null = await loadDraft();
           if (!content) return;
-          const checklist = content.checklist || [];
+
+          // Defensive programming: ensure checklist is always an array
+          let checklist = content.checklist || [];
+
+          // Handle corrupted data: if checklist is an object or array with empty objects
+          if (!Array.isArray(checklist)) {
+            console.warn(
+              "Checklist is not an array, converting to empty array:",
+              checklist
+            );
+            checklist = [];
+          } else {
+            // Filter out any invalid items (empty objects, null, undefined)
+            checklist = checklist.filter(
+              (item) =>
+                item &&
+                typeof item === "object" &&
+                item.id &&
+                typeof item.text === "string"
+            );
+          }
+
           setItems(checklist);
         } catch (error) {
           console.error("Error loading checklist items:", error);
@@ -99,7 +120,7 @@ export const UnifiedChecklist: React.FC = () => {
   };
 
   // Count completed items
-  const completedCount = items.filter((item) => item.completed).length;
+  // const completedCount = items.filter((item) => item.completed).length;
 
   // Debounced save effect: always save latest items
   React.useEffect(() => {

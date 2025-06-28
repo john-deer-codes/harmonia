@@ -133,8 +133,13 @@ export async function GET(req: NextRequest) {
     const transformedData = result.data.map((content) => ({
       thread: {
         id: content.id,
-        tweetIds: content.posts.map((post) => post.id), // For backward compatibility
-        postIds: content.posts.map((post) => post.id), // New naming
+        posts: content.posts.map((post, index) => ({
+          id: post.id,
+          content: post.content,
+          media: post.media,
+          metadata: post.metadata,
+          position: index,
+        })),
         createdAt: content.createdAt.toISOString(),
         updatedAt: content.updatedAt.toISOString(),
         status: content.status,
@@ -146,24 +151,14 @@ export async function GET(req: NextRequest) {
         campaignId: content.campaignId,
         provider: content.author?.socialAccount.provider,
       },
-      tweets: content.posts.map((post, index) => ({
-        // For backward compatibility
-        id: post.id,
-        content: post.content,
-        media: post.media,
-        createdAt: content.createdAt.toISOString(),
-        updatedAt: content.updatedAt.toISOString(),
-        threadId: content.id,
-        position: index,
-      })),
-      posts: content.posts.map((post, index) => ({
-        // New naming
-        id: post.id,
-        content: post.content,
-        media: post.media,
-        metadata: post.metadata,
-        position: index,
-      })),
+      // posts: content.posts.map((post, index) => ({
+      //   // New naming
+      //   id: post.id,
+      //   content: post.content,
+      //   media: post.media,
+      //   metadata: post.metadata,
+      //   position: index,
+      // })),
       author: content.author
         ? {
             name: content.author.user.name,
@@ -213,6 +208,22 @@ export async function POST(req: NextRequest) {
       checklist,
       metadata,
     } = body;
+
+    console.log({
+      id,
+      socialAccountId,
+      provider,
+      posts,
+      status,
+      slotId,
+      tags,
+      campaignId,
+      teamId,
+      scheduledFor,
+      requiresApproval,
+      checklist,
+      metadata,
+    });
 
     // Validate required fields
     if (!socialAccountId || !provider || !posts || !Array.isArray(posts)) {

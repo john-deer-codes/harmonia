@@ -5,10 +5,11 @@ import { useTeam } from "@/components/editor/context/TeamContext";
 import { draftStorage } from "@/utils/localStorage";
 import { PenSquare, Users } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Content } from "@/types/drafts";
 
 interface DraftInfo {
-  standaloneTweets: any[];
-  threads: any[];
+  standaloneTweets: Content[];
+  threads: Content[];
   scheduledTweets: number;
   scheduledThreads: number;
   pendingApprovalTweets: number;
@@ -58,53 +59,50 @@ export default function WelcomeScreen() {
     try {
       setIsLoading(true);
 
-      const allTweets = await draftStorage.getTweets();
-      const allThreads = await draftStorage.getThreads();
+      // Fetch all content (posts) using the new unified storage API
+      const allContent = await draftStorage.getContents();
 
-      // console.log("=======");
-      // console.dir(allTweets, { depth: null });
-      // console.dir(allThreads, { depth: null });
-
-      // Filter by team ID if selected
-
-      const teamThreads = selectedTeamId
-        ? allThreads.filter(
-            (t) =>
-              t.teamId === selectedTeamId ||
-              (!t.teamId && selectedTeamId === teams[0]?.id)
+      // Filter by team ID if selected; fallback to personal team when id matches first team in list
+      const teamContent = selectedTeamId
+        ? allContent.filter(
+            (c: Content) =>
+              c.teamId === selectedTeamId ||
+              (!c.teamId && selectedTeamId === teams[0]?.id)
           )
-        : allThreads;
+        : allContent;
 
-      // Separate single tweet threads from multi-tweet threads
-      const singleTweetThreads = teamThreads.filter(
-        (t) => t.tweetIds && t.tweetIds.length === 1
+      // Separate single-post content (tweets) from multi-post content (threads)
+      const singlePostContent = teamContent.filter(
+        (c: Content) => c.posts && c.posts.length === 1
       );
-      const multiTweetThreads = teamThreads.filter(
-        (t) => t.tweetIds && t.tweetIds.length > 1
-      );
-
-      // Count standalone draft tweets (not part of any thread)
-      const standaloneTweets = singleTweetThreads.filter(
-        (t) => t.status === "draft"
+      const multiPostContent = teamContent.filter(
+        (c: Content) => c.posts && c.posts.length > 1
       );
 
-      // Get all draft threads
-      const threads = teamThreads.filter((t) => t.status === "draft");
+      // Stand-alone draft tweets (single posts)
+      const standaloneTweets = singlePostContent.filter(
+        (c: Content) => c.status === "draft"
+      );
+
+      // Draft threads (multi-posts)
+      const threads = multiPostContent.filter(
+        (c: Content) => c.status === "draft"
+      );
 
       // Count scheduled items
-      const scheduledTweets = singleTweetThreads.filter(
-        (t) => t.status === "scheduled"
+      const scheduledTweets = singlePostContent.filter(
+        (c: Content) => c.status === "scheduled"
       ).length;
-      const scheduledThreads = multiTweetThreads.filter(
-        (t) => t.status === "scheduled"
+      const scheduledThreads = multiPostContent.filter(
+        (c: Content) => c.status === "scheduled"
       ).length;
 
       // Count pending approval items
-      const pendingApprovalTweets = singleTweetThreads.filter(
-        (t) => t.status === "pending_approval"
+      const pendingApprovalTweets = singlePostContent.filter(
+        (c: Content) => c.status === "pending_approval"
       ).length;
-      const pendingApprovalThreads = multiTweetThreads.filter(
-        (t) => t.status === "pending_approval"
+      const pendingApprovalThreads = multiPostContent.filter(
+        (c: Content) => c.status === "pending_approval"
       ).length;
 
       const newDraftInfo = {
@@ -129,8 +127,8 @@ export default function WelcomeScreen() {
   };
 
   const getLatestDraftFromData = (
-    standaloneTweets: any[],
-    threads: any[]
+    standaloneTweets: Content[],
+    threads: Content[]
   ): LatestDraft | null => {
     // Sort standalone tweets by creation date
     const sortedTweets = [...standaloneTweets].sort(

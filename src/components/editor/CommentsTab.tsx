@@ -85,7 +85,7 @@ export default function CommentsTab() {
         );
 
         if (!response.ok) {
-          throw new Error("Failed to fetch comments");
+          console.error("Failed to fetch comments");
         }
 
         const data: CommentsResponse = await response.json();

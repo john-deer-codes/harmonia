@@ -165,7 +165,7 @@ export default function EditorSidebar() {
           pagination.hasMore &&
           !pagination.isLoading
         ) {
-          console.log("🔍 Loading trigger activated - loading more content");
+          // console.log("🔍 Loading trigger activated - loading more content");
           loadMore();
         }
       },

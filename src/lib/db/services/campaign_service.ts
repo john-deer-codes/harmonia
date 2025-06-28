@@ -1126,7 +1126,6 @@ export class PrismaCampaignService {
           provider: "custom", // Placeholder
           content: typeof content === "string" ? { text: content } : content,
           status: "draft",
-          metadata: mediaMetadata || undefined,
         },
       });
       // TODO: Add notification logic here (commented out)
@@ -1177,32 +1176,39 @@ export class PrismaCampaignService {
       ? " with potential performance bonuses"
       : "";
 
-    // Create checklist items
+    const now = Date.now();
+
+    // Checklist items at draft level
     const checklist = [
       {
         id: `check-${uuidv4()}`,
         text: "Read campaign guidelines thoroughly",
         completed: false,
+        createdAt: now,
       },
       {
         id: `check-${uuidv4()}`,
         text: "Create unique content following guidelines",
         completed: false,
+        createdAt: now,
       },
       {
         id: `check-${uuidv4()}`,
         text: "Review content for brand alignment",
         completed: false,
+        createdAt: now,
       },
       {
         id: `check-${uuidv4()}`,
         text: "Check media quality and format",
         completed: false,
+        createdAt: now,
       },
       {
         id: `check-${uuidv4()}`,
         text: "Verify posting time is within campaign period",
         completed: false,
+        createdAt: now,
       },
     ];
 
@@ -1214,27 +1220,16 @@ export class PrismaCampaignService {
               id: `post-${uuidv4()}`,
               content: `Welcome to ${campaignName}! This is your draft for submitting content. Please ensure you publish before ${endDateStr}. Check the sidebar for your content checklist! ✨`,
               media: { mediaIds: [] },
-              metadata: {
-                checklist,
-                campaignDetails: {
-                  baseFee: campaign?.baseFee,
-                  enablePerformanceBonus: campaign?.enablePerformanceBonus,
-                  maxRevisions: campaign?.maxRevisions,
-                  endDate: campaign?.endDate,
-                },
-              },
             },
             {
               id: `post-${uuidv4()}`,
               content: `Guidelines: ${campaign?.contentGuidelines || "Follow the campaign guidelines"}. You have up to ${revisions} revisions available. Base payment is ${feeStr}${bonusStr}.`,
               media: { mediaIds: [] },
-              metadata: {},
             },
             {
               id: `post-${uuidv4()}`,
               content: `Pro tip: Use the checklist in the sidebar to track your progress! This is a thread template - you can create your content as a thread too. DO NOT delete this draft, it's used for tracking.`,
               media: { mediaIds: [] },
-              metadata: {},
             },
           ]
         : [
@@ -1242,15 +1237,6 @@ export class PrismaCampaignService {
               id: `post-${uuidv4()}`,
               content: `Welcome to ${campaignName}!\n\nThis is your draft for submitting content. Please ensure you:\n- Publish before ${endDateStr}\n- Follow the guidelines: ${campaign?.contentGuidelines || "campaign guidelines"}\n- Stay within ${revisions} revisions\n\nBase payment: ${feeStr}${bonusStr}\n\n💡 Check the sidebar for your content checklist to help you track progress!\n\nDO NOT delete this draft as it's used for tracking.`,
               media: { mediaIds: [] },
-              metadata: {
-                checklist,
-                campaignDetails: {
-                  baseFee: campaign?.baseFee,
-                  enablePerformanceBonus: campaign?.enablePerformanceBonus,
-                  maxRevisions: campaign?.maxRevisions,
-                  endDate: campaign?.endDate,
-                },
-              },
             },
           ];
 

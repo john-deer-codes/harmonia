@@ -203,12 +203,11 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
             />
           )}
           {/* Show initials as fallback when image fails to load */}
-          {(imageError || profileImageUrl) &&
-            displayName && (
-              <div className="flex h-full w-full items-center justify-center text-sm font-medium text-white">
-                {displayName.charAt(0).toUpperCase()}
-              </div>
-            )}
+          {(imageError || profileImageUrl) && displayName && (
+            <div className="flex h-full w-full items-center justify-center text-sm font-medium text-white">
+              {displayName.charAt(0).toUpperCase()}
+            </div>
+          )}
         </Link>
 
         {/* Greeting with main user display name */}
