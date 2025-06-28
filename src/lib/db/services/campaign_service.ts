@@ -7,7 +7,7 @@ import {
   CampaignStatus,
   CampaignApplicationStatus,
 } from "@prisma/client";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, DraftStatus } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
 import { PaginatedResponse, PaginationOptions } from "./common";
 import type { ShareConfig } from "@/services/sharing/draft-access-service";
@@ -453,13 +453,11 @@ export class PrismaCampaignService {
       // If auto-approved, create participant and draft
       if (applicationStatus === "approved") {
         // Create starting draft post
-        let draft;
+        let draft: any;
         if (this.draftsService) {
-          draft = await this.draftsService.createDraft({
+          draft = await this.createCampaignTemplateDraft({
             socialAccountId: data.socialAccountId,
             provider: data.provider,
-            content: {},
-            status: "draft",
             campaignId: data.campaignId,
             teamId: data.teamId,
             scheduledFor:
@@ -467,6 +465,7 @@ export class PrismaCampaignService {
                 ? campaign.startDate.toISOString()
                 : campaign.startDate,
             requiresApproval: campaign.campaignType === "approval",
+            campaignName: campaign.name,
           });
         }
         draftId = draft?.id;
@@ -574,13 +573,11 @@ export class PrismaCampaignService {
       // If approved, create participant record and starting draft
       if (data.status === "approved") {
         // Create starting draft post
-        let draft;
+        let draft: any;
         if (this.draftsService) {
-          draft = await this.draftsService.createDraft({
+          draft = await this.createCampaignTemplateDraft({
             socialAccountId: application.socialAccountId,
             provider: application.socialAccount?.provider || "unknown",
-            content: {},
-            status: "draft",
             campaignId: application.campaignId,
             teamId: application.teamId,
             scheduledFor:
@@ -1139,6 +1136,136 @@ export class PrismaCampaignService {
       console.error("Error submitting campaign content:", error);
       throw error;
     }
+  }
+
+  private async createCampaignTemplateDraft(data: {
+    socialAccountId: string;
+    provider: string;
+    campaignId: string;
+    teamId: string;
+    scheduledFor: string;
+    requiresApproval: boolean;
+    campaignName?: string;
+  }) {
+    if (!this.draftsService) {
+      throw new Error("Drafts service not initialized");
+    }
+
+    // Get campaign details for better template
+    const campaign = await this.prisma.campaigns.findUnique({
+      where: { id: data.campaignId },
+      select: {
+        name: true,
+        endDate: true,
+        contentGuidelines: true,
+        maxRevisions: true,
+        baseFee: true,
+        enablePerformanceBonus: true,
+      },
+    });
+
+    // Create template content based on provider
+    const campaignName = campaign?.name || data.campaignName || "this campaign";
+    const endDateStr = campaign?.endDate
+      ? new Date(campaign.endDate).toLocaleDateString()
+      : "the campaign end date";
+    const revisions = campaign?.maxRevisions || 3;
+    const feeStr = campaign?.baseFee
+      ? `${(campaign.baseFee / 1_000_000).toFixed(2)} USDC`
+      : "the agreed amount";
+    const bonusStr = campaign?.enablePerformanceBonus
+      ? " with potential performance bonuses"
+      : "";
+
+    // Create checklist items
+    const checklist = [
+      {
+        id: `check-${uuidv4()}`,
+        text: "Read campaign guidelines thoroughly",
+        completed: false,
+      },
+      {
+        id: `check-${uuidv4()}`,
+        text: "Create unique content following guidelines",
+        completed: false,
+      },
+      {
+        id: `check-${uuidv4()}`,
+        text: "Review content for brand alignment",
+        completed: false,
+      },
+      {
+        id: `check-${uuidv4()}`,
+        text: "Check media quality and format",
+        completed: false,
+      },
+      {
+        id: `check-${uuidv4()}`,
+        text: "Verify posting time is within campaign period",
+        completed: false,
+      },
+    ];
+
+    // Create posts array based on provider
+    const posts =
+      data.provider === "twitter"
+        ? [
+            {
+              id: `post-${uuidv4()}`,
+              content: `Welcome to ${campaignName}! This is your draft for submitting content. Please ensure you publish before ${endDateStr}. Check the sidebar for your content checklist! ✨`,
+              media: { mediaIds: [] },
+              metadata: {
+                checklist,
+                campaignDetails: {
+                  baseFee: campaign?.baseFee,
+                  enablePerformanceBonus: campaign?.enablePerformanceBonus,
+                  maxRevisions: campaign?.maxRevisions,
+                  endDate: campaign?.endDate,
+                },
+              },
+            },
+            {
+              id: `post-${uuidv4()}`,
+              content: `Guidelines: ${campaign?.contentGuidelines || "Follow the campaign guidelines"}. You have up to ${revisions} revisions available. Base payment is ${feeStr}${bonusStr}.`,
+              media: { mediaIds: [] },
+              metadata: {},
+            },
+            {
+              id: `post-${uuidv4()}`,
+              content: `Pro tip: Use the checklist in the sidebar to track your progress! This is a thread template - you can create your content as a thread too. DO NOT delete this draft, it's used for tracking.`,
+              media: { mediaIds: [] },
+              metadata: {},
+            },
+          ]
+        : [
+            {
+              id: `post-${uuidv4()}`,
+              content: `Welcome to ${campaignName}!\n\nThis is your draft for submitting content. Please ensure you:\n- Publish before ${endDateStr}\n- Follow the guidelines: ${campaign?.contentGuidelines || "campaign guidelines"}\n- Stay within ${revisions} revisions\n\nBase payment: ${feeStr}${bonusStr}\n\n💡 Check the sidebar for your content checklist to help you track progress!\n\nDO NOT delete this draft as it's used for tracking.`,
+              media: { mediaIds: [] },
+              metadata: {
+                checklist,
+                campaignDetails: {
+                  baseFee: campaign?.baseFee,
+                  enablePerformanceBonus: campaign?.enablePerformanceBonus,
+                  maxRevisions: campaign?.maxRevisions,
+                  endDate: campaign?.endDate,
+                },
+              },
+            },
+          ];
+
+    // Create the draft
+    return this.draftsService.createDraft({
+      socialAccountId: data.socialAccountId,
+      provider: data.provider,
+      content: posts,
+      status: DraftStatus.draft,
+      teamId: data.teamId,
+      campaignId: data.campaignId,
+      scheduledFor: new Date(data.scheduledFor).toISOString(),
+      requiresApproval: data.requiresApproval,
+      tags: ["campaign", data.provider, "sponsored"],
+    });
   }
 }
 
