@@ -292,13 +292,13 @@ export default function ContentStudioPage() {
                   </div>
                   <div>
                     <p className="text-xs md:text-sm font-medium text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
-                      Content Refiner
+                      Video Editor
                       <span className="text-blue-500 dark:text-blue-400 text-[10px] px-2 py-0.5 rounded-full bg-blue-100/50 dark:bg-blue-900/50 font-semibold">
                         Coming Soon
                       </span>
                     </p>
                     <p className="text-xs text-zinc-500">
-                      Polish and improve your drafts
+                      Edit, Caption and Publish your Video for various Platforms
                     </p>
                   </div>
                 </div>
