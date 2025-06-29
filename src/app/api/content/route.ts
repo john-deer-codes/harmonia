@@ -143,7 +143,8 @@ export async function GET(req: NextRequest) {
         createdAt: content.createdAt.toISOString(),
         updatedAt: content.updatedAt.toISOString(),
         status: content.status,
-        tags: content.metadata?.tags || [],
+        tags: content.tags || [],
+        checklist: content.checklist,
         userId: content.author?.socialAccount.id || content.socialAccountId, // For backward compatibility
         socialAccountId: content.socialAccountId,
         teamId: content.teamId,
@@ -151,14 +152,6 @@ export async function GET(req: NextRequest) {
         campaignId: content.campaignId,
         provider: content.author?.socialAccount.provider,
       },
-      // posts: content.posts.map((post, index) => ({
-      //   // New naming
-      //   id: post.id,
-      //   content: post.content,
-      //   media: post.media,
-      //   metadata: post.metadata,
-      //   position: index,
-      // })),
       author: content.author
         ? {
             name: content.author.user.name,
@@ -171,6 +164,16 @@ export async function GET(req: NextRequest) {
           }
         : undefined,
     }));
+
+    //TODO
+
+    // console.dir(
+    //   {
+    //     data: transformedData,
+    //     pagination: result.pagination,
+    //   },
+    //   { depth: null }
+    // );
 
     return NextResponse.json({
       data: transformedData,
@@ -209,21 +212,21 @@ export async function POST(req: NextRequest) {
       metadata,
     } = body;
 
-    console.log({
-      id,
-      socialAccountId,
-      provider,
-      posts,
-      status,
-      slotId,
-      tags,
-      campaignId,
-      teamId,
-      scheduledFor,
-      requiresApproval,
-      checklist,
-      metadata,
-    });
+    // console.log({
+    //   id,
+    //   socialAccountId,
+    //   provider,
+    //   posts,
+    //   status,
+    //   slotId,
+    //   tags,
+    //   campaignId,
+    //   teamId,
+    //   scheduledFor,
+    //   requiresApproval,
+    //   checklist,
+    //   metadata,
+    // });
 
     // Validate required fields
     if (!socialAccountId || !provider || !posts || !Array.isArray(posts)) {

@@ -69,12 +69,20 @@ export default function ThreadPreview({
       <div className="p-4 max-h-[80vh] overflow-y-auto">
         {content.posts.map((post, index) => (
           <div key={post.id} className="relative rounded-lg p-4">
-            {index < content.posts.length - 1 && (
-              <div className="absolute left-[38px] top-[36px] w-0.5 h-[calc(100%+16px)] bg-gray-800" />
-            )}
-
-            <div className="flex items-start space-x-3">
-              <div className="flex-shrink-0">{getTeamAvatar()}</div>
+            <div className="flex gap-2 sm:gap-3">
+              <div className="relative flex-shrink-0" style={{ width: 48 }}>
+                {getTeamAvatar()}
+                {index < content.posts.length - 1 && (
+                  <div
+                    className="absolute left-1/2 top-12 w-0.5 bg-gray-800"
+                    style={{
+                      height: "calc(100% + 16px)", // extend below avatar to next avatar
+                      transform: "translateX(-50%)",
+                      zIndex: 0,
+                    }}
+                  />
+                )}
+              </div>
 
               <div className="flex-1">
                 <div className="flex justify-between space-x-2">

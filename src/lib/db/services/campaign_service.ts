@@ -1251,6 +1251,7 @@ export class PrismaCampaignService {
       scheduledFor: new Date(data.scheduledFor).toISOString(),
       requiresApproval: data.requiresApproval,
       tags: ["campaign", data.provider, "sponsored"],
+      checklist: checklist,
     });
   }
 }

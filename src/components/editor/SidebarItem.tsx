@@ -11,6 +11,9 @@ interface SidebarItemProps {
   isSelected: boolean;
   onClick: () => void;
   onDelete: (id: string) => void;
+  isSelectable?: boolean;
+  isChecked?: boolean;
+  onCheck?: () => void;
 }
 
 export function SidebarItem({
@@ -18,6 +21,9 @@ export function SidebarItem({
   isSelected,
   onClick,
   onDelete,
+  isSelectable = false,
+  isChecked = false,
+  onCheck,
 }: SidebarItemProps) {
   const [showMenu, setShowMenu] = useState(false);
   const { hideEditor, showEditor } = useEditor();
@@ -154,8 +160,38 @@ export function SidebarItem({
         }
       `}
     >
-      <div className="flex justify-between items-start group" onClick={onClick}>
-        <div className="flex-1 min-w-0">
+      <div className="flex items-start group">
+        {/* Selection Checkbox */}
+        {isSelectable && (
+          <div className="flex items-center mr-3 mt-1">
+            <button
+              className={`w-5 h-5 flex items-center justify-center rounded border-2 transition-colors duration-150 focus:outline-none ${
+                isChecked
+                  ? "bg-blue-500 border-blue-500"
+                  : "bg-gray-900 border-gray-700 hover:border-blue-400"
+              }`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onCheck && onCheck();
+              }}
+              aria-label={isChecked ? "Deselect" : "Select"}
+              tabIndex={0}
+            >
+              {isChecked && (
+                <svg
+                  className="w-3 h-3 text-white"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  viewBox="0 0 16 16"
+                >
+                  <polyline points="3.5 8.5 7 12 13 5" />
+                </svg>
+              )}
+            </button>
+          </div>
+        )}
+        <div className="flex-1 min-w-0" onClick={onClick}>
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center space-x-2">
               <span className="text-sm text-gray-400">

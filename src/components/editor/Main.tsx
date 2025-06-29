@@ -2083,63 +2083,14 @@ export default function PlayGround({
 
       {/* Bottom controls */}
       <div className="flex flex-col sm:flex-row justify-between items-center mt-6 gap-3 sm:gap-0">
-        <button
-          onClick={() => setShowPreview(true)}
-          className="flex btn-outline items-center justify-center gap-1 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-blue-400 
-    hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
-        >
-          <Eye size={16} className="sm:w-[18px] sm:h-[18px]" />
-          <span>Preview</span>
-        </button>
-
-        {activeTab === "drafts" ? (
-          <button
-            onClick={handleSaveAsDraft}
-            className="flex btn-outline items-center justify-center gap-1 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-blue-400 
-hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
-          >
-            <Save size={16} className="sm:w-[18px] sm:h-[18px]" />
-            <span>Save {isThread ? "Thread" : "Tweet"} as draft</span>
-          </button>
-        ) : activeTab === "scheduled" ? (
-          <button
-            onClick={async () => {
-              const draftThread: Content = {
-                ...threadContent,
-                status: "draft",
-                scheduledFor: undefined,
-              };
-
-              await saveDraft(draftThread, true);
-
-              hideEditor();
-              setActiveTab("drafts");
-              refreshSidebar();
-            }}
-            className="flex items-center justify-center gap-1 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 
-        bg-blue-500 rounded-full hover:bg-blue-600 text-white text-sm sm:text-base w-full sm:w-auto"
-          >
-            <PenSquare size={16} className="sm:w-[18px] sm:h-[18px]" />
-            <span>Switch to Draft</span>
-          </button>
-        ) : (
-          activeTab === "published" && (
-            <button
-              onClick={handleRepurpose}
-              className="flex items-center justify-center gap-1 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 
-        bg-blue-500 rounded-full hover:bg-blue-600 text-white text-sm sm:text-base w-full sm:w-auto"
-            >
-              <PenSquare size={16} className="sm:w-[18px] sm:h-[18px]" />
-              <span>Repurpose {isThread ? "Thread" : "Tweet"}</span>
-            </button>
-          )
-        )}
+        {/* Remove Preview and Save as Draft buttons here */}
+        {/* (No buttons here now) */}
       </div>
 
       {/* Writing Prompt for empty drafts */}
       {isContentEmpty && activeTab === "drafts" && showBasePrompt && (
         <div className="mt-6">
-          <WritingPromptBase onCloseClick={closeBasePromptModal} />
+          <WritingPromptBase onCloseClick={() => setShowBasePrompt(false)} />
         </div>
       )}
 
@@ -2160,18 +2111,7 @@ hover:bg-gray-800 rounded-full text-sm sm:text-base w-full sm:w-auto"
       {/* ================== Modals ================== */}
 
       {/* Thread Preview Modal */}
-      {showPreview && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="max-w-2xl w-full max-h-[90vh] overflow-hidden">
-            <ThreadPreview
-              content={threadContent}
-              status={threadContent.status}
-              onClose={() => setShowPreview(false)}
-              getMediaUrl={getMediaFile}
-            />
-          </div>
-        </div>
-      )}
+      {/* Remove the showPreview modal logic from here, as it will be controlled from PowerTab */}
 
       {/* Scheduler Modal */}
       <SchedulePickerModal

@@ -15,6 +15,10 @@ import { useWritingPrompt } from "@/components/WritingPrompt/WritingPromptContex
 import { useEmoji } from "./context/EmojiContext";
 import { Picker } from "emoji-mart";
 import data from "@emoji-mart/data";
+import ThreadPreview from "./ThreadPreview";
+import { useEditor } from "./context/Editor";
+import { getMediaFile } from "../../lib/storage/indexedDB";
+import { Content } from "@/types/drafts";
 
 interface ActionButtonProps {
   icon: React.ReactNode;
@@ -51,9 +55,13 @@ const ActionButton: React.FC<ActionButtonProps> = ({
 
 const ActionsMenu: React.FC = () => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const { toggleCategoriesModal } = useWritingPrompt();
   const { isEmojiPickerOpen, openEmojiPicker, closeEmojiPicker, insertEmoji } =
     useEmoji();
+  const { loadDraft, editorState, toggleSidebar, toggleMetadataTab } =
+    useEditor();
+  const [draftContent, setDraftContent] = useState<Content | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
 
   const toggleMenu = () => setIsExpanded(!isExpanded);
@@ -65,6 +73,17 @@ const ActionsMenu: React.FC = () => {
     },
     [insertEmoji, closeEmojiPicker]
   );
+
+  const handleFocusMode = () => {
+    toggleSidebar();
+    toggleMetadataTab();
+  };
+
+  useEffect(() => {
+    if (showPreview && editorState.selectedDraftId) {
+      loadDraft().then(setDraftContent);
+    }
+  }, [showPreview, editorState.selectedDraftId, loadDraft]);
 
   // Initialize emoji-mart picker
   useEffect(() => {
@@ -83,16 +102,40 @@ const ActionsMenu: React.FC = () => {
 
       // Clear any existing content
       pickerRef.current.innerHTML = "";
-      pickerRef.current.appendChild(picker);
+      pickerRef.current.appendChild(picker as unknown as Node);
     }
   }, [isEmojiPickerOpen, handleEmojiSelect]);
+
+  useEffect(() => {
+    if (showPreview) {
+      const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
+          setShowPreview(false);
+        }
+      };
+      window.addEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
+    }
+  }, [showPreview]);
+
+  useEffect(() => {
+    if (isEmojiPickerOpen) {
+      const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
+          closeEmojiPicker();
+        }
+      };
+      window.addEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
+    }
+  }, [isEmojiPickerOpen, closeEmojiPicker]);
 
   // Define actions with their handlers
   const actions = [
     {
       icon: <Sparkles className="w-5 h-5 text-purple-400" />,
-      tooltip: "AI Assist",
-      label: "AI Assist",
+      tooltip: "AI Analyzer",
+      label: "AI Analyser",
       onClick: () => console.log("AI Assist clicked"),
     },
     {
@@ -131,13 +174,13 @@ const ActionsMenu: React.FC = () => {
       icon: <Eye className="w-5 h-5" />,
       tooltip: "Preview",
       label: "Preview",
-      onClick: () => console.log("Preview clicked"),
+      onClick: () => setShowPreview(true),
     },
     {
       icon: <MoveDiagonal className="w-5 h-5" />,
-      tooltip: "Share",
-      label: "Share",
-      onClick: () => console.log("Share clicked"),
+      tooltip: "Focus Mode",
+      label: "Focus Mode",
+      onClick: handleFocusMode,
     },
   ];
 
@@ -208,6 +251,23 @@ const ActionsMenu: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Thread Preview Modal */}
+      {showPreview &&
+        draftContent &&
+        typeof draftContent === "object" &&
+        "status" in draftContent && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="max-w-2xl w-full max-h-[90vh] overflow-hidden">
+              <ThreadPreview
+                content={draftContent}
+                status={draftContent.status}
+                onClose={() => setShowPreview(false)}
+                getMediaUrl={getMediaFile}
+              />
+            </div>
+          </div>
+        )}
     </>
   );
 };

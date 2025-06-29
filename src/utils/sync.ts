@@ -110,30 +110,28 @@ export class SyncService {
         // Process and save the content
         if (data.data && Array.isArray(data.data)) {
           for (const contentItem of data.data) {
-            if (contentItem.thread && contentItem.posts) {
-              // Transform API response to Content format
-              const content: Content = {
-                id: contentItem.thread.id,
-                socialAccountId: contentItem.thread.socialAccountId,
-                provider: contentItem.thread.provider || "twitter",
-                posts: contentItem.thread.posts,
-                status: contentItem.thread.status,
-                teamId: contentItem.thread.teamId,
-                slotId: contentItem.thread.slotId,
-                campaignId: contentItem.thread.campaignId,
-                scheduledFor: contentItem.thread.scheduledFor,
-                requiresApproval: contentItem.thread.requiresApproval || false,
-                checklist: contentItem.thread.checklist || [],
-                tags: contentItem.thread.tags || [],
-                metadata: contentItem.thread.metadata || {},
-                createdAt: contentItem.thread.createdAt,
-                updatedAt: contentItem.thread.updatedAt,
-                lastSaved: contentItem.thread.updatedAt,
-              };
+            // Transform API response to Content format
+            const content: Content = {
+              id: contentItem.thread.id,
+              socialAccountId: contentItem.thread.socialAccountId,
+              provider: contentItem.thread.provider || "twitter",
+              posts: contentItem.thread.posts,
+              status: contentItem.thread.status,
+              teamId: contentItem.thread.teamId,
+              slotId: contentItem.thread.slotId,
+              campaignId: contentItem.thread.campaignId,
+              scheduledFor: contentItem.thread.scheduledFor,
+              requiresApproval: contentItem.thread.requiresApproval || false,
+              checklist: contentItem.thread.checklist || [],
+              tags: contentItem.thread.tags || [],
+              metadata: contentItem.thread.metadata || {},
+              createdAt: contentItem.thread.createdAt,
+              updatedAt: contentItem.thread.updatedAt,
+              lastSaved: contentItem.thread.updatedAt,
+            };
 
-              await draftStorage.saveContent(content, false);
-              totalSynced++;
-            }
+            await draftStorage.saveContent(content, false);
+            totalSynced++;
           }
         }
 

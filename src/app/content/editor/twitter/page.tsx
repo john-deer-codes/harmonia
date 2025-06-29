@@ -152,36 +152,39 @@ function TwitterEditorContent() {
 
   // Function to load a shared draft from token
   const loadSharedDraft = async (token: string) => {
-    try {
-      let newDraftId: string = token;
+    const MAX_ATTEMPTS = 5;
+    const DELAY_MS = 200;
+    let attempt = 0;
+    let content = null;
+    let newDraftId: string = token;
 
-      // Try to get the content from storage
-      const content = await draftStorage.getContent(newDraftId);
-
-      if (!content) {
-        // Content not found - show error and behave as if no content was clicked
-        toast.error("Content not found");
-        console.log("Content not found for ID:", newDraftId);
-        return;
-      }
-
-      // Check if content is pending approval
-      if (content.status === "pending_approval") {
-        toast.error(
-          "This content has been submitted for approval and cannot be edited. Please wait for approval."
-        );
-        return;
-      }
-
-      // Show the editor with the found content
-      showEditor(newDraftId);
-
-      // Show success toast
-      toast.success("Content loaded successfully");
-    } catch (error) {
-      console.error("Error loading content:", error);
-      toast.error("Failed to load content");
+    while (attempt < MAX_ATTEMPTS) {
+      content = await draftStorage.getContent(newDraftId);
+      if (content) break;
+      // Wait before retrying
+      await new Promise((resolve) => setTimeout(resolve, DELAY_MS));
+      attempt++;
     }
+
+    if (!content) {
+      toast.error("Content not found");
+      console.log("Content not found for ID:", newDraftId);
+      return;
+    }
+
+    // Check if content is pending approval
+    if (content.status === "pending_approval") {
+      toast.error(
+        "This content has been submitted for approval and cannot be edited. Please wait for approval."
+      );
+      return;
+    }
+
+    // Show the editor with the found content
+    showEditor(newDraftId);
+
+    // Show success toast
+    toast.success("Content loaded successfully");
   };
 
   // Allow loading to complete for both authenticated and unauthenticated users
