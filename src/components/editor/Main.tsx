@@ -190,6 +190,9 @@ export default function PlayGround({
   });
   const [showConnectTwitterModal, setShowConnectTwitterModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [requestedShareDraftId, setRequestedShareDraftId] = useState<
+    string | null
+  >(null);
 
   const textareaRefs = useRef<HTMLTextAreaElement[]>([]);
 
@@ -654,9 +657,11 @@ export default function PlayGround({
   // Handle share modal trigger from sidebar
   useEffect(() => {
     const handleOpenShareModal = (event: CustomEvent) => {
-      const { draftId } = event.detail;
-      if (draftId === threadContent.id) {
-        setShowShareModal(true);
+      const { draftId } = event.detail || {};
+      // Store the requested draft id. We will show the modal once the editor
+      // has actually loaded this draft.
+      if (typeof draftId === "string") {
+        setRequestedShareDraftId(draftId);
       }
     };
 
@@ -664,7 +669,21 @@ export default function PlayGround({
       "openShareModal",
       handleOpenShareModal as EventListener
     );
-  }, [threadContent.id]);
+
+    return () =>
+      window.removeEventListener(
+        "openShareModal",
+        handleOpenShareModal as EventListener
+      );
+  }, []);
+
+  // Open the Share modal once the requested draft is the one currently loaded
+  useEffect(() => {
+    if (requestedShareDraftId && requestedShareDraftId === threadContent.id) {
+      setShowShareModal(true);
+      setRequestedShareDraftId(null);
+    }
+  }, [requestedShareDraftId, threadContent.id]);
 
   // Auto-save functionality
   const autoSave = useCallback(async () => {
@@ -2120,7 +2139,7 @@ export default function PlayGround({
         onSchedule={handleSchedulePost}
         teamId={selectedTeamId || currentTeamId || undefined}
         socialAccountId={
-          threadContent.socialAccountId || getCurrentSocialAccount()?.id
+          threadContent.socialAccountId || getCurrentSocialAccount?.()?.id
         }
       />
 

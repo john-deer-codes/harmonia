@@ -1,6 +1,10 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
+// @ts-ignore – remotion player types may not be present in Next.js project yet
+import { Player, PlayerRef } from "@remotion/player";
+import ColorPicker from "react-best-gradient-color-picker";
+import { TimelineComposition } from "../../../components/editor/TimelineComposition";
 import {
   Play,
   Pause,
@@ -26,6 +30,13 @@ import {
   Shuffle,
   FileText,
   Filter as FilterIcon,
+  Eye,
+  EyeOff,
+  Lock,
+  Unlock,
+  Mic,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 
 interface MediaFile {
@@ -49,12 +60,26 @@ interface Toast {
 interface TimelineLayer {
   id: string;
   name: string;
-  type: "video" | "audio" | "image";
-  mediaFile: MediaFile;
+  type: "video" | "audio" | "image" | "text";
+  mediaFile?: MediaFile;
+  text?: string;
   startTime: number;
   duration: number;
   trackIndex: number; // Individual track for each layer
   selected: boolean;
+  locked?: boolean;
+  hidden?: boolean; // visibility toggle
+  muted?: boolean; // for audio
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  scale?: number; // uniform scale (1 = 100%)
+  rotation?: number; // degrees
+  fontSize?: number; // px
+  color?: string; // CSS color string
+  fontFamily?: string;
+  textCase?: "none" | "uppercase" | "lowercase" | "sentence";
 }
 
 export default function VideoEditorPage() {
@@ -81,12 +106,29 @@ export default function VideoEditorPage() {
   // Timeline and drag/drop state
   const [timelineLayers, setTimelineLayers] = useState<TimelineLayer[]>([]);
   const [draggedMedia, setDraggedMedia] = useState<MediaFile | null>(null);
-  const [draggedLayer, setDraggedLayer] = useState<TimelineLayer | null>(null);
+  // Dragging timeline layer horizontally
+  const [layerDrag, setLayerDrag] = useState<{
+    id: string;
+    startClientX: number;
+    originalStart: number;
+  } | null>(null);
+  const [resizingLayer, setResizingLayer] = useState<{
+    id: string;
+    side: "start" | "end";
+    startClientX: number;
+    originalStart: number;
+    originalDuration: number;
+  } | null>(null);
   const [dragOverTrack, setDragOverTrack] = useState<number | null>(null);
   const [selectedLayer, setSelectedLayer] = useState<TimelineLayer | null>(
     null
   );
   const [zoom, setZoom] = useState(1);
+  const [showSnapIndicator, setShowSnapIndicator] = useState(false);
+  const [snapIndicatorTime, setSnapIndicatorTime] = useState(0);
+  const [fps, setFps] = useState(30); // Make fps a state variable
+  const [showZoomIndicator, setShowZoomIndicator] = useState(false);
+  const zoomIndicatorTimeoutRef = useRef<number | null>(null);
 
   // Video/audio refs for playback control
   const previewVideoRef = useRef<HTMLVideoElement>(null);
@@ -151,9 +193,16 @@ export default function VideoEditorPage() {
   }, [isPlaying, selectedMedia]);
 
   const handleTimelinePlayback = useCallback(() => {
-    // This will control timeline playback in the future
-    setIsPlaying(!isPlaying);
-  }, [isPlaying]);
+    setIsPlaying((prev) => {
+      const next = !prev;
+      if (next) {
+        playerRef.current?.play?.();
+      } else {
+        playerRef.current?.pause?.();
+      }
+      return next;
+    });
+  }, []);
 
   // Toast utilities
   const addToast = useCallback(
@@ -204,28 +253,41 @@ export default function VideoEditorPage() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
-  const createThumbnail = async (file: File): Promise<string> => {
+  const createThumbnailAndDuration = async (
+    file: File
+  ): Promise<{ thumbnail: string; duration: number | undefined }> => {
     return new Promise((resolve) => {
       if (file.type.startsWith("image/")) {
         const reader = new FileReader();
-        reader.onload = (e) => resolve(e.target?.result as string);
+        reader.onload = (e) =>
+          resolve({
+            thumbnail: e.target?.result as string,
+            duration: undefined,
+          });
         reader.readAsDataURL(file);
       } else if (file.type.startsWith("video/")) {
         const video = document.createElement("video");
         video.crossOrigin = "anonymous";
-        video.currentTime = 1;
+        video.preload = "metadata";
+        video.currentTime = 0;
         video.onloadeddata = () => {
           const canvas = document.createElement("canvas");
           canvas.width = video.videoWidth;
           canvas.height = video.videoHeight;
           const ctx = canvas.getContext("2d");
           ctx?.drawImage(video, 0, 0);
-          resolve(canvas.toDataURL());
+          resolve({ thumbnail: canvas.toDataURL(), duration: video.duration });
         };
         video.src = URL.createObjectURL(file);
+      } else if (file.type.startsWith("audio/")) {
+        const audio = document.createElement("audio");
+        audio.preload = "metadata";
+        audio.onloadedmetadata = () => {
+          resolve({ thumbnail: "", duration: audio.duration });
+        };
+        audio.src = URL.createObjectURL(file);
       } else {
-        // Default thumbnail for audio files
-        resolve("");
+        resolve({ thumbnail: "", duration: undefined });
       }
     });
   };
@@ -292,8 +354,9 @@ export default function VideoEditorPage() {
             );
           }
 
-          // Create thumbnail
-          const thumbnail = await createThumbnail(file);
+          // Create thumbnail and duration
+          const { thumbnail, duration } =
+            await createThumbnailAndDuration(file);
 
           // Mark as success
           setMediaFiles((prev) =>
@@ -304,6 +367,7 @@ export default function VideoEditorPage() {
                     status: "success",
                     thumbnail,
                     uploadProgress: 100,
+                    duration,
                   }
                 : f
             )
@@ -370,7 +434,7 @@ export default function VideoEditorPage() {
     return matchesCategory && matchesSearch;
   });
 
-  const getMediaIcon = (type: "video" | "audio" | "image") => {
+  const getMediaIcon = (type: "video" | "audio" | "image" | "text") => {
     switch (type) {
       case "video":
         return Video;
@@ -378,6 +442,8 @@ export default function VideoEditorPage() {
         return Music;
       case "image":
         return Image;
+      case "text":
+        return TypeIcon;
       default:
         return File;
     }
@@ -407,22 +473,94 @@ export default function VideoEditorPage() {
     []
   );
 
+  // Deprecated HTML5 drag for layers – we now use custom drag for smoothness
   const handleTrackDragLeave = useCallback(() => {
     setDragOverTrack(null);
   }, []);
+
+  // Custom layer drag effect
+  useEffect(() => {
+    if (!layerDrag) return;
+
+    let rafId: number | null = null;
+
+    const onMouseMove = (e: MouseEvent) => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        if (!timelineContainerRef.current) return;
+        const SIDEBAR_W = 64;
+        const rulerWidth = timelineContainerRef.current.scrollWidth - SIDEBAR_W;
+        const pxPerSec = rulerWidth / duration;
+        const deltaX = e.clientX - layerDrag.startClientX;
+        const deltaSec = deltaX / pxPerSec;
+        const newStart = Math.max(0, layerDrag.originalStart + deltaSec);
+
+        setTimelineLayers((prev) =>
+          prev.map((l) =>
+            l.id === layerDrag.id ? { ...l, startTime: newStart } : l
+          )
+        );
+      });
+    };
+
+    const onMouseUp = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      setLayerDrag(null);
+    };
+
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+
+    return () => {
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [layerDrag, duration]);
+
+  // ==============================
+  // Timeline utility functions
+  // ==============================
+
+  // Snap time to nearest frame for precise timeline positioning
+  const snapToFrame = useCallback(
+    (time: number): number => {
+      const frameTime = 1 / fps; // Duration of one frame in seconds
+      const frameNumber = Math.round(time / frameTime);
+      const snapped = frameNumber * frameTime;
+
+      // Show snap indicator if we're snapping to a different value
+      if (
+        Math.abs(time - snapped) < frameTime * 0.5 &&
+        Math.abs(time - snapped) > 0.001
+      ) {
+        setSnapIndicatorTime(snapped);
+        setShowSnapIndicator(true);
+
+        // Hide indicator after a short delay
+        setTimeout(() => setShowSnapIndicator(false), 300);
+      }
+
+      return snapped;
+    },
+    [fps]
+  );
 
   const handleTrackDrop = useCallback(
     (e: React.DragEvent, trackIndex?: number) => {
       e.preventDefault();
       setDragOverTrack(null);
 
-      if (!draggedMedia && !draggedLayer) return;
+      if (!draggedMedia && !layerDrag) return;
 
-      // Calculate drop position based on mouse position
+      // Calculate drop position based on mouse position with high precision
       const rect = e.currentTarget.getBoundingClientRect();
       const relativeX = e.clientX - rect.left;
       const timelineWidth = rect.width - 32; // Account for padding
-      const dropTime = (relativeX / (timelineWidth * zoom)) * duration;
+      const rawDropTime = (relativeX / (timelineWidth * zoom)) * duration;
+
+      // Snap to nearest second for precise positioning
+      const dropTime = snapToFrame(rawDropTime);
 
       if (draggedMedia) {
         // Find next available track index
@@ -436,31 +574,106 @@ export default function VideoEditorPage() {
           type: draggedMedia.type,
           mediaFile: draggedMedia,
           startTime: Math.max(0, dropTime),
-          duration: draggedMedia.type === "image" ? 5 : 10, // Default durations
+          duration:
+            draggedMedia.duration ?? (draggedMedia.type === "image" ? 5 : 10),
           trackIndex: newTrackIndex,
           selected: false,
+          x: 240,
+          y: 160,
+          width: 800,
+          height: 400,
+          scale: 1,
+          rotation: 0,
         };
 
         setTimelineLayers((prev) => [...prev, newLayer]);
         addToast(`Added ${draggedMedia.name} to timeline`, "success");
         setDraggedMedia(null);
-      } else if (draggedLayer) {
-        // Update existing layer position
+      } else if (layerDrag) {
+        // Update existing layer position with snapping
         setTimelineLayers((prev) =>
           prev.map((layer) =>
-            layer.id === draggedLayer.id
+            layer.id === layerDrag.id
               ? { ...layer, startTime: Math.max(0, dropTime) }
               : layer
           )
         );
-        setDraggedLayer(null);
+        setLayerDrag(null);
       }
     },
-    [draggedMedia, draggedLayer, duration, zoom, timelineLayers, addToast]
+    [
+      draggedMedia,
+      layerDrag,
+      duration,
+      zoom,
+      timelineLayers,
+      addToast,
+      snapToFrame,
+    ]
   );
 
+  // Remove timeline layer function
   const removeTimelineLayer = useCallback((layerId: string) => {
     setTimelineLayers((prev) => prev.filter((layer) => layer.id !== layerId));
+  }, []);
+
+  // Move layer up/down in the stack with proper swapping
+  const moveLayerUp = useCallback((layerId: string) => {
+    setTimelineLayers((prev) => {
+      const layer = prev.find((l) => l.id === layerId);
+      if (!layer) return prev;
+
+      // Get all unique track indices sorted in descending order (highest first)
+      const sortedTrackIndices = Array.from(
+        new Set(prev.map((l) => l.trackIndex))
+      ).sort((a, b) => b - a);
+      const currentIndex = sortedTrackIndices.indexOf(layer.trackIndex);
+
+      // If already at the top, can't move up
+      if (currentIndex === 0) return prev;
+
+      // Get the trackIndex above this one
+      const targetTrackIndex = sortedTrackIndices[currentIndex - 1];
+
+      // Find the layer(s) at the target trackIndex and swap
+      return prev.map((l) => {
+        if (l.id === layerId) {
+          return { ...l, trackIndex: targetTrackIndex };
+        } else if (l.trackIndex === targetTrackIndex) {
+          return { ...l, trackIndex: layer.trackIndex };
+        }
+        return l;
+      });
+    });
+  }, []);
+
+  const moveLayerDown = useCallback((layerId: string) => {
+    setTimelineLayers((prev) => {
+      const layer = prev.find((l) => l.id === layerId);
+      if (!layer) return prev;
+
+      // Get all unique track indices sorted in descending order (highest first)
+      const sortedTrackIndices = Array.from(
+        new Set(prev.map((l) => l.trackIndex))
+      ).sort((a, b) => b - a);
+      const currentIndex = sortedTrackIndices.indexOf(layer.trackIndex);
+
+      // If already at the bottom, can't move down
+      if (currentIndex === sortedTrackIndices.length - 1) return prev;
+
+      // Get the trackIndex below this one
+      const targetTrackIndex = sortedTrackIndices[currentIndex + 1];
+
+      // Find the layer(s) at the target trackIndex and swap
+      return prev.map((l) => {
+        if (l.id === layerId) {
+          return { ...l, trackIndex: targetTrackIndex };
+        } else if (l.trackIndex === targetTrackIndex) {
+          return { ...l, trackIndex: layer.trackIndex };
+        }
+        return l;
+      });
+    });
   }, []);
 
   // Clamp timelineHeight so preview is always at least 60vh
@@ -490,47 +703,40 @@ export default function VideoEditorPage() {
   }, [timelineHeight]);
 
   // ==============================
-  // Playback ticker & auto-scroll
+  // Sync currentTime with Player when playing
   // ==============================
 
   useEffect(() => {
     if (!isPlaying) return;
 
     let rafId: number;
-    let lastTime: number | null = null;
 
-    const step = (timestamp: number) => {
-      if (lastTime === null) lastTime = timestamp;
-      const delta = (timestamp - lastTime) / 1000; // seconds elapsed
-      lastTime = timestamp;
+    const update = () => {
+      const frame = playerRef.current?.getCurrentFrame?.() ?? 0;
+      const time = frame / fps;
 
       setCurrentTime((prev) => {
-        const next = Math.min(prev + delta, duration);
-        // Auto-scroll timeline so playhead stays visible
-        if (timelineContainerRef.current) {
-          const container = timelineContainerRef.current;
-          const scrollableWidth = container.scrollWidth - container.clientWidth;
-          if (scrollableWidth > 0) {
-            container.scrollLeft = (next / duration) * scrollableWidth;
+        if (Math.abs(prev - time) > 0.01) {
+          // Update scroll position
+          if (timelineContainerRef.current) {
+            const container = timelineContainerRef.current;
+            const scrollableWidth =
+              container.scrollWidth - container.clientWidth;
+            if (scrollableWidth > 0) {
+              container.scrollLeft = (time / duration) * scrollableWidth;
+            }
           }
         }
-
-        // Stop playback when we reach the end
-        if (next >= duration) {
-          setIsPlaying(false);
-        }
-        return next;
+        return time;
       });
 
-      if (isPlaying) {
-        rafId = requestAnimationFrame(step);
-      }
+      rafId = requestAnimationFrame(update);
     };
 
-    rafId = requestAnimationFrame(step);
+    rafId = requestAnimationFrame(update);
 
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, duration]);
+  }, [isPlaying, fps, duration]);
 
   // Ensure playhead position scrolls correctly when user scrubs manually
   useEffect(() => {
@@ -543,8 +749,23 @@ export default function VideoEditorPage() {
     }
   }, [currentTime, duration]);
 
+  // Utility function to show zoom level indicator briefly
+  const showZoomIndicatorBriefly = useCallback(() => {
+    setShowZoomIndicator(true);
+
+    // Clear any existing timeout
+    if (zoomIndicatorTimeoutRef.current) {
+      clearTimeout(zoomIndicatorTimeoutRef.current);
+    }
+
+    // Hide after 1.5 seconds
+    zoomIndicatorTimeoutRef.current = window.setTimeout(() => {
+      setShowZoomIndicator(false);
+    }, 1500);
+  }, []);
+
   // ==============================
-  // Spacebar play/pause shortcut
+  // Keyboard shortcuts (spacebar, zoom)
   // ==============================
 
   useEffect(() => {
@@ -563,11 +784,39 @@ export default function VideoEditorPage() {
           handleTimelinePlayback();
         }
       }
+
+      // Zoom shortcuts
+      if (
+        (e.key === "=" || e.key === "+") &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLTextAreaElement) &&
+        !(e.target instanceof HTMLSelectElement)
+      ) {
+        e.preventDefault();
+        setZoom((prev) => Math.min(prev + 0.2, 10));
+        showZoomIndicatorBriefly();
+      }
+
+      if (
+        (e.key === "-" || e.key === "_") &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLTextAreaElement) &&
+        !(e.target instanceof HTMLSelectElement)
+      ) {
+        e.preventDefault();
+        setZoom((prev) => Math.max(prev - 0.2, 0.1));
+        showZoomIndicatorBriefly();
+      }
     };
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [selectedMedia, togglePlayback, handleTimelinePlayback]);
+  }, [
+    selectedMedia,
+    togglePlayback,
+    handleTimelinePlayback,
+    showZoomIndicatorBriefly,
+  ]);
 
   // ==============================
   // Scrubbing via playhead drag
@@ -587,7 +836,11 @@ export default function VideoEditorPage() {
         const rect = container.getBoundingClientRect();
         const x = ev.clientX - rect.left + container.scrollLeft; // pixel position inside full timeline
         const ratio = x / container.scrollWidth;
-        const newTime = Math.min(Math.max(ratio * duration, 0), duration);
+        const rawTime = ratio * duration;
+
+        // Snap to nearest second for precise scrubbing
+        const snappedTime = snapToFrame(rawTime);
+        const newTime = Math.min(Math.max(snappedTime, 0), duration);
         setCurrentTime(newTime);
       };
 
@@ -599,7 +852,7 @@ export default function VideoEditorPage() {
       document.addEventListener("mousemove", onMouseMove);
       document.addEventListener("mouseup", onMouseUp);
     },
-    [duration]
+    [duration, snapToFrame]
   );
 
   // ==============================
@@ -614,11 +867,239 @@ export default function VideoEditorPage() {
       const rect = container.getBoundingClientRect();
       const x = e.clientX - rect.left + container.scrollLeft;
       const ratio = x / container.scrollWidth;
-      const newTime = Math.min(Math.max(ratio * duration, 0), duration);
+      const rawTime = ratio * duration;
+
+      // Snap to nearest second for precise seeking
+      const snappedTime = snapToFrame(rawTime);
+      const newTime = Math.min(Math.max(snappedTime, 0), duration);
       setCurrentTime(newTime);
     },
-    [duration]
+    [duration, snapToFrame]
   );
+
+  // ==============================
+  // Mouse wheel zoom on timeline
+  // ==============================
+
+  const handleTimelineWheel = useCallback(
+    (e: React.WheelEvent<HTMLDivElement>) => {
+      // Only zoom if holding Ctrl/Cmd key
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const zoomDelta = e.deltaY > 0 ? -0.1 : 0.1;
+        setZoom((prev) => Math.min(Math.max(prev + zoomDelta, 0.1), 10));
+        showZoomIndicatorBriefly();
+
+        // Show zoom level briefly
+        const container = timelineContainerRef.current;
+        if (container) {
+          // Store current scroll position ratio
+          const scrollRatio =
+            container.scrollLeft /
+            (container.scrollWidth - container.clientWidth);
+
+          // After zoom change, restore relative scroll position
+          setTimeout(() => {
+            const newScrollableWidth =
+              container.scrollWidth - container.clientWidth;
+            if (newScrollableWidth > 0) {
+              container.scrollLeft = scrollRatio * newScrollableWidth;
+            }
+          }, 0);
+        }
+      }
+    },
+    []
+  );
+
+  // Utility to create and add a simple text layer at the current playhead position
+  const addTextLayer = useCallback(() => {
+    const id = Math.random().toString(36).substr(2, 9);
+
+    const usedTracks = timelineLayers.map((l) => l.trackIndex);
+    const newTrackIndex = Math.max(0, ...usedTracks, -1) + 1;
+
+    const newLayer: TimelineLayer = {
+      id,
+      name: "Text",
+      type: "text",
+      text: "New Text",
+      startTime: currentTime,
+      duration: 5,
+      trackIndex: newTrackIndex,
+      selected: false,
+      x: 340,
+      y: 260,
+      width: 600,
+      height: 200,
+      scale: 1,
+      rotation: 0,
+      fontSize: 48,
+      color: "rgba(255,255,255,1)",
+      fontFamily: "Inter, sans-serif",
+      textCase: "none",
+    };
+
+    setTimelineLayers((prev) => [...prev, newLayer]);
+    addToast("Added text layer", "success");
+  }, [timelineLayers, currentTime, addToast]);
+
+  // Remotion Player related refs and constants
+  const playerRef = useRef<PlayerRef>(null);
+
+  // Keep Remotion Player in sync with currentTime
+  useEffect(() => {
+    if (playerRef.current) {
+      playerRef.current.seekTo(Math.round(currentTime * fps));
+    }
+  }, [currentTime, fps]);
+
+  // Recalculate overall timeline duration when layers change
+  useEffect(() => {
+    const max = timelineLayers.reduce(
+      (acc, l) => Math.max(acc, l.startTime + l.duration),
+      0
+    );
+    // Ensure minimum 5 seconds
+    setDuration(Math.max(5, max));
+  }, [timelineLayers]);
+
+  // Add preview mode state
+  const [isPreviewMode, setIsPreviewMode] = useState(true); // Default to preview mode for editing
+
+  // ==============================
+  // Right panel tabs state (Properties panel)
+  // ==============================
+
+  type PropertyTab = "properties" | "text" | "video" | "animation" | "tts";
+
+  const [selectedPropTab, setSelectedPropTab] =
+    useState<PropertyTab>("properties");
+
+  const propertyTabs: {
+    key: PropertyTab;
+    label: string;
+    Icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { key: "properties", label: "Properties", Icon: SlidersHorizontal },
+    { key: "text", label: "Text", Icon: TypeIcon },
+    { key: "video", label: "Video", Icon: Video },
+    { key: "animation", label: "Animation", Icon: Sparkles },
+    { key: "tts", label: "Text-to-Speech", Icon: Mic },
+  ];
+
+  // Preview resolution state (width x height)
+  const [resolution, setResolution] = useState<{
+    width: number;
+    height: number;
+  }>({
+    width: 1280,
+    height: 720,
+  });
+  // Social-media friendly resolution presets (max 1080p)
+  const RESOLUTION_PRESETS = [
+    { label: "1280x720 (HD 16:9)", width: 1280, height: 720 },
+    { label: "1920x1080 (Full HD 16:9)", width: 1920, height: 1080 },
+    { label: "1080x1080 (Square 1:1)", width: 1080, height: 1080 },
+    { label: "1080x1350 (4:5 Portrait)", width: 1080, height: 1350 },
+    { label: "1080x1920 (9:16 Portrait)", width: 1080, height: 1920 },
+  ];
+
+  // --- Responsive preview sizing ---
+  const [viewportH, setViewportH] = useState<number>(
+    typeof window !== "undefined" ? window.innerHeight : 800
+  );
+
+  useEffect(() => {
+    const handleResize = () => setViewportH(window.innerHeight);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  const MAX_PREVIEW_HEIGHT = viewportH * 0.6; // 60% of viewport height
+  const MAX_PREVIEW_WIDTH = window.innerWidth * 0.6; // 60% of viewport width
+  const previewScale = Math.min(
+    1,
+    MAX_PREVIEW_HEIGHT / resolution.height,
+    MAX_PREVIEW_WIDTH / resolution.width
+  );
+  const previewDisplayWidth = resolution.width * previewScale;
+  const previewDisplayHeight = resolution.height * previewScale;
+
+  // ==============================
+  // Timeline trim (resize) handlers
+  // ==============================
+
+  const startTimelineResize = useCallback(
+    (layerId: string, side: "start" | "end", clientX: number) => {
+      const layer = timelineLayers.find((l) => l.id === layerId);
+      if (!layer) return;
+      if (layer.locked) return;
+      setResizingLayer({
+        id: layerId,
+        side,
+        startClientX: clientX,
+        originalStart: layer.startTime,
+        originalDuration: layer.duration,
+      });
+    },
+    [timelineLayers]
+  );
+
+  useEffect(() => {
+    if (!resizingLayer) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!timelineContainerRef.current) return;
+
+      const SIDEBAR_W = 64;
+      const rulerWidth = timelineContainerRef.current.scrollWidth - SIDEBAR_W;
+      const pxPerSec = rulerWidth / duration;
+      const deltaX = e.clientX - resizingLayer.startClientX;
+      const deltaSec = deltaX / pxPerSec;
+
+      setTimelineLayers((prev) =>
+        prev.map((l) => {
+          if (l.id !== resizingLayer.id) return l;
+
+          if (resizingLayer.side === "start") {
+            const newStart = Math.max(
+              0,
+              Math.min(
+                resizingLayer.originalStart + deltaSec,
+                resizingLayer.originalStart +
+                  resizingLayer.originalDuration -
+                  0.1
+              )
+            );
+            const newDuration =
+              resizingLayer.originalDuration -
+              (newStart - resizingLayer.originalStart);
+            return { ...l, startTime: newStart, duration: newDuration };
+          } else {
+            // end side
+            const newDuration = Math.max(
+              0.1,
+              resizingLayer.originalDuration + deltaSec
+            );
+            return { ...l, duration: newDuration };
+          }
+        })
+      );
+    };
+
+    const handleMouseUp = () => {
+      setResizingLayer(null);
+    };
+
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+
+    return () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [resizingLayer, duration]);
 
   return (
     <div className="h-screen bg-black text-white flex flex-col overflow-hidden">
@@ -654,6 +1135,23 @@ export default function VideoEditorPage() {
           </div>
         ))}
       </div>
+
+      {/* Zoom Level Indicator */}
+      {showZoomIndicator && (
+        <div className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none">
+          <div className="bg-black/90 border border-neutral-600 rounded-lg px-6 py-4 backdrop-blur-sm">
+            <div className="flex items-center space-x-3">
+              <Search className="h-5 w-5 text-blue-400" />
+              <div className="text-center">
+                <div className="text-lg font-bold text-white">
+                  {Math.round(zoom * 100)}%
+                </div>
+                <div className="text-xs text-neutral-400">Timeline Zoom</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Top Toolbar */}
       <div className="h-16 bg-neutral-900 border-b border-neutral-800 flex items-center justify-between px-4">
         <div className="flex items-center space-x-4">
@@ -705,8 +1203,8 @@ export default function VideoEditorPage() {
               className="hidden"
             />
 
-            {/* Assets / Tools Header */}
-            <div className="p-4 border-b border-neutral-800">
+            {/* Assets / Tools Header (sticky) */}
+            <div className="p-4 border-b border-neutral-800 sticky top-0 z-10 bg-neutral-900">
               {/* Tool Tabs */}
               <div className="flex items-center gap-1 mb-3 overflow-x-auto">
                 {toolTabs.map(({ key, label, Icon }) => (
@@ -755,7 +1253,7 @@ export default function VideoEditorPage() {
             </div>
 
             {selectedToolTab === "assets" && (
-              <div className="px-4 border-b border-neutral-800 flex flex-col justify-center min-h-[38px]">
+              <div className="px-4 border-b border-neutral-800 flex flex-col justify-center min-h-[38px] sticky top-[72px] z-10 bg-neutral-900">
                 <div className="flex flex-row gap-1 items-center justify-center">
                   {["All", "Videos", "Images", "Audio"].map((category) => (
                     <button
@@ -815,7 +1313,10 @@ export default function VideoEditorPage() {
                         <div
                           key={file.id}
                           draggable={file.status === "success"}
-                          onClick={() => setSelectedMedia(file)}
+                          onClick={() => {
+                            setSelectedMedia(file);
+                            setSelectedLayer(null);
+                          }}
                           onDragStart={(e) => handleMediaDragStart(e, file)}
                           onDragEnd={handleMediaDragEnd}
                           className={`relative group aspect-video bg-neutral-800 border rounded-lg overflow-hidden transition-all cursor-pointer ${
@@ -918,6 +1419,15 @@ export default function VideoEditorPage() {
                     </div>
                   </div>
                 )
+              ) : selectedToolTab === "text" ? (
+                <div className="flex flex-col items-center justify-center space-y-4">
+                  <button
+                    onClick={addTextLayer}
+                    className="w-full p-3 bg-blue-500 hover:bg-blue-600 rounded-lg text-sm font-medium"
+                  >
+                    Add Text Layer
+                  </button>
+                </div>
               ) : (
                 <div className="h-full flex items-center justify-center text-neutral-500 text-sm">
                   {toolTabs.find((t) => t.key === selectedToolTab)?.label}
@@ -960,7 +1470,7 @@ export default function VideoEditorPage() {
           <div className="flex-1 min-h-0 flex flex-col">
             {/* Preview Pane */}
             <div
-              className="flex-1 min-h-0 bg-black flex items-center justify-center"
+              className="flex-1 min-h-0 bg-black flex items-center justify-center h-full"
               style={{
                 paddingTop: previewVerticalPadding,
                 paddingBottom: previewVerticalPadding,
@@ -968,10 +1478,76 @@ export default function VideoEditorPage() {
                 paddingRight: previewPadding,
               }}
             >
-              <div className="relative w-full max-w-3xl aspect-video bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
+              <div
+                className="relative bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden"
+                style={{
+                  width: `${previewDisplayWidth}px`,
+                  height: `${previewDisplayHeight}px`,
+                  maxWidth: "100%",
+                  maxHeight: "100%",
+                }}
+              >
                 {/* Video Preview Area */}
-                <div className="w-full h-full flex items-center justify-center">
-                  {selectedMedia ? (
+                <div
+                  className="w-full h-full flex items-center justify-center"
+                  onClick={(e) => {
+                    // Only deselect if clicking directly on the preview area (not on child elements)
+                    if (e.target === e.currentTarget) {
+                      setSelectedLayer(null);
+                    }
+                  }}
+                >
+                  {selectedLayer ||
+                  (timelineLayers.length > 0 && !selectedMedia) ? (
+                    <Player
+                      ref={playerRef}
+                      component={TimelineComposition}
+                      durationInFrames={Math.round(duration * fps)}
+                      compositionWidth={resolution.width}
+                      compositionHeight={resolution.height}
+                      fps={fps}
+                      inputProps={{
+                        layers: timelineLayers,
+                        fps,
+                        width: resolution.width,
+                        height: resolution.height,
+                        isPreviewMode,
+                        selectedLayerId: selectedLayer?.id || null,
+                        onLayerSelect: (layerId: string) => {
+                          if (layerId === "") {
+                            setSelectedLayer(null);
+                          } else {
+                            const layer = timelineLayers.find(
+                              (l) => l.id === layerId
+                            );
+                            setSelectedLayer(layer || null);
+                            if (layer) {
+                              setSelectedMedia(null);
+                            }
+                          }
+                        },
+                        onLayerUpdate: (
+                          layerId: string,
+                          updates: Partial<TimelineLayer>
+                        ) => {
+                          setTimelineLayers((prev) =>
+                            prev.map((l) =>
+                              l.id === layerId ? { ...l, ...updates } : l
+                            )
+                          );
+                          // Update selectedLayer if it's the one being modified
+                          if (selectedLayer?.id === layerId) {
+                            setSelectedLayer((prev) =>
+                              prev ? { ...prev, ...updates } : null
+                            );
+                          }
+                        },
+                      }}
+                      controls={true}
+                      clickToPlay={false}
+                      style={{ width: "100%", height: "100%" }}
+                    />
+                  ) : selectedMedia && !selectedLayer ? (
                     <>
                       {selectedMedia.type === "image" &&
                         selectedMedia.thumbnail && (
@@ -1032,23 +1608,17 @@ export default function VideoEditorPage() {
                   )}
                 </div>
 
-                {/* Video Controls Overlay */}
-                <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center space-x-4 bg-black/80 backdrop-blur-sm rounded-full px-6 py-3">
-                  <button className="p-2 hover:bg-neutral-700 rounded-full transition-colors">
-                    <SkipBack className="h-5 w-5" />
-                  </button>
+                {/* Preview Mode Toggle */}
+                <div className="absolute top-4 right-4 z-50">
                   <button
-                    onClick={togglePlayback}
-                    className="p-3 bg-blue-500 hover:bg-blue-600 rounded-full transition-colors"
+                    onClick={() => setIsPreviewMode(!isPreviewMode)}
+                    className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
+                      isPreviewMode
+                        ? "bg-blue-500 text-white"
+                        : "bg-neutral-700 text-neutral-300 hover:bg-neutral-600"
+                    }`}
                   >
-                    {isPlaying ? (
-                      <Pause className="h-6 w-6" />
-                    ) : (
-                      <Play className="h-6 w-6" />
-                    )}
-                  </button>
-                  <button className="p-2 hover:bg-neutral-700 rounded-full transition-colors">
-                    <SkipForward className="h-5 w-5" />
+                    {isPreviewMode ? "Edit Mode" : "Play Mode"}
                   </button>
                 </div>
               </div>
@@ -1094,99 +1664,187 @@ export default function VideoEditorPage() {
             }}
           >
             <div className="flex-1 overflow-y-auto min-h-0">
-              <div className="p-4 border-b border-neutral-800">
-                <h2 className="text-lg font-semibold text-white mb-4">
-                  Properties
+              {/* Right panel tabs header (sticky) */}
+              <div className="p-4 border-b border-neutral-800 sticky top-0 z-10 bg-neutral-900">
+                <div className="flex items-center gap-1 mb-3 overflow-x-auto">
+                  {propertyTabs.map(({ key, label, Icon }) => (
+                    <button
+                      key={key}
+                      title={label}
+                      onClick={() => setSelectedPropTab(key)}
+                      className={`p-2 rounded-lg transition-colors flex-shrink-0 ${
+                        selectedPropTab === key
+                          ? "bg-blue-500 text-white"
+                          : "bg-neutral-800 hover:bg-neutral-700 text-neutral-400"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </button>
+                  ))}
+                </div>
+                <h2 className="text-sm font-semibold text-white uppercase tracking-wider">
+                  {propertyTabs.find((t) => t.key === selectedPropTab)?.label}
                 </h2>
+              </div>
 
-                {/* Transform Section */}
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-300 mb-2">
-                      Transform
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs text-neutral-400 mb-1">
-                          Scale
-                        </label>
-                        <input
-                          type="number"
-                          defaultValue="100"
-                          className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs text-neutral-400 mb-1">
-                          Rotation
-                        </label>
-                        <input
-                          type="number"
-                          defaultValue="0"
-                          className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
+              {/* Transform Section */}
+              <div
+                className={`p-4 border-b border-neutral-800 ${
+                  selectedPropTab === "properties" ? "" : "hidden"
+                }`}
+              >
+                <div>
+                  <label className="block text-sm font-medium text-neutral-300 mb-2">
+                    Transform
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-neutral-400 mb-1">
+                        Scale
+                      </label>
+                      <input
+                        type="number"
+                        value={
+                          selectedLayer
+                            ? Math.round((selectedLayer.scale ?? 1) * 100)
+                            : 100
+                        }
+                        disabled={!selectedLayer}
+                        onChange={(e) => {
+                          if (!selectedLayer) return;
+                          const newScale =
+                            Math.max(1, parseFloat(e.target.value)) / 100;
+                          setTimelineLayers((prev) =>
+                            prev.map((l) =>
+                              l.id === selectedLayer.id
+                                ? { ...l, scale: newScale }
+                                : l
+                            )
+                          );
+                          setSelectedLayer((prev) =>
+                            prev ? { ...prev, scale: newScale } : null
+                          );
+                        }}
+                        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-neutral-400 mb-1">
+                        Rotation
+                      </label>
+                      <input
+                        type="number"
+                        value={
+                          selectedLayer ? (selectedLayer.rotation ?? 0) : 0
+                        }
+                        disabled={!selectedLayer}
+                        onChange={(e) => {
+                          if (!selectedLayer) return;
+                          const newRotation = parseFloat(e.target.value);
+                          setTimelineLayers((prev) =>
+                            prev.map((l) =>
+                              l.id === selectedLayer.id
+                                ? { ...l, rotation: newRotation }
+                                : l
+                            )
+                          );
+                          setSelectedLayer((prev) =>
+                            prev ? { ...prev, rotation: newRotation } : null
+                          );
+                        }}
+                        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                      />
                     </div>
                   </div>
+                </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-300 mb-2">
-                      Position
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs text-neutral-400 mb-1">
-                          X
-                        </label>
-                        <input
-                          type="number"
-                          defaultValue="0"
-                          className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs text-neutral-400 mb-1">
-                          Y
-                        </label>
-                        <input
-                          type="number"
-                          defaultValue="0"
-                          className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
+                <div>
+                  <label className="block text-sm font-medium text-neutral-300 mb-2">
+                    Position
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-neutral-400 mb-1">
+                        X
+                      </label>
+                      <input
+                        type="number"
+                        value={selectedLayer ? (selectedLayer.x ?? 0) : 0}
+                        disabled={!selectedLayer}
+                        onChange={(e) => {
+                          if (!selectedLayer) return;
+                          const newX = parseFloat(e.target.value);
+                          setTimelineLayers((prev) =>
+                            prev.map((l) =>
+                              l.id === selectedLayer.id ? { ...l, x: newX } : l
+                            )
+                          );
+                          setSelectedLayer((prev) =>
+                            prev ? { ...prev, x: newX } : null
+                          );
+                        }}
+                        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-neutral-400 mb-1">
+                        Y
+                      </label>
+                      <input
+                        type="number"
+                        value={selectedLayer ? (selectedLayer.y ?? 0) : 0}
+                        disabled={!selectedLayer}
+                        onChange={(e) => {
+                          if (!selectedLayer) return;
+                          const newY = parseFloat(e.target.value);
+                          setTimelineLayers((prev) =>
+                            prev.map((l) =>
+                              l.id === selectedLayer.id ? { ...l, y: newY } : l
+                            )
+                          );
+                          setSelectedLayer((prev) =>
+                            prev ? { ...prev, y: newY } : null
+                          );
+                        }}
+                        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                      />
                     </div>
                   </div>
+                </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-300 mb-2">
-                      Blend Mode
-                    </label>
-                    <select className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                      <option>Normal</option>
-                      <option>Multiply</option>
-                      <option>Screen</option>
-                      <option>Overlay</option>
-                    </select>
-                  </div>
+                <div>
+                  <label className="block text-sm font-medium text-neutral-300 mb-2">
+                    Blend Mode
+                  </label>
+                  <select className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option>Normal</option>
+                    <option>Multiply</option>
+                    <option>Screen</option>
+                    <option>Overlay</option>
+                  </select>
+                </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-300 mb-2">
-                      Opacity
-                    </label>
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      defaultValue="100"
-                      className="w-full accent-blue-500"
-                    />
-                    <div className="text-xs text-neutral-400 mt-1">100%</div>
-                  </div>
+                <div>
+                  <label className="block text-sm font-medium text-neutral-300 mb-2">
+                    Opacity
+                  </label>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    defaultValue="100"
+                    className="w-full accent-blue-500"
+                  />
+                  <div className="text-xs text-neutral-400 mt-1">100%</div>
                 </div>
               </div>
 
               {/* Effects Section */}
-              <div className="p-4 border-b border-neutral-800">
+              <div
+                className={`p-4 border-b border-neutral-800 ${
+                  selectedPropTab === "properties" ? "" : "hidden"
+                }`}
+              >
                 <h3 className="text-sm font-semibold text-white mb-3">
                   Effects
                 </h3>
@@ -1197,7 +1855,11 @@ export default function VideoEditorPage() {
               </div>
 
               {/* Quality Section */}
-              <div className="p-4">
+              <div
+                className={`p-4 ${
+                  selectedPropTab === "properties" ? "" : "hidden"
+                }`}
+              >
                 <h3 className="text-sm font-semibold text-white mb-3">
                   Export Quality
                 </h3>
@@ -1206,24 +1868,228 @@ export default function VideoEditorPage() {
                     <label className="block text-xs text-neutral-400 mb-1">
                       Resolution
                     </label>
-                    <select className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                      <option>1920x1080 (Full HD)</option>
-                      <option>1280x720 (HD)</option>
-                      <option>3840x2160 (4K)</option>
+                    <select
+                      className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      value={`${resolution.width}x${resolution.height}`}
+                      onChange={(e) => {
+                        const [w, h] = e.target.value.split("x").map(Number);
+                        setResolution({ width: w, height: h });
+                      }}
+                    >
+                      {RESOLUTION_PRESETS.map((r) => (
+                        <option
+                          key={`${r.width}x${r.height}`}
+                          value={`${r.width}x${r.height}`}
+                        >
+                          {r.label}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs text-neutral-400 mb-1">
                       Frame Rate
                     </label>
-                    <select className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                      <option>30 FPS</option>
-                      <option>60 FPS</option>
-                      <option>24 FPS</option>
+                    <select
+                      className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      value={`${fps} FPS`}
+                      onChange={(e) => {
+                        const newFps = parseInt(
+                          e.target.value.replace(" FPS", "")
+                        );
+                        setFps(newFps);
+                      }}
+                    >
+                      <option value="24 FPS">24 FPS</option>
+                      <option value="30 FPS">30 FPS</option>
+                      <option value="60 FPS">60 FPS</option>
                     </select>
                   </div>
                 </div>
               </div>
+
+              {/* Text Properties Section */}
+              <div
+                className={`p-4 space-y-4 ${
+                  selectedPropTab === "text" ? "" : "hidden"
+                }`}
+              >
+                {selectedLayer && selectedLayer.type === "text" ? (
+                  <>
+                    {/* Text Content */}
+                    <div>
+                      <label className="block text-sm font-medium text-neutral-300 mb-2">
+                        Text Content
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={selectedLayer.text || ""}
+                        onChange={(e) => {
+                          const newText = e.target.value;
+                          setTimelineLayers((prev) =>
+                            prev.map((l) =>
+                              l.id === selectedLayer.id
+                                ? { ...l, text: newText }
+                                : l
+                            )
+                          );
+                          setSelectedLayer((prev) =>
+                            prev ? { ...prev, text: newText } : null
+                          );
+                        }}
+                        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    {/* Font Size */}
+                    <div>
+                      <label className="block text-sm font-medium text-neutral-300 mb-2">
+                        Font Size ({selectedLayer.fontSize ?? 48}px)
+                      </label>
+                      <input
+                        type="range"
+                        min="10"
+                        max="200"
+                        value={selectedLayer.fontSize ?? 48}
+                        onChange={(e) => {
+                          const newSize = parseInt(e.target.value);
+                          setTimelineLayers((prev) =>
+                            prev.map((l) =>
+                              l.id === selectedLayer.id
+                                ? { ...l, fontSize: newSize }
+                                : l
+                            )
+                          );
+                          setSelectedLayer((prev) =>
+                            prev ? { ...prev, fontSize: newSize } : null
+                          );
+                        }}
+                        className="w-full accent-blue-500"
+                      />
+                    </div>
+
+                    {/* Color Picker */}
+                    <div>
+                      <label className="block text-sm font-medium text-neutral-300 mb-2">
+                        Color
+                      </label>
+                      <ColorPicker
+                        value={selectedLayer.color ?? "rgba(255,255,255,1)"}
+                        onChange={(val: string) => {
+                          setTimelineLayers((prev) =>
+                            prev.map((l) =>
+                              l.id === selectedLayer.id
+                                ? { ...l, color: val }
+                                : l
+                            )
+                          );
+                          setSelectedLayer((prev) =>
+                            prev ? { ...prev, color: val } : null
+                          );
+                        }}
+                        width={220}
+                        height={180}
+                      />
+                    </div>
+
+                    {/* Font Family */}
+                    <div>
+                      <label className="block text-sm font-medium text-neutral-300 mb-2">
+                        Font Family
+                      </label>
+                      <select
+                        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        value={selectedLayer.fontFamily || "Inter, sans-serif"}
+                        onChange={(e) => {
+                          const newFamily = e.target.value;
+                          setTimelineLayers((prev) =>
+                            prev.map((l) =>
+                              l.id === selectedLayer.id
+                                ? { ...l, fontFamily: newFamily }
+                                : l
+                            )
+                          );
+                          setSelectedLayer((prev) =>
+                            prev ? { ...prev, fontFamily: newFamily } : null
+                          );
+                        }}
+                      >
+                        {[
+                          "Inter, sans-serif",
+                          "Arial, sans-serif",
+                          "Helvetica, sans-serif",
+                          "Roboto, sans-serif",
+                          "Times New Roman, serif",
+                          "Georgia, serif",
+                          "Courier New, monospace",
+                          "Montserrat, sans-serif",
+                        ].map((font) => (
+                          <option
+                            key={font}
+                            value={font}
+                            style={{ fontFamily: font }}
+                          >
+                            {font.split(",")[0]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Text Case */}
+                    <div>
+                      <label className="block text-sm font-medium text-neutral-300 mb-2">
+                        Text Case
+                      </label>
+                      <div className="flex items-center space-x-2">
+                        {[
+                          { key: "none", label: "Aa" },
+                          { key: "uppercase", label: "AA" },
+                          { key: "lowercase", label: "aa" },
+                          { key: "sentence", label: "Sentence" },
+                        ].map((opt) => (
+                          <button
+                            key={opt.key}
+                            onClick={() => {
+                              setTimelineLayers((prev) =>
+                                prev.map((l) =>
+                                  l.id === selectedLayer.id
+                                    ? { ...l, textCase: opt.key as any }
+                                    : l
+                                )
+                              );
+                              setSelectedLayer((prev) =>
+                                prev
+                                  ? { ...prev, textCase: opt.key as any }
+                                  : null
+                              );
+                            }}
+                            className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
+                              selectedLayer.textCase === opt.key
+                                ? "bg-blue-500 text-white"
+                                : "bg-neutral-800 hover:bg-neutral-700 text-neutral-300"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-neutral-400 text-sm">
+                    Select a text layer to edit its properties.
+                  </div>
+                )}
+              </div>
+
+              {/* Placeholder for non-implemented right-panel tabs */}
+              {!["properties", "text"].includes(selectedPropTab) && (
+                <div className="p-4 text-neutral-400 text-sm">
+                  Controls for the "
+                  {propertyTabs.find((t) => t.key === selectedPropTab)?.label}"
+                  tab will be added soon.
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1276,7 +2142,7 @@ export default function VideoEditorPage() {
                 <h3 className="text-lg font-semibold text-white">Timeline</h3>
 
                 {/* Transport Controls */}
-                <div className="flex items-center space-x-2 bg-neutral-800 rounded-lg p-2">
+                <div className="flex items-center space-x-2 bg-neutral-800 rounded-lg p-2 overflow-visible">
                   <button
                     onClick={() => setCurrentTime(0)}
                     className="p-2 hover:bg-neutral-700 rounded transition-colors"
@@ -1312,11 +2178,18 @@ export default function VideoEditorPage() {
               </div>
 
               <div className="flex items-center space-x-2">
+                <span className="text-sm text-neutral-400">
+                  Frame: {Math.round(currentTime * fps)}/
+                  {Math.round(duration * fps)}
+                </span>
+
+                <div className="w-px h-6 bg-neutral-700 mx-2" />
+
                 <span className="text-sm text-neutral-400">Zoom:</span>
                 <input
                   type="range"
                   min="0.1"
-                  max="5"
+                  max="10"
                   step="0.1"
                   value={zoom}
                   onChange={(e) => setZoom(parseFloat(e.target.value))}
@@ -1337,220 +2210,528 @@ export default function VideoEditorPage() {
               </div>
             </div>
 
-            {/* Timeline Content */}
-            <div className="flex-1 overflow-y-auto">
-              {/* Sticky header for background only */}
-              <div className="sticky top-0 z-20 h-8 bg-neutral-800 border border-neutral-700 rounded-t-lg px-4 mb-2" />
+            {/* Timeline Grid (sidebar + tracks) */}
+            {(() => {
+              const trackIndexes = Array.from(
+                new Set(timelineLayers.map((l) => l.trackIndex))
+              ).sort((a, b) => b - a); // Reverse order: higher trackIndex at top
 
-              {/* Individual Layers Timeline (scrollable) */}
-              <div
-                ref={timelineContainerRef}
-                className="relative space-y-1 overflow-x-auto scrollbar-thin scrollbar-thumb-blue-700 scrollbar-track-neutral-900"
-                style={{
-                  width: "100%",
-                  boxShadow: "inset 0 -8px 16px -8px rgba(0,0,0,0.3)",
-                }}
-                onClick={handleTimelineClick}
-                onDrop={(e) => handleTrackDrop(e)}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = "copy";
-                }}
-                onDragLeave={handleTrackDragLeave}
-              >
-                <div
-                  style={{ minWidth: `${zoom * 100}%`, position: "relative" }}
-                >
-                  {/* Time Ruler (now scrollable) */}
-                  <div className="relative w-full h-8 mb-1">
-                    {/* Major Timestamps (dynamic) */}
-                    <div className="absolute inset-0 flex text-xs text-neutral-400 h-8">
-                      {(() => {
-                        // Dynamic interval: try to keep 80-120px between marks
-                        const pxPerSec = (zoom * 1000) / duration;
-                        let interval = 1;
-                        const intervals = [
-                          1, 2, 5, 10, 15, 30, 60, 120, 300, 600,
-                        ];
-                        for (let i = 0; i < intervals.length; i++) {
-                          if (intervals[i] * pxPerSec >= 80) {
-                            interval = intervals[i];
-                            break;
-                          }
-                        }
-                        const marks = [];
-                        for (let t = 0; t <= duration; t += interval) {
-                          const left = (t / duration) * 100;
-                          marks.push(
-                            <div
-                              key={t}
-                              className="flex-shrink-0 flex flex-col items-center"
-                              style={{
-                                position: "absolute",
-                                left: `calc(${left}% - 1px)`,
-                              }}
+              const SIDEBAR_W = 64;
+
+              return (
+                <div className="flex flex-row h-full overflow-y-auto">
+                  {/* Sidebar Headers */}
+                  <div
+                    className="flex flex-col flex-shrink-0 sticky left-0 z-20 h-full space-y-1 mr-1"
+                    style={{ width: SIDEBAR_W }}
+                  >
+                    {/* space for the time ruler height */}
+                    <div className="h-12 bg-neutral-900" />
+                    {trackIndexes.map((ti) => {
+                      const layersOfTrack = timelineLayers.filter(
+                        (l) => l.trackIndex === ti
+                      );
+                      const hidden = layersOfTrack.every((l) => l.hidden);
+                      const locked = layersOfTrack.every((l) => l.locked);
+                      const muted = layersOfTrack
+                        .filter((l) => l.type === "audio")
+                        .every((l) => l.muted);
+
+                      return (
+                        <div
+                          key={`header-${ti}`}
+                          className="h-16 flex items-center justify-center bg-neutral-800 border border-neutral-700 space-x-1"
+                        >
+                          {/* visibility toggle */}
+                          <button
+                            className="p-1 hover:bg-neutral-800 rounded"
+                            onClick={() =>
+                              setTimelineLayers((prev) =>
+                                prev.map((l) =>
+                                  l.trackIndex === ti
+                                    ? { ...l, hidden: !hidden }
+                                    : l
+                                )
+                              )
+                            }
+                            title="Toggle Visibility"
+                          >
+                            {hidden ? (
+                              <EyeOff className="h-4 w-4" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
+                          </button>
+
+                          {/* lock toggle */}
+                          <button
+                            className="p-1 hover:bg-neutral-800 rounded"
+                            onClick={() =>
+                              setTimelineLayers((prev) =>
+                                prev.map((l) =>
+                                  l.trackIndex === ti
+                                    ? { ...l, locked: !locked }
+                                    : l
+                                )
+                              )
+                            }
+                            title="Toggle Lock"
+                          >
+                            {locked ? (
+                              <Lock className="h-4 w-4" />
+                            ) : (
+                              <Unlock className="h-4 w-4" />
+                            )}
+                          </button>
+
+                          {/* mute toggle (for audio tracks) */}
+                          {layersOfTrack.some((l) => l.type === "audio") && (
+                            <button
+                              className="p-1 hover:bg-neutral-800 rounded"
+                              onClick={() =>
+                                setTimelineLayers((prev) =>
+                                  prev.map((l) =>
+                                    l.trackIndex === ti && l.type === "audio"
+                                      ? { ...l, muted: !muted }
+                                      : l
+                                  )
+                                )
+                              }
+                              title="Toggle Mute"
                             >
-                              <span>{formatTime(t)}</span>
-                            </div>
-                          );
-                        }
-                        return marks;
-                      })()}
-                    </div>
-                    {/* Micro Graduations */}
-                    <div className="absolute inset-0 flex h-8 z-10 pointer-events-none">
-                      {(() => {
-                        // Micro graduations: more ticks as zoom increases
-                        const graduationsPerMinute = Math.max(
-                          4,
-                          Math.floor(zoom * 10)
-                        );
-                        const totalMinutes = Math.ceil(duration / 60);
-                        const ticks = [];
-                        for (let min = 0; min <= totalMinutes; min++) {
-                          for (let g = 0; g < graduationsPerMinute; g++) {
-                            if (min === totalMinutes && g > 0) continue;
-                            const left =
-                              ((min + g / graduationsPerMinute) /
-                                totalMinutes) *
-                              100;
-                            ticks.push(
+                              {muted ? (
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  className="h-4 w-4"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M9 9v6h4l5 5V4l-5 5H9z"
+                                  />
+                                </svg>
+                              ) : (
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  className="h-4 w-4"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M9 9v6h4l5 5V4l-5 5H9z"
+                                  />
+                                </svg>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Main Timeline Column */}
+
+                  <div className="flex-1 flex flex-col">
+                    {/* Time Ruler */}
+                    <div
+                      className="relative h-12 mb-1 sticky top-0 z-30 bg-neutral-800"
+                      style={{
+                        paddingLeft: SIDEBAR_W,
+                        width: `${zoom * 100}%`,
+                      }}
+                      onWheel={handleTimelineWheel}
+                    >
+                      {/* Major Timestamps (dynamic) */}
+                      <div
+                        className="absolute inset-0 flex text-xs text-neutral-400 h-12 items-center"
+                        style={{ zIndex: 10 }}
+                      >
+                        {(() => {
+                          // Determine an appropriate time interval based on zoom so that
+                          // neighbouring major ticks are roughly 70-120px apart.
+                          const container = timelineContainerRef.current;
+                          const rulerWidth = container
+                            ? container.scrollWidth - SIDEBAR_W
+                            : 1000;
+                          const pxPerSec = rulerWidth / duration;
+
+                          let interval = 1;
+                          const intervals = [
+                            0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300,
+                            600,
+                          ];
+                          for (const candidate of intervals) {
+                            if (candidate * pxPerSec >= 70) {
+                              interval = candidate;
+                              break;
+                            }
+                          }
+
+                          // Helper to format time including milliseconds when needed
+                          const formatTimelineLabel = (time: number) => {
+                            if (interval >= 1) {
+                              return formatTime(time);
+                            }
+                            const mins = Math.floor(time / 60);
+                            const secs = Math.floor(time % 60);
+                            const ms = Math.round(
+                              (time - Math.floor(time)) * 1000
+                            )
+                              .toString()
+                              .padStart(3, "0");
+                            return `${mins.toString().padStart(2, "0")}:${secs
+                              .toString()
+                              .padStart(2, "0")}.${ms}`;
+                          };
+
+                          const marks = [];
+                          for (let t = 0; t <= duration; t += interval) {
+                            const left = (t / duration) * 100;
+                            marks.push(
                               <div
-                                key={`tick-${min}-${g}`}
-                                className="absolute"
-                                style={{ left: `calc(${left}% - 0.5px)` }}
+                                key={t}
+                                className="flex-shrink-0 flex flex-col items-center absolute"
+                                style={{
+                                  left: `calc(${left}% - 1px)`,
+                                  height: "100%",
+                                }}
                               >
+                                <span className="mt-1">
+                                  {formatTimelineLabel(t)}
+                                </span>
+                                {/* Tick mark */}
                                 <div
-                                  className={
-                                    g === 0
-                                      ? "w-0.5 h-4 bg-blue-400"
-                                      : "w-0.5 h-2 bg-neutral-500"
-                                  }
-                                  style={{ marginTop: g === 0 ? 0 : 8 }}
+                                  className="w-0.5 bg-neutral-500 mt-1"
+                                  style={{ height: "8px" }}
                                 />
                               </div>
                             );
                           }
-                        }
-                        return ticks;
-                      })()}
-                    </div>
-                  </div>
-                  {/* Playhead (draggable) */}
-                  <div
-                    onMouseDown={handleScrubMouseDown}
-                    className="absolute top-0 bottom-0 -ml-2 w-4 cursor-ew-resize group z-40"
-                    style={{ left: `${(currentTime / duration) * 100}%` }}
-                  >
-                    <div className="w-0.5 bg-blue-400 h-full mx-auto" />
-                    {/* Handle shown on hover */}
-                    <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 w-4 h-2 bg-blue-400 rounded opacity-0 group-hover:opacity-100" />
-                  </div>
-                  {/* Tracks */}
-                  {timelineLayers.length === 0 ? (
-                    <div className="h-32 bg-neutral-800 border border-neutral-700 rounded-lg flex items-center justify-center">
-                      <div className="text-center">
-                        <div className="text-neutral-500 mb-2">
-                          No media in timeline
-                        </div>
-                        <div className="text-sm text-neutral-600">
-                          Drag media files from the library to create layers
+
+                          // Add minor tick marks between major ones
+                          const minorInterval = interval / 4; // Quarter intervals
+                          if (minorInterval >= 0.25) {
+                            // Only show if at least 0.25 second intervals
+                            for (
+                              let t = minorInterval;
+                              t <= duration;
+                              t += minorInterval
+                            ) {
+                              // Skip if this would be a major tick
+                              if (t % interval !== 0) {
+                                const left = (t / duration) * 100;
+                                marks.push(
+                                  <div
+                                    key={`minor-${t}`}
+                                    className="absolute"
+                                    style={{
+                                      left: `calc(${left}% - 0.5px)`,
+                                      bottom: "4px",
+                                    }}
+                                  >
+                                    <div
+                                      className="w-px bg-neutral-600"
+                                      style={{ height: "4px" }}
+                                    />
+                                  </div>
+                                );
+                              }
+                            }
+                          }
+
+                          return marks;
+                        })()}
+                      </div>
+
+                      {/* Playhead - positioned in time ruler to be above timestamps */}
+                      <div
+                        onMouseDown={handleScrubMouseDown}
+                        className="absolute cursor-ew-resize group pointer-events-auto"
+                        style={{
+                          left: `${(currentTime / duration) * 100}%`,
+                          top: 0,
+                          bottom: 0,
+                          width: "2px",
+                          transform: "translateX(-1px)",
+                          zIndex: 50, // Above timestamps in same container
+                        }}
+                      >
+                        {/* Arrow head at top with hover effect */}
+                        <div
+                          className="absolute -top-1 left-1/2 transform -translate-x-1/2 cursor-grab group-active:cursor-grabbing shadow-lg transition-all duration-200 group-hover:scale-125"
+                          style={{
+                            width: 0,
+                            height: 0,
+                            borderLeft: "8px solid transparent",
+                            borderRight: "8px solid transparent",
+                            borderTop: "12px solid #ef4444", // red-500
+                          }}
+                        />
+
+                        {/* Draggable handle area (invisible but interactive) */}
+                        <div
+                          className="absolute -top-3 -left-4 w-8 h-8 cursor-grab group-active:cursor-grabbing"
+                          style={{ borderRadius: "50%" }}
+                        />
+
+                        {/* Time display on hover */}
+                        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-lg">
+                          {formatTime(currentTime)}
                         </div>
                       </div>
-                    </div>
-                  ) : (
-                    // Group layers by trackIndex and render each track
-                    Array.from(
-                      new Set(timelineLayers.map((layer) => layer.trackIndex))
-                    ).map((trackIndex) => {
-                      const trackLayers = timelineLayers.filter(
-                        (layer) => layer.trackIndex === trackIndex
-                      );
 
-                      return (
+                      {/* Playhead line extending down through tracks */}
+                      <div
+                        className="absolute pointer-events-none"
+                        style={{
+                          left: `${(currentTime / duration) * 100}%`,
+                          top: "100%",
+                          width: "1px",
+                          height: "calc(100vh - 100%)", // Extend down
+                          transform: "translateX(-0.5px)",
+                          zIndex: 40,
+                        }}
+                      >
+                        <div className="w-px bg-red-500 h-full shadow-lg" />
+                      </div>
+
+                      {/* Snap Indicator */}
+                      {showSnapIndicator && (
                         <div
-                          key={trackIndex}
-                          className="relative h-16 bg-neutral-800 border border-neutral-700 rounded-lg p-2 transition-all hover:border-neutral-600"
-                          style={{ width: "100%" }}
+                          className="absolute pointer-events-none"
+                          style={{
+                            left: `${(snapIndicatorTime / duration) * 100}%`,
+                            top: 0,
+                            bottom: 0,
+                            width: "1px",
+                            transform: "translateX(-0.5px)",
+                            zIndex: 45, // Above timestamps but below playhead
+                          }}
                         >
-                          {/* Track Label */}
-                          <div className="absolute left-2 top-1 z-10">
-                            <span className="text-xs font-medium text-neutral-300">
-                              Track {trackIndex + 1}
-                            </span>
+                          {/* Snap line in ruler */}
+                          <div className="w-px bg-yellow-400 h-full opacity-80 animate-pulse" />
+
+                          {/* Snap time label */}
+                          <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 bg-yellow-400 text-black text-xs px-2 py-0.5 rounded font-medium whitespace-nowrap">
+                            {formatTime(snapIndicatorTime)}
                           </div>
 
-                          {/* Track Timeline */}
+                          {/* Snap line extending down through tracks */}
                           <div
-                            className="h-full w-full relative mt-4"
-                            style={{ width: "100%" }}
+                            className="absolute pointer-events-none"
+                            style={{
+                              left: 0,
+                              top: "100%",
+                              width: "1px",
+                              height: "calc(100vh - 100%)",
+                              zIndex: 35,
+                            }}
                           >
-                            {trackLayers.map((layer) => {
-                              const leftPercent =
-                                (layer.startTime / duration) * 100;
-                              const widthPercent =
-                                (layer.duration / duration) * 100;
-                              const LayerIcon = getMediaIcon(layer.type);
-                              const layerColor =
-                                layer.type === "video"
-                                  ? "blue"
-                                  : layer.type === "audio"
-                                    ? "green"
-                                    : "purple";
+                            <div className="w-px bg-yellow-400 h-full opacity-60 animate-pulse" />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Tracks area */}
+                    <div
+                      className="relative space-y-1 overflow-x-auto scrollbar-thin scrollbar-thumb-blue-700 scrollbar-track-neutral-900 flex-1"
+                      ref={timelineContainerRef}
+                      style={{
+                        width: "100%",
+                        boxShadow: "inset 0 -8px 16px -8px rgba(0,0,0,0.3)",
+                      }}
+                      onClick={handleTimelineClick}
+                      onWheel={handleTimelineWheel}
+                      onDrop={(e) => handleTrackDrop(e)}
+                      onDragOver={(e) => {
+                        if (draggedMedia) {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = "copy";
+                        }
+                      }}
+                      onDragLeave={handleTrackDragLeave}
+                    >
+                      <div
+                        className="space-y-1"
+                        style={{
+                          minWidth: `${zoom * 100}%`,
+                          position: "relative",
+                        }}
+                      >
+                        {/* Tracks */}
+                        {timelineLayers.length === 0 ? (
+                          <div className="h-32 bg-neutral-800 border border-neutral-700 rounded-lg flex items-center justify-center">
+                            <div className="text-center">
+                              <div className="text-neutral-500 mb-2">
+                                No media in timeline
+                              </div>
+                              <div className="text-sm text-neutral-600">
+                                Drag media files from the library to create
+                                layers
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          // Group layers by trackIndex and render each track (higher trackIndex = top)
+                          Array.from(
+                            new Set(
+                              timelineLayers.map((layer) => layer.trackIndex)
+                            )
+                          )
+                            .sort((a, b) => b - a)
+                            .map((trackIndex) => {
+                              const trackLayers = timelineLayers.filter(
+                                (layer) => layer.trackIndex === trackIndex
+                              );
 
                               return (
                                 <div
-                                  key={layer.id}
-                                  draggable
-                                  onDragStart={(e) => setDraggedLayer(layer)}
-                                  onDragEnd={() => setDraggedLayer(null)}
-                                  onClick={() => setSelectedLayer(layer)}
-                                  className={`absolute top-0 bottom-0 bg-${layerColor}-500/80 border border-${layerColor}-400 rounded px-2 flex items-center space-x-2 group hover:bg-${layerColor}-500 cursor-pointer transition-all ${
-                                    selectedLayer?.id === layer.id
-                                      ? `ring-2 ring-${layerColor}-400`
-                                      : ""
-                                  } ${draggedLayer?.id === layer.id ? "opacity-50 scale-95" : ""}`}
-                                  style={{
-                                    left: `${leftPercent}%`,
-                                    width: `${Math.max(widthPercent, 8)}%`,
-                                    minWidth: "80px",
-                                  }}
-                                  title={`${layer.name} (${formatTime(layer.startTime)} - ${formatTime(layer.startTime + layer.duration)})`}
+                                  key={trackIndex}
+                                  className="relative h-16 bg-neutral-800 border border-neutral-700 p-2 transition-all hover:border-neutral-600"
+                                  style={{ width: "100%" }}
                                 >
-                                  <LayerIcon className="h-3 w-3 text-white flex-shrink-0" />
-                                  <span className="text-xs text-white truncate font-medium flex-1">
-                                    {layer.name}
-                                  </span>
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      removeTimelineLayer(layer.id);
-                                    }}
-                                    className="opacity-0 group-hover:opacity-100 p-0.5 hover:bg-red-500 rounded transition-all"
+                                  {/* Track Timeline */}
+                                  <div
+                                    className="h-full w-full relative"
+                                    style={{ width: "100%" }}
                                   >
-                                    <X className="h-3 w-3 text-white" />
-                                  </button>
+                                    {trackLayers.map((layer) => {
+                                      const leftPercent =
+                                        (layer.startTime / duration) * 100;
+                                      const widthPercent =
+                                        (layer.duration / duration) * 100;
+                                      const LayerIcon = getMediaIcon(
+                                        layer.type
+                                      );
+                                      const layerColor =
+                                        layer.type === "video"
+                                          ? "blue"
+                                          : layer.type === "audio"
+                                            ? "green"
+                                            : layer.type === "image"
+                                              ? "purple"
+                                              : "yellow";
+
+                                      return (
+                                        <div
+                                          key={layer.id}
+                                          draggable={false}
+                                          onMouseDown={(e) => {
+                                            if (e.button !== 0 || resizingLayer)
+                                              return;
+                                            e.stopPropagation();
+                                            setLayerDrag({
+                                              id: layer.id,
+                                              startClientX: e.clientX,
+                                              originalStart: layer.startTime,
+                                            });
+                                          }}
+                                          onClick={() =>
+                                            setSelectedLayer(layer)
+                                          }
+                                          className={`absolute top-0 bottom-0 bg-${layerColor}-500/80 border border-${layerColor}-400 rounded px-2 flex items-center space-x-2 group hover:bg-${layerColor}-500 cursor-pointer transition-all ${
+                                            selectedLayer?.id === layer.id
+                                              ? `ring-2 ring-${layerColor}-400`
+                                              : ""
+                                          } ${layerDrag?.id === layer.id ? "opacity-60" : ""}`}
+                                          style={{
+                                            left: `${leftPercent}%`,
+                                            width: `${Math.max(widthPercent, 8)}%`,
+                                            minWidth: "80px",
+                                          }}
+                                          title={`${layer.name} (${formatTime(layer.startTime)} - ${formatTime(layer.startTime + layer.duration)})`}
+                                        >
+                                          {/* Trim handles */}
+                                          <div
+                                            className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/20"
+                                            onMouseDown={(e) => {
+                                              e.stopPropagation();
+                                              startTimelineResize(
+                                                layer.id,
+                                                "start",
+                                                e.clientX
+                                              );
+                                            }}
+                                          />
+                                          <div
+                                            className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/20"
+                                            onMouseDown={(e) => {
+                                              e.stopPropagation();
+                                              startTimelineResize(
+                                                layer.id,
+                                                "end",
+                                                e.clientX
+                                              );
+                                            }}
+                                          />
+                                          <LayerIcon className="h-3 w-3 text-white flex-shrink-0" />
+                                          <span className="text-xs text-white truncate font-medium flex-1">
+                                            {layer.name}
+                                          </span>
+                                          <div className="opacity-0 group-hover:opacity-100 flex items-center space-x-1">
+                                            <button
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                moveLayerUp(layer.id);
+                                              }}
+                                              className="p-0.5 hover:bg-blue-500 rounded transition-all"
+                                              title="Move layer up"
+                                            >
+                                              <ArrowUp className="h-3 w-3 text-white" />
+                                            </button>
+                                            <button
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                moveLayerDown(layer.id);
+                                              }}
+                                              className="p-0.5 hover:bg-blue-500 rounded transition-all"
+                                              title="Move layer down"
+                                            >
+                                              <ArrowDown className="h-3 w-3 text-white" />
+                                            </button>
+                                            <button
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                removeTimelineLayer(layer.id);
+                                              }}
+                                              className="p-0.5 hover:bg-red-500 rounded transition-all"
+                                            >
+                                              <X className="h-3 w-3 text-white" />
+                                            </button>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
                                 </div>
                               );
-                            })}
+                            })
+                        )}
+                        {/* Drag Over Indicator */}
+                        {draggedMedia && (
+                          <div className="absolute inset-0 pointer-events-none flex items-center justify-center bg-blue-500/5 border-2 border-dashed border-blue-500/30 rounded z-10">
+                            <div className="bg-blue-500/90 px-4 py-2 rounded-lg">
+                              <span className="text-white text-sm font-medium">
+                                Drop {draggedMedia.name} to create new layer
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })
-                  )}
-                  {/* Drag Over Indicator */}
-                  {draggedMedia && (
-                    <div className="absolute inset-0 pointer-events-none flex items-center justify-center bg-blue-500/5 border-2 border-dashed border-blue-500/30 rounded z-10">
-                      <div className="bg-blue-500/90 px-4 py-2 rounded-lg">
-                        <span className="text-white text-sm font-medium">
-                          Drop {draggedMedia.name} to create new layer
-                        </span>
+                        )}
                       </div>
                     </div>
-                  )}
+                  </div>
                 </div>
-              </div>
-            </div>
+              );
+            })()}
           </div>
         </div>
       </div>

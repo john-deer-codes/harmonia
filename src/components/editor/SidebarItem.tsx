@@ -5,6 +5,8 @@ import ConfirmDialog from "./ConfirmDialog";
 import { useEditor } from "./context/Editor";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 import toast from "react-hot-toast";
+import { useUserAccount } from "./context/account";
+import { v4 as uuidv4 } from "uuid";
 
 interface SidebarItemProps {
   item: Content;
@@ -32,7 +34,25 @@ export function SidebarItem({
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Use the new storage hook
-  const { deleteContent, getContent } = useDraftStorage();
+  const { deleteContent, getContent, saveContent } = useDraftStorage();
+
+  // Get teams from user account context (socialAccountTeamMemberships)
+  const { socialAccountTeamMemberships } = useUserAccount();
+
+  const teams = useMemo(() => {
+    const list: { id: string; name: string }[] = [];
+    socialAccountTeamMemberships?.forEach((membership) => {
+      membership.teams.forEach((team) => {
+        if (!list.find((t) => t.id === team.id)) {
+          list.push({ id: team.id, name: team.name });
+        }
+      });
+    });
+    return list;
+  }, [socialAccountTeamMemberships]);
+
+  // Copy-to-team submenu state
+  const [showCopyMenu, setShowCopyMenu] = useState(false);
 
   // Load preview content
   const loadPreview = async () => {
@@ -65,11 +85,12 @@ export function SidebarItem({
     [preview]
   );
 
-  // Close menu when clicking outside
+  // Close menu when clicking outside (reset copy menu too)
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setShowMenu(false);
+        setShowCopyMenu(false);
       }
     };
 
@@ -115,13 +136,50 @@ export function SidebarItem({
 
   const handleMenuToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setShowMenu(!showMenu);
+    // Toggle main menu and always reset copy submenu
+    const newState = !showMenu;
+    setShowMenu(newState);
+    if (!newState) {
+      setShowCopyMenu(false);
+    }
   };
 
   const handleDeleteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     setShowMenu(false);
+    setShowCopyMenu(false);
     setShowConfirmDialog(true);
+  };
+
+  // Copy draft to another team
+  const handleCopyToTeam = async (targetTeamId: string) => {
+    try {
+      const content = await getContent(item.id);
+      if (!content) {
+        toast.error("Content not found");
+        return;
+      }
+
+      const newContent = {
+        ...content,
+        id: `content-${uuidv4()}`,
+        teamId: targetTeamId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        status: "draft" as const,
+      };
+
+      await saveContent(newContent, true);
+
+      toast.success("Copied to selected team!");
+
+      // Close menus
+      setShowCopyMenu(false);
+      setShowMenu(false);
+    } catch (error) {
+      console.error("Failed to copy to team:", error);
+      toast.error("Failed to copy draft");
+    }
   };
 
   // Status indicator
@@ -239,43 +297,88 @@ export function SidebarItem({
         {showMenu && (
           <div
             ref={menuRef}
-            className="absolute right-4 top-8 z-50 w-48 bg-gray-900 rounded-lg shadow-lg border border-gray-700"
+            className="absolute right-4 top-8 z-50 w-56 bg-gray-900 rounded-lg shadow-lg border border-gray-700"
           >
-            <div className="py-1">
-              <button
-                onClick={handleShare}
-                className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
-              >
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
-                </svg>
-                Share
-              </button>
+            <div className="py-1 max-h-60 overflow-y-auto">
+              {!showCopyMenu ? (
+                <>
+                  <button
+                    onClick={handleShare}
+                    className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
+                    </svg>
+                    Share
+                  </button>
 
-              <button
-                onClick={handleDeleteClick}
-                className="w-full px-4 py-2 text-sm text-left text-red-400 hover:bg-gray-800 flex items-center gap-2"
-                disabled={item.status === "pending_approval"}
-              >
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-                {item.status === "pending_approval"
-                  ? "Cannot Delete"
-                  : "Delete"}
-              </button>
+                  <button
+                    onClick={() => {
+                      const otherTeams = teams.filter(
+                        (t) => t.id !== item.teamId
+                      );
+                      if (otherTeams.length === 0) {
+                        toast("No other teams available");
+                        setShowMenu(false);
+                        setShowCopyMenu(false);
+                        return;
+                      }
+                      setShowCopyMenu(true);
+                    }}
+                    className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path d="M16 4H8a2 2 0 00-2 2v14l4-4h6a2 2 0 002-2V6a2 2 0 00-2-2z" />
+                    </svg>
+                    Copy to Team
+                  </button>
+
+                  <button
+                    onClick={handleDeleteClick}
+                    className="w-full px-4 py-2 text-sm text-left text-red-400 hover:bg-gray-800 flex items-center gap-2"
+                    disabled={item.status === "pending_approval"}
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    {item.status === "pending_approval"
+                      ? "Cannot Delete"
+                      : "Delete"}
+                  </button>
+                </>
+              ) : (
+                <>
+                  {teams
+                    .filter((t) => t.id !== item.teamId)
+                    .map((team) => (
+                      <button
+                        key={team.id}
+                        onClick={() => handleCopyToTeam(team.id)}
+                        className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                      >
+                        {team.name}
+                      </button>
+                    ))}
+                </>
+              )}
             </div>
           </div>
         )}
