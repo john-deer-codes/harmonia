@@ -151,20 +151,8 @@ const EditableLayer: React.FC<{
         const deltaX = e.clientX - dragStart.x;
         const deltaY = e.clientY - dragStart.y;
 
-        const newX = Math.max(
-          0,
-          Math.min(
-            dragStart.layerX + deltaX,
-            compositionWidth - (layer.width ?? compositionWidth)
-          )
-        );
-        const newY = Math.max(
-          0,
-          Math.min(
-            dragStart.layerY + deltaY,
-            compositionHeight - (layer.height ?? compositionHeight)
-          )
-        );
+        const newX = dragStart.layerX + deltaX;
+        const newY = dragStart.layerY + deltaY;
 
         onLayerUpdate?.(layer.id, { x: newX, y: newY });
       }
@@ -173,25 +161,25 @@ const EditableLayer: React.FC<{
         const deltaX = e.clientX - resizeStart.x;
         const deltaY = e.clientY - resizeStart.y;
 
-        let newX = resizeStart.layerX;
-        let newY = resizeStart.layerY;
-        let newWidth = resizeStart.layerWidth;
-        let newHeight = resizeStart.layerHeight;
+        let newX = resizeStart.layerX + deltaX;
+        let newY = resizeStart.layerY + deltaY;
+        let newWidth = resizeStart.layerWidth - deltaX;
+        let newHeight = resizeStart.layerHeight - deltaY;
 
         switch (isResizing) {
           case "nw-resize":
-            newX = Math.max(0, resizeStart.layerX + deltaX);
-            newY = Math.max(0, resizeStart.layerY + deltaY);
+            newX = resizeStart.layerX + deltaX;
+            newY = resizeStart.layerY + deltaY;
             newWidth = Math.max(50, resizeStart.layerWidth - deltaX);
             newHeight = Math.max(50, resizeStart.layerHeight - deltaY);
             break;
           case "ne-resize":
-            newY = Math.max(0, resizeStart.layerY + deltaY);
+            newY = resizeStart.layerY + deltaY;
             newWidth = Math.max(50, resizeStart.layerWidth + deltaX);
             newHeight = Math.max(50, resizeStart.layerHeight - deltaY);
             break;
           case "sw-resize":
-            newX = Math.max(0, resizeStart.layerX + deltaX);
+            newX = resizeStart.layerX + deltaX;
             newWidth = Math.max(50, resizeStart.layerWidth - deltaX);
             newHeight = Math.max(50, resizeStart.layerHeight + deltaY);
             break;
@@ -200,14 +188,14 @@ const EditableLayer: React.FC<{
             newHeight = Math.max(50, resizeStart.layerHeight + deltaY);
             break;
           case "n-resize":
-            newY = Math.max(0, resizeStart.layerY + deltaY);
+            newY = resizeStart.layerY + deltaY;
             newHeight = Math.max(50, resizeStart.layerHeight - deltaY);
             break;
           case "s-resize":
             newHeight = Math.max(50, resizeStart.layerHeight + deltaY);
             break;
           case "w-resize":
-            newX = Math.max(0, resizeStart.layerX + deltaX);
+            newX = resizeStart.layerX + deltaX;
             newWidth = Math.max(50, resizeStart.layerWidth - deltaX);
             break;
           case "e-resize":
@@ -269,6 +257,8 @@ const EditableLayer: React.FC<{
         return (
           <RemotionVideo
             src={layer.mediaFile.url}
+            muted={layer.muted}
+            volume={layer.muted ? 0 : 1}
             style={{
               width: "100%",
               height: "100%",
@@ -486,14 +476,23 @@ export const TimelineComposition: React.FC<TimelineCompositionProps> = ({
   const frame = useCurrentFrame();
   const currentTime = frame / fps;
 
-  // Filter layers that should be visible at current time
+  // Helper function to check if a layer should be visible at the current frame
+  const isLayerVisible = (
+    layer: TimelineLayer,
+    currentFrame: number
+  ): boolean => {
+    const startFrame = Math.round(layer.startTime * fps);
+    const endFrame = Math.round((layer.startTime + layer.duration) * fps);
+
+    // A layer is visible from startFrame (inclusive) to endFrame (exclusive)
+    // Use frame-based comparison for better precision
+    return currentFrame >= startFrame && currentFrame < endFrame;
+  };
+
+  // Filter layers that should be visible at current frame (improved precision)
   const visibleLayers = layers
     .filter((l) => !l.hidden)
-    .filter((l) => {
-      const layerStart = l.startTime;
-      const layerEnd = l.startTime + l.duration;
-      return currentTime >= layerStart && currentTime < layerEnd;
-    });
+    .filter((l) => isLayerVisible(l, frame));
 
   const handleBackgroundClick = () => {
     if (isPreviewMode && onLayerSelect) {
@@ -502,13 +501,35 @@ export const TimelineComposition: React.FC<TimelineCompositionProps> = ({
   };
 
   if (isPreviewMode) {
-    // In preview mode, render layers directly with selection handles
+    // In preview mode, we still want audio layers to be audible but they don't
+    // require any interactive overlay. Therefore, render them using Remotion
+    // <Audio> wrapped in a <Sequence> so they stay perfectly in-sync with the
+    // timeline, while keeping visual layers editable through <EditableLayer>.
+    const audioSequences = layers
+      .filter((l) => l.type === "audio" && !l.hidden)
+      .map((layer) => {
+        if (!layer.mediaFile) return null;
+        const from = Math.round(layer.startTime * fps);
+        const durationInFrames = Math.round(layer.duration * fps);
+        return (
+          <Sequence
+            key={layer.id}
+            from={from}
+            durationInFrames={durationInFrames}
+          >
+            <Audio src={layer.mediaFile.url} volume={layer.muted ? 0 : 1} />
+          </Sequence>
+        );
+      });
+
     return (
       <AbsoluteFill
         style={{ backgroundColor: "black", width, height }}
         onClick={handleBackgroundClick}
       >
+        {audioSequences}
         {visibleLayers
+          .filter((l) => l.type !== "audio")
           .sort((a, b) => a.trackIndex - b.trackIndex)
           .map((layer) => (
             <EditableLayer
@@ -537,6 +558,9 @@ export const TimelineComposition: React.FC<TimelineCompositionProps> = ({
         .map((layer) => {
           const from = Math.round(layer.startTime * fps);
           const durationInFrames = Math.round(layer.duration * fps);
+
+          // Skip layers with zero or negative duration
+          if (durationInFrames <= 0) return null;
 
           switch (layer.type) {
             case "video":

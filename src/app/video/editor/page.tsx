@@ -125,20 +125,20 @@ const usePlayerSeeked = (ref: React.RefObject<PlayerRef | null>) => {
   const [seekedFrame, setSeekedFrame] = useState(0);
 
   useEffect(() => {
-    const { current } = ref;
-    if (!current) return;
+    const player = ref.current;
+    if (!player) return;
 
     // Use seeked for immediate updates during scrubbing
     const onSeeked: CallbackListener<"seeked"> = (e) => {
       setSeekedFrame(e.detail.frame);
     };
 
-    current.addEventListener("seeked", onSeeked);
+    player.addEventListener("seeked", onSeeked);
 
     return () => {
-      current.removeEventListener("seeked", onSeeked);
+      player.removeEventListener("seeked", onSeeked);
     };
-  }, [ref]);
+  }, [ref.current]); // re-run when player ref becomes available
 
   return seekedFrame;
 };
@@ -148,20 +148,25 @@ const usePlayerPlayState = (ref: React.RefObject<PlayerRef | null>) => {
   const [isPlaying, setIsPlaying] = useState(false);
 
   useEffect(() => {
-    const { current } = ref;
-    if (!current) return;
+    const player = ref.current;
+    if (!player) return;
 
     const onPlay: CallbackListener<"play"> = () => setIsPlaying(true);
     const onPause: CallbackListener<"pause"> = () => setIsPlaying(false);
 
-    current.addEventListener("play", onPlay);
-    current.addEventListener("pause", onPause);
+    player.addEventListener("play", onPlay);
+    player.addEventListener("pause", onPause);
+
+    // Set initial state once the player is ready
+    try {
+      setIsPlaying(player.isPlaying());
+    } catch {}
 
     return () => {
-      current.removeEventListener("play", onPlay);
-      current.removeEventListener("pause", onPause);
+      player.removeEventListener("play", onPlay);
+      player.removeEventListener("pause", onPause);
     };
-  }, [ref]);
+  }, [ref.current]); // re-run when player ref becomes available
 
   return isPlaying;
 };
@@ -632,8 +637,12 @@ export default function VideoEditorPage() {
   const previewVideoRef = useRef<HTMLVideoElement>(null);
   const previewAudioRef = useRef<HTMLAudioElement>(null);
 
-  // Ref for timeline container
+  // Ref for timeline horizontal scroll container (tracks content)
   const timelineContainerRef = useRef<HTMLDivElement>(null);
+  // Ref for track sidebar (controls column)
+  const trackSidebarRef = useRef<HTMLDivElement>(null);
+  // Ref for overall row container that scrolls vertically
+  const verticalScrollRef = useRef<HTMLDivElement>(null);
 
   // Tool tabs state
   const [selectedToolTab, setSelectedToolTab] = useState<ToolTab>("assets");
@@ -1585,25 +1594,30 @@ export default function VideoEditorPage() {
         prev.map((l) => {
           if (l.id !== resizingLayer.id) return l;
 
+          // Determine minimum duration based on layer type
+          const minDuration = l.type === "image" ? 0.1 : 0.1; // Minimum 0.1 seconds for all types
+          const maxDuration = l.type === "image" ? Infinity : Infinity; // No maximum constraint
+
           if (resizingLayer.side === "start") {
+            const maxNewStart =
+              resizingLayer.originalStart +
+              resizingLayer.originalDuration -
+              minDuration;
             const newStart = Math.max(
               0,
-              Math.min(
-                resizingLayer.originalStart + deltaSec,
-                resizingLayer.originalStart +
-                  resizingLayer.originalDuration -
-                  0.1
-              )
+              Math.min(resizingLayer.originalStart + deltaSec, maxNewStart)
             );
-            const newDuration =
+            const newDuration = Math.max(
+              minDuration,
               resizingLayer.originalDuration -
-              (newStart - resizingLayer.originalStart);
+                (newStart - resizingLayer.originalStart)
+            );
             return { ...l, startTime: newStart, duration: newDuration };
           } else {
             // end side
             const newDuration = Math.max(
-              0.1,
-              resizingLayer.originalDuration + deltaSec
+              minDuration,
+              Math.min(maxDuration, resizingLayer.originalDuration + deltaSec)
             );
             return { ...l, duration: newDuration };
           }
@@ -1623,6 +1637,36 @@ export default function VideoEditorPage() {
       document.removeEventListener("mouseup", handleMouseUp);
     };
   }, [resizingLayer, duration]);
+
+  // Keep track sidebar scroll position in sync with timeline tracks
+  useEffect(() => {
+    const timeline = verticalScrollRef.current;
+    const sidebar = trackSidebarRef.current;
+    if (!timeline || !sidebar) return;
+
+    let isSyncing = false;
+
+    const syncScroll = (source: HTMLElement, target: HTMLElement) => {
+      if (isSyncing) return;
+      isSyncing = true;
+      target.scrollTop = source.scrollTop;
+      // Allow the browser to paint before releasing the lock
+      requestAnimationFrame(() => {
+        isSyncing = false;
+      });
+    };
+
+    const onTimelineScroll = () => syncScroll(timeline, sidebar);
+    const onSidebarScroll = () => syncScroll(sidebar, timeline);
+
+    timeline?.addEventListener("scroll", onTimelineScroll);
+    sidebar.addEventListener("scroll", onSidebarScroll);
+
+    return () => {
+      timeline?.removeEventListener("scroll", onTimelineScroll);
+      sidebar.removeEventListener("scroll", onSidebarScroll);
+    };
+  }, []);
 
   return (
     <div className="h-screen bg-black text-white flex flex-col overflow-hidden">
@@ -2581,22 +2625,30 @@ export default function VideoEditorPage() {
               const TRACK_SIDEBAR_W = 120;
 
               return (
-                <div className="flex flex-row h-full overflow-y-auto">
+                <div
+                  ref={verticalScrollRef}
+                  className="flex flex-row h-full overflow-y-auto mt-1"
+                >
                   {/* Sidebar Headers */}
                   <div
+                    ref={trackSidebarRef}
                     className="flex flex-col flex-shrink-0 sticky left-0 z-20 h-full space-y-1 mr-1"
                     style={{ width: TRACK_SIDEBAR_W }}
                   >
-                    {/* space for the time ruler height */}
-                    <div className="h-12 bg-neutral-900" />
+                    {/* space for the time ruler height (matches ruler height + margin) */}
+                    <div className="h-12 mb-2 bg-neutral-900" />
                     {trackIndexes.map((ti) => {
                       const layersOfTrack = timelineLayers.filter(
                         (l) => l.trackIndex === ti
                       );
                       const hidden = layersOfTrack.every((l) => l.hidden);
                       const locked = layersOfTrack.every((l) => l.locked);
+                      const hasAudioCapable = layersOfTrack.some(
+                        (l) => l.type === "audio" || l.type === "video"
+                      );
+
                       const muted = layersOfTrack
-                        .filter((l) => l.type === "audio")
+                        .filter((l) => l.type === "audio" || l.type === "video")
                         .every((l) => l.muted);
 
                       return (
@@ -2646,14 +2698,15 @@ export default function VideoEditorPage() {
                             )}
                           </button>
 
-                          {/* mute toggle (for audio tracks) */}
-                          {layersOfTrack.some((l) => l.type === "audio") && (
+                          {/* mute toggle (for audio or video tracks) */}
+                          {hasAudioCapable && (
                             <button
                               className="p-1 hover:bg-neutral-800 rounded"
                               onClick={() =>
                                 setTimelineLayers((prev) =>
                                   prev.map((l) =>
-                                    l.trackIndex === ti && l.type === "audio"
+                                    l.trackIndex === ti &&
+                                    (l.type === "audio" || l.type === "video")
                                       ? { ...l, muted: !muted }
                                       : l
                                   )
@@ -2662,35 +2715,9 @@ export default function VideoEditorPage() {
                               title="Toggle Mute"
                             >
                               {muted ? (
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  className="h-4 w-4"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M9 9v6h4l5 5V4l-5 5H9z"
-                                  />
-                                </svg>
+                                <VolumeX className="h-4 w-4" />
                               ) : (
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  className="h-4 w-4"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M9 9v6h4l5 5V4l-5 5H9z"
-                                  />
-                                </svg>
+                                <Volume2 className="h-4 w-4" />
                               )}
                             </button>
                           )}
@@ -2996,8 +3023,8 @@ export default function VideoEditorPage() {
                                           } ${layerDrag?.id === layer.id ? "opacity-60" : ""}`}
                                           style={{
                                             left: `${leftPercent}%`,
-                                            width: `${Math.max(widthPercent, 8)}%`,
-                                            minWidth: "80px",
+                                            width: `${widthPercent}%`,
+                                            // removed hard-coded minWidth so layer length exactly matches duration
                                           }}
                                           title={`${layer.name} (${formatTime(layer.startTime)} - ${formatTime(layer.startTime + layer.duration)})`}
                                         >
@@ -3024,41 +3051,22 @@ export default function VideoEditorPage() {
                                               );
                                             }}
                                           />
-                                          <LayerIcon className="h-3 w-3 text-white flex-shrink-0" />
+                                          {(() => {
+                                            const iconColor = layer.type === "video"
+                                              ? "text-blue-200"
+                                              : layer.type === "audio"
+                                                ? "text-green-200"
+                                                : layer.type === "image"
+                                                  ? "text-purple-200"
+                                                  : "text-yellow-200"; // text layer
+                                            return (
+                                              <LayerIcon className={`h-3 w-3 ${iconColor} flex-shrink-0`} />
+                                            );
+                                          })()}
                                           <span className="text-xs text-white truncate font-medium flex-1">
                                             {layer.name}
                                           </span>
-                                          <div className="opacity-0 group-hover:opacity-100 flex items-center space-x-1">
-                                            <button
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                moveLayerUp(layer.id);
-                                              }}
-                                              className="p-0.5 hover:bg-blue-500 rounded transition-all"
-                                              title="Move layer up"
-                                            >
-                                              <ArrowUp className="h-3 w-3 text-white" />
-                                            </button>
-                                            <button
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                moveLayerDown(layer.id);
-                                              }}
-                                              className="p-0.5 hover:bg-blue-500 rounded transition-all"
-                                              title="Move layer down"
-                                            >
-                                              <ArrowDown className="h-3 w-3 text-white" />
-                                            </button>
-                                            <button
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                removeTimelineLayer(layer.id);
-                                              }}
-                                              className="p-0.5 hover:bg-red-500 rounded transition-all"
-                                            >
-                                              <X className="h-3 w-3 text-white" />
-                                            </button>
-                                          </div>
+                                          {/* Inline action buttons removed in favor of context-menu to keep UI clean */}
                                         </div>
                                       );
                                     })}

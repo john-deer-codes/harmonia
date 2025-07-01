@@ -284,29 +284,6 @@ export default function ContentStudioPage() {
                 </Button>
               </div>
 
-              {/* Content Refiner */}
-              <div className="flex items-center justify-between p-3 md:p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer">
-                <div className="flex items-center gap-2 md:gap-3">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-400 to-cyan-400 flex items-center justify-center">
-                    <Signature className="w-3 h-3 md:w-4 md:h-4 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-xs md:text-sm font-medium text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
-                      Video Editor
-                      <span className="text-blue-500 dark:text-blue-400 text-[10px] px-2 py-0.5 rounded-full bg-blue-100/50 dark:bg-blue-900/50 font-semibold">
-                        Coming Soon
-                      </span>
-                    </p>
-                    <p className="text-xs text-zinc-500">
-                      Edit, Caption and Publish your Video for various Platforms
-                    </p>
-                  </div>
-                </div>
-                <Button size="sm" variant="ghost" className="text-xs">
-                  Refine
-                </Button>
-              </div>
-
               {/* Template Library */}
               <div
                 className="flex items-center justify-between p-3 md:p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer"
@@ -329,18 +306,57 @@ export default function ContentStudioPage() {
                   Browse
                 </Button>
               </div>
+
+              {/* Video Templates */}
+              <div
+                className="flex items-center justify-between p-3 md:p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer"
+                onClick={() => router.push("/content/template")}
+              >
+                <div className="flex items-center gap-2 md:gap-3">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-400 to-cyan-400 flex items-center justify-center">
+                    <Signature className="w-3 h-3 md:w-4 md:h-4 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-xs md:text-sm font-medium text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
+                      Viral Video Templates
+                      <span className="text-green-500 dark:text-green-400 text-[10px] px-2 py-0.5 rounded-full bg-green-100/50 dark:bg-green-900/50 font-semibold">
+                        New
+                      </span>
+                    </p>
+                    <p className="text-xs text-zinc-500">
+                      Browse trending templates
+                    </p>
+                  </div>
+                </div>
+                <Button size="sm" variant="ghost" className="text-xs">
+                  Browse
+                </Button>
+              </div>
+
+              {/* Video Editor */}
+              <div className="flex items-center justify-between p-3 md:p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer">
+                <div className="flex items-center gap-2 md:gap-3">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-400 to-cyan-400 flex items-center justify-center">
+                    <Signature className="w-3 h-3 md:w-4 md:h-4 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-xs md:text-sm font-medium text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
+                      Video Editor
+                      <span className="text-blue-500 dark:text-blue-400 text-[10px] px-2 py-0.5 rounded-full bg-blue-100/50 dark:bg-blue-900/50 font-semibold">
+                        Coming Soon
+                      </span>
+                    </p>
+                    <p className="text-xs text-zinc-500">
+                      Edit, Caption and Publish your Video for various Platforms
+                    </p>
+                  </div>
+                </div>
+                <Button size="sm" variant="ghost" className="text-xs">
+                  Refine
+                </Button>
+              </div>
             </div>
           </CardContent>
-          <CardFooter className="p-4 md:p-6 pt-2 md:pt-2">
-            <Button
-              variant="outline"
-              className="w-full text-xs md:text-sm"
-              onClick={() => router.push("/content/library")}
-            >
-              <Plus className="w-3 h-3 md:w-4 md:h-4 mr-2" />
-              Explore Full Library
-            </Button>
-          </CardFooter>
         </Card>
 
         {/* Analytics Overview */}
