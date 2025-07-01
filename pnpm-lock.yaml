@@ -20,6 +20,15 @@ importers:
       '@emoji-mart/data':
         specifier: ^1.2.1
         version: 1.2.1
+      '@ffmpeg/core':
+        specifier: ^0.12.10
+        version: 0.12.10
+      '@ffmpeg/ffmpeg':
+        specifier: ^0.12.15
+        version: 0.12.15
+      '@ffmpeg/util':
+        specifier: ^0.12.2
+        version: 0.12.2
       '@jest/globals':
         specifier: ^29.7.0
         version: 29.7.0
@@ -96,11 +105,14 @@ importers:
         specifier: 4.0.320
         version: 4.0.320(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@remotion/media-parser':
-        specifier: 4.0.320
-        version: 4.0.320
+        specifier: 4.0.278
+        version: 4.0.278
       '@remotion/media-utils':
         specifier: 4.0.320
         version: 4.0.320(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+      '@remotion/openai-whisper':
+        specifier: ^4.0.321
+        version: 4.0.321
       '@remotion/player':
         specifier: ^4.0.320
         version: 4.0.320(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
@@ -110,6 +122,9 @@ importers:
       '@remotion/transitions':
         specifier: 4.0.320
         version: 4.0.320(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+      '@remotion/webcodecs':
+        specifier: 4.0.278
+        version: 4.0.278
       '@solana/actions':
         specifier: ^1.6.6
         version: 1.6.6(bufferutil@4.0.9)(encoding@0.1.13)(utf-8-validate@5.0.10)
@@ -225,7 +240,7 @@ importers:
         specifier: ^3.0.3
         version: 3.0.3
       openai:
-        specifier: ^5.3.0
+        specifier: ^5.8.1
         version: 5.8.1(ws@7.5.10(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.25.67)
       react:
         specifier: ^19.1.0
@@ -1077,6 +1092,22 @@ packages:
   '@eslint/plugin-kit@0.3.3':
     resolution: {integrity: sha512-1+WqvgNMhmlAambTvT3KPtCl/Ibr68VldY2XY40SL1CE0ZXiakFR/cbTspaF5HsnpDMvcYYoJHfl4980NBjGag==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@ffmpeg/core@0.12.10':
+    resolution: {integrity: sha512-dzNplnn2Nxle2c2i2rrDhqcB19q9cglCkWnoMTDN9Q9l3PvdjZWd1HfSPjCNWc/p8Q3CT+Es9fWOR0UhAeYQZA==}
+    engines: {node: '>=16.x'}
+
+  '@ffmpeg/ffmpeg@0.12.15':
+    resolution: {integrity: sha512-1C8Obr4GsN3xw+/1Ww6PFM84wSQAGsdoTuTWPOj2OizsRDLT4CXTaVjPhkw6ARyDus1B9X/L2LiXHqYYsGnRFw==}
+    engines: {node: '>=18.x'}
+
+  '@ffmpeg/types@0.12.4':
+    resolution: {integrity: sha512-k9vJQNBGTxE5AhYDtOYR5rO5fKsspbg51gbcwtbkw2lCdoIILzklulcjJfIDwrtn7XhDeF2M+THwJ2FGrLeV6A==}
+    engines: {node: '>=16.x'}
+
+  '@ffmpeg/util@0.12.2':
+    resolution: {integrity: sha512-ouyoW+4JB7WxjeZ2y6KpRvB+dLp7Cp4ro8z0HIVpZVCM7AwFlHa0c4R8Y/a4M3wMqATpYKhC7lSFHQ0T11MEDw==}
+    engines: {node: '>=18.x'}
 
   '@floating-ui/core@1.7.1':
     resolution: {integrity: sha512-azI0DrjMMfIug/ExbBaeDVJXcY0a7EPvPjb2xAJPa4HeimBX+Z18HK8QQR3jb6356SnDDdxx+hinMLcJEDdOjw==}
@@ -2186,8 +2217,14 @@ packages:
   '@remotion/google-fonts@4.0.320':
     resolution: {integrity: sha512-Xkmg4vqyVdigqKkhQX2nwbFKK3YJAPaSkFr7f+bVXsD5rdAo4BhSob4zD7aKrPdG1pSsvKQWpHZp1cLe5qSV+Q==}
 
+  '@remotion/licensing@4.0.278':
+    resolution: {integrity: sha512-TVcmPqYxnRYw0c4e3u530gP0ztBNpmwZWy7zVPWmpPcCDiyHHIrQOvvRrXDe4lsJraDQDZWBEQUerYcouHsIpw==}
+
   '@remotion/licensing@4.0.320':
     resolution: {integrity: sha512-38xTINH9RCthcRFNjeFxUQkPVsUEp2gaszISW39Y8BxUO0nd9O1cYIpYGmR0dWYu0dtq8eXkVWimzp5CYSDKBA==}
+
+  '@remotion/media-parser@4.0.278':
+    resolution: {integrity: sha512-bRUz5oJhngMu0V21/2IvP5yLfRl8xqhk86hOqw3b78rKb7PT1l7HoRsOUkShmnkzqlJlcLHPOTS4iL9YuuIQ8Q==}
 
   '@remotion/media-parser@4.0.320':
     resolution: {integrity: sha512-hls+qdZzbdaRMWdauZI7abiM2NB6E/1b9Awzt9GQyJc7FlE3dVTOvb7BvH84EKxIoizayzDwYZ4Cu8cW1kIn1g==}
@@ -2197,6 +2234,9 @@ packages:
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
+
+  '@remotion/openai-whisper@4.0.321':
+    resolution: {integrity: sha512-HS/yqhdNSB9nh+qG0j0MiKUFSOo0IIHAiqsubI2+nP/dSDEm65bocGzNHslVMMYATvWnE31jZkR1ExB0h4NVWQ==}
 
   '@remotion/paths@4.0.320':
     resolution: {integrity: sha512-Ik90WEMyR2WqZW3fVjMkbtpDN9XuYVFNGPJ+S7fVz4vOCj63yOkPks13HhubWEYX2yJRVGvNfLkLuQGXuLzpvA==}
@@ -2244,6 +2284,9 @@ packages:
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
+
+  '@remotion/webcodecs@4.0.278':
+    resolution: {integrity: sha512-qO7Cr7j5vbvO/KkvGeEiNtRU/TLSsPc/12u1aWNvGJ6ZMGgh8VqKrgUJ63OoANSLmU+pfqbg1nuiWw8vGpNpWA==}
 
   '@remotion/webcodecs@4.0.320':
     resolution: {integrity: sha512-JIK1Tew9BeYY2Z7dRG4hWDJxeuoyktQ0B7LcJ3U/gzUImlS27oAg1imGz1o93uJ6M1DRcDF6F7eSZNVBU9291A==}
@@ -8099,6 +8142,16 @@ snapshots:
       '@eslint/core': 0.15.1
       levn: 0.4.1
 
+  '@ffmpeg/core@0.12.10': {}
+
+  '@ffmpeg/ffmpeg@0.12.15':
+    dependencies:
+      '@ffmpeg/types': 0.12.4
+
+  '@ffmpeg/types@0.12.4': {}
+
+  '@ffmpeg/util@0.12.2': {}
+
   '@floating-ui/core@1.7.1':
     dependencies:
       '@floating-ui/utils': 0.2.9
@@ -9290,7 +9343,11 @@ snapshots:
       - react
       - react-dom
 
+  '@remotion/licensing@4.0.278': {}
+
   '@remotion/licensing@4.0.320': {}
+
+  '@remotion/media-parser@4.0.278': {}
 
   '@remotion/media-parser@4.0.320': {}
 
@@ -9299,6 +9356,10 @@ snapshots:
       react: 19.1.0
       react-dom: 19.1.0(react@19.1.0)
       remotion: 4.0.320(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+
+  '@remotion/openai-whisper@4.0.321':
+    dependencies:
+      '@remotion/captions': 4.0.321
 
   '@remotion/paths@4.0.320': {}
 
@@ -9412,6 +9473,11 @@ snapshots:
       react: 19.1.0
       react-dom: 19.1.0(react@19.1.0)
       remotion: 4.0.320(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+
+  '@remotion/webcodecs@4.0.278':
+    dependencies:
+      '@remotion/licensing': 4.0.278
+      '@remotion/media-parser': 4.0.278
 
   '@remotion/webcodecs@4.0.320':
     dependencies:

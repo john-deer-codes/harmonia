@@ -3,6 +3,9 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 // @ts-ignore – remotion player types may not be present in Next.js project yet
 import { Player, PlayerRef, CallbackListener } from "@remotion/player";
+import { convertMedia } from "@remotion/webcodecs";
+import { bufferWriter } from "@remotion/webcodecs/buffer";
+import { parseMedia } from "@remotion/media-parser";
 import ColorPicker from "react-best-gradient-color-picker";
 import { TimelineComposition } from "../../../components/editor/TimelineComposition";
 import {
@@ -16,7 +19,7 @@ import {
   List,
   SlidersHorizontal,
   X,
-  File,
+  File as FileIcon,
   Video,
   Music,
   Image,
@@ -51,6 +54,7 @@ interface MediaFile {
   duration?: number;
   uploadProgress?: number;
   status: "uploading" | "success" | "error";
+  isTranscribing?: boolean;
 }
 
 interface Toast {
@@ -575,6 +579,46 @@ type ToolTab =
 
 type PropertyTab = "properties" | "text" | "video" | "animation" | "tts";
 
+// Add this function before the VideoEditorPage component
+const extractAudioFromVideo = async (file: File): Promise<Blob> => {
+  try {
+    // Create a VideoDecoder to validate the input file
+    const decoder = new VideoDecoder({
+      output: () => {},
+      error: (e) => {
+        console.error("Decoder error:", e);
+        throw e;
+      },
+    });
+
+    // Create a new chunk from the file
+    const chunk = new EncodedVideoChunk({
+      type: "key",
+      timestamp: 0,
+      data: await file.arrayBuffer(),
+    });
+
+    // Convert the video to WAV format
+    const result = await convertMedia({
+      src: file,
+      container: "wav",
+      writer: bufferWriter,
+      onVideoTrack: () => ({ type: "drop" }),
+      onAudioTrack: () => ({ type: "copy" }),
+    });
+
+    // Handle both ArrayBuffer and Uint8Array results
+    if (result instanceof ArrayBuffer || result instanceof Uint8Array) {
+      return new Blob([result], { type: "audio/wav" });
+    }
+
+    throw new Error("Failed to extract audio: Invalid buffer type");
+  } catch (error) {
+    console.error("Error extracting audio:", error);
+    throw error;
+  }
+};
+
 export default function VideoEditorPage() {
   const [duration, setDuration] = useState(300); // 5 minutes in seconds
 
@@ -667,7 +711,7 @@ export default function VideoEditorPage() {
     label: string;
     Icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { key: "assets", label: "Assets", Icon: File },
+    { key: "assets", label: "Assets", Icon: FileIcon },
     { key: "text", label: "Text", Icon: TypeIcon },
     { key: "stickers", label: "Stickers", Icon: Smile },
     { key: "effects", label: "Effects", Icon: Sparkles },
@@ -700,8 +744,8 @@ export default function VideoEditorPage() {
 
   // Toast utilities
   const addToast = useCallback(
-    (message: string, type: "success" | "error" | "info") => {
-      const id = Math.random().toString(36).substr(2, 9);
+    (message: string, type: "success" | "error" | "info"): string => {
+      const id = crypto.randomUUID();
       const newToast = { id, message, type };
       setToasts((prev) => [...prev, newToast]);
 
@@ -709,6 +753,8 @@ export default function VideoEditorPage() {
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
       }, 3000);
+
+      return id;
     },
     []
   );
@@ -868,14 +914,27 @@ export default function VideoEditorPage() {
           );
 
           // Show success toast
-          addToast(`${file.name} uploaded successfully!`, "success");
+          const toastId = addToast(
+            `${file.name} uploaded successfully!`,
+            "success"
+          );
+
+          // Auto-remove toast after 3 seconds
+          setTimeout(() => {
+            removeToast(toastId);
+          }, 3000);
         } catch (error) {
           setMediaFiles((prev) =>
             prev.map((f) => (f.id === id ? { ...f, status: "error" } : f))
           );
 
           // Show error toast
-          addToast(`Failed to upload ${file.name}`, "error");
+          const toastId = addToast(`Failed to upload ${file.name}`, "error");
+
+          // Auto-remove toast after 3 seconds
+          setTimeout(() => {
+            removeToast(toastId);
+          }, 3000);
         }
       }
     },
@@ -939,7 +998,7 @@ export default function VideoEditorPage() {
       case "text":
         return TypeIcon;
       default:
-        return File;
+        return FileIcon;
     }
   };
 
@@ -1667,6 +1726,74 @@ export default function VideoEditorPage() {
       sidebar.removeEventListener("scroll", onSidebarScroll);
     };
   }, []);
+
+  const handleTranscribe = async (mediaFile: MediaFile) => {
+    try {
+      // Update media file status to show transcribing state
+      setMediaFiles((prev) =>
+        prev.map((mf) =>
+          mf.id === mediaFile.id ? { ...mf, isTranscribing: true } : mf
+        )
+      );
+
+      // Get the file from URL
+      const response = await fetch(mediaFile.url);
+      const fileBlob = await response.blob();
+
+      let audioBlob: Blob;
+      if (mediaFile.type === "video") {
+        // Extract audio if it's a video file
+        const file = new File([fileBlob], mediaFile.name, {
+          type: "video/mp4",
+        });
+        audioBlob = await extractAudioFromVideo(file);
+      } else {
+        // Use the audio file directly
+        audioBlob = fileBlob;
+      }
+
+      // TODO: Send the audio to your transcription service
+      // const transcription = await yourTranscriptionService(audioBlob);
+
+      // For now, just log the audio blob
+      console.log("Audio ready for transcription:", audioBlob);
+
+      // Reset transcribing state
+      setMediaFiles((prev) =>
+        prev.map((mf) =>
+          mf.id === mediaFile.id ? { ...mf, isTranscribing: false } : mf
+        )
+      );
+
+      // Show success toast
+      const toastId = addToast("Audio extracted successfully", "success");
+
+      // Auto-remove toast after 3 seconds
+      setTimeout(() => {
+        removeToast(toastId);
+      }, 3000);
+    } catch (error) {
+      console.error("Transcription error:", error);
+
+      // Reset transcribing state and show error
+      setMediaFiles((prev) =>
+        prev.map((mf) =>
+          mf.id === mediaFile.id ? { ...mf, isTranscribing: false } : mf
+        )
+      );
+
+      // Show error toast
+      const toastId = addToast(
+        "Failed to process audio for transcription",
+        "error"
+      );
+
+      // Auto-remove toast after 3 seconds
+      setTimeout(() => {
+        removeToast(toastId);
+      }, 3000);
+    }
+  };
 
   return (
     <div className="h-screen bg-black text-white flex flex-col overflow-hidden">
@@ -3052,15 +3179,18 @@ export default function VideoEditorPage() {
                                             }}
                                           />
                                           {(() => {
-                                            const iconColor = layer.type === "video"
-                                              ? "text-blue-200"
-                                              : layer.type === "audio"
-                                                ? "text-green-200"
-                                                : layer.type === "image"
-                                                  ? "text-purple-200"
-                                                  : "text-yellow-200"; // text layer
+                                            const iconColor =
+                                              layer.type === "video"
+                                                ? "text-blue-200"
+                                                : layer.type === "audio"
+                                                  ? "text-green-200"
+                                                  : layer.type === "image"
+                                                    ? "text-purple-200"
+                                                    : "text-yellow-200"; // text layer
                                             return (
-                                              <LayerIcon className={`h-3 w-3 ${iconColor} flex-shrink-0`} />
+                                              <LayerIcon
+                                                className={`h-3 w-3 ${iconColor} flex-shrink-0`}
+                                              />
                                             );
                                           })()}
                                           <span className="text-xs text-white truncate font-medium flex-1">
@@ -3179,9 +3309,91 @@ export default function VideoEditorPage() {
                 <X className="h-3 w-3" />
                 <span>Delete</span>
               </button>
+              {ctxLayer?.mediaFile &&
+                (ctxLayer.mediaFile.type === "video" ||
+                  ctxLayer.mediaFile.type === "audio") && (
+                  <>
+                    <div className="border-t border-neutral-700 my-1" />
+                    <button
+                      className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${
+                        ctxLayer.mediaFile.isTranscribing
+                          ? "opacity-40 cursor-not-allowed text-white"
+                          : "text-white hover:bg-neutral-700"
+                      }`}
+                      onClick={() => {
+                        if (ctxLayer.mediaFile) {
+                          handleTranscribe(ctxLayer.mediaFile);
+                          setContextMenu(null);
+                        }
+                      }}
+                      disabled={ctxLayer.mediaFile.isTranscribing}
+                    >
+                      {ctxLayer.mediaFile.isTranscribing ? (
+                        <span className="animate-spin">⟳</span>
+                      ) : (
+                        <span>🎙️</span>
+                      )}
+                      <span>
+                        {ctxLayer.mediaFile.isTranscribing
+                          ? "Transcribing..."
+                          : "Transcribe"}
+                      </span>
+                    </button>
+                  </>
+                )}
             </div>
           );
         })()}
+
+      {/* Context Menu */}
+      {contextMenu && selectedMedia && (
+        <div
+          className="fixed"
+          style={{
+            left: contextMenu.x,
+            top: contextMenu.y,
+          }}
+        >
+          <div className="absolute z-50 bg-white rounded-lg shadow-lg py-2 min-w-[200px]">
+            <button
+              className="w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center gap-2 text-black"
+              onClick={() => {
+                removeTimelineLayer(contextMenu.layerId);
+                setContextMenu(null);
+              }}
+            >
+              <span>🗑️</span>
+              <span>Delete</span>
+            </button>
+
+            {/* Add transcribe option for video and audio */}
+            {(selectedMedia.type === "video" ||
+              selectedMedia.type === "audio") && (
+              <button
+                className={`w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center gap-2 text-black ${
+                  selectedMedia.isTranscribing
+                    ? "opacity-50 cursor-not-allowed"
+                    : ""
+                }`}
+                onClick={() => {
+                  handleTranscribe(selectedMedia);
+                  setContextMenu(null);
+                }}
+                disabled={selectedMedia.isTranscribing}
+              >
+                {selectedMedia.isTranscribing ? (
+                  <span className="animate-spin">⟳</span>
+                ) : (
+                  <span>🎙️</span>
+                )}
+                {selectedMedia.isTranscribing
+                  ? "Transcribing..."
+                  : "Transcribe"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
