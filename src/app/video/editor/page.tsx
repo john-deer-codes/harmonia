@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 // @ts-ignore – remotion player types may not be present in Next.js project yet
-import { Player, PlayerRef } from "@remotion/player";
+import { Player, PlayerRef, CallbackListener } from "@remotion/player";
 import ColorPicker from "react-best-gradient-color-picker";
 import { TimelineComposition } from "../../../components/editor/TimelineComposition";
 import {
@@ -37,6 +37,8 @@ import {
   Mic,
   ArrowUp,
   ArrowDown,
+  VolumeX,
+  Volume2,
 } from "lucide-react";
 
 interface MediaFile {
@@ -82,9 +84,493 @@ interface TimelineLayer {
   textCase?: "none" | "uppercase" | "lowercase" | "sentence";
 }
 
-export default function VideoEditorPage() {
+// Hook for efficient time synchronization with Player (following Remotion best practices)
+const useCurrentPlayerFrame = (ref: React.RefObject<PlayerRef | null>) => {
+  const [frame, setFrame] = useState(0);
+
+  // Attach listeners whenever the underlying Player instance changes
+  useEffect(() => {
+    const player = ref.current;
+    if (!player) {
+      return;
+    }
+
+    // Real-time frame updates – fires on every rendered frame
+    const onFrame: CallbackListener<"frameupdate"> = (e) => {
+      setFrame(e.detail.frame);
+    };
+
+    // Fallback for browsers / older Remotion versions that only emit `timeupdate`
+    const onTime: CallbackListener<"timeupdate"> = (e) => {
+      setFrame(e.detail.frame);
+    };
+
+    player.addEventListener("frameupdate", onFrame);
+    player.addEventListener("timeupdate", onTime);
+
+    // Initialize immediately if possible (covers paused state)
+    setFrame(player.getCurrentFrame());
+
+    return () => {
+      player.removeEventListener("frameupdate", onFrame);
+      player.removeEventListener("timeupdate", onTime);
+    };
+  }, [ref.current]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return frame;
+};
+
+// Hook for precise seeking updates
+const usePlayerSeeked = (ref: React.RefObject<PlayerRef | null>) => {
+  const [seekedFrame, setSeekedFrame] = useState(0);
+
+  useEffect(() => {
+    const { current } = ref;
+    if (!current) return;
+
+    // Use seeked for immediate updates during scrubbing
+    const onSeeked: CallbackListener<"seeked"> = (e) => {
+      setSeekedFrame(e.detail.frame);
+    };
+
+    current.addEventListener("seeked", onSeeked);
+
+    return () => {
+      current.removeEventListener("seeked", onSeeked);
+    };
+  }, [ref]);
+
+  return seekedFrame;
+};
+
+// Hook for play/pause state
+const usePlayerPlayState = (ref: React.RefObject<PlayerRef | null>) => {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
+
+  useEffect(() => {
+    const { current } = ref;
+    if (!current) return;
+
+    const onPlay: CallbackListener<"play"> = () => setIsPlaying(true);
+    const onPause: CallbackListener<"pause"> = () => setIsPlaying(false);
+
+    current.addEventListener("play", onPlay);
+    current.addEventListener("pause", onPause);
+
+    return () => {
+      current.removeEventListener("play", onPlay);
+      current.removeEventListener("pause", onPause);
+    };
+  }, [ref]);
+
+  return isPlaying;
+};
+
+// Hook for mute state
+const usePlayerMuteState = (ref: React.RefObject<PlayerRef | null>) => {
+  const [muted, setMuted] = useState(false);
+
+  useEffect(() => {
+    const { current } = ref;
+    if (!current) return;
+
+    const onMute: CallbackListener<"mutechange"> = (e) => {
+      setMuted(e.detail.isMuted);
+    };
+
+    // Initialize
+    try {
+      setMuted(current.isMuted());
+    } catch {}
+
+    current.addEventListener("mutechange", onMute);
+    return () => current.removeEventListener("mutechange", onMute);
+  }, [ref]);
+
+  return muted;
+};
+
+// Separate Player component to prevent re-renders
+const VideoPlayer: React.FC<{
+  playerRef: React.RefObject<PlayerRef | null>;
+  timelineLayers: TimelineLayer[];
+  duration: number;
+  fps: number;
+  resolution: { width: number; height: number };
+  isPreviewMode: boolean;
+  selectedLayerId: string | null;
+  selectedMedia: MediaFile | null;
+  selectedLayer: TimelineLayer | null;
+  onLayerSelect: (layerId: string) => void;
+  onLayerUpdate: (layerId: string, updates: Partial<TimelineLayer>) => void;
+  previewDisplayWidth: number;
+  previewDisplayHeight: number;
+  previewVideoRef: React.RefObject<HTMLVideoElement | null>;
+  previewAudioRef: React.RefObject<HTMLAudioElement | null>;
+  isPlaying: boolean;
+}> = ({
+  playerRef,
+  timelineLayers,
+  duration,
+  fps,
+  resolution,
+  isPreviewMode,
+  selectedLayerId,
+  selectedMedia,
+  selectedLayer,
+  onLayerSelect,
+  onLayerUpdate,
+  previewDisplayWidth,
+  previewDisplayHeight,
+  previewVideoRef,
+  previewAudioRef,
+  isPlaying,
+}) => {
+  // Memoize inputProps to prevent unnecessary re-renders (Remotion best practice)
+  const inputProps = useMemo(
+    () => ({
+      layers: timelineLayers,
+      fps,
+      width: resolution.width,
+      height: resolution.height,
+      isPreviewMode,
+      selectedLayerId,
+      onLayerSelect,
+      onLayerUpdate,
+    }),
+    [
+      timelineLayers,
+      fps,
+      resolution.width,
+      resolution.height,
+      isPreviewMode,
+      selectedLayerId,
+      onLayerSelect,
+      onLayerUpdate,
+    ]
+  );
+
+  return (
+    <div
+      className="relative bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden"
+      style={{
+        width: `${previewDisplayWidth}px`,
+        height: `${previewDisplayHeight}px`,
+        maxWidth: "100%",
+        maxHeight: "100%",
+      }}
+    >
+      {/* Video Preview Area */}
+      <div
+        className="w-full h-full flex items-center justify-center"
+        onClick={(e) => {
+          // Only deselect if clicking directly on the preview area (not on child elements)
+          if (e.target === e.currentTarget) {
+            onLayerSelect("");
+          }
+        }}
+      >
+        {selectedLayer || (timelineLayers.length > 0 && !selectedMedia) ? (
+          <Player
+            ref={playerRef}
+            component={TimelineComposition}
+            durationInFrames={Math.round(duration * fps)}
+            compositionWidth={resolution.width}
+            compositionHeight={resolution.height}
+            fps={fps}
+            inputProps={inputProps}
+            controls={false} // We provide custom controls
+            style={{ width: "100%", height: "100%" }}
+          />
+        ) : selectedMedia && !selectedLayer ? (
+          <>
+            {selectedMedia.type === "image" && selectedMedia.thumbnail && (
+              <img
+                src={selectedMedia.thumbnail}
+                alt={selectedMedia.name}
+                className="max-w-full max-h-full object-contain"
+              />
+            )}
+            {selectedMedia.type === "video" && (
+              <video
+                ref={previewVideoRef}
+                src={selectedMedia.url}
+                className="max-w-full max-h-full object-contain"
+                controls
+                poster={selectedMedia.thumbnail}
+                preload="metadata"
+                onLoadStart={() => console.log("Video loading...")}
+                onError={(e) => console.error("Video error:", e)}
+                onPlay={() => {}}
+                onPause={() => {}}
+              />
+            )}
+            {selectedMedia.type === "audio" && (
+              <div className="text-center">
+                <Music className="h-16 w-16 text-blue-400 mx-auto mb-4" />
+                <audio
+                  ref={previewAudioRef}
+                  src={selectedMedia.url}
+                  controls
+                  className="mb-4"
+                  onPlay={() => {}}
+                  onPause={() => {}}
+                />
+                <p className="text-white text-lg font-medium">
+                  {selectedMedia.name}
+                </p>
+                <p className="text-neutral-400 text-sm mt-2">
+                  Audio file preview
+                </p>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="text-center">
+            <div className="w-16 h-16 bg-neutral-800 rounded-full flex items-center justify-center mx-auto mb-4">
+              {isPlaying ? (
+                <Pause className="h-8 w-8 text-blue-400" />
+              ) : (
+                <Play className="h-8 w-8 text-blue-400" />
+              )}
+            </div>
+            <p className="text-neutral-400 text-lg">Preview Area</p>
+            <p className="text-neutral-500 text-sm mt-2">
+              Select media to preview or import to start editing
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Separate Timeline Playhead component
+const TimelinePlayhead: React.FC<{
+  playerRef: React.RefObject<PlayerRef | null>;
+  duration: number;
+  fps: number;
+  onScrubMouseDown: (e: React.MouseEvent) => void;
+}> = ({ playerRef, duration, fps, onScrubMouseDown }) => {
+  const currentFrame = useCurrentPlayerFrame(playerRef);
+  const seekedFrame = usePlayerSeeked(playerRef);
+
+  // Use the most recent frame (from seeking or playing)
+  const displayFrame = Math.max(currentFrame, seekedFrame);
+  const currentTime = displayFrame / fps;
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  return (
+    <>
+      {/* Playhead - positioned in time ruler to be above timestamps */}
+      <div
+        onMouseDown={onScrubMouseDown}
+        className="absolute cursor-ew-resize group pointer-events-auto"
+        style={{
+          left: `${(currentTime / duration) * 100}%`,
+          top: 0,
+          bottom: 0,
+          width: "2px",
+          transform: "translateX(-1px)",
+          zIndex: 50, // Above timestamps in same container
+        }}
+      >
+        {/* Arrow head at top with hover effect */}
+        <div
+          className="absolute -top-1 left-1/2 transform -translate-x-1/2 cursor-grab group-active:cursor-grabbing shadow-lg transition-all duration-200 group-hover:scale-125"
+          style={{
+            width: 0,
+            height: 0,
+            borderLeft: "8px solid transparent",
+            borderRight: "8px solid transparent",
+            borderTop: "12px solid #ef4444", // red-500
+          }}
+        />
+
+        {/* Draggable handle area (invisible but interactive) */}
+        <div
+          className="absolute -top-3 -left-4 w-8 h-8 cursor-grab group-active:cursor-grabbing"
+          style={{ borderRadius: "50%" }}
+        />
+
+        {/* Time display on hover */}
+        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-lg">
+          {formatTime(currentTime)}
+        </div>
+      </div>
+
+      {/* Playhead line extending down through tracks */}
+      <div
+        className="absolute pointer-events-none"
+        style={{
+          left: `${(currentTime / duration) * 100}%`,
+          top: "100%",
+          width: "1px",
+          height: "calc(100vh - 100%)", // Extend down
+          transform: "translateX(-0.5px)",
+          zIndex: 40,
+        }}
+      >
+        <div className="w-px bg-red-500 h-full shadow-lg" />
+      </div>
+    </>
+  );
+};
+
+// Separate Timeline Controls component
+const TimelineControls: React.FC<{
+  playerRef: React.RefObject<PlayerRef | null>;
+  duration: number;
+  fps: number;
+  zoom: number;
+  onZoomChange: (zoom: number) => void;
+  isPlaying: boolean;
+}> = ({ playerRef, duration, fps, zoom, onZoomChange, isPlaying }) => {
+  const currentFrame = useCurrentPlayerFrame(playerRef);
+  const seekedFrame = usePlayerSeeked(playerRef);
+  const isMuted = usePlayerMuteState(playerRef);
+
+  // Use the most recent frame (from seeking or playing)
+  const displayFrame = Math.max(currentFrame, seekedFrame);
+  const currentTime = displayFrame / fps;
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  const handlePlayPause = useCallback(
+    (e?: React.MouseEvent) => {
+      const player = playerRef.current;
+      if (!player) return;
+
+      // Prefer built-in toggle() if available – pass event for autoplay policies
+      if (typeof player.toggle === "function") {
+        player.toggle(e as any);
+        return;
+      }
+
+      // Fallback – derive state imperatively
+      const playing =
+        typeof player.isPlaying === "function" ? player.isPlaying() : isPlaying;
+      if (playing) {
+        player.pause();
+      } else {
+        player.play(e as any);
+      }
+    },
+    [isPlaying, playerRef]
+  );
+
+  const handleSeekToStart = useCallback(() => {
+    if (playerRef.current) {
+      playerRef.current.seekTo(0);
+    }
+  }, [playerRef]);
+
+  const handleSeekToEnd = useCallback(() => {
+    if (playerRef.current) {
+      playerRef.current.seekTo(Math.round(duration * fps));
+    }
+  }, [playerRef, duration, fps]);
+
+  return (
+    <div className="flex items-center space-x-4">
+      <h3 className="text-lg font-semibold text-white">Timeline</h3>
+
+      {/* Transport Controls */}
+      <div className="flex items-center space-x-2 bg-neutral-800 rounded-lg p-2">
+        <button
+          onClick={handleSeekToStart}
+          className="p-2 hover:bg-neutral-700 rounded transition-colors"
+          title="Go to start"
+        >
+          <SkipBack className="h-4 w-4" />
+        </button>
+        <button
+          onClick={handlePlayPause}
+          className="p-2 bg-blue-500 hover:bg-blue-600 rounded transition-colors"
+          title="Play/Pause"
+        >
+          {isPlaying ? (
+            <Pause className="h-4 w-4" />
+          ) : (
+            <Play className="h-4 w-4" />
+          )}
+        </button>
+        {/* Mute toggle */}
+        <button
+          onClick={() => {
+            const p = playerRef.current;
+            if (!p) return;
+            if (isMuted) p.unmute();
+            else p.mute();
+          }}
+          className="p-2 hover:bg-neutral-700 rounded transition-colors"
+          title={isMuted ? "Unmute" : "Mute"}
+        >
+          {isMuted ? (
+            <VolumeX className="h-4 w-4" />
+          ) : (
+            <Volume2 className="h-4 w-4" />
+          )}
+        </button>
+        <button
+          onClick={handleSeekToEnd}
+          className="p-2 hover:bg-neutral-700 rounded transition-colors"
+          title="Go to end"
+        >
+          <SkipForward className="h-4 w-4" />
+        </button>
+
+        <div className="w-px h-6 bg-neutral-700 mx-2" />
+
+        <span className="text-sm text-neutral-400">
+          {formatTime(currentTime)} / {formatTime(duration)}
+        </span>
+      </div>
+
+      <div className="flex items-center space-x-2">
+        <span className="text-sm text-neutral-400">
+          Frame: {displayFrame}/{Math.round(duration * fps)}
+        </span>
+
+        <div className="w-px h-6 bg-neutral-700 mx-2" />
+
+        <span className="text-sm text-neutral-400">Zoom:</span>
+        <input
+          type="range"
+          min="0.1"
+          max="10"
+          step="0.1"
+          value={zoom}
+          onChange={(e) => onZoomChange(parseFloat(e.target.value))}
+          className="w-24 accent-blue-500"
+        />
+        <span className="text-xs text-neutral-400 w-8">{zoom.toFixed(1)}x</span>
+      </div>
+    </div>
+  );
+};
+
+type ToolTab =
+  | "assets"
+  | "text"
+  | "stickers"
+  | "effects"
+  | "transitions"
+  | "captions"
+  | "filters";
+
+type PropertyTab = "properties" | "text" | "video" | "animation" | "tts";
+
+export default function VideoEditorPage() {
   const [duration, setDuration] = useState(300); // 5 minutes in seconds
 
   // Media management state
@@ -95,18 +581,30 @@ export default function VideoEditorPage() {
   const [selectedMedia, setSelectedMedia] = useState<MediaFile | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Remotion Player ref
+  const playerRef = useRef<PlayerRef>(null);
+
+  // Global play state (from Player events)
+  const globalIsPlaying = usePlayerPlayState(playerRef);
+
+  // Context menu state
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    layerId: string;
+  } | null>(null);
+
   // Toast notifications
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   // Panel sizing
-  const [leftPanelWidth, setLeftPanelWidth] = useState(320); // 80 * 4 = 320px
+  const [leftPanelWidth, setLeftPanelWidth] = useState(320);
   const [rightPanelWidth, setRightPanelWidth] = useState(320);
-  const [timelineHeight, setTimelineHeight] = useState(33); // Percentage of screen height
+  const [timelineHeight, setTimelineHeight] = useState(33);
 
   // Timeline and drag/drop state
   const [timelineLayers, setTimelineLayers] = useState<TimelineLayer[]>([]);
   const [draggedMedia, setDraggedMedia] = useState<MediaFile | null>(null);
-  // Dragging timeline layer horizontally
   const [layerDrag, setLayerDrag] = useState<{
     id: string;
     startClientX: number;
@@ -126,7 +624,7 @@ export default function VideoEditorPage() {
   const [zoom, setZoom] = useState(1);
   const [showSnapIndicator, setShowSnapIndicator] = useState(false);
   const [snapIndicatorTime, setSnapIndicatorTime] = useState(0);
-  const [fps, setFps] = useState(30); // Make fps a state variable
+  const [fps, setFps] = useState(30);
   const [showZoomIndicator, setShowZoomIndicator] = useState(false);
   const zoomIndicatorTimeoutRef = useRef<number | null>(null);
 
@@ -134,24 +632,27 @@ export default function VideoEditorPage() {
   const previewVideoRef = useRef<HTMLVideoElement>(null);
   const previewAudioRef = useRef<HTMLAudioElement>(null);
 
-  // Ref for timeline container to enable auto-scroll
+  // Ref for timeline container
   const timelineContainerRef = useRef<HTMLDivElement>(null);
 
-  // ==============================
-  // Left panel tool tabs state
-  // ==============================
-
-  type ToolTab =
-    | "assets"
-    | "text"
-    | "stickers"
-    | "effects"
-    | "transitions"
-    | "captions"
-    | "filters";
-
+  // Tool tabs state
   const [selectedToolTab, setSelectedToolTab] = useState<ToolTab>("assets");
+  const [selectedPropTab, setSelectedPropTab] =
+    useState<PropertyTab>("properties");
 
+  // Preview mode state
+  const [isPreviewMode, setIsPreviewMode] = useState(true);
+
+  // Preview resolution state
+  const [resolution, setResolution] = useState<{
+    width: number;
+    height: number;
+  }>({
+    width: 1280,
+    height: 720,
+  });
+
+  // Tool tabs and property tabs definitions
   const toolTabs: {
     key: ToolTab;
     label: string;
@@ -166,43 +667,27 @@ export default function VideoEditorPage() {
     { key: "filters", label: "Filters", Icon: FilterIcon },
   ];
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-  };
+  // Responsive preview sizing
+  const [viewportH, setViewportH] = useState<number>(
+    typeof window !== "undefined" ? window.innerHeight : 800
+  );
 
-  // Playback control functions
-  const togglePlayback = useCallback(() => {
-    if (selectedMedia) {
-      if (selectedMedia.type === "video" && previewVideoRef.current) {
-        if (isPlaying) {
-          previewVideoRef.current.pause();
-        } else {
-          previewVideoRef.current.play();
-        }
-      } else if (selectedMedia.type === "audio" && previewAudioRef.current) {
-        if (isPlaying) {
-          previewAudioRef.current.pause();
-        } else {
-          previewAudioRef.current.play();
-        }
-      }
-    }
-    setIsPlaying(!isPlaying);
-  }, [isPlaying, selectedMedia]);
-
-  const handleTimelinePlayback = useCallback(() => {
-    setIsPlaying((prev) => {
-      const next = !prev;
-      if (next) {
-        playerRef.current?.play?.();
-      } else {
-        playerRef.current?.pause?.();
-      }
-      return next;
-    });
+  useEffect(() => {
+    const handleResize = () => setViewportH(window.innerHeight);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
+
+  const MAX_PREVIEW_HEIGHT = viewportH * 0.6; // 60% of viewport height
+  const MAX_PREVIEW_WIDTH =
+    typeof window !== "undefined" ? window.innerWidth * 0.6 : 800; // 60% of viewport width
+  const previewScale = Math.min(
+    1,
+    MAX_PREVIEW_HEIGHT / resolution.height,
+    MAX_PREVIEW_WIDTH / resolution.width
+  );
+  const previewDisplayWidth = resolution.width * previewScale;
+  const previewDisplayHeight = resolution.height * previewScale;
 
   // Toast utilities
   const addToast = useCallback(
@@ -488,8 +973,9 @@ export default function VideoEditorPage() {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
         if (!timelineContainerRef.current) return;
-        const SIDEBAR_W = 64;
-        const rulerWidth = timelineContainerRef.current.scrollWidth - SIDEBAR_W;
+        const TRACK_SIDEBAR_W = 120;
+        const rulerWidth =
+          timelineContainerRef.current.scrollWidth - TRACK_SIDEBAR_W;
         const pxPerSec = rulerWidth / duration;
         const deltaX = e.clientX - layerDrag.startClientX;
         const deltaSec = deltaX / pxPerSec;
@@ -614,7 +1100,11 @@ export default function VideoEditorPage() {
 
   // Remove timeline layer function
   const removeTimelineLayer = useCallback((layerId: string) => {
-    setTimelineLayers((prev) => prev.filter((layer) => layer.id !== layerId));
+    setTimelineLayers((prev) => {
+      const layer = prev.find((l) => l.id === layerId);
+      if (layer?.locked) return prev; // Don't remove locked layers
+      return prev.filter((l) => l.id !== layerId);
+    });
   }, []);
 
   // Move layer up/down in the stack with proper swapping
@@ -676,6 +1166,85 @@ export default function VideoEditorPage() {
     });
   }, []);
 
+  // Context menu actions
+  const duplicateLayer = useCallback(
+    (layerId: string) => {
+      const layer = timelineLayers.find((l) => l.id === layerId);
+      if (!layer) return;
+
+      const usedTracks = timelineLayers.map((l) => l.trackIndex);
+      const newTrackIndex = Math.max(0, ...usedTracks, -1) + 1;
+
+      const duplicatedLayer: TimelineLayer = {
+        ...layer,
+        id: Math.random().toString(36).substr(2, 9),
+        name: `${layer.name} Copy`,
+        startTime: layer.startTime + layer.duration, // Place right after original
+        trackIndex: newTrackIndex,
+        selected: false,
+      };
+
+      setTimelineLayers((prev) => [...prev, duplicatedLayer]);
+      addToast(`Duplicated ${layer.name}`, "success");
+      setContextMenu(null);
+    },
+    [timelineLayers, addToast]
+  );
+
+  const cutLayer = useCallback(
+    (layerId: string) => {
+      const layer = timelineLayers.find((l) => l.id === layerId);
+      if (!layer) return;
+
+      // Store in clipboard (you could use localStorage or a more sophisticated clipboard system)
+      localStorage.setItem("clipboard-layer", JSON.stringify(layer));
+      removeTimelineLayer(layerId);
+      addToast(`Cut ${layer.name}`, "info");
+      setContextMenu(null);
+    },
+    [timelineLayers, removeTimelineLayer, addToast]
+  );
+
+  const copyLayer = useCallback(
+    (layerId: string) => {
+      const layer = timelineLayers.find((l) => l.id === layerId);
+      if (!layer) return;
+
+      localStorage.setItem("clipboard-layer", JSON.stringify(layer));
+      addToast(`Copied ${layer.name}`, "info");
+      setContextMenu(null);
+    },
+    [timelineLayers, addToast]
+  );
+
+  const pasteLayer = useCallback(() => {
+    try {
+      const clipboardData = localStorage.getItem("clipboard-layer");
+      if (!clipboardData) return;
+
+      const copiedLayer = JSON.parse(clipboardData) as TimelineLayer;
+      const usedTracks = timelineLayers.map((l) => l.trackIndex);
+      const newTrackIndex = Math.max(0, ...usedTracks, -1) + 1;
+
+      // Get current time from player for placement
+      const currentFrame = playerRef.current?.getCurrentFrame() ?? 0;
+      const currentTime = currentFrame / fps;
+
+      const pastedLayer: TimelineLayer = {
+        ...copiedLayer,
+        id: Math.random().toString(36).substr(2, 9),
+        startTime: currentTime,
+        trackIndex: newTrackIndex,
+        selected: false,
+      };
+
+      setTimelineLayers((prev) => [...prev, pastedLayer]);
+      addToast(`Pasted ${copiedLayer.name}`, "success");
+    } catch (error) {
+      addToast("Failed to paste layer", "error");
+    }
+  }, [timelineLayers, addToast, fps]);
+
   // Clamp timelineHeight so preview is always at least 60vh
   const minTimelineHeight = 25; // vh
   const maxTimelineHeight = 40; // vh (so preview is at least 60vh)
@@ -702,52 +1271,22 @@ export default function VideoEditorPage() {
     );
   }, [timelineHeight]);
 
-  // ==============================
-  // Sync currentTime with Player when playing
-  // ==============================
-
+  // Recalculate overall timeline duration when layers change
   useEffect(() => {
-    if (!isPlaying) return;
+    const max = timelineLayers.reduce(
+      (acc, l) => Math.max(acc, l.startTime + l.duration),
+      0
+    );
+    // Ensure minimum 5 seconds
+    setDuration(Math.max(5, max));
+  }, [timelineLayers]);
 
-    let rafId: number;
-
-    const update = () => {
-      const frame = playerRef.current?.getCurrentFrame?.() ?? 0;
-      const time = frame / fps;
-
-      setCurrentTime((prev) => {
-        if (Math.abs(prev - time) > 0.01) {
-          // Update scroll position
-          if (timelineContainerRef.current) {
-            const container = timelineContainerRef.current;
-            const scrollableWidth =
-              container.scrollWidth - container.clientWidth;
-            if (scrollableWidth > 0) {
-              container.scrollLeft = (time / duration) * scrollableWidth;
-            }
-          }
-        }
-        return time;
-      });
-
-      rafId = requestAnimationFrame(update);
-    };
-
-    rafId = requestAnimationFrame(update);
-
-    return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, fps, duration]);
-
-  // Ensure playhead position scrolls correctly when user scrubs manually
-  useEffect(() => {
-    if (timelineContainerRef.current) {
-      const container = timelineContainerRef.current;
-      const scrollableWidth = container.scrollWidth - container.clientWidth;
-      if (scrollableWidth > 0) {
-        container.scrollLeft = (currentTime / duration) * scrollableWidth;
-      }
-    }
-  }, [currentTime, duration]);
+  // Utility function for formatting time (shared across components)
+  const formatTime = useCallback((seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  }, []);
 
   // Utility function to show zoom level indicator briefly
   const showZoomIndicatorBriefly = useCallback(() => {
@@ -765,57 +1304,86 @@ export default function VideoEditorPage() {
   }, []);
 
   // ==============================
-  // Keyboard shortcuts (spacebar, zoom)
+  // Context menu handling
+  // ==============================
+
+  useEffect(() => {
+    const handleClickOutside = () => {
+      setContextMenu(null);
+    };
+
+    if (contextMenu) {
+      document.addEventListener("click", handleClickOutside);
+      return () => document.removeEventListener("click", handleClickOutside);
+    }
+  }, [contextMenu]);
+
+  // ==============================
+  // Keyboard shortcuts (spacebar for play/pause, zoom)
   // ==============================
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if typing in inputs
       if (
-        e.code === "Space" &&
-        !(e.target instanceof HTMLInputElement) &&
-        !(e.target instanceof HTMLTextAreaElement) &&
-        !(e.target instanceof HTMLSelectElement)
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
       ) {
+        return;
+      }
+
+      if (e.code === "Space") {
         e.preventDefault();
-        // If a media clip is selected, control its playback; otherwise control timeline playback
-        if (selectedMedia) {
-          togglePlayback();
-        } else {
-          handleTimelinePlayback();
+        const player = playerRef.current;
+        if (player) {
+          if (typeof player.toggle === "function") {
+            player.toggle(e as any);
+          } else {
+            const playing =
+              typeof player.isPlaying === "function"
+                ? player.isPlaying()
+                : false;
+            if (playing) player.pause();
+            else player.play(e as any);
+          }
         }
       }
 
       // Zoom shortcuts
-      if (
-        (e.key === "=" || e.key === "+") &&
-        !(e.target instanceof HTMLInputElement) &&
-        !(e.target instanceof HTMLTextAreaElement) &&
-        !(e.target instanceof HTMLSelectElement)
-      ) {
+      if (e.key === "=" || e.key === "+") {
         e.preventDefault();
         setZoom((prev) => Math.min(prev + 0.2, 10));
         showZoomIndicatorBriefly();
       }
 
-      if (
-        (e.key === "-" || e.key === "_") &&
-        !(e.target instanceof HTMLInputElement) &&
-        !(e.target instanceof HTMLTextAreaElement) &&
-        !(e.target instanceof HTMLSelectElement)
-      ) {
+      if (e.key === "-" || e.key === "_") {
         e.preventDefault();
         setZoom((prev) => Math.max(prev - 0.2, 0.1));
         showZoomIndicatorBriefly();
+      }
+
+      // Paste layer with Ctrl+V (or Cmd+V on Mac)
+      if ((e.ctrlKey || e.metaKey) && e.key === "v") {
+        e.preventDefault();
+        pasteLayer();
+      }
+
+      // Delete selected layer with Delete or Backspace
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedLayer) {
+        e.preventDefault();
+        removeTimelineLayer(selectedLayer.id);
+        setSelectedLayer(null);
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [
-    selectedMedia,
-    togglePlayback,
-    handleTimelinePlayback,
     showZoomIndicatorBriefly,
+    pasteLayer,
+    selectedLayer,
+    removeTimelineLayer,
   ]);
 
   // ==============================
@@ -827,7 +1395,9 @@ export default function VideoEditorPage() {
       e.preventDefault();
 
       // Pause playback while scrubbing
-      setIsPlaying(false);
+      if (playerRef.current) {
+        playerRef.current.pause();
+      }
 
       const container = timelineContainerRef.current;
       if (!container) return;
@@ -838,10 +1408,14 @@ export default function VideoEditorPage() {
         const ratio = x / container.scrollWidth;
         const rawTime = ratio * duration;
 
-        // Snap to nearest second for precise scrubbing
+        // Snap to nearest frame for precise scrubbing
         const snappedTime = snapToFrame(rawTime);
         const newTime = Math.min(Math.max(snappedTime, 0), duration);
-        setCurrentTime(newTime);
+        const newFrame = Math.round(newTime * fps);
+
+        if (playerRef.current) {
+          playerRef.current.seekTo(newFrame);
+        }
       };
 
       const onMouseUp = () => {
@@ -852,7 +1426,7 @@ export default function VideoEditorPage() {
       document.addEventListener("mousemove", onMouseMove);
       document.addEventListener("mouseup", onMouseUp);
     },
-    [duration, snapToFrame]
+    [duration, snapToFrame, fps]
   );
 
   // ==============================
@@ -869,12 +1443,16 @@ export default function VideoEditorPage() {
       const ratio = x / container.scrollWidth;
       const rawTime = ratio * duration;
 
-      // Snap to nearest second for precise seeking
+      // Snap to nearest frame for precise seeking
       const snappedTime = snapToFrame(rawTime);
       const newTime = Math.min(Math.max(snappedTime, 0), duration);
-      setCurrentTime(newTime);
+      const newFrame = Math.round(newTime * fps);
+
+      if (playerRef.current) {
+        playerRef.current.seekTo(newFrame);
+      }
     },
-    [duration, snapToFrame]
+    [duration, snapToFrame, fps]
   );
 
   // ==============================
@@ -919,6 +1497,10 @@ export default function VideoEditorPage() {
     const usedTracks = timelineLayers.map((l) => l.trackIndex);
     const newTrackIndex = Math.max(0, ...usedTracks, -1) + 1;
 
+    // Get current time from player
+    const currentFrame = playerRef.current?.getCurrentFrame() ?? 0;
+    const currentTime = currentFrame / fps;
+
     const newLayer: TimelineLayer = {
       id,
       name: "Text",
@@ -942,40 +1524,9 @@ export default function VideoEditorPage() {
 
     setTimelineLayers((prev) => [...prev, newLayer]);
     addToast("Added text layer", "success");
-  }, [timelineLayers, currentTime, addToast]);
+  }, [timelineLayers, addToast, fps]);
 
-  // Remotion Player related refs and constants
-  const playerRef = useRef<PlayerRef>(null);
-
-  // Keep Remotion Player in sync with currentTime
-  useEffect(() => {
-    if (playerRef.current) {
-      playerRef.current.seekTo(Math.round(currentTime * fps));
-    }
-  }, [currentTime, fps]);
-
-  // Recalculate overall timeline duration when layers change
-  useEffect(() => {
-    const max = timelineLayers.reduce(
-      (acc, l) => Math.max(acc, l.startTime + l.duration),
-      0
-    );
-    // Ensure minimum 5 seconds
-    setDuration(Math.max(5, max));
-  }, [timelineLayers]);
-
-  // Add preview mode state
-  const [isPreviewMode, setIsPreviewMode] = useState(true); // Default to preview mode for editing
-
-  // ==============================
-  // Right panel tabs state (Properties panel)
-  // ==============================
-
-  type PropertyTab = "properties" | "text" | "video" | "animation" | "tts";
-
-  const [selectedPropTab, setSelectedPropTab] =
-    useState<PropertyTab>("properties");
-
+  // Property tabs configuration
   const propertyTabs: {
     key: PropertyTab;
     label: string;
@@ -988,15 +1539,7 @@ export default function VideoEditorPage() {
     { key: "tts", label: "Text-to-Speech", Icon: Mic },
   ];
 
-  // Preview resolution state (width x height)
-  const [resolution, setResolution] = useState<{
-    width: number;
-    height: number;
-  }>({
-    width: 1280,
-    height: 720,
-  });
-  // Social-media friendly resolution presets (max 1080p)
+  // Resolution presets
   const RESOLUTION_PRESETS = [
     { label: "1280x720 (HD 16:9)", width: 1280, height: 720 },
     { label: "1920x1080 (Full HD 16:9)", width: 1920, height: 1080 },
@@ -1004,27 +1547,6 @@ export default function VideoEditorPage() {
     { label: "1080x1350 (4:5 Portrait)", width: 1080, height: 1350 },
     { label: "1080x1920 (9:16 Portrait)", width: 1080, height: 1920 },
   ];
-
-  // --- Responsive preview sizing ---
-  const [viewportH, setViewportH] = useState<number>(
-    typeof window !== "undefined" ? window.innerHeight : 800
-  );
-
-  useEffect(() => {
-    const handleResize = () => setViewportH(window.innerHeight);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  const MAX_PREVIEW_HEIGHT = viewportH * 0.6; // 60% of viewport height
-  const MAX_PREVIEW_WIDTH = window.innerWidth * 0.6; // 60% of viewport width
-  const previewScale = Math.min(
-    1,
-    MAX_PREVIEW_HEIGHT / resolution.height,
-    MAX_PREVIEW_WIDTH / resolution.width
-  );
-  const previewDisplayWidth = resolution.width * previewScale;
-  const previewDisplayHeight = resolution.height * previewScale;
 
   // ==============================
   // Timeline trim (resize) handlers
@@ -1052,8 +1574,9 @@ export default function VideoEditorPage() {
     const handleMouseMove = (e: MouseEvent) => {
       if (!timelineContainerRef.current) return;
 
-      const SIDEBAR_W = 64;
-      const rulerWidth = timelineContainerRef.current.scrollWidth - SIDEBAR_W;
+      const TRACK_SIDEBAR_W = 120;
+      const rulerWidth =
+        timelineContainerRef.current.scrollWidth - TRACK_SIDEBAR_W;
       const pxPerSec = rulerWidth / duration;
       const deltaX = e.clientX - resizingLayer.startClientX;
       const deltaSec = deltaX / pxPerSec;
@@ -1156,16 +1679,6 @@ export default function VideoEditorPage() {
       <div className="h-16 bg-neutral-900 border-b border-neutral-800 flex items-center justify-between px-4">
         <div className="flex items-center space-x-4">
           <h1 className="text-xl font-semibold text-white">Video Editor</h1>
-          <div className="flex items-center space-x-2">
-            <span className="text-sm text-neutral-400">Timeline:</span>
-            <span className="text-sm text-blue-400 font-medium">
-              {formatTime(currentTime)}
-            </span>
-            <span className="text-sm text-neutral-400">/</span>
-            <span className="text-sm text-neutral-400">
-              {formatTime(duration)}
-            </span>
-          </div>
         </div>
 
         <div className="flex items-center space-x-2">
@@ -1478,135 +1991,49 @@ export default function VideoEditorPage() {
                 paddingRight: previewPadding,
               }}
             >
-              <div
-                className="relative bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden"
-                style={{
-                  width: `${previewDisplayWidth}px`,
-                  height: `${previewDisplayHeight}px`,
-                  maxWidth: "100%",
-                  maxHeight: "100%",
-                }}
-              >
-                {/* Video Preview Area */}
-                <div
-                  className="w-full h-full flex items-center justify-center"
-                  onClick={(e) => {
-                    // Only deselect if clicking directly on the preview area (not on child elements)
-                    if (e.target === e.currentTarget) {
+              <div className="relative">
+                <VideoPlayer
+                  playerRef={playerRef}
+                  timelineLayers={timelineLayers}
+                  duration={duration}
+                  fps={fps}
+                  resolution={resolution}
+                  isPreviewMode={isPreviewMode}
+                  selectedLayerId={selectedLayer?.id || null}
+                  selectedMedia={selectedMedia}
+                  selectedLayer={selectedLayer}
+                  onLayerSelect={(layerId) => {
+                    if (layerId === "") {
                       setSelectedLayer(null);
+                    } else {
+                      const layer = timelineLayers.find(
+                        (l) => l.id === layerId
+                      );
+                      setSelectedLayer(layer || null);
+                      if (layer) {
+                        setSelectedMedia(null);
+                      }
                     }
                   }}
-                >
-                  {selectedLayer ||
-                  (timelineLayers.length > 0 && !selectedMedia) ? (
-                    <Player
-                      ref={playerRef}
-                      component={TimelineComposition}
-                      durationInFrames={Math.round(duration * fps)}
-                      compositionWidth={resolution.width}
-                      compositionHeight={resolution.height}
-                      fps={fps}
-                      inputProps={{
-                        layers: timelineLayers,
-                        fps,
-                        width: resolution.width,
-                        height: resolution.height,
-                        isPreviewMode,
-                        selectedLayerId: selectedLayer?.id || null,
-                        onLayerSelect: (layerId: string) => {
-                          if (layerId === "") {
-                            setSelectedLayer(null);
-                          } else {
-                            const layer = timelineLayers.find(
-                              (l) => l.id === layerId
-                            );
-                            setSelectedLayer(layer || null);
-                            if (layer) {
-                              setSelectedMedia(null);
-                            }
-                          }
-                        },
-                        onLayerUpdate: (
-                          layerId: string,
-                          updates: Partial<TimelineLayer>
-                        ) => {
-                          setTimelineLayers((prev) =>
-                            prev.map((l) =>
-                              l.id === layerId ? { ...l, ...updates } : l
-                            )
-                          );
-                          // Update selectedLayer if it's the one being modified
-                          if (selectedLayer?.id === layerId) {
-                            setSelectedLayer((prev) =>
-                              prev ? { ...prev, ...updates } : null
-                            );
-                          }
-                        },
-                      }}
-                      controls={true}
-                      clickToPlay={false}
-                      style={{ width: "100%", height: "100%" }}
-                    />
-                  ) : selectedMedia && !selectedLayer ? (
-                    <>
-                      {selectedMedia.type === "image" &&
-                        selectedMedia.thumbnail && (
-                          <img
-                            src={selectedMedia.thumbnail}
-                            alt={selectedMedia.name}
-                            className="max-w-full max-h-full object-contain"
-                          />
-                        )}
-                      {selectedMedia.type === "video" && (
-                        <video
-                          ref={previewVideoRef}
-                          src={selectedMedia.url}
-                          className="max-w-full max-h-full object-contain"
-                          controls
-                          poster={selectedMedia.thumbnail}
-                          preload="metadata"
-                          onLoadStart={() => console.log("Video loading...")}
-                          onError={(e) => console.error("Video error:", e)}
-                          onPlay={() => setIsPlaying(true)}
-                          onPause={() => setIsPlaying(false)}
-                        />
-                      )}
-                      {selectedMedia.type === "audio" && (
-                        <div className="text-center">
-                          <Music className="h-16 w-16 text-blue-400 mx-auto mb-4" />
-                          <audio
-                            ref={previewAudioRef}
-                            src={selectedMedia.url}
-                            controls
-                            className="mb-4"
-                            onPlay={() => setIsPlaying(true)}
-                            onPause={() => setIsPlaying(false)}
-                          />
-                          <p className="text-white text-lg font-medium">
-                            {selectedMedia.name}
-                          </p>
-                          <p className="text-neutral-400 text-sm mt-2">
-                            Audio file preview
-                          </p>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="text-center">
-                      <div className="w-16 h-16 bg-neutral-800 rounded-full flex items-center justify-center mx-auto mb-4">
-                        {isPlaying ? (
-                          <Pause className="h-8 w-8 text-blue-400" />
-                        ) : (
-                          <Play className="h-8 w-8 text-blue-400" />
-                        )}
-                      </div>
-                      <p className="text-neutral-400 text-lg">Preview Area</p>
-                      <p className="text-neutral-500 text-sm mt-2">
-                        Select media to preview or import to start editing
-                      </p>
-                    </div>
-                  )}
-                </div>
+                  onLayerUpdate={(layerId, updates) => {
+                    setTimelineLayers((prev) =>
+                      prev.map((l) =>
+                        l.id === layerId ? { ...l, ...updates } : l
+                      )
+                    );
+                    // Update selectedLayer if it's the one being modified
+                    if (selectedLayer?.id === layerId) {
+                      setSelectedLayer((prev) =>
+                        prev ? { ...prev, ...updates } : null
+                      );
+                    }
+                  }}
+                  previewDisplayWidth={previewDisplayWidth}
+                  previewDisplayHeight={previewDisplayHeight}
+                  previewVideoRef={previewVideoRef}
+                  previewAudioRef={previewAudioRef}
+                  isPlaying={globalIsPlaying}
+                />
 
                 {/* Preview Mode Toggle */}
                 <div className="absolute top-4 right-4 z-50">
@@ -2136,79 +2563,14 @@ export default function VideoEditorPage() {
           </div>
 
           <div className="h-full flex flex-col p-4">
-            {/* Timeline Header with Transport Controls */}
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center space-x-4">
-                <h3 className="text-lg font-semibold text-white">Timeline</h3>
-
-                {/* Transport Controls */}
-                <div className="flex items-center space-x-2 bg-neutral-800 rounded-lg p-2 overflow-visible">
-                  <button
-                    onClick={() => setCurrentTime(0)}
-                    className="p-2 hover:bg-neutral-700 rounded transition-colors"
-                    title="Go to start"
-                  >
-                    <SkipBack className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={handleTimelinePlayback}
-                    className="p-2 bg-blue-500 hover:bg-blue-600 rounded transition-colors"
-                    title="Play/Pause"
-                  >
-                    {isPlaying ? (
-                      <Pause className="h-4 w-4" />
-                    ) : (
-                      <Play className="h-4 w-4" />
-                    )}
-                  </button>
-                  <button
-                    onClick={() => setCurrentTime(duration)}
-                    className="p-2 hover:bg-neutral-700 rounded transition-colors"
-                    title="Go to end"
-                  >
-                    <SkipForward className="h-4 w-4" />
-                  </button>
-
-                  <div className="w-px h-6 bg-neutral-700 mx-2" />
-
-                  <span className="text-sm text-neutral-400">
-                    {formatTime(currentTime)} / {formatTime(duration)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <span className="text-sm text-neutral-400">
-                  Frame: {Math.round(currentTime * fps)}/
-                  {Math.round(duration * fps)}
-                </span>
-
-                <div className="w-px h-6 bg-neutral-700 mx-2" />
-
-                <span className="text-sm text-neutral-400">Zoom:</span>
-                <input
-                  type="range"
-                  min="0.1"
-                  max="10"
-                  step="0.1"
-                  value={zoom}
-                  onChange={(e) => setZoom(parseFloat(e.target.value))}
-                  className="w-24 accent-blue-500"
-                />
-                <span className="text-xs text-neutral-400 w-8">
-                  {zoom.toFixed(1)}x
-                </span>
-
-                <div className="w-px h-6 bg-neutral-700 mx-2" />
-
-                <button className="p-2 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors">
-                  <Grid3X3 className="h-4 w-4" />
-                </button>
-                <button className="p-2 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors">
-                  <List className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
+            <TimelineControls
+              playerRef={playerRef}
+              duration={duration}
+              fps={fps}
+              zoom={zoom}
+              onZoomChange={(zoom) => setZoom(zoom)}
+              isPlaying={globalIsPlaying}
+            />
 
             {/* Timeline Grid (sidebar + tracks) */}
             {(() => {
@@ -2216,14 +2578,14 @@ export default function VideoEditorPage() {
                 new Set(timelineLayers.map((l) => l.trackIndex))
               ).sort((a, b) => b - a); // Reverse order: higher trackIndex at top
 
-              const SIDEBAR_W = 64;
+              const TRACK_SIDEBAR_W = 120;
 
               return (
                 <div className="flex flex-row h-full overflow-y-auto">
                   {/* Sidebar Headers */}
                   <div
                     className="flex flex-col flex-shrink-0 sticky left-0 z-20 h-full space-y-1 mr-1"
-                    style={{ width: SIDEBAR_W }}
+                    style={{ width: TRACK_SIDEBAR_W }}
                   >
                     {/* space for the time ruler height */}
                     <div className="h-12 bg-neutral-900" />
@@ -2342,24 +2704,25 @@ export default function VideoEditorPage() {
                   <div className="flex-1 flex flex-col">
                     {/* Time Ruler */}
                     <div
-                      className="relative h-12 mb-1 sticky top-0 z-30 bg-neutral-800"
+                      className="relative h-12 mb-1 sticky top-0 z-30 bg-neutral-800 cursor-pointer"
                       style={{
-                        paddingLeft: SIDEBAR_W,
+                        paddingLeft: TRACK_SIDEBAR_W,
                         width: `${zoom * 100}%`,
                       }}
                       onWheel={handleTimelineWheel}
+                      onClick={handleTimelineClick}
                     >
                       {/* Major Timestamps (dynamic) */}
                       <div
                         className="absolute inset-0 flex text-xs text-neutral-400 h-12 items-center"
-                        style={{ zIndex: 10 }}
+                        style={{ zIndex: 5 }}
                       >
                         {(() => {
                           // Determine an appropriate time interval based on zoom so that
                           // neighbouring major ticks are roughly 70-120px apart.
                           const container = timelineContainerRef.current;
                           const rulerWidth = container
-                            ? container.scrollWidth - SIDEBAR_W
+                            ? container.scrollWidth - TRACK_SIDEBAR_W
                             : 1000;
                           const pxPerSec = rulerWidth / duration;
 
@@ -2377,11 +2740,13 @@ export default function VideoEditorPage() {
 
                           // Helper to format time including milliseconds when needed
                           const formatTimelineLabel = (time: number) => {
-                            if (interval >= 1) {
-                              return formatTime(time);
-                            }
                             const mins = Math.floor(time / 60);
                             const secs = Math.floor(time % 60);
+
+                            if (interval >= 1) {
+                              return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+                            }
+
                             const ms = Math.round(
                               (time - Math.floor(time)) * 1000
                             )
@@ -2451,57 +2816,13 @@ export default function VideoEditorPage() {
                         })()}
                       </div>
 
-                      {/* Playhead - positioned in time ruler to be above timestamps */}
-                      <div
-                        onMouseDown={handleScrubMouseDown}
-                        className="absolute cursor-ew-resize group pointer-events-auto"
-                        style={{
-                          left: `${(currentTime / duration) * 100}%`,
-                          top: 0,
-                          bottom: 0,
-                          width: "2px",
-                          transform: "translateX(-1px)",
-                          zIndex: 50, // Above timestamps in same container
-                        }}
-                      >
-                        {/* Arrow head at top with hover effect */}
-                        <div
-                          className="absolute -top-1 left-1/2 transform -translate-x-1/2 cursor-grab group-active:cursor-grabbing shadow-lg transition-all duration-200 group-hover:scale-125"
-                          style={{
-                            width: 0,
-                            height: 0,
-                            borderLeft: "8px solid transparent",
-                            borderRight: "8px solid transparent",
-                            borderTop: "12px solid #ef4444", // red-500
-                          }}
-                        />
-
-                        {/* Draggable handle area (invisible but interactive) */}
-                        <div
-                          className="absolute -top-3 -left-4 w-8 h-8 cursor-grab group-active:cursor-grabbing"
-                          style={{ borderRadius: "50%" }}
-                        />
-
-                        {/* Time display on hover */}
-                        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-lg">
-                          {formatTime(currentTime)}
-                        </div>
-                      </div>
-
-                      {/* Playhead line extending down through tracks */}
-                      <div
-                        className="absolute pointer-events-none"
-                        style={{
-                          left: `${(currentTime / duration) * 100}%`,
-                          top: "100%",
-                          width: "1px",
-                          height: "calc(100vh - 100%)", // Extend down
-                          transform: "translateX(-0.5px)",
-                          zIndex: 40,
-                        }}
-                      >
-                        <div className="w-px bg-red-500 h-full shadow-lg" />
-                      </div>
+                      {/* Playhead Component */}
+                      <TimelinePlayhead
+                        playerRef={playerRef}
+                        duration={duration}
+                        fps={fps}
+                        onScrubMouseDown={handleScrubMouseDown}
+                      />
 
                       {/* Snap Indicator */}
                       {showSnapIndicator && (
@@ -2521,7 +2842,11 @@ export default function VideoEditorPage() {
 
                           {/* Snap time label */}
                           <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 bg-yellow-400 text-black text-xs px-2 py-0.5 rounded font-medium whitespace-nowrap">
-                            {formatTime(snapIndicatorTime)}
+                            {(() => {
+                              const mins = Math.floor(snapIndicatorTime / 60);
+                              const secs = Math.floor(snapIndicatorTime % 60);
+                              return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+                            })()}
                           </div>
 
                           {/* Snap line extending down through tracks */}
@@ -2635,9 +2960,35 @@ export default function VideoEditorPage() {
                                               originalStart: layer.startTime,
                                             });
                                           }}
-                                          onClick={() =>
-                                            setSelectedLayer(layer)
-                                          }
+                                          onClick={() => {
+                                            setSelectedLayer(layer);
+                                            setSelectedMedia(null);
+                                          }}
+                                          onContextMenu={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            // Calculate safe position to avoid overflow
+                                            const menuHeight = 260; // px – matches max-h-64 + padding
+                                            const menuWidth = 200; // rough estimate
+                                            const viewportH =
+                                              window.innerHeight;
+                                            const viewportW = window.innerWidth;
+
+                                            const safeY = Math.min(
+                                              e.clientY,
+                                              viewportH - menuHeight - 8
+                                            );
+                                            const safeX = Math.min(
+                                              e.clientX,
+                                              viewportW - menuWidth - 8
+                                            );
+
+                                            setContextMenu({
+                                              x: safeX,
+                                              y: safeY,
+                                              layerId: layer.id,
+                                            });
+                                          }}
                                           className={`absolute top-0 bottom-0 bg-${layerColor}-500/80 border border-${layerColor}-400 rounded px-2 flex items-center space-x-2 group hover:bg-${layerColor}-500 cursor-pointer transition-all ${
                                             selectedLayer?.id === layer.id
                                               ? `ring-2 ring-${layerColor}-400`
@@ -2735,6 +3086,94 @@ export default function VideoEditorPage() {
           </div>
         </div>
       </div>
+
+      {/* Context Menu */}
+      {contextMenu &&
+        (() => {
+          const ctxLayer = timelineLayers.find(
+            (l) => l.id === contextMenu.layerId
+          );
+          const locked = ctxLayer?.locked ?? false;
+          return (
+            <div
+              className="fixed bg-neutral-800 border border-neutral-700 rounded-lg shadow-lg py-2 z-50 max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-blue-700 scrollbar-track-neutral-800"
+              style={{
+                left: contextMenu.x,
+                top: contextMenu.y,
+                minWidth: "160px",
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                onClick={() => cutLayer(contextMenu.layerId)}
+                disabled={locked}
+                className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${locked ? "opacity-40 cursor-not-allowed" : "text-white hover:bg-neutral-700"}`}
+              >
+                <span>✂️</span>
+                <span>Cut</span>
+              </button>
+              <button
+                onClick={() => copyLayer(contextMenu.layerId)}
+                className="w-full px-4 py-2 text-left text-sm text-white hover:bg-neutral-700 transition-colors flex items-center space-x-2"
+              >
+                <span>📋</span>
+                <span>Copy</span>
+              </button>
+              <button
+                onClick={pasteLayer}
+                className="w-full px-4 py-2 text-left text-sm text-white hover:bg-neutral-700 transition-colors flex items-center space-x-2"
+                disabled={!localStorage.getItem("clipboard-layer")}
+              >
+                <span>📄</span>
+                <span>Paste</span>
+              </button>
+              <div className="border-t border-neutral-700 my-1" />
+              <button
+                onClick={() => duplicateLayer(contextMenu.layerId)}
+                disabled={locked}
+                className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${locked ? "opacity-40 cursor-not-allowed" : "text-white hover:bg-neutral-700"}`}
+              >
+                <span>📄</span>
+                <span>Duplicate</span>
+              </button>
+              <div className="border-t border-neutral-700 my-1" />
+              <button
+                onClick={() => {
+                  moveLayerUp(contextMenu.layerId);
+                  setContextMenu(null);
+                }}
+                disabled={locked}
+                className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${locked ? "opacity-40 cursor-not-allowed" : "text-white hover:bg-neutral-700"}`}
+              >
+                <ArrowUp className="h-3 w-3" />
+                <span>Move Up</span>
+              </button>
+              <button
+                onClick={() => {
+                  moveLayerDown(contextMenu.layerId);
+                  setContextMenu(null);
+                }}
+                disabled={locked}
+                className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${locked ? "opacity-40 cursor-not-allowed" : "text-white hover:bg-neutral-700"}`}
+              >
+                <ArrowDown className="h-3 w-3" />
+                <span>Move Down</span>
+              </button>
+              <div className="border-t border-neutral-700 my-1" />
+              <button
+                onClick={() => {
+                  removeTimelineLayer(contextMenu.layerId);
+                  setContextMenu(null);
+                }}
+                disabled={locked}
+                className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${locked ? "opacity-40 cursor-not-allowed" : "text-red-400 hover:bg-red-500/20"}`}
+              >
+                <X className="h-3 w-3" />
+                <span>Delete</span>
+              </button>
+            </div>
+          );
+        })()}
     </div>
   );
 }
