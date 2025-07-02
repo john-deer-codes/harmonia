@@ -2,7 +2,7 @@
 // Enhanced React hook for multi-platform notification functionality
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Notification,
@@ -10,8 +10,9 @@ import {
   NotificationFilters,
   NotificationProvider,
   NotificationStats,
-  PaginatedResponse,
+  NotificationType,
 } from "@/types/notifications";
+import { PaginatedResponse } from "@/lib/db/services";
 
 // Helper function to map notification types to categories
 function getNotificationCategory(type: NotificationType): NotificationCategory {
@@ -117,6 +118,37 @@ export const useNotifications = (
 
   const searchParams = useSearchParams();
 
+  // Default stats object to avoid null checks in UI
+  const zeroStats: NotificationStats = {
+    total: 0,
+    unread: 0,
+    important: 0,
+    pinned: 0,
+    byProvider: {
+      twitter: 0,
+      linkedin: 0,
+      tiktok: 0,
+      instagram: 0,
+      facebook: 0,
+      system: 0,
+    },
+    byCategory: {
+      all: 0,
+      campaigns: 0,
+      content: 0,
+      auctions: 0,
+      teams: 0,
+      social: 0,
+      mentions: 0,
+      system: 0,
+    },
+    recentActivity: {
+      today: 0,
+      thisWeek: 0,
+      thisMonth: 0,
+    },
+  };
+
   // State
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
@@ -128,7 +160,7 @@ export const useNotifications = (
     hasNext: false,
     hasPrev: false,
   });
-  const [stats, setStats] = useState<NotificationStats | null>(null);
+  const [stats, setStats] = useState<NotificationStats>(zeroStats);
   const [count, setCount] = useState(0);
   const [connected, setConnected] = useState(true);
 
@@ -244,10 +276,18 @@ export const useNotifications = (
 
       if (response.ok) {
         const data = await response.json();
-        setStats(data);
+        // Ensure we always have a fully-defined stats object
+        setStats(
+          data && typeof data.total === "number"
+            ? { ...zeroStats, ...data }
+            : zeroStats
+        );
+      } else {
+        setStats(zeroStats);
       }
     } catch (err) {
       console.error("Error fetching notification stats:", err);
+      setStats(zeroStats);
     }
   }, [getCurrentFilters]);
 

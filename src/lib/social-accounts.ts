@@ -353,6 +353,7 @@ export async function getSocialAccountStats(userId: string) {
     where: {
       userId,
       isActive: true,
+      provider: { not: "google" },
     },
     select: {
       provider: true,

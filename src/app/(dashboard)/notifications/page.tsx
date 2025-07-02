@@ -99,6 +99,43 @@ const NotificationsPage = () => {
   // Track explicit filter clearing
   const [hasExplicitlyCleared, setHasExplicitlyCleared] = useState(false);
 
+  // Auto-select the user's current social account/platform/team when no filters present
+  useEffect(() => {
+    // Determine whether any filter has been set via the URL
+    const urlHasFilters = Array.from(searchParams.keys()).length > 0;
+
+    // Only run if there are no URL filters and we haven't already selected defaults
+    if (
+      !urlHasFilters &&
+      !provider &&
+      !socialAccountId &&
+      !hasExplicitlyCleared
+    ) {
+      // Try to pre-select the currently active social account
+      const currentAccount = socialAccounts?.find(
+        (acc) => acc.id === currentSocialAccountId && acc.provider !== "google"
+      );
+
+      if (currentAccount) {
+        setProvider(currentAccount.provider);
+        setSocialAccountId(currentAccount.id);
+
+        // If the user also has a current team, set that too
+        if (currentTeamId) {
+          setTeamId(currentTeamId);
+        }
+      }
+    }
+  }, [
+    searchParams,
+    provider,
+    socialAccountId,
+    socialAccounts,
+    currentSocialAccountId,
+    currentTeamId,
+    hasExplicitlyCleared,
+  ]);
+
   // Category options
   const categoryOptions = [
     { value: "all", label: "All", icon: Bell },
@@ -373,7 +410,7 @@ const NotificationsPage = () => {
                 </div>
                 <div className="bg-black/50 border border-neutral-800 rounded-xl p-3 text-center">
                   <div className="text-xl font-bold text-cyan-400">
-                    {stats.recentActivity.today}
+                    {stats.recentActivity?.today ?? 0}
                   </div>
                   <div className="text-xs text-neutral-400">Today</div>
                 </div>
