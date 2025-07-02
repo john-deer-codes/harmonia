@@ -129,6 +129,7 @@ export async function GET(
                 id: true,
                 name: true,
                 description: true,
+                ownerTeamId: true,
               },
             },
             slot: {
@@ -163,20 +164,6 @@ export async function GET(
                 profileImageUrl: true,
               },
             },
-            replies: {
-              include: {
-                socialAccount: {
-                  select: {
-                    displayName: true,
-                    username: true,
-                    profileImageUrl: true,
-                  },
-                },
-              },
-            },
-          },
-          where: {
-            parentCommentId: null, // Only top-level comments
           },
           orderBy: { createdAt: "desc" },
         },
@@ -210,6 +197,7 @@ export async function GET(
         status: sharedDraft.draft.status,
         campaign: sharedDraft.draft.campaign,
         slot: sharedDraft.draft.slot,
+        teamId: sharedDraft.draft.teamId,
       },
       author: {
         displayName: sharedDraft.draft.socialAccount.displayName,
@@ -247,35 +235,28 @@ export async function GET(
       },
       permissions: accessResult.permissions,
       restrictions: accessResult.restrictions,
+      canComment: accessResult.permissions.canComment,
+      expiresAt: sharedDraft.expiresAt,
+      // Additional fields for approval workflows
+      creatorId: sharedDraft.draft.socialAccountId,
+      buyerId: null, // TODO: Add when auction system is connected
+      slotId: sharedDraft.slotId,
+      campaignId: sharedDraft.draft.campaignId,
+      campaignOwnerId: sharedDraft.draft.campaign?.ownerTeamId || null,
+      campaignCreatorId: null, // TODO: Add when campaign system is connected
       comments: sharedDraft.comments.map((comment) => ({
         id: comment.id,
         content: comment.content,
         authorName: comment.authorName,
+        authorId: comment.socialAccountId,
+        authorProfileUrl: comment.socialAccount?.profileImageUrl,
         position: comment.position,
         metadata: comment.metadata,
         resolved: comment.resolved,
         resolvedAt: comment.resolvedAt,
+        resolvedBy: comment.resolvedBy,
         createdAt: comment.createdAt,
-        author: comment.socialAccount
-          ? {
-              displayName: comment.socialAccount.displayName,
-              username: comment.socialAccount.username,
-              profileImageUrl: comment.socialAccount.profileImageUrl,
-            }
-          : null,
-        replies: comment.replies.map((reply) => ({
-          id: reply.id,
-          content: reply.content,
-          authorName: reply.authorName,
-          createdAt: reply.createdAt,
-          author: reply.socialAccount
-            ? {
-                displayName: reply.socialAccount.displayName,
-                username: reply.socialAccount.username,
-                profileImageUrl: reply.socialAccount.profileImageUrl,
-              }
-            : null,
-        })),
+        parentCommentId: comment.parentCommentId,
       })),
     };
 
@@ -286,172 +267,6 @@ export async function GET(
     console.error("Error accessing shared draft:", error);
     return NextResponse.json(
       { error: "Failed to access shared draft" },
-      { status: 500 }
-    );
-  }
-}
-
-// POST /api/shared/[token] - Add a comment to a shared draft
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ token: string }> }
-) {
-  try {
-    const { token } = await params;
-    const session = await getCurrentUser();
-    const body = await req.json();
-
-    const { content, position, parentCommentId, authorName } = body;
-
-    if (!content || content.trim().length === 0) {
-      return NextResponse.json(
-        { error: "Comment content is required" },
-        { status: 400 }
-      );
-    }
-
-    // Get client IP and user agent for logging
-    const ipAddress =
-      req.headers.get("x-forwarded-for") ||
-      req.headers.get("x-real-ip") ||
-      "unknown";
-    const userAgent = req.headers.get("user-agent") || "unknown";
-
-    // Build access context (similar to GET)
-    let context: AccessContext;
-
-    if (session) {
-      const userWithAccounts = await prismaDb.users.findUnique({
-        where: { id: session.user.id },
-        include: {
-          socialAccounts: {
-            where: { isActive: true },
-            include: {
-              team_memberships: {
-                include: {
-                  team: {
-                    select: { id: true, name: true },
-                  },
-                },
-              },
-            },
-          },
-        },
-      });
-
-      if (!userWithAccounts || userWithAccounts.socialAccounts.length === 0) {
-        return NextResponse.json(
-          { error: "No active social accounts found" },
-          { status: 403 }
-        );
-      }
-
-      const primarySocialAccount = userWithAccounts.socialAccounts[0];
-
-      const teamMemberships = primarySocialAccount.team_memberships.map(
-        (membership) => ({
-          teamId: membership.teamId,
-          role: membership.role,
-          permissions: {
-            canViewContent: true,
-            canApproveContent: membership.canApproveContent,
-            canEditContent: membership.role !== TeamRole.viewer,
-          },
-        })
-      );
-
-      context = {
-        userId: session.user.id,
-        socialAccountId: primarySocialAccount.id,
-        teamMemberships,
-        ipAddress,
-        userAgent,
-      };
-    } else {
-      context = {
-        userId: "",
-        socialAccountId: "",
-        teamMemberships: [],
-        ipAddress,
-        userAgent,
-      };
-    }
-
-    // Check access permissions
-    const accessResult = await draftAccessService.canAccessDraft(
-      token,
-      context
-    );
-
-    if (!accessResult.allowed || !accessResult.permissions.canComment) {
-      return NextResponse.json(
-        {
-          error: accessResult.permissions.canComment
-            ? "Access denied"
-            : "Commenting not allowed",
-          requiresAuth: accessResult.reason === "Authentication required",
-        },
-        {
-          status: accessResult.reason === "Authentication required" ? 401 : 403,
-        }
-      );
-    }
-
-    // Get the shared draft
-    const sharedDraft = await prismaDb.shared_drafts.findUnique({
-      where: { accessToken: token },
-      select: { id: true },
-    });
-
-    if (!sharedDraft) {
-      return NextResponse.json(
-        { error: "Shared draft not found" },
-        { status: 404 }
-      );
-    }
-
-    // Create the comment
-    const comment = await prismaDb.draft_comments.create({
-      data: {
-        sharedDraftId: sharedDraft.id,
-        socialAccountId: context.socialAccountId || null,
-        content: content.trim(),
-        authorName: authorName || (session ? session.user.name : "Anonymous"),
-        position,
-        parentCommentId,
-      },
-      include: {
-        socialAccount: {
-          select: {
-            displayName: true,
-            username: true,
-            profileImageUrl: true,
-          },
-        },
-      },
-    });
-
-    return NextResponse.json({
-      success: true,
-      comment: {
-        id: comment.id,
-        content: comment.content,
-        authorName: comment.authorName,
-        position: comment.position,
-        createdAt: comment.createdAt,
-        author: comment.socialAccount
-          ? {
-              displayName: comment.socialAccount.displayName,
-              username: comment.socialAccount.username,
-              profileImageUrl: comment.socialAccount.profileImageUrl,
-            }
-          : null,
-      },
-    });
-  } catch (error) {
-    console.error("Error adding comment to shared draft:", error);
-    return NextResponse.json(
-      { error: "Failed to add comment" },
       { status: 500 }
     );
   }

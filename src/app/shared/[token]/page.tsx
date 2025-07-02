@@ -320,6 +320,7 @@ export default function SharedDraftPage() {
       content: userNewComment.trim(),
       metadata: selectedText,
       position: selectedPostPosition, // Include the post position
+      socialAccountId: currentAccountId, // Include the specific social account ID
     };
     if (parentCommentId) commentData.parentCommentId = parentCommentId;
 
@@ -342,7 +343,7 @@ export default function SharedDraftPage() {
     setReplyTo(null);
 
     try {
-      const response = await fetch(`/api/shared/${params.token}`, {
+      const response = await fetch(`/api/shared/${params.token}/comment`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -365,10 +366,13 @@ export default function SharedDraftPage() {
 
   const handleResolveComment = async (commentId: string) => {
     try {
-      await fetch(`/api/shared-draft/comment/${commentId}`, {
+      await fetch(`/api/shared/${params.token}/comment/${commentId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resolved: true }),
+        body: JSON.stringify({
+          resolved: true,
+          socialAccountId: currentAccountId,
+        }),
       });
 
       setComments((prev) =>
@@ -384,8 +388,12 @@ export default function SharedDraftPage() {
 
   const handleDeleteComment = async (commentId: string) => {
     try {
-      await fetch(`/api/shared-draft/comment/${commentId}`, {
+      await fetch(`/api/shared/${params.token}/comment/${commentId}`, {
         method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          socialAccountId: currentAccountId,
+        }),
       });
 
       setComments((prev) => prev.filter((c) => c.id !== commentId));
