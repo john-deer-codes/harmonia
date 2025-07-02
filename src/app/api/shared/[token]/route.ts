@@ -55,6 +55,7 @@ export async function GET(
         );
       }
 
+      // TODO: need to fix this part
       // Use the first active social account for context
       const primarySocialAccount = userWithAccounts.socialAccounts[0];
 
@@ -120,11 +121,7 @@ export async function GET(
                 username: true,
                 profileImageUrl: true,
                 provider: true,
-                user: {
-                  select: {
-                    name: true,
-                  },
-                },
+                metadata: true,
               },
             },
             campaign: {
@@ -139,6 +136,20 @@ export async function GET(
                 id: true,
                 day: true,
                 startTime: true,
+              },
+            },
+            team: {
+              select: {
+                owner: {
+                  select: {
+                    id: true,
+                    displayName: true,
+                    username: true,
+                    profileImageUrl: true,
+                    provider: true,
+                    metadata: true,
+                  },
+                },
               },
             },
           },
@@ -201,12 +212,25 @@ export async function GET(
         slot: sharedDraft.draft.slot,
       },
       author: {
-        name: sharedDraft.draft.socialAccount.user.name,
         displayName: sharedDraft.draft.socialAccount.displayName,
         username: sharedDraft.draft.socialAccount.username,
         profileImageUrl: sharedDraft.draft.socialAccount.profileImageUrl,
         provider: sharedDraft.draft.socialAccount.provider,
+        verifiedType: (sharedDraft.draft.socialAccount.metadata as any)
+          .verifiedType,
       },
+      team: sharedDraft.draft.team
+        ? {
+            owner: {
+              displayName: sharedDraft.draft.team.owner.displayName,
+              username: sharedDraft.draft.team.owner.username,
+              profileImageUrl: sharedDraft.draft.team.owner.profileImageUrl,
+              provider: sharedDraft.draft.team.owner.provider,
+              verifiedType: (sharedDraft.draft.team.owner.metadata as any)
+                .verifiedType,
+            },
+          }
+        : null,
       share: {
         id: sharedDraft.id,
         shareType: sharedDraft.shareType,
@@ -254,6 +278,8 @@ export async function GET(
         })),
       })),
     };
+
+    // console.dir(responseData, { depth: null });
 
     return NextResponse.json(responseData);
   } catch (error) {

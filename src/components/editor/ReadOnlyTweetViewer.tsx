@@ -66,7 +66,7 @@ export default function ReadOnlyTweetViewer({
                   />
                 </div>
                 <span className="text-xs sm:text-sm sm:ml-2">
-                  {author.handle}
+                  {author.handle ? `@${author.handle}` : ""}
                 </span>
               </div>
 
