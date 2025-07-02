@@ -21,6 +21,7 @@ import { EmojiProvider } from "@/components/editor/context/EmojiContext";
 import VerificationBadge, {
   BadgeVariant,
 } from "@/components/editor/VerificationBadge";
+import { Button } from "@/components/ui/button";
 
 export default function SharedDraftPage() {
   const params = useParams();
@@ -76,6 +77,14 @@ export default function SharedDraftPage() {
   const [campaignCreatorId, setCampaignCreatorId] = useState<string | null>(
     null
   );
+  const [showContextMenu, setShowContextMenu] = useState(false);
+  const [contextMenuPosition, setContextMenuPosition] = useState<{
+    x: number;
+    y: number;
+  }>({
+    x: 0,
+    y: 0,
+  });
 
   // Grab current user & social-account details from the global context
   const userAccount = useUserAccount();
@@ -216,7 +225,17 @@ export default function SharedDraftPage() {
           endOffset: range.endOffset,
         });
         setSelectedPostPosition(postPosition);
-        setShowCommentForm(true);
+
+        // Show context menu near the selected text instead of the full comment form
+        const rect = range.getBoundingClientRect();
+        setContextMenuPosition({
+          x: rect.left + rect.width / 2 + window.scrollX,
+          y: rect.bottom + window.scrollY,
+        });
+        setShowContextMenu(true);
+        setShowCommentForm(false);
+      } else {
+        setShowContextMenu(false);
       }
     };
 
@@ -226,9 +245,14 @@ export default function SharedDraftPage() {
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && showCommentForm) {
-        setShowCommentForm(false);
-        setSelectedText(null);
+      if (e.key === "Escape") {
+        if (showCommentForm) {
+          setShowCommentForm(false);
+          setSelectedText(null);
+        }
+        if (showContextMenu) {
+          setShowContextMenu(false);
+        }
       }
     };
 
@@ -425,6 +449,12 @@ export default function SharedDraftPage() {
     setShowAccessRevokedModal(true);
   };
 
+  // Opens the full comment form after clicking the context menu option
+  const handleOpenCommentForm = () => {
+    setShowContextMenu(false);
+    setShowCommentForm(true);
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-black text-white">
@@ -587,6 +617,29 @@ export default function SharedDraftPage() {
           </div>
         </div>
 
+        {/* Context menu for adding a comment (appears after selecting text) */}
+        {showContextMenu && selectedText && (
+          <div
+            id="context-menu-add-comment"
+            className="fixed z-50"
+            style={{ top: contextMenuPosition.y, left: contextMenuPosition.x }}
+          >
+            <div className="bg-gray-800 border border-gray-700 rounded shadow-lg p-1">
+              <Button
+                size="sm"
+                variant="secondary"
+                onMouseDown={(e) => {
+                  e.preventDefault(); // Prevent selection change
+                  e.stopPropagation();
+                  handleOpenCommentForm();
+                }}
+              >
+                Add comment
+              </Button>
+            </div>
+          </div>
+        )}
+
         {/* Comment Form Modal */}
         {showCommentForm && selectedText && !replyTo && (
           <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
@@ -595,6 +648,7 @@ export default function SharedDraftPage() {
               onClick={() => {
                 setShowCommentForm(false);
                 setSelectedText(null);
+                setShowContextMenu(false);
               }}
             />
             <div className="relative w-full max-w-lg">
@@ -604,11 +658,13 @@ export default function SharedDraftPage() {
                 onCancel={() => {
                   setShowCommentForm(false);
                   setSelectedText(null);
+                  setShowContextMenu(false);
                 }}
               />
             </div>
           </div>
         )}
+
         {/* Reply Form Modal */}
         {showCommentForm && replyTo && (
           <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
