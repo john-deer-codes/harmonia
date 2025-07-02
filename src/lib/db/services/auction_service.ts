@@ -1,5 +1,3 @@
-import { sharedDraftsService, userTokensService } from "@/lib/db/services";
-import { createNotificationService } from "./notification_service";
 import { createDraftsService } from "./drafts_service";
 import { AuctionStatus, PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
@@ -95,11 +93,11 @@ const draftsService = createDraftsService();
 
 export class PrismaAuctionService {
   private prisma: PrismaClient;
-  private notificationService: ReturnType<typeof createNotificationService>;
+  // private notificationService: ReturnType<typeof createNotificationService>;
 
   constructor(prismaClient: PrismaClient) {
     this.prisma = prismaClient;
-    this.notificationService = createNotificationService(prismaClient);
+    // this.notificationService = createNotificationService(prismaClient);
   }
 
   /**
@@ -406,9 +404,9 @@ export class PrismaAuctionService {
         // Once the auction is created, send a notification
         const auctionDetails = await this.getAuctionById(auction.id);
         if (auctionDetails) {
-          await this.notificationService.createAuctionCreatedNotification(
-            auctionDetails
-          );
+          // await this.notificationService.createAuctionCreatedNotification(
+          //   auctionDetails
+          // );
         }
 
         return auction.id;
@@ -790,16 +788,15 @@ export class PrismaAuctionService {
           // Send notifications
           const auctionDetails = await this.getAuctionById(auctionId);
           if (auctionDetails) {
-            await this.notificationService.createAuctionWonNotification(
-              auctionDetails,
-              winnerTeam.ownerSocialAccountId,
-              draft.id
-            );
-
-            await this.notificationService.createAuctionEndedNotification(
-              auctionDetails,
-              true // has winner
-            );
+            // await this.notificationService.createAuctionWonNotification(
+            //   auctionDetails,
+            //   winnerTeam.ownerSocialAccountId,
+            //   draft.id
+            // );
+            // await this.notificationService.createAuctionEndedNotification(
+            //   auctionDetails,
+            //   true // has winner
+            // );
           }
 
           // Update winning bid status
@@ -813,10 +810,10 @@ export class PrismaAuctionService {
           // Notification for creator about no bids
           const auctionDetails = await this.getAuctionById(auctionId);
           if (auctionDetails) {
-            await notificationService.createAuctionEndedNotification(
-              auctionDetails,
-              false // no winner
-            );
+            // await notificationService.createAuctionEndedNotification(
+            //   auctionDetails,
+            //   false // no winner
+            // );
           }
         }
       });
@@ -903,10 +900,10 @@ export class PrismaAuctionService {
         for (const bidder of activeBidders) {
           const auctionDetails = await this.getAuctionById(auctionId);
           if (auctionDetails && bidder.bidder.ownerSocialAccountId) {
-            await notificationService.createAuctionCancelledNotification(
-              auctionDetails,
-              bidder.bidder.ownerSocialAccountId
-            );
+            // await notificationService.createAuctionCancelledNotification(
+            //   auctionDetails,
+            //   bidder.bidder.ownerSocialAccountId
+            // );
           }
         }
       });
@@ -1012,9 +1009,9 @@ export class PrismaAuctionService {
       // Send activation notification
       const auctionDetails = await this.getAuctionById(auctionId);
       if (auctionDetails) {
-        await notificationService.createAuctionActivatedNotification(
-          auctionDetails
-        );
+        // await notificationService.createAuctionActivatedNotification(
+        //   auctionDetails
+        // );
       }
     } catch (error) {
       console.error(`Error activating auction ${auctionId}:`, error);

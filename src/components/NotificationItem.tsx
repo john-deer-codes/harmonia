@@ -1,276 +1,376 @@
 // components/NotificationItem.tsx
+"use client";
+
 import React from "react";
-import {
-  CheckCircle,
-  X,
-  Pin,
-  AlertCircle,
-  MessageSquare,
-  Bell,
-} from "lucide-react";
-import { cn } from "@/utils/ts-merge";
-import { Notification, notificationTypeToIconMap } from "@/types/notifications";
-import { NotificationIcon } from "./NotificationIcon";
 import { formatDistanceToNow } from "date-fns";
+import { motion } from "framer-motion";
+import {
+  Pin,
+  Star,
+  MoreHorizontal,
+  User,
+  Heart,
+  MessageSquare,
+  Repeat2,
+  Share,
+  UserPlus,
+  Eye,
+  CheckCircle2,
+  Circle,
+  Trash2,
+  Flag,
+  Target,
+  Users,
+  Calendar,
+  Crown,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/utils/ts-merge";
+import {
+  Notification,
+  NotificationType,
+  NotificationProvider,
+  providerConfig,
+} from "@/types/notifications";
 
 interface NotificationItemProps {
   notification: Notification;
-  onToggleRead: (id: string) => void;
-  onTogglePin: (id: string) => void;
-  onToggleImportant: (id: string) => void;
-  onDelete: (id: string) => void;
+  onToggleRead: (ids: string[]) => void;
+  onTogglePin: (ids: string[]) => void;
+  onToggleImportant: (ids: string[]) => void;
+  onDelete: (ids: string[]) => void;
   showEngagementStats?: boolean;
 }
 
-/**
- * Safely renders HTML content with links
- */
-const renderHtmlContent = (htmlContent: string) => {
-  // Create a div to parse the HTML
-  const tempDiv = document.createElement("div");
-  tempDiv.innerHTML = htmlContent;
-
-  // Add target and rel attributes to all links for security
-  const links = tempDiv.querySelectorAll("a");
-  links.forEach((link) => {
-    link.setAttribute("target", "_blank");
-    link.setAttribute("rel", "noopener noreferrer");
-    link.setAttribute(
-      "class",
-      "text-blue-400 hover:text-blue-300 hover:underline"
-    );
-
-    // Add stopPropagation to prevent triggering parent click
-    link.onclick = (e) => e.stopPropagation();
-  });
-
-  // Use dangerouslySetInnerHTML to render the content
-  return <div dangerouslySetInnerHTML={{ __html: tempDiv.innerHTML }} />;
+// Type icons mapping
+const typeIcons = {
+  mention: MessageSquare,
+  like: Heart,
+  comment: MessageSquare,
+  share: Repeat2,
+  follow: UserPlus,
+  repost: Repeat2,
+  view: Eye,
+  click: Eye,
+  campaign_approved: CheckCircle2,
+  campaign_rejected: Circle,
+  campaign_completed: Target,
+  content_approved: CheckCircle2,
+  content_rejected: Circle,
+  content_scheduled: Calendar,
+  auction_won: Crown,
+  auction_outbid: Flag,
+  team_invited: Users,
+  team_joined: Users,
+  team_role_changed: Users,
+  system_update: Circle,
+  system_maintenance: Circle,
 };
 
-export function NotificationItem({
+// Type colors
+const typeColors = {
+  mention: "text-blue-400",
+  like: "text-red-400",
+  comment: "text-blue-400",
+  share: "text-green-400",
+  follow: "text-purple-400",
+  repost: "text-green-400",
+  view: "text-neutral-400",
+  click: "text-neutral-400",
+  campaign_approved: "text-green-400",
+  campaign_rejected: "text-red-400",
+  campaign_completed: "text-blue-400",
+  content_approved: "text-green-400",
+  content_rejected: "text-red-400",
+  content_scheduled: "text-blue-400",
+  auction_won: "text-yellow-400",
+  auction_outbid: "text-orange-400",
+  team_invited: "text-purple-400",
+  team_joined: "text-green-400",
+  team_role_changed: "text-blue-400",
+  system_update: "text-cyan-400",
+  system_maintenance: "text-orange-400",
+};
+
+export const NotificationItem = ({
   notification,
   onToggleRead,
   onTogglePin,
   onToggleImportant,
   onDelete,
-  showEngagementStats = true,
-}: NotificationItemProps) {
-  // Format the time as "5m", "1h", "2d" etc.
-  const formatTime = (dateString: string) => {
-    try {
-      const date = new Date(dateString);
-      const distance = formatDistanceToNow(date, { addSuffix: false });
+  showEngagementStats = false,
+}: NotificationItemProps) => {
+  const handleToggleRead = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onToggleRead([notification.id]);
+  };
 
-      // Simplify the format
-      return distance
-        .replace(" minutes", "m")
-        .replace(" minute", "m")
-        .replace(" hours", "h")
-        .replace(" hour", "h")
-        .replace(" days", "d")
-        .replace(" day", "d")
-        .replace("about ", "")
-        .replace("less than ", "")
-        .replace("almost ", "");
-    } catch (error) {
-      return "?";
+  const handleTogglePin = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onTogglePin([notification.id]);
+  };
+
+  const handleToggleImportant = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onToggleImportant([notification.id]);
+  };
+
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (confirm("Delete this notification?")) {
+      onDelete([notification.id]);
     }
   };
 
-  // Get metadata values or default
-  const getMetadataValue = (key: string, defaultValue: any = null) => {
-    if (!notification.metadata) return defaultValue;
-    return notification.metadata[key] ?? defaultValue;
-  };
+  // Get provider config
+  const provider = notification.provider as NotificationProvider;
+  const providerInfo = providerConfig[provider];
 
-  // Get engagement count from metadata
-  const engagementCount = getMetadataValue("engagement", 0);
+  // Get type icon and color
+  const TypeIcon = typeIcons[notification.type as NotificationType] || Circle;
+  const typeColor =
+    typeColors[notification.type as NotificationType] || "text-neutral-400";
 
-  // Get icon type based on notification type
-  const iconType = notificationTypeToIconMap[notification.type] || "default";
+  // Actor information - handle both old and new schema
+  const actorName = notification.actor?.name || notification.actorName;
+  const actorUsername =
+    notification.actor?.username || notification.actorUsername;
+  const actorProfileImage =
+    notification.actor?.profileImageUrl || notification.actorProfileImageUrl;
 
-  // Handle notification click to navigate to sourceId if available
-  const handleContentClick = () => {
-    if (notification.sourceId && notification.sourceType) {
-      // Mark as read
-      onToggleRead(notification.id);
-
-      // Navigate to the source
-      // You can customize this based on your routing needs
-      const basePath =
-        notification.sourceType === "content"
-          ? "/content"
-          : notification.sourceType === "campaign"
-            ? "/campaigns"
-            : notification.sourceType === "auction"
-              ? "/auctions"
-              : "/dashboard";
-
-      window.location.href = `${basePath}/${notification.sourceId}`;
-    }
-  };
+  // Context information
+  const contextInfo = [];
+  if (notification.metadata?.teamName) {
+    contextInfo.push({
+      icon: Users,
+      label: notification.metadata.teamName,
+      color: "text-purple-400",
+    });
+  }
+  if (notification.metadata?.campaignName) {
+    contextInfo.push({
+      icon: Target,
+      label: notification.metadata.campaignName,
+      color: "text-blue-400",
+    });
+  }
+  if (notification.metadata?.auctionName) {
+    contextInfo.push({
+      icon: Crown,
+      label: notification.metadata.auctionName,
+      color: "text-yellow-400",
+    });
+  }
 
   return (
-    <li
+    <motion.div
+      layout
       className={cn(
-        "relative px-4 py-4 hover:bg-neutral-900/50 transition-colors group",
-        !notification.isRead && "bg-neutral-900/40",
-        notification.isPinned && "border-l-2 border-blue-500",
-        notification.sourceId && "cursor-pointer"
+        "group relative p-4 transition-all hover:bg-neutral-900/50",
+        !notification.isRead && "bg-blue-950/10 border-l-2 border-l-blue-500"
       )}
-      onClick={notification.sourceId ? handleContentClick : undefined}
     >
-      {notification.isImportant && (
-        <div className="absolute top-0 right-0 w-0 h-0 border-t-8 border-r-8 border-t-blue-500 border-r-transparent transform -translate-y-0"></div>
-      )}
-
-      <div className="flex">
-        {/* Left column with avatar and icon */}
-        <div className="mr-4 flex flex-col items-center">
-          <div className="relative">
-            {notification.actorId ? (
-              <img
-                src={notification.actorProfileUrl || "/default-avatar.png"}
-                alt={notification.actorName || "User"}
-                className="h-12 w-12 rounded-full object-cover border border-neutral-800"
-              />
-            ) : (
-              <div className="h-12 w-12 rounded-full bg-neutral-800 flex items-center justify-center">
-                <Bell className="h-6 w-6 text-neutral-400" />
-              </div>
-            )}
-            <div className="absolute -bottom-1 -right-1 rounded-full bg-black p-1 border border-neutral-800">
-              <NotificationIcon type={iconType} />
+      <div className="flex items-start gap-3">
+        {/* Avatar */}
+        <div className="flex-shrink-0 relative">
+          {actorProfileImage ? (
+            <img
+              src={actorProfileImage}
+              alt={actorName || "User"}
+              className="w-10 h-10 rounded-full ring-2 ring-neutral-800"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-neutral-700 to-neutral-800 flex items-center justify-center ring-2 ring-neutral-800">
+              <User className="h-5 w-5 text-neutral-400" />
             </div>
-          </div>
+          )}
+
+          {/* Provider badge */}
+          {providerInfo && (
+            <div
+              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-lg"
+              style={{ backgroundColor: providerInfo.color }}
+            >
+              {providerInfo.icon}
+            </div>
+          )}
         </div>
 
-        {/* Right column with notification content */}
+        {/* Content */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center">
-              {notification.actorName && (
-                <>
-                  <span className="font-bold text-white">
-                    {notification.actorName}
-                  </span>
-                  {notification.actorIsVerified && (
-                    <div className="ml-1 rounded-full bg-blue-500 p-0.5">
-                      <CheckCircle className="h-3 w-3 text-white" />
-                    </div>
-                  )}
-                  {notification.actorUsername && (
-                    <span className="ml-1 text-sm text-neutral-500">
-                      @{notification.actorUsername}
-                    </span>
-                  )}
-                </>
+          <div className="flex items-center gap-2 mb-1">
+            {/* Type icon */}
+            <TypeIcon className={cn("h-4 w-4", typeColor)} />
+
+            {/* Title */}
+            <h3 className="font-medium text-white text-sm truncate">
+              {notification.title}
+            </h3>
+
+            {/* Badges */}
+            <div className="flex items-center gap-1 ml-auto">
+              {notification.isPinned && (
+                <Pin className="h-3 w-3 text-blue-400" />
               )}
-            </div>
-            <div className="flex items-center text-neutral-500">
-              <span className="text-xs">
-                {formatTime(notification.createdAt)}
-              </span>
+              {notification.isImportant && (
+                <Star className="h-3 w-3 text-orange-400 fill-current" />
+              )}
               {!notification.isRead && (
-                <div className="ml-2 h-2 w-2 rounded-full bg-blue-500"></div>
+                <div className="w-2 h-2 bg-blue-500 rounded-full" />
               )}
             </div>
           </div>
-          <p className="text-sm text-neutral-300">{notification.title}</p>
 
-          {notification.content && (
-            <div
-              className="mt-2 rounded-lg border border-neutral-800 bg-neutral-900/80 backdrop-blur-sm p-3 text-sm text-neutral-400"
-              onClick={(e) => e.stopPropagation()} // Prevent content clicks from triggering parent click
-            >
-              {renderHtmlContent(notification.content)}
+          {/* Actor info */}
+          {(actorName || actorUsername) && (
+            <div className="flex items-center gap-1 text-xs text-neutral-400 mb-2">
+              {actorName && <span className="font-medium">{actorName}</span>}
+              {actorUsername && <span>@{actorUsername}</span>}
+            </div>
+          )}
+
+          {/* Content */}
+          <p className="text-sm text-neutral-300 mb-2 line-clamp-2">
+            {notification.content}
+          </p>
+
+          {/* Context tags */}
+          {contextInfo.length > 0 && (
+            <div className="flex items-center gap-2 mb-2">
+              {contextInfo.map((context, index) => (
+                <div key={index} className="flex items-center gap-1 text-xs">
+                  <context.icon className={cn("h-3 w-3", context.color)} />
+                  <span className="text-neutral-500">{context.label}</span>
+                </div>
+              ))}
             </div>
           )}
 
           {/* Engagement stats */}
-          {showEngagementStats && engagementCount > 0 && (
-            <div className="mt-2 text-xs text-neutral-500 flex items-center">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-3 w-3 mr-1"
-              >
-                <line x1="18" y1="20" x2="18" y2="10"></line>
-                <line x1="12" y1="20" x2="12" y2="4"></line>
-                <line x1="6" y1="20" x2="6" y2="14"></line>
-              </svg>
-              {engagementCount} engagement
-              {engagementCount !== 1 ? "s" : ""}
+          {showEngagementStats && notification.engagementStats && (
+            <div className="flex items-center gap-4 text-xs text-neutral-500 mb-2">
+              {notification.engagementStats.likes > 0 && (
+                <div className="flex items-center gap-1">
+                  <Heart className="h-3 w-3" />
+                  <span>{notification.engagementStats.likes}</span>
+                </div>
+              )}
+              {notification.engagementStats.comments > 0 && (
+                <div className="flex items-center gap-1">
+                  <MessageSquare className="h-3 w-3" />
+                  <span>{notification.engagementStats.comments}</span>
+                </div>
+              )}
+              {notification.engagementStats.shares > 0 && (
+                <div className="flex items-center gap-1">
+                  <Share className="h-3 w-3" />
+                  <span>{notification.engagementStats.shares}</span>
+                </div>
+              )}
+              {notification.engagementStats.views > 0 && (
+                <div className="flex items-center gap-1">
+                  <Eye className="h-3 w-3" />
+                  <span>{notification.engagementStats.views}</span>
+                </div>
+              )}
             </div>
           )}
+
+          {/* Footer */}
+          <div className="flex items-center justify-between text-xs text-neutral-500">
+            <span>
+              {formatDistanceToNow(new Date(notification.createdAt), {
+                addSuffix: true,
+              })}
+            </span>
+
+            {providerInfo && (
+              <span className="text-neutral-600">{providerInfo.name}</span>
+            )}
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0 text-neutral-400 hover:text-white hover:bg-neutral-800"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-48 bg-black border-neutral-800"
+            >
+              <DropdownMenuItem
+                onClick={handleToggleRead}
+                className="text-neutral-300 hover:bg-neutral-900"
+              >
+                {notification.isRead ? (
+                  <>
+                    <Circle className="mr-2 h-4 w-4" />
+                    Mark as unread
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                    Mark as read
+                  </>
+                )}
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                onClick={handleTogglePin}
+                className="text-neutral-300 hover:bg-neutral-900"
+              >
+                <Pin
+                  className={cn(
+                    "mr-2 h-4 w-4",
+                    notification.isPinned && "text-blue-400"
+                  )}
+                />
+                {notification.isPinned ? "Unpin" : "Pin"}
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                onClick={handleToggleImportant}
+                className="text-neutral-300 hover:bg-neutral-900"
+              >
+                <Star
+                  className={cn(
+                    "mr-2 h-4 w-4",
+                    notification.isImportant && "text-orange-400"
+                  )}
+                />
+                {notification.isImportant
+                  ? "Remove from important"
+                  : "Mark as important"}
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator className="bg-neutral-800" />
+
+              <DropdownMenuItem
+                onClick={handleDelete}
+                className="text-red-400 hover:bg-red-900/20 hover:text-red-300"
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
-
-      {/* Action buttons */}
-      <div className="mt-3 flex justify-end space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleRead(notification.id);
-          }}
-          className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-800 hover:text-blue-400 transition-colors"
-          aria-label={notification.isRead ? "Mark as unread" : "Mark as read"}
-        >
-          {notification.isRead ? (
-            <MessageSquare className="h-4 w-4" />
-          ) : (
-            <CheckCircle className="h-4 w-4" />
-          )}
-        </button>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onTogglePin(notification.id);
-          }}
-          className={cn(
-            "rounded-full p-1.5 hover:bg-neutral-800 transition-colors",
-            notification.isPinned
-              ? "text-blue-400"
-              : "text-neutral-500 hover:text-blue-400"
-          )}
-          aria-label={notification.isPinned ? "Unpin" : "Pin"}
-        >
-          <Pin className="h-4 w-4" />
-        </button>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleImportant(notification.id);
-          }}
-          className={cn(
-            "rounded-full p-1.5 hover:bg-neutral-800 transition-colors",
-            notification.isImportant
-              ? "text-yellow-400"
-              : "text-neutral-500 hover:text-yellow-400"
-          )}
-          aria-label={
-            notification.isImportant ? "Remove importance" : "Mark as important"
-          }
-        >
-          <AlertCircle className="h-4 w-4" />
-        </button>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(notification.id);
-          }}
-          className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-800 hover:text-red-500 transition-colors"
-          aria-label="Delete notification"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-    </li>
+    </motion.div>
   );
-}
+};

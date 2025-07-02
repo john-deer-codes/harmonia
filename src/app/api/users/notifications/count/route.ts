@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/session";
 export const dynamic = "force-dynamic";
 export const maxDuration = 5; // Limit function duration to 5 seconds
 
-// GET /api/notifications/count - Get notification count (unread or total)
+// GET /api/users/notifications/count - Get notification count with optional filters
 export async function GET(req: NextRequest) {
   try {
     const session = await getCurrentUser();
@@ -14,17 +14,52 @@ export async function GET(req: NextRequest) {
     }
 
     const url = new URL(req.url);
-    const unreadOnly = url.searchParams.get("unreadOnly") === "true";
+
+    // Filter parameters
+    const unreadOnly = url.searchParams.get("unreadOnly") !== "false"; // Default to true for count
+    const category = url.searchParams.get("category") || undefined;
+    const provider = url.searchParams.get("provider") || undefined;
+    const socialAccountId =
+      url.searchParams.get("socialAccountId") || undefined;
+    const teamId = url.searchParams.get("teamId") || undefined;
+    const campaignId = url.searchParams.get("campaignId") || undefined;
+    const isImportant =
+      url.searchParams.get("isImportant") === "true"
+        ? true
+        : url.searchParams.get("isImportant") === "false"
+          ? false
+          : undefined;
+
+    // Build filters object
+    const filters = {
+      unreadOnly,
+      category: category && category !== "all" ? category : undefined,
+      provider,
+      socialAccountId,
+      teamId,
+      campaignId,
+      isImportant,
+    };
 
     const count = await notificationService.getNotificationCount(
       session.user.id,
-      unreadOnly
+      filters
     );
 
     return NextResponse.json(
       {
+        success: true,
         count,
         timestamp: Date.now(),
+        filters: {
+          unreadOnly,
+          category: category || "all",
+          provider,
+          socialAccountId,
+          teamId,
+          campaignId,
+          isImportant,
+        },
       },
       {
         headers: {

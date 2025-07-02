@@ -1,10 +1,5 @@
 import { prismaDb } from "../prisma_service";
 import {
-  createDraftThreadsService,
-  PrismaDraftThreadsService,
-} from "./draft_thread";
-import { createUserTokensService, PrismaUserTokensService } from "./user_token";
-import {
   createScheduledThreadsService,
   PrismaScheduledThreadsService,
 } from "./scheduled_threads";
@@ -52,8 +47,6 @@ import { DraftAccessService } from "@/services/sharing/draft-access-service";
 import { createContentService, PrismaContentService } from "./content_service";
 
 // Service instances
-let draftThreadsService: PrismaDraftThreadsService;
-let userTokensService: PrismaUserTokensService;
 let scheduledThreadsService: PrismaScheduledThreadsService;
 let sharedDraftsService: PrismaSharedDraftsService;
 let sharedDraftCommentsService: PrismaSharedDraftCommentsService;
@@ -73,12 +66,6 @@ let draftAccessService: DraftAccessService;
 
 // Initialize all services
 function initializeServices() {
-  if (!draftThreadsService) {
-    draftThreadsService = createDraftThreadsService(prismaDb);
-  }
-  if (!userTokensService) {
-    userTokensService = createUserTokensService(prismaDb);
-  }
 
   if (!scheduledThreadsService) {
     scheduledThreadsService = createScheduledThreadsService(prismaDb);
@@ -138,8 +125,6 @@ initializeServices();
 
 // Export initialized service instances
 export {
-  draftThreadsService,
-  userTokensService,
   scheduledThreadsService,
   sharedDraftsService,
   sharedDraftCommentsService,
@@ -160,8 +145,6 @@ export {
 
 // Types export
 export type {
-  PrismaDraftThreadsService,
-  PrismaUserTokensService,
   PrismaScheduledThreadsService,
   PrismaSharedDraftsService,
   PrismaSharedDraftCommentsService,
@@ -182,11 +165,9 @@ export type {
 export * from "./common";
 
 // User and authentication services
-export * from "./user_token";
 export * from "./verification_codes";
 
 // Content services
-export * from "./draft_thread"; // Legacy service for backward compatibility
 export * from "./content_service";
 export * from "./draft_tweet";
 export * from "./published_content";

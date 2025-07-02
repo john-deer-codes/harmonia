@@ -3,7 +3,7 @@ import { notificationService } from "@/lib/db/services";
 import { getCurrentUser } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
-// GET /api/notifications - Get user notifications with pagination and filters
+// GET /api/users/notifications - Get user notifications with pagination and filters
 export async function GET(req: NextRequest) {
   try {
     const session = await getCurrentUser();
@@ -12,27 +12,59 @@ export async function GET(req: NextRequest) {
     }
 
     const url = new URL(req.url);
+
+    // Pagination parameters
     const page = parseInt(url.searchParams.get("page") || "1");
-    const limit = parseInt(url.searchParams.get("limit") || "10");
+    const limit = parseInt(url.searchParams.get("limit") || "20");
+
+    // Filter parameters
     const unreadOnly = url.searchParams.get("unreadOnly") === "true";
     const category = url.searchParams.get("category") || "all";
+    const provider = url.searchParams.get("provider") || undefined;
+    const socialAccountId =
+      url.searchParams.get("socialAccountId") || undefined;
+    const teamId = url.searchParams.get("teamId") || undefined;
+    const campaignId = url.searchParams.get("campaignId") || undefined;
+    const isImportant =
+      url.searchParams.get("isImportant") === "true"
+        ? true
+        : url.searchParams.get("isImportant") === "false"
+          ? false
+          : undefined;
 
-    const { notifications, total } =
-      await notificationService.getUserNotifications(session.user.id, {
-        page,
-        limit,
-        unreadOnly,
-        category,
-      });
+    // Date filters
+    const startDate = url.searchParams.get("startDate")
+      ? new Date(url.searchParams.get("startDate")!)
+      : undefined;
+    const endDate = url.searchParams.get("endDate")
+      ? new Date(url.searchParams.get("endDate")!)
+      : undefined;
+
+    // Build filters object
+    const filters = {
+      unreadOnly,
+      category: category !== "all" ? category : undefined,
+      provider,
+      socialAccountId,
+      teamId,
+      campaignId,
+      isImportant,
+      startDate,
+      endDate,
+    };
+
+    // Get notifications with pagination
+    const result = await notificationService.getUserNotifications(
+      session.user.id,
+      page,
+      limit,
+      filters
+    );
 
     return NextResponse.json({
-      notifications,
-      pagination: {
-        page,
-        limit,
-        total,
-        pages: Math.ceil(total / limit),
-      },
+      success: true,
+      data: result.data,
+      pagination: result.pagination,
     });
   } catch (error) {
     console.error("Error fetching notifications:", error);
