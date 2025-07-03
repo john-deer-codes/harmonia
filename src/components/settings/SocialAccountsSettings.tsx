@@ -86,7 +86,7 @@ const PROVIDER_INFO = {
   linkedin: {
     name: "LinkedIn",
     description: "Connect your LinkedIn account",
-    available: false, // Coming soon
+    available: true,
   },
   tiktok: {
     name: "TikTok",

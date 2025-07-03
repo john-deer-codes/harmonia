@@ -82,6 +82,10 @@ export default function SettingsPage() {
       toast.success("Twitter account connected successfully!");
       // Clean up URL parameters
       window.history.replaceState({}, "", "/settings");
+    } else if (success === "linkedin_connected") {
+      toast.success("LinkedIn account connected successfully!");
+      // Clean up URL parameters
+      window.history.replaceState({}, "", "/settings");
     } else if (success === "tiktok_connected") {
       toast.success("TikTok account connected successfully!");
       // Clean up URL parameters
@@ -91,6 +95,9 @@ export default function SettingsPage() {
       switch (error) {
         case "twitter_auth_failed":
           errorMessage = "Twitter authentication failed";
+          break;
+        case "linkedin_connection_failed":
+          errorMessage = "LinkedIn authentication failed";
           break;
         case "tiktok_connection_failed":
           errorMessage = "TikTok authentication failed";
