@@ -35,6 +35,7 @@ import {
   Star,
   Users,
   Music,
+  Instagram,
   X,
   AlertTriangle,
   Crown,
@@ -67,6 +68,7 @@ const PROVIDER_ICONS = {
   twitter: Twitter,
   linkedin: Linkedin,
   tiktok: Music,
+  instagram: Instagram,
   google: Users,
 };
 
@@ -74,6 +76,7 @@ const PROVIDER_COLORS = {
   twitter: "bg-blue-500",
   linkedin: "bg-blue-700",
   tiktok: "bg-black",
+  instagram: "bg-pink-500",
   google: "bg-red-500",
 };
 
@@ -92,6 +95,11 @@ const PROVIDER_INFO = {
     name: "TikTok",
     description: "Connect your TikTok account",
     available: true,
+  },
+  instagram: {
+    name: "Instagram",
+    description: "Connect your Instagram account",
+    available: false,
   },
 };
 

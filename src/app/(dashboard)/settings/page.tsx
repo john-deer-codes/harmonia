@@ -90,6 +90,10 @@ export default function SettingsPage() {
       toast.success("TikTok account connected successfully!");
       // Clean up URL parameters
       window.history.replaceState({}, "", "/settings");
+    } else if (success === "instagram_connected") {
+      toast.success("Instagram account connected successfully!");
+      // Clean up URL parameters
+      window.history.replaceState({}, "", "/settings");
     } else if (error) {
       let errorMessage = "Failed to connect account";
       switch (error) {
@@ -101,6 +105,9 @@ export default function SettingsPage() {
           break;
         case "tiktok_connection_failed":
           errorMessage = "TikTok authentication failed";
+          break;
+        case "instagram_connection_failed":
+          errorMessage = "Instagram authentication failed";
           break;
         case "no_auth_code":
           errorMessage = "No authorization code received";
