@@ -28,7 +28,7 @@ import { useUserAccount } from "@/components/editor/context/account";
 import SocialAccountsSettings from "@/components/settings/SocialAccountsSettings";
 import Image from "next/image";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import { WalletButton } from "@/components/solana/solana-provider";
 import { cn } from "@/utils/ts-merge";
 import { Toaster, toast } from "react-hot-toast";
 import { useSearchParams } from "next/navigation";
@@ -73,7 +73,7 @@ export default function SettingsPage() {
     }
   }, [userLoading, socialAccountsLoading]);
 
-  // Handle success/error messages from Twitter auth
+  // Handle success/error messages from social auth
   useEffect(() => {
     const success = searchParams.get("success");
     const error = searchParams.get("error");
@@ -82,11 +82,18 @@ export default function SettingsPage() {
       toast.success("Twitter account connected successfully!");
       // Clean up URL parameters
       window.history.replaceState({}, "", "/settings");
+    } else if (success === "tiktok_connected") {
+      toast.success("TikTok account connected successfully!");
+      // Clean up URL parameters
+      window.history.replaceState({}, "", "/settings");
     } else if (error) {
-      let errorMessage = "Failed to connect Twitter account";
+      let errorMessage = "Failed to connect account";
       switch (error) {
         case "twitter_auth_failed":
           errorMessage = "Twitter authentication failed";
+          break;
+        case "tiktok_connection_failed":
+          errorMessage = "TikTok authentication failed";
           break;
         case "no_auth_code":
           errorMessage = "No authorization code received";
@@ -196,7 +203,7 @@ export default function SettingsPage() {
                 </p>
               </div>
             </div>
-            <WalletMultiButton className="!bg-[#9945FF] !h-10 !rounded-full" />
+            <WalletButton className="!bg-[#9945FF] !h-10 !rounded-full" />
           </div>
         </CardContent>
       </Card>

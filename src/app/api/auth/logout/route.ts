@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   try {
     const session = await getSession(req);
     const tokens = session.get("twitter_session");
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
 
     // Clear all authentication cookies
     cookieStore.delete("twitter_session");

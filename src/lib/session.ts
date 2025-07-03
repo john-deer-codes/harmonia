@@ -23,7 +23,7 @@ export interface UserSession {
 }
 
 export async function getSession(request: NextRequest) {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
 
   return {
     get: (key: string) => {
@@ -117,7 +117,7 @@ export async function getUserDefaultSocialAccount(provider: string) {
  * @deprecated Use getCurrentUser() instead
  */
 export async function getUserFromSession(): Promise<TwitterUserData | null> {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const sessionCookie = cookieStore.get("twitter_session");
 
   if (!sessionCookie?.value) return null;
@@ -134,7 +134,7 @@ export async function getUserFromSession(): Promise<TwitterUserData | null> {
  * Clear user session (logout)
  */
 export async function clearUserSession() {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   cookieStore.delete("user_session");
 }
 
@@ -178,7 +178,7 @@ export async function refreshUserSession() {
     provider: "google",
   };
 
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   cookieStore.set("user_session", JSON.stringify(updatedSession), {
     httpOnly: true,
     expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days

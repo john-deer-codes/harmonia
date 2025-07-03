@@ -20,7 +20,7 @@ export async function POST() {
     });
 
     // Set onboarding completion cookie
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     cookieStore.set("onboarding_complete", "true", {
       path: "/",
       httpOnly: false,

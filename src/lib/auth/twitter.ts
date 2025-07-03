@@ -46,7 +46,7 @@ export interface ExtendedUser extends UserV2 {
 
 async function setAuthStateCookie(stateData: OAuth2State) {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const serializedData = JSON.stringify(stateData);
 
     cookieStore.set("twitter_auth_state", serializedData, {
@@ -123,7 +123,7 @@ export async function handleOAuth1Callback(request: NextRequest) {
       throw new Error("Missing OAuth 1.0a tokens");
     }
 
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const stateCookie = cookieStore.get("twitter_auth_state");
 
     if (!stateCookie?.value) {
@@ -240,7 +240,7 @@ export async function handleOAuth2Callback(request: NextRequest) {
       });
     }
 
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const stateCookie = cookieStore.get("twitter_auth_state");
 
     if (!stateCookie?.value) {

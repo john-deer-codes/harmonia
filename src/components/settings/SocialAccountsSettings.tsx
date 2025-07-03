@@ -91,7 +91,7 @@ const PROVIDER_INFO = {
   tiktok: {
     name: "TikTok",
     description: "Connect your TikTok account",
-    available: false, // Coming soon
+    available: true,
   },
 };
 

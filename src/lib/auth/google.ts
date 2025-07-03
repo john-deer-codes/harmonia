@@ -29,7 +29,7 @@ export async function initiateGoogleAuth(redirectUrl?: string) {
 
     // Store redirect URL in session
     if (redirectUrl) {
-      const cookieStore = cookies();
+      const cookieStore = await cookies();
       cookieStore.set("returnUrl", redirectUrl, {
         path: "/",
         httpOnly: false,
@@ -233,7 +233,7 @@ async function createOrUpdateUser(
 
 async function createUserSession(user: any, request: NextRequest) {
   const session = await getSession(request);
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
 
   // Get the Google social account for token information
   const googleAccount = await prismaDb.social_accounts.findFirst({
