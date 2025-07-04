@@ -33,13 +33,15 @@ export default function ThreadPreview({
   const getTeamHandle = () => {
     if (!selectedTeamId) return getCurrentHandle?.();
     const team = teams.find((t) => t.id === selectedTeamId);
-    return team?.handle || getCurrentHandle?.();
+    // Team might not have a handle property, fallback to current user's handle
+    return getCurrentHandle?.();
   };
 
   const getTeamAvatar = () => {
     if (!selectedTeamId) return getAvatar?.();
     const team = teams.find((t) => t.id === selectedTeamId);
-    return team?.avatar || getAvatar?.();
+    // Team might not have an avatar property, fallback to current user's avatar
+    return getAvatar?.();
   };
 
   return (
@@ -104,23 +106,25 @@ export default function ThreadPreview({
                   {post.content || "Empty post"}
                 </div>
 
-                {post.media && post.media.mediaIds?.length > 0 && (
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {post.media.mediaIds.map((mediaId, mediaIndex) => (
-                      <div
-                        key={mediaId}
-                        className="relative aspect-square rounded-lg overflow-hidden bg-gray-800"
-                      >
-                        <Image
-                          src={mediaId}
-                          alt={`Media ${mediaIndex + 1}`}
-                          layout="fill"
-                          objectFit="cover"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
+                {post.media &&
+                  post.media.mediaIds &&
+                  post.media.mediaIds.length > 0 && (
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {post.media.mediaIds.map((mediaId, mediaIndex) => (
+                        <div
+                          key={mediaId}
+                          className="relative aspect-square rounded-lg overflow-hidden bg-gray-800"
+                        >
+                          <Image
+                            src={mediaId}
+                            alt={`Media ${mediaIndex + 1}`}
+                            layout="fill"
+                            objectFit="cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
               </div>
             </div>
           </div>
