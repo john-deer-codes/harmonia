@@ -42,7 +42,7 @@ const templates: Template[] = [
     title: "2x2 Grid Video",
     description:
       "Create viral videos with this 4 image grid format (tested & proven to 🚀)",
-    trending: true,
+    trending: false,
     views: "20M+ views",
     Icon: LayoutGrid,
     previewUrl: "https://www.w3schools.com/html/mov_bbb.mp4",
@@ -62,7 +62,7 @@ const templates: Template[] = [
     title: "AI UGC Creator",
     description:
       "Create authentic UGC-style videos in seconds using our AI-powered templates. Perfect for product demos, testimonials, and viral marketing content.",
-    trending: true,
+    trending: false,
     views: "1B+ views",
     Icon: Mic,
     previewUrl: "https://www.w3schools.com/html/mov_bbb.mp4",
@@ -73,7 +73,7 @@ const templates: Template[] = [
     title: "Photo Carousel Trend",
     description:
       "Turn up to 10 photos into a fast-cut carousel synced to trending audio.",
-    trending: true,
+    trending: false,
     views: "200M+ views",
     Icon: LayoutGrid,
     previewUrl: "https://www.w3schools.com/html/mov_bbb.mp4",
@@ -83,7 +83,7 @@ const templates: Template[] = [
     title: "Velocity Edit",
     description:
       "Create cinematic velocity edits with automatic beat detection.",
-    trending: true,
+    trending: false,
     views: "300M+ views",
     Icon: ImageIcon,
     previewUrl: "https://www.w3schools.com/html/mov_bbb.mp4",
@@ -93,7 +93,7 @@ const templates: Template[] = [
     title: "Auto Captions (CapCut)",
     description:
       "Generate bold captions that perfectly match the audio in your video.",
-    trending: true,
+    trending: false,
     views: "100M+ views",
     Icon: Mic,
     previewUrl: "https://www.w3schools.com/html/mov_bbb.mp4",
@@ -119,33 +119,20 @@ export default function TemplatePage() {
       >
         <CardContent className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl">
-            {/* Badges */}
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant="success"
-                className="bg-green-600/20 text-green-400"
-              >
-                NEW
-              </Badge>
-              <Badge className="bg-blue-600/20 text-blue-400">AI-Powered</Badge>
-            </div>
-
             <h2 className="mt-4 text-xl font-semibold text-white sm:text-2xl">
               AI UGC Video Creator
             </h2>
             <p className="mt-2 text-sm text-neutral-400">
-              Create authentic UGC-style videos in seconds using our AI-powered
-              templates. Perfect for product demos, testimonials, and viral
-              marketing content.
+              Instantly turn your ideas into authentic UGC-style videos with the help of our AI-powered templates. Whether you want to showcase your product, share a testimonial, or create viral content, we've made it easy for you to get started.
             </p>
 
             {/* Meta info */}
             <div className="mt-4 flex items-center gap-4 text-xs font-medium text-neutral-400">
               <span className="flex items-center gap-1 text-green-400">
-                <Flame className="h-3 w-3" /> SUPERHOT
+                <Flame className="h-3 w-3" /> TRENDING
               </span>
               <span className="flex items-center gap-1">
-                <Eye className="h-3 w-3" /> Infinite views
+                <Eye className="h-3 w-3" /> 200M+ views
               </span>
             </div>
           </div>
