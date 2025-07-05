@@ -16,6 +16,7 @@ import {
   Eye,
   Flame,
   X,
+  User,
 } from "lucide-react";
 import { cn } from "@/utils/ts-merge";
 import {
@@ -39,9 +40,9 @@ interface Template {
 const templates: Template[] = [
   {
     id: "grid-video",
-    title: "2x2 Grid Video",
+    title: "Quad Layout Creator",
     description:
-      "Create viral videos with this 4 image grid format (tested & proven to 🚀)",
+      "Transform 4 images into high-performing content with our proven grid template (guaranteed to boost engagement 📈)",
     trending: false,
     views: "20M+ views",
     Icon: LayoutGrid,
@@ -49,9 +50,9 @@ const templates: Template[] = [
   },
   {
     id: "fade-video",
-    title: "Single Fade-in Video",
+    title: "Smooth Transition Editor",
     description:
-      "Simple format with billions of views – use your imagination to make a viral banger (we do the editing)",
+      "Classic format that consistently delivers massive reach – let your creativity flow while we handle the technical magic",
     trending: true,
     views: "500M+ views",
     Icon: ImageIcon,
@@ -59,12 +60,12 @@ const templates: Template[] = [
   },
   {
     id: "ai-ugc",
-    title: "AI UGC Creator",
+    title: "Smart Content Generator",
     description:
-      "Create authentic UGC-style videos in seconds using our AI-powered templates. Perfect for product demos, testimonials, and viral marketing content.",
+      "Instantly produce genuine user-generated style videos with our intelligent templates. Ideal for showcasing products, customer stories, and trending promotional content.",
     trending: false,
     views: "1B+ views",
-    Icon: Mic,
+    Icon: User,
     previewUrl: "https://www.w3schools.com/html/mov_bbb.mp4",
   },
   // Additional TikTok trending templates

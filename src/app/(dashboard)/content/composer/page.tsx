@@ -417,67 +417,70 @@ const SearchPage = () => {
     }
   };
 
-  const generateTweetSuggestions = (
-    prompt: string,
-    contexts: string[],
-    level: string
-  ): TweetSuggestion[] => {
-    const baseSuggestions = [
-      {
-        id: "1",
-        content: [`${prompt.slice(0, 100)}... What do you think? 🤔`],
-        engagement_potential: "medium" as EngagementPotential,
-        tone: "conversational",
-      },
-      {
-        id: "2",
-        content: [
-          `🧵 Thread about ${prompt.toLowerCase()}`,
-          "Let me break this down for you...",
-          "The key insight is... \n\n Lets break it down",
-          "Here's what this means for you 👇",
-        ],
-        engagement_potential: "high" as EngagementPotential,
-        tone: "educational",
-      },
-      {
-        id: "3",
-        content: [`Hot take: ${prompt}\n\nAm I wrong? 🔥`],
-        engagement_potential:
-          level === "Expert" ? "high" : ("medium" as EngagementPotential),
-        tone: "provocative",
-      },
-    ];
+  // Helper to map API suggestion to TweetSuggestion
+  function mapApiSuggestionToTweetSuggestion(
+    apiSuggestion: any,
+    idx: number
+  ): TweetSuggestion {
+    return {
+      id: apiSuggestion.id || `${Date.now()}-${idx}`,
+      content: apiSuggestion.content,
+      engagement_potential: apiSuggestion.potential as EngagementPotential,
+      tone: apiSuggestion.tone,
+    };
+  }
 
-    if (level === "Pro" || level === "Expert") {
-      baseSuggestions.push({
-        id: "4",
-        content: [
-          `💡 ${prompt}`,
-          "This reminded me of [personal story]. Sometimes the best insights come from unexpected places.",
-          "What's taught you something recently?",
-        ],
-        engagement_potential: "high" as EngagementPotential,
-        tone: "storytelling",
-      });
+  // Helper to get user context for API
+  function getUserContext() {
+    return {
+      follower_count: teamOwnerSocialAccount?.metadata?.followers_count || 0,
+      bio: teamOwnerSocialAccount?.metadata?.bio || "",
+      subscription_tier:
+        teamOwnerSocialAccount?.metadata?.subscriptionType ||
+        teamOwnerSocialAccount?.metadata?.subscription_type ||
+        "Basic",
+      goals: undefined, // Optionally add goals if available
+    };
+  }
+
+  // New function to call the backend API
+  async function generateTweetSuggestionsApi(
+    userInput: string,
+    previousOutput?: any,
+    followup?: boolean
+  ): Promise<TweetSuggestion[]> {
+    const user_context = getUserContext();
+    let body: any = {
+      user_input: userInput,
+      user_context,
+    };
+    if (followup && previousOutput) {
+      body.followup = true;
+      body.previous_output = previousOutput;
+      // Optionally add previous_conversation if you want to support it
     }
-
-    if (level === "Expert") {
-      baseSuggestions.push({
-        id: "5",
-        content: [
-          "🚨 UNPOPULAR OPINION:",
-          `${prompt}`,
-          "I said what I said. Fight me in the comments 👇",
-        ],
-        engagement_potential: "high",
-        tone: "controversial",
-      });
+    const res = await fetch("/api/ai/generate-tweet-suggestions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.error || "Failed to generate tweet suggestions");
     }
+    const data = await res.json();
+    // For first request: data.suggestions (array)
+    // For followup: data.refined_suggestion (object)
+    if (data.suggestions) {
+      return data.suggestions.map(mapApiSuggestionToTweetSuggestion);
+    } else if (data.refined_suggestion) {
+      return [mapApiSuggestionToTweetSuggestion(data.refined_suggestion, 0)];
+    } else {
+      throw new Error("Unexpected API response");
+    }
+  }
 
-    return baseSuggestions;
-  };
-
+  // Update handleSubmit to use the new API
   const handleSubmit = async () => {
     if (!input.trim() && attachments.length === 0) return;
 
@@ -501,30 +504,28 @@ const SearchPage = () => {
 
     setIsLoading(true);
 
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-
-    const contexts = userMessage.attachments?.map((att) => att.content) || [];
-    const suggestions = generateTweetSuggestions(
-      userMessage.content,
-      contexts,
-      selectedLevel
-    );
-
-    const assistantMessageId = nanoid();
-    const assistantMessage: ChatMessage = {
-      id: assistantMessageId,
-      type: "assistant",
-      content: `Generated ${suggestions.length} tweet suggestions using ${selectedLevel} mode`,
-      timestamp: new Date(),
-      suggestions,
-      level: selectedLevel,
-    };
-
-    setChatHistory((prev) => [...prev, assistantMessage]);
-
-    setCurrentTemplates(suggestions);
-    setSelectedMessageId(assistantMessageId);
-    setIsLoading(false);
+    try {
+      // For now, always treat as first request (no followup)
+      const suggestions = await generateTweetSuggestionsApi(
+        userMessage.content
+      );
+      const assistantMessageId = nanoid();
+      const assistantMessage: ChatMessage = {
+        id: assistantMessageId,
+        type: "assistant",
+        content: `Generated ${suggestions.length} tweet suggestions using ${selectedLevel} mode`,
+        timestamp: new Date(),
+        suggestions,
+        level: selectedLevel,
+      };
+      setChatHistory((prev) => [...prev, assistantMessage]);
+      setCurrentTemplates(suggestions);
+      setSelectedMessageId(assistantMessageId);
+    } catch (error: any) {
+      toast.error(error.message || "Failed to generate tweet suggestions");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -608,6 +609,63 @@ const SearchPage = () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [previewThread]);
+
+  // Add state for refine UI
+  const [refineInput, setRefineInput] = useState<{
+    [suggestionId: string]: string;
+  }>({});
+  const [refiningId, setRefiningId] = useState<string | null>(null);
+
+  // Handler for refine button click
+  const handleRefineClick = (suggestionId: string) => {
+    setRefineInput((prev) => ({ ...prev, [suggestionId]: "" }));
+    setRefiningId(suggestionId);
+  };
+
+  // Handler for refine input change
+  const handleRefineInputChange = (suggestionId: string, value: string) => {
+    setRefineInput((prev) => ({ ...prev, [suggestionId]: value }));
+  };
+
+  // Handler for refine submit
+  const handleRefineSubmit = async (suggestion: TweetSuggestion) => {
+    const feedback = refineInput[suggestion.id]?.trim();
+    if (!feedback) return;
+    setIsLoading(true);
+    setRefiningId(suggestion.id);
+    try {
+      // Call as followup
+      const refined = await generateTweetSuggestionsApi(
+        feedback,
+        {
+          tone: suggestion.tone,
+          potential: suggestion.engagement_potential,
+          content: suggestion.content,
+        },
+        true
+      );
+      // Add to chat history as new assistant message
+      const assistantMessageId = nanoid();
+      const assistantMessage: ChatMessage = {
+        id: assistantMessageId,
+        type: "assistant",
+        content: `Refined suggestion: ${feedback}`,
+        timestamp: new Date(),
+        suggestions: refined,
+        level: selectedLevel,
+      };
+      setChatHistory((prev) => [...prev, assistantMessage]);
+      setCurrentTemplates(refined);
+      setSelectedMessageId(assistantMessageId);
+      setRefineInput((prev) => ({ ...prev, [suggestion.id]: "" }));
+      setRefiningId(null);
+    } catch (error: any) {
+      toast.error(error.message || "Failed to refine suggestion");
+      setRefiningId(null);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -1089,6 +1147,59 @@ const SearchPage = () => {
                             {isSaving ? "Saving..." : "Save as Draft"}
                           </button>
                         </div>
+                      </div>
+
+                      {/* Refine UI */}
+                      <div className="mt-4">
+                        {refiningId === suggestion.id ? (
+                          <div className="flex gap-2 items-center">
+                            <input
+                              type="text"
+                              className="flex-1 rounded-lg bg-neutral-800 border border-neutral-700 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              placeholder="How should I improve this? (e.g. Make it funnier)"
+                              value={refineInput[suggestion.id] || ""}
+                              onChange={(e) =>
+                                handleRefineInputChange(
+                                  suggestion.id,
+                                  e.target.value
+                                )
+                              }
+                              disabled={isLoading}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  handleRefineSubmit(suggestion);
+                                }
+                              }}
+                            />
+                            <button
+                              className="px-4 py-2 rounded-lg bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 disabled:opacity-50"
+                              onClick={() => handleRefineSubmit(suggestion)}
+                              disabled={
+                                isLoading || !refineInput[suggestion.id]?.trim()
+                              }
+                            >
+                              {isLoading && refiningId === suggestion.id
+                                ? "Refining..."
+                                : "Send"}
+                            </button>
+                            <button
+                              className="ml-2 text-neutral-400 hover:text-white"
+                              onClick={() => setRefiningId(null)}
+                              disabled={isLoading}
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            className="text-xs text-blue-400 hover:underline mt-2"
+                            onClick={() => handleRefineClick(suggestion.id)}
+                            disabled={isLoading}
+                          >
+                            Refine this suggestion
+                          </button>
+                        )}
                       </div>
 
                       <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-500/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 pointer-events-none" />
