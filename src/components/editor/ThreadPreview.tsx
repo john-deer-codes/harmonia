@@ -23,6 +23,7 @@ export default function ThreadPreview({
   const { getCurrentDisplayName, getCurrentHandle, getAvatar, verifiedType } =
     useUserAccount();
   const { selectedTeamId, teams } = useTeam();
+  const [isMobileView, setIsMobileView] = useState(false);
 
   const getTeamName = () => {
     if (!selectedTeamId) return getCurrentDisplayName?.();
@@ -45,9 +46,72 @@ export default function ThreadPreview({
   };
 
   return (
-    <div className="bg-gray-900 rounded-lg overflow-hidden">
+    <div
+      className="bg-gray-900 rounded-lg overflow-hidden"
+      style={{
+        width: isMobileView ? 375 : 600,
+        margin: "0 auto",
+        maxWidth: isMobileView ? 375 : 600,
+        minHeight: 200,
+        transition: "width 0.2s",
+      }}
+    >
       <div className="flex items-center justify-between p-4 border-b border-gray-800">
-        <h2 className="text-lg font-semibold text-white">Preview</h2>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsMobileView((v) => !v)}
+            className="text-gray-400 hover:text-white transition-colors focus:outline-none"
+            aria-label={
+              isMobileView ? "Switch to desktop view" : "Switch to mobile view"
+            }
+          >
+            {isMobileView ? (
+              // Desktop icon
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <rect
+                  x="3"
+                  y="4"
+                  width="18"
+                  height="14"
+                  rx="2"
+                  strokeWidth="2"
+                  stroke="currentColor"
+                />
+                <path
+                  d="M8 20h8"
+                  strokeWidth="2"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : (
+              // Mobile icon
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <rect
+                  x="7"
+                  y="2"
+                  width="10"
+                  height="20"
+                  rx="2"
+                  strokeWidth="2"
+                  stroke="currentColor"
+                />
+                <circle cx="12" cy="18" r="1" fill="currentColor" />
+              </svg>
+            )}
+          </button>
+          <h2 className="text-lg font-semibold text-white">Preview</h2>
+        </div>
         <button
           onClick={onClose}
           className="text-gray-400 hover:text-white transition-colors"
@@ -68,25 +132,30 @@ export default function ThreadPreview({
         </button>
       </div>
 
-      <div className="p-4 max-h-[80vh] overflow-y-auto">
+      <div className="px-4 max-h-[80vh] overflow-y-auto">
         {content.posts.map((post, index) => (
-          <div key={post.id} className="relative rounded-lg p-4">
-            <div className="flex gap-2 sm:gap-3">
-              <div className="relative flex-shrink-0" style={{ width: 48 }}>
+          <div key={post.id} className="relative rounded-lg py-3">
+            <div className="flex gap-3">
+              <div
+                className="relative flex-shrink-0 pl-0"
+                style={{ width: 48 }}
+              >
                 {getTeamAvatar()}
                 {index < content.posts.length - 1 && (
                   <div
-                    className="absolute left-1/2 top-12 w-0.5 bg-gray-800"
+                    className="absolute w-0.5 bg-gray-800"
                     style={{
-                      height: "calc(100% + 16px)", // extend below avatar to next avatar
-                      transform: "translateX(-50%)",
+                      left: "calc(50% - 4px)",
+                      top: 40,
+                      height: "calc(100% + 16px)",
+                      transform: undefined,
                       zIndex: 0,
                     }}
                   />
                 )}
               </div>
 
-              <div className="flex-1">
+              <div className="flex-1 pr-3">
                 <div className="flex justify-between space-x-2">
                   <div className="flex flex-col">
                     <div className="flex">
