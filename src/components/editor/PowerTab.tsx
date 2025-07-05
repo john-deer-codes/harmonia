@@ -19,6 +19,7 @@ import ThreadPreview from "./ThreadPreview";
 import { useEditor } from "./context/Editor";
 import { getMediaFile } from "../../lib/storage/indexedDB";
 import { Content } from "@/types/drafts";
+import AIAnalyzerModal from "./AIAnalyzerModal";
 
 interface ActionButtonProps {
   icon: React.ReactNode;
@@ -56,6 +57,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({
 const ActionsMenu: React.FC = () => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [showAIAnalyzer, setShowAIAnalyzer] = useState(false);
   const { toggleCategoriesModal } = useWritingPrompt();
   const { isEmojiPickerOpen, openEmojiPicker, closeEmojiPicker, insertEmoji } =
     useEmoji();
@@ -80,10 +82,10 @@ const ActionsMenu: React.FC = () => {
   };
 
   useEffect(() => {
-    if (showPreview && editorState.selectedDraftId) {
+    if ((showPreview || showAIAnalyzer) && editorState.selectedDraftId) {
       loadDraft().then(setDraftContent);
     }
-  }, [showPreview, editorState.selectedDraftId, loadDraft]);
+  }, [showPreview, showAIAnalyzer, editorState.selectedDraftId, loadDraft]);
 
   // Initialize emoji-mart picker
   useEffect(() => {
@@ -107,16 +109,17 @@ const ActionsMenu: React.FC = () => {
   }, [isEmojiPickerOpen, handleEmojiSelect]);
 
   useEffect(() => {
-    if (showPreview) {
+    if (showPreview || showAIAnalyzer) {
       const handleKeyDown = (event: KeyboardEvent) => {
         if (event.key === "Escape") {
           setShowPreview(false);
+          setShowAIAnalyzer(false);
         }
       };
       window.addEventListener("keydown", handleKeyDown);
       return () => window.removeEventListener("keydown", handleKeyDown);
     }
-  }, [showPreview]);
+  }, [showPreview, showAIAnalyzer]);
 
   useEffect(() => {
     if (isEmojiPickerOpen) {
@@ -136,7 +139,7 @@ const ActionsMenu: React.FC = () => {
       icon: <Sparkles className="w-5 h-5 text-purple-400" />,
       tooltip: "AI Analyzer",
       label: "AI Analyser",
-      onClick: () => console.log("AI Assist clicked"),
+      onClick: () => setShowAIAnalyzer(true),
     },
     {
       icon: <Lightbulb className="w-5 h-5" />,
@@ -267,6 +270,18 @@ const ActionsMenu: React.FC = () => {
               />
             </div>
           </div>
+        )}
+
+      {/* AI Analyzer Modal */}
+      {showAIAnalyzer &&
+        draftContent &&
+        typeof draftContent === "object" &&
+        "status" in draftContent && (
+          <AIAnalyzerModal
+            isOpen={showAIAnalyzer}
+            onClose={() => setShowAIAnalyzer(false)}
+            content={draftContent}
+          />
         )}
     </>
   );

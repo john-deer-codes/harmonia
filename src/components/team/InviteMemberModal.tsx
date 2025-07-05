@@ -25,7 +25,7 @@ interface InviteMemberModalProps {
   onClose: () => void;
   onInvite: (email: string, role: TeamRole, handle: string) => Promise<void>;
   isLoading: boolean;
-  selectedSocialAccountId: string;
+  selectedSocialAccountId?: string;
 }
 
 interface SocialAccount {

@@ -72,10 +72,19 @@ export async function DELETE(
 
     const { searchParams } = new URL(req.url);
     const socialAccountId = searchParams.get("socialAccountId");
+    const teamId = searchParams.get("teamId");
 
     if (!socialAccountId) {
       return NextResponse.json(
         { error: "Social account ID is required" },
+        { status: 400 }
+      );
+    }
+
+    // Team ID is now required
+    if (!teamId) {
+      return NextResponse.json(
+        { error: "Team ID is required" },
         { status: 400 }
       );
     }
@@ -108,6 +117,14 @@ export async function DELETE(
       return NextResponse.json(
         { error: "Team member not found" },
         { status: 404 }
+      );
+    }
+
+    // Verify the provided teamId matches the member's team
+    if (memberRecord.teamId !== teamId) {
+      return NextResponse.json(
+        { error: "Member does not belong to the specified team" },
+        { status: 400 }
       );
     }
 
