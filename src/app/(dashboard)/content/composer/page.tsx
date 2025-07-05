@@ -192,8 +192,8 @@ const SearchPage = () => {
       const newLeftWidth =
         ((e.clientX - containerRect.left) / containerRect.width) * 100;
 
-      // Constrain between 20% and 70%
-      const constrainedWidth = Math.min(Math.max(newLeftWidth, 20), 70);
+      // Constrain between 25% and 70% so the chat never goes below a quarter of the screen
+      const constrainedWidth = Math.min(Math.max(newLeftWidth, 25), 70);
       setLeftPanelWidth(constrainedWidth);
     },
     [isDragging]
@@ -527,8 +527,15 @@ const SearchPage = () => {
     setIsLoading(false);
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter") {
+      if (e.shiftKey) {
+        // Allow newline with Shift + Enter
+        return;
+      }
+
+      // Prevent default newline and submit the message
+      e.preventDefault();
       handleSubmit();
     }
   };
@@ -581,9 +588,26 @@ const SearchPage = () => {
   };
 
   const rightPanelWidth = 100 - leftPanelWidth;
-  const usesSingleColumn = rightPanelWidth < 45; // Use single column when right panel is less than 45%
+  const usesSingleColumn = rightPanelWidth < 50; // Use single column when right panel is less than 50%
 
   const selectedLevelData = levels.find((l) => l.name === selectedLevel)!;
+
+  // Close preview thread on Escape key
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPreviewThread(null);
+      }
+    };
+
+    if (previewThread) {
+      document.addEventListener("keydown", handleKeyDown);
+    }
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [previewThread]);
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -622,7 +646,9 @@ const SearchPage = () => {
                 {message.type === "user" ? (
                   <div className="flex justify-end">
                     <div className="bg-blue-500 rounded-2xl rounded-br-sm px-4 py-3 max-w-[80%]">
-                      <p className="text-white">{message.content}</p>
+                      <p className="text-white whitespace-pre-line">
+                        {message.content}
+                      </p>
                       {message.attachments &&
                         message.attachments.length > 0 && (
                           <div className="mt-2 space-y-1">
@@ -644,7 +670,9 @@ const SearchPage = () => {
                 ) : (
                   <div className="flex justify-start">
                     <div className="bg-neutral-800 rounded-2xl rounded-bl-sm px-4 py-3 max-w-[80%]">
-                      <p className="text-neutral-300">{message.content}</p>
+                      <p className="text-neutral-300 whitespace-pre-line">
+                        {message.content}
+                      </p>
                       {message.suggestions &&
                         message.suggestions.length > 0 && (
                           <button

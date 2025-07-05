@@ -57,7 +57,6 @@ import {
   useUserCampaignApplications,
 } from "@/hooks/helm/campaign-management-data-access";
 import { draftStorage } from "@/utils/localStorage";
-import SocialAccountSwitcher from "@/components/editor/SocialAccountSwitcher";
 import SocialAccountDebugPanel from "@/components/debug/SocialAccountDebugPanel";
 
 // Creator Mock Data
@@ -381,14 +380,6 @@ export default function UnifiedDashboard() {
               Manage your creator content and brand campaigns
             </p>
           </div>
-
-          {/* Social Account Switcher - Demo */}
-          <div className="flex flex-col items-end gap-2">
-            <div className="text-xs text-gray-400 uppercase tracking-wide">
-              Social Account & Team Context
-            </div>
-            <SocialAccountSwitcher />
-          </div>
         </div>
 
         {/* Role Switcher - Main Tabs */}
@@ -433,9 +424,9 @@ export default function UnifiedDashboard() {
           </TabsList>
 
           {/* Debug Panel for Social Account Context */}
-          <div className="mb-6">
+          {/* <div className="mb-6">
             <SocialAccountDebugPanel />
-          </div>
+          </div> */}
 
           {/* CREATOR ROLE CONTENT */}
           <TabsContent value="creator" className="mt-0">
