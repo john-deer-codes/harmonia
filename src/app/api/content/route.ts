@@ -212,21 +212,21 @@ export async function POST(req: NextRequest) {
       metadata,
     } = body;
 
-    console.log({
-      id,
-      socialAccountId,
-      provider,
-      posts,
-      status,
-      slotId,
-      tags,
-      campaignId,
-      teamId,
-      scheduledFor,
-      requiresApproval,
-      checklist,
-      metadata,
-    });
+    // console.log({
+    //   id,
+    //   socialAccountId,
+    //   provider,
+    //   posts,
+    //   status,
+    //   slotId,
+    //   tags,
+    //   campaignId,
+    //   teamId,
+    //   scheduledFor,
+    //   requiresApproval,
+    //   checklist,
+    //   metadata,
+    // });
 
     // Validate required fields
     if (!socialAccountId || !provider || !posts || !Array.isArray(posts)) {

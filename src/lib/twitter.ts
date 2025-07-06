@@ -168,6 +168,7 @@ export async function uploadTwitterMedia(
     return mediaId;
   } catch (error) {
     console.error("Error uploading media to Twitter:", error);
+    console.dir(error, { depth: null });
     throw new Error("Failed to upload media to Twitter");
   }
 }

@@ -182,6 +182,42 @@ export function SidebarItem({
     }
   };
 
+  // Repurpose published content as a new draft
+  const { getCurrentSocialAccount } = useUserAccount();
+  const { saveDraft, refreshSidebar, setActiveTab } = useEditor();
+
+  const handleRepurpose = async () => {
+    try {
+      const content = await getContent(item.id);
+      if (!content) {
+        toast.error("Content not found");
+        return;
+      }
+      // Assign to current user's social account if available
+      const newDraftId = `content-${uuidv4()}`;
+      const repurposedContent = {
+        ...content,
+        id: newDraftId,
+        socialAccountId: content.socialAccountId,
+        status: "draft" as const,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        scheduledFor: undefined,
+        requiresApproval: false,
+      };
+      await saveDraft(repurposedContent, true);
+      toast.success("Draft created from published content!");
+      setShowMenu(false);
+      setActiveTab && setActiveTab("drafts");
+      refreshSidebar && refreshSidebar();
+      // Optionally open the new draft in the editor
+      showEditor && showEditor(newDraftId);
+    } catch (error) {
+      console.error("Failed to repurpose content:", error);
+      toast.error("Failed to repurpose draft");
+    }
+  };
+
   // Status indicator
   const getStatusIndicator = () => {
     switch (item.status) {
@@ -344,6 +380,26 @@ export function SidebarItem({
                     </svg>
                     Copy to Team
                   </button>
+
+                  {/* Repurpose option for published items */}
+                  {item.status === "published" && (
+                    <button
+                      onClick={handleRepurpose}
+                      className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                    >
+                      <svg
+                        className="w-4 h-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path d="M12 20v-6m0 0l-3 3m3-3l3 3M6 8v8a2 2 0 002 2h8a2 2 0 002-2V8" />
+                        <path d="M16 4h-1V2a1 1 0 00-1-1h-4a1 1 0 00-1 1v2H8a2 2 0 00-2 2v2h12V6a2 2 0 00-2-2z" />
+                      </svg>
+                      Repurpose
+                    </button>
+                  )}
 
                   <button
                     onClick={handleDeleteClick}

@@ -1019,7 +1019,7 @@ export default function PlayGround({
             const formData = new FormData();
             formData.append("file", file);
 
-            const response = await fetch("/api/media/upload", {
+            const response = await fetch("/api/content/media/upload", {
               method: "POST",
               body: formData,
             });
@@ -1150,7 +1150,7 @@ export default function PlayGround({
       try {
         // Remove from backend
         const response = await fetch(
-          `/api/media/upload?id=${mediaIdToRemove}`,
+          `/api/content/media/upload?id=${mediaIdToRemove}`,
           {
             method: "DELETE",
           }
@@ -1222,7 +1222,7 @@ export default function PlayGround({
         const formData = new FormData();
         formData.append("file", files[0]);
 
-        const response = await fetch("/api/media/upload", {
+        const response = await fetch("/api/content/media/upload", {
           method: "POST",
           body: formData,
         });
@@ -1543,42 +1543,65 @@ export default function PlayGround({
     setPublishingError(null);
 
     try {
-      // Get media data for each tweet
-      const tweetsWithMedia = await Promise.all(
-        threadContent.posts.map(async (tweet) => {
-          let mediaContent: string[] = [];
-          if (tweet.media?.mediaIds && tweet.media?.mediaIds.length > 0) {
-            mediaContent = await Promise.all(
-              tweet.media?.mediaIds.map(async (mediaId) => {
-                const mediaData = await getMediaFile(mediaId);
-                return mediaData || "";
+      // Prepare the content in the new unified format
+      const contentToPublish: Content = {
+        ...threadContent,
+        teamId: selectedTeamId || threadContent.teamId,
+        // Ensure we have a valid social account ID
+        socialAccountId:
+          threadContent.socialAccountId ||
+          getCurrentSocialAccount?.()?.id ||
+          "",
+      };
+
+      // Prepare media content for each post
+      const mediaContent: { [postId: string]: string[] } = {};
+
+      for (const post of contentToPublish.posts) {
+        if (post.media?.mediaIds && post.media.mediaIds.length > 0) {
+          try {
+            const mediaData = await Promise.all(
+              post.media.mediaIds.map(async (mediaId) => {
+                const mediaFile = await getMediaFile(mediaId);
+                return mediaFile || "";
               })
             );
+            // Filter out empty strings (failed loads)
+            const validMediaData = mediaData.filter((data) => data.length > 0);
+            if (validMediaData.length > 0) {
+              mediaContent[post.id] = validMediaData;
+            }
+          } catch (error) {
+            console.error("Error loading media for post:", post.id, error);
+            // Continue without media for this post
           }
-          return {
-            content: tweet.content,
-            mediaContent,
-            media: tweet.media,
-          };
-        })
-      );
+        }
+      }
 
-      // Post to Twitter API - always send as array since everything is a thread
-      const response = await fetch("/api/twitter/post", {
+      // Post to Twitter API with the new content structure
+      const response = await fetch("/api/post/twitter/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(tweetsWithMedia),
+        body: JSON.stringify({
+          content: contentToPublish,
+          mediaContent:
+            Object.keys(mediaContent).length > 0 ? mediaContent : undefined,
+        }),
       });
 
       if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(
-          "Failed to post to Twitter/X. Please log out and log in again. Your tweets are saved"
+          errorData.error || "Failed to post to Twitter/X. Please try again."
         );
       }
 
-      // Update local storage
+      const result = await response.json();
+      console.log("Published successfully:", result);
+
+      // Update local storage with published status
       const publishedThread: Content = {
-        ...threadContent,
+        ...contentToPublish,
         status: "published",
       };
 

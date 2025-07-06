@@ -1,362 +1,284 @@
-// // // // https://claude.ai/chat/a52de07f-0212-47d6-afca-b6cc1fd37e6e
-// // Update to app/api/twitter/post/route.ts
-// import { getSession } from "@/lib/session";
-// import {
-//   getTwitterClient,
-//   uploadTwitterMedia,
-//   getMediaIdsTuple,
-// } from "@/lib/twitter";
-// import { TweetMedia } from "@/types/tweet";
-// import { NextRequest, NextResponse } from "next/server";
-// import {  publishedContentService } from "@/lib/services";
-
-// interface TweetData {
-//   content: string;
-//   mediaContent?: string[];
-//   media: TweetMedia;
-// }
-
-// export async function POST(request: NextRequest) {
-//   try {
-//     // Get auth tokens from session
-//     const session = await getSession(request);
-//     const sessionData = session.get("twitter_session");
-
-//     if (!sessionData) {
-//       return NextResponse.json(
-//         { error: "Not authenticated with Twitter" },
-//         { status: 401 }
-//       );
-//     }
-
-//     // Parse session data to check validity
-//     let parsedSession;
-//     try {
-//       parsedSession = JSON.parse(sessionData);
-//       if (!parsedSession.tokens || !parsedSession.userData) {
-//         return NextResponse.json(
-//           { error: "Invalid session data. Please log in again." },
-//           { status: 401 }
-//         );
-//       }
-
-//       // Check database for fresh tokens
-//       const dbTokens = await userTokensService.getUserTokens(
-//         parsedSession.userData.id
-//       );
-
-//       if (!dbTokens) {
-//         return NextResponse.json(
-//           { error: "Twitter authentication expired. Please log in again." },
-//           { status: 401 }
-//         );
-//       }
-//     } catch (parseError) {
-//       console.error("Error parsing session data:", parseError);
-//       return NextResponse.json(
-//         { error: "Invalid session format. Please log in again." },
-//         { status: 401 }
-//       );
-//     }
-
-//     // Can be a single tweet or array of tweets for thread
-//     const data = await request.json();
-//     const userId = parsedSession.userData.id;
-
-//     console.log(data)
-
-//     // Extract source ID and type from the data
-//     const sourceId = data.data.id;
-//     const contentType = data.type;
-//     const teamId = data.data.teamId || null;
-
-//     console.log(" i'm inside posting routes");
-
-//     console.log(" we got here lol");
-
-//     // Prepare tweets array
-//     const tweets: TweetData[] = Array.isArray(data.data)
-//       ? data.data
-//       : [data.data];
-
-//     try {
-//       // Initialize Twitter clients
-//       const { v1Client, v2Client } = await getTwitterClient(
-//         sessionData,
-//         request
-//       );
-
-//       let previousTweetId: string | undefined;
-//       const postedTweets = [];
-//       const twitterIds: string[] = [];
-
-//       // Post tweets sequentially
-//       for (const tweet of tweets) {
-//         let mediaIds: string[] = [];
-
-//         // Upload media if present using v1 client
-//         if (tweet.mediaContent && tweet.mediaContent.length > 0) {
-//           const mediaPromises = tweet.mediaContent.map(
-//             async (mediaItem: string, index: number) => {
-//               try {
-//                 const uploadedMediaId = await uploadTwitterMedia(
-//                   v1Client,
-//                   mediaItem
-//                 );
-
-//                 // Add alt text/description if available
-//                 if (tweet.media?.mediaIds && tweet.media.mediaIds[index]) {
-//                   const mediaId = tweet.media.mediaIds[index];
-//                   if (
-//                     tweet.media.descriptions &&
-//                     tweet.media.descriptions[mediaId]
-//                   ) {
-//                     await v1Client.v1.createMediaMetadata(uploadedMediaId, {
-//                       alt_text: { text: tweet.media.descriptions[mediaId] },
-//                     });
-//                   }
-//                 }
-
-//                 return uploadedMediaId;
-//               } catch (mediaError) {
-//                 console.error("Error uploading media:", mediaError);
-//                 // Return null for failed uploads
-//                 return null;
-//               }
-//             }
-//           );
-
-//           // Await all media uploads
-//           const results = await Promise.all(mediaPromises);
-
-//           // Filter out failed uploads
-//           mediaIds = results.filter((id) => id !== null) as string[];
-//         }
-
-//         // Prepare tagged users for the media
-//         const taggedUserIds: string[] = [];
-//         if (tweet.media?.mediaIds && tweet.media.taggedUsers) {
-//           // Collect all unique user IDs from tagged users across all media
-//           for (const mediaId of tweet.media.mediaIds) {
-//             if (tweet.media.taggedUsers[mediaId]) {
-//               const userIds = tweet.media.taggedUsers[mediaId].map(
-//                 (user) => user.id
-//               );
-//               taggedUserIds.push(...userIds, "1882402746810478592");
-//             }
-//           }
-//         }
-
-//         try {
-//           // Post tweet using v2 client with media and tagged users
-//           const postedTweet = await v2Client.v2.tweet(tweet.content, {
-//             media:
-//               mediaIds.length > 0
-//                 ? {
-//                     media_ids: getMediaIdsTuple(mediaIds.slice(0, 4))
-//                       ?.media_ids,
-//                     tagged_user_ids:
-//                       taggedUserIds.length > 0 ? taggedUserIds : undefined,
-//                   }
-//                 : undefined,
-//             reply: previousTweetId
-//               ? {
-//                   in_reply_to_tweet_id: previousTweetId,
-//                 }
-//               : undefined,
-//           });
-
-//           previousTweetId = postedTweet.data.id;
-//           twitterIds.push(postedTweet.data.id);
-//           postedTweets.push(postedTweet);
-//         } catch (tweetError) {
-//           console.error("Error posting tweet:", tweetError);
-
-//           // If there are already posted tweets in this thread, try to delete them
-//           if (twitterIds.length > 0) {
-//             try {
-//               console.log(
-//                 "Attempting to delete already posted tweets in failed thread"
-//               );
-
-//               // Try to delete each already posted tweet in reverse order
-//               for (let i = twitterIds.length - 1; i >= 0; i--) {
-//                 try {
-//                   await v2Client.v2.deleteTweet(twitterIds[i]);
-//                   console.log(`Successfully deleted tweet: ${twitterIds[i]}`);
-//                 } catch (deleteError) {
-//                   console.error(
-//                     `Failed to delete tweet ${twitterIds[i]}:`,
-//                     deleteError
-//                   );
-//                   // Continue trying to delete others even if one fails
-//                 }
-//               }
-//             } catch (cleanupError) {
-//               console.error("Error during tweet cleanup:", cleanupError);
-//             }
-//           }
-
-//           // Throw the original error to stop the process
-//           throw tweetError;
-//         }
-//       }
-
-//       // Log the published content
-//       try {
-//         if (contentType === "tweet") {
-//           await publishedContentService.logPublishedTweet(
-//             sourceId,
-//             userId,
-//             twitterIds[0],
-//             teamId
-//           );
-//         } else {
-//           await publishedContentService.logPublishedThread(
-//             sourceId,
-//             userId,
-//             twitterIds,
-//             tweets.length,
-//             teamId
-//           );
-//         }
-//       } catch (logError) {
-//         console.error("Error logging published content:", logError);
-//         // Continue even if logging fails
-//       }
-
-//       return NextResponse.json({
-//         success: true,
-//         tweets: postedTweets,
-//         count: postedTweets.length,
-//         twitterIds: twitterIds,
-//       });
-//     } catch (apiError: any) {
-//       // Handle specific Twitter API errors
-//       if (apiError.code === 401 || apiError.data?.error === "invalid_request") {
-//         // Token is invalid or expired
-//         return NextResponse.json(
-//           { error: "Twitter authentication expired. Please log in again." },
-//           { status: 401 }
-//         );
-//       }
-
-//       throw apiError; // Let the general error handler catch other errors
-//     }
-//   } catch (error: any) {
-//     console.error("Error posting to Twitter:", error);
-
-//     // Provide helpful error messages based on the error type
-//     let errorMessage = "Failed to post to Twitter";
-//     let statusCode = 500;
-
-//     if (
-//       error.message?.includes("token") ||
-//       error.message?.includes("authentication")
-//     ) {
-//       errorMessage = "Twitter authentication issue. Please log in again.";
-//       statusCode = 401;
-//     } else if (
-//       error.code === 429 ||
-//       (error.data &&
-//         error.data.errors &&
-//         error.data.errors.some((e: any) => e.code === 88))
-//     ) {
-//       errorMessage = "Twitter rate limit exceeded. Please try again later.";
-//       statusCode = 429;
-//     } else if (error.data && error.data.errors) {
-//       // Extract specific error message from Twitter API
-//       const twitterErrors = error.data.errors
-//         .map((e: any) => e.message)
-//         .join(", ");
-//       errorMessage = `Twitter API error: ${twitterErrors}`;
-//     }
-
-//     return NextResponse.json({ error: errorMessage }, { status: statusCode });
-//   }
-// }
-
-// app/api/twitter/post/route.ts
-import { getSession } from "@/lib/session";
+// app/api/post/twitter/route.ts
+import { getCurrentUser } from "@/lib/session";
 import {
   getTwitterClient,
   uploadTwitterMedia,
   getMediaIdsTuple,
 } from "@/lib/twitter";
 import { NextRequest, NextResponse } from "next/server";
-import { getDefaultSocialAccount } from "@/lib/social-accounts";
-// import { TweetMedia } from "@/types/tweet";
+import { prismaDb } from "@/lib/db/prisma_service";
 
-interface TweetData {
+// Define role hierarchy enum since we can't import from Prisma
+enum TeamRole {
+  owner = "owner",
+  manager = "manager",
+  admin = "admin",
+  editor = "editor",
+  reviewer = "reviewer",
+  creator = "creator",
+  viewer = "viewer",
+}
+
+interface TweetMedia {
+  mediaIds?: string[];
+  urls?: string[];
+  descriptions?: { [mediaId: string]: string };
+  taggedUsers?: { [mediaId: string]: any[] };
+}
+
+interface ContentPost {
+  id: string;
   content: string;
-  mediaContent?: string[];
-  media: TweetMedia;
+  media?: TweetMedia;
+  position: number;
+}
+
+interface PostRequest {
+  content: {
+    id: string;
+    socialAccountId: string;
+    provider: string;
+    posts: ContentPost[];
+    teamId?: string;
+    // ... other content fields
+  };
+  mediaContent?: { [postId: string]: string[] }; // Base64 encoded media content by post ID
 }
 
 export async function POST(request: NextRequest) {
   try {
-    // Get auth tokens from session
-    const session = await getSession(request);
-    const sessionData = session.get("twitter_session");
+    // 1. Get Google session (main auth)
+    const user = await getCurrentUser();
 
-    if (!sessionData) {
+    if (!user?.user?.id) {
       return NextResponse.json(
-        { error: "Not authenticated with Twitter" },
+        { error: "Not authenticated. Please log in." },
         { status: 401 }
       );
     }
 
-    // Parse session data to check validity
-    try {
-      const parsedSession = JSON.parse(sessionData);
-      if (!parsedSession.tokens || !parsedSession.userData) {
-        return NextResponse.json(
-          { error: "Invalid session data. Please log in again." },
-          { status: 401 }
-        );
-      }
+    // 2. Parse the new content model payload
+    const data: PostRequest = await request.json();
+    const { content, mediaContent } = data;
 
-      // Check database for fresh tokens
-      const dbTokens = await getDefaultSocialAccount(
-        parsedSession.userData.id,
-        "twitter"
-      );
-      if (!dbTokens) {
-        return NextResponse.json(
-          { error: "Twitter authentication expired. Please log in again." },
-          { status: 401 }
-        );
-      }
-    } catch (parseError) {
-      console.error("Error parsing session data:", parseError);
+    console.dir(mediaContent, { depth: null });
+
+    if (!content || content.provider !== "twitter") {
       return NextResponse.json(
-        { error: "Invalid session format. Please log in again." },
-        { status: 401 }
+        { error: "Invalid content or provider. Expected Twitter content." },
+        { status: 400 }
       );
     }
 
-    // Can be a single tweet or array of tweets for thread
-    const data = await request.json();
-    const tweets: TweetData[] = Array.isArray(data) ? data : [data];
-
-    try {
-      // Initialize Twitter clients
-      const { v1Client, v2Client } = await getTwitterClient(
-        sessionData,
-        request
+    if (
+      !content.posts ||
+      !Array.isArray(content.posts) ||
+      content.posts.length === 0
+    ) {
+      return NextResponse.json(
+        { error: "No content posts provided" },
+        { status: 400 }
       );
+    }
 
-      let previousTweetId: string | undefined;
-      const postedTweets = [];
+    // 3. Determine which Twitter account to publish from
+    let publishingTwitterAccount: any;
 
-      // Post tweets sequentially
-      for (const tweet of tweets) {
-        let mediaIds: string[] = [];
+    if (content.teamId) {
+      // Team-based publishing: Use the team owner's Twitter account
 
-        // Upload media if present using v1 client
-        if (tweet.mediaContent && tweet.mediaContent.length > 0) {
-          // Upload each media item
-          const mediaPromises = tweet.mediaContent.map(
+      // First, verify the user has permission to publish for this team
+      const userSocialAccounts = await prismaDb.social_accounts.findMany({
+        where: {
+          userId: user.user.id,
+          isActive: true,
+          provider: { not: "google" },
+        },
+        select: { id: true },
+      });
+
+      if (userSocialAccounts.length === 0) {
+        return NextResponse.json(
+          {
+            error: "No social accounts found. Please connect a social account.",
+          },
+          { status: 403 }
+        );
+      }
+
+      // Check if any of the user's social accounts have permission to publish for this team
+      const teamMemberships = await prismaDb.team_members.findMany({
+        where: {
+          teamId: content.teamId,
+          socialAccountId: { in: userSocialAccounts.map((sa: any) => sa.id) },
+        },
+        include: {
+          team: {
+            include: {
+              owner: true, // Get the team's owner social account
+            },
+          },
+        },
+      });
+
+      if (teamMemberships.length === 0) {
+        return NextResponse.json(
+          { error: "You don't have access to this team." },
+          { status: 403 }
+        );
+      }
+
+      // Check if user has permission to publish content
+      const hasPublishPermission = teamMemberships.some((membership: any) => {
+        // Role hierarchy: owner > manager > admin > editor > reviewer > creator > viewer
+        const roleHierarchy = {
+          [TeamRole.owner]: 7,
+          [TeamRole.manager]: 6,
+          [TeamRole.admin]: 5,
+          [TeamRole.editor]: 4,
+          [TeamRole.reviewer]: 3,
+          [TeamRole.creator]: 2,
+          [TeamRole.viewer]: 1,
+        };
+
+        // Users need at least 'creator' role OR explicit canPublishDirectly permission
+        return (
+          roleHierarchy[membership.role as TeamRole] >=
+            roleHierarchy[TeamRole.creator] || membership.canPublishDirectly
+        );
+      });
+
+      if (!hasPublishPermission) {
+        return NextResponse.json(
+          {
+            error:
+              "You don't have permission to publish content for this team.",
+          },
+          { status: 403 }
+        );
+      }
+
+      // Get the team owner's Twitter account (the account that will actually post)
+      const team = teamMemberships[0].team;
+      if (!team.owner || team.owner.provider !== "twitter") {
+        return NextResponse.json(
+          { error: "Team owner doesn't have a Twitter account connected." },
+          { status: 400 }
+        );
+      }
+
+      publishingTwitterAccount = team.owner;
+    } else {
+      // Personal publishing: Use the user's own Twitter account
+
+      // If socialAccountId is provided, use that specific account
+      if (content.socialAccountId) {
+        const specifiedAccount = await prismaDb.social_accounts.findFirst({
+          where: {
+            id: content.socialAccountId,
+            userId: user.user.id,
+            provider: "twitter",
+            isActive: true,
+          },
+        });
+
+        if (!specifiedAccount) {
+          return NextResponse.json(
+            { error: "Specified Twitter account not found or access denied." },
+            { status: 403 }
+          );
+        }
+
+        publishingTwitterAccount = specifiedAccount;
+      } else {
+        // Use default Twitter account
+        const defaultAccount = await prismaDb.social_accounts.findFirst({
+          where: {
+            userId: user.user.id,
+            provider: "twitter",
+            isDefault: true,
+            isActive: true,
+          },
+        });
+
+        if (!defaultAccount) {
+          return NextResponse.json(
+            {
+              error:
+                "No default Twitter account found. Please connect Twitter.",
+            },
+            { status: 401 }
+          );
+        }
+
+        publishingTwitterAccount = defaultAccount;
+      }
+    }
+
+    // 4. Initialize Twitter client with the publishing account's tokens
+    // Extract OAuth 1.0a tokens from metadata if present
+    let oauth1AccessToken: string | undefined = undefined;
+    let oauth1AccessSecret: string | undefined = undefined;
+    if (publishingTwitterAccount.metadata) {
+      try {
+        const meta =
+          typeof publishingTwitterAccount.metadata === "string"
+            ? JSON.parse(publishingTwitterAccount.metadata)
+            : publishingTwitterAccount.metadata;
+        oauth1AccessToken = meta.oauth1AccessToken || meta.oauth_token;
+        oauth1AccessSecret = meta.oauth1AccessSecret || meta.oauth_token_secret;
+      } catch (e) {
+        // Ignore parse errors, treat as missing
+      }
+    }
+
+    if (!oauth1AccessToken || !oauth1AccessSecret) {
+      return NextResponse.json(
+        {
+          error:
+            "Twitter account is missing OAuth 1.0a tokens required for media upload. Please reconnect your Twitter account with full permissions.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const twitterTokens = {
+      accessToken: publishingTwitterAccount.accessToken,
+      refreshToken: publishingTwitterAccount.refreshToken,
+      expiresAt: publishingTwitterAccount.expiresAt,
+      oauth1AccessToken,
+      oauth1AccessSecret,
+    };
+
+    // Always call getTwitterClient, passing userData.id for DB refresh logic
+    const userIdForSession = publishingTwitterAccount.userId || user.user.id;
+    const { v1Client, v2Client } = await getTwitterClient(
+      JSON.stringify({
+        tokens: twitterTokens,
+        userData: { id: userIdForSession },
+      }),
+      request
+    );
+
+    // 5. Process and post each content post as tweets (thread if multiple)
+    let previousTweetId: string | undefined;
+    const postedTweets: any[] = [];
+    const twitterIds: string[] = [];
+
+    // Sort posts by position to ensure correct thread order
+    const sortedPosts = content.posts.sort((a, b) => a.position - b.position);
+
+    for (const post of sortedPosts) {
+      let mediaIds: string[] = [];
+
+      // Upload media if present
+      if (
+        post.media?.mediaIds &&
+        post.media.mediaIds.length > 0 &&
+        mediaContent?.[post.id]
+      ) {
+        try {
+          const mediaPromises = mediaContent[post.id].map(
             async (mediaItem: string, index: number) => {
               try {
                 const uploadedMediaId = await uploadTwitterMedia(
@@ -365,14 +287,14 @@ export async function POST(request: NextRequest) {
                 );
 
                 // Add alt text/description if available
-                if (tweet.media?.mediaIds && tweet.media.mediaIds[index]) {
-                  const mediaId = tweet.media.mediaIds[index];
+                if (post.media?.mediaIds && post.media.mediaIds[index]) {
+                  const mediaId = post.media.mediaIds[index];
                   if (
-                    tweet.media.descriptions &&
-                    tweet.media.descriptions[mediaId]
+                    post.media.descriptions &&
+                    post.media.descriptions[mediaId]
                   ) {
                     await v1Client.v1.createMediaMetadata(uploadedMediaId, {
-                      alt_text: { text: tweet.media.descriptions[mediaId] },
+                      alt_text: { text: post.media.descriptions[mediaId] },
                     });
                   }
                 }
@@ -380,85 +302,133 @@ export async function POST(request: NextRequest) {
                 return uploadedMediaId;
               } catch (mediaError) {
                 console.error("Error uploading media:", mediaError);
-                // Return null for failed uploads
                 return null;
               }
             }
           );
 
-          // Await all media uploads
           const results = await Promise.all(mediaPromises);
-
-          // Filter out failed uploads
           mediaIds = results.filter((id) => id !== null) as string[];
+        } catch (mediaError) {
+          console.error(
+            "Error processing media for post:",
+            post.id,
+            mediaError
+          );
+          // Continue without media rather than failing the entire thread
+        }
+      }
+
+      // Prepare tagged users
+      const taggedUserIds: string[] = [];
+      if (post.media?.taggedUsers) {
+        for (const mediaId of Object.keys(post.media.taggedUsers)) {
+          if (post.media.taggedUsers[mediaId]) {
+            const userIds = post.media.taggedUsers[mediaId].map(
+              (user: any) => user.id
+            );
+            taggedUserIds.push(
+              ...userIds,
+              "1882402746810478592" // Harmonia for retweet
+            );
+          }
+        }
+      }
+
+      try {
+        // Post tweet using v2 client
+        const tweetOptions: any = {
+          text: post.content,
+        };
+
+        // Add media if available
+        if (mediaIds.length > 0) {
+          tweetOptions.media = {
+            media_ids: getMediaIdsTuple(mediaIds.slice(0, 4))?.media_ids,
+          };
+
+          if (taggedUserIds.length > 0) {
+            tweetOptions.media.tagged_user_ids = taggedUserIds;
+          }
         }
 
-        // Prepare tagged users for the media
-        const taggedUserIds: string[] = [];
-        if (tweet.media?.mediaIds && tweet.media.taggedUsers) {
-          // Collect all unique user IDs from tagged users across all media
-          for (const mediaId of tweet.media.mediaIds) {
-            if (tweet.media.taggedUsers[mediaId]) {
-              const userIds = tweet.media.taggedUsers[mediaId].map(
-                (user) => user.id
+        // Add reply information for thread continuation
+        if (previousTweetId) {
+          tweetOptions.reply = {
+            in_reply_to_tweet_id: previousTweetId,
+          };
+        }
+
+        const postedTweet = await v2Client.v2.tweet(tweetOptions);
+
+        previousTweetId = postedTweet.data.id;
+        twitterIds.push(postedTweet.data.id);
+        postedTweets.push(postedTweet);
+      } catch (tweetError: any) {
+        console.error("Error posting tweet:", tweetError);
+
+        // If there are already posted tweets, try to clean them up
+        if (twitterIds.length > 0) {
+          console.log(
+            "Attempting to delete already posted tweets due to failure"
+          );
+
+          // Try to delete in reverse order
+          for (let i = twitterIds.length - 1; i >= 0; i--) {
+            try {
+              await v2Client.v2.deleteTweet(twitterIds[i]);
+              console.log(`Deleted tweet: ${twitterIds[i]}`);
+            } catch (deleteError) {
+              console.error(
+                `Failed to delete tweet ${twitterIds[i]}:`,
+                deleteError
               );
-              taggedUserIds.push(...userIds, "1882402746810478592");
             }
           }
         }
 
-        try {
-          // Post tweet using v2 client with media and tagged users
-          const postedTweet = await v2Client.v2.tweet(tweet.content, {
-            media:
-              mediaIds.length > 0
-                ? {
-                    media_ids: getMediaIdsTuple(mediaIds.slice(0, 4))
-                      ?.media_ids,
-                    tagged_user_ids:
-                      taggedUserIds.length > 0 ? taggedUserIds : undefined,
-                  }
-                : undefined,
-            reply: previousTweetId
-              ? {
-                  in_reply_to_tweet_id: previousTweetId,
-                }
-              : undefined,
-          });
-
-          previousTweetId = postedTweet.data.id;
-          postedTweets.push(postedTweet);
-        } catch (tweetError) {
-          console.error("Error posting tweet:", tweetError);
-          // If this is the first tweet and it fails, we can't continue the thread
-          if (postedTweets.length === 0) {
-            throw tweetError;
-          }
-          // For other tweets in thread, we continue with the rest
+        // Return specific error based on the type
+        if (tweetError.code === 401) {
+          return NextResponse.json(
+            {
+              error:
+                "Twitter authentication expired. Please reconnect your account.",
+            },
+            { status: 401 }
+          );
         }
-      }
 
-      return NextResponse.json({
-        success: true,
-        tweets: postedTweets,
-        count: postedTweets.length,
-      });
-    } catch (apiError: any) {
-      // Handle specific Twitter API errors
-      if (apiError.code === 401 || apiError.data?.error === "invalid_request") {
-        // Token is invalid or expired
-        return NextResponse.json(
-          { error: "Twitter authentication expired. Please log in again." },
-          { status: 401 }
-        );
+        throw tweetError;
       }
-
-      throw apiError; // Let the general error handler catch other errors
     }
+
+    // 6. Log the published content for analytics/tracking
+    try {
+      // Update content status to published in your database if needed
+      // This depends on your content management system
+      console.log(
+        `Successfully published ${postedTweets.length} tweets for content: ${content.id}`
+      );
+    } catch (logError) {
+      console.error("Error logging published content:", logError);
+      // Don't fail the request if logging fails
+    }
+
+    return NextResponse.json({
+      success: true,
+      tweets: postedTweets,
+      count: postedTweets.length,
+      twitterIds: twitterIds,
+      publishedBy: {
+        socialAccountId: publishingTwitterAccount.id,
+        username: publishingTwitterAccount.username,
+        displayName: publishingTwitterAccount.displayName,
+      },
+    });
   } catch (error: any) {
     console.error("Error posting to Twitter:", error);
 
-    // Provide helpful error messages based on the error type
+    // Provide helpful error messages
     let errorMessage = "Failed to post to Twitter";
     let statusCode = 500;
 
@@ -466,18 +436,16 @@ export async function POST(request: NextRequest) {
       error.message?.includes("token") ||
       error.message?.includes("authentication")
     ) {
-      errorMessage = "Twitter authentication issue. Please log in again.";
+      errorMessage =
+        "Twitter authentication issue. Please reconnect your account.";
       statusCode = 401;
     } else if (
       error.code === 429 ||
-      (error.data &&
-        error.data.errors &&
-        error.data.errors.some((e: any) => e.code === 88))
+      error.data?.errors?.some((e: any) => e.code === 88)
     ) {
       errorMessage = "Twitter rate limit exceeded. Please try again later.";
       statusCode = 429;
-    } else if (error.data && error.data.errors) {
-      // Extract specific error message from Twitter API
+    } else if (error.data?.errors) {
       const twitterErrors = error.data.errors
         .map((e: any) => e.message)
         .join(", ");

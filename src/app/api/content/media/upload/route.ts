@@ -1,28 +1,18 @@
-// src/app/api/media/upload/route.ts
+// src/app/api/content/media/upload/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { fileStorage } from "@/lib/storage";
 import { FileStorageError } from "@/lib/storage/errors";
 
-async function getUserId(request: NextRequest): Promise<string | null> {
-  const session = await getSession(request);
-  const twitterSession = session.get("twitter_session");
-
-  if (!twitterSession) return null;
-
-  try {
-    const sessionData = JSON.parse(twitterSession);
-    return sessionData.userData?.id || null;
-  } catch (error) {
-    console.error("Error parsing session:", error);
-    return null;
-  }
+async function getUserId(): Promise<string | null> {
+  const session = await getCurrentUser();
+  return session?.user.id ?? null;
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const userId = await getUserId(req);
+    const userId = await getUserId();
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -69,7 +59,7 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
-    const userId = await getUserId(req);
+    const userId = await getUserId();
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -108,7 +98,7 @@ export async function GET(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const userId = await getUserId(req);
+    const userId = await getUserId();
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
