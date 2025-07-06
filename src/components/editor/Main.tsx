@@ -1,6 +1,12 @@
 // components/editor/Main.tsx
 "use client";
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  useLayoutEffect,
+} from "react";
 import {
   Content,
   ContentPost,
@@ -23,6 +29,7 @@ import {
   Trash2,
   Sparkles,
   MessageCircle,
+  MoreVertical,
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { useUserAccount } from "./context/account";
@@ -50,6 +57,7 @@ import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
 import SharedDraftModal from "./SharedDraftModal";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
+import { createPortal } from "react-dom";
 
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
 
@@ -1756,6 +1764,91 @@ export default function PlayGround({
   const { isVerified, verifiedType: teamAwareVerifiedType } =
     getVerificationStatus();
 
+  const [contextMenu, setContextMenu] = useState<{
+    visible: boolean;
+    x: number;
+    y: number;
+    tweetIndex: number;
+    buttonEl?: HTMLButtonElement | null;
+    type: string;
+  } | null>(null);
+  const sparklesButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // Hide context menu on outside click or Escape
+  useEffect(() => {
+    if (!contextMenu?.visible) return;
+    const handleClick = (e: MouseEvent) => {
+      // If click is outside the menu and sparkles button, close
+      const menu = document.getElementById("editor-context-menu");
+      const sparklesBtn = sparklesButtonRefs.current[contextMenu.tweetIndex];
+      if (
+        menu &&
+        !menu.contains(e.target as Node) &&
+        (!sparklesBtn || !sparklesBtn.contains(e.target as Node))
+      ) {
+        setContextMenu(null);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setContextMenu(null);
+    };
+    document.addEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [contextMenu]);
+
+  // Update context menu position on scroll/resize
+  useEffect(() => {
+    if (!contextMenu?.visible || !contextMenu.buttonEl) return;
+    const updatePosition = () => {
+      const rect = contextMenu.buttonEl!.getBoundingClientRect();
+      setContextMenu((prev) =>
+        prev && prev.visible
+          ? {
+              ...prev,
+              x: rect.left + window.scrollX,
+              y: rect.bottom + window.scrollY,
+            }
+          : prev
+      );
+    };
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+    return () => {
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [contextMenu]);
+
+  // MenuOption component
+  const MenuOption = ({
+    icon,
+    label,
+    onClick,
+    danger = false,
+  }: {
+    icon: React.ReactNode;
+    label: string;
+    onClick?: () => void;
+    danger?: boolean;
+  }) => (
+    <button
+      className={cn(
+        "flex items-center gap-2 w-full px-4 py-2 hover:bg-gray-800 text-left text-sm transition-colors",
+        danger ? "text-red-400 hover:bg-red-900/30" : ""
+      )}
+      onClick={onClick}
+      tabIndex={0}
+      type="button"
+    >
+      <span className="text-lg w-5 flex-shrink-0">{icon}</span>
+      <span>{label}</span>
+    </button>
+  );
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -1967,15 +2060,28 @@ export default function PlayGround({
                     </span>
                   </div>
 
-                  {/* Delete button - show for all tweets in multi-tweet threads, or if single tweet and can be reset */}
+                  {/* 3-dot menu button for tweet-level actions */}
                   {(threadContent.posts.length > 1 || index === 0) &&
                     activeTab === "drafts" && (
                       <button
-                        onClick={() => handleDeleteTweet(index)}
-                        className="p-1.5 sm:p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-red-500"
-                        aria-label="Delete tweet"
+                        onClick={(e) => {
+                          const rect = (
+                            e.currentTarget as HTMLElement
+                          ).getBoundingClientRect();
+                          setContextMenu({
+                            visible: true,
+                            x: rect.left + window.scrollX,
+                            y: rect.bottom + window.scrollY,
+                            tweetIndex: index,
+                            buttonEl: e.currentTarget as HTMLButtonElement,
+                            type: "tweet", // distinguish menu type
+                          });
+                        }}
+                        className="p-1.5 sm:p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white"
+                        aria-label="Show tweet options"
+                        type="button"
                       >
-                        <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                        <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
                       </button>
                     )}
                 </div>
@@ -2089,7 +2195,26 @@ export default function PlayGround({
                         />
                       </div>
                     )}
-                    <button>
+                    {/* Sparkles AI button and menu (restored) */}
+                    <button
+                      ref={(el) => {
+                        sparklesButtonRefs.current[index] = el;
+                      }}
+                      onClick={(e) => {
+                        const rect = (
+                          e.currentTarget as HTMLElement
+                        ).getBoundingClientRect();
+                        setContextMenu({
+                          visible: true,
+                          x: rect.left + window.scrollX,
+                          y: rect.bottom + window.scrollY,
+                          tweetIndex: index,
+                          buttonEl: e.currentTarget as HTMLButtonElement,
+                          type: "ai", // distinguish menu type
+                        });
+                      }}
+                      type="button"
+                    >
                       <Sparkles className="w-4 h-4 text-purple-400" />
                     </button>
                   </div>
@@ -2196,6 +2321,85 @@ export default function PlayGround({
         onClose={() => setShowShareModal(false)}
         draftId={threadContent.id}
       />
+
+      {/* Context Menu */}
+      {contextMenu?.visible &&
+        typeof window !== "undefined" &&
+        createPortal(
+          <div
+            id="editor-context-menu"
+            style={{
+              position: "absolute",
+              top: contextMenu.y,
+              left: contextMenu.x,
+              zIndex: 1000,
+              minWidth: 210,
+              background: "#23272f",
+              borderRadius: 10,
+              boxShadow: "0 4px 16px rgba(0,0,0,0.32)",
+              padding: "4px 0",
+              color: "#fff",
+              fontSize: "14px",
+              border: "1px solid #23272f",
+              maxHeight: 180,
+              overflowY: "auto",
+            }}
+            className="shadow-lg"
+            tabIndex={-1}
+          >
+            {contextMenu.type === "ai" ? (
+              <>
+                <MenuOption icon={<span>✔️</span>} label="Fix grammar" />
+                <MenuOption icon={<span>🖊️</span>} label="Improve writing" />
+                <MenuOption icon={<span>🔥</span>} label="Make it punchier" />
+                <MenuOption icon={<span>↔️</span>} label="Condense" />
+                <MenuOption
+                  icon={<span>🔀</span>}
+                  label="Rephrase / Mix it up"
+                />
+                <MenuOption icon={<span>💡</span>} label="Expand & Elaborate" />
+                <MenuOption
+                  icon={<span>📏</span>}
+                  label="Improve structure & spacing"
+                />
+                <MenuOption
+                  icon={<span>😊</span>}
+                  label="Rewrite in a positive tone"
+                />
+                <MenuOption
+                  icon={<span>🧵</span>}
+                  label="Rewrite as thread start"
+                />
+                <MenuOption icon={<span>😀</span>} label="Add emoji" />
+                <MenuOption
+                  icon={<span>📢</span>}
+                  label="Rewrite as announcement"
+                />
+              </>
+            ) : (
+              <>
+                <MenuOption
+                  icon={<span>✔️</span>}
+                  label="Add poll"
+                  onClick={() => {
+                    // TODO: Add poll logic here
+                    setContextMenu(null);
+                  }}
+                />
+                <MenuOption
+                  icon={<Trash2 className="w-4 h-4" />}
+                  label="Delete post"
+                  danger
+                  onClick={() => {
+                    handleDeleteTweet(contextMenu.tweetIndex);
+                    setContextMenu(null);
+                  }}
+                />
+              </>
+            )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

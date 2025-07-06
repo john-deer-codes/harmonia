@@ -9,7 +9,6 @@ import React, {
 } from "react";
 import debounce from "lodash/debounce";
 import { useEmoji } from "./context/EmojiContext";
-import { UserService } from "@/lib/db/services/user_service";
 import data from "@emoji-mart/data";
 import { init, SearchIndex } from "emoji-mart";
 
@@ -630,7 +629,9 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
 
     const handleFocus = () => {
       // Register this textarea as the active one for emoji insertion
-      setActiveTextarea(textareaRef);
+      if (textareaRef.current) {
+        setActiveTextarea({ current: textareaRef.current });
+      }
       if (onFocus) {
         onFocus();
       }

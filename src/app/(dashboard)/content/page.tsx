@@ -458,7 +458,7 @@ export default function ContentStudioPage() {
           {/* <ActivityPage /> */}
         </CardContent>
         <CardFooter className="flex justify-end bg-gradient-to-r from-orange-400/10 to-orange-600/10">
-          <Link href="/activity" passHref legacyBehavior>
+          <Link href="/activity" passHref>
             <Button
               variant="outline"
               className="group relative overflow-hidden border-orange-400 text-orange-400 hover:bg-orange-500 hover:text-white transition-all duration-300 rounded-full px-6 py-2 shadow-lg flex items-center gap-2"
