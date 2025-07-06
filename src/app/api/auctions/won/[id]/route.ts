@@ -8,25 +8,18 @@ export const dynamic = "force-dynamic";
 
 // GET /api/auctions/won/[id] - Get this auction won by the authenticated user
 export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: string } }
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id: auctionId } = await params;
   try {
     const session = await getCurrentUser();
     if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const wonAuctionId = params.id;
-    if (!wonAuctionId) {
-      return NextResponse.json(
-        { error: "Won auction ID is required" },
-        { status: 400 }
-      );
-    }
-
     const wonAuction = await prismaDb.won_auction_bids.findUnique({
-      where: { id: wonAuctionId },
+      where: { id: auctionId },
       include: {
         auction: true,
       },
@@ -65,7 +58,7 @@ export async function GET(
 
     // Fetch full details for the response
     const fullWonAuctionDetails = await prismaDb.won_auction_bids.findUnique({
-      where: { id: wonAuctionId },
+      where: { id: auctionId },
       include: {
         auction: {
           include: {
@@ -93,8 +86,9 @@ export async function GET(
 // PATCH /api/auctions/won/[id] - Submit for review, send back for revisions, or approve content
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id: auctionId } = await params;
   try {
     const session = await getCurrentUser();
     if (!session) {
@@ -105,9 +99,8 @@ export async function PATCH(
     const { isSubmitted, sendBackForRevisions, rejectionReason, approve } =
       body;
 
-    const wonBid = await slotService.getWonAuctionedSlotBidDetailsBySlotId(
-      params.id
-    );
+    const wonBid =
+      await slotService.getWonAuctionedSlotBidDetailsBySlotId(auctionId);
     if (!wonBid) {
       return NextResponse.json({ error: "Won bid not found" }, { status: 404 });
     }
@@ -185,7 +178,7 @@ export async function PATCH(
               status: "scheduled",
               createdAt: new Date().toISOString(),
               userId: session.userId,
-              slotId: params.id,
+              slotId: auctionId,
             },
             tweets: threadData.tweets.map((tweet) => ({
               id: tweet.id,
@@ -197,7 +190,7 @@ export async function PATCH(
               status: "scheduled",
               createdAt: new Date().toISOString(),
               userId: session.userId,
-              slotId: params.id,
+              slotId: auctionId,
             })),
           };
 
@@ -232,7 +225,7 @@ export async function PATCH(
 
     const updatedWonBid =
       await slotService.updateSubmissionStatusForWonAuctionedSlotBid(
-        params.id,
+        auctionId,
         updateIsSubmitted,
         incrementRevision,
         rejectionReason
@@ -242,5 +235,73 @@ export async function PATCH(
   } catch (error: any) {
     console.error("Error in PATCH /api/auctions/won:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+// POST /api/auctions/won/[id] - Mark auction as fulfilled
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id: auctionId } = await params;
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+
+    const wonAuction = await prismaDb.won_auction_bids.findUnique({
+      where: { id: auctionId },
+      include: {
+        auction: true,
+      },
+    });
+
+    if (!wonAuction) {
+      return NextResponse.json(
+        { error: "Won auction not found" },
+        { status: 404 }
+      );
+    }
+
+    // Authorization check
+    const socialAccountIds = session.socialAccounts.map((sa) => sa.id);
+
+    const teamMemberships = await prismaDb.team_members.findMany({
+      where: {
+        socialAccountId: { in: socialAccountIds },
+        teamId: { in: [wonAuction.winnerTeamId, wonAuction.creatorTeamId] },
+      },
+      select: { teamId: true },
+    });
+
+    const isAuthorized = teamMemberships.some(
+      (tm) =>
+        tm.teamId === wonAuction.winnerTeamId ||
+        tm.teamId === wonAuction.creatorTeamId
+    );
+
+    if (!isAuthorized) {
+      return NextResponse.json(
+        { error: "Not authorized to view this resource" },
+        { status: 403 }
+      );
+    }
+
+    // Mark the auction as fulfilled
+    await prismaDb.won_auction_bids.update({
+      where: { id: auctionId },
+      data: {
+        fulfilled: true,
+      },
+    });
+
+    return NextResponse.json({ message: "Auction marked as fulfilled" });
+  } catch (error) {
+    console.error("Error marking auction as fulfilled:", error);
+    return NextResponse.json(
+      { error: "Failed to mark auction as fulfilled" },
+      { status: 500 }
+    );
   }
 }

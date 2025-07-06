@@ -7,7 +7,7 @@ import { PaginationOptions } from "@/lib/db/services/common";
 // GET /api/campaigns/[id]/content - Get content for a campaign
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getCurrentUser();
@@ -15,7 +15,7 @@ export async function GET(
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const campaignId = params.id;
+    const { id: campaignId } = await params;
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status") || undefined;
     const teamId = searchParams.get("teamId") || undefined;
@@ -95,7 +95,7 @@ export async function GET(
 
     return NextResponse.json(filteredContent);
   } catch (error: any) {
-    console.error(`Error in GET /api/campaigns/${params.id}/content:`, error);
+    console.error(`Error in GET /api/campaigns/${campaignId}/content:`, error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
@@ -103,7 +103,7 @@ export async function GET(
 // POST /api/campaigns/[id]/content - Submit content for a campaign
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getCurrentUser();
@@ -111,7 +111,7 @@ export async function POST(
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const campaignId = params.id;
+    const { id: campaignId } = await params;
     const body = await request.json();
     const teamId = body.teamId;
     const socialAccountId = body.socialAccountId;
@@ -264,7 +264,7 @@ export async function POST(
       throw serviceError; // Re-throw other errors
     }
   } catch (error: any) {
-    console.error(`Error in POST /api/campaigns/${params.id}/content:`, error);
+    console.error(`Error in POST /api/campaigns/${campaignId}/content:`, error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

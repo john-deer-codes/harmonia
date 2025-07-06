@@ -2,8 +2,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
-import { userTokensService } from "@/lib/db/services";
 import { TwitterApi } from "twitter-api-v2";
+import {
+  updateSocialAccountTokens,
+  getDefaultSocialAccount,
+} from "@/lib/social-accounts";
 
 export async function POST(request: NextRequest) {
   try {
@@ -51,13 +54,19 @@ export async function POST(request: NextRequest) {
     if (!refreshToken) {
       throw Error("Error: Twitter Refresh token is undefined");
     }
-    // Update database
-    await userTokensService.refreshUserTokens({
-      userId: userData.id,
-      accessToken,
-      refreshToken,
-      expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
-    });
+
+    // Update database - get the Twitter social account
+    const twitterAccount = await getDefaultSocialAccount(
+      userData.id,
+      "twitter"
+    );
+    if (twitterAccount) {
+      await updateSocialAccountTokens(twitterAccount.id, {
+        accessToken,
+        refreshToken,
+        expiresAt: new Date(Date.now() + expiresIn * 1000),
+      });
+    }
 
     return NextResponse.json({
       success: true,
@@ -65,12 +74,9 @@ export async function POST(request: NextRequest) {
       expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
     });
   } catch (error) {
-    console.error("Error refreshing token lol:", error);
+    console.error("Error refreshing Twitter token:", error);
     return NextResponse.json(
-      {
-        error: "Failed to refresh token",
-        details: error instanceof Error ? error.message : "Unknown error",
-      },
+      { error: "Failed to refresh Twitter token" },
       { status: 500 }
     );
   }

@@ -1,10 +1,6 @@
 // // /app/api/scheduler/schedule/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import {
-  draftThreadsService,
-  scheduledThreadsService,
-  userTokensService,
-} from "@/lib/db/services";
+import { scheduledThreadsService, userTokensService } from "@/lib/db/services";
 import { cookies } from "next/headers";
 import { prismaDb } from "@/lib/db/prisma_service";
 

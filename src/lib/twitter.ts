@@ -2,7 +2,10 @@
 import { TwitterApi } from "twitter-api-v2";
 import { getSession } from "./session";
 import { NextRequest, NextResponse } from "next/server";
-import { userTokensService } from "./db/services";
+import {
+  getDefaultSocialAccount,
+  updateSocialAccountTokens,
+} from "./social-accounts";
 
 interface TwitterTokens {
   accessToken: string;
@@ -34,9 +37,9 @@ export async function getTwitterClient(
     // If token is expired or will expire in less than 5 minutes, refresh it
     if (tokenExpiresAt - now < 5 * 60 * 1000) {
       // Try to refresh from database first
-      const dbTokens = await userTokensService.getUserTokens(userData.id);
+      const dbTokens = await getDefaultSocialAccount(userData.id, "twitter");
 
-      if (dbTokens && new Date(dbTokens.expiresAt).getTime() > now) {
+      if (dbTokens && new Date(dbTokens.expiresAt!).getTime() > now) {
         // Use the fresh tokens from database if they're valid
         const v2Client = new TwitterApi(dbTokens.accessToken);
 
@@ -44,7 +47,7 @@ export async function getTwitterClient(
         if (req) {
           const session = await getSession(req);
           parsedSession.tokens.accessToken = dbTokens.accessToken;
-          parsedSession.tokens.expiresAt = dbTokens.expiresAt;
+          parsedSession.tokens.expiresAt = dbTokens.expiresAt!.getTime();
           await session.update(
             "twitter_session",
             JSON.stringify(parsedSession)
@@ -89,12 +92,15 @@ export async function getTwitterClient(
           if (!refreshToken) {
             throw Error("Error: Twitter Refresh token is undefined");
           }
-          await userTokensService.refreshUserTokens({
-            userId: userData.id,
-            accessToken,
-            refreshToken,
-            expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
-          });
+
+          // Update social account tokens
+          if (dbTokens) {
+            await updateSocialAccountTokens(dbTokens.id, {
+              accessToken,
+              refreshToken,
+              expiresAt: new Date(Date.now() + expiresIn * 1000),
+            });
+          }
 
           const v2Client = new TwitterApi(accessToken);
 

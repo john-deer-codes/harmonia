@@ -121,6 +121,7 @@ export default function SocialAccountsSettings({
   const [newAlias, setNewAlias] = useState("");
   const [showAddAccountDialog, setShowAddAccountDialog] = useState(false);
   const [hoveredAccount, setHoveredAccount] = useState<string | null>(null);
+  const [editAliasDialogOpen, setEditAliasDialogOpen] = useState(false);
 
   useEffect(() => {
     fetchSocialAccounts();
@@ -519,7 +520,16 @@ export default function SocialAccountsSettings({
                       </Button>
                     )}
 
-                    <Dialog>
+                    <Dialog
+                      open={editAliasDialogOpen}
+                      onOpenChange={(open) => {
+                        setEditAliasDialogOpen(open);
+                        if (!open) {
+                          setEditingAccount(null);
+                          setNewAlias("");
+                        }
+                      }}
+                    >
                       <DialogTrigger asChild>
                         <Button
                           size="sm"
@@ -528,6 +538,7 @@ export default function SocialAccountsSettings({
                             e.stopPropagation();
                             setEditingAccount(account);
                             setNewAlias(account.alias || "");
+                            setEditAliasDialogOpen(true);
                           }}
                           className="border-neutral-600 text-neutral-300 hover:bg-neutral-700 hover:text-white"
                         >
@@ -560,13 +571,20 @@ export default function SocialAccountsSettings({
                           <div className="flex justify-end space-x-2">
                             <Button
                               variant="outline"
-                              onClick={() => setEditingAccount(null)}
+                              onClick={() => {
+                                setEditAliasDialogOpen(false);
+                                setEditingAccount(null);
+                                setNewAlias("");
+                              }}
                               className="border-neutral-700 text-neutral-300 hover:bg-neutral-800"
                             >
                               Cancel
                             </Button>
                             <Button
-                              onClick={handleUpdateAlias}
+                              onClick={async () => {
+                                await handleUpdateAlias();
+                                setEditAliasDialogOpen(false);
+                              }}
                               className="bg-blue-500 hover:bg-blue-600"
                             >
                               Update

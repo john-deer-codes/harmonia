@@ -32,18 +32,12 @@ import {
 } from "@/hooks/helm/campaign-management-data-access";
 import { useUserAccount } from "@/components/editor/context/account";
 
-interface CampaignApplicationsPageProps {
-  params: {
-    id: string;
-  };
-}
-
-const CampaignApplicationsPage = ({
+export default function CampaignApplicationsPage({
   params,
-}: CampaignApplicationsPageProps) => {
-  // Unwrap params if it's a Promise (Next.js 14+ convention)
-  const { id: campaignId } =
-    typeof params.then === "function" ? React.use(params) : params;
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id: campaignId } = React.use(params);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -130,9 +124,7 @@ const CampaignApplicationsPage = ({
   useEffect(() => {
     if (campaign && currentTeamId) {
       // Use ownerId or ownerTeamId depending on your campaign object
-      const isOwner =
-        campaign.ownerId === currentTeamId ||
-        campaign.ownerTeamId === currentTeamId;
+      const isOwner = campaign.ownerId === currentTeamId;
       setIsOwnershipVerified(isOwner);
     } else {
       setIsOwnershipVerified(false);
@@ -453,7 +445,7 @@ const CampaignApplicationsPage = ({
       </div>
     </div>
   );
-};
+}
 
 // Application Card Component
 const ApplicationCard = ({
@@ -735,5 +727,3 @@ const ApplicationCard = ({
     </div>
   );
 };
-
-export default CampaignApplicationsPage;

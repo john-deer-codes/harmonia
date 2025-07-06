@@ -8,7 +8,7 @@ import { TeamRole } from "@prisma/client";
 // GET - Fetch a specific tag
 export async function GET(
   req: NextRequest,
-  { params }: { params: { tagId: string } }
+  { params }: { params: Promise<{ tagId: string }> }
 ) {
   try {
     const user = await getCurrentUser();
@@ -37,7 +37,7 @@ export async function GET(
 
     const tag = await prismaDb.tags.findFirst({
       where: {
-        id: params.tagId,
+        id: (await params).tagId,
         teamId,
       },
     });
@@ -56,7 +56,7 @@ export async function GET(
 // PUT - Update a specific tag
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { tagId: string } }
+  { params }: { params: Promise<{ tagId: string }> }
 ) {
   try {
     const user = await getCurrentUser();
@@ -84,11 +84,12 @@ export async function PUT(
     }
 
     const updateData = await req.json();
+    const tagId = (await params).tagId;
 
     // Check if tag exists and belongs to team
     const existingTag = await prismaDb.tags.findFirst({
       where: {
-        id: params.tagId,
+        id: tagId,
         teamId,
       },
     });
@@ -103,7 +104,7 @@ export async function PUT(
         where: {
           teamId,
           name: updateData.name.trim(),
-          id: { not: params.tagId },
+          id: { not: tagId },
         },
       });
 
@@ -117,7 +118,7 @@ export async function PUT(
 
     // Update the tag
     const updatedTag = await prismaDb.tags.update({
-      where: { id: params.tagId },
+      where: { id: tagId },
       data: {
         ...updateData,
         name: updateData.name?.trim() || existingTag.name,
@@ -138,7 +139,7 @@ export async function PUT(
 // DELETE - Delete a specific tag
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { tagId: string } }
+  { params }: { params: Promise<{ tagId: string }> }
 ) {
   try {
     const user = await getCurrentUser();
@@ -165,10 +166,12 @@ export async function DELETE(
       );
     }
 
+    const tagId = (await params).tagId;
+
     // Check if tag exists and belongs to team
     const existingTag = await prismaDb.tags.findFirst({
       where: {
-        id: params.tagId,
+        id: tagId,
         teamId,
       },
     });
@@ -183,7 +186,7 @@ export async function DELETE(
       await tx.slots.updateMany({
         where: {
           teamId,
-          tagId: params.tagId,
+          tagId: tagId,
         },
         data: {
           tagId: null,
@@ -193,7 +196,7 @@ export async function DELETE(
 
       // Then delete the tag
       await tx.tags.delete({
-        where: { id: params.tagId },
+        where: { id: tagId },
       });
     });
 

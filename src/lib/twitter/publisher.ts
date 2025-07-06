@@ -1,44 +1,44 @@
 // Update to /lib/twitter/publisher.ts
 import { ScheduledTweet, ScheduledThread, TokenData } from "../db/schema";
 import { TwitterApi } from "twitter-api-v2";
-import { userTokensService, publishedContentService } from "../db/services";
+import { publishedContentService } from "../db/services";
 import { getMediaIdsTuple } from "../twitter";
 import { fileStorage } from "../storage";
+import {
+  updateSocialAccountTokens,
+  getDefaultSocialAccount,
+} from "../social-accounts";
 
 export async function refreshTokenIfNeeded(
   userTokens: TokenData
 ): Promise<string> {
   const now = Date.now();
-  const tokenExpiresAt = new Date(userTokens.expiresAt).getTime();
+  const expiresAt = new Date(userTokens.expiresAt).getTime();
 
-  // If token expires in less than 5 minutes, refresh it
-  if (tokenExpiresAt - now < 5 * 60 * 1000) {
+  // If token expires within 5 minutes, refresh it
+  if (expiresAt - now < 5 * 60 * 1000) {
     const client = new TwitterApi({
       clientId: process.env.TWITTER_CLIENT_ID!,
       clientSecret: process.env.TWITTER_CLIENT_SECRET!,
     });
 
-    try {
-      const { accessToken, refreshToken, expiresIn } =
-        await client.refreshOAuth2Token(userTokens.refreshToken);
+    const { accessToken, refreshToken, expiresIn } =
+      await client.refreshOAuth2Token(userTokens.refreshToken);
 
-      if (!refreshToken) {
-        throw new Error("No refresh token returned from Twitter API");
-      }
-
-      // Update tokens in database (accessToken, refreshToken, expiresAt)
-      await userTokensService.refreshUserTokens({
-        userId: userTokens.userId,
+    // Get the Twitter social account to update tokens
+    const twitterAccount = await getDefaultSocialAccount(
+      userTokens.userId,
+      "twitter"
+    );
+    if (twitterAccount) {
+      await updateSocialAccountTokens(twitterAccount.id, {
         accessToken,
         refreshToken,
-        expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
+        expiresAt: new Date(Date.now() + expiresIn * 1000),
       });
-
-      return accessToken;
-    } catch (error) {
-      console.error("Error refreshing token:", error);
-      throw error;
     }
+
+    return accessToken;
   }
 
   return userTokens.accessToken;

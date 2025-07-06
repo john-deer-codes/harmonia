@@ -39,9 +39,8 @@ const nextConfig = {
       },
     ],
   },
-  experimental: {
-    serverComponentsExternalPackages: [`require-in-the-middle`],
-  },
+
+  serverExternalPackages: [`require-in-the-middle`, "twitter-api-v2"],
 };
 
 export default nextConfig;

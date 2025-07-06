@@ -25,9 +25,7 @@ export class PrismaContentApprovalsService {
         status: approval.status,
         requiredApprovals: approval.requiredApprovals,
         currentApprovals: approval.currentApprovals,
-        approvers: approval.approvers
-          ? JSON.stringify(approval.approvers)
-          : null,
+        approvers: approval.approvers ? JSON.stringify(approval.approvers) : [],
         rejectionReason: approval.rejectionReason || null,
         transactionSignature: approval.transactionSignature || null,
       },

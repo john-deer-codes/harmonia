@@ -4,7 +4,7 @@ import { twitterUserPoolService } from "@/lib/db/services";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { userId: string } }
+  { params }: { params: Promise<{ userId: string }> }
 ) {
   try {
     const { searchParams } = new URL(request.url);
@@ -12,7 +12,7 @@ export async function GET(
     const offset = parseInt(searchParams.get("offset") || "0");
 
     const following = await twitterUserPoolService.getUserFollowing(
-      params.userId,
+      (await params).userId,
       limit,
       offset
     );

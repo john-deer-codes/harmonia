@@ -8,7 +8,7 @@ import { TeamRole } from "@prisma/client";
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { slotId: string } }
+  { params }: { params: Promise<{ slotId: string }> }
 ) {
   try {
     const user = await getCurrentUser();
@@ -34,10 +34,12 @@ export async function POST(
         { status: 403 }
       );
     }
+
+    const slotId = (await params).slotId;
     // Check if slot exists and belongs to the team
     const existingSlot = await prismaDb.slots.findUnique({
       where: {
-        id: params.slotId,
+        id: slotId,
         teamId,
       },
     });
@@ -46,7 +48,7 @@ export async function POST(
     }
     // Update the slot with the blockchain ID
     await prismaDb.slots.update({
-      where: { id: params.slotId },
+      where: { id: slotId },
       data: {
         blockchainSlotId,
         updatedAt: new Date().toISOString(),

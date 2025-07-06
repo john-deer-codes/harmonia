@@ -271,7 +271,6 @@ export async function handleOAuth2Callback(request: NextRequest) {
       expiresIn,
     } = await oauth2Client.loginWithOAuth2({
       code,
-      // codeVerifier: stateData.codeVerifier,
       codeVerifier,
       redirectUri: `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/twitter/oauth2/callback`,
     });
@@ -280,18 +279,7 @@ export async function handleOAuth2Callback(request: NextRequest) {
 
     // Get user data
     const loggedClient = new TwitterApi(oauth2AccessToken);
-    // const { data: userData } = await loggedClient.v2.me({
-    //   "user.fields": [
-    //     "name",
-    //     "username",
-    //     "profile_image_url",
-    //     "verified",
-    //     "verified_type",
-    //     "profile_banner_url",
-    //     "public_metrics",
-    //     "subscription_type",
-    //   ],
-    // });
+ 
 
     const resp = await loggedClient.v2.get("users/me", {
       "user.fields": [

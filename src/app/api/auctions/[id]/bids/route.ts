@@ -4,13 +4,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { auctionService } from "@/lib/db/services";
 
-// GET /api/auctions/:id/bids - Get bids for an auction
+// GET /api/auctions/[id]/bids - Get all bids for an auction
 export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: string } }
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id: auctionId } = await params;
   try {
-    const auctionId = params.id;
     if (!auctionId) {
       return NextResponse.json(
         { error: "Auction ID required" },
@@ -18,7 +18,7 @@ export async function GET(
       );
     }
 
-    const { searchParams } = new URL(req.url);
+    const { searchParams } = new URL(request.url);
     const limit = searchParams.get("limit")
       ? parseInt(searchParams.get("limit")!)
       : 10;
@@ -32,7 +32,7 @@ export async function GET(
     });
     return NextResponse.json(bids);
   } catch (error) {
-    console.error(`Error fetching bids for auction ${params.id}:`, error);
+    console.error(`Error fetching bids for auction ${auctionId}:`, error);
     return NextResponse.json(
       { error: "Failed to fetch bids" },
       { status: 500 }
@@ -40,19 +40,19 @@ export async function GET(
   }
 }
 
-// POST /api/auctions/:id/bids - Place a bid
+// POST /api/auctions/[id]/bids - Create a new bid
 export async function POST(
-  req: NextRequest,
-  { params }: { params: { id: string } }
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id: auctionId } = await params;
   try {
     const userSession = await getCurrentUserWithSocialAccounts();
     if (!userSession) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const auctionId = params.id;
-    const body = await req.json();
+    const body = await request.json();
 
     const { amount, bidderTeamId, blockchainBidId, blockchainTxId } = body;
 
@@ -114,7 +114,7 @@ export async function POST(
       );
     }
   } catch (error) {
-    console.error(`Error placing bid on auction ${params.id}:`, error);
+    console.error(`Error placing bid on auction ${auctionId}:`, error);
     if (error instanceof Error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }

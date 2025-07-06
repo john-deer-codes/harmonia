@@ -4,11 +4,11 @@ import { twitterUserPoolService } from "@/lib/db/services";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { userId: string } }
+  { params }: { params: Promise<{ userId: string }> }
 ) {
   try {
     const status = await twitterUserPoolService.getUserSyncStatus(
-      params.userId
+      (await params).userId
     );
 
     return NextResponse.json(status);

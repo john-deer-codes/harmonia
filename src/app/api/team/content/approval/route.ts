@@ -2,12 +2,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import {
-  draftThreadsService,
   contentApprovalsService,
   teamInvitesService,
   sharedDraftsService,
   notificationService,
-  userTokensService,
 } from "@/lib/db/services";
 import { nanoid } from "nanoid";
 import { DraftStatus } from "@/types/drafts";

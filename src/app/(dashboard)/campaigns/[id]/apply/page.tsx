@@ -47,6 +47,7 @@ import toast from "react-hot-toast";
 import { draftStorage, TwitterUserDetails } from "@/utils/localStorage";
 import { ca } from "date-fns/locale";
 import { useUserAccount } from "@/components/editor/context/account";
+import React from "react";
 
 // Simplified form interface
 interface ApplicationFormData {
@@ -78,8 +79,9 @@ function calculateMaxPerformanceBonus(campaign: Campaign | null): number {
 export default function CampaignApplication({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id: campaignId } = React.use(params);
   const router = useRouter();
   const { connected } = useWallet();
   const transactionToast = useTransactionToast();
@@ -91,7 +93,7 @@ export default function CampaignApplication({
     isLoading: isCampaignLoading,
     error: campaignError,
   } = useCampaign({
-    campaignId: params.id,
+    campaignId,
   });
 
   const { mutateAsync: applyToCampaign, isPending: isSubmitting } =
@@ -291,7 +293,7 @@ export default function CampaignApplication({
       const validMediaLinks = formData.mediaLinks.filter((link) => link.trim());
       // Submit application
       await applyToCampaign({
-        campaignId: params.id,
+        campaignId,
         pitch: formData.pitch,
         mediaLinks: validMediaLinks,
         engagementStats: {
@@ -398,7 +400,7 @@ export default function CampaignApplication({
               Campaign owners cannot apply to their own campaigns.
             </p>
             <Button
-              onClick={() => router.push(`/campaigns/${params.id}`)}
+              onClick={() => router.push(`/campaigns/${campaignId}`)}
               className="bg-blue-600 hover:bg-blue-700 text-white"
             >
               Manage Campaign

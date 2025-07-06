@@ -169,7 +169,6 @@ export * from "./verification_codes";
 
 // Content services
 export * from "./content_service";
-export * from "./draft_tweet";
 export * from "./published_content";
 export * from "./scheduled_threads";
 export * from "./shared_draft";

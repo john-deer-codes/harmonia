@@ -70,6 +70,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/utils/ts-merge";
+import React from "react";
 
 // Helper for rendering summary values
 function renderSummaryValue(value: any) {
@@ -81,12 +82,13 @@ function renderSummaryValue(value: any) {
 export default function EditCampaignPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id: campaignId } = React.use(params);
   const router = useRouter();
   const { publicKey, connected } = useWallet();
   const transactionToast = useTransactionToast();
-  const { data: campaign, isLoading } = useCampaign({ campaignId: params.id });
+  const { data: campaign, isLoading } = useCampaign({ campaignId });
 
   // State for all editable fields (mirroring create page, but prefilled)
   const [campaignName, setCampaignName] = useState("");
@@ -196,7 +198,7 @@ export default function EditCampaignPage({
   // PATCH mutation
   const mutation = useMutation({
     mutationFn: async (updates: any) => {
-      const res = await fetch(`/api/campaigns/${params.id}`, {
+      const res = await fetch(`/api/campaigns/${campaignId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updates),
@@ -209,7 +211,7 @@ export default function EditCampaignPage({
     },
     onSuccess: () => {
       toast.success("Campaign updated!");
-      router.push(`/campaigns/${params.id}`);
+      router.push(`/campaigns/${campaignId}`);
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to update campaign");
@@ -659,7 +661,7 @@ export default function EditCampaignPage({
             <CardFooter className="flex justify-between border-t border-neutral-800 pt-6">
               <Button
                 variant="outline"
-                onClick={() => router.push(`/campaigns/${params.id}`)}
+                onClick={() => router.push(`/campaigns/${campaignId}`)}
                 className="bg-transparent border-neutral-700 text-neutral-300 hover:bg-neutral-800"
               >
                 Cancel

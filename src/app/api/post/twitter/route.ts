@@ -8,7 +8,7 @@
 // } from "@/lib/twitter";
 // import { TweetMedia } from "@/types/tweet";
 // import { NextRequest, NextResponse } from "next/server";
-// import { userTokensService, publishedContentService } from "@/lib/services";
+// import {  publishedContentService } from "@/lib/services";
 
 // interface TweetData {
 //   content: string;
@@ -283,9 +283,9 @@ import {
   uploadTwitterMedia,
   getMediaIdsTuple,
 } from "@/lib/twitter";
-import { TweetMedia } from "@/types/drafts";
 import { NextRequest, NextResponse } from "next/server";
-import { userTokensService } from "@/lib/db/services";
+import { getDefaultSocialAccount } from "@/lib/social-accounts";
+// import { TweetMedia } from "@/types/tweet";
 
 interface TweetData {
   content: string;
@@ -317,8 +317,9 @@ export async function POST(request: NextRequest) {
       }
 
       // Check database for fresh tokens
-      const dbTokens = await userTokensService.getUserTokens(
-        parsedSession.userData.id
+      const dbTokens = await getDefaultSocialAccount(
+        parsedSession.userData.id,
+        "twitter"
       );
       if (!dbTokens) {
         return NextResponse.json(

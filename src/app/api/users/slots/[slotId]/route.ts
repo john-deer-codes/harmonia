@@ -8,15 +8,17 @@ import { TeamRole } from "@prisma/client";
 // GET - Fetch a specific slot
 export async function GET(
   req: NextRequest,
-  { params }: { params: { slotId: string } }
+  { params }: { params: Promise<{ slotId: string }> }
 ): Promise<NextResponse> {
   try {
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const slotId = (await params).slotId;
     const slot = await prismaDb.slots.findUnique({
-      where: { id: params.slotId },
+      where: { id: slotId },
     });
     if (!slot) {
       return NextResponse.json({ error: "Slot not found" }, { status: 404 });
@@ -46,16 +48,17 @@ export async function GET(
 // PUT - Update a specific slot
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { slotId: string } }
+  { params }: { params: Promise<{ slotId: string }> }
 ): Promise<NextResponse> {
   try {
     const user = await getCurrentUser();
+    const slotId = (await params).slotId;
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const updateData = await req.json();
     const slot = await prismaDb.slots.findUnique({
-      where: { id: params.slotId },
+      where: { id: slotId },
     });
     if (!slot) {
       return NextResponse.json({ error: "Slot not found" }, { status: 404 });
@@ -93,7 +96,7 @@ export async function PUT(
                 ? new Date(updateData.specificDate)
                 : null
               : slot.specificDate,
-          id: { not: params.slotId },
+          id: { not: slotId },
         },
       });
       if (conflictSlot) {
@@ -139,7 +142,7 @@ export async function PUT(
 
     // Update the slot
     const updatedSlot = await prismaDb.slots.update({
-      where: { id: params.slotId },
+      where: { id: slotId },
       data: updateFields,
     });
     return NextResponse.json(updatedSlot);
@@ -155,15 +158,16 @@ export async function PUT(
 // DELETE - Delete a specific slot
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { slotId: string } }
+  { params }: { params: Promise<{ slotId: string }> }
 ): Promise<NextResponse> {
   try {
     const user = await getCurrentUser();
+    const slotId = (await params).slotId;
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const slot = await prismaDb.slots.findUnique({
-      where: { id: params.slotId },
+      where: { id: slotId },
       include: {
         drafts: true,
         scheduled_posts: true,
@@ -204,7 +208,7 @@ export async function DELETE(
     }
     // Delete the slot
     await prismaDb.slots.delete({
-      where: { id: params.slotId },
+      where: { id: slotId },
     });
     return NextResponse.json({ success: true });
   } catch (error) {

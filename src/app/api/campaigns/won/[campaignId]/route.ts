@@ -11,7 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { campaignId: string } }
+  { params }: { params: Promise<{ campaignId: string }> }
 ) {
   try {
     // Get user data from session
@@ -20,7 +20,8 @@ export async function GET(
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    if (!params.campaignId) {
+    const campaignId = (await params).campaignId;
+    if (!campaignId) {
       return NextResponse.json(
         { message: "Campaign ID is required" },
         { status: 400 }
@@ -39,7 +40,7 @@ export async function GET(
 
     // TODO: Update getWonCampaignBidWithUser to be team-based if needed
     const result = await campaignService.getWonCampaignBidWithTeam(
-      params.campaignId,
+      campaignId,
       teamId
     );
 
@@ -63,7 +64,7 @@ export async function GET(
 // PATCH /api/campaigns/won/[campaignId] - Submit for review, send back for revisions, or approve content
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { campaignId: string } }
+  { params }: { params: Promise<{ campaignId: string }> }
 ) {
   try {
     const session = await getCurrentUser();
@@ -91,7 +92,7 @@ export async function PATCH(
     const wonCampaignParticipant =
       await prismaDb.campaign_participants.findFirst({
         where: {
-          campaignId: params.campaignId,
+          campaignId: (await params).campaignId,
           teamId: teamId,
         },
         include: {

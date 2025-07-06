@@ -5,19 +5,19 @@ import { NextRequest, NextResponse } from "next/server";
 
 // GET /api/auctions/:id - Get auction details
 export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: string } }
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   try {
-    const auctionId = params.id;
-    if (!auctionId) {
+    if (!id) {
       return NextResponse.json(
         { error: "Auction ID required" },
         { status: 400 }
       );
     }
 
-    const auction = await auctionService.getAuctionById(auctionId);
+    const auction = await auctionService.getAuctionById(id);
     if (!auction) {
       return NextResponse.json({ error: "Auction not found" }, { status: 404 });
     }
@@ -26,7 +26,7 @@ export async function GET(
 
     return NextResponse.json(auction);
   } catch (error) {
-    console.error(`Error fetching auction ${params.id}:`, error);
+    console.error(`Error fetching auction ${id}:`, error);
     return NextResponse.json(
       { error: "Failed to fetch auction" },
       { status: 500 }
@@ -37,15 +37,16 @@ export async function GET(
 // PATCH /api/auctions/:id - Update auction
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const auctionId = (await params).id;
+
   try {
     const userSession = await getCurrentUserWithSocialAccounts();
     if (!userSession) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const auctionId = params.id;
     const body = await req.json();
 
     const auction = await auctionService.getAuctionById(auctionId);
@@ -86,7 +87,7 @@ export async function PUT(
     await auctionService.updateAuction(auctionId, body);
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error(`Error updating auction ${params.id}:`, error);
+    console.error(`Error updating auction ${auctionId}:`, error);
     return NextResponse.json(
       { error: "Failed to update auction" },
       { status: 500 }
@@ -97,15 +98,15 @@ export async function PUT(
 // DELETE /api/auctions/:id - Cancel auction
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const auctionId = (await params).id;
+
   try {
     const userSession = await getCurrentUserWithSocialAccounts();
     if (!userSession) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
-
-    const auctionId = params.id;
 
     // Get the actual auction from database to get the creatorTeamId
     const auctionFromDb = await prismaDb.auctions.findUnique({
@@ -139,7 +140,7 @@ export async function DELETE(
     await auctionService.cancelAuction(auctionId, teamMembership.teamId);
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error(`Error deleting auction ${params.id}:`, error);
+    console.error(`Error deleting auction ${auctionId}:`, error);
     return NextResponse.json(
       { error: "Failed to delete auction" },
       { status: 500 }
