@@ -126,6 +126,7 @@ export default function PlayGround({
     deleteDraft,
     isCommentsVisible,
     toggleComments,
+    showEditor,
   } = useEditor();
 
   const {
@@ -522,37 +523,6 @@ export default function PlayGround({
     saveDraft,
     getCurrentSocialAccount,
   ]);
-
-  // Handle Twitter connection success
-  useEffect(() => {
-    const success = searchParams.get("success");
-    const error = searchParams.get("error");
-
-    if (success === "twitter_connected" && !hasAutoSavedAfterTwitterConnect) {
-      // Auto-save after Twitter connection
-      handleSaveAsDraft();
-      setHasAutoSavedAfterTwitterConnect(true);
-    } else if (error) {
-      let errorMessage = "Failed to connect Twitter account";
-      switch (error) {
-        case "twitter_auth_failed":
-          errorMessage = "Twitter authentication failed";
-          break;
-        case "no_auth_code":
-          errorMessage = "No authorization code received";
-          break;
-        case "not_authenticated":
-          errorMessage = "Please sign in first";
-          break;
-        case "twitter_connection_failed":
-          errorMessage = "Failed to connect Twitter account";
-          break;
-        default:
-          errorMessage = `Error: ${error}`;
-      }
-      toast.error(errorMessage);
-    }
-  }, [searchParams, hasAutoSavedAfterTwitterConnect, handleSaveAsDraft]);
 
   // Adjust textarea heights when content changes
   useEffect(() => {

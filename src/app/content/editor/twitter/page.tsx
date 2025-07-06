@@ -22,10 +22,12 @@ import {
 import { PromptCategoriesModal } from "@/components/WritingPrompt/PromptCategoriesModal";
 import { PromptExamplesModal } from "@/components/WritingPrompt/PromptExamplesModal";
 import { useSearchParams } from "next/navigation";
+import { v4 as uuidv4 } from "uuid";
 
 import { draftStorage } from "@/utils/localStorage";
 import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
 import { EmojiProvider } from "@/components/editor/context/EmojiContext";
+import { DraftStatus } from "@/types/drafts";
 
 function TwitterEditorContent() {
   const {
@@ -36,9 +38,18 @@ function TwitterEditorContent() {
     toggleMetadataTab,
     toggleComments,
     showEditor,
+    getDraftById,
+    saveDraft,
+    deleteDraft,
   } = useEditor();
-  const { isLoading, socialAccounts, email, name, profileImageUrl } =
-    useUserAccount();
+  const {
+    isLoading,
+    socialAccounts,
+    email,
+    name,
+    profileImageUrl,
+    socialAccountTeamMemberships,
+  } = useUserAccount();
   const [isMobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const {
     selectedPrompt,
@@ -76,7 +87,7 @@ function TwitterEditorContent() {
     setReminderDisabled(true);
   };
 
-  // Periodic reminder effect - show modal every 1 minute if conditions are met
+  // Periodic reminder effect - show modal every 3 minutes if conditions are met
   useEffect(() => {
     // Don't set up reminders if user has Twitter or disabled reminders
     if (hasTwitterAccount || reminderDisabled || !totalCharacterCount) {
@@ -94,7 +105,7 @@ function TwitterEditorContent() {
         ) {
           setShowConnectTwitterModal(true);
         }
-      }, 60000); // 60 seconds = 1 minute
+      }, 180000); // 180 seconds = 3 minutes
 
       return () => clearInterval(reminderInterval);
     }
@@ -186,6 +197,77 @@ function TwitterEditorContent() {
     // Show success toast
     toast.success("Content loaded successfully");
   };
+
+  // MIGRATION LOGIC: Move guest draft to Twitter account after connect
+  useEffect(() => {
+    async function migrateAnyGuestDraft() {
+      const twitterConnected = searchParams.get("twitter_connected");
+      if (twitterConnected !== "true") return;
+      // Find ANY guest draft
+      const allDrafts = await draftStorage.getContents();
+      const guestDraft = allDrafts.find((d) => d.socialAccountId === "guest");
+      if (guestDraft) {
+        // Find first Twitter account and team
+        const firstTwitterAccount = socialAccounts?.find(
+          (a) => a.provider === "twitter"
+        );
+        let firstTeamId;
+        if (firstTwitterAccount && socialAccountTeamMemberships) {
+          const membership = socialAccountTeamMemberships.find(
+            (m) => m.socialAccount.id === firstTwitterAccount.id
+          );
+          if (membership && membership.teams.length > 0) {
+            firstTeamId = membership.teams[0].id;
+          }
+        }
+        if (!firstTwitterAccount || !firstTeamId) return;
+        const newDraftId = `content-${uuidv4()}`;
+        const newDraft: import("@/types/drafts").Content = {
+          id: newDraftId,
+          socialAccountId: firstTwitterAccount.id,
+          provider: "twitter",
+          posts: guestDraft.posts.map((post, idx) => ({
+            id: `post-${uuidv4()}`,
+            content: post.content,
+            media: post.media ? { ...post.media } : { mediaIds: [] },
+            position: idx,
+          })),
+          status: "draft" as DraftStatus,
+          teamId: firstTeamId,
+          scheduledFor: undefined,
+          requiresApproval: false,
+          tags: [],
+          checklist: [],
+          slotId: undefined,
+          campaignId: undefined,
+          metadata: {},
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        await saveDraft(newDraft, true);
+        showEditor(newDraftId);
+        await deleteDraft(guestDraft.id, "content");
+        toast.success("Draft migrated to your Twitter account and team!");
+      } else {
+        // ELSE LOGIC: auto-save any open non-guest draft after Twitter connect
+        // Find the currently open draft
+        const openDraftId = editorState.selectedDraftId;
+        if (openDraftId) {
+          const openDraft = await getDraftById(openDraftId, "content");
+          if (openDraft && openDraft.socialAccountId !== "guest") {
+            await saveDraft(openDraft, true);
+            toast.success("Draft auto-saved after Twitter connect!");
+          }
+        }
+      }
+    }
+    migrateAnyGuestDraft();
+  }, [
+    searchParams,
+    socialAccounts,
+    // socialAccountTeamMemberships,
+    // editorState.selectedDraftId,
+  ]);
 
   // Allow loading to complete for both authenticated and unauthenticated users
   if (isLoading) {

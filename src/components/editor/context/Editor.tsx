@@ -14,6 +14,7 @@ import { useTeam } from "./TeamContext";
 import { mapTabToTweetStatus, Tab } from "@/utils/tweetUtils";
 import { userPreferencesManager } from "@/utils/preferencesManager";
 import { useUserAccount } from "./account";
+import { toast } from "react-hot-toast";
 
 type EditorState = {
   isVisible: boolean;
@@ -189,9 +190,12 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
           const socialAccountId = currentSocialAccount?.id;
 
           if (!socialAccountId) {
-            console.error("Cannot create content: No social account available");
-            // You could show a toast notification here or redirect to account setup
-            return;
+            console.warn(
+              "No social account available, creating draft as guest"
+            );
+            toast.error(
+              "You can start writing, but connect a social account to save and publish."
+            );
           }
 
           const contentId = `content-${uuidv4()}`;
@@ -199,7 +203,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
 
           const newContent: Content = {
             id: contentId,
-            socialAccountId,
+            socialAccountId: socialAccountId || "guest",
             provider: "twitter",
             posts: [
               {

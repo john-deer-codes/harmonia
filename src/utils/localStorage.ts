@@ -205,12 +205,15 @@ export class DraftStorage {
       (acc) => acc.id
     );
 
+    // Also include "guest" drafts for this user (temporary drafts before account connection)
+    const allSocialAccountIds = [...userSocialAccountIds, "guest"];
+
     // console.log("🔍 User social account IDs:", userSocialAccountIds);
 
-    // Get all content belonging to any of the user's social accounts
+    // Get all content belonging to any of the user's social accounts or guest drafts
     const allUserContent = await this.db.contents
       .where("socialAccountId")
-      .anyOf(userSocialAccountIds)
+      .anyOf(allSocialAccountIds)
       .toArray();
 
     // console.log("🔍 Found content:", {
@@ -230,9 +233,12 @@ export class DraftStorage {
     // Filter by team if specified
     if (teamId && teamId !== "all") {
       if (teamId === userId) {
-        // Personal team - show content without teamId or with teamId === userId
+        // Personal team - show content without teamId, with teamId === userId, or guest drafts
         filteredContent = allUserContent.filter(
-          (content) => !content.teamId || content.teamId === userId
+          (content) =>
+            !content.teamId ||
+            content.teamId === userId ||
+            content.socialAccountId === "guest"
         );
         // console.log("🔍 Personal team filter result:", filteredContent.length);
       } else {
@@ -263,8 +269,11 @@ export class DraftStorage {
             return false;
           }
 
-          // If the content's socialAccountId is one of the user's accounts, include it
-          if (userSocialAccountIds.includes(content.socialAccountId)) {
+          // If the content's socialAccountId is one of the user's accounts or a guest draft, include it
+          if (
+            userSocialAccountIds.includes(content.socialAccountId) ||
+            content.socialAccountId === "guest"
+          ) {
             // console.log("🔍 Content included - user's social account:", {
             //   contentId: content.id,
             //   contentSocialAccountId: content.socialAccountId,
@@ -288,10 +297,10 @@ export class DraftStorage {
           }
 
           // If no team membership data but content is assigned to this team
-          // and belongs to user's social accounts, include it (fallback)
-          const fallbackIncluded = userSocialAccountIds.includes(
-            content.socialAccountId
-          );
+          // and belongs to user's social accounts or is a guest draft, include it (fallback)
+          const fallbackIncluded =
+            userSocialAccountIds.includes(content.socialAccountId) ||
+            content.socialAccountId === "guest";
           // console.log("🔍 Content fallback check:", {
           //   contentId: content.id,
           //   contentSocialAccountId: content.socialAccountId,
