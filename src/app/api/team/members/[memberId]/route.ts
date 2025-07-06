@@ -7,7 +7,7 @@ import { prismaDb } from "@/lib/db/prisma_service";
 // Update member role
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { memberId: string } }
+  { params }: { params: Promise<{ memberId: string }> }
 ) {
   try {
     const session = await getCurrentUser();
@@ -15,7 +15,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { memberId } = params;
+    const { memberId } = await params;
     const { role, teamId } = await req.json();
 
     // Get user's social account for this team context
@@ -62,7 +62,7 @@ export async function PATCH(
 // Remove member from team
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { memberId: string } }
+  { params }: { params: Promise<{ memberId: string }> }
 ) {
   try {
     const session = await getCurrentUser();
@@ -105,7 +105,7 @@ export async function DELETE(
       );
     }
 
-    const { memberId } = params;
+    const { memberId } = await params;
 
     // First, find the member record to get its teamId
     const memberRecord = await prismaDb.team_members.findUnique({

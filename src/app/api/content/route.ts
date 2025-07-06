@@ -212,21 +212,21 @@ export async function POST(req: NextRequest) {
       metadata,
     } = body;
 
-    // console.log({
-    //   id,
-    //   socialAccountId,
-    //   provider,
-    //   posts,
-    //   status,
-    //   slotId,
-    //   tags,
-    //   campaignId,
-    //   teamId,
-    //   scheduledFor,
-    //   requiresApproval,
-    //   checklist,
-    //   metadata,
-    // });
+    console.log({
+      id,
+      socialAccountId,
+      provider,
+      posts,
+      status,
+      slotId,
+      tags,
+      campaignId,
+      teamId,
+      scheduledFor,
+      requiresApproval,
+      checklist,
+      metadata,
+    });
 
     // Validate required fields
     if (!socialAccountId || !provider || !posts || !Array.isArray(posts)) {
@@ -254,6 +254,9 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    console.log("socialAccountId", socialAccountId);
+    console.log("session.user.id", session.user.id);
+
     // Verify the social account belongs to the current user
     const socialAccount = await prismaDb.social_accounts.findFirst({
       where: {
@@ -264,6 +267,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!socialAccount) {
+      console.log("Social account not found or access denied");
       return NextResponse.json(
         { error: "Social account not found or access denied" },
         { status: 403 }
@@ -280,6 +284,7 @@ export async function POST(req: NextRequest) {
       });
 
       if (!teamMembership) {
+        console.log("You don't have access to this team");
         return NextResponse.json(
           { error: "You don't have access to this team" },
           { status: 403 }

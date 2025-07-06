@@ -6,15 +6,15 @@ import { campaignService } from "@/lib/db/services";
 // PATCH /api/campaigns/[id]/applications/[applicationId] - Review an application
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string; applicationId: string } }
+  { params }: { params: Promise<{ id: string; applicationId: string }> }
 ) {
+  const { id: campaignId, applicationId } = await params;
+
   try {
     const session = await getCurrentUser();
     if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
-
-    const { id: campaignId, applicationId } = params;
 
     // Verify campaign exists and user owns it
     const campaign = await campaignService.getCampaignById(campaignId);
@@ -127,7 +127,7 @@ export async function PATCH(
     }
   } catch (error: any) {
     console.error(
-      `Error in PATCH /api/campaigns/${params.id}/applications/${params.applicationId}:`,
+      `Error in PATCH /api/campaigns/${campaignId}/applications/${applicationId}:`,
       error
     );
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -137,15 +137,15 @@ export async function PATCH(
 // GET /api/campaigns/[id]/applications/[applicationId] - Get specific application details
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string; applicationId: string } }
+  { params }: { params: Promise<{ id: string; applicationId: string }> }
 ) {
+  const { id: campaignId, applicationId } = await params;
+
   try {
     const session = await getCurrentUser();
     if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
-
-    const { id: campaignId, applicationId } = params;
 
     // Verify campaign exists and user owns it
     const campaign = await campaignService.getCampaignById(campaignId);
@@ -183,7 +183,7 @@ export async function GET(
     return NextResponse.json(application);
   } catch (error: any) {
     console.error(
-      `Error in GET /api/campaigns/${params.id}/applications/${params.applicationId}:`,
+      `Error in GET /api/campaigns/${campaignId}/applications/${applicationId}:`,
       error
     );
     return NextResponse.json({ error: error.message }, { status: 500 });

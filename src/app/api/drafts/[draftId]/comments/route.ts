@@ -4,10 +4,10 @@ import { prismaDb } from "@/lib/db/prisma_service";
 // GET /api/drafts/[draftId]/comments – Return all comments for the given draft
 export async function GET(
   _req: NextRequest,
-  { params }: { params: { draftId: string } }
+  { params }: { params: Promise<{ draftId: string }> }
 ) {
   try {
-    const { draftId } = params;
+    const { draftId } = await params;
 
     // Find every shared draft that references this draft ID
     const sharedDrafts = await prismaDb.shared_drafts.findMany({

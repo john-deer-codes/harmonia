@@ -6,15 +6,15 @@ import { campaignService } from "@/lib/db/services";
 // PATCH /api/campaigns/[id]/content/[contentId] - Update content status
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string; contentId: string } }
+  { params }: { params: Promise<{ id: string; contentId: string }> }
 ) {
+  const { id: campaignId, contentId } = await params;
+
   try {
     const session = await getCurrentUser();
     if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
-
-    const { id: campaignId, contentId } = params;
 
     // Verify campaign exists
     const campaign = await campaignService.getCampaignById(campaignId);
@@ -229,7 +229,7 @@ export async function PATCH(
     }
   } catch (error: any) {
     console.error(
-      `Error in PATCH /api/campaigns/${params.id}/content/${params.contentId}:`,
+      `Error in PATCH /api/campaigns/${campaignId}/content/${contentId}:`,
       error
     );
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -239,15 +239,15 @@ export async function PATCH(
 // GET /api/campaigns/[id]/content/[contentId] - Get single content item
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string; contentId: string } }
+  { params }: { params: Promise<{ id: string; contentId: string }> }
 ) {
+  const { id: campaignId, contentId } = await params;
+
   try {
     const session = await getCurrentUser();
     if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
-
-    const { id: campaignId, contentId } = params;
 
     // Verify campaign exists
     const campaign = await campaignService.getCampaignById(campaignId);
@@ -285,7 +285,7 @@ export async function GET(
     return NextResponse.json(content);
   } catch (error: any) {
     console.error(
-      `Error in GET /api/campaigns/${params.id}/content/${params.contentId}:`,
+      `Error in GET /api/campaigns/${campaignId}/content/${contentId}:`,
       error
     );
     return NextResponse.json({ error: error.message }, { status: 500 });

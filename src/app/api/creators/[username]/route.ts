@@ -3,10 +3,10 @@ import { prismaDb } from "@/lib/db/prisma_service";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { username: string } }
+  { params }: { params: Promise<{ username: string }> }
 ) {
   try {
-    const { username } = params;
+    const { username } = await params;
 
     // Find social account by username (handle)
     const socialAccount = await prismaDb.social_accounts.findFirst({

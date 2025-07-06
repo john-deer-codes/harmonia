@@ -4,7 +4,7 @@ import { setDefaultSocialAccount } from "@/lib/social-accounts";
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { accountId: string } }
+  { params }: { params: Promise<{ accountId: string }> }
 ) {
   try {
     const session = await getCurrentUser();
@@ -12,7 +12,7 @@ export async function POST(
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { accountId } = params;
+    const { accountId } = await params;
     await setDefaultSocialAccount(session.user.id, accountId);
 
     return NextResponse.json({ success: true });

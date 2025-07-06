@@ -7,10 +7,10 @@ import { getCurrentUser } from "@/lib/session";
 // Verify invite token
 export async function GET(
   req: NextRequest,
-  { params }: { params: { token: string } }
+  { params }: { params: Promise<{ token: string }> }
 ) {
   try {
-    const { token } = params;
+    const { token } = await params;
     const payload = verifyInviteToken(token);
 
     if (!payload) {
@@ -46,7 +46,7 @@ export async function GET(
 // Accept invite
 export async function POST(
   req: NextRequest,
-  { params }: { params: { token: string } }
+  { params }: { params: Promise<{ token: string }> }
 ) {
   try {
     const session = await getCurrentUser();
@@ -54,7 +54,7 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { token } = params;
+    const { token } = await params;
 
     try {
       // Accept invite by email - the service will automatically find the matching social account by handle
@@ -93,7 +93,7 @@ export async function POST(
 // Revoke invite
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { token: string } }
+  { params }: { params: Promise<{ token: string }> }
 ) {
   try {
     const session = await getCurrentUser();
@@ -101,7 +101,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { token } = params;
+    const { token } = await params;
 
     await teamInvitesService.revokeInvite(token);
     return NextResponse.json({ success: true });
