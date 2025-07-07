@@ -527,11 +527,13 @@ export function useCreateAuction() {
       basePrice: number;
       startsAt: number;
       duration: number;
+      endsAt: number;
       nftRequired: boolean;
       nftCollection?: PublicKey;
       maxRevisions: number;
       visibility: string;
       creatorTeamId: string;
+      socialAccountId: string; // Add this
     }) => {
       if (!wallet) throw new Error("Wallet not connected");
 
@@ -546,7 +548,9 @@ export function useCreateAuction() {
             ...auctionData,
             basePrice: auctionData.basePrice * 1_000_000, // Convert to lamports
             startsAt: new Date(auctionData.startsAt * 1000).toISOString(),
+            endsAt: new Date(auctionData.endsAt * 1000).toISOString(),
             nftCollectionId: auctionData.nftCollection?.toString(),
+            socialAccountId: auctionData.socialAccountId, // Ensure this is sent
           }),
         });
 

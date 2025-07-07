@@ -192,6 +192,15 @@ const AuctionDetails = () => {
       return;
     }
 
+    // Prevent placing bids if auction has ended
+    if (
+      auctionDetails?.status === "ended" ||
+      auctionDetails?.endsIn === "Ended"
+    ) {
+      setError("This auction has ended. You cannot place a bid.");
+      return;
+    }
+
     // Check if the auction is NFT-gated and the user doesn't have the required NFT
     if (auctionDetails?.visibility === "nft-gated" && !hasRequiredNFT) {
       setError("You need to own the required NFT to place a bid");
@@ -683,15 +692,26 @@ const AuctionDetails = () => {
                   <>
                     <button
                       onClick={() => setShowBidForm(!showBidForm)}
-                      disabled={!connected}
+                      disabled={
+                        !connected ||
+                        auctionDetails.status === "ended" ||
+                        auctionDetails.endsIn === "Ended"
+                      }
                       className={`w-full ${
-                        !connected
+                        !connected ||
+                        auctionDetails.status === "ended" ||
+                        auctionDetails.endsIn === "Ended"
                           ? "bg-blue-700 opacity-70 cursor-not-allowed"
                           : "bg-blue-500 hover:bg-blue-600"
                       } text-white py-3 px-4 rounded-full font-medium flex items-center justify-center mb-4 transition-colors`}
                     >
                       <DollarSign className="mr-1 h-5 w-5" />
-                      {!connected ? "Connect Wallet to Bid" : "Place Bid"}
+                      {!connected
+                        ? "Connect Wallet to Bid"
+                        : auctionDetails.status === "ended" ||
+                            auctionDetails.endsIn === "Ended"
+                          ? "Auction Ended"
+                          : "Place Bid"}
                     </button>
 
                     {showBidForm && (
@@ -726,9 +746,17 @@ const AuctionDetails = () => {
                         <div className="flex justify-end">
                           <button
                             onClick={handlePlaceBid}
-                            disabled={submitting || isBidding}
+                            disabled={
+                              submitting ||
+                              isBidding ||
+                              auctionDetails.status === "ended" ||
+                              auctionDetails.endsIn === "Ended"
+                            }
                             className={`${
-                              submitting || isBidding
+                              submitting ||
+                              isBidding ||
+                              auctionDetails.status === "ended" ||
+                              auctionDetails.endsIn === "Ended"
                                 ? "bg-blue-700 cursor-not-allowed"
                                 : "bg-blue-500 hover:bg-blue-600"
                             } py-2 px-4 border border-transparent rounded-full shadow-sm text-sm font-medium text-white transition-colors flex items-center`}
@@ -738,6 +766,9 @@ const AuctionDetails = () => {
                                 <Loader2 className="animate-spin h-4 w-4 mr-2" />
                                 Processing...
                               </>
+                            ) : auctionDetails.status === "ended" ||
+                              auctionDetails.endsIn === "Ended" ? (
+                              "Auction Ended"
                             ) : (
                               "Confirm Bid"
                             )}

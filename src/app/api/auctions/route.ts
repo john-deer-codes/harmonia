@@ -3,7 +3,6 @@ import { getCurrentUser } from "@/lib/session";
 import { auctionService } from "@/lib/db/services";
 import {
   AuctionWithDetails,
-  createAuctionService,
   CreateAuctionInput,
 } from "@/lib/db/services/auction_service";
 import { getCurrentUserWithSocialAccounts } from "@/lib/session";
@@ -68,7 +67,8 @@ export async function POST(
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const body: CreateAuctionInput = await req.json();
+    const body: CreateAuctionInput & { socialAccountId: string } =
+      await req.json();
 
     // Basic validation
     if (
@@ -77,7 +77,8 @@ export async function POST(
       !body.title ||
       !body.basePrice ||
       !body.startsAt ||
-      !body.duration
+      !body.endsAt ||
+      !body.socialAccountId
     ) {
       return NextResponse.json(
         { error: "Missing required fields" },
@@ -85,13 +86,26 @@ export async function POST(
       );
     }
 
-    // Authorization check
-    const socialAccountIds = session.socialAccounts.map((sa) => sa.id);
+    // Validate that the socialAccountId belongs to the current user
+    const socialAccount = await prismaDb.social_accounts.findFirst({
+      where: {
+        id: body.socialAccountId,
+        userId: session.user.id,
+        isActive: true,
+      },
+    });
+    if (!socialAccount) {
+      return NextResponse.json(
+        { error: "Invalid socialAccountId for current user" },
+        { status: 403 }
+      );
+    }
 
+    // Authorization check: is this social account a team member with proper role?
     const teamMembership = await prismaDb.team_members.findFirst({
       where: {
         teamId: body.creatorTeamId,
-        socialAccountId: { in: socialAccountIds },
+        socialAccountId: body.socialAccountId,
       },
     });
 
@@ -105,7 +119,9 @@ export async function POST(
       );
     }
 
-    const auctionId = await auctionService.createAuction(body);
+    // Remove socialAccountId before passing to service (not in DB schema)
+    const { socialAccountId, ...auctionInput } = body;
+    const auctionId = await auctionService.createAuction(auctionInput);
 
     return NextResponse.json({ auctionId }, { status: 201 });
   } catch (error) {

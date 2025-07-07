@@ -138,15 +138,34 @@ const PremiumSlotMarketplace: React.FC = () => {
   }, [allAuctions, isLoadingAuctions, twitterId]);
 
   // Filter auctions based on selected tab
+  // Type guard for AuctionCategory
+  const isAuctionCategory = (tab: TabType): tab is AuctionCategory => {
+    return [
+      "tech",
+      "crypto",
+      "food",
+      "fashion",
+      "fitness",
+      "travel",
+      "business",
+      "entertainment",
+      "other",
+    ].includes(tab as string);
+  };
+
   const filteredAuctions = auctions.filter((auction) => {
     if (selectedTab === "all") return auction.status !== "ended";
     if (selectedTab === "ending-soon") return auction.status === "ending-soon";
     if (selectedTab === "nft-gated")
       return auction.visibility === "nft-gated" && auction.status !== "ended";
-    return (
-      auction.category === (selectedTab as AuctionCategory) &&
-      auction.status !== "ended"
-    );
+    if (isAuctionCategory(selectedTab)) {
+      return (
+        Array.isArray(auction.category) &&
+        auction.category.includes(selectedTab) &&
+        auction.status !== "ended"
+      );
+    }
+    return false;
   });
 
   const openBidModal = (auction: Auction): void => {
@@ -558,10 +577,25 @@ const PremiumSlotMarketplace: React.FC = () => {
                         e.preventDefault();
                         openBidModal(auction);
                       }}
-                      className="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded-full font-medium flex items-center justify-center transition-colors"
+                      disabled={
+                        Date.now() / 1000 < auction.startsAt ||
+                        auction.status === "ended"
+                      }
+                      className={`w-full py-2 px-4 rounded-full font-medium flex items-center justify-center transition-colors
+                        ${
+                          Date.now() / 1000 < auction.startsAt ||
+                          auction.status === "ended"
+                            ? "bg-blue-700 opacity-70 cursor-not-allowed"
+                            : "bg-blue-500 hover:bg-blue-600 text-white"
+                        }
+                      `}
                     >
                       <DollarSign className="mr-1 h-5 w-5" />
-                      Place Bid
+                      {auction.status === "ended"
+                        ? "Auction Ended"
+                        : Date.now() / 1000 < auction.startsAt
+                          ? "Auction Not Started"
+                          : "Place Bid"}
                     </button>
                   </div>
                 </div>
@@ -739,10 +773,18 @@ const PremiumSlotMarketplace: React.FC = () => {
                   Cancel
                 </button>
                 <button
-                  disabled={isPlacingBid || !connected}
+                  disabled={
+                    isPlacingBid ||
+                    !connected ||
+                    Date.now() / 1000 < selectedAuction.startsAt ||
+                    selectedAuction.status === "ended"
+                  }
                   onClick={handlePlaceBid}
                   className={`inline-flex items-center justify-center rounded-full ${
-                    isPlacingBid || !connected
+                    isPlacingBid ||
+                    !connected ||
+                    Date.now() / 1000 < selectedAuction.startsAt ||
+                    selectedAuction.status === "ended"
                       ? "bg-blue-700 cursor-not-allowed opacity-70"
                       : "bg-blue-500 hover:bg-blue-600"
                   } px-4 py-2.5 text-sm font-medium text-white transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black`}
@@ -752,6 +794,10 @@ const PremiumSlotMarketplace: React.FC = () => {
                       <Loader className="animate-spin h-4 w-4 mr-2" />
                       Processing...
                     </>
+                  ) : selectedAuction.status === "ended" ? (
+                    "Auction Ended"
+                  ) : Date.now() / 1000 < selectedAuction.startsAt ? (
+                    "Auction Not Started"
                   ) : (
                     "Confirm Bid"
                   )}

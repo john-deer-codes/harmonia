@@ -803,8 +803,7 @@ model auctions {
 
     // Timing
     startsAt DateTime
-    endsAt   DateTime?
-    duration Int // Seconds
+    endsAt   DateTime
 
     // Settings
     visibility      String  @default("public") // public, invite

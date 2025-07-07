@@ -47,13 +47,13 @@ export interface Bid {
 export interface CreateAuctionInput {
   creatorTeamId: string;
   slotId: string;
+  socialAccountId?: string; // Optional for DB, required at API layer
   title: string;
   description: string;
   category: string[];
   basePrice: number;
   startsAt: string;
   endsAt: string;
-  duration: number;
   visibility: string;
   nftRequired: boolean;
   nftCollectionId?: string;
@@ -169,11 +169,7 @@ export class PrismaAuctionService {
 
       // Transform to the expected format
       return auctions.map((auction) => {
-        // Calculate end time based on start time and duration
-        const startDate = new Date(auction.startsAt);
-        const endDate = new Date(startDate);
-        endDate.setSeconds(endDate.getSeconds() + auction.duration);
-
+        // Use endsAt directly (duration is deprecated)
         return {
           id: auction.id,
           title: auction.title,
@@ -182,8 +178,7 @@ export class PrismaAuctionService {
           currentPrice: auction.currentHighestBid || auction.basePrice,
           startsAt: auction.startsAt.toISOString(),
           bidCount: auction._count.bids,
-
-          endsAt: endDate.toISOString(),
+          endsAt: auction.endsAt ? auction.endsAt.toISOString() : "",
           status: auction.status,
           category: auction.category,
           slotDate: auction.slot.specificDate?.toISOString() || "",
@@ -254,11 +249,7 @@ export class PrismaAuctionService {
 
       // console.log(" acution id in get auction by id", auction);
 
-      // Calculate end time based on start time and duration
-      const startDate = new Date(auction.startsAt);
-      const endDate = new Date(startDate);
-      endDate.setSeconds(endDate.getSeconds() + auction.duration);
-
+      // Use endsAt directly (duration is deprecated)
       return {
         id: auction.id,
         title: auction.title,
@@ -266,7 +257,7 @@ export class PrismaAuctionService {
         basePrice: auction.basePrice,
         currentPrice: auction.currentHighestBid || auction.basePrice,
         startsAt: auction.startsAt.toISOString(),
-        endsAt: endDate.toISOString(),
+        endsAt: auction.endsAt ? auction.endsAt.toISOString() : "",
         bidCount: auction._count.bids,
         status: auction.status,
         category: auction.category,
@@ -378,7 +369,6 @@ export class PrismaAuctionService {
             basePrice: input.basePrice,
             startsAt: input.startsAt,
             endsAt: input.endsAt,
-            duration: input.duration,
             visibility: input.visibility,
             nftRequired: input.nftRequired,
             nftCollectionId: input.nftCollectionId,
@@ -1014,7 +1004,7 @@ export class PrismaAuctionService {
         // );
       }
     } catch (error) {
-      console.error(`Error activating auction ${auctionId}:`, error);
+      console.error("Error activating auction:", error);
       throw error;
     }
   }

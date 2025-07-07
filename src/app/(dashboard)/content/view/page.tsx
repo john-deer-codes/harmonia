@@ -1238,6 +1238,9 @@ const ContentManagementPage = () => {
                     </span>
                     {item.author && (
                       <div className="flex-shrink-0 flex items-center gap-1">
+                        <span className="text-xs text-neutral-500 mr-1">
+                          by:
+                        </span>
                         {item.author.profileImageUrl ? (
                           <img
                             src={item.author.profileImageUrl}

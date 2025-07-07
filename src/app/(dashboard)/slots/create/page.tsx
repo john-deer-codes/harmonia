@@ -193,9 +193,12 @@ const CreatePremiumSlotAuction = () => {
   };
 
   useEffect(() => {
+    // Add 5 minutes to the current time for the default auction start date
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + 5);
     setAuctionFormData((prev) => ({
       ...prev,
-      auctionStartDate: getLocalDateTimeString(new Date()),
+      auctionStartDate: getLocalDateTimeString(now),
     }));
   }, []);
 
@@ -727,13 +730,15 @@ const CreatePremiumSlotAuction = () => {
         category: auctionFormData.category,
         basePrice,
         startsAt: startsAt,
-        duration: Math.floor(parseFloat(auctionFormData.duration) * 3600),
+        endsAt: endsAt,
+        duration: durationSeconds,
         nftRequired,
         nftCollection,
         maxRevisions: auctionFormData.maxRevisions,
         slotId: createdSlot.id,
         visibility: auctionFormData.visibility,
         creatorTeamId: currentTeamId!,
+        socialAccountId: currentSocialAccount?.id!, // Pass the current social account ID
       });
       if (result && result.signature) {
         // Mark the slot as auctioned in the database via API
