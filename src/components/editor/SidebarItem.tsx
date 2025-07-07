@@ -403,7 +403,7 @@ export function SidebarItem({
 
                   <button
                     onClick={() => {
-                      window.open(`/preview/twitter/${item.id}`, "_blank");
+                      window.open(`/content/preview/twitter/${item.id}`, "_blank");
                       setShowMenu(false);
                     }}
                     className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"

@@ -8,10 +8,8 @@ export async function GET(
 ) {
   try {
     const { draftId } = await params;
-    console.log("Preview API: draftId =", draftId);
 
     const session = await getCurrentUser();
-    console.log("Preview API: session =", session ? "exists" : "null");
 
     if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
@@ -29,12 +27,6 @@ export async function GET(
         },
       },
     });
-
-    console.log("Preview API: user found =", user ? "yes" : "no");
-    console.log(
-      "Preview API: social accounts count =",
-      user?.socialAccounts?.length || 0
-    );
 
     if (!user || user.socialAccounts.length === 0) {
       return NextResponse.json(
@@ -57,8 +49,6 @@ export async function GET(
       },
     });
 
-    console.log("Preview API: draft found =", draft ? "yes" : "no");
-
     if (!draft) {
       return NextResponse.json({ error: "Draft not found" }, { status: 404 });
     }
@@ -67,8 +57,6 @@ export async function GET(
     const isCreator = user.socialAccounts.some(
       (acc: any) => acc.id === draft.socialAccountId
     );
-
-    console.log("Preview API: isCreator =", isCreator);
 
     // Check if user is a team member (if teamId exists)
     let isTeamMember = false;
@@ -81,14 +69,9 @@ export async function GET(
       );
     }
 
-    console.log("Preview API: isTeamMember =", isTeamMember);
-
     if (!isCreator && !isTeamMember) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-
-    console.log("Preview API: draft.content =", draft.content);
-    console.log("Preview API: socialAccount =", draft.socialAccount);
 
     // Return draft content and author info
     let author;

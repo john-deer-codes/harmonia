@@ -99,24 +99,11 @@ const TypefullyPreview = () => {
       setError(null);
       try {
         // First try the direct draft API
-        let res = await fetch(`/api/preview/${contentId}`);
+        let res = await fetch(`/api/content/preview/${contentId}`);
         let data;
 
         if (res.ok) {
           // Success with direct draft API
-          data = await res.json();
-        } else {
-          // If direct draft API fails, try shared draft API
-          console.log("Direct draft API failed, trying shared draft API...");
-          res = await fetch(`/api/shared/${contentId}`);
-          if (!res.ok) {
-            let errMsg = "Unknown error";
-            try {
-              const errJson = await res.json();
-              errMsg = errJson.error || errMsg;
-            } catch {}
-            throw new Error(errMsg);
-          }
           data = await res.json();
         }
 
@@ -156,7 +143,7 @@ const TypefullyPreview = () => {
       username: "@useHarmonia",
       avatar:
         "https://pbs.twimg.com/profile_images/1923064809769078785/8ESm8uPf_normal.jpg",
-      isVerified: true,
+      isVerified: false,
     },
     {
       id: 2,
