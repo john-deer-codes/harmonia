@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Search,
   Home,
@@ -18,6 +18,7 @@ import {
   Smartphone,
   Monitor,
 } from "lucide-react";
+import { useParams } from "next/navigation";
 
 interface ThreadPost {
   id: number;
@@ -75,23 +76,37 @@ function generateThreadPosts({
 const TypefullyPreview = () => {
   const [activeTab, setActiveTab] = useState<"foryou" | "following">("foryou");
   const [isMobile, setIsMobile] = useState(false);
+  const params = useParams();
+  const contentId = params?.contentId;
 
-  const creatorDisplayName = "the enigma";
-  const creatorHandle = "@DisturbedCoin";
-  const creatorAvatar =
-    "https://pbs.twimg.com/profile_images/1903786100490928130/83nVrIfV_normal.jpg";
-  const threadContents = [
-    "fdgdfgf😊😊😊 😡 :cr \n ah",
-    "What is the best way to learn to code? \n\n come on ",
-    "PS: I wrote this thread with @Harmonia.",
-  ];
+  const [loading, setLoading] = useState(true);
+  const [threadPosts, setThreadPosts] = useState<ThreadPost[] | null>(null);
 
-  const threadPosts: ThreadPost[] = generateThreadPosts({
-    displayName: creatorDisplayName,
-    handle: creatorHandle,
-    avatar: creatorAvatar,
-    contents: threadContents,
-  });
+  useEffect(() => {
+    setLoading(true);
+    // Simulate fetching from server
+    setTimeout(() => {
+      // You can customize this mock data per contentId if desired
+      const creatorDisplayName = "the enigma";
+      const creatorHandle = "@DisturbedCoin";
+      const creatorAvatar =
+        "https://pbs.twimg.com/profile_images/1903786100490928130/83nVrIfV_normal.jpg";
+      const threadContents = [
+        `Thread for contentId: ${contentId}\nThis is the first tweet!`,
+        "What is the best way to learn to code? \n\n come on ",
+        "PS: I wrote this thread with @Harmonia.",
+      ];
+      setThreadPosts(
+        generateThreadPosts({
+          displayName: creatorDisplayName,
+          handle: creatorHandle,
+          avatar: creatorAvatar,
+          contents: threadContents,
+        })
+      );
+      setLoading(false);
+    }, 1000);
+  }, [contentId]);
 
   const suggestedUsers = [
     {
@@ -201,6 +216,15 @@ const TypefullyPreview = () => {
       </div>
     </div>
   );
+
+  // Loading state
+  if (loading || !threadPosts) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-black text-white">
+        <span className="text-lg">Loading thread...</span>
+      </div>
+    );
+  }
 
   // Mobile Layout
   if (isMobile) {
