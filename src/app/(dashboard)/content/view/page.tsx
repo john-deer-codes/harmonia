@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   FileText,
@@ -20,11 +20,14 @@ import {
   Instagram,
   Globe,
   User,
+  RefreshCw,
+  Clock,
 } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/utils/ts-merge";
 import { DraftStatus } from "@prisma/client";
 import { useUserAccount } from "@/components/editor/context/account";
+import SchedulePickerModal from "@/components/editor/SchedulePicker";
 
 interface ContentPost {
   id: string;
@@ -36,7 +39,7 @@ interface ContentPost {
 
 interface ContentThread {
   id: string;
-  postIds: string[];
+  posts: ContentPost[];
   createdAt: string;
   updatedAt: string;
   status: DraftStatus;
@@ -45,6 +48,9 @@ interface ContentThread {
   teamId?: string;
   slotId?: string;
   provider?: string;
+  checklist?: any;
+  userId?: string;
+  campaignId?: string;
 }
 
 interface Author {
@@ -56,7 +62,6 @@ interface Author {
 
 interface ContentItem {
   thread: ContentThread;
-  posts: ContentPost[];
   author?: Author;
 }
 
@@ -126,6 +131,26 @@ const platformLabels = {
   tiktok: "TikTok",
   default: "Other",
 };
+
+// Backend role hierarchy (highest to lowest)
+const TEAM_ROLE_HIERARCHY = [
+  "owner",
+  "manager",
+  "admin",
+  "editor",
+  "reviewer",
+  "creator",
+  "viewer",
+] as const;
+type TeamRole = (typeof TEAM_ROLE_HIERARCHY)[number];
+
+function hasAtLeastRole(userRole: string | undefined, requiredRole: TeamRole) {
+  if (!userRole) return false;
+  return (
+    TEAM_ROLE_HIERARCHY.indexOf(userRole as TeamRole) <=
+    TEAM_ROLE_HIERARCHY.indexOf(requiredRole)
+  );
+}
 
 const ContentManagementPage = () => {
   const router = useRouter();
@@ -475,6 +500,87 @@ const ContentManagementPage = () => {
     );
   };
 
+  const [contextMenu, setContextMenu] = useState<{
+    anchorEl: HTMLElement | null;
+    item: ContentItem | null;
+  }>({ anchorEl: null, item: null });
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [scheduleItem, setScheduleItem] = useState<ContentItem | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  // Find team role for a thread (if any)
+  const getTeamRole = (thread: ContentThread): TeamRole | undefined => {
+    if (!thread.teamId) return undefined;
+    const team = selectedAccountTeams.find((t) => t.id === thread.teamId);
+    return team?.role as TeamRole | undefined;
+  };
+
+  // Permission: at least editor
+  const canPublishOrSchedule = (thread: ContentThread) => {
+    const role = getTeamRole(thread);
+    return role && hasAtLeastRole(role, "editor");
+  };
+
+  // Publish stub
+  const handlePublish = useCallback((item: ContentItem) => {
+    // TODO: Implement publish logic
+    alert(`Publish: ${item.thread.id}`);
+    setContextMenu({ anchorEl: null, item: null });
+  }, []);
+
+  // Schedule stub
+  const handleSchedule = useCallback((item: ContentItem) => {
+    setScheduleItem(item);
+    setShowScheduleModal(true);
+    setContextMenu({ anchorEl: null, item: null });
+  }, []);
+
+  // Handle schedule modal close
+  const handleScheduleModalClose = useCallback(() => {
+    setShowScheduleModal(false);
+    setScheduleItem(null);
+  }, []);
+
+  // Handle schedule modal confirm
+  const handleScheduleConfirm = useCallback(
+    (date: Date) => {
+      // TODO: Implement schedule logic
+      alert(
+        `Scheduled for: ${date.toISOString()} (thread: ${scheduleItem?.thread.id})`
+      );
+      setShowScheduleModal(false);
+      setScheduleItem(null);
+    },
+    [scheduleItem]
+  );
+
+  // Close context menu on outside click
+  useEffect(() => {
+    if (!contextMenu.anchorEl) return;
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        contextMenu.anchorEl &&
+        !contextMenu.anchorEl.contains(event.target as Node)
+      ) {
+        setContextMenu({ anchorEl: null, item: null });
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [contextMenu.anchorEl]);
+
+  // Approve/Reject stubs
+  const handleApprove = useCallback((item: ContentItem) => {
+    alert(`Approve: ${item.thread.id}`);
+    setContextMenu({ anchorEl: null, item: null });
+  }, []);
+  const handleReject = useCallback((item: ContentItem) => {
+    alert(`Reject: ${item.thread.id}`);
+    setContextMenu({ anchorEl: null, item: null });
+  }, []);
+
   return (
     <div className="min-h-screen bg-black text-white">
       {/* Header */}
@@ -596,7 +702,7 @@ const ContentManagementPage = () => {
               </label>
               {!socialAccountId ? (
                 <div className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-500 text-center">
-                  Select a social account first
+                  Select an account
                 </div>
               ) : (
                 <select
@@ -820,166 +926,295 @@ const ContentManagementPage = () => {
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {content.data.map((item, index) => {
               const PlatformIcon = getPlatformIcon(item.thread.provider || "");
               return (
                 <div
                   key={item.thread.id}
-                  className="bg-neutral-900 border border-neutral-800 rounded-xl p-6 hover:border-neutral-700 transition-colors"
+                  className="bg-neutral-900 border border-neutral-800 rounded-2xl p-8 hover:border-neutral-700 transition-colors flex flex-col justify-between min-h-[320px] shadow-lg"
                 >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="flex items-center gap-2">
-                          <PlatformIcon
-                            className={cn(
-                              "h-4 w-4",
-                              getPlatformColor(item.thread.provider || "")
-                            )}
-                          />
-                          <span className="text-sm font-medium text-neutral-300">
-                            {Array.isArray(item.posts) && item.posts.length > 1
-                              ? "🧵 Thread"
-                              : "💭 Post"}
-                          </span>
-                        </div>
-
-                        <span
-                          className={cn(
-                            "px-2 py-1 rounded-full text-xs font-medium",
-                            statusColors[item.thread.status]
-                          )}
-                        >
-                          {item.thread.status}
-                        </span>
-
-                        {item.thread.teamId && (
-                          <div className="flex items-center gap-1 text-xs text-neutral-500">
-                            <Users className="h-3 w-3" />
-                            {selectedAccountTeams.find(
-                              (t) => t.id === item.thread.teamId
-                            )?.name || "Team"}
-                          </div>
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <PlatformIcon
+                        className={cn(
+                          "h-5 w-5",
+                          getPlatformColor(item.thread.provider || "")
                         )}
-
-                        {item.thread.slotId && (
-                          <div className="flex items-center gap-1 text-xs text-neutral-500">
-                            <Calendar className="h-3 w-3" />
-                            Slot
-                          </div>
+                      />
+                      <span className="text-base font-semibold text-neutral-200">
+                        {Array.isArray(item.thread.posts) &&
+                        item.thread.posts.length > 1
+                          ? "🧵 Thread"
+                          : "💭 Post"}
+                      </span>
+                      <span
+                        className={cn(
+                          "px-2 py-1 rounded-full text-xs font-medium ml-2",
+                          statusColors[item.thread.status]
                         )}
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="flex items-start gap-3">
-                          {/* Author information */}
-                          {item.author && (
-                            <div className="flex-shrink-0">
-                              {item.author.profileImageUrl ? (
-                                <img
-                                  src={item.author.profileImageUrl}
-                                  alt={item.author.displayName}
-                                  className="w-10 h-10 rounded-full"
-                                />
-                              ) : (
-                                <div className="w-10 h-10 rounded-full bg-neutral-700 flex items-center justify-center">
-                                  <span className="text-sm text-neutral-300">
-                                    {item.author.displayName.charAt(0)}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                          )}
-                          <div className="flex-1">
-                            {item.author && (
-                              <div className="flex flex-col items-start mb-1">
-                                <span className="text-sm font-medium text-neutral-200">
-                                  {item.author.displayName}
-                                </span>
-                                <span className="text-sm text-neutral-500">
-                                  @{item.author.handle}
-                                </span>
-                              </div>
-                            )}
-                            <p className="text-white font-medium mb-2">
-                              {truncateContent(
-                                Array.isArray(item.posts) &&
-                                  item.posts.length > 0 &&
-                                  item.posts[0]?.content
-                                  ? item.posts[0].content
-                                  : "",
-                                100
-                              )}
-                            </p>
-                            {Array.isArray(item.posts) &&
-                              item.posts.length > 1 && (
-                                <p className="text-neutral-400 text-sm">
-                                  +{item.posts.length - 1} more post
-                                  {item.posts.length > 2 ? "s" : ""}
-                                </p>
-                              )}
-                          </div>
+                      >
+                        {item.thread.status}
+                      </span>
+                      {item.thread.slotId && (
+                        <div className="flex items-center gap-1 text-xs text-neutral-500 ml-2">
+                          <Calendar className="h-3 w-3" />
+                          Slot
                         </div>
-                      </div>
-
-                      <div className="flex items-center gap-4 mt-4 text-sm text-neutral-500">
-                        <span>
-                          Created: {formatDate(item.thread.createdAt)}
-                        </span>
-                        <span>
-                          Updated: {formatDate(item.thread.updatedAt)}
-                        </span>
-                        <span>ID: {item.thread.id.slice(0, 8)}...</span>
-                      </div>
+                      )}
                     </div>
-
                     {/* Actions */}
-                    <div className="flex items-center gap-2 ml-4">
-                      {canViewContent(item.thread) && (
-                        <button
-                          className="p-2 text-neutral-400 hover:text-blue-400 hover:bg-neutral-800 rounded-lg transition-colors"
-                          title="View details"
-                          onClick={() => {
-                            if (item.thread.provider && item.thread.id) {
-                              window.open(
-                                `/content/preview/${item.thread.provider}/${item.thread.id}`,
-                                "_blank"
-                              );
-                            }
-                          }}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </button>
-                      )}
-                      {canEditContent(item.thread) && (
-                        <button
-                          className="p-2 text-neutral-400 hover:text-green-400 hover:bg-neutral-800 rounded-lg transition-colors"
-                          title={
-                            item.thread.status === "pending_approval"
-                              ? "Content pending approval cannot be edited"
-                              : "Edit content"
-                          }
-                        >
-                          <Edit className="h-4 w-4" />
-                        </button>
-                      )}
-                      {canDeleteContent(item.thread) && (
-                        <button
-                          className="p-2 text-neutral-400 hover:text-red-400 hover:bg-neutral-800 rounded-lg transition-colors"
-                          title={
-                            item.thread.status === "pending_approval"
-                              ? "Content pending approval cannot be deleted"
-                              : "Delete content"
-                          }
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
-                      <button className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded-lg transition-colors">
+                    <div className="flex items-center gap-2 ml-4 relative">
+                      {/* Only context menu here, no Eye icon */}
+                      <button
+                        className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded-lg transition-colors"
+                        onClick={(e) => {
+                          setContextMenu({ anchorEl: e.currentTarget, item });
+                        }}
+                      >
                         <MoreHorizontal className="h-4 w-4" />
                       </button>
+                      {/* Context Menu */}
+                      {contextMenu.anchorEl &&
+                        contextMenu.item?.thread.id === item.thread.id && (
+                          <div
+                            ref={menuRef}
+                            className="absolute right-0 top-10 z-50 w-44 bg-neutral-900 border border-neutral-700 rounded-lg shadow-lg max-h-64 overflow-y-auto"
+                            style={{ minWidth: 160 }}
+                          >
+                            <button
+                              className={
+                                `w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-800 ` +
+                                (!canViewContent(item.thread)
+                                  ? "opacity-50 cursor-not-allowed"
+                                  : "")
+                              }
+                              onClick={
+                                canViewContent(item.thread)
+                                  ? () => {
+                                      setContextMenu({
+                                        anchorEl: null,
+                                        item: null,
+                                      });
+                                      window.open(
+                                        `/content/preview/${item.thread.provider}/${item.thread.id}`,
+                                        "_blank"
+                                      );
+                                    }
+                                  : undefined
+                              }
+                              disabled={!canViewContent(item.thread)}
+                            >
+                              Preview
+                            </button>
+                            {canPublishOrSchedule(item.thread) && (
+                              <>
+                                <button
+                                  className="w-full text-left px-4 py-2 text-sm text-green-400 hover:bg-neutral-800"
+                                  onClick={() => handlePublish(item)}
+                                >
+                                  Publish
+                                </button>
+                                <button
+                                  className="w-full text-left px-4 py-2 text-sm text-blue-400 hover:bg-neutral-800"
+                                  onClick={() => handleSchedule(item)}
+                                >
+                                  Schedule
+                                </button>
+                              </>
+                            )}
+                            <button
+                              className={
+                                `w-full text-left px-4 py-2 text-sm text-emerald-400 hover:bg-neutral-800 ` +
+                                (item.thread.status === "approved" ||
+                                item.thread.status === "rejected"
+                                  ? "opacity-50 cursor-not-allowed"
+                                  : "")
+                              }
+                              onClick={
+                                item.thread.status === "approved" ||
+                                item.thread.status === "rejected"
+                                  ? undefined
+                                  : () => handleApprove(item)
+                              }
+                              disabled={
+                                item.thread.status === "approved" ||
+                                item.thread.status === "rejected"
+                              }
+                            >
+                              Approve
+                            </button>
+                            <button
+                              className={
+                                `w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-neutral-800 ` +
+                                (item.thread.status === "approved" ||
+                                item.thread.status === "rejected"
+                                  ? "opacity-50 cursor-not-allowed"
+                                  : "")
+                              }
+                              onClick={
+                                item.thread.status === "approved" ||
+                                item.thread.status === "rejected"
+                                  ? undefined
+                                  : () => handleReject(item)
+                              }
+                              disabled={
+                                item.thread.status === "approved" ||
+                                item.thread.status === "rejected"
+                              }
+                            >
+                              Reject
+                            </button>
+                            {/* Edit */}
+                            <button
+                              className={
+                                `w-full text-left px-4 py-2 text-sm text-yellow-400 hover:bg-neutral-800 ` +
+                                (!canEditContent(item.thread)
+                                  ? "opacity-50 cursor-not-allowed"
+                                  : "")
+                              }
+                              onClick={
+                                canEditContent(item.thread)
+                                  ? () => {
+                                      alert(`Edit: ${item.thread.id}`);
+                                      setContextMenu({
+                                        anchorEl: null,
+                                        item: null,
+                                      });
+                                    }
+                                  : undefined
+                              }
+                              disabled={!canEditContent(item.thread)}
+                            >
+                              Edit
+                            </button>
+                            {/* Delete */}
+                            <button
+                              className={
+                                `w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-neutral-800 ` +
+                                (!canDeleteContent(item.thread)
+                                  ? "opacity-50 cursor-not-allowed"
+                                  : "")
+                              }
+                              onClick={
+                                canDeleteContent(item.thread)
+                                  ? () => {
+                                      alert(`Delete: ${item.thread.id}`);
+                                      setContextMenu({
+                                        anchorEl: null,
+                                        item: null,
+                                      });
+                                    }
+                                  : undefined
+                              }
+                              disabled={!canDeleteContent(item.thread)}
+                            >
+                              Delete
+                            </button>
+                            <button
+                              className="w-full text-left px-4 py-2 text-sm text-neutral-400 hover:bg-neutral-800"
+                              onClick={() =>
+                                setContextMenu({ anchorEl: null, item: null })
+                              }
+                            >
+                              Close
+                            </button>
+                          </div>
+                        )}
                     </div>
+                  </div>
+                  <div className="flex-1 flex flex-col gap-4">
+                    <div className="flex items-start gap-4">
+                      {/* Author information */}
+                      {item.author && (
+                        <div className="flex-shrink-0">
+                          {item.author.profileImageUrl ? (
+                            <img
+                              src={item.author.profileImageUrl}
+                              alt={item.author.displayName}
+                              className="w-12 h-12 rounded-full"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-full bg-neutral-700 flex items-center justify-center">
+                              <span className="text-lg text-neutral-300">
+                                {item.author.displayName.charAt(0)}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      <div className="flex-1">
+                        {item.author && (
+                          <div className="flex flex-col items-start mb-1">
+                            <span className="text-base font-semibold text-neutral-200">
+                              {item.author.displayName}
+                            </span>
+                            <span className="text-sm text-neutral-500">
+                              @{item.author.handle}
+                            </span>
+                          </div>
+                        )}
+                        {/* Team indicator below author info */}
+                        {item.thread.teamId && (
+                          <div className="flex items-center gap-2 text-xs text-neutral-500 mt-2 mb-1">
+                            <Users className="h-4 w-4" />
+                            <span className="font-medium">
+                              {selectedAccountTeams.find(
+                                (t) => t.id === item.thread.teamId
+                              )?.name || "Team"}
+                            </span>
+                          </div>
+                        )}
+                        <p className="text-white font-medium mb-2 text-lg leading-relaxed">
+                          <div
+                            className="mt-3 p-3 bg-neutral-950/80 border border-neutral-800 rounded-md text-sm text-neutral-200 font-normal leading-snug overflow-hidden w-full box-border"
+                            style={{
+                              display: "-webkit-box",
+                              WebkitLineClamp: 6,
+                              WebkitBoxOrient: "vertical",
+                              maxHeight: "9em",
+                              wordBreak: "break-word",
+                              overflow: "hidden",
+                              paddingTop: "0.75em",
+                              maxWidth: "100%",
+                            }}
+                          >
+                            {truncateContent(
+                              item.thread.posts &&
+                                item.thread.posts.length > 0 &&
+                                typeof item.thread.posts[0]?.content ===
+                                  "string"
+                                ? item.thread.posts[0].content
+                                : "",
+                              180
+                            )}
+                          </div>
+                        </p>
+                        {Array.isArray(item.thread.posts) &&
+                          item.thread.posts.length > 1 && (
+                            <p className="text-neutral-400 text-sm">
+                              +{item.thread.posts.length - 1} more post
+                              {item.thread.posts.length > 2 ? "s" : ""}
+                            </p>
+                          )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between mt-8 text-sm text-neutral-500">
+                    <span
+                      className="flex items-center gap-1"
+                      title="Created at"
+                    >
+                      <Calendar className="w-4 h-4" />
+                      {formatDate(item.thread.createdAt)}
+                    </span>
+                    <span
+                      className="flex items-center gap-1"
+                      title="Updated at"
+                    >
+                      <RefreshCw className="w-4 h-4" />
+                      {formatDate(item.thread.updatedAt)}
+                    </span>
                   </div>
                 </div>
               );
@@ -1041,6 +1276,16 @@ const ContentManagementPage = () => {
           </div>
         )}
       </div>
+      {/* SchedulePicker Modal */}
+      {showScheduleModal && scheduleItem && (
+        <SchedulePickerModal
+          isOpen={showScheduleModal}
+          onClose={handleScheduleModalClose}
+          onSchedule={handleScheduleConfirm}
+          teamId={scheduleItem.thread.teamId}
+          socialAccountId={scheduleItem.thread.socialAccountId}
+        />
+      )}
     </div>
   );
 };
