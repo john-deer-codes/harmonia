@@ -554,15 +554,46 @@ export default function EditorSidebar() {
                     />
                   </button>
                   {bulkDropdownOpen && (
-                    <div className="absolute left-0 top-full mt-1 w-64 bg-black border border-neutral-800 rounded-lg shadow-lg z-50 overflow-hidden">
+                    <div
+                      className="absolute left-0 top-full mt-1 z-50 overflow-hidden shadow-lg"
+                      style={{
+                        width: 256, // w-64
+                        background: "#17181c", // bg-neutral-900
+                        border: "1px solid #27272a", // border-neutral-800
+                        borderRadius: 10,
+                        boxShadow: "0 4px 16px rgba(0,0,0,0.32)",
+                        padding: "4px 0",
+                        color: "#fff",
+                        fontSize: 14,
+                        maxHeight: 320,
+                        overflowY: "auto",
+                      }}
+                      data-testid="bulk-actions-dropdown"
+                    >
                       {/* Platform Section */}
                       <div className="p-2">
-                        {/* <div className="text-xs font-medium text-neutral-400 mb-2 px-2">
+                        <div
+                          className="text-xs font-medium mb-2 px-2 "
+                          style={{ color: "#b3b8c5" }}
+                        >
                           Platform
-                        </div> */}
+                        </div>
+
+                        <div className="flex flex-col gap-y-2">
 
                         {/* Twitter/X Option */}
-                        {/* <button className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-neutral-900 rounded text-xs transition-colors group">
+                        <button
+                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors group"
+                          style={{
+                            background: "#17181c",
+                            color: "#fff",
+                            borderRadius: 8,
+                            fontSize: 13,
+                            minHeight: 36,
+                            textAlign: "left",
+                            border: "1px solid #27272a",
+                          }}
+                        >
                           <div className="w-4 h-4 flex items-center justify-center">
                             <svg
                               className="w-3.5 h-3.5 text-white"
@@ -572,13 +603,22 @@ export default function EditorSidebar() {
                               <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
                             </svg>
                           </div>
-                          <span className="text-white">
-                            Tweet, Long Form, or Thread
-                          </span>
-                        </button> */}
+                          <span>Tweet, Long Form, or Thread</span>
+                        </button>
 
                         {/* LinkedIn Option */}
-                        {/* <button className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-neutral-900 rounded text-xs transition-colors group">
+                        <button
+                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors group"
+                          style={{
+                            background: "#17181c",
+                            color: "#60a5fa",
+                            borderRadius: 8,
+                            fontSize: 13,
+                            minHeight: 36,
+                            textAlign: "left",
+                            border: "1px solid #27272a",
+                          }}
+                        >
                           <div className="w-4 h-4 flex items-center justify-center">
                             <svg
                               className="w-3.5 h-3.5 text-blue-400"
@@ -588,62 +628,39 @@ export default function EditorSidebar() {
                               <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
                             </svg>
                           </div>
-                          <span className="text-white">LinkedIn</span>
-                        </button> */}
-
-                        {/* Threads Option */}
-                        {/* <button className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-neutral-900 rounded text-xs transition-colors group">
-                          <div className="w-4 h-4 flex items-center justify-center">
-                            <svg
-                              className="w-3.5 h-3.5 text-white"
-                              viewBox="0 0 24 24"
-                              fill="currentColor"
-                            >
-                              <path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.5 12.4v-.01c0-3.207.867-6.092 2.515-8.364C5.663 1.756 8.404.543 11.986.543c3.582 0 6.323 1.213 7.961 3.523 1.648 2.272 2.515 5.157 2.515 8.364v.01c0 3.186-.851 6.04-2.497 8.091C18.011 22.795 15.767 24 12.186 24zM12 2.542C9.073 2.542 6.747 3.575 5.332 5.437c-1.415 1.862-2.133 4.417-2.133 7.59 0 3.148.712 5.686 2.111 7.541 1.399 1.855 3.742 2.89 6.75 2.89s5.351-1.035 6.75-2.89c1.399-1.855 2.111-4.393 2.111-7.54 0-3.174-.718-5.729-2.133-7.591C17.253 3.575 14.927 2.542 12 2.542z" />
-                            </svg>
-                          </div>
-                          <span className="text-white">Threads</span>
-                        </button> */}
-
-                        {/* Bluesky Option */}
-                        {/* <button className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-neutral-900 rounded text-xs transition-colors group">
-                          <div className="w-4 h-4 flex items-center justify-center">
-                            <svg
-                              className="w-3.5 h-3.5 text-blue-400"
-                              viewBox="0 0 24 24"
-                              fill="currentColor"
-                            >
-                              <path d="M12 10.8c-1.087-2.114-4.046-6.053-6.798-7.995C2.566.944 1.561 1.266.902 1.565.139 1.908 0 3.08 0 3.768c0 .69.378 5.65.624 6.479.815 2.736 3.713 3.66 6.383 3.364.136-.02.275-.039.415-.056-.138.022-.276.04-.415.056-2.67-.296-5.568.628-6.383 3.364C.378 17.844 0 22.044 0 22.732c0 .688.139 1.86.902 2.203.659.299 1.664.621 4.3-1.24C7.954 21.953 10.913 18.014 12 15.9c1.087 2.114 4.046 6.053 6.798 7.995 2.636 1.861 3.641 1.539 4.3 1.24.763-.343.902-1.515.902-2.203 0-.688-.378-4.888-.624-5.717-.815-2.736-3.713-3.66-6.383-3.364-.139.016-.277.034-.415.056.138-.017.276-.036.415-.056 2.67.296 5.568-.628 6.383-3.364.246-.829.624-5.789.624-6.479 0-.688-.139-1.86-.902-2.203-.659-.299-1.664-.621-4.3 1.24C16.046 4.747 13.087 8.686 12 10.8z" />
-                            </svg>
-                          </div>
-                          <span className="text-white">Bluesky</span>
-                        </button> */}
-
-                        {/* Mastodon Option */}
-                        {/* <button className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-neutral-900 rounded text-xs transition-colors group">
-                          <div className="w-4 h-4 flex items-center justify-center">
-                            <svg
-                              className="w-3.5 h-3.5 text-purple-400"
-                              viewBox="0 0 24 24"
-                              fill="currentColor"
-                            >
-                              <path d="M23.268 5.313c-.35-2.578-2.617-4.61-5.304-5.004C17.51.242 15.792.01 11.813.01h-.03c-3.98 0-4.835.232-5.288.298C3.882.692 1.496 2.518.917 5.127.64 6.412.61 7.837.661 9.143c.074 1.874.088 3.745.26 5.611.118 1.24.325 2.47.62 3.68.55 2.237 2.777 4.098 4.96 4.857 2.336.792 4.849.923 7.256.38.265-.061.527-.132.786-.213.585-.184 1.27-.39 1.774-.753a.057.057 0 0 0 .023-.043v-1.809a.052.052 0 0 0-.02-.041.053.053 0 0 0-.046-.01 20.282 20.282 0 0 1-4.709.545c-2.73 0-3.463-1.284-3.674-1.818a5.593 5.593 0 0 1-.319-1.433.053.053 0 0 1 .066-.054c1.517.363 3.072.546 4.632.546.376 0 .75 0 1.125-.01 1.57-.044 3.224-.124 4.768-.422.038-.008.077-.015.11-.024 2.435-.464 4.753-1.92 4.989-5.604.008-.145.03-1.52.03-1.67.002-.512.167-3.63-.024-5.545zm-3.748 9.195h-2.561V8.29c0-1.309-.55-1.976-1.67-1.976-1.23 0-1.846.79-1.846 2.35v3.403h-2.546V8.663c0-1.56-.617-2.35-1.848-2.35-1.112 0-1.668.668-1.67 1.977v6.218H4.822V8.102c0-1.31.337-2.35 1.011-3.12.696-.77 1.608-1.164 2.74-1.164 1.311 0 2.302.5 2.962 1.498l.638 1.06.638-1.06c.66-.999 1.65-1.498 2.96-1.498 1.13 0 2.043.395 2.74 1.164.675.77 1.012 1.81 1.012 3.12z" />
-                            </svg>
-                          </div>
-                          <span className="text-white">Mastodon</span>
-                        </button> */}
+                          <span>LinkedIn</span>
+                        </button>
+                        </div>
                       </div>
 
                       {/* Divider */}
-                      <div className="border-t border-neutral-800"></div>
+                      <div
+                        style={{
+                          borderTop: "1px solid #31343c",
+                          margin: "0 8px",
+                        }}
+                      ></div>
 
                       {/* Manual Publishing Section */}
-                      {/* <div className="p-2">
-                        <div className="text-xs font-medium text-neutral-400 mb-2 px-2">
+                      <div className="p-2">
+                        <div
+                          className="text-xs font-medium mb-2 px-2"
+                          style={{ color: "#b3b8c5" }}
+                        >
                           Manual publishing only
                         </div>
-
-                        <button className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-neutral-900 rounded text-xs transition-colors group">
+                        <button
+                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors group"
+                          style={{
+                            background: "#17181c",
+                            color: "#fff",
+                            borderRadius: 8,
+                            fontSize: 13,
+                            minHeight: 36,
+                            textAlign: "left",
+                            border: "1px solid #27272a",
+                          }}
+                        >
                           <div className="w-4 h-4 flex items-center justify-center">
                             <svg
                               className="w-3.5 h-3.5 text-white"
@@ -653,19 +670,31 @@ export default function EditorSidebar() {
                               <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
                             </svg>
                           </div>
-                          <span className="text-white">
-                            Long Form with formatting
-                          </span>
+                          <span>Long Form with formatting</span>
                         </button>
-                      </div> */}
+                      </div>
 
                       {/* Divider */}
-                      <div className="border-t border-neutral-800"></div>
+                      <div
+                        style={{
+                          borderTop: "1px solid #31343c",
+                          margin: "0 8px",
+                        }}
+                      ></div>
 
                       {/* Actions Section */}
                       <div className="p-2">
                         <button
-                          className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-neutral-900 rounded text-xs transition-colors group"
+                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors group"
+                          style={{
+                            background: "#17181c",
+                            color: "#60a5fa",
+                            borderRadius: 8,
+                            fontSize: 13,
+                            minHeight: 36,
+                            textAlign: "left",
+                            border: "1px solid #27272a",
+                          }}
                           onClick={() => {
                             setSelectionMode(true);
                             setBulkDropdownOpen(false);
@@ -683,7 +712,7 @@ export default function EditorSidebar() {
                               <path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9c2.12 0 4.07.74 5.61 1.97" />
                             </svg>
                           </div>
-                          <span className="text-white">Select draft</span>
+                          <span>Select draft</span>
                         </button>
                       </div>
                     </div>
