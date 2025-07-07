@@ -25,6 +25,7 @@ interface ContentFilters {
   viewerUserId: string;
   isTeamAdmin?: boolean;
   updatedSince?: Date;
+  excludeSocialAccountId?: string[];
 }
 
 interface PaginationOptions {
@@ -70,6 +71,10 @@ async function buildContentFilters(
   const updatedSince = searchParams.get("updatedSince")
     ? new Date(searchParams.get("updatedSince")!)
     : undefined;
+  const excludeSocialAccountIdRaw = searchParams.get("excludeSocialAccountId");
+  const excludeSocialAccountId = excludeSocialAccountIdRaw
+    ? [excludeSocialAccountIdRaw]
+    : undefined;
 
   // Check if user is team admin if teamId is provided
   let isTeamAdmin = false;
@@ -105,6 +110,7 @@ async function buildContentFilters(
     viewerUserId: session.user.id,
     isTeamAdmin,
     updatedSince,
+    excludeSocialAccountId,
   };
 }
 
@@ -154,13 +160,16 @@ export async function GET(req: NextRequest) {
       },
       author: content.author
         ? {
-            name: content.author.user.name,
-            username:
+            displayName:
+              content.author.socialAccount.displayName ||
               content.author.socialAccount.username ||
-              content.author.socialAccount.displayName,
+              "Unknown",
+            handle:
+              content.author.socialAccount.username ||
+              content.author.socialAccount.displayName ||
+              "unknown",
             profileImageUrl: content.author.socialAccount.profileImageUrl,
             provider: content.author.socialAccount.provider,
-            alias: content.author.socialAccount.alias,
           }
         : undefined,
     }));

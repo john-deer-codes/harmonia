@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   FileText,
@@ -16,13 +16,12 @@ import {
   Eye,
   Edit,
   Trash2,
-  Twitter,
   Linkedin,
   Instagram,
   Globe,
   User,
-  Target,
 } from "lucide-react";
+import Image from "next/image";
 import { cn } from "@/utils/ts-merge";
 import { DraftStatus } from "@prisma/client";
 import { useUserAccount } from "@/components/editor/context/account";
@@ -45,29 +44,20 @@ interface ContentThread {
   socialAccountId: string;
   teamId?: string;
   slotId?: string;
-  campaignId?: string;
   provider?: string;
 }
 
 interface Author {
-  name: string;
-  username: string;
+  displayName: string;
+  handle: string;
   profileImageUrl: string | null;
   provider: string;
-  alias?: string;
-}
-
-interface Campaign {
-  id: string;
-  name: string;
-  status: string;
 }
 
 interface ContentItem {
   thread: ContentThread;
   posts: ContentPost[];
   author?: Author;
-  campaign?: Campaign;
 }
 
 interface PaginatedResponse<T> {
@@ -109,8 +99,12 @@ const statusColors = {
   published_failed: "bg-red-700 text-red-100",
 };
 
+const XIcon = (props: any) => (
+  <Image src="/icons/x.svg" alt="X" width={18} height={18} {...props} />
+);
+
 const platformIcons = {
-  twitter: Twitter,
+  twitter: XIcon,
   linkedin: Linkedin,
   instagram: Instagram,
   tiktok: Globe,
@@ -126,7 +120,7 @@ const platformColors = {
 };
 
 const platformLabels = {
-  twitter: "Twitter/X",
+  twitter: "X",
   linkedin: "LinkedIn",
   instagram: "Instagram",
   tiktok: "TikTok",
@@ -150,7 +144,6 @@ const ContentManagementPage = () => {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
 
   // Filters - will be set from URL params or user context once data loads
   const [provider, setProvider] = useState(searchParams.get("provider") || "");
@@ -158,9 +151,7 @@ const ContentManagementPage = () => {
     searchParams.get("socialAccountId") || ""
   );
   const [teamId, setTeamId] = useState(searchParams.get("teamId") || "");
-  const [campaignId, setCampaignId] = useState(
-    searchParams.get("campaignId") || ""
-  );
+  const [scope, setScope] = useState(searchParams.get("scope") || "all"); // "personal" or "all" or "others"
   const [status, setStatus] = useState(searchParams.get("status") || "");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -221,10 +212,13 @@ const ContentManagementPage = () => {
     (account) => account.id === socialAccountId
   );
 
-  // Get selected campaign details
-  const selectedCampaign = campaigns.find(
-    (campaign) => campaign.id === campaignId
-  );
+  // Get scope display text
+  const scopeDisplayText =
+    scope === "personal"
+      ? "Personal"
+      : scope === "others"
+        ? "Others"
+        : "All Content";
 
   // Function to check if user can edit content
   const canEditContent = (thread: ContentThread) => {
@@ -292,18 +286,8 @@ const ContentManagementPage = () => {
     );
   };
 
-  // Fetch campaigns
-  const fetchCampaigns = async () => {
-    try {
-      const response = await fetch("/api/campaigns");
-      if (response.ok) {
-        const data = await response.json();
-        setCampaigns(data.campaigns || []);
-      }
-    } catch (error) {
-      console.error("Error fetching campaigns:", error);
-    }
-  };
+  // Track if we've already initialized defaults
+  const didInit = useRef(false);
 
   // Fetch content
   const fetchContent = async () => {
@@ -313,15 +297,20 @@ const ContentManagementPage = () => {
     try {
       const params = new URLSearchParams();
       if (provider) params.set("provider", provider);
-      if (socialAccountId) params.set("socialAccountId", socialAccountId);
+      // Only send socialAccountId for filtering if scope is "personal"
+      if (scope === "personal" && socialAccountId) {
+        params.set("socialAccountId", socialAccountId);
+      }
+      // If scope is 'others', send excludeSocialAccountId
+      if (scope === "others" && socialAccountId) {
+        params.set("excludeSocialAccountId", socialAccountId);
+      }
       if (teamId) {
         params.set("teamId", teamId);
-        // Only send isTeamAdmin if we're viewing a specific team and user is admin
         if (isTeamAdmin) {
           params.set("isTeamAdmin", "true");
         }
       }
-      if (campaignId) params.set("campaignId", campaignId);
       if (status) params.set("status", status);
       params.set("page", page.toString());
       params.set("limit", limit.toString());
@@ -345,10 +334,10 @@ const ContentManagementPage = () => {
 
   // Set default values from user context when data loads (only if not already set by URL params or explicitly cleared)
   useEffect(() => {
-    if (hasExplicitlyCleared) return; // Don't set defaults if user has explicitly cleared
+    if (didInit.current) return;
+    if (hasExplicitlyCleared) return;
 
     if (socialAccounts && currentSocialAccountId) {
-      // Only set defaults if no URL params were provided
       if (!searchParams.get("provider") && !provider) {
         const currentAccount = socialAccounts.find(
           (acc) => acc.id === currentSocialAccountId
@@ -357,15 +346,14 @@ const ContentManagementPage = () => {
           setProvider(currentAccount.provider);
         }
       }
-
       if (!searchParams.get("socialAccountId") && !socialAccountId) {
         setSocialAccountId(currentSocialAccountId);
       }
     }
-
     if (currentTeamId && !searchParams.get("teamId") && !teamId) {
       setTeamId(currentTeamId);
     }
+    didInit.current = true;
   }, [
     socialAccounts,
     currentSocialAccountId,
@@ -374,9 +362,10 @@ const ContentManagementPage = () => {
     hasExplicitlyCleared,
   ]);
 
+  // Reset didInit if user context changes (e.g., user switches accounts)
   useEffect(() => {
-    fetchCampaigns();
-  }, []);
+    didInit.current = false;
+  }, [currentUserId, currentSocialAccountId, currentTeamId]);
 
   useEffect(() => {
     fetchContent();
@@ -384,7 +373,7 @@ const ContentManagementPage = () => {
     provider,
     socialAccountId,
     teamId,
-    campaignId,
+    scope,
     status,
     page,
     limit,
@@ -432,8 +421,8 @@ const ContentManagementPage = () => {
   }, [teamId]);
 
   useEffect(() => {
-    if (campaignId) setHasExplicitlyCleared(false);
-  }, [campaignId]);
+    if (scope) setHasExplicitlyCleared(false);
+  }, [scope]);
 
   useEffect(() => {
     if (status) setHasExplicitlyCleared(false);
@@ -445,7 +434,7 @@ const ContentManagementPage = () => {
     if (provider) params.set("provider", provider);
     if (socialAccountId) params.set("socialAccountId", socialAccountId);
     if (teamId) params.set("teamId", teamId);
-    if (campaignId) params.set("campaignId", campaignId);
+    if (scope !== "all") params.set("scope", scope); // Only set if not default
     if (status) params.set("status", status);
     if (page !== 1) params.set("page", page.toString());
     if (limit !== 10) params.set("limit", limit.toString());
@@ -455,7 +444,7 @@ const ContentManagementPage = () => {
 
   useEffect(() => {
     updateURL();
-  }, [provider, socialAccountId, teamId, campaignId, status, page, limit]);
+  }, [provider, socialAccountId, teamId, scope, status, page, limit]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
@@ -615,6 +604,7 @@ const ContentManagementPage = () => {
                   onChange={(e) => {
                     setTeamId(e.target.value);
                     setPage(1);
+                    if (e.target.value === "") setHasExplicitlyCleared(true);
                   }}
                   className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
@@ -633,22 +623,19 @@ const ContentManagementPage = () => {
               )}
             </div>
 
-            {/* Campaign Filter */}
+            {/* Scope Filter */}
             <div>
               <label className="block text-sm font-medium text-neutral-300 mb-2">
-                Campaign
+                Content Scope
               </label>
               <select
-                value={campaignId}
-                onChange={(e) => setCampaignId(e.target.value)}
+                value={scope}
+                onChange={(e) => setScope(e.target.value)}
                 className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
-                <option value="">All Campaigns</option>
-                {campaigns.map((campaign) => (
-                  <option key={campaign.id} value={campaign.id}>
-                    {campaign.name}
-                  </option>
-                ))}
+                <option value="all">All Content</option>
+                <option value="personal">Personal</option>
+                <option value="others">Others</option>
               </select>
             </div>
 
@@ -675,34 +662,116 @@ const ContentManagementPage = () => {
           </div>
 
           {/* Filter Summary */}
-          {(provider || socialAccountId || teamId || campaignId || status) && (
+          {(provider ||
+            socialAccountId ||
+            teamId ||
+            scope === "personal" ||
+            scope === "others" ||
+            status) && (
             <div className="mt-4 pt-4 border-t border-neutral-800">
               <div className="flex items-center gap-2 text-sm text-neutral-400">
                 <span>Active filters:</span>
                 {provider && (
-                  <span className="px-2 py-1 bg-purple-600/20 text-purple-300 rounded">
+                  <span className="relative group px-2 py-1 bg-purple-600/20 text-purple-300 rounded flex items-center gap-1">
                     {platformLabels[provider as keyof typeof platformLabels] ||
                       provider}
+                    <button
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-purple-300 hover:text-white focus:outline-none"
+                      onClick={() => {
+                        setProvider("");
+                        setHasExplicitlyCleared(true);
+                      }}
+                      title="Remove platform filter"
+                      tabIndex={-1}
+                      type="button"
+                    >
+                      ×
+                    </button>
                   </span>
                 )}
                 {socialAccountId && (
-                  <span className="px-2 py-1 bg-blue-600/20 text-blue-300 rounded">
+                  <span className="relative group px-2 py-1 bg-blue-600/20 text-blue-300 rounded flex items-center gap-1">
                     {getSocialAccountDisplayName(selectedSocialAccount)}
+                    <button
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-blue-300 hover:text-white focus:outline-none"
+                      onClick={() => {
+                        setSocialAccountId("");
+                        setHasExplicitlyCleared(true);
+                      }}
+                      title="Remove social account filter"
+                      tabIndex={-1}
+                      type="button"
+                    >
+                      ×
+                    </button>
                   </span>
                 )}
                 {teamId && (
-                  <span className="px-2 py-1 bg-orange-600/20 text-orange-300 rounded">
+                  <span className="relative group px-2 py-1 bg-orange-600/20 text-orange-300 rounded flex items-center gap-1">
                     {currentTeam?.name}
+                    <button
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-orange-300 hover:text-white focus:outline-none"
+                      onClick={() => {
+                        setTeamId("");
+                        setHasExplicitlyCleared(true);
+                      }}
+                      title="Remove team filter"
+                      tabIndex={-1}
+                      type="button"
+                    >
+                      ×
+                    </button>
                   </span>
                 )}
-                {campaignId && (
-                  <span className="px-2 py-1 bg-cyan-600/20 text-cyan-300 rounded">
-                    {selectedCampaign?.name || "Campaign"}
+                {scope === "personal" && (
+                  <span className="relative group px-2 py-1 bg-cyan-600/20 text-cyan-300 rounded flex items-center gap-1">
+                    Personal
+                    <button
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-300 hover:text-white focus:outline-none"
+                      onClick={() => {
+                        setScope("all");
+                        setHasExplicitlyCleared(true);
+                      }}
+                      title="Remove personal scope filter"
+                      tabIndex={-1}
+                      type="button"
+                    >
+                      ×
+                    </button>
+                  </span>
+                )}
+                {scope === "others" && (
+                  <span className="relative group px-2 py-1 bg-cyan-600/20 text-cyan-300 rounded flex items-center gap-1">
+                    Others
+                    <button
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-300 hover:text-white focus:outline-none"
+                      onClick={() => {
+                        setScope("all");
+                        setHasExplicitlyCleared(true);
+                      }}
+                      title="Remove others scope filter"
+                      tabIndex={-1}
+                      type="button"
+                    >
+                      ×
+                    </button>
                   </span>
                 )}
                 {status && (
-                  <span className="px-2 py-1 bg-green-600/20 text-green-300 rounded">
+                  <span className="relative group px-2 py-1 bg-green-600/20 text-green-300 rounded flex items-center gap-1">
                     {status}
+                    <button
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-green-300 hover:text-white focus:outline-none"
+                      onClick={() => {
+                        setStatus("");
+                        setHasExplicitlyCleared(true);
+                      }}
+                      title="Remove status filter"
+                      tabIndex={-1}
+                      type="button"
+                    >
+                      ×
+                    </button>
                   </span>
                 )}
                 <button
@@ -710,7 +779,7 @@ const ContentManagementPage = () => {
                     setProvider("");
                     setSocialAccountId("");
                     setTeamId("");
-                    setCampaignId("");
+                    setScope("all");
                     setStatus("");
                     setPage(1);
                     setHasExplicitlyCleared(true);
@@ -770,7 +839,9 @@ const ContentManagementPage = () => {
                             )}
                           />
                           <span className="text-sm font-medium text-neutral-300">
-                            {item.posts.length > 1 ? "🧵 Thread" : "💭 Post"}
+                            {Array.isArray(item.posts) && item.posts.length > 1
+                              ? "🧵 Thread"
+                              : "💭 Post"}
                           </span>
                         </div>
 
@@ -782,13 +853,6 @@ const ContentManagementPage = () => {
                         >
                           {item.thread.status}
                         </span>
-
-                        {item.campaign && (
-                          <div className="flex items-center gap-1 text-xs text-neutral-500">
-                            <Target className="h-3 w-3" />
-                            {item.campaign.name}
-                          </div>
-                        )}
 
                         {item.thread.teamId && (
                           <div className="flex items-center gap-1 text-xs text-neutral-500">
@@ -815,13 +879,13 @@ const ContentManagementPage = () => {
                               {item.author.profileImageUrl ? (
                                 <img
                                   src={item.author.profileImageUrl}
-                                  alt={item.author.name}
-                                  className="w-8 h-8 rounded-full"
+                                  alt={item.author.displayName}
+                                  className="w-10 h-10 rounded-full"
                                 />
                               ) : (
-                                <div className="w-8 h-8 rounded-full bg-neutral-700 flex items-center justify-center">
+                                <div className="w-10 h-10 rounded-full bg-neutral-700 flex items-center justify-center">
                                   <span className="text-sm text-neutral-300">
-                                    {item.author.name.charAt(0)}
+                                    {item.author.displayName.charAt(0)}
                                   </span>
                                 </div>
                               )}
@@ -829,32 +893,32 @@ const ContentManagementPage = () => {
                           )}
                           <div className="flex-1">
                             {item.author && (
-                              <div className="mb-1">
+                              <div className="flex flex-col items-start mb-1">
                                 <span className="text-sm font-medium text-neutral-200">
-                                  {item.author.name}
+                                  {item.author.displayName}
                                 </span>
-                                <span className="text-sm text-neutral-500 ml-1">
-                                  @{item.author.username}
+                                <span className="text-sm text-neutral-500">
+                                  @{item.author.handle}
                                 </span>
-                                {item.author.alias && (
-                                  <span className="text-xs text-neutral-600 ml-1">
-                                    ({item.author.alias})
-                                  </span>
-                                )}
                               </div>
                             )}
                             <p className="text-white font-medium mb-2">
                               {truncateContent(
-                                item.posts[0]?.content || "",
+                                Array.isArray(item.posts) &&
+                                  item.posts.length > 0 &&
+                                  item.posts[0]?.content
+                                  ? item.posts[0].content
+                                  : "",
                                 100
                               )}
                             </p>
-                            {item.posts.length > 1 && (
-                              <p className="text-neutral-400 text-sm">
-                                +{item.posts.length - 1} more post
-                                {item.posts.length > 2 ? "s" : ""}
-                              </p>
-                            )}
+                            {Array.isArray(item.posts) &&
+                              item.posts.length > 1 && (
+                                <p className="text-neutral-400 text-sm">
+                                  +{item.posts.length - 1} more post
+                                  {item.posts.length > 2 ? "s" : ""}
+                                </p>
+                              )}
                           </div>
                         </div>
                       </div>
@@ -876,6 +940,14 @@ const ContentManagementPage = () => {
                         <button
                           className="p-2 text-neutral-400 hover:text-blue-400 hover:bg-neutral-800 rounded-lg transition-colors"
                           title="View details"
+                          onClick={() => {
+                            if (item.thread.provider && item.thread.id) {
+                              window.open(
+                                `/content/preview/${item.thread.provider}/${item.thread.id}`,
+                                "_blank"
+                              );
+                            }
+                          }}
                         >
                           <Eye className="h-4 w-4" />
                         </button>

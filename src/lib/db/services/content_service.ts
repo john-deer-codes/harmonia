@@ -61,6 +61,7 @@ export interface ContentFilters {
   isTeamAdmin?: boolean;
   personalOnly?: boolean;
   updatedSince?: Date;
+  excludeSocialAccountId?: string[];
 }
 
 export class PrismaContentService {
@@ -273,13 +274,23 @@ export class PrismaContentService {
       where.OR = conditions;
     }
 
-    // Apply additional filters
-    if (filters.socialAccountId) {
-      where.socialAccountId = filters.socialAccountId;
-    }
-
-    if (filters.socialAccountIds) {
-      where.socialAccountId = { in: filters.socialAccountIds };
+    // Add this block for excludeSocialAccountId
+    if (
+      filters.excludeSocialAccountId &&
+      filters.excludeSocialAccountId.length > 0
+    ) {
+      if (filters.excludeSocialAccountId.length === 1) {
+        where.socialAccountId = { not: filters.excludeSocialAccountId[0] };
+      } else {
+        where.socialAccountId = { notIn: filters.excludeSocialAccountId };
+      }
+    } else {
+      if (filters.socialAccountId) {
+        where.socialAccountId = filters.socialAccountId;
+      }
+      if (filters.socialAccountIds) {
+        where.socialAccountId = { in: filters.socialAccountIds };
+      }
     }
 
     if (filters.slotId) {
