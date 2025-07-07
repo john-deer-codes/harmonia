@@ -19,6 +19,8 @@ import {
   Monitor,
 } from "lucide-react";
 import { useParams } from "next/navigation";
+import MentionInput from "@/components/editor/MentionInput";
+import { EmojiProvider } from "@/components/editor/context/EmojiContext";
 
 interface ThreadPost {
   id: number;
@@ -31,6 +33,8 @@ interface ThreadPost {
   avatar: string;
   displayName: string;
   handle: string;
+  verified: boolean;
+  verifiedType: string;
 }
 
 function generateThreadPosts({
@@ -38,11 +42,15 @@ function generateThreadPosts({
   handle,
   avatar,
   contents,
+  verified,
+  verifiedType,
 }: {
   displayName: string;
   handle: string;
   avatar: string;
   contents: string[];
+  verified: boolean;
+  verifiedType: string;
 }): ThreadPost[] {
   const maxReplies = Math.floor(Math.random() * 100 + 100);
   const maxRetweets = Math.floor(Math.random() * 100 + 200);
@@ -69,6 +77,8 @@ function generateThreadPosts({
       avatar,
       displayName,
       handle,
+      verified,
+      verifiedType,
     };
   });
 }
@@ -81,31 +91,62 @@ const TypefullyPreview = () => {
 
   const [loading, setLoading] = useState(true);
   const [threadPosts, setThreadPosts] = useState<ThreadPost[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setLoading(true);
-    // Simulate fetching from server
-    setTimeout(() => {
-      // You can customize this mock data per contentId if desired
-      const creatorDisplayName = "the enigma";
-      const creatorHandle = "@DisturbedCoin";
-      const creatorAvatar =
-        "https://pbs.twimg.com/profile_images/1903786100490928130/83nVrIfV_normal.jpg";
-      const threadContents = [
-        `Thread for contentId: ${contentId}\nThis is the first tweet!`,
-        "What is the best way to learn to code? \n\n come on ",
-        "PS: I wrote this thread with @Harmonia.",
-      ];
-      setThreadPosts(
-        generateThreadPosts({
-          displayName: creatorDisplayName,
-          handle: creatorHandle,
-          avatar: creatorAvatar,
-          contents: threadContents,
-        })
-      );
-      setLoading(false);
-    }, 1000);
+    const fetchThread = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        // First try the direct draft API
+        let res = await fetch(`/api/preview/${contentId}`);
+        let data;
+
+        if (res.ok) {
+          // Success with direct draft API
+          data = await res.json();
+        } else {
+          // If direct draft API fails, try shared draft API
+          console.log("Direct draft API failed, trying shared draft API...");
+          res = await fetch(`/api/shared/${contentId}`);
+          if (!res.ok) {
+            let errMsg = "Unknown error";
+            try {
+              const errJson = await res.json();
+              errMsg = errJson.error || errMsg;
+            } catch {}
+            throw new Error(errMsg);
+          }
+          data = await res.json();
+        }
+
+        const { draft, author } = data;
+        setThreadPosts(
+          generateThreadPosts({
+            displayName: author.displayName || author.name || "",
+            handle: author.username
+              ? `@${author.username}`
+              : author.handle
+                ? `@${author.handle}`
+                : "",
+            avatar: author.profileImageUrl || author.profileUrl || "",
+            contents: Array.isArray(draft.content)
+              ? draft.content.map((p: any) => p.content)
+              : Array.isArray(draft.posts)
+                ? draft.posts.map((p: any) => p.content)
+                : [],
+            verified: author.verified || false,
+            verifiedType: author.verifiedType || "",
+          })
+        );
+      } catch (err: any) {
+        setThreadPosts(null);
+        setError("Failed to load thread: " + (err?.message || "Unknown error"));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchThread();
   }, [contentId]);
 
   const suggestedUsers = [
@@ -168,17 +209,43 @@ const TypefullyPreview = () => {
           <div className="flex-1 min-w-0">
             <div className="flex items-center space-x-2">
               <span className="font-bold text-white">{post.displayName}</span>
+              {/* Show verification badge if verified */}
+              {post.verified && (
+                <span className="ml-0.5 align-middle inline-block">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill={
+                      post.verifiedType === "business"
+                        ? "#F5B014"
+                        : post.verifiedType === "government"
+                          ? "#7856FF"
+                          : "#1DA1F2"
+                    }
+                    style={{
+                      borderRadius: "50%",
+                      boxShadow: "0 1px 4px rgba(0,0,0,0.12)",
+                      verticalAlign: "middle",
+                    }}
+                  >
+                    <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z" />
+                  </svg>
+                </span>
+              )}
               <span className="text-gray-500">{post.handle}</span>
             </div>
             {post.content && (
-              <p className="mt-2 text-white text-[15px] leading-5 whitespace-pre-line">
-                {post.content.split("\n").map((line, idx, arr) => (
-                  <React.Fragment key={idx}>
-                    {line}
-                    {idx < arr.length - 1 && <br />}
-                  </React.Fragment>
-                ))}
-              </p>
+              <div className="mt-2 text-white text-[15px] leading-5">
+                <MentionInput
+                  value={post.content}
+                  onChange={() => {}}
+                  className="text-white text-[15px] leading-5"
+                  displayOnly
+                  readOnly
+                  isVerified={true}
+                />
+              </div>
             )}
             <div className="flex items-center justify-between mt-3 max-w-md text-gray-500">
               <div className="flex items-center space-x-2 hover:text-blue-400 cursor-pointer group">
@@ -217,11 +284,26 @@ const TypefullyPreview = () => {
     </div>
   );
 
-  // Loading state
-  if (loading || !threadPosts) {
+  if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-black text-white">
         <span className="text-lg">Loading thread...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-black text-white">
+        <span className="text-lg text-red-400">{error}</span>
+      </div>
+    );
+  }
+
+  if (!threadPosts) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-black text-white">
+        <span className="text-lg text-red-400">No thread found.</span>
       </div>
     );
   }
@@ -311,15 +393,17 @@ const TypefullyPreview = () => {
         </div>
         {/* Mobile Thread */}
         <div className="bg-gray-900 mx-4 my-4 rounded-2xl overflow-hidden">
-          {threadPosts.map((post, index) => (
-            <ThreadPostCard
-              key={post.id}
-              post={post}
-              isFirst={index === 0}
-              isLast={index === threadPosts.length - 1}
-              showConnector={post.isConnected ?? false}
-            />
-          ))}
+          <EmojiProvider>
+            {threadPosts.map((post, index) => (
+              <ThreadPostCard
+                key={post.id}
+                post={post}
+                isFirst={index === 0}
+                isLast={index === threadPosts.length - 1}
+                showConnector={post.isConnected ?? false}
+              />
+            ))}
+          </EmojiProvider>
         </div>
       </div>
     );
@@ -431,15 +515,17 @@ const TypefullyPreview = () => {
           </div>
           {/* Thread Posts */}
           <div className="relative">
-            {threadPosts.map((post, index) => (
-              <ThreadPostCard
-                key={post.id}
-                post={post}
-                isFirst={index === 0}
-                isLast={index === threadPosts.length - 1}
-                showConnector={post.isConnected ?? false}
-              />
-            ))}
+            <EmojiProvider>
+              {threadPosts.map((post, index) => (
+                <ThreadPostCard
+                  key={post.id}
+                  post={post}
+                  isFirst={index === 0}
+                  isLast={index === threadPosts.length - 1}
+                  showConnector={post.isConnected ?? false}
+                />
+              ))}
+            </EmojiProvider>
           </div>
         </div>
         {/* Right Sidebar */}
@@ -471,7 +557,7 @@ const TypefullyPreview = () => {
 
           <div className="bg-gray-900 rounded-2xl p-4">
             <h3 className="text-xl font-bold mb-4">Who to follow</h3>
-            {suggestedUsers.map((user) => (
+            {suggestedUsers.map((user, idx) => (
               <div
                 key={user.id}
                 className="flex items-center justify-between mb-4 last:mb-0"
@@ -486,15 +572,35 @@ const TypefullyPreview = () => {
                     <div className="flex items-center space-x-1">
                       <span className="font-bold">{user.name}</span>
                       {user.isVerified && (
-                        <div className="w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center">
-                          <span className="text-white text-xs">✓</span>
-                        </div>
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="#1DA1F2"
+                          style={{
+                            borderRadius: "50%",
+                            boxShadow: "0 1px 4px rgba(0,0,0,0.12)",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z" />
+                        </svg>
                       )}
                     </div>
                     <div className="text-gray-500 text-sm">{user.username}</div>
                   </div>
                 </div>
-                <button className="bg-white text-black px-4 py-2 rounded-full font-bold hover:bg-gray-200 transition-colors">
+                {/* Custom styled Follow button with Twitter intent */}
+                <button
+                  className="bg-white text-black px-4 py-2 rounded-full font-bold hover:bg-gray-200 transition-colors"
+                  onClick={() => {
+                    window.open(
+                      `https://twitter.com/intent/follow?screen_name=${user.username.replace(/^@/, "")}`,
+                      "_blank",
+                      "noopener,noreferrer"
+                    );
+                  }}
+                >
                   Follow
                 </button>
               </div>

@@ -32,12 +32,15 @@ interface User {
 const isValidUrl = (text: string): boolean => {
   // Simple but effective URL detection
   const urlRegex = /^(https?:\/\/|www\.)[^\s]+\.[^\s]{2,}$/i;
+  const localhostRegex = /^https?:\/\/localhost(:\d+)?(\/[^\s]*)?$/i;
 
   // Also catch common patterns without protocol
   const domainRegex =
     /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.(com|org|net|edu|gov|mil|int|co|io|ly|me|tv|cc|tk|ml|ga|cf|ru)$/i;
 
-  return urlRegex.test(text) || domainRegex.test(text);
+  return (
+    urlRegex.test(text) || domainRegex.test(text) || localhostRegex.test(text)
+  );
 };
 
 // Mock users for demonstration
@@ -350,7 +353,7 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={TWITTER_BLUE}
+                className={`${TWITTER_BLUE} break-all whitespace-pre-wrap`}
                 style={{ pointerEvents: "auto" }}
               >
                 {word}
