@@ -246,6 +246,19 @@ export class DraftAccessService {
     const accessToken = this.generateSecureToken(draftId, creatorId, config);
     const shareUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/shared/${accessToken}`;
 
+    // Check if a share already exists for this accessToken
+    const existingShare = await prismaDb.shared_drafts.findUnique({
+      where: { accessToken },
+    });
+    if (existingShare) {
+      // Update status to 'active' if it already exists
+      await prismaDb.shared_drafts.update({
+        where: { accessToken },
+        data: { status: "active" },
+      });
+      return { accessToken, shareUrl, id: existingShare.id };
+    }
+
     // Store the share configuration
     const newShare = await this.storeShareConfig(accessToken, {
       draftId,

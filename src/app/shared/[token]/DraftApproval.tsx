@@ -14,11 +14,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2, CheckCircle, XCircle } from "lucide-react";
 
 interface DraftApprovalProps {
-  draftId: string;
-  contentType: "tweet" | "thread";
+  accessToken: string;
   slotId?: string;
   campaignId?: string;
-  teamId?: string;
   onApprovalComplete?: (action: "approved" | "rejected") => void;
 }
 
@@ -26,11 +24,9 @@ type TxStatus = "idle" | "pending" | "success" | "error";
 type ActionType = "approve" | "requestRevision" | null;
 
 const DraftApproval = ({
-  draftId,
-  contentType,
+  accessToken,
   slotId,
   campaignId,
-  teamId,
   onApprovalComplete,
 }: DraftApprovalProps) => {
   const [txStatus, setTxStatus] = useState<TxStatus>("idle");
@@ -40,20 +36,15 @@ const DraftApproval = ({
   const [rejectReason, setRejectReason] = useState("");
   const [status, setStatus] = useState<string | null>(null);
 
-  // Function to approve content via backend API
+  // Approve content
   const approveContent = async () => {
     try {
       setTxStatus("pending");
       setError(null);
-
-      //  TODO
-      // 1. Approval for Slot
+      // Slot approval logic (original)
       if (slotId) {
-        // TODO: display a popup
-
         // 1. Let the user know once approved
         //  it will scheduled and published at the appropriate time
-
         const response = await fetch(`/api/auctions/won/${slotId}`, {
           method: "PATCH",
           headers: {
@@ -64,32 +55,15 @@ const DraftApproval = ({
             // Do not include isSubmitted or sendBackForRevisions since we're approving
           }),
         });
-
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(errorData.error || "Failed to approve content");
         }
-
         const data = await response.json();
-
-        console.log("data");
         return data;
-        // // Success
-        // setTxStatus("success");
-        // setCompletedAction("approve");
-        // setStatus("approved");
-        // return;
-        // throw "not implemented yet";
       }
-
-      //  TODO
-      // 2. Approval for campaign
+      // Campaign approval logic (original)
       if (campaignId) {
-        // TODO: display a popup
-
-        // 1. Let the user know once approved
-        //  it will scheduled and published at the appropriate time
-
         const response = await fetch(`/api/campaigns/won/${campaignId}`, {
           method: "PATCH",
           headers: {
@@ -97,53 +71,30 @@ const DraftApproval = ({
           },
           body: JSON.stringify({
             approve: true,
-            // Do not include isSubmitted or sendBackForRevisions since we're approving
           }),
         });
-
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(errorData.error || "Failed to approve content");
         }
-
         const data = await response.json();
-
-        console.log("data");
         return data;
       }
-
-      //  TODO Approval for Team
-      // 3.
-      if (teamId) {
-        // Call the backend API to approve content
-        const response = await fetch("/api/team/content/approval", {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            draftId,
-            approve: true,
-            contentType,
-            teamId,
-          }),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || "Failed to approve content");
-        }
-
-        // Success
-        setTxStatus("success");
-        setCompletedAction("approve");
-        setStatus("approved");
-        onApprovalComplete?.("approved");
+      // Team approval logic (current focus)
+      const response = await fetch("/api/team/content/approval", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accessToken, approve: true }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to approve content");
       }
-
-      throw " Can't approve content cos i don't know what to do";
+      setTxStatus("success");
+      setCompletedAction("approve");
+      setStatus("approved");
+      onApprovalComplete?.("approved");
     } catch (err) {
-      console.error("Approval failed:", err);
       setError(
         `Failed to approve draft: ${err instanceof Error ? err.message : "Unknown error"}`
       );
@@ -151,17 +102,13 @@ const DraftApproval = ({
     }
   };
 
-  // Function to request revision via backend API
+  // Request revision
   const requestRevision = async (reason: string) => {
     try {
       setTxStatus("pending");
       setError(null);
-
-      //  TODO
-      // 1. Request Revision for Slot
+      // Slot revision logic (original)
       if (slotId) {
-        //
-        // Creator sends back for revisions (increments revision count)
         const response = await fetch(`/api/auctions/won/${slotId}`, {
           method: "PATCH",
           headers: {
@@ -172,12 +119,10 @@ const DraftApproval = ({
             rejectionReason: reason,
           }),
         });
-
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(errorData.error || "Failed to approve content");
         }
-
         setTxStatus("success");
         setCompletedAction("requestRevision");
         setRejectDialogOpen(false);
@@ -185,15 +130,8 @@ const DraftApproval = ({
         onApprovalComplete?.("rejected");
         return;
       }
-
-      //  TODO
-      // 2. Request Revision for campaign
+      // Campaign revision logic (original)
       if (campaignId) {
-        //
-        setTxStatus("pending");
-        setError(null);
-
-        // Creator sends back for revisions (increments revision count)
         const response = await fetch(`/api/campaigns/won/${campaignId}`, {
           method: "PATCH",
           headers: {
@@ -204,54 +142,36 @@ const DraftApproval = ({
             rejectionReason: reason,
           }),
         });
-
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(errorData.error || "Failed to approve content");
         }
-
         setTxStatus("success");
         setCompletedAction("requestRevision");
         setRejectDialogOpen(false);
         setStatus("requestedRevision");
         return;
       }
-
-      //  TODO Request Revision for Team
-      // 3.
-      if (teamId) {
-        //
-        // Call the backend API to reject content
-        const response = await fetch("/api/team/content/approval", {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            draftId,
-            teamId: teamId,
-            contentType,
-            sendBackForRevisions: true,
-            rejectionReason: reason,
-          }),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || "Failed to reject content");
-        }
-
-        // Success
-        setTxStatus("success");
-        setCompletedAction("requestRevision");
-        setRejectDialogOpen(false);
-        setStatus("rejected");
-        onApprovalComplete?.("rejected");
-        return;
+      // Team revision logic (current focus)
+      const response = await fetch("/api/team/content/approval", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accessToken,
+          sendBackForRevisions: true,
+          rejectionReason: reason,
+        }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to request revision");
       }
-      throw " Can't request revision cos i don't know what to do";
+      setTxStatus("success");
+      setCompletedAction("requestRevision");
+      setRejectDialogOpen(false);
+      setStatus("draft");
+      onApprovalComplete?.("rejected");
     } catch (err) {
-      console.error("Rejection failed:", err);
       setError(
         `Failed to request revision: ${err instanceof Error ? err.message : "Unknown error"}`
       );

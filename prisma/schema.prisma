@@ -374,11 +374,10 @@ model content_approvals {
     currentApprovals  Int @default(0) // Current approval count
 
     // Status and workflow
-    status          DraftStatus @default(pending_approval)
-    submittedAt     DateTime    @default(now()) // Submission timestamp
-    approvedAt      DateTime? // Final approval timestamp  
-    rejectedAt      DateTime? // Rejection timestamp
-    rejectionReason String? // Reason for rejection
+    status      DraftStatus @default(pending_approval)
+    submittedAt DateTime    @default(now()) // Submission timestamp
+    approvedAt  DateTime? // Final approval timestamp
+    rejections  Json? // Array of { rejectedAt, rejectionReason, rejectedBy }
 
     // Approvers tracking
     approvers Json? // Array of social account IDs who approved
@@ -395,6 +394,7 @@ model content_approvals {
     team          teams           @relation(fields: [teamId], references: [id], onDelete: Cascade)
     draft         drafts?         @relation(fields: [contentId], references: [id], onDelete: Cascade)
 
+    @@unique([contentId, contentType])
     @@index([socialAccountId])
     @@index([teamId, status])
     @@index([contentId, contentType])

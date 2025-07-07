@@ -13,11 +13,12 @@ import { DraftStatus } from "@/types/drafts";
 import { SocialAccountTeamService } from "@/lib/db/services/social-team-service";
 import { TeamRole } from "@prisma/client";
 import { createHash } from "crypto";
+import { prismaDb } from "@/lib/db/prisma_service";
 
 /**
  * POST - Submit content for team approval
  *
- * This endpoint allows team members to submit tweets or threads for review by team admins.
+ * This endpoint allows team members to submit posts for review by team admins.
  * It creates an approval record and updates the content status to "pending_approval".
  */
 export async function POST(req: NextRequest) {
@@ -71,20 +72,36 @@ export async function POST(req: NextRequest) {
       .digest("hex");
 
     // Create approval record (using new schema fields)
-    const approval = await contentApprovalsService.createApproval({
-      socialAccountId: creatorSocialAccountId,
-      contentId: draftId,
-      contentType: "draft",
-      teamId: teamId,
-      blockchainId: finalContentHash,
-      submittedAt: new Date(),
-      status: "pending_approval",
-      requiredApprovals: 1,
-      currentApprovals: 0,
-      approvers: [],
-      rejectionReason: undefined,
-      transactionSignature: undefined,
-    });
+    // Ensure only one approval record per contentId
+    let approval =
+      await contentApprovalsService.getApprovalByContentId(draftId);
+    if (approval) {
+      // Update the existing approval record to pending_approval
+      await contentApprovalsService.updateApprovalStatus(
+        approval.id,
+        "pending_approval",
+        {
+          currentApprovals: 0,
+          approvers: [],
+          status: "pending_approval",
+          approvedAt: undefined,
+        }
+      );
+    } else {
+      approval = await contentApprovalsService.createApproval({
+        socialAccountId: creatorSocialAccountId,
+        contentId: draftId,
+        contentType: "draft",
+        teamId: teamId,
+        blockchainId: finalContentHash,
+        submittedAt: new Date(),
+        status: "pending_approval",
+        requiredApprovals: 1,
+        currentApprovals: 0,
+        approvers: [],
+        approvedAt: undefined,
+      });
+    }
 
     // Save the content with status set to pending_approval (backend is source of truth)
     content.status = "pending_approval";
@@ -97,9 +114,7 @@ export async function POST(req: NextRequest) {
       .digest("hex");
 
     // Try to find an existing share link for this draft/team/creator (inline, not via sharedDraftsService)
-    const existingShare = await (
-      await import("@/lib/db/prisma_service")
-    ).prismaDb.shared_drafts.findFirst({
+    const existingShare = await prismaDb.shared_drafts.findFirst({
       where: {
         draftId,
         restrictedToTeamId: teamId,
@@ -182,148 +197,198 @@ export async function PATCH(req: NextRequest) {
     }
 
     const body = await req.json();
-    const {
-      draftId,
-      contentType,
-      teamId,
-      sendBackForRevisions,
-      rejectionReason,
-      approve,
-    } = body;
+    const { accessToken, approve, sendBackForRevisions, rejectionReason } =
+      body;
 
-    // Validate request
-    if (!draftId || !teamId || !contentType) {
+    if (!accessToken) {
       return NextResponse.json(
-        { error: "Missing required fields" },
+        { error: "Missing required field: accessToken" },
         { status: 400 }
       );
     }
 
-    // Verify the user is a team admin
-    const isAdmin = await teamInvitesService.isTeamAdmin(
-      teamId,
-      session.user.id
-    );
-
-    if (!isAdmin) {
+    // Look up the shared draft by accessToken
+    const sharedDraft = await prismaDb.shared_drafts.findUnique({
+      where: { accessToken },
+      include: {
+        draft: true,
+      },
+    });
+    if (!sharedDraft || !sharedDraft.draft) {
       return NextResponse.json(
-        { error: "Only team admins can approve or request for revision" },
+        { error: "Shared draft not found" },
+        { status: 404 }
+      );
+    }
+    const draftId = sharedDraft.draftId;
+
+    // Build access context (copied from shared/[token]/route.ts)
+    let context;
+    if (session) {
+      const userWithAccounts = await prismaDb.users.findUnique({
+        where: { id: session.user.id },
+        include: {
+          socialAccounts: {
+            where: { isActive: true },
+            include: {
+              team_memberships: {
+                include: {
+                  team: { select: { id: true, name: true } },
+                },
+              },
+            },
+          },
+        },
+      });
+      if (!userWithAccounts || userWithAccounts.socialAccounts.length === 0) {
+        return NextResponse.json(
+          { error: "No active social accounts found" },
+          { status: 403 }
+        );
+      }
+      const allTeamMemberships = userWithAccounts.socialAccounts.flatMap(
+        (account) =>
+          account.team_memberships.map((membership) => ({
+            teamId: membership.teamId,
+            role: membership.role,
+            permissions: {
+              canViewContent: true,
+              canApproveContent: membership.canApproveContent,
+              canEditContent: membership.role !== "viewer",
+            },
+            socialAccountId: account.id,
+          }))
+      );
+      context = {
+        userId: session.user.id,
+        socialAccountId: userWithAccounts.socialAccounts[0].id,
+        teamMemberships: allTeamMemberships,
+        ipAddress: "api", // Not available in API route
+        userAgent: "api", // Not available in API route
+      };
+    } else {
+      context = {
+        userId: "",
+        socialAccountId: "",
+        teamMemberships: [],
+        ipAddress: "api",
+        userAgent: "api",
+      };
+    }
+
+    // Check access permissions
+    const accessResult = await draftAccessService.canAccessDraft(
+      accessToken,
+      context
+    );
+    if (!accessResult.allowed || !accessResult.permissions.canApprove) {
+      return NextResponse.json(
+        {
+          error:
+            "You do not have permission to approve or reject this content.",
+        },
         { status: 403 }
       );
     }
 
-    // Fetch approval record
     const approval =
       await contentApprovalsService.getApprovalByContentId(draftId);
-    if (!approval) {
-      return NextResponse.json(
-        { error: "No approval record found for this content" },
-        { status: 404 }
-      );
-    }
-
-    // Fetch thread to get creatorId
-    let threadData = null;
-    let creatorId = null;
-    try {
-      // Try to get the thread with any userId (team content)
-      // This is a workaround since getDraftThread requires userId, but we want the owner
-      const possibleThreads =
-        await draftThreadsService.getTeamPendingApprovalThreads(teamId);
-      const found = possibleThreads.find((t) => t.thread.id === draftId);
-      if (found) {
-        threadData = found.thread;
-        creatorId = found.thread.userId;
-      }
-    } catch (e) {
-      // fallback: do nothing
-    }
-
-    if (!creatorId) {
-      // fallback: try to get from approval record (not always present)
-      creatorId =
-        approval.approvers && approval.approvers.length > 0
-          ? approval.approvers[0]
-          : null;
-    }
 
     if (approve) {
-      // 1. Update thread status
-      await draftThreadsService.approveThread(draftId, session.user.id);
-
-      // 2. Update approval record
-      await contentApprovalsService.updateApprovalStatus(
-        approval.id,
-        "approved",
-        {
-          currentApprovals: 1,
-          approvers: [session.user.id],
+      // Approve: increment approval count and add approver
+      if (approval && approval.id) {
+        const newApprovers = Array.isArray(approval.approvers)
+          ? [...approval.approvers, session.user.id]
+          : [session.user.id];
+        const newCurrentApprovals = (approval.currentApprovals || 0) + 1;
+        const requiredApprovals = approval.requiredApprovals || 1;
+        let approvedAt = null;
+        let approvalStatus = approval.status;
+        // If required approvals met, set approvedAt and status
+        if (newCurrentApprovals >= requiredApprovals) {
+          approvedAt = new Date();
+          approvalStatus = "approved";
         }
-      );
-
-      // 3. Notify creator
-      if (creatorId) {
-        await notificationService.createNotification({
-          userId: creatorId,
-          type: "content_approved",
-          title: "Content Approved",
-          content: `Your content has been approved by the team admin.`,
-          sourceId: draftId,
-          sourceType: "content",
-          isRead: false,
-          isPinned: false,
-          isImportant: true,
-          createdAt: new Date().toISOString(),
-          actorId: session.user.id,
-          teamId: teamId,
-        });
+        const updates: any = {
+          currentApprovals: newCurrentApprovals,
+          approvers: newApprovers,
+          status: approvalStatus,
+        };
+        if (approvedAt) {
+          updates.approvedAt = approvedAt;
+        }
+        await contentApprovalsService.updateApprovalStatus(
+          approval.id,
+          approvalStatus as any,
+          updates
+        );
+        // If final approval, update draft and revoke share
+        if (newCurrentApprovals >= requiredApprovals) {
+          await contentService.updateContentStatus(
+            draftId,
+            "approved",
+            session.user.id
+          );
+          await prismaDb.shared_drafts.update({
+            where: { accessToken },
+            data: { status: "revoked" },
+          });
+        }
       }
-
+      // Notification stub
+      // TODO: Notify creator that content was approved
+      console.log("[NOTIFY] Content approved for draftId:", draftId);
       return NextResponse.json({
         success: true,
-        message: `${contentType} approved successfully`,
-        status: "approved",
+        message: `Content approved successfully`,
+        status:
+          approval &&
+          approval.currentApprovals + 1 >= (approval.requiredApprovals || 1)
+            ? "approved"
+            : "pending_approval",
       });
     } else if (sendBackForRevisions) {
-      // 1. Update thread status
-      await draftThreadsService.requestRevisionForThread(draftId);
-
-      // 2. Update approval record
-      await contentApprovalsService.updateApprovalStatus(
-        approval.id,
-        "rejected",
-        {
-          rejectionReason,
-        }
+      // Send back for revisions: set draft status to 'draft',
+      //  approval status to 'rejected',
+      // shared draft status to 'revoked'
+      // 1. Update the draft status to 'draft'
+      await contentService.updateContentStatus(
+        draftId,
+        "draft",
+        session.user.id,
+        rejectionReason
       );
-
-      // 3. Notify creator
-      if (creatorId) {
-        await notificationService.createNotification({
-          userId: creatorId,
-          type: "revision_requested",
-          title: "Revision Requested",
-          content: `Your content was sent back for revisions. Reason: ${rejectionReason}`,
-          sourceId: draftId,
-          sourceType: "content",
-          isRead: false,
-          isPinned: false,
-          isImportant: true,
-          createdAt: new Date().toISOString(),
-          actorId: session.user.id,
-          teamId: teamId,
-        });
+      // 2. Update the approval record status to 'rejected' and add to rejections array
+      if (approval && approval.id) {
+        await contentApprovalsService.updateApprovalStatus(
+          approval.id,
+          "rejected",
+          {},
+          session.user.id // rejectedBy
+        );
       }
-
+      // 3. Update the shared draft status to 'revoked'
+      await prismaDb.shared_drafts.update({
+        where: { accessToken },
+        data: { status: "revoked" },
+      });
+      // Notification stub
+      // TODO: Notify creator that content was sent back for revisions
+      console.log(
+        "[NOTIFY] Revision requested for draftId:",
+        draftId,
+        "Reason:",
+        rejectionReason
+      );
       return NextResponse.json({
         success: true,
-        message: `${contentType} rejected successfully`,
-        status: "rejected",
+        message: `Content sent back for revisions`,
+        status: "draft",
         reason: rejectionReason,
       });
     } else {
       return NextResponse.json(
-        { error: "Invalid action. Use 'approve' or 'reject'." },
+        { error: "Invalid action. Use 'approve' or 'sendBackForRevisions'." },
         { status: 400 }
       );
     }

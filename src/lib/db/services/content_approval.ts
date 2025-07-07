@@ -14,9 +14,7 @@ export interface ContentApprovalCreateInput {
   blockchainId?: string;
   transactionSignature?: string;
   approvers?: string[];
-  rejectionReason?: string;
   approvedAt?: Date;
-  rejectedAt?: Date;
 }
 
 export class PrismaContentApprovalsService {
@@ -42,12 +40,8 @@ export class PrismaContentApprovalsService {
         submittedAt: approval.submittedAt,
         blockchainId: approval.blockchainId,
         transactionSignature: approval.transactionSignature,
-        approvers: approval.approvers
-          ? JSON.stringify(approval.approvers)
-          : "[]",
-        rejectionReason: approval.rejectionReason,
+        approvers: approval.approvers ? JSON.stringify(approval.approvers) : [],
         approvedAt: approval.approvedAt,
-        rejectedAt: approval.rejectedAt,
         createdAt: new Date(),
         updatedAt: new Date(),
       },
@@ -81,8 +75,32 @@ export class PrismaContentApprovalsService {
   async updateApprovalStatus(
     id: string,
     status: DraftStatus,
-    updates: Partial<ContentApprovalCreateInput> = {}
+    updates: Partial<ContentApprovalCreateInput> = {},
+    rejectedBy?: string
   ) {
+    // If rejecting, push to rejections array
+    let rejectionsUpdate = undefined;
+    if (status === "rejected") {
+      // Fetch current approval to get existing rejections
+      const approval = await this.prisma.content_approvals.findUnique({
+        where: { id },
+      });
+      let prevRejections: any[] = [];
+      if (approval && approval.rejections) {
+        try {
+          prevRejections =
+            typeof approval.rejections === "string"
+              ? JSON.parse(approval.rejections)
+              : approval.rejections;
+        } catch {}
+      }
+      const newRejection = {
+        rejectedAt: new Date(),
+        rejectionReason: (updates as any).rejectionReason,
+        rejectedBy: rejectedBy || updates.socialAccountId,
+      };
+      rejectionsUpdate = [...prevRejections, newRejection];
+    }
     await this.prisma.content_approvals.update({
       where: { id },
       data: {
@@ -91,10 +109,9 @@ export class PrismaContentApprovalsService {
         approvers: updates.approvers
           ? JSON.stringify(updates.approvers)
           : undefined,
-        rejectionReason: updates.rejectionReason,
         transactionSignature: updates.transactionSignature,
         approvedAt: updates.approvedAt,
-        rejectedAt: updates.rejectedAt,
+        rejections: rejectionsUpdate,
         updatedAt: new Date(),
       },
     });

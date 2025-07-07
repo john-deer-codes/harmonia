@@ -178,6 +178,17 @@ export async function GET(
       );
     }
 
+    // If the share is not active, block access
+    if (sharedDraft.status !== "active") {
+      return NextResponse.json(
+        {
+          error:
+            "This shared draft is being worked on and no longer open for viewing nor feedback.",
+        },
+        { status: 403 }
+      );
+    }
+
     // Increment view count if tracking is enabled
     if (sharedDraft.trackViews) {
       await prismaDb.shared_drafts.update({
