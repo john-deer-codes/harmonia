@@ -1,7 +1,23 @@
 // /lib/db/services/content_approval.ts
 import { DraftStatus, PrismaClient } from "@prisma/client";
-import { ContentApproval } from "../schema";
 import { nanoid } from "nanoid";
+
+export interface ContentApprovalCreateInput {
+  socialAccountId: string;
+  contentId: string;
+  contentType: string;
+  teamId: string;
+  requiredApprovals: number;
+  currentApprovals: number;
+  status: DraftStatus;
+  submittedAt: Date;
+  blockchainId?: string;
+  transactionSignature?: string;
+  approvers?: string[];
+  rejectionReason?: string;
+  approvedAt?: Date;
+  rejectedAt?: Date;
+}
 
 export class PrismaContentApprovalsService {
   private prisma: PrismaClient;
@@ -11,63 +27,62 @@ export class PrismaContentApprovalsService {
   }
 
   // Create a new approval record
-  async createApproval(
-    approval: Omit<ContentApproval, "id">
-  ): Promise<ContentApproval> {
+  async createApproval(approval: ContentApprovalCreateInput) {
     const id = nanoid();
-
     const createdApproval = await this.prisma.content_approvals.create({
       data: {
         id,
+        socialAccountId: approval.socialAccountId,
         contentId: approval.contentId,
-        blockchainId: approval.blockchainId,
-        submittedAt: approval.submittedAt,
-        status: approval.status,
+        contentType: approval.contentType,
+        teamId: approval.teamId,
         requiredApprovals: approval.requiredApprovals,
         currentApprovals: approval.currentApprovals,
-        approvers: approval.approvers ? JSON.stringify(approval.approvers) : [],
-        rejectionReason: approval.rejectionReason || null,
-        transactionSignature: approval.transactionSignature || null,
+        status: approval.status,
+        submittedAt: approval.submittedAt,
+        blockchainId: approval.blockchainId,
+        transactionSignature: approval.transactionSignature,
+        approvers: approval.approvers
+          ? JSON.stringify(approval.approvers)
+          : "[]",
+        rejectionReason: approval.rejectionReason,
+        approvedAt: approval.approvedAt,
+        rejectedAt: approval.rejectedAt,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
     });
-
     return {
       ...createdApproval,
-      approvers: createdApproval.approvers
-        ? JSON.parse(createdApproval.approvers)
-        : undefined,
-    } as ContentApproval;
+      approvers:
+        typeof createdApproval.approvers === "string"
+          ? JSON.parse(createdApproval.approvers)
+          : [],
+    };
   }
 
   // Get approval by content ID
-  async getApprovalByContentId(
-    contentId: string
-  ): Promise<ContentApproval | null> {
+  async getApprovalByContentId(contentId: string) {
     const approval = await this.prisma.content_approvals.findFirst({
-      where: {
-        contentId,
-      },
-      orderBy: {
-        submittedAt: "desc",
-      },
+      where: { contentId },
+      orderBy: { submittedAt: "desc" },
     });
-
     if (!approval) return null;
-
     return {
       ...approval,
-      approvers: approval.approvers
-        ? JSON.parse(approval.approvers)
-        : undefined,
-    } as ContentApproval;
+      approvers:
+        typeof approval.approvers === "string"
+          ? JSON.parse(approval.approvers)
+          : [],
+    };
   }
 
   // Update approval status
   async updateApprovalStatus(
     id: string,
     status: DraftStatus,
-    updates: Partial<ContentApproval> = {}
-  ): Promise<void> {
+    updates: Partial<ContentApprovalCreateInput> = {}
+  ) {
     await this.prisma.content_approvals.update({
       where: { id },
       data: {
@@ -78,6 +93,9 @@ export class PrismaContentApprovalsService {
           : undefined,
         rejectionReason: updates.rejectionReason,
         transactionSignature: updates.transactionSignature,
+        approvedAt: updates.approvedAt,
+        rejectedAt: updates.rejectedAt,
+        updatedAt: new Date(),
       },
     });
   }

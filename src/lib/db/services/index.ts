@@ -3,10 +3,7 @@ import {
   createScheduledThreadsService,
   PrismaScheduledThreadsService,
 } from "./scheduled_threads";
-import {
-  createSharedDraftsService,
-  PrismaSharedDraftsService,
-} from "./shared_draft";
+
 import {
   createSharedDraftCommentsService,
   PrismaSharedDraftCommentsService,
@@ -48,7 +45,6 @@ import { createContentService, PrismaContentService } from "./content_service";
 
 // Service instances
 let scheduledThreadsService: PrismaScheduledThreadsService;
-let sharedDraftsService: PrismaSharedDraftsService;
 let sharedDraftCommentsService: PrismaSharedDraftCommentsService;
 let contentApprovalsService: PrismaContentApprovalsService;
 let teamInvitesService: PrismaTeamInvitesService;
@@ -66,12 +62,8 @@ let draftAccessService: DraftAccessService;
 
 // Initialize all services
 function initializeServices() {
-
   if (!scheduledThreadsService) {
     scheduledThreadsService = createScheduledThreadsService(prismaDb);
-  }
-  if (!sharedDraftsService) {
-    sharedDraftsService = createSharedDraftsService(prismaDb);
   }
   if (!sharedDraftCommentsService) {
     sharedDraftCommentsService = createSharedDraftCommentsService(prismaDb);
@@ -126,7 +118,6 @@ initializeServices();
 // Export initialized service instances
 export {
   scheduledThreadsService,
-  sharedDraftsService,
   sharedDraftCommentsService,
   contentApprovalsService,
   teamInvitesService,
@@ -146,7 +137,6 @@ export {
 // Types export
 export type {
   PrismaScheduledThreadsService,
-  PrismaSharedDraftsService,
   PrismaSharedDraftCommentsService,
   PrismaContentApprovalsService,
   PrismaTeamInvitesService,
@@ -171,7 +161,6 @@ export * from "./verification_codes";
 export * from "./content_service";
 export * from "./published_content";
 export * from "./scheduled_threads";
-export * from "./shared_draft";
 export * from "./shared_draft_comment";
 export * from "./content_approval";
 

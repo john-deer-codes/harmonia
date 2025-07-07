@@ -55,27 +55,25 @@ export async function GET(
         );
       }
 
-      // TODO: need to fix this part
-      // Use the first active social account for context
-      const primarySocialAccount = userWithAccounts.socialAccounts[0];
-
-      // Build team memberships with permissions
-      const teamMemberships = primarySocialAccount.team_memberships.map(
-        (membership) => ({
-          teamId: membership.teamId,
-          role: membership.role,
-          permissions: {
-            canViewContent: true, // Base permission for team members
-            canApproveContent: membership.canApproveContent,
-            canEditContent: membership.role !== TeamRole.viewer,
-          },
-        })
+      // Build team memberships with permissions for all social accounts
+      const allTeamMemberships = userWithAccounts.socialAccounts.flatMap(
+        (account) =>
+          account.team_memberships.map((membership) => ({
+            teamId: membership.teamId,
+            role: membership.role,
+            permissions: {
+              canViewContent: true, // Base permission for team members
+              canApproveContent: membership.canApproveContent,
+              canEditContent: membership.role !== TeamRole.viewer,
+            },
+            socialAccountId: account.id,
+          }))
       );
 
       context = {
         userId: session.user.id,
-        socialAccountId: primarySocialAccount.id,
-        teamMemberships,
+        socialAccountId: userWithAccounts.socialAccounts[0].id, // still provide one for legacy
+        teamMemberships: allTeamMemberships,
         ipAddress,
         userAgent,
       };
@@ -90,12 +88,15 @@ export async function GET(
       };
     }
 
+    console.dir(context, { depth: null });
+
     // Check access permissions
     const accessResult = await draftAccessService.canAccessDraft(
       token,
       context
     );
 
+    console.dir(accessResult, { depth: null });
     if (!accessResult.allowed) {
       return NextResponse.json(
         {

@@ -321,10 +321,9 @@ model scheduled_posts {
     updatedAt DateTime @updatedAt
 
     // Relationships
-    socialAccount     social_accounts     @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    draft             drafts              @relation(fields: [draftId], references: [id], onDelete: Cascade)
-    slot              slots?              @relation(fields: [slotId], references: [id])
-    content_approvals content_approvals[]
+    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    draft         drafts          @relation(fields: [draftId], references: [id], onDelete: Cascade)
+    slot          slots?          @relation(fields: [slotId], references: [id])
 
     @@index([socialAccountId])
     @@index([scheduledFor])
@@ -392,10 +391,9 @@ model content_approvals {
     updatedAt DateTime @updatedAt
 
     // Relationships
-    socialAccount social_accounts  @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    team          teams            @relation(fields: [teamId], references: [id], onDelete: Cascade)
-    draft         drafts?          @relation(fields: [contentId], references: [id], onDelete: Cascade, map: "approval_draft")
-    scheduledPost scheduled_posts? @relation(fields: [contentId], references: [id], onDelete: Cascade, map: "approval_scheduled")
+    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    team          teams           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+    draft         drafts?         @relation(fields: [contentId], references: [id], onDelete: Cascade)
 
     @@index([socialAccountId])
     @@index([teamId, status])

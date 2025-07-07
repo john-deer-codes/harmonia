@@ -4,11 +4,15 @@ import { getCurrentUser } from "@/lib/session";
 import {
   contentApprovalsService,
   teamInvitesService,
-  sharedDraftsService,
   notificationService,
+  contentService,
+  draftAccessService,
 } from "@/lib/db/services";
 import { nanoid } from "nanoid";
 import { DraftStatus } from "@/types/drafts";
+import { SocialAccountTeamService } from "@/lib/db/services/social-team-service";
+import { TeamRole } from "@prisma/client";
+import { createHash } from "crypto";
 
 /**
  * POST - Submit content for team approval
@@ -23,135 +27,134 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { id, teamId, contentHash } = body;
+    // Accept the full content object from the client
+    const content = await req.json();
 
-    // Validate required fields
-    if (!id || !teamId) {
+    // Validate required fields in content
+    if (
+      !content ||
+      !content.id ||
+      !content.teamId ||
+      !content.socialAccountId ||
+      !content.posts
+    ) {
       return NextResponse.json(
-        { error: "Missing required fields:  id, and teamId are required" },
+        {
+          error:
+            "Missing required fields in content: id, teamId, socialAccountId, posts",
+        },
         { status: 400 }
       );
     }
 
-    // Verify the user is a member of this team
-    const isMember = await teamInvitesService.getUserTeams(session.user.id);
-    const belongsToTeam = isMember.some(
-      (membership) => membership.teamId === teamId
-    );
+    const draftId = content.id;
+    const teamId = content.teamId;
+    const creatorSocialAccountId = content.socialAccountId;
 
-    if (!belongsToTeam) {
+    // Check if user is a member of the team (at least reviewer)
+    const isMember = await SocialAccountTeamService.userHasTeamPermission(
+      session.user.id,
+      teamId,
+      TeamRole.creator
+    );
+    if (!isMember) {
       return NextResponse.json(
         { error: "You are not a member of this team" },
         { status: 403 }
       );
     }
 
-    // Determine if it's a tweet or thread and fetch it
-    let content;
-    let threadData;
-    // console.log("=========");
-    // console.dir({ type, id, teamId, contentHash }, { depth: null });
-    // console.log("=========");
+    // Generate a deterministic content hash (SHA-256 of the content JSON)
+    const contentString = JSON.stringify(content.posts);
+    const finalContentHash = createHash("sha256")
+      .update(contentString)
+      .digest("hex");
 
-    threadData = await draftThreadsService.getDraftThread(id, session.user.id);
-    console.log(" printing thread to drafts in approval stage: ", threadData);
-    if (!threadData) {
-      return NextResponse.json({ error: "Thread not found" }, { status: 404 });
-    }
-    content = threadData.thread;
-
-    // Generate a content hash if not provided
-    const finalContentHash = contentHash || nanoid();
-
-    // Create approval record
+    // Create approval record (using new schema fields)
     const approval = await contentApprovalsService.createApproval({
-      contentId: id,
+      socialAccountId: creatorSocialAccountId,
+      contentId: draftId,
+      contentType: "draft",
+      teamId: teamId,
       blockchainId: finalContentHash,
-      submittedAt: new Date().toISOString(),
+      submittedAt: new Date(),
       status: "pending_approval",
-      requiredApprovals: 1, // Simplified to 1 required approval
+      requiredApprovals: 1,
       currentApprovals: 0,
       approvers: [],
-      transactionSignature: body.transactionSignature || null,
+      rejectionReason: undefined,
+      transactionSignature: undefined,
     });
 
-    // Update content status
+    // Save the content with status set to pending_approval (backend is source of truth)
+    content.status = "pending_approval";
+    await contentService.saveContent(content);
 
-    await draftThreadsService.submitThreadForApproval(
-      id,
-      session.user.id,
-      approval.id
-    );
+    // Deterministically compute the team approval share link token
+    const tokenInput = `${draftId}_${teamId}_${creatorSocialAccountId}_${process.env.TOKEN_SECRET || "secret"}`;
+    const deterministicToken = createHash("sha256")
+      .update(tokenInput)
+      .digest("hex");
 
-    // Create or get existing shared draft for review
-    let sharedDraft = await sharedDraftsService.getSharedDraftInfoByDraftId(id);
-    let sharedDraftToken = sharedDraft?.accessToken;
-
-    if (sharedDraft) {
-      await sharedDraftsService.updateSharedDraftForApproval(
-        sharedDraft.id,
-        teamId,
-        "pending_approval",
-        false,
-        "active"
-      );
-      sharedDraftToken = sharedDraft.accessToken;
+    // Try to find an existing share link for this draft/team/creator (inline, not via sharedDraftsService)
+    const existingShare = await (
+      await import("@/lib/db/prisma_service")
+    ).prismaDb.shared_drafts.findFirst({
+      where: {
+        draftId,
+        restrictedToTeamId: teamId,
+        socialAccountId: creatorSocialAccountId,
+        accessToken: deterministicToken,
+        status: "active",
+        expiresAt: { gt: new Date().toISOString() },
+      },
+    });
+    let sharedDraftToken: string;
+    let shareUrl: string;
+    if (existingShare) {
+      sharedDraftToken = existingShare.accessToken;
+      shareUrl = `${process.env.NEXT_PUBLIC_BASE_URL || ""}/shared/${sharedDraftToken}`;
     } else {
-      // Create new shared draft (existing code)
-      const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 14);
-
-      sharedDraftToken = nanoid(32);
-
-      const newSharedDraft = {
-        id: nanoid(),
-        draftId: id,
-        createdAt: new Date().toISOString(),
-        expiresAt: expiresAt.toISOString(),
-        canComment: true,
-        status: "pending_approval" as DraftStatus,
-        creatorId: session.user.id,
-        accessToken: sharedDraftToken,
-        shareState: "active" as const,
-        authorName: session.user.name,
-        authorHandle: session.user.username,
-        authorProfileUrl: session.user.profile_image_url,
-        teamId: teamId,
-      };
-
-      await sharedDraftsService.createSharedDraft(newSharedDraft);
+      const shareConfig: import("@/services/sharing/draft-access-service").ShareConfig =
+        {
+          shareType: "team",
+          accessLevel: "approve",
+          requiresAuth: true,
+          allowAnonymousComments: true,
+          teamRestrictions: {
+            teamId,
+            requiredRole: TeamRole.creator,
+          },
+          trackViews: true,
+          logAccess: false,
+          preventScreenshots: false,
+        };
+      const shareResult = await draftAccessService.createSecureShare(
+        draftId,
+        creatorSocialAccountId,
+        shareConfig
+      );
+      sharedDraftToken = shareResult.accessToken;
+      shareUrl = shareResult.shareUrl;
     }
 
-    // Send notification to team admin
-    await notificationService.createNotification({
-      userId: teamId, // Team admin's user ID
-      type: "content_submitted",
-      title: "Content Submitted for Approval",
-      content: `<a href='/profile/${session.user.username}'>${session.user.name}</a> has submitted a draft for your approval. <a href='/shared/${sharedDraftToken}'>Review the content</a>.`,
-      sourceId: id,
-      sourceType: "content",
-      isRead: false,
-      isPinned: false,
-      isImportant: true,
-      createdAt: new Date().toISOString(),
-      actorId: session.user.id,
-      teamId: teamId,
+    // Log notification details (to be implemented later)
+    console.log("[NOTIFY] Content submitted for approval", {
+      teamId,
+      draftId,
+      submitterUserId: session.user.id,
+      shareUrl,
+      sharedDraftToken,
     });
-
-    // Construct base URL for shared links
-    const baseUrl =
-      process.env.NEXT_PUBLIC_BASE_URL ||
-      `${req.nextUrl.protocol}//${req.nextUrl.host}`;
 
     // Return success response
     return NextResponse.json({
       success: true,
       status: "pending_approval",
       approvalId: approval.id,
-      shareLink: `${baseUrl}/shared/${sharedDraftToken}`,
-      sharedDraftToken: sharedDraftToken,
-      teamId: teamId,
+      shareLink: shareUrl,
+      sharedDraftToken,
+      teamId,
     });
   } catch (error) {
     console.error("Error submitting for approval:", error);
@@ -160,86 +163,6 @@ export async function POST(req: NextRequest) {
         error: "Failed to submit for approval",
         details: error instanceof Error ? error.message : "Unknown error",
       },
-      { status: 500 }
-    );
-  }
-}
-
-/**
- * GET - Fetch pending approvals
- *
- * Returns all content pending approval for a specific team.
- * Admin-only endpoint.
- */
-export async function GET(req: NextRequest) {
-  try {
-    const session = await getCurrentUser();
-    if (!session) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    }
-
-    const { searchParams } = new URL(req.url);
-    const teamId = searchParams.get("teamId");
-
-    if (!teamId) {
-      return NextResponse.json(
-        { error: "Team ID is required" },
-        { status: 400 }
-      );
-    }
-
-    // Verify the user is a team admin
-    const isAdmin = await teamInvitesService.isTeamAdmin(
-      teamId,
-      session.user.id
-    );
-
-    if (!isAdmin) {
-      return NextResponse.json(
-        { error: "Only team admins can view pending content" },
-        { status: 403 }
-      );
-    }
-
-    // Get pending tweets and threads for the team
-
-    const pendingThreads =
-      await draftThreadsService.getTeamPendingApprovalThreads(teamId);
-
-    // For each item, get the approval information and shared draft link if available
-
-    const pendingThreadsWithMeta = await Promise.all(
-      pendingThreads.map(async (threadData) => {
-        const approval = await contentApprovalsService.getApprovalByContentId(
-          threadData.thread.id
-        );
-        const sharedDraft =
-          await sharedDraftsService.getSharedDraftInfoByDraftId(
-            threadData.thread.id
-          );
-
-        // Construct base URL for shared links
-        const baseUrl =
-          process.env.NEXT_PUBLIC_BASE_URL ||
-          `${req.nextUrl.protocol}//${req.nextUrl.host}`;
-
-        return {
-          ...threadData,
-          approval,
-          shareLink: sharedDraft
-            ? `${baseUrl}/shared/${sharedDraft.accessToken}`
-            : null,
-        };
-      })
-    );
-
-    return NextResponse.json({
-      threads: pendingThreadsWithMeta,
-    });
-  } catch (error) {
-    console.error("Error fetching pending approvals:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch pending approvals" },
       { status: 500 }
     );
   }
@@ -299,10 +222,6 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    // Fetch shared draft
-    const sharedDraft =
-      await sharedDraftsService.getSharedDraftInfoByDraftId(draftId);
-
     // Fetch thread to get creatorId
     let threadData = null;
     let creatorId = null;
@@ -342,18 +261,7 @@ export async function PATCH(req: NextRequest) {
         }
       );
 
-      // 3. Update shared draft status
-      if (sharedDraft) {
-        await sharedDraftsService.updateSharedDraftForApproval(
-          sharedDraft.id,
-          teamId,
-          "approved",
-          false,
-          "active"
-        );
-      }
-
-      // 4. Notify creator
+      // 3. Notify creator
       if (creatorId) {
         await notificationService.createNotification({
           userId: creatorId,
@@ -389,18 +297,7 @@ export async function PATCH(req: NextRequest) {
         }
       );
 
-      // 3. Update shared draft status
-      if (sharedDraft) {
-        await sharedDraftsService.updateSharedDraftForApproval(
-          sharedDraft.id,
-          teamId,
-          "draft",
-          false,
-          "active"
-        );
-      }
-
-      // 4. Notify creator
+      // 3. Notify creator
       if (creatorId) {
         await notificationService.createNotification({
           userId: creatorId,

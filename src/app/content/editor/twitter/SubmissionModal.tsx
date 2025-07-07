@@ -26,59 +26,28 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
     useEditor();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [currentContent, setCurrentContent] = useState<{
-    id: string | null;
-    type: "tweet" | "thread" | null;
-    isThread: boolean;
-  }>({
-    id: null,
-    type: null,
-    isThread: false,
-  });
+  const [currentContentId, setCurrentContentId] = useState<string | null>(null);
 
-  // Sync with editor state when modal opens
   useEffect(() => {
     if (isOpen) {
-      const syncWithEditorState = async () => {
-        setError(null);
+      setError(null);
+      (async () => {
         try {
-          // Get the current content from the editor
           const content: Content | null = await loadDraft();
-
           if (content) {
-            // Determine if it's a thread based on number of posts
-            const isThread = content.posts.length > 1;
-
-            setCurrentContent({
-              id: content.id,
-              type: isThread ? "thread" : "tweet",
-              isThread,
-            });
+            setCurrentContentId(content.id);
           } else {
-            // Fallback to editor state
-            setCurrentContent({
-              id: editorState.selectedDraftId,
-              type: editorState.selectedDraftType,
-              isThread: editorState.selectedDraftType === "thread",
-            });
+            setCurrentContentId(editorState.selectedDraftId);
           }
         } catch (error) {
           console.error("Failed to sync with editor state:", error);
           setError("Failed to load content");
         }
-      };
-
-      syncWithEditorState();
+      })();
     }
-  }, [
-    isOpen,
-    editorState.selectedDraftId,
-    editorState.selectedDraftType,
-    loadDraft,
-  ]);
+  }, [isOpen, editorState.selectedDraftId, loadDraft]);
 
   const handleSubmit = async () => {
-    // Only allow submission if content is associated with a team
     if (!selectedTeamId || selectedTeamId === userId) {
       setError("Please select a team to submit this content for approval.");
       return;
@@ -88,41 +57,15 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
     setError(null);
 
     try {
-      // Get content details from our synced state
-      let contentId = currentContent.id;
-      let contentType = currentContent.type;
-      let contentHash: string | null = null;
-
-      // Validate content exists
-      if (!contentId || !contentType) {
+      if (!currentContentId) {
         throw new Error("No content selected for submission");
       }
 
-      // Fix the type if thread is detected
-      if (currentContent.isThread) {
-        contentType = "thread";
-      }
-
-      // Get the current content
       const content: Content | null = await loadDraft();
       if (!content) {
         throw new Error("Content not found");
       }
 
-      // Generate hash for content integrity
-      if (contentType === "thread" || content.posts.length > 1) {
-        // For threads, hash all posts content
-        const postsContent = content.posts
-          .map((post) => post.content)
-          .join("\n");
-        contentHash = hashThread([{ content: postsContent }] as any); // Using existing hash function
-      } else {
-        // For single posts, hash the first post content
-        const firstPost = content.posts[0];
-        contentHash = hashTweet({ content: firstPost?.content || "" } as any); // Using existing hash function
-      }
-
-      // Create the updated content object with pending_approval status
       const updatedContent: Content = {
         ...content,
         status: "pending_approval" as DraftStatus,
@@ -130,18 +73,12 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
         lastSaved: new Date().toISOString(),
       };
 
-      // Make the API call first
       const response = await fetch("/api/team/content/approval", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          type: contentType,
-          id: contentId,
-          teamId: selectedTeamId,
-          contentHash,
-        }),
+        body: JSON.stringify(updatedContent),
       });
 
       if (!response.ok) {
@@ -149,13 +86,11 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
         throw new Error(errorData.error || "Failed to submit for approval");
       }
 
-      // API call succeeded, now update local storage
       await saveDraft(updatedContent, true);
 
       const responseData = await response.json();
       console.log("Submission succeeded:", responseData);
 
-      // After successful submission and local storage update, call onProceed
       onProceed();
     } catch (error) {
       console.error("Error submitting for review:", error);

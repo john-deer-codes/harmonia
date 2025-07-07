@@ -146,14 +146,14 @@ export class DraftAccessService {
       case "team":
         // Team shares: Based on team membership and role
         const teamMembership = context.teamMemberships.find(
-          (m) => m.teamId === sharedDraft.teamRestrictions?.teamId
+          (m) => m.teamId === sharedDraft.teamId
         );
 
         if (teamMembership) {
           // Check if user meets required role
           const hasRequiredRole = this.hasRequiredTeamRole(
             teamMembership.role,
-            sharedDraft.teamRestrictions?.requiredRole
+            sharedDraft.requiredRole
           );
 
           if (hasRequiredRole) {
@@ -274,9 +274,17 @@ export class DraftAccessService {
    * Retrieves share configuration from the database
    */
   private async getSharedDraftConfig(accessToken: string) {
-    return prismaDb.shared_drafts.findUnique({
+    const draft = await prismaDb.shared_drafts.findUnique({
       where: { accessToken },
     });
+    if (!draft) return null;
+    // Return config with team restriction fields directly
+    return {
+      ...draft,
+      teamId: draft.restrictedToTeamId,
+      requiredRole: draft.requiredTeamRole,
+      allowedMemberIds: draft.allowedMemberIds,
+    };
   }
 
   /**
@@ -292,6 +300,7 @@ export class DraftAccessService {
       allowAnonymousComments,
       sessionTimeout,
       maxViews,
+      teamRestrictions,
     } = shareData;
 
     const expiresAt = sessionTimeout
@@ -314,6 +323,9 @@ export class DraftAccessService {
         logAccess: shareData.logAccess || false,
         preventScreenshots: shareData.preventScreenshots || false,
         watermarkEnabled: shareData.watermark?.enabled || false,
+        restrictedToTeamId: teamRestrictions?.teamId,
+        requiredTeamRole: teamRestrictions?.requiredRole,
+        allowedMemberIds: teamRestrictions?.allowedMemberIds,
       },
     });
   }
