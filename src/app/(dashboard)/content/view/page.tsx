@@ -28,6 +28,7 @@ import { cn } from "@/utils/ts-merge";
 import { DraftStatus } from "@prisma/client";
 import { useUserAccount } from "@/components/editor/context/account";
 import SchedulePickerModal from "@/components/editor/SchedulePicker";
+import PublishConfirmationModal from "@/components/editor/PublishConfirmationModal";
 
 interface ContentPost {
   id: string;
@@ -51,6 +52,7 @@ interface ContentThread {
   checklist?: any;
   userId?: string;
   campaignId?: string;
+  requiresApproval?: boolean;
 }
 
 interface Author {
@@ -247,27 +249,15 @@ const ContentManagementPage = () => {
 
   // Function to check if user can edit content
   const canEditContent = (thread: ContentThread) => {
-    // Can't edit content that's pending approval
-    if (thread.status === "pending_approval") {
-      return false;
-    }
-    // Can edit your own content if it's a draft
-    if (
-      thread.socialAccountId === socialAccountId ||
-      (!socialAccountId &&
-        socialAccounts?.some((acc) => acc.id === thread.socialAccountId))
-    ) {
-      return thread.status === "draft";
-    }
-    // Can edit team content if it's a draft and you're an admin
-    if (thread.teamId && isTeamAdmin && thread.status === "draft") {
-      return true;
-    }
-    return false;
+    // Only allow editing if the user is the writer (socialAccountId matches)
+    return (
+      thread.socialAccountId === socialAccountId && thread.status === "draft"
+    );
   };
 
   // Function to check if user can delete content
   const canDeleteContent = (thread: ContentThread) => {
+    if (!socialAccountId) return false;
     // Can't delete content that's pending approval
     if (thread.status === "pending_approval") {
       return false;
@@ -289,6 +279,7 @@ const ContentManagementPage = () => {
 
   // Function to check if user can view content details
   const canViewContent = (thread: ContentThread) => {
+    if (!socialAccountId) return false;
     // Can always view your own content
     if (socialAccounts?.some((acc) => acc.id === thread.socialAccountId))
       return true;
@@ -506,6 +497,8 @@ const ContentManagementPage = () => {
   }>({ anchorEl: null, item: null });
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [scheduleItem, setScheduleItem] = useState<ContentItem | null>(null);
+  const [showPublishModal, setShowPublishModal] = useState(false);
+  const [publishItem, setPublishItem] = useState<ContentItem | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   // Find team role for a thread (if any)
@@ -517,14 +510,15 @@ const ContentManagementPage = () => {
 
   // Permission: at least editor
   const canPublishOrSchedule = (thread: ContentThread) => {
+    if (!socialAccountId) return false;
     const role = getTeamRole(thread);
     return role && hasAtLeastRole(role, "editor");
   };
 
   // Publish stub
   const handlePublish = useCallback((item: ContentItem) => {
-    // TODO: Implement publish logic
-    alert(`Publish: ${item.thread.id}`);
+    setPublishItem(item);
+    setShowPublishModal(true);
     setContextMenu({ anchorEl: null, item: null });
   }, []);
 
@@ -580,6 +574,18 @@ const ContentManagementPage = () => {
     alert(`Reject: ${item.thread.id}`);
     setContextMenu({ anchorEl: null, item: null });
   }, []);
+
+  // Helper to get team owner social account for a given teamId
+  const getTeamOwnerSocialAccount = (teamId?: string) => {
+    if (!teamId || !socialAccountTeamMemberships) return null;
+    for (const membership of socialAccountTeamMemberships) {
+      const team = membership.teams.find((t) => t.id === teamId);
+      if (team && team.ownerSocialAccount) {
+        return team.ownerSocialAccount;
+      }
+    }
+    return null;
+  };
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -929,6 +935,18 @@ const ContentManagementPage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {content.data.map((item, index) => {
               const PlatformIcon = getPlatformIcon(item.thread.provider || "");
+              // Get team owner info if teamId exists, else fallback to current social account
+              let owner = null;
+              if (item.thread.teamId) {
+                owner = getTeamOwnerSocialAccount(item.thread.teamId);
+              }
+              if (!owner && selectedSocialAccount) {
+                owner = selectedSocialAccount;
+              }
+              const ownerDisplayName =
+                owner?.displayName || owner?.username || "Unknown";
+              const ownerHandle = owner?.username ? `@${owner.username}` : "";
+              const ownerProfileImageUrl = owner?.profileImageUrl;
               return (
                 <div
                   key={item.thread.id}
@@ -967,12 +985,25 @@ const ContentManagementPage = () => {
                     <div className="flex items-center gap-2 ml-4 relative">
                       {/* Only context menu here, no Eye icon */}
                       <button
-                        className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded-lg transition-colors"
+                        className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed relative group"
                         onClick={(e) => {
+                          if (!socialAccountId) return;
                           setContextMenu({ anchorEl: e.currentTarget, item });
                         }}
+                        disabled={!socialAccountId}
+                        tabIndex={socialAccountId ? 0 : -1}
+                        title={
+                          !socialAccountId
+                            ? "Select a social account to manage content actions"
+                            : undefined
+                        }
                       >
                         <MoreHorizontal className="h-4 w-4" />
+                        {!socialAccountId && (
+                          <span className="absolute left-1/2 -translate-x-1/2 top-10 z-50 bg-neutral-800 text-xs text-neutral-200 px-2 py-1 rounded shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap">
+                            Select a social account to manage content actions
+                          </span>
+                        )}
                       </button>
                       {/* Context Menu */}
                       {contextMenu.anchorEl &&
@@ -1007,39 +1038,49 @@ const ContentManagementPage = () => {
                             >
                               Preview
                             </button>
-                            {canPublishOrSchedule(item.thread) && (
-                              <>
-                                <button
-                                  className="w-full text-left px-4 py-2 text-sm text-green-400 hover:bg-neutral-800"
-                                  onClick={() => handlePublish(item)}
-                                >
-                                  Publish
-                                </button>
-                                <button
-                                  className="w-full text-left px-4 py-2 text-sm text-blue-400 hover:bg-neutral-800"
-                                  onClick={() => handleSchedule(item)}
-                                >
-                                  Schedule
-                                </button>
-                              </>
-                            )}
+                            {/* Publish/Schedule: Only enabled for draft/approved, not for published, scheduled, rejected, published_failed */}
+                            {canPublishOrSchedule(item.thread) &&
+                              ![
+                                "published",
+                                "scheduled",
+                                "rejected",
+                                "published_failed",
+                              ].includes(item.thread.status) && (
+                                <>
+                                  <button
+                                    className="w-full text-left px-4 py-2 text-sm text-green-400 hover:bg-neutral-800"
+                                    onClick={() => handlePublish(item)}
+                                  >
+                                    Publish
+                                  </button>
+                                  <button
+                                    className="w-full text-left px-4 py-2 text-sm text-blue-400 hover:bg-neutral-800"
+                                    onClick={() => handleSchedule(item)}
+                                  >
+                                    Schedule
+                                  </button>
+                                </>
+                              )}
+                            {/* Approve/Reject: Only enabled for pending_approval */}
                             <button
                               className={
                                 `w-full text-left px-4 py-2 text-sm text-emerald-400 hover:bg-neutral-800 ` +
-                                (item.thread.status === "approved" ||
-                                item.thread.status === "rejected"
+                                (item.thread.status !== "pending_approval"
                                   ? "opacity-50 cursor-not-allowed"
                                   : "")
                               }
                               onClick={
-                                item.thread.status === "approved" ||
-                                item.thread.status === "rejected"
-                                  ? undefined
-                                  : () => handleApprove(item)
+                                item.thread.status === "pending_approval"
+                                  ? () => handleApprove(item)
+                                  : undefined
                               }
                               disabled={
-                                item.thread.status === "approved" ||
-                                item.thread.status === "rejected"
+                                item.thread.status !== "pending_approval"
+                              }
+                              title={
+                                item.thread.status !== "pending_approval"
+                                  ? "Can only approve content that is pending approval"
+                                  : undefined
                               }
                             >
                               Approve
@@ -1047,25 +1088,27 @@ const ContentManagementPage = () => {
                             <button
                               className={
                                 `w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-neutral-800 ` +
-                                (item.thread.status === "approved" ||
-                                item.thread.status === "rejected"
+                                (item.thread.status !== "pending_approval"
                                   ? "opacity-50 cursor-not-allowed"
                                   : "")
                               }
                               onClick={
-                                item.thread.status === "approved" ||
-                                item.thread.status === "rejected"
-                                  ? undefined
-                                  : () => handleReject(item)
+                                item.thread.status === "pending_approval"
+                                  ? () => handleReject(item)
+                                  : undefined
                               }
                               disabled={
-                                item.thread.status === "approved" ||
-                                item.thread.status === "rejected"
+                                item.thread.status !== "pending_approval"
+                              }
+                              title={
+                                item.thread.status !== "pending_approval"
+                                  ? "Can only reject content that is pending approval"
+                                  : undefined
                               }
                             >
                               Reject
                             </button>
-                            {/* Edit */}
+                            {/* Edit: Only enabled for draft and if canEditContent */}
                             <button
                               className={
                                 `w-full text-left px-4 py-2 text-sm text-yellow-400 hover:bg-neutral-800 ` +
@@ -1076,7 +1119,10 @@ const ContentManagementPage = () => {
                               onClick={
                                 canEditContent(item.thread)
                                   ? () => {
-                                      alert(`Edit: ${item.thread.id}`);
+                                      window.open(
+                                        `/content/editor/${item.thread.provider}?content=${item.thread.id}`,
+                                        "_blank"
+                                      );
                                       setContextMenu({
                                         anchorEl: null,
                                         item: null,
@@ -1085,29 +1131,20 @@ const ContentManagementPage = () => {
                                   : undefined
                               }
                               disabled={!canEditContent(item.thread)}
+                              title={
+                                !canEditContent(item.thread)
+                                  ? "You can only edit content you wrote (your social account) and in draft status"
+                                  : undefined
+                              }
                             >
                               Edit
                             </button>
-                            {/* Delete */}
+                            {/* Delete: Always disabled */}
                             <button
-                              className={
-                                `w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-neutral-800 ` +
-                                (!canDeleteContent(item.thread)
-                                  ? "opacity-50 cursor-not-allowed"
-                                  : "")
-                              }
-                              onClick={
-                                canDeleteContent(item.thread)
-                                  ? () => {
-                                      alert(`Delete: ${item.thread.id}`);
-                                      setContextMenu({
-                                        anchorEl: null,
-                                        item: null,
-                                      });
-                                    }
-                                  : undefined
-                              }
-                              disabled={!canDeleteContent(item.thread)}
+                              className={`w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-neutral-800 opacity-50 cursor-not-allowed`}
+                              onClick={undefined}
+                              disabled={true}
+                              title="Delete is disabled for all statuses"
                             >
                               Delete
                             </button>
@@ -1123,83 +1160,74 @@ const ContentManagementPage = () => {
                         )}
                     </div>
                   </div>
-                  <div className="flex-1 flex flex-col gap-4">
-                    <div className="flex items-start gap-4">
-                      {/* Author information */}
-                      {item.author && (
-                        <div className="flex-shrink-0">
-                          {item.author.profileImageUrl ? (
-                            <img
-                              src={item.author.profileImageUrl}
-                              alt={item.author.displayName}
-                              className="w-12 h-12 rounded-full"
-                            />
-                          ) : (
-                            <div className="w-12 h-12 rounded-full bg-neutral-700 flex items-center justify-center">
-                              <span className="text-lg text-neutral-300">
-                                {item.author.displayName.charAt(0)}
-                              </span>
-                            </div>
-                          )}
+                  {/* Team indicator above content container */}
+                  {item.thread.teamId && (
+                    <div className="flex items-center gap-2 text-xs text-neutral-500 mb-2">
+                      <Users className="h-4 w-4" />
+                      <span className="font-medium">
+                        {selectedAccountTeams.find(
+                          (t) => t.id === item.thread.teamId
+                        )?.name || "Team"}
+                      </span>
+                    </div>
+                  )}
+                  {/* Content container with compact team owner info and smaller content */}
+                  <div
+                    className="mb-4 p-3 bg-neutral-950/80 border border-neutral-800 rounded-lg text-sm text-neutral-200 font-normal leading-snug w-full box-border"
+                    style={{
+                      wordBreak: "break-word",
+                      paddingTop: "0.75em",
+                      maxWidth: "100%",
+                    }}
+                  >
+                    {/* Compact team owner info header */}
+                    <div className="flex items-center gap-2 mb-2">
+                      {ownerProfileImageUrl ? (
+                        <img
+                          src={ownerProfileImageUrl}
+                          alt={ownerDisplayName}
+                          className="w-8 h-8 rounded-full border border-neutral-700 object-cover"
+                        />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-neutral-700 flex items-center justify-center">
+                          <span className="text-base text-neutral-300">
+                            {ownerDisplayName.charAt(0)}
+                          </span>
                         </div>
                       )}
-                      <div className="flex-1">
-                        {item.author && (
-                          <div className="flex flex-col items-start mb-1">
-                            <span className="text-base font-semibold text-neutral-200">
-                              {item.author.displayName}
-                            </span>
-                            <span className="text-sm text-neutral-500">
-                              @{item.author.handle}
-                            </span>
-                          </div>
-                        )}
-                        {/* Team indicator below author info */}
-                        {item.thread.teamId && (
-                          <div className="flex items-center gap-2 text-xs text-neutral-500 mt-2 mb-1">
-                            <Users className="h-4 w-4" />
-                            <span className="font-medium">
-                              {selectedAccountTeams.find(
-                                (t) => t.id === item.thread.teamId
-                              )?.name || "Team"}
-                            </span>
-                          </div>
-                        )}
-                        <p className="text-white font-medium mb-2 text-lg leading-relaxed">
-                          <div
-                            className="mt-3 p-3 bg-neutral-950/80 border border-neutral-800 rounded-md text-sm text-neutral-200 font-normal leading-snug overflow-hidden w-full box-border"
-                            style={{
-                              display: "-webkit-box",
-                              WebkitLineClamp: 6,
-                              WebkitBoxOrient: "vertical",
-                              maxHeight: "9em",
-                              wordBreak: "break-word",
-                              overflow: "hidden",
-                              paddingTop: "0.75em",
-                              maxWidth: "100%",
-                            }}
-                          >
-                            {truncateContent(
-                              item.thread.posts &&
-                                item.thread.posts.length > 0 &&
-                                typeof item.thread.posts[0]?.content ===
-                                  "string"
-                                ? item.thread.posts[0].content
-                                : "",
-                              180
-                            )}
-                          </div>
-                        </p>
-                        {Array.isArray(item.thread.posts) &&
-                          item.thread.posts.length > 1 && (
-                            <p className="text-neutral-400 text-sm">
-                              +{item.thread.posts.length - 1} more post
-                              {item.thread.posts.length > 2 ? "s" : ""}
-                            </p>
-                          )}
+                      <div className="flex flex-col justify-center">
+                        <span className="text-sm font-medium text-neutral-100 leading-tight">
+                          {ownerDisplayName}
+                        </span>
+                        <span className="text-xs text-neutral-400 leading-tight">
+                          {ownerHandle}
+                        </span>
                       </div>
                     </div>
+                    {/* Content text, now smaller */}
+                    <div className="whitespace-pre-line text-sm text-neutral-200">
+                      {item.thread.posts &&
+                      item.thread.posts.length > 0 &&
+                      typeof item.thread.posts[0]?.content === "string"
+                        ? item.thread.posts[0].content
+                        : ""}
+                    </div>
                   </div>
+                  <div className="flex-1 flex flex-col gap-4">
+                    <div className="flex items-start gap-4">
+                      {/* +x more posts indicator on the left */}
+                      {Array.isArray(item.thread.posts) &&
+                        item.thread.posts.length > 1 && (
+                          <p className="text-neutral-400 text-sm flex items-center">
+                            +{item.thread.posts.length - 1} more post
+                            {item.thread.posts.length > 2 ? "s" : ""}
+                          </p>
+                        )}
+                      {/* Author information (right, small) */}
+                      {/* This block is moved to the bottom right of the card */}
+                    </div>
+                  </div>
+                  {/* At the bottom of the card, add a flex row with justify-between */}
                   <div className="flex items-center justify-between mt-8 text-sm text-neutral-500">
                     <span
                       className="flex items-center gap-1"
@@ -1208,13 +1236,31 @@ const ContentManagementPage = () => {
                       <Calendar className="w-4 h-4" />
                       {formatDate(item.thread.createdAt)}
                     </span>
-                    <span
-                      className="flex items-center gap-1"
-                      title="Updated at"
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                      {formatDate(item.thread.updatedAt)}
-                    </span>
+                    {item.author && (
+                      <div className="flex-shrink-0 flex items-center gap-1">
+                        {item.author.profileImageUrl ? (
+                          <img
+                            src={item.author.profileImageUrl}
+                            alt={item.author.displayName}
+                            className="w-6 h-6 rounded-full"
+                          />
+                        ) : (
+                          <div className="w-6 h-6 rounded-full bg-neutral-700 flex items-center justify-center">
+                            <span className="text-xs text-neutral-300">
+                              {item.author.displayName.charAt(0)}
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex flex-col justify-center">
+                          <span className="text-xs font-normal text-neutral-300 leading-tight">
+                            {item.author.displayName}
+                          </span>
+                          <span className="text-xs text-neutral-500 leading-tight">
+                            @{item.author.handle}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -1284,6 +1330,39 @@ const ContentManagementPage = () => {
           onSchedule={handleScheduleConfirm}
           teamId={scheduleItem.thread.teamId}
           socialAccountId={scheduleItem.thread.socialAccountId}
+        />
+      )}
+      {/* PublishConfirmation Modal */}
+      {showPublishModal && publishItem && (
+        <PublishConfirmationModal
+          isOpen={showPublishModal}
+          onClose={() => {
+            setShowPublishModal(false);
+            setPublishItem(null);
+          }}
+          onConfirm={() => {
+            // TODO: Implement actual publish logic here
+            setShowPublishModal(false);
+            setPublishItem(null);
+          }}
+          content={{
+            ...publishItem.thread,
+            posts: publishItem.thread.posts,
+            requiresApproval: publishItem.thread.requiresApproval ?? false,
+            provider: publishItem.thread.provider || "",
+            status: publishItem.thread
+              .status as import("@/types/drafts").DraftStatus,
+            createdAt:
+              typeof publishItem.thread.createdAt === "string"
+                ? new Date(publishItem.thread.createdAt)
+                : publishItem.thread.createdAt,
+            updatedAt:
+              typeof publishItem.thread.updatedAt === "string"
+                ? new Date(publishItem.thread.updatedAt)
+                : publishItem.thread.updatedAt,
+          }}
+          isLoading={false}
+          hasExtendedCharacters={false}
         />
       )}
     </div>

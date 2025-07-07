@@ -120,24 +120,6 @@ export default function PublishConfirmationModal({
             </div>
           </div>
 
-          {/* Warnings */}
-          {!hasExtendedCharacters && (
-            <div className="bg-yellow-900/20 border border-yellow-900/50 rounded-lg p-4 mb-6">
-              <div className="flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-yellow-500 mt-0.5 flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-yellow-500 font-medium mb-1">
-                    Character Limit Warning
-                  </p>
-                  <p className="text-yellow-500/80 text-sm">
-                    You are using a free account which has a 280 character limit
-                    per post. Upgrade to remove this limit.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* Visibility */}
           <div className="bg-neutral-900 border border-neutral-800 rounded-lg p-4">
             <div className="flex items-start gap-3">
