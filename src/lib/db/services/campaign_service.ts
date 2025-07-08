@@ -29,6 +29,12 @@ export interface CampaignFilters {
   endDateBefore?: string;
   activeOnly?: boolean;
 
+  // Application date filters
+  applicationStartDateAfter?: string;
+  applicationStartDateBefore?: string;
+  applicationEndDateAfter?: string;
+  applicationEndDateBefore?: string;
+
   // Creator requirement filters
   minFollowers?: number;
   maxMinFollowers?: number;
@@ -217,6 +223,49 @@ export class PrismaCampaignService {
         where.endDate = { gte: now };
       }
 
+      if (filters.startDateAfter) {
+        where.startDate = { gte: new Date(filters.startDateAfter) };
+      }
+      if (filters.startDateBefore) {
+        where.startDate = {
+          ...where.startDate,
+          lte: new Date(filters.startDateBefore),
+        };
+      }
+      if (filters.endDateAfter) {
+        where.endDate = { gte: new Date(filters.endDateAfter) };
+      }
+      if (filters.endDateBefore) {
+        where.endDate = {
+          ...where.endDate,
+          lte: new Date(filters.endDateBefore),
+        };
+      }
+
+      // Application date filters
+      if (filters.applicationStartDateAfter) {
+        where.applicationStartDate = {
+          gte: new Date(filters.applicationStartDateAfter),
+        };
+      }
+      if (filters.applicationStartDateBefore) {
+        where.applicationStartDate = {
+          ...where.applicationStartDate,
+          lte: new Date(filters.applicationStartDateBefore),
+        };
+      }
+      if (filters.applicationEndDateAfter) {
+        where.applicationEndDate = {
+          gte: new Date(filters.applicationEndDateAfter),
+        };
+      }
+      if (filters.applicationEndDateBefore) {
+        where.applicationEndDate = {
+          ...where.applicationEndDate,
+          lte: new Date(filters.applicationEndDateBefore),
+        };
+      }
+
       if (filters.minFollowers !== undefined) {
         where.minFollowers = { gte: filters.minFollowers };
       }
@@ -379,143 +428,173 @@ export class PrismaCampaignService {
   ): Promise<{ applicationId: string; draftId?: string }> {
     try {
       const now = new Date();
-      // Check if team already applied
-      const existingApplication =
-        await this.prisma.campaign_applications.findFirst({
+
+      // Wrap everything in a transaction to ensure data consistency
+      return await this.prisma.$transaction(async (tx) => {
+        // Check if team already applied
+        const existingApplication = await tx.campaign_applications.findFirst({
           where: {
             campaignId: data.campaignId,
             teamId: data.teamId,
           },
         });
-      if (existingApplication) {
-        throw new Error("Team has already applied to this campaign");
-      }
-      // Get campaign details
-      const campaign = await this.prisma.campaigns.findUnique({
-        where: { id: data.campaignId },
-        include: {
-          owner: {
-            select: {
-              name: true,
-              id: true,
+        if (existingApplication) {
+          throw new Error("Team has already applied to this campaign");
+        }
+
+        // Get campaign details
+        const campaign = await tx.campaigns.findUnique({
+          where: { id: data.campaignId },
+          include: {
+            owner: {
+              select: {
+                name: true,
+                id: true,
+              },
             },
           },
-        },
-      });
-      if (!campaign) {
-        throw new Error("Campaign not found");
-      }
-      // Check application period
-      const appStart = new Date(campaign.applicationStartDate);
-      const appEnd = new Date(campaign.applicationEndDate);
-      if (now < appStart) {
-        throw new Error("Application period has not started yet");
-      }
-      if (now > appEnd) {
-        throw new Error("Application period has ended");
-      }
-      // Get team info
-      const team = await this.prisma.teams.findUnique({
-        where: { id: data.teamId },
-        select: {
-          name: true,
-          owner: {
-            select: {
-              username: true,
-              profileImageUrl: true,
+        });
+        if (!campaign) {
+          throw new Error("Campaign not found");
+        }
+
+        // Check application period
+        const appStart = new Date(campaign.applicationStartDate);
+        const appEnd = new Date(campaign.applicationEndDate);
+        if (now < appStart) {
+          throw new Error("Application period has not started yet");
+        }
+        if (now > appEnd) {
+          throw new Error("Application period has ended");
+        }
+
+        // Get team info
+        const team = await tx.teams.findUnique({
+          where: { id: data.teamId },
+          select: {
+            name: true,
+            owner: {
+              select: {
+                username: true,
+                profileImageUrl: true,
+              },
             },
           },
-        },
-      });
-      if (!team) {
-        throw new Error("Team not found");
-      }
-      // Determine application status
-      let applicationStatus: "pending" | "approved" = "pending";
-      let draftId: string | undefined = undefined;
-      if (campaign.campaignType !== "approval") {
-        applicationStatus = "approved";
-      }
-      // Create application
-      const application = await this.prisma.campaign_applications.create({
-        data: {
-          id: uuidv4(),
-          campaignId: data.campaignId,
-          teamId: data.teamId,
-          socialAccountId: data.socialAccountId,
-          status: applicationStatus,
-          pitch: data.pitch,
-          portfolioLinks: data.portfolioLinks || undefined,
-          engagementStats: data.engagementStats || undefined,
-          createdAt: now,
-        },
-      });
-      // If auto-approved, create participant and draft
-      if (applicationStatus === "approved") {
-        // Create starting draft post
-        let draft: any;
-        if (this.draftsService) {
-          draft = await this.createCampaignTemplateDraft({
-            socialAccountId: data.socialAccountId,
-            provider: data.provider,
-            campaignId: data.campaignId,
-            teamId: data.teamId,
-            scheduledFor:
-              campaign.startDate instanceof Date
-                ? campaign.startDate.toISOString()
-                : campaign.startDate,
-            requiresApproval: campaign.campaignType === "approval",
-            campaignName: campaign.name,
-          });
+        });
+        if (!team) {
+          throw new Error("Team not found");
         }
-        draftId = draft?.id;
-        // Create shared draft for campaign participant using singleton sharing service
-        const shareConfig: ShareConfig = {
-          shareType: "team",
-          accessLevel: "edit",
-          requiresAuth: true,
-          allowAnonymousComments: false,
-          trackViews: true,
-          logAccess: false,
-          preventScreenshots: false,
-          teamRestrictions: {
-            teamId: data.teamId,
-            requiredRole: "editor",
-          },
-        };
-        let sharedDraft;
-        if (this.draftAccessService && draft) {
-          sharedDraft = await this.draftAccessService.createSecureShare(
-            draft.id,
-            data.socialAccountId,
-            shareConfig
-          );
+
+        // Determine application status
+        let applicationStatus: "pending" | "approved" = "pending";
+        let draftId: string | undefined = undefined;
+        if (campaign.campaignType !== "approval") {
+          applicationStatus = "approved";
         }
-        await this.prisma.campaign_participants.create({
+
+        // Create application
+        const application = await tx.campaign_applications.create({
           data: {
             id: uuidv4(),
             campaignId: data.campaignId,
             teamId: data.teamId,
             socialAccountId: data.socialAccountId,
-            status: "active",
-            sharedDraftId: sharedDraft?.id || null,
-            revisionsUsed: 0,
-            isSubmitted: false,
-            deliveredAt: null,
-            agreedBaseFee: campaign.baseFee || 0,
-            paymentStatus: "pending",
-            paymentType: "campaign_base",
-            contractAddress: null,
-            escrowReleased: false,
+            status: applicationStatus,
+            pitch: data.pitch,
+            portfolioLinks: data.portfolioLinks || undefined,
+            engagementStats: data.engagementStats || undefined,
             createdAt: now,
-            updatedAt: now,
-            teamsId: data.teamId,
           },
         });
-      }
-      // TODO: Add notification
-      console.log(`Team ${team.name} applied to campaign ${campaign.name}`);
-      return { applicationId: application.id, ...(draftId ? { draftId } : {}) };
+
+        // If auto-approved, create participant and draft
+        if (applicationStatus === "approved") {
+          // Create starting draft post
+          let draft: any;
+          if (this.draftsService) {
+            draft = await this.createCampaignTemplateDraft({
+              socialAccountId: data.socialAccountId,
+              provider: data.provider,
+              campaignId: data.campaignId,
+              teamId: data.teamId,
+              scheduledFor:
+                campaign.startDate instanceof Date
+                  ? campaign.startDate.toISOString()
+                  : campaign.startDate,
+              requiresApproval: campaign.campaignType === "approval",
+              campaignName: campaign.name,
+            });
+          }
+          draftId = draft?.id;
+
+          // Create shared draft for campaign participant
+          let sharedDraft;
+          if (this.draftAccessService && draft) {
+            // ShareConfig interface doesn't include creatorTeamId/winnerTeamId
+            // These are passed separately through the createSecureShare method
+            const shareConfig = {
+              shareType: "campaign" as const,
+              accessLevel: "edit" as const,
+              requiresAuth: true,
+              allowAnonymousComments: false,
+              trackViews: true,
+              logAccess: false,
+              preventScreenshots: false,
+              creatorTeamId: campaign.ownerTeamId,
+              winnerTeamId: data.teamId,
+            };
+
+            sharedDraft = await this.draftAccessService.createSecureShare(
+              draft.id,
+              data.socialAccountId,
+              shareConfig
+            );
+          }
+
+          await tx.campaign_participants.create({
+            data: {
+              id: uuidv4(),
+              campaignId: data.campaignId,
+              teamId: data.teamId,
+              socialAccountId: data.socialAccountId,
+              status: "active",
+              sharedDraftId: sharedDraft?.id || null,
+              revisionsUsed: 0,
+              isSubmitted: false,
+              deliveredAt: null,
+              agreedBaseFee: campaign.baseFee || 0,
+              paymentStatus: "pending",
+              paymentType: "campaign_base",
+              contractAddress: null,
+              escrowReleased: false,
+              createdAt: now,
+              updatedAt: now,
+              teamsId: data.teamId,
+            },
+          });
+
+          // TODO: Create notification for auto-approved application
+          console.log(
+            `Stub: Create auto-approved notification for team ${team.name}, campaign ${campaign.name}, draft ${draftId}`
+          );
+        } else {
+          // TODO: Create notification for pending application
+          console.log(
+            `Stub: Create pending application notification for team ${team.name}, campaign ${campaign.name}`
+          );
+        }
+
+        // TODO: Create notification for campaign owner about new application
+        console.log(
+          `Stub: Create owner notification for campaign ${campaign.id}, new application from team ${team.name}`
+        );
+
+        console.log(`Team ${team.name} applied to campaign ${campaign.name}`);
+        return {
+          applicationId: application.id,
+          ...(draftId ? { draftId } : {}),
+        };
+      });
     } catch (error) {
       console.error("Error applying to campaign:", error);
       throw error;
@@ -528,90 +607,147 @@ export class PrismaCampaignService {
   async reviewApplication(data: ReviewApplicationData): Promise<void> {
     try {
       const now = new Date();
-      // Get application
-      const application = await this.prisma.campaign_applications.findUnique({
-        where: { id: data.applicationId },
-        include: {
-          team: {
-            select: {
-              name: true,
-            },
-          },
-          socialAccount: {
-            select: {
-              id: true,
-              provider: true,
-              displayName: true,
-              username: true,
-              profileImageUrl: true,
-            },
-          },
-          campaign: {
-            select: {
-              id: true,
-              name: true,
-              maxRevisions: true,
-              ownerTeamId: true,
-              startDate: true,
-              campaignType: true,
-            },
-          },
-        },
-      });
-      if (!application) {
-        throw new Error("Application not found");
-      }
-      // Update application
-      await this.prisma.campaign_applications.update({
-        where: { id: data.applicationId },
-        data: {
-          status: data.status,
-          reviewedAt: now,
-          rejectionReason: data.rejectionReason,
-        },
-      });
-      // If approved, create participant record and starting draft
-      if (data.status === "approved") {
-        // Create starting draft post
-        let draft: any;
-        if (this.draftsService) {
-          draft = await this.createCampaignTemplateDraft({
-            socialAccountId: application.socialAccountId,
-            provider: application.socialAccount?.provider || "unknown",
-            campaignId: application.campaignId,
-            teamId: application.teamId,
-            scheduledFor:
-              application.campaign.startDate instanceof Date
-                ? application.campaign.startDate.toISOString()
-                : application.campaign.startDate,
-            requiresApproval: application.campaign.campaignType === "approval",
-          });
-        }
-        await this.prisma.campaign_participants.create({
+
+      // Wrap everything in a transaction to ensure data consistency
+      await this.prisma.$transaction(async (tx) => {
+        // Get application with all required relations first
+        const application = await tx.campaign_applications.update({
+          where: { id: data.applicationId },
           data: {
-            id: uuidv4(),
-            campaignId: application.campaignId,
-            teamId: application.teamId,
-            socialAccountId: application.socialAccountId,
-            status: "active",
-            sharedDraftId: draft?.id || null,
-            revisionsUsed: 0,
-            isSubmitted: false,
-            deliveredAt: null,
-            agreedBaseFee: 0, // TODO: Get base fee from campaign budget calculation
-            paymentStatus: "pending",
-            paymentType: "campaign_base",
-            contractAddress: null,
-            escrowReleased: false,
-            createdAt: now,
-            updatedAt: now,
-            teamsId: application.teamId,
+            status: data.status,
+            reviewedAt: now,
+            rejectionReason: data.rejectionReason,
+          },
+          include: {
+            team: {
+              select: {
+                name: true,
+              },
+            },
+            socialAccount: {
+              select: {
+                id: true,
+                provider: true,
+                displayName: true,
+                username: true,
+                profileImageUrl: true,
+              },
+            },
+            campaign: {
+              select: {
+                id: true,
+                name: true,
+                maxRevisions: true,
+                ownerTeamId: true,
+                startDate: true,
+                campaignType: true,
+                baseFee: true,
+              },
+            },
           },
         });
-      }
-      console.log(
-        `Application ${data.applicationId} ${data.status} for team ${application.team.name} by ${application.socialAccount.displayName}`
-      );
+
+        if (!application) {
+          throw new Error("Application not found");
+        }
+
+        // Update application status
+        // await tx.campaign_applications.update({
+        //   where: { id: data.applicationId },
+        //   data: {
+        //     status: data.status,
+        //     reviewedAt: now,
+        //     rejectionReason: data.rejectionReason,
+        //   },
+        // });
+
+        // Handle approved applications
+        if (data.status === "approved") {
+          // Create starting draft post
+          let draft: any;
+          if (this.draftsService) {
+            draft = await this.createCampaignTemplateDraft({
+              socialAccountId: application.socialAccountId,
+              provider: application.socialAccount?.provider || "unknown",
+              campaignId: application.campaignId,
+              teamId: application.teamId,
+              scheduledFor:
+                application.campaign.startDate instanceof Date
+                  ? application.campaign.startDate.toISOString()
+                  : application.campaign.startDate,
+              requiresApproval:
+                application.campaign.campaignType === "approval",
+              campaignName: application.campaign.name,
+            });
+          }
+
+          // Create shared draft for campaign participant
+          let sharedDraft;
+          if (this.draftAccessService && draft) {
+            // ShareConfig interface doesn't include creatorTeamId/winnerTeamId
+            // These are passed separately through the createSecureShare method
+            const shareConfig = {
+              shareType: "campaign" as const,
+              accessLevel: "edit" as const,
+              requiresAuth: true,
+              allowAnonymousComments: false,
+              trackViews: true,
+              logAccess: false,
+              preventScreenshots: false,
+              creatorTeamId: application.campaign.ownerTeamId,
+              winnerTeamId: application.teamId,
+            };
+
+            sharedDraft = await this.draftAccessService.createSecureShare(
+              draft.id,
+              application.socialAccountId,
+              shareConfig
+            );
+          }
+
+          // Create participant record
+          await tx.campaign_participants.create({
+            data: {
+              id: uuidv4(),
+              campaignId: application.campaignId,
+              teamId: application.teamId,
+              socialAccountId: application.socialAccountId,
+              status: "active",
+              sharedDraftId: sharedDraft?.id || null,
+              revisionsUsed: 0,
+              isSubmitted: false,
+              deliveredAt: null,
+              agreedBaseFee: application.campaign.baseFee,
+              paymentStatus: "pending",
+              paymentType: "campaign_base",
+              contractAddress: null,
+              escrowReleased: false,
+              createdAt: now,
+              updatedAt: now,
+              teamsId: application.teamId,
+            },
+          });
+
+          // TODO: Create notification for approved application
+          console.log(
+            `Stub: Create approved notification for application ${data.applicationId}, team ${application.team.name}, campaign ${application.campaign.name}`
+          );
+        } else if (data.status === "rejected") {
+          // TODO: Create notification for rejected application
+          console.log(
+            `Stub: Create rejected notification for application ${data.applicationId}, team ${application.team.name}, campaign ${application.campaign.name}, reason: ${data.rejectionReason || "No reason provided"}`
+          );
+        }
+
+        // TODO: Create notification for campaign owner about application review
+        console.log(
+          `Stub: Create owner notification for campaign ${application.campaign.id}, application ${data.status} by ${data.reviewedBy}`
+        );
+
+        console.log(
+          `Application ${data.applicationId} ${data.status} for team ${application.team.name} by ${application.socialAccount.displayName}`
+        );
+      });
     } catch (error) {
       console.error("Error reviewing application:", error);
       throw error;

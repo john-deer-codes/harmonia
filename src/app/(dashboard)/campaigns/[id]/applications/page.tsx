@@ -97,7 +97,8 @@ export default function CampaignApplicationsPage({
   };
 
   // Context: get current team from useUserAccount
-  const { currentTeamId, getCurrentTeam } = useUserAccount();
+  const { currentTeamId, currentSocialAccountId, getCurrentTeam } =
+    useUserAccount();
   const currentTeam = getCurrentTeam?.();
 
   // Hooks
@@ -137,7 +138,8 @@ export default function CampaignApplicationsPage({
     status: "approved" | "rejected",
     rejectionReason?: string
   ) => {
-    if (!campaignId || isReviewing) return;
+    if (!campaignId || isReviewing || !currentTeamId || !currentSocialAccountId)
+      return;
 
     setIsReviewing(true);
     try {
@@ -146,7 +148,8 @@ export default function CampaignApplicationsPage({
         applicationId,
         status,
         rejectionReason,
-        agreedBaseFee: campaign?.baseFee,
+        teamId: currentTeamId,
+        reviewedBy: currentSocialAccountId,
       });
 
       // Refetch applications

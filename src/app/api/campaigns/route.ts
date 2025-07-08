@@ -79,10 +79,10 @@ export async function POST(request: NextRequest) {
       description: campaignData.description,
       contentGuidelines: campaignData.contentGuidelines,
       budget: campaignData.budget,
-      startDate,
-      endDate,
-      applicationStartDate,
-      applicationEndDate,
+      startDate: startDate.toISOString().split("T")[0],
+      endDate: endDate.toISOString().split("T")[0],
+      applicationStartDate: applicationStartDate.toISOString().split("T")[0],
+      applicationEndDate: applicationEndDate.toISOString().split("T")[0],
       tags: campaignData.tags,
       campaignType: campaignData.campaignType,
       maxCreators: campaignData.maxCreators,
@@ -177,6 +177,28 @@ export async function GET(request: NextRequest) {
     }
     if (searchParams.get("endDateBefore")) {
       filters.endDateBefore = searchParams.get("endDateBefore")!;
+    }
+
+    // Application date filters
+    if (searchParams.get("applicationStartDateAfter")) {
+      filters.applicationStartDateAfter = searchParams.get(
+        "applicationStartDateAfter"
+      )!;
+    }
+    if (searchParams.get("applicationStartDateBefore")) {
+      filters.applicationStartDateBefore = searchParams.get(
+        "applicationStartDateBefore"
+      )!;
+    }
+    if (searchParams.get("applicationEndDateAfter")) {
+      filters.applicationEndDateAfter = searchParams.get(
+        "applicationEndDateAfter"
+      )!;
+    }
+    if (searchParams.get("applicationEndDateBefore")) {
+      filters.applicationEndDateBefore = searchParams.get(
+        "applicationEndDateBefore"
+      )!;
     }
 
     // Creator requirement filters

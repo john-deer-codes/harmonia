@@ -332,6 +332,7 @@ export function useCampaigns(filters?: {
   hasAvailableSlots?: boolean;
   excludeApplied?: string;
   excludeOwned?: string;
+  applicationEndDateAfter?: string;
   page?: number;
   limit?: number;
 }) {
@@ -358,6 +359,11 @@ export function useCampaigns(filters?: {
           params.append("excludeApplied", filters.excludeApplied);
         if (filters?.excludeOwned)
           params.append("excludeOwned", filters.excludeOwned);
+        if (filters?.applicationEndDateAfter)
+          params.append(
+            "applicationEndDateAfter",
+            filters.applicationEndDateAfter
+          );
         if (filters?.page) params.append("page", filters.page.toString());
         if (filters?.limit) params.append("limit", filters.limit.toString());
 
@@ -377,13 +383,6 @@ export function useCampaigns(filters?: {
             data: data.data.map(mapApiCampaignToUiCampaign) as Campaign[],
           } as PaginatedResponse<Campaign>;
         }
-
-        // TODO: please check this;
-
-        // // Handle direct array response
-        // return Array.isArray(data)
-        //   ? (data.map(mapApiCampaignToUiCampaign) as Campaign[])
-        //   : ([] as Campaign[]);
       } catch (error) {
         console.error("Failed to fetch campaigns:", error);
         throw error;
@@ -867,13 +866,15 @@ export function useReviewApplication() {
       applicationId,
       status,
       rejectionReason,
-      agreedBaseFee,
+      teamId,
+      reviewedBy,
     }: {
       campaignId: string;
       applicationId: string;
       status: "approved" | "rejected";
       rejectionReason?: string;
-      agreedBaseFee?: number;
+      teamId: string;
+      reviewedBy: string;
     }) => {
       try {
         const response = await fetch(
@@ -886,7 +887,8 @@ export function useReviewApplication() {
             body: JSON.stringify({
               status,
               rejectionReason,
-              agreedBaseFee,
+              teamId,
+              reviewedBy,
             }),
           }
         );

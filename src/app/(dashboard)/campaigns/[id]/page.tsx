@@ -493,9 +493,7 @@ export default function CampaignDetailPage({
                 </span>
                 <span className="mx-1">•</span>
                 <Clock className="h-4 w-4" />
-                <span>
-                  Ends {new Date(campaignDetails.endDate).toLocaleDateString()}
-                </span>
+                <span>Ends {formatDate(campaignDetails.endDate)}</span>
                 {/* Application period display */}
                 {/* Removed from here: application period and dynamic days left */}
               </div>
@@ -832,9 +830,7 @@ export default function CampaignDetailPage({
                           Deadline
                         </h4>
                         <p className="text-neutral-300">
-                          {new Date(
-                            parseInt(campaignDetails.endDate)
-                          ).toLocaleDateString()}
+                          {formatDate(campaignDetails.endDate)}
                         </p>
                       </div>
 
@@ -986,7 +982,8 @@ export default function CampaignDetailPage({
                                       >
                                         ${perThousandValue.toFixed(2)}/1,000{" "}
                                         {metric.type} (max $
-                                        {maxBonus.toFixed(2)} at {maxUnits}+{" "}
+                                        {maxBonus.toFixed(2)} at{" "}
+                                        {maxUnits.toLocaleString()}+{" "}
                                         {metric.type})
                                       </p>
                                     );

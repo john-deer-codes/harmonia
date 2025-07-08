@@ -282,6 +282,8 @@ export default function CampaignMarketplace() {
       filters.excludeApplied = currentTeamId;
     }
     filters.hasAvailableSlots = true;
+    // Only show campaigns whose application end date is in the future
+    filters.applicationEndDateAfter = new Date().toISOString();
     return filters;
   }, [campaignType, searchQuery, currentPage, currentTeamId]);
 

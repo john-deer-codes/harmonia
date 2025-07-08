@@ -67,13 +67,13 @@ const BrandCampaignSlots: React.FC = () => {
 
         console.log("content campaign slot id", contentCampaignId);
 
-        // Check team permissions
-        if (selectedTeamId !== userId) {
-          // User is not on their own team, handle accordingly
-          setCampaignSlot(null);
-          setIsLoading(false);
-          return;
-        }
+        // // Check team permissions
+        // if (selectedTeamId !== userId) {
+        //   // User is not on their own team, handle accordingly
+        //   setCampaignSlot(null);
+        //   setIsLoading(false);
+        //   return;
+        // }
 
         // If no campaign ID is associated with the content
         if (!contentCampaignId) {
