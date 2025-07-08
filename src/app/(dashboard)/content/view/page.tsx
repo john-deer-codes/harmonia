@@ -953,7 +953,7 @@ const ContentManagementPage = () => {
                   className="bg-neutral-900 border border-neutral-800 rounded-2xl p-8 hover:border-neutral-700 transition-colors flex flex-col justify-between min-h-[320px] shadow-lg"
                 >
                   <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                       <PlatformIcon
                         className={cn(
                           "h-5 w-5",
@@ -968,17 +968,22 @@ const ContentManagementPage = () => {
                       </span>
                       <span
                         className={cn(
-                          "px-2 py-1 rounded-full text-xs font-medium ml-2",
+                          "px-2 py-1 rounded-full text-xs font-medium",
                           statusColors[item.thread.status]
                         )}
                       >
                         {item.thread.status}
                       </span>
                       {item.thread.slotId && (
-                        <div className="flex items-center gap-1 text-xs text-neutral-500 ml-2">
-                          <Calendar className="h-3 w-3" />
-                          Slot
-                        </div>
+                        <span
+                          className={cn(
+                            "px-2 py-1 rounded-full text-xs font-medium bg-neutral-700 text-neutral-300 flex items-center gap-1"
+                          )}
+                        >
+                          <span title="Slot">
+                            <Calendar className="h-3 w-3" />
+                          </span>
+                        </span>
                       )}
                     </div>
                     {/* Actions */}

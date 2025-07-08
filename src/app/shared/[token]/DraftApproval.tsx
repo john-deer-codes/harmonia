@@ -17,6 +17,7 @@ interface DraftApprovalProps {
   accessToken: string;
   slotId?: string;
   campaignId?: string;
+  teamId?: string;
   onApprovalComplete?: (action: "approved" | "rejected") => void;
 }
 
@@ -27,6 +28,7 @@ const DraftApproval = ({
   accessToken,
   slotId,
   campaignId,
+  teamId,
   onApprovalComplete,
 }: DraftApprovalProps) => {
   const [txStatus, setTxStatus] = useState<TxStatus>("idle");
@@ -38,6 +40,11 @@ const DraftApproval = ({
 
   // Approve content
   const approveContent = async () => {
+    console.log("[DraftApproval] approveContent", {
+      slotId,
+      campaignId,
+      teamId,
+    });
     try {
       setTxStatus("pending");
       setError(null);
@@ -52,6 +59,7 @@ const DraftApproval = ({
           },
           body: JSON.stringify({
             approve: true,
+            teamId, // <-- add this
             // Do not include isSubmitted or sendBackForRevisions since we're approving
           }),
         });
@@ -71,6 +79,7 @@ const DraftApproval = ({
           },
           body: JSON.stringify({
             approve: true,
+            teamId, // <-- add this
           }),
         });
         if (!response.ok) {
@@ -84,7 +93,7 @@ const DraftApproval = ({
       const response = await fetch("/api/team/content/approval", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accessToken, approve: true }),
+        body: JSON.stringify({ accessToken, approve: true, teamId }),
       });
       if (!response.ok) {
         const errorData = await response.json();
@@ -104,6 +113,11 @@ const DraftApproval = ({
 
   // Request revision
   const requestRevision = async (reason: string) => {
+    console.log("[DraftApproval] requestRevision", {
+      slotId,
+      campaignId,
+      teamId,
+    });
     try {
       setTxStatus("pending");
       setError(null);
@@ -117,6 +131,7 @@ const DraftApproval = ({
           body: JSON.stringify({
             sendBackForRevisions: true,
             rejectionReason: reason,
+            teamId, // <-- add this
           }),
         });
         if (!response.ok) {
@@ -140,6 +155,7 @@ const DraftApproval = ({
           body: JSON.stringify({
             sendBackForRevisions: true,
             rejectionReason: reason,
+            teamId, // <-- add this
           }),
         });
         if (!response.ok) {
@@ -160,6 +176,7 @@ const DraftApproval = ({
           accessToken,
           sendBackForRevisions: true,
           rejectionReason: reason,
+          teamId, // <-- add this
         }),
       });
       if (!response.ok) {

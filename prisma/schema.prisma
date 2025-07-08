@@ -878,6 +878,12 @@ model won_auction_bids {
     deliveredAt   DateTime?
     revisionCount Int       @default(0)
 
+    approvedAt DateTime? // Final approval timestamp
+    rejections Json? // Array of { rejectedAt, rejectionReason, rejectedBy }
+
+    // Approvers tracking
+    approvers Json? // Array of social account IDs who approved
+
     // Blockchain
     contractAddress String?
     escrowReleased  Boolean @default(false)

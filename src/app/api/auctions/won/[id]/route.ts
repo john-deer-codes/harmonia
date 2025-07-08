@@ -48,7 +48,7 @@ export async function GET(
       );
     }
 
-    console.log("wonAuction", wonAuction);
+    // console.log("wonAuction", wonAuction);
 
     // Check if the provided teamId matches either winnerTeamId or creatorTeamId
     if (
@@ -81,7 +81,7 @@ export async function GET(
         : null,
       slotTime,
       maxRevisions: wonAuction.slot?.maxRevisions ?? null,
-      revisionsUsed: null, // Not present in slot or wonAuction
+      revisionsUsed: wonAuction.revisionCount,
       auction: {
         title: wonAuction.auction?.title ?? "",
         description: wonAuction.auction?.description ?? "",
@@ -129,6 +129,8 @@ export async function PATCH(
       approve,
       teamId,
     } = body;
+
+    console.log("body", body);
 
     // Fetch the won auction bid and related data
     const wonBid = await prismaDb.won_auction_bids.findUnique({
@@ -186,7 +188,20 @@ export async function PATCH(
       );
       updateData.isSubmitted = false;
       updateData.revisionCount = revisionCount + 1;
-      if (rejectionReason) updateData.rejectionReason = rejectionReason;
+      if (rejectionReason) {
+        // Append to rejections array (Json)
+        const prevRejections = Array.isArray(wonBid.rejections)
+          ? wonBid.rejections
+          : [];
+        updateData.rejections = [
+          ...prevRejections,
+          {
+            rejectedAt: new Date().toISOString(),
+            rejectionReason,
+            rejectedBy: session.user.id,
+          },
+        ];
+      }
       sharedDraftUpdate.status = "active"; // Only valid values: active, expired, revoked
       draftUpdate.status = "draft";
     }

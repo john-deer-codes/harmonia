@@ -60,7 +60,6 @@ export default function SharedDraftPage() {
     canEdit: false,
     canApprove: false,
   });
-  const [teamId, setTeamId] = useState<string | null>(null);
   const [contentRefs, setContentRefs] = useState<
     React.RefObject<HTMLDivElement>[]
   >([]);
@@ -91,6 +90,7 @@ export default function SharedDraftPage() {
   // Grab current user & social-account details from the global context
   const userAccount = useUserAccount();
   const currentSocialAccount = userAccount.getCurrentSocialAccount?.();
+  const currentTeam = userAccount.getCurrentTeam?.();
 
   // Derived helpers (used in comment authoring & permission checks)
   const currentAccountId = currentSocialAccount?.id || userAccount.id;
@@ -147,8 +147,15 @@ export default function SharedDraftPage() {
       setExpiresAt(new Date(data.expiresAt));
       setCreatorId(data.creatorId);
       setBuyerId(data.buyerId);
-      setSlotId(data.slotId);
-      setCampaignId(data.campaignId);
+      setSlotId(
+        data.slotId || data.draft?.slotId || data.draft?.slot?.id || null
+      );
+      setCampaignId(
+        data.campaignId ||
+          data.draft?.campaignId ||
+          data.draft?.campaign?.id ||
+          null
+      );
       setCampaignOwnerId(data.campaignOwnerId);
       setCampaignCreatorId(data.campaignCreatorId);
 
@@ -470,6 +477,9 @@ export default function SharedDraftPage() {
           <div className="px-4 pb-4">
             <DraftApproval
               accessToken={params.token as string}
+              slotId={slotId ?? undefined}
+              campaignId={campaignId ?? undefined}
+              teamId={userAccount.currentTeamId ?? undefined}
               onApprovalComplete={handleApprovalComplete}
             />
           </div>
