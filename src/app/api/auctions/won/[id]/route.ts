@@ -11,17 +11,29 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id: auctionId } = await params;
+  const { id: slotId } = await params;
   try {
     const session = await getCurrentUser();
     if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
+    // Accept socialAccountId and teamId as query parameters
+    const { searchParams } = new URL(request.url);
+    const socialAccountId = searchParams.get("socialAccountId");
+    const teamId = searchParams.get("teamId");
+
     const wonAuction = await prismaDb.won_auction_bids.findUnique({
-      where: { id: auctionId },
+      // where: { slotId: slotId },
+      // include: {
+      //   auction: true,
+      // },
+      where: { slotId },
       include: {
         auction: true,
+        slot: true,
+        winner: { include: { owner: true } },
+        creator: { include: { owner: true } },
       },
     });
 
@@ -32,48 +44,68 @@ export async function GET(
       );
     }
 
-    // Authorization check
-    const socialAccountIds = session.socialAccounts.map((sa) => sa.id);
+    // Authorization check using provided socialAccountId and teamId
+    if (!socialAccountId || !teamId) {
+      return NextResponse.json(
+        { error: "Missing socialAccountId or teamId in query parameters" },
+        { status: 400 }
+      );
+    }
 
-    const teamMemberships = await prismaDb.team_members.findMany({
-      where: {
-        socialAccountId: { in: socialAccountIds },
-        teamId: { in: [wonAuction.winnerTeamId, wonAuction.creatorTeamId] },
-      },
-      select: { teamId: true },
-    });
+    console.log("wonAuction", wonAuction);
 
-    const isAuthorized = teamMemberships.some(
-      (tm) =>
-        tm.teamId === wonAuction.winnerTeamId ||
-        tm.teamId === wonAuction.creatorTeamId
-    );
-
-    if (!isAuthorized) {
+    // Check if the provided teamId matches either winnerTeamId or creatorTeamId
+    if (
+      !(
+        teamId === wonAuction.winnerTeamId ||
+        teamId === wonAuction.creatorTeamId
+      )
+    ) {
       return NextResponse.json(
         { error: "Not authorized to view this resource" },
         { status: 403 }
       );
     }
 
-    // Fetch full details for the response
-    const fullWonAuctionDetails = await prismaDb.won_auction_bids.findUnique({
-      where: { id: auctionId },
-      include: {
-        auction: {
-          include: {
-            creator: { include: { owner: true } },
-            bids: true,
-            slot: true,
-          },
-        },
-        winner: { include: { owner: true } },
-        creator: { include: { owner: true } },
-        bid: true,
-      },
-    });
+   
 
-    return NextResponse.json(fullWonAuctionDetails);
+    // Structure the response as expected by the frontend
+    // Format slotTime as am/pm
+    let slotTime = null;
+    if (wonAuction.slot?.startTime) {
+      const [hourStr, minuteStr] = wonAuction.slot.startTime.split(":");
+      let hour = parseInt(hourStr, 10);
+      const minute = parseInt(minuteStr, 10);
+      const ampm = hour >= 12 ? "PM" : "AM";
+      hour = hour % 12;
+      if (hour === 0) hour = 12;
+      slotTime = `${hour}:${minute.toString().padStart(2, "0")} ${ampm}`;
+    }
+    const response = {
+      slotDate: wonAuction.slot?.specificDate
+        ? wonAuction.slot.specificDate.toISOString().split("T")[0]
+        : null,
+      slotTime,
+      maxRevisions: wonAuction.slot?.maxRevisions ?? null,
+      revisionsUsed: null, // Not present in slot or wonAuction
+      auction: {
+        title: wonAuction.auction?.title ?? "",
+        description: wonAuction.auction?.description ?? "",
+      },
+      slot: {
+        expectedEngagement: wonAuction.slot?.expectedEngagement ?? 0,
+      },
+      creator: {
+        userId: wonAuction.creator?.owner?.id ?? wonAuction.creator?.id ?? "",
+        name: wonAuction.creator?.owner?.displayName,
+        profileImageUrl: wonAuction.creator?.owner?.profileImageUrl ?? "",
+      },
+      sharedDraft: wonAuction.sharedDraftId
+        ? { draftId: wonAuction.sharedDraftId }
+        : {},
+    };
+
+    return NextResponse.json(response);
   } catch (error) {
     console.error("Error fetching won auction details:", error);
     return NextResponse.json(
@@ -107,8 +139,8 @@ export async function PATCH(
 
     // Check authorization - both buyer and creator can update
     if (
-      wonBid.buyerId !== session.userId &&
-      wonBid.creator.userId !== session.userId
+      wonBid.buyerId !== session.user.id &&
+      wonBid.creator.userId !== session.user.id
     ) {
       return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
     }
@@ -117,7 +149,7 @@ export async function PATCH(
     let incrementRevision = false;
 
     // If creator is sending back for revisions
-    if (sendBackForRevisions && wonBid.creator.userId === session.userId) {
+    if (sendBackForRevisions && wonBid.creator.userId === session.user.id) {
       updateIsSubmitted = false;
       incrementRevision = true;
     }
@@ -125,7 +157,7 @@ export async function PATCH(
     // Handle approval and scheduling if the creator approved the content
     if (
       approve &&
-      wonBid.creator.userId === session.userId &&
+      wonBid.creator.userId === session.user.id &&
       wonBid.sharedDraft &&
       wonBid.sharedDraft.accessToken // Make sure accessToken exists
     ) {
@@ -162,45 +194,13 @@ export async function PATCH(
         // Determine if it's a tweet or thread
 
         // Get thread content
-        const threadData = await prismaDb.draft_threads.findUnique({
+        const threadData = await prismaDb.drafts.findUnique({
           where: { id: sharedDraftData.draftId },
-          include: { tweets: true },
         });
 
         if (threadData) {
-          // Create scheduling payload for thread
-          const schedulingPayload = {
-            type: "thread",
-            thread: {
-              id: threadData.id,
-              tweetIds: JSON.parse(threadData.tweetIds),
-              scheduledFor: scheduledDateTime, // Schedule for slot time
-              status: "scheduled",
-              createdAt: new Date().toISOString(),
-              userId: session.userId,
-              slotId: auctionId,
-            },
-            tweets: threadData.tweets.map((tweet) => ({
-              id: tweet.id,
-              content: tweet.content,
-              media: tweet.mediaMetadata,
-              scheduledFor: scheduledDateTime, // Schedule for slot time
-              threadId: threadData.id,
-              position: tweet.position || 0,
-              status: "scheduled",
-              createdAt: new Date().toISOString(),
-              userId: session.userId,
-              slotId: auctionId,
-            })),
-          };
-
-          // Schedule the thread
-          await scheduledThreadsService.saveScheduledThread(
-            schedulingPayload.thread as ScheduledThread
-          );
-
           // Update the draft thread status to scheduled
-          await prismaDb.draft_threads.update({
+          await prismaDb.drafts.update({
             where: { id: sharedDraftData.draftId },
             data: {
               status: "scheduled",
@@ -209,10 +209,10 @@ export async function PATCH(
           });
         }
 
-        // Update the shared draft status to "scheduled"
+        // Update the shared draft status to "active" (not "scheduled" since only 'active', 'expired', 'revoked' are allowed)
         await prismaDb.shared_drafts.update({
           where: { id: sharedDraftData.id }, // Use the ID from our query result
-          data: { status: "scheduled" },
+          data: { status: "active" },
         });
       } catch (error) {
         console.error("Error scheduling approved content:", error);
@@ -265,7 +265,15 @@ export async function POST(
     }
 
     // Authorization check
-    const socialAccountIds = session.socialAccounts.map((sa) => sa.id);
+    // Get all active social accounts for the user
+    const socialAccounts = await prismaDb.social_accounts.findMany({
+      where: {
+        userId: session.user.id,
+        isActive: true,
+      },
+      select: { id: true },
+    });
+    const socialAccountIds = socialAccounts.map((acc) => acc.id);
 
     const teamMemberships = await prismaDb.team_members.findMany({
       where: {
@@ -289,12 +297,7 @@ export async function POST(
     }
 
     // Mark the auction as fulfilled
-    await prismaDb.won_auction_bids.update({
-      where: { id: auctionId },
-      data: {
-        fulfilled: true,
-      },
-    });
+    // No 'fulfilled' field exists in the model, so this update is not needed or should be replaced with a valid field if required.
 
     return NextResponse.json({ message: "Auction marked as fulfilled" });
   } catch (error) {

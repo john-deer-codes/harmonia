@@ -147,7 +147,19 @@ export class PrismaAuctionService {
     const posts = [
       {
         id: `post-${uuidv4()}`,
-        content: `Congratulations! You won the auction slot for ${creatorName}'s \"${auctionTitle}\".\n\nPlease prepare your content and ensure it is ready 24 hours before the scheduled slot time of ${scheduledFor}.\n\nThere's a submit button at the bottom right of the edit to submit your content.`,
+        content: `Congratulations! You won the auction slot for ${creatorName}'s "${auctionTitle}".
+
+Please prepare your content and ensure it is ready 24 hours before the scheduled slot time of ${new Date(scheduledFor).toLocaleDateString('en-US', { 
+          weekday: 'long', 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZoneName: 'short'
+        })}.
+
+There's a submit button at the bottom right of the edit to submit your content.`,
         media: { mediaIds: [] },
       },
       {

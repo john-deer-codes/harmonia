@@ -100,7 +100,7 @@ export class SyncService {
         const data: PaginatedSyncResponse = await response.json();
 
         // console.log(" content from backend");
-        console.dir(data, { depth: null });
+        // console.dir(data, { depth: null });
 
         // Set total on first page
         if (page === 1) {

@@ -862,7 +862,7 @@ model won_auction_bids {
     id            String        @id @default(cuid())
     auctionId     String        @unique
     bidId         String        @unique
-    slotId        String
+    slotId        String        @unique
     winnerTeamId  String
     creatorTeamId String
     winningAmount Float

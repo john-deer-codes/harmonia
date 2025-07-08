@@ -13,7 +13,11 @@ import { useDraftStorage } from "@/hooks/useDraftStorage";
 const CreatorSlots: React.FC = () => {
   const { editorState, setSubmitModalOpen, hideEditor, loadDraft, saveDraft } =
     useEditor();
-  const { id: userId, teamMemberships } = useUserAccount();
+  const {
+    id: userId,
+    currentTeamId,
+    currentSocialAccountId,
+  } = useUserAccount();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { selectedTeamId } = useTeam();
@@ -34,67 +38,64 @@ const CreatorSlots: React.FC = () => {
       setError(null);
 
       try {
-        // Get the content slot ID based on the selected draft
         let contentSlotId: string | undefined;
 
         const content: Content | null = await loadDraft();
+        console.log("Loaded content:", content);
+
         if (content) {
           contentSlotId = content.slotId;
         }
 
         console.log("content slot id", contentSlotId);
+        console.log("selectedTeamId", selectedTeamId, "userId", userId);
 
-        // Check team permissions
-        if (selectedTeamId !== userId) {
-          // User is not on their own team, handle accordingly
-          setSlot(null);
-          setIsLoading(false);
-          return;
-        }
-
-        // If no slot ID is associated with the content
         if (!contentSlotId) {
           setSlot(null);
           setIsLoading(false);
           return;
         }
 
-        if (!slot) {
-          // Fetch the slot data from the API
-          const response = await fetch(`/api/auctions/won/${contentSlotId}`);
+        // Always fetch slot data if slotId is present
+        const params = new URLSearchParams();
+        if (currentSocialAccountId)
+          params.append("socialAccountId", currentSocialAccountId);
+        if (currentTeamId) params.append("teamId", currentTeamId);
+        const response = await fetch(
+          `/api/auctions/won/${contentSlotId}?${params.toString()}`
+        );
 
-          if (!response.ok) {
-            if (response.status === 404) {
-              // Slot not found
-              setSlot(null);
-            } else {
-              throw new Error(`Failed to fetch slot data: ${response.status}`);
-            }
+        if (!response.ok) {
+          if (response.status === 404) {
+            setSlot(null);
           } else {
-            const data = await response.json();
-
-            const auctionData = data.auction;
-            const creatorData = data.creator;
-            const sharedDraftData = data.sharedDraft;
-            const slotData = data.slot;
-
-            setSlot({
-              id: contentSlotId,
-              slotDate: data.slotDate,
-              slotTime: data.slotTime,
-              expectedEngagement: slotData.expectedEngagement,
-              maxRevisions: data.maxRevisions,
-              revisionsLeft: data.revisionsUsed,
-              title: auctionData.title,
-              description: auctionData.description,
-              creatorId: creatorData.userId,
-              creatorName: creatorData.name,
-              creatorImgUrl: creatorData.profileImageUrl,
-              sharedDraftId: sharedDraftData.draftId,
-            } as SoldSlotWithMetadata & {
-              title: string;
-            });
+            throw new Error(`Failed to fetch slot data: ${response.status}`);
           }
+        } else {
+          const data = await response.json();
+          console.log("Fetched slot data:", data);
+
+          const auctionData = data.auction;
+          const creatorData = data.creator;
+          const sharedDraftData = data.sharedDraft;
+          const slotData = data.slot;
+
+          setSlot({
+            id: contentSlotId,
+            slotDate: data.slotDate,
+            slotTime: data.slotTime,
+            expectedEngagement: slotData.expectedEngagement,
+            maxRevisions: data.maxRevisions,
+            revisionsLeft: data.revisionsUsed,
+            title: auctionData.title,
+            description: auctionData.description,
+            creatorId: creatorData.userId,
+            creatorName: creatorData.name,
+            creatorImgUrl: creatorData.profileImageUrl,
+            sharedDraftId: sharedDraftData.draftId,
+          } as SoldSlotWithMetadata & {
+            title: string;
+          });
         }
       } catch (err) {
         console.error("Error fetching slot data:", err);
@@ -108,7 +109,7 @@ const CreatorSlots: React.FC = () => {
     };
 
     fetchSlotData();
-  }, [selectedTeamId, editorState.selectedDraftId, loadDraft, slot]);
+  }, [selectedTeamId, editorState.selectedDraftId, loadDraft]);
 
   const handleSlotSubmit = async () => {
     if (!slot) {

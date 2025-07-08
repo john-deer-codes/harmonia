@@ -508,66 +508,70 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       </CollapsibleSection>
 
       {/* Submit Button Section - Only show for team content (not personal) */}
-      {selectedTeamId && selectedTeamId !== userId && (
-        <CollapsibleSection
-          id="metadata-review"
-          title="Content Review"
-          defaultExpanded={true}
-        >
-          {editorState.selectedItemStatus === "pending_approval" ? (
-            <div className="p-3 bg-yellow-900/30 rounded-md">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></span>
-                <span className="text-yellow-400 text-sm font-medium">
-                  Pending Review
-                </span>
+      {selectedTeamId &&
+        selectedTeamId !== userId &&
+        !isTeamAdmin(selectedTeamId) &&
+        !extraData.campaignId &&
+        !extraData.slotId && (
+          <CollapsibleSection
+            id="metadata-review"
+            title="Content Review"
+            defaultExpanded={true}
+          >
+            {editorState.selectedItemStatus === "pending_approval" ? (
+              <div className="p-3 bg-yellow-900/30 rounded-md">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></span>
+                  <span className="text-yellow-400 text-sm font-medium">
+                    Pending Review
+                  </span>
+                </div>
+                <p className="text-xs text-gray-400 mt-2">
+                  This content has been submitted for review and is awaiting
+                  approval.
+                </p>
               </div>
-              <p className="text-xs text-gray-400 mt-2">
-                This content has been submitted for review and is awaiting
-                approval.
-              </p>
-            </div>
-          ) : editorState.selectedItemStatus === "approved" ? (
-            <div className="p-3 bg-green-900/30 rounded-md">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 bg-green-400 rounded-full"></span>
-                <span className="text-green-400 text-sm font-medium">
-                  Approved
-                </span>
+            ) : editorState.selectedItemStatus === "approved" ? (
+              <div className="p-3 bg-green-900/30 rounded-md">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-green-400 rounded-full"></span>
+                  <span className="text-green-400 text-sm font-medium">
+                    Approved
+                  </span>
+                </div>
+                <p className="text-xs text-gray-400 mt-2">
+                  This content has been approved for publishing.
+                </p>
               </div>
-              <p className="text-xs text-gray-400 mt-2">
-                This content has been approved for publishing.
-              </p>
-            </div>
-          ) : editorState.selectedItemStatus === "rejected" ? (
-            <div className="p-3 bg-red-900/30 rounded-md">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 bg-red-400 rounded-full"></span>
-                <span className="text-red-400 text-sm font-medium">
-                  Rejected
-                </span>
+            ) : editorState.selectedItemStatus === "rejected" ? (
+              <div className="p-3 bg-red-900/30 rounded-md">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-red-400 rounded-full"></span>
+                  <span className="text-red-400 text-sm font-medium">
+                    Rejected
+                  </span>
+                </div>
+                <p className="text-xs text-gray-400 mt-2">
+                  This content was rejected. Please revise and resubmit.
+                </p>
               </div>
-              <p className="text-xs text-gray-400 mt-2">
-                This content was rejected. Please revise and resubmit.
-              </p>
-            </div>
-          ) : (
-            <button
-              onClick={() => setSubmitModalOpen(true)}
-              className="px-4 py-2 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-colors flex items-center justify-center gap-2 w-full"
-            >
-              <FileCheck size={18} />
-              Submit for review
-            </button>
-          )}
-        </CollapsibleSection>
-      )}
+            ) : (
+              <button
+                onClick={() => setSubmitModalOpen(true)}
+                className="px-4 py-2 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-colors flex items-center justify-center gap-2 w-full"
+              >
+                <FileCheck size={18} />
+                Submit for review
+              </button>
+            )}
+          </CollapsibleSection>
+        )}
 
       {/* Creator Slots Section */}
       {extraData.slotId && (
         <CollapsibleSection
           id="metadata-creator-slots"
-          title="Creator Slots"
+          title="Creator Auctioned Slot"
           defaultExpanded={true}
         >
           <CreatorSlots />

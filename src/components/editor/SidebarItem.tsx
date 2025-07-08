@@ -7,6 +7,13 @@ import { useDraftStorage } from "@/hooks/useDraftStorage";
 import toast from "react-hot-toast";
 import { useUserAccount } from "./context/account";
 import { v4 as uuidv4 } from "uuid";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from "../ui/tooltip";
+import { Megaphone, Calendar } from "lucide-react";
 
 interface SidebarItemProps {
   item: Content;
@@ -292,6 +299,32 @@ export function SidebarItem({
                 {item.posts.length > 1 ? "🧵 Thread" : "💭 Post"}
               </span>
               {getStatusIndicator()}
+              {item.campaignId && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="ml-1 text-yellow-400 align-middle inline-flex">
+                        <Megaphone size={14} className="inline-block" />
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="top">
+                      Linked to campaign
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+              {item.slotId && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="ml-1 text-blue-400 align-middle inline-flex">
+                        <Calendar size={14} className="inline-block" />
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="top">Linked to slot</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
             </div>
             <span className="text-xs text-gray-500">{formatDate()}</span>
           </div>
@@ -403,7 +436,10 @@ export function SidebarItem({
 
                   <button
                     onClick={() => {
-                      window.open(`/content/preview/twitter/${item.id}`, "_blank");
+                      window.open(
+                        `/content/preview/twitter/${item.id}`,
+                        "_blank"
+                      );
                       setShowMenu(false);
                     }}
                     className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
@@ -423,24 +459,47 @@ export function SidebarItem({
                     Preview
                   </button>
 
-                  <button
-                    onClick={handleDeleteClick}
-                    className="w-full px-4 py-2 text-sm text-left text-red-400 hover:bg-gray-800 flex items-center gap-2"
-                    disabled={item.status === "pending_approval"}
-                  >
-                    <svg
-                      className="w-4 h-4"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                    {item.status === "pending_approval"
-                      ? "Cannot Delete"
-                      : "Delete"}
-                  </button>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          onClick={handleDeleteClick}
+                          className={`w-full px-4 py-2 text-sm text-left flex items-center gap-2 hover:bg-gray-800 rounded-lg transition-colors duration-150
+                            ${item.status === "pending_approval" || item.campaignId || item.slotId ? "text-gray-500 cursor-not-allowed bg-gray-900" : "text-red-400"}
+                          `}
+                          disabled={
+                            item.status === "pending_approval" ||
+                            !!item.campaignId ||
+                            !!item.slotId
+                          }
+                        >
+                          <svg
+                            className="w-4 h-4"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                          >
+                            <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                          {item.status === "pending_approval"
+                            ? "Cannot Delete"
+                            : item.campaignId || item.slotId
+                              ? "Cannot Delete"
+                              : "Delete"}
+                        </button>
+                      </TooltipTrigger>
+                      {(item.status === "pending_approval" ||
+                        item.campaignId ||
+                        item.slotId) && (
+                        <TooltipContent side="left">
+                          {item.status === "pending_approval"
+                            ? "Cannot delete drafts pending approval."
+                            : "Cannot delete drafts linked to a campaign or slot."}
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  </TooltipProvider>
                 </>
               ) : (
                 <>

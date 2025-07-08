@@ -58,6 +58,12 @@ import SharedDraftModal from "./SharedDraftModal";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { createPortal } from "react-dom";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from "../ui/tooltip";
 
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
 
@@ -1857,19 +1863,26 @@ export default function PlayGround({
       {/* Header Controls */}
       <div className="flex sm:flex-row justify-between items-center mb-4 gap-2 sm:gap-0">
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => {
-              console.log("🔍 Close button clicked, hiding editor");
-              hideEditor();
-            }}
-            className="p-2 hover:bg-gray-800 rounded-full transition-colors duration-200"
-            aria-label="Close editor"
-          >
-            <X
-              size={20}
-              className="text-gray-400 hover:text-red-500 transition-colors duration-200"
-            />
-          </button>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => {
+                    console.log("🔍 Close button clicked, hiding editor");
+                    hideEditor();
+                  }}
+                  className="p-2 hover:bg-gray-800 rounded-full transition-colors duration-200"
+                  aria-label="Close editor"
+                >
+                  <X
+                    size={20}
+                    className="text-gray-400 hover:text-red-500 transition-colors duration-200"
+                  />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Close draft</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
 
         {/* Controls based on active tab */}
@@ -1943,42 +1956,61 @@ export default function PlayGround({
                 <span>Publish</span>
               </button>
 
-              <button
-                className={cn(
-                  "transition-all duration-200 p-1.5 sm:p-2 rounded-full",
-                  isCommentsVisible
-                    ? "bg-blue-500 text-white hover:bg-blue-600"
-                    : "text-gray-400 hover:bg-gray-800 hover:text-white"
-                )}
-                onClick={toggleComments}
-                aria-label="Toggle comments"
-              >
-                <MessageCircle size={16} className="sm:w-[18px] sm:h-[18px]" />
-              </button>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      className="transition-all duration-200 p-1.5 sm:p-2 rounded-full"
+                      onClick={toggleComments}
+                      aria-label="Toggle comments"
+                    >
+                      <MessageCircle
+                        size={16}
+                        className="sm:w-[18px] sm:h-[18px]"
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Comments</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
 
-              <button
-                className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white"
-                onClick={() => setShowShareModal(true)}
-                aria-label="Share draft"
-              >
-                <svg
-                  className="w-4 h-4 sm:w-[18px] sm:h-[18px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
-                </svg>
-              </button>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white"
+                      onClick={() => setShowShareModal(true)}
+                      aria-label="Share draft"
+                    >
+                      <svg
+                        className="w-4 h-4 sm:w-[18px] sm:h-[18px]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
+                      </svg>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Share draft</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
 
-              <button
-                className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full"
-                onClick={toggleMetadataTab}
-                aria-label="Show metadata"
-              >
-                <Info size={16} className="sm:w-[18px] sm:h-[18px]" />
-              </button>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full"
+                      onClick={toggleMetadataTab}
+                      aria-label="Show metadata"
+                    >
+                      <Info size={16} className="sm:w-[18px] sm:h-[18px]" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Show metadata</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </>
           )}
 
