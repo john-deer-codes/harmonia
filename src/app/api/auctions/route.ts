@@ -5,7 +5,6 @@ import {
   AuctionWithDetails,
   CreateAuctionInput,
 } from "@/lib/db/services/auction_service";
-import { getCurrentUserWithSocialAccounts } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 
 // GET /api/auctions - Get all auctions with optional filters
@@ -133,53 +132,5 @@ export async function POST(
       { error: "Failed to create auction" },
       { status: 500 }
     );
-  }
-}
-
-// PATCH /api/auctions - Update blockchain auction ID or status
-export async function PATCH(request: NextRequest) {
-  try {
-    const session = await getCurrentUser();
-    if (!session) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    }
-
-    // Parse request body
-    const body = await request.json();
-
-    if (!body.auctionId) {
-      return NextResponse.json(
-        { error: "Auction ID is required" },
-        { status: 400 }
-      );
-    }
-
-    // Check if updating blockchain ID
-    if (body.blockchainAuctionId) {
-      await auctionService.updateBlockchainId(
-        body.auctionId,
-        body.blockchainAuctionId
-      );
-    }
-
-    // Check if updating escrow account
-    if (body.escrowAccount) {
-      await auctionService.updateEscrowAccount(
-        body.auctionId,
-        body.escrowAccount
-      );
-    }
-
-    // Check if updating status
-    if (body.status) {
-      await auctionService.updateAuctionStatus(body.auctionId, body.status);
-    }
-
-    // Return the updated auction
-    const auction = await auctionService.getAuctionById(body.auctionId);
-    return NextResponse.json(auction);
-  } catch (error: any) {
-    console.error("Error in PATCH /api/auctions:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

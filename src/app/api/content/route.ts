@@ -153,10 +153,12 @@ export async function GET(req: NextRequest) {
         checklist: content.checklist,
         userId: content.author?.socialAccount.id || content.socialAccountId, // For backward compatibility
         socialAccountId: content.socialAccountId,
+        requiresApproval: content.requiresApproval,
         teamId: content.teamId,
         slotId: content.slotId,
         campaignId: content.campaignId,
         provider: content.author?.socialAccount.provider,
+        metadata: content.metadata,
       },
       author: content.author
         ? {
@@ -176,13 +178,13 @@ export async function GET(req: NextRequest) {
 
     //TODO
 
-    // console.dir(
-    //   {
-    //     data: transformedData,
-    //     pagination: result.pagination,
-    //   },
-    //   { depth: null }
-    // );
+    console.dir(
+      {
+        data: transformedData,
+        pagination: result.pagination,
+      },
+      { depth: null }
+    );
 
     return NextResponse.json({
       data: transformedData,

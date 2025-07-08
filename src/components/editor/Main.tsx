@@ -1889,19 +1889,27 @@ export default function PlayGround({
                 className={cn(
                   "px-3 sm:px-4 py-1.5 rounded-full flex items-center gap-1 sm:gap-2",
                   "text-gray-400 hover:bg-gray-800 text-sm sm:text-base",
-                  !isValidAndAuthorized &&
+                  (!isValidAndAuthorized || threadContent.requiresApproval) &&
                     "opacity-50 cursor-not-allowed hover:bg-transparent"
                 )}
-                onClick={() => isValidAndAuthorized && setShowScheduler(true)}
-                disabled={!isValidAndAuthorized}
+                onClick={() =>
+                  isValidAndAuthorized &&
+                  !threadContent.requiresApproval &&
+                  setShowScheduler(true)
+                }
+                disabled={
+                  !isValidAndAuthorized || threadContent.requiresApproval
+                }
                 title={
-                  !isValidToPublish
-                    ? "Tweet content exceeds character limit"
-                    : !hasTwitterConnected
-                      ? "Connect your Twitter account to schedule posts"
-                      : !canUserPublish
-                        ? "Only team admins can schedule posts"
-                        : undefined
+                  threadContent.requiresApproval
+                    ? "This draft requires approval and cannot be scheduled."
+                    : !isValidToPublish
+                      ? "Tweet content exceeds character limit"
+                      : !hasTwitterConnected
+                        ? "Connect your Twitter account to schedule posts"
+                        : !canUserPublish
+                          ? "Only team admins can schedule posts"
+                          : undefined
                 }
               >
                 <Clock size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -1913,18 +1921,22 @@ export default function PlayGround({
                 className={cn(
                   "px-3 sm:px-4 py-1.5 bg-blue-500 text-white rounded-full",
                   "hover:bg-blue-600 flex items-center gap-1 sm:gap-2 text-sm sm:text-base",
-                  !isValidAndAuthorized &&
+                  (!isValidAndAuthorized || threadContent.requiresApproval) &&
                     "opacity-50 cursor-not-allowed hover:bg-blue-500"
                 )}
-                disabled={!isValidAndAuthorized}
+                disabled={
+                  !isValidAndAuthorized || threadContent.requiresApproval
+                }
                 title={
-                  !isValidToPublish
-                    ? "Tweet content exceeds character limit"
-                    : !hasTwitterConnected
-                      ? "Connect your Twitter account to publish posts"
-                      : !canUserPublish
-                        ? "Only team admins can publish posts"
-                        : undefined
+                  threadContent.requiresApproval
+                    ? "This draft requires approval and cannot be published."
+                    : !isValidToPublish
+                      ? "Tweet content exceeds character limit"
+                      : !hasTwitterConnected
+                        ? "Connect your Twitter account to publish posts"
+                        : !canUserPublish
+                          ? "Only team admins can publish posts"
+                          : undefined
                 }
               >
                 <Send size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -1976,18 +1988,20 @@ export default function PlayGround({
               className={cn(
                 "px-3 sm:px-4 py-1.5 bg-blue-500 text-white rounded-full",
                 "hover:bg-blue-600 flex items-center gap-1 sm:gap-2 text-sm sm:text-base",
-                !isValidAndAuthorized &&
+                (!isValidAndAuthorized || threadContent.requiresApproval) &&
                   "opacity-50 cursor-not-allowed hover:bg-blue-500"
               )}
-              disabled={!isValidAndAuthorized}
+              disabled={!isValidAndAuthorized || threadContent.requiresApproval}
               title={
-                !isValidToPublish
-                  ? "Tweet content exceeds character limit"
-                  : !hasTwitterConnected
-                    ? "Connect your Twitter account to publish posts"
-                    : !canUserPublish
-                      ? "Only team admins can publish posts"
-                      : undefined
+                threadContent.requiresApproval
+                  ? "This draft requires approval and cannot be published."
+                  : !isValidToPublish
+                    ? "Tweet content exceeds character limit"
+                    : !hasTwitterConnected
+                      ? "Connect your Twitter account to publish posts"
+                      : !canUserPublish
+                        ? "Only team admins can publish posts"
+                        : undefined
               }
             >
               <Send size={16} className="sm:w-[18px] sm:h-[18px]" />
