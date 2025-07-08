@@ -126,22 +126,43 @@ export async function GET(
               },
             },
             campaign: {
-              select: {
-                id: true,
-                name: true,
-                description: true,
-                ownerTeamId: true,
+              include: {
+                owner: {
+                  include: {
+                    owner: {
+                      select: {
+                        id: true,
+                        displayName: true,
+                        username: true,
+                        profileImageUrl: true,
+                        provider: true,
+                        metadata: true,
+                      },
+                    },
+                  },
+                },
               },
             },
             slot: {
-              select: {
-                id: true,
-                day: true,
-                startTime: true,
+              include: {
+                team: {
+                  include: {
+                    owner: {
+                      select: {
+                        id: true,
+                        displayName: true,
+                        username: true,
+                        profileImageUrl: true,
+                        provider: true,
+                        metadata: true,
+                      },
+                    },
+                  },
+                },
               },
             },
             team: {
-              select: {
+              include: {
                 owner: {
                   select: {
                     id: true,
@@ -197,6 +218,48 @@ export async function GET(
       });
     }
 
+    // console.dir(sharedDraft, { depth: null });
+
+    // Build teamInfo using creator's team social account details if slotId exists
+    let teamInfo = null;
+    if (sharedDraft.draft.slot && sharedDraft.draft.slotId) {
+      teamInfo = {
+        owner: {
+          displayName: sharedDraft.draft.slot?.team.owner.displayName,
+          username: sharedDraft.draft.slot?.team.owner.username,
+          profileImageUrl: sharedDraft.draft.slot?.team.owner.profileImageUrl,
+          provider: sharedDraft.draft.slot?.team.owner.provider,
+          verifiedType: (sharedDraft.draft.slot?.team.owner.metadata as any)
+            ?.verifiedType,
+        },
+      };
+    } else if (sharedDraft.draft.campaignId) {
+      teamInfo = {
+        owner: {
+          displayName: sharedDraft.draft.campaign?.owner.owner.displayName,
+          username: sharedDraft.draft.campaign?.owner.owner.username,
+          profileImageUrl:
+            sharedDraft.draft.campaign?.owner.owner.profileImageUrl,
+          provider: sharedDraft.draft.campaign?.owner.owner.provider,
+          verifiedType: (
+            sharedDraft.draft.campaign?.owner.owner.metadata as any
+          )?.verifiedType,
+        },
+      };
+    } else if (sharedDraft.draft.team && sharedDraft.draft.team.owner) {
+      // Fallback to the draft's team owner
+      teamInfo = {
+        owner: {
+          displayName: sharedDraft.draft.team.owner.displayName,
+          username: sharedDraft.draft.team.owner.username,
+          profileImageUrl: sharedDraft.draft.team.owner.profileImageUrl,
+          provider: sharedDraft.draft.team.owner.provider,
+          verifiedType: (sharedDraft.draft.team.owner.metadata as any)
+            ?.verifiedType,
+        },
+      };
+    }
+
     // Prepare response data
     const responseData = {
       draft: {
@@ -219,18 +282,7 @@ export async function GET(
         verifiedType: (sharedDraft.draft.socialAccount.metadata as any)
           .verifiedType,
       },
-      team: sharedDraft.draft.team
-        ? {
-            owner: {
-              displayName: sharedDraft.draft.team.owner.displayName,
-              username: sharedDraft.draft.team.owner.username,
-              profileImageUrl: sharedDraft.draft.team.owner.profileImageUrl,
-              provider: sharedDraft.draft.team.owner.provider,
-              verifiedType: (sharedDraft.draft.team.owner.metadata as any)
-                .verifiedType,
-            },
-          }
-        : null,
+      team: teamInfo,
       share: {
         id: sharedDraft.id,
         shareType: sharedDraft.shareType,

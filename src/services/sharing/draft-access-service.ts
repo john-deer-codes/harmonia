@@ -290,6 +290,8 @@ export class DraftAccessService {
     const draft = await prismaDb.shared_drafts.findUnique({
       where: { accessToken },
     });
+
+    console.log("draft config", draft);
     if (!draft) return null;
     // Return config with team restriction fields directly
     return {
@@ -339,6 +341,8 @@ export class DraftAccessService {
         restrictedToTeamId: teamRestrictions?.teamId,
         requiredTeamRole: teamRestrictions?.requiredRole,
         allowedMemberIds: teamRestrictions?.allowedMemberIds,
+        creatorTeamId: shareData.creatorTeamId,
+        winnerTeamId: shareData.winnerTeamId,
       },
     });
   }
@@ -347,13 +351,37 @@ export class DraftAccessService {
     sharedDraft: any,
     context: AccessContext
   ) {
-    // Placeholder implementation
-    return {
+    console.log("sharedDraft", sharedDraft);
+    console.log("context", context);
+    // Assume sharedDraft has creatorTeamId and winnerTeamId fields
+    const userTeamIds = context.teamMemberships.map((m) => m.teamId);
+    const permissions = {
       canView: false,
       canComment: false,
       canEdit: false,
       canApprove: false,
     };
+
+    if (
+      userTeamIds.includes(sharedDraft.creatorTeamId) ||
+      userTeamIds.includes(sharedDraft.winnerTeamId)
+    ) {
+      permissions.canView = true;
+      permissions.canComment = sharedDraft.accessLevel !== "view";
+      permissions.canEdit = ["edit", "approve"].includes(
+        sharedDraft.accessLevel
+      );
+
+      // Only creator team can approve
+      permissions.canApprove =
+        (sharedDraft.accessLevel === "approve" &&
+          userTeamIds.includes(sharedDraft.creatorTeamId) && // Only creator team
+          context.teamMemberships.find(
+            (m) => m.teamId === sharedDraft.creatorTeamId
+          )?.permissions.canApproveContent) ||
+        false;
+    }
+    return permissions;
   }
 }
 

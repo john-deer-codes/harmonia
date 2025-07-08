@@ -390,7 +390,7 @@ export class PrismaSlotService {
    */
   async getWonAuctionedSlotBidDetailsBySlotId(slotId: string): Promise<any> {
     try {
-      const wonBid = await this.prisma.won_bids.findUnique({
+      const wonBid = await this.prisma.won_auction_bids.findUnique({
         where: {
           slotId: slotId,
         },

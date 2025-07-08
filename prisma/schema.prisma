@@ -409,7 +409,11 @@ model shared_drafts {
     socialAccountId String
     draftId         String
     slotId          String?
+    campaignId      String?
     accessToken     String  @unique
+
+    creatorTeamId String?
+    winnerTeamId  String?
 
     // Enhanced sharing configuration
     shareType   ShareType   @default(external)

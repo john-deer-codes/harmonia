@@ -1,6 +1,7 @@
 import { createDraftsService } from "./drafts_service";
 import { AuctionStatus, PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
+import DraftAccessService from "@/services/sharing/draft-access-service";
 
 export interface AuctionWithDetails {
   id: string;
@@ -149,14 +150,16 @@ export class PrismaAuctionService {
         id: `post-${uuidv4()}`,
         content: `Congratulations! You won the auction slot for ${creatorName}'s "${auctionTitle}".
 
-Please prepare your content and ensure it is ready 24 hours before the scheduled slot time of ${new Date(scheduledFor).toLocaleDateString('en-US', { 
-          weekday: 'long', 
-          year: 'numeric', 
-          month: 'long', 
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          timeZoneName: 'short'
+Please prepare your content and ensure it is ready 24 hours before the scheduled slot time of ${new Date(
+          scheduledFor
+        ).toLocaleDateString("en-US", {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZoneName: "short",
         })}.
 
 There's a submit button at the bottom right of the edit to submit your content.`,
@@ -810,7 +813,7 @@ There's a submit button at the bottom right of the edit to submit your content.`
   }> {
     try {
       const endTimeThreshold = beforeTime ? new Date(beforeTime) : new Date();
-
+      const draftAccessService = new DraftAccessService();
       return await this.prisma.$transaction(async (tx) => {
         // 1. Find and update all expired auctions to ended status
         const endedAuctions = await tx.auctions.updateManyAndReturn({
@@ -903,11 +906,45 @@ There's a submit button at the bottom right of the edit to submit your content.`
 
         // 5. Create won_auction_bids entries for auctions with winners
         const wonBidIds: string[] = [];
+        const createdDraftsByAuctionId: Record<string, any> = {};
         if (auctionsWithWinners.length > 0) {
-          const wonBidsData = auctionsWithWinners.map((auction) => {
+          const wonBidsData = [];
+          for (const auction of auctionsWithWinners) {
             // Only one active bid per auction, so just use the first
             const winningBid = bidsByAuctionId[auction.id][0];
-            return {
+            // Create the draft (only once)
+            const draft = await this.createAuctionTemplateDraft({
+              socialAccountId: winningBid.bidder.owner.id,
+              provider: winningBid.bidder.owner.provider,
+              teamId: auction.highestBidderId!,
+              slotId: auction.slot.id,
+              scheduledFor: combineToISOString(
+                auction.slot.startTime,
+                auction.slot.specificDate!.toISOString()
+              ),
+              auctionTitle: auction.title,
+              creatorName: auction.creator.name,
+            });
+            createdDraftsByAuctionId[auction.id] = draft;
+            // Generate a unique shared draft token
+            const shareConfig = {
+              shareType: "auction" as const,
+              accessLevel: "approve" as const,
+              requiresAuth: true,
+              allowAnonymousComments: false,
+              trackViews: true,
+              logAccess: false,
+              preventScreenshots: false,
+              creatorTeamId: auction.creatorTeamId,
+              winnerTeamId: auction.highestBidderId!,
+              // No teamRestrictions: both teams should be able to access
+            };
+            const shareResult = await draftAccessService.createSecureShare(
+              draft.id,
+              winningBid.bidder.owner.id,
+              shareConfig
+            );
+            wonBidsData.push({
               id: uuidv4(),
               bidId: winningBid.id,
               auctionId: auction.id,
@@ -915,48 +952,25 @@ There's a submit button at the bottom right of the edit to submit your content.`
               creatorTeamId: auction.creatorTeamId,
               winnerTeamId: auction.highestBidderId!,
               winningAmount: winningBid.amount,
-            };
-          });
-
+              sharedDraftId: shareResult.id,
+            });
+          }
           await tx.won_auction_bids.createMany({
             data: wonBidsData,
           });
           wonBidIds.push(...wonBidsData.map((w) => w.id));
 
-          // 6. Create stub drafts for winners
+          // 6. Create stub notifications for winners (no duplicate draft creation)
           for (const auction of auctionsWithWinners) {
             const winningBid = bidsByAuctionId[auction.id][0];
-            const scheduledFor = combineToISOString(
-              auction.slot.startTime,
-              auction.slot.specificDate!.toISOString()
+            const draft = createdDraftsByAuctionId[auction.id];
+            // Stub: Create notifications (placeholder)
+            console.log(
+              `Stub: Create won notification for auction ${auction.id}, winner ${winningBid.bidder.owner.username}, draft ${draft.id}`
             );
-
-            // Use the helper to create the draft
-            try {
-              const draft = await this.createAuctionTemplateDraft({
-                socialAccountId: winningBid.bidder.owner.id,
-                provider: winningBid.bidder.owner.provider,
-                teamId: auction.highestBidderId!,
-                slotId: auction.slot.id,
-                scheduledFor,
-                auctionTitle: auction.title,
-                creatorName: auction.creator.name,
-              });
-
-              // Stub: Create notifications (placeholder)
-              console.log(
-                `Stub: Create won notification for auction ${auction.id}, winner ${winningBid.bidder.owner.username}, draft ${draft.id}`
-              );
-              console.log(
-                `Stub: Create ended notification for auction ${auction.id} with winner`
-              );
-            } catch (error) {
-              console.error(
-                `Error creating draft for auction ${auction.id}:`,
-                error
-              );
-              // Continue with other auctions even if draft creation fails
-            }
+            console.log(
+              `Stub: Create ended notification for auction ${auction.id} with winner`
+            );
           }
         }
 

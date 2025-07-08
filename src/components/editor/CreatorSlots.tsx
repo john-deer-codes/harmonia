@@ -145,7 +145,7 @@ const CreatorSlots: React.FC = () => {
       // User submits content for review
       const response = await fetch(`/api/auctions/won/${slot.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ isSubmitted: true }),
+        body: JSON.stringify({ isSubmitted: true, teamId: currentTeamId }),
       });
 
       if (!response.ok) {

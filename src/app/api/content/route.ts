@@ -159,6 +159,7 @@ export async function GET(req: NextRequest) {
         campaignId: content.campaignId,
         provider: content.author?.socialAccount.provider,
         metadata: content.metadata,
+        scheduledFor: content.scheduledFor,
       },
       author: content.author
         ? {

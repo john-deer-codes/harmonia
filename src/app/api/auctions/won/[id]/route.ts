@@ -24,10 +24,6 @@ export async function GET(
     const teamId = searchParams.get("teamId");
 
     const wonAuction = await prismaDb.won_auction_bids.findUnique({
-      // where: { slotId: slotId },
-      // include: {
-      //   auction: true,
-      // },
       where: { slotId },
       include: {
         auction: true,
@@ -66,8 +62,6 @@ export async function GET(
         { status: 403 }
       );
     }
-
-   
 
     // Structure the response as expected by the frontend
     // Format slotTime as am/pm
@@ -120,7 +114,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id: auctionId } = await params;
+  const { id: slotId } = await params;
   try {
     const session = await getCurrentUser();
     if (!session) {
@@ -128,108 +122,144 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const { isSubmitted, sendBackForRevisions, rejectionReason, approve } =
-      body;
+    const {
+      isSubmitted,
+      sendBackForRevisions,
+      rejectionReason,
+      approve,
+      teamId,
+    } = body;
 
-    const wonBid =
-      await slotService.getWonAuctionedSlotBidDetailsBySlotId(auctionId);
+    // Fetch the won auction bid and related data
+    const wonBid = await prismaDb.won_auction_bids.findUnique({
+      where: { slotId },
+      include: {
+        auction: true,
+        slot: true,
+        winner: true,
+        creator: true,
+        sharedDraft: true,
+      },
+    });
     if (!wonBid) {
       return NextResponse.json({ error: "Won bid not found" }, { status: 404 });
     }
 
-    // Check authorization - both buyer and creator can update
-    if (
-      wonBid.buyerId !== session.user.id &&
-      wonBid.creator.userId !== session.user.id
-    ) {
+    console.log("wonBid", wonBid);
+
+    // Authorization: Only winnerTeamId or creatorTeamId can act
+    if (teamId !== wonBid.winnerTeamId && teamId !== wonBid.creatorTeamId) {
       return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
     }
 
-    let updateIsSubmitted = isSubmitted;
-    let incrementRevision = false;
+    // Track what needs to be updated
+    let updateData: any = { updatedAt: new Date().toISOString() };
+    let sharedDraftUpdate: any = {};
+    let draftUpdate: any = {};
+    let revisionCount = wonBid.revisionCount || 0;
+    const maxRevisions =
+      wonBid.slot?.maxRevisions || wonBid.auction?.maxRevisions || 3;
 
-    // If creator is sending back for revisions
-    if (sendBackForRevisions && wonBid.creator.userId === session.user.id) {
-      updateIsSubmitted = false;
-      incrementRevision = true;
+    // 1. Submission by winner team
+    if (isSubmitted && teamId === wonBid.winnerTeamId) {
+      console.log(
+        `[PATCH /api/auctions/won/${slotId}] Submission by winner teamId=${teamId}`
+      );
+      updateData.isSubmitted = true;
+      sharedDraftUpdate.status = "active"; // Only valid values: active, expired, revoked
+      draftUpdate.status = "pending_approval";
     }
 
-    // Handle approval and scheduling if the creator approved the content
-    if (
-      approve &&
-      wonBid.creator.userId === session.user.id &&
-      wonBid.sharedDraft &&
-      wonBid.sharedDraft.accessToken // Make sure accessToken exists
-    ) {
-      try {
-        // The issue is here - we need to find the shared draft by accessToken, not by ID
-        const sharedDraftData = await prismaDb.shared_drafts.findUnique({
-          where: { accessToken: wonBid.sharedDraft.accessToken },
-          select: {
-            id: true,
-            draftId: true,
-          },
-        });
-
-        if (!sharedDraftData) {
-          return NextResponse.json(
-            { error: "Shared draft not found" },
-            { status: 404 }
-          );
-        }
-
-        // Combine slot date and time to create scheduled datetime
-        const [year, month, day] = wonBid.slotDate.split("-");
-        const [hour, minute] = wonBid.slotTime.split(":");
-
-        // Create date object for slot time
-        const scheduledDateTime = new Date(
-          parseInt(year),
-          parseInt(month) - 1, // Month is 0-indexed in JS
-          parseInt(day),
-          parseInt(hour),
-          parseInt(minute)
-        ).toISOString();
-
-        // Determine if it's a tweet or thread
-
-        // Get thread content
-        const threadData = await prismaDb.drafts.findUnique({
-          where: { id: sharedDraftData.draftId },
-        });
-
-        if (threadData) {
-          // Update the draft thread status to scheduled
-          await prismaDb.drafts.update({
-            where: { id: sharedDraftData.draftId },
-            data: {
-              status: "scheduled",
-              scheduledFor: scheduledDateTime,
-            },
-          });
-        }
-
-        // Update the shared draft status to "active" (not "scheduled" since only 'active', 'expired', 'revoked' are allowed)
-        await prismaDb.shared_drafts.update({
-          where: { id: sharedDraftData.id }, // Use the ID from our query result
-          data: { status: "active" },
-        });
-      } catch (error) {
-        console.error("Error scheduling approved content:", error);
+    // 2. Request revisions by creator team
+    if (sendBackForRevisions && teamId === wonBid.creatorTeamId) {
+      if (revisionCount >= maxRevisions) {
+        console.log(
+          `[PATCH /api/auctions/won/${slotId}] Max revisions reached for teamId=${teamId}`
+        );
         return NextResponse.json(
-          { error: "Failed to schedule approved content" },
-          { status: 500 }
+          { error: "Max revisions reached" },
+          { status: 400 }
         );
       }
+      console.log(
+        `[PATCH /api/auctions/won/${slotId}] Revision requested by creator teamId=${teamId}`
+      );
+      updateData.isSubmitted = false;
+      updateData.revisionCount = revisionCount + 1;
+      if (rejectionReason) updateData.rejectionReason = rejectionReason;
+      sharedDraftUpdate.status = "active"; // Only valid values: active, expired, revoked
+      draftUpdate.status = "draft";
     }
 
-    const updatedWonBid =
-      await slotService.updateSubmissionStatusForWonAuctionedSlotBid(
-        auctionId,
-        updateIsSubmitted,
-        incrementRevision,
-        rejectionReason
+    // 3. Approval by creator team
+    if (approve && teamId === wonBid.creatorTeamId) {
+      if (!wonBid.sharedDraft?.id) {
+        console.log(
+          `[PATCH /api/auctions/won/${slotId}] Approval failed: shared draft not found for teamId=${teamId}`
+        );
+        return NextResponse.json(
+          { error: "Shared draft not found" },
+          { status: 404 }
+        );
+      }
+      // Schedule the draft
+      let scheduledDateTime = null;
+      if (wonBid.slot?.specificDate && wonBid.slot?.startTime) {
+        const [hour, minute] = wonBid.slot.startTime.split(":");
+        const date = new Date(wonBid.slot.specificDate);
+        date.setHours(parseInt(hour, 10));
+        date.setMinutes(parseInt(minute, 10));
+        scheduledDateTime = date.toISOString();
+      }
+      console.log(
+        `[PATCH /api/auctions/won/${slotId}] Approval by creator teamId=${teamId}, scheduling draft for ${scheduledDateTime}`
       );
+      sharedDraftUpdate.status = "active"; // Only valid values: active, expired, revoked
+      draftUpdate.status = "scheduled";
+      if (scheduledDateTime) draftUpdate.scheduledFor = scheduledDateTime;
+    }
+
+    // TODO: Send notifications based on the action
+    //  - if making a submission
+    //  - if requesting revision
+    //  - if content is approved, accept and schedule it
+    //  - schedule function is stubbed for now
+
+    // Log update payloads
+    console.log(`[PATCH /api/auctions/won/${slotId}] Update payloads:`, {
+      won_auction_bids: updateData,
+      shared_drafts: sharedDraftUpdate,
+      drafts: draftUpdate,
+    });
+
+    // Update won_auction_bids
+    const updatedWonBid = await prismaDb.won_auction_bids.update({
+      where: { slotId },
+      data: updateData,
+      include: {
+        auction: true,
+        slot: true,
+        winner: true,
+        creator: true,
+        sharedDraft: true,
+      },
+    });
+
+    // Update shared_drafts if needed
+    if (wonBid.sharedDraft?.id && Object.keys(sharedDraftUpdate).length > 0) {
+      await prismaDb.shared_drafts.update({
+        where: { id: wonBid.sharedDraft.id },
+        data: sharedDraftUpdate,
+      });
+    }
+
+    // Update drafts if needed
+    if (wonBid.sharedDraft?.draftId && Object.keys(draftUpdate).length > 0) {
+      await prismaDb.drafts.update({
+        where: { id: wonBid.sharedDraft.draftId },
+        data: draftUpdate,
+      });
+    }
 
     return NextResponse.json(updatedWonBid);
   } catch (error: any) {
