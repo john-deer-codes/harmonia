@@ -23,6 +23,7 @@ import {
   RefreshCw,
   Clock,
   Megaphone,
+  Gavel,
 } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/utils/ts-merge";
@@ -982,7 +983,7 @@ const ContentManagementPage = () => {
                           )}
                         >
                           <span title="Slot">
-                            <Calendar className="h-4 w-4" />
+                            <Gavel className="h-4 w-4" />
                           </span>
                         </span>
                       )}

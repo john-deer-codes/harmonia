@@ -13,7 +13,7 @@ import {
   TooltipContent,
   TooltipProvider,
 } from "../ui/tooltip";
-import { Megaphone, Calendar } from "lucide-react";
+import { Megaphone, Calendar, Gavel } from "lucide-react";
 
 interface SidebarItemProps {
   item: Content;
@@ -318,7 +318,7 @@ export function SidebarItem({
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <span className="ml-1 text-blue-400 align-middle inline-flex">
-                        <Calendar size={14} className="inline-block" />
+                        <Gavel size={14} className="inline-block" />
                       </span>
                     </TooltipTrigger>
                     <TooltipContent side="top">Linked to slot</TooltipContent>

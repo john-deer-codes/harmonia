@@ -20,6 +20,7 @@ interface DraftApprovalProps {
   teamId?: string;
   participantTeamId?: string; // Add participant team ID for campaign owner actions
   onApprovalComplete?: (action: "approved" | "rejected") => void;
+  onError?: (error: string) => void;
 }
 
 type TxStatus = "idle" | "pending" | "success" | "error";
@@ -32,9 +33,9 @@ const DraftApproval = ({
   teamId,
   participantTeamId,
   onApprovalComplete,
+  onError,
 }: DraftApprovalProps) => {
   const [txStatus, setTxStatus] = useState<TxStatus>("idle");
-  const [error, setError] = useState<string | null>(null);
   const [completedAction, setCompletedAction] = useState<ActionType>(null);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
@@ -50,7 +51,6 @@ const DraftApproval = ({
     });
     try {
       setTxStatus("pending");
-      setError(null);
       // Slot approval logic (original)
       if (slotId) {
         // 1. Let the user know once approved
@@ -117,7 +117,7 @@ const DraftApproval = ({
       setStatus("approved");
       onApprovalComplete?.("approved");
     } catch (err) {
-      setError(
+      onError?.(
         `Failed to approve draft: ${err instanceof Error ? err.message : "Unknown error"}`
       );
       setTxStatus("error");
@@ -134,7 +134,6 @@ const DraftApproval = ({
     });
     try {
       setTxStatus("pending");
-      setError(null);
       // Slot revision logic (original)
       if (slotId) {
         const response = await fetch(`/api/auctions/won/${slotId}`, {
@@ -206,7 +205,7 @@ const DraftApproval = ({
       setStatus("draft");
       onApprovalComplete?.("rejected");
     } catch (err) {
-      setError(
+      onError?.(
         `Failed to request revision: ${err instanceof Error ? err.message : "Unknown error"}`
       );
       setTxStatus("error");
@@ -226,7 +225,7 @@ const DraftApproval = ({
 
   const handleRequest = async () => {
     if (!rejectReason.trim()) {
-      setError("Please provide a reason for rejection");
+      onError?.("Please provide a reason for rejection");
       return;
     }
 
@@ -239,21 +238,6 @@ const DraftApproval = ({
   return (
     <>
       <div className="mt-6 space-y-4">
-        {error && (
-          <Alert
-            variant="destructive"
-            className="bg-red-900/40 border border-red-800 text-red-300"
-          >
-            <AlertTitle className="font-bold flex items-center gap-2">
-              <XCircle className="h-4 w-4" />
-              Error
-            </AlertTitle>
-            <AlertDescription className="text-sm opacity-90">
-              {error}
-            </AlertDescription>
-          </Alert>
-        )}
-
         <div className="flex gap-4">
           <Button
             onClick={() => handleTransaction("approve")}

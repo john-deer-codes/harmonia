@@ -409,6 +409,10 @@ export default function SharedDraftPage() {
     }, 1200);
   };
 
+  const handleApprovalError = (error: string) => {
+    toast.error(error);
+  };
+
   // Opens the full comment form after clicking the context menu option
   const handleOpenCommentForm = () => {
     setShowContextMenu(false);
@@ -516,6 +520,7 @@ export default function SharedDraftPage() {
               teamId={userAccount.currentTeamId ?? undefined}
               participantTeamId={draft?.teamId ?? undefined}
               onApprovalComplete={handleApprovalComplete}
+              onError={handleApprovalError}
             />
           </div>
         </CardContent>

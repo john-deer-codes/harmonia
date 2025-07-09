@@ -944,6 +944,39 @@ There's a submit button at the bottom right of the edit to submit your content.`
               winningBid.bidder.owner.id,
               shareConfig
             );
+
+            // 1. Create content approval record
+            const contentApproval = await tx.content_approvals.create({
+              data: {
+                socialAccountId: winningBid.bidder.owner.id,
+                draftId: draft.id,
+                teamId: auction.highestBidderId!,
+                requiredApprovals: 1,
+                currentApprovals: 0,
+                status: "draft",
+                submittedAt: new Date(),
+                approvers: [],
+                sharedDraftId: shareResult.id,
+                isSubmitted: false,
+                deliveredAt: null,
+                revisionsUsed: 0,
+                agreedBaseFee: auction.basePrice,
+                paymentStatus: "pending",
+                paymentType: "auction",
+                contractAddress: null,
+                escrowReleased: false,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+              },
+            });
+
+            // 2. Update draft to link to approval
+            await tx.drafts.update({
+              where: { id: draft.id },
+              data: { approvalId: contentApproval.id },
+            });
+
+            // 3. Link won_auction_bids to content approval
             wonBidsData.push({
               id: uuidv4(),
               bidId: winningBid.id,
@@ -953,6 +986,7 @@ There's a submit button at the bottom right of the edit to submit your content.`
               winnerTeamId: auction.highestBidderId!,
               winningAmount: winningBid.amount,
               sharedDraftId: shareResult.id,
+              contentApprovalId: contentApproval.id,
             });
           }
           await tx.won_auction_bids.createMany({

@@ -88,7 +88,7 @@ export async function GET(
       };
     }
 
-    console.dir(context, { depth: null });
+    // console.dir(context, { depth: null });
 
     // Check access permissions
     const accessResult = await draftAccessService.canAccessDraft(
@@ -96,7 +96,7 @@ export async function GET(
       context
     );
 
-    console.dir(accessResult, { depth: null });
+    // console.dir(accessResult, { depth: null });
     if (!accessResult.allowed) {
       return NextResponse.json(
         {
@@ -266,7 +266,10 @@ export async function GET(
     if (sharedDraft.draft.content_approval) {
       revisionInfo = {
         revisionsUsed: sharedDraft.draft.content_approval.revisionsUsed || 0,
-        maxRevisions: sharedDraft.draft.campaign?.maxRevisions || 0,
+        maxRevisions:
+          sharedDraft.draft.campaign?.maxRevisions ||
+          sharedDraft.draft.slot?.maxRevisions ||
+          0,
       };
     }
 

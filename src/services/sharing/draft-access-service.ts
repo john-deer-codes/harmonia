@@ -291,7 +291,7 @@ export class DraftAccessService {
       where: { accessToken },
     });
 
-    console.log("draft config", draft);
+    // console.log("draft config", draft);
     if (!draft) return null;
     // Return config with team restriction fields directly
     return {
@@ -351,8 +351,8 @@ export class DraftAccessService {
     sharedDraft: any,
     context: AccessContext
   ) {
-    console.log("sharedDraft", sharedDraft);
-    console.log("context", context);
+    // console.log("sharedDraft", sharedDraft);
+    // console.log("context", context);
     // Assume sharedDraft has creatorTeamId and winnerTeamId fields
     const userTeamIds = context.teamMemberships.map((m) => m.teamId);
     const permissions = {

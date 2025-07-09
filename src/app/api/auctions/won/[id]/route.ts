@@ -30,6 +30,7 @@ export async function GET(
         slot: true,
         winner: { include: { owner: true } },
         creator: { include: { owner: true } },
+        contentApproval: true,
       },
     });
 
@@ -81,7 +82,7 @@ export async function GET(
         : null,
       slotTime,
       maxRevisions: wonAuction.slot?.maxRevisions ?? null,
-      revisionsUsed: wonAuction.revisionCount,
+      revisionsUsed: wonAuction.contentApproval?.revisionsUsed ?? 0,
       auction: {
         title: wonAuction.auction?.title ?? "",
         description: wonAuction.auction?.description ?? "",
@@ -97,6 +98,7 @@ export async function GET(
       sharedDraft: wonAuction.sharedDraftId
         ? { draftId: wonAuction.sharedDraftId }
         : {},
+      contentApproval: wonAuction.contentApproval ?? {},
     };
 
     return NextResponse.json(response);
@@ -130,7 +132,7 @@ export async function PATCH(
       teamId,
     } = body;
 
-    console.log("body", body);
+    // console.log("body", body);
 
     // Fetch the won auction bid and related data
     const wonBid = await prismaDb.won_auction_bids.findUnique({
@@ -141,24 +143,45 @@ export async function PATCH(
         winner: true,
         creator: true,
         sharedDraft: true,
+        contentApproval: true,
       },
     });
     if (!wonBid) {
       return NextResponse.json({ error: "Won bid not found" }, { status: 404 });
     }
 
-    console.log("wonBid", wonBid);
-
     // Authorization: Only winnerTeamId or creatorTeamId can act
     if (teamId !== wonBid.winnerTeamId && teamId !== wonBid.creatorTeamId) {
       return NextResponse.json({ error: "Not Authorized" }, { status: 403 });
+    }
+
+    // Validate action permissions
+    if (sendBackForRevisions && teamId !== wonBid.creatorTeamId) {
+      return NextResponse.json(
+        { error: "Only the Slot creator or Team member can request revisions" },
+        { status: 403 }
+      );
+    }
+
+    if (approve && teamId !== wonBid.creatorTeamId) {
+      return NextResponse.json(
+        { error: "Only the Slot creator or Team member can approve content" },
+        { status: 403 }
+      );
+    }
+
+    if (isSubmitted && teamId !== wonBid.winnerTeamId) {
+      return NextResponse.json(
+        { error: "Only the winner team can submit content" },
+        { status: 403 }
+      );
     }
 
     // Track what needs to be updated
     let updateData: any = { updatedAt: new Date().toISOString() };
     let sharedDraftUpdate: any = {};
     let draftUpdate: any = {};
-    let revisionCount = wonBid.revisionCount || 0;
+    let revisionCount = wonBid.contentApproval?.revisionsUsed || 0;
     const maxRevisions =
       wonBid.slot?.maxRevisions || wonBid.auction?.maxRevisions || 3;
 
@@ -167,13 +190,24 @@ export async function PATCH(
       console.log(
         `[PATCH /api/auctions/won/${slotId}] Submission by winner teamId=${teamId}`
       );
-      updateData.isSubmitted = true;
-      sharedDraftUpdate.status = "active"; // Only valid values: active, expired, revoked
+      // Update contentApproval status to pending_approval
+      if (wonBid.contentApproval?.id) {
+        await prismaDb.content_approvals.update({
+          where: { id: wonBid.contentApproval.id },
+          data: {
+            status: "pending_approval",
+            isSubmitted: true,
+            updatedAt: new Date(),
+          },
+        });
+      }
+      sharedDraftUpdate.status = "active";
       draftUpdate.status = "pending_approval";
     }
 
     // 2. Request revisions by creator team
     if (sendBackForRevisions && teamId === wonBid.creatorTeamId) {
+    
       if (revisionCount >= maxRevisions) {
         console.log(
           `[PATCH /api/auctions/won/${slotId}] Max revisions reached for teamId=${teamId}`
@@ -186,23 +220,31 @@ export async function PATCH(
       console.log(
         `[PATCH /api/auctions/won/${slotId}] Revision requested by creator teamId=${teamId}`
       );
-      updateData.isSubmitted = false;
-      updateData.revisionCount = revisionCount + 1;
-      if (rejectionReason) {
-        // Append to rejections array (Json)
-        const prevRejections = Array.isArray(wonBid.rejections)
-          ? wonBid.rejections
+      if (wonBid.contentApproval?.id) {
+        console.log("UPDATING CONTENT APPROVAL FOR REVISION");
+        const prevRejections = Array.isArray(wonBid.contentApproval.rejections)
+          ? wonBid.contentApproval.rejections
           : [];
-        updateData.rejections = [
-          ...prevRejections,
-          {
-            rejectedAt: new Date().toISOString(),
-            rejectionReason,
-            rejectedBy: session.user.id,
+        await prismaDb.content_approvals.update({
+          where: { id: wonBid.contentApproval.id },
+          data: {
+            isSubmitted: false,
+            revisionsUsed: revisionCount + 1,
+            rejections: [
+              ...prevRejections,
+              {
+                rejectedAt: new Date().toISOString(),
+                rejectionReason,
+                rejectedBy: session.user.id,
+              },
+            ],
+            status: "draft",
+            updatedAt: new Date(),
           },
-        ];
+        });
+        console.log("CONTENT APPROVAL UPDATED FOR REVISION");
       }
-      sharedDraftUpdate.status = "active"; // Only valid values: active, expired, revoked
+      sharedDraftUpdate.status = "active";
       draftUpdate.status = "draft";
     }
 
@@ -229,9 +271,21 @@ export async function PATCH(
       console.log(
         `[PATCH /api/auctions/won/${slotId}] Approval by creator teamId=${teamId}, scheduling draft for ${scheduledDateTime}`
       );
-      sharedDraftUpdate.status = "active"; // Only valid values: active, expired, revoked
+      if (wonBid.contentApproval?.id) {
+        await prismaDb.content_approvals.update({
+          where: { id: wonBid.contentApproval.id },
+          data: {
+            status: "scheduled",
+            approvedAt: new Date(),
+            updatedAt: new Date(),
+          },
+        });
+      }
+      sharedDraftUpdate.status = "active";
       draftUpdate.status = "scheduled";
       if (scheduledDateTime) draftUpdate.scheduledFor = scheduledDateTime;
+
+      // TODO:Schedule the draft
     }
 
     // TODO: Send notifications based on the action
@@ -242,22 +296,9 @@ export async function PATCH(
 
     // Log update payloads
     console.log(`[PATCH /api/auctions/won/${slotId}] Update payloads:`, {
-      won_auction_bids: updateData,
+      content_approvals: wonBid.contentApproval?.id,
       shared_drafts: sharedDraftUpdate,
       drafts: draftUpdate,
-    });
-
-    // Update won_auction_bids
-    const updatedWonBid = await prismaDb.won_auction_bids.update({
-      where: { slotId },
-      data: updateData,
-      include: {
-        auction: true,
-        slot: true,
-        winner: true,
-        creator: true,
-        sharedDraft: true,
-      },
     });
 
     // Update shared_drafts if needed
@@ -275,6 +316,19 @@ export async function PATCH(
         data: draftUpdate,
       });
     }
+
+    // Refetch the updated won_auction_bids with contentApproval
+    const updatedWonBid = await prismaDb.won_auction_bids.findUnique({
+      where: { slotId },
+      include: {
+        auction: true,
+        slot: true,
+        winner: true,
+        creator: true,
+        sharedDraft: true,
+        contentApproval: true,
+      },
+    });
 
     return NextResponse.json(updatedWonBid);
   } catch (error: any) {
