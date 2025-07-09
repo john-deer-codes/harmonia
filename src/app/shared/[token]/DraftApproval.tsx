@@ -18,6 +18,7 @@ interface DraftApprovalProps {
   slotId?: string;
   campaignId?: string;
   teamId?: string;
+  participantTeamId?: string; // Add participant team ID for campaign owner actions
   onApprovalComplete?: (action: "approved" | "rejected") => void;
 }
 
@@ -29,6 +30,7 @@ const DraftApproval = ({
   slotId,
   campaignId,
   teamId,
+  participantTeamId,
   onApprovalComplete,
 }: DraftApprovalProps) => {
   const [txStatus, setTxStatus] = useState<TxStatus>("idle");
@@ -44,6 +46,7 @@ const DraftApproval = ({
       slotId,
       campaignId,
       teamId,
+      participantTeamId,
     });
     try {
       setTxStatus("pending");
@@ -59,7 +62,7 @@ const DraftApproval = ({
           },
           body: JSON.stringify({
             approve: true,
-            teamId, // <-- add this
+            teamId,
             // Do not include isSubmitted or sendBackForRevisions since we're approving
           }),
         });
@@ -68,10 +71,15 @@ const DraftApproval = ({
           throw new Error(errorData.error || "Failed to approve content");
         }
         const data = await response.json();
+        setTxStatus("success");
+        setCompletedAction("approve");
+        setStatus("approved");
+        onApprovalComplete?.("approved");
         return data;
       }
-      // Campaign approval logic (original)
+      // Campaign approval logic (updated)
       if (campaignId) {
+        // For campaigns, approval should use the campaign owner team ID as teamId, and participantTeamId for the participant
         const response = await fetch(`/api/campaigns/won/${campaignId}`, {
           method: "PATCH",
           headers: {
@@ -79,7 +87,8 @@ const DraftApproval = ({
           },
           body: JSON.stringify({
             approve: true,
-            teamId, // <-- add this
+            teamId, // owner team
+            participantTeamId: participantTeamId || teamId, // participant team
           }),
         });
         if (!response.ok) {
@@ -87,6 +96,10 @@ const DraftApproval = ({
           throw new Error(errorData.error || "Failed to approve content");
         }
         const data = await response.json();
+        setTxStatus("success");
+        setCompletedAction("approve");
+        setStatus("approved");
+        onApprovalComplete?.("approved");
         return data;
       }
       // Team approval logic (current focus)
@@ -117,6 +130,7 @@ const DraftApproval = ({
       slotId,
       campaignId,
       teamId,
+      participantTeamId,
     });
     try {
       setTxStatus("pending");
@@ -131,7 +145,7 @@ const DraftApproval = ({
           body: JSON.stringify({
             sendBackForRevisions: true,
             rejectionReason: reason,
-            teamId, // <-- add this
+            teamId,
           }),
         });
         if (!response.ok) {
@@ -145,8 +159,9 @@ const DraftApproval = ({
         onApprovalComplete?.("rejected");
         return;
       }
-      // Campaign revision logic (original)
+      // Campaign revision logic (updated)
       if (campaignId) {
+        // For campaigns, revision should use the campaign owner team ID as teamId, and participantTeamId for the participant
         const response = await fetch(`/api/campaigns/won/${campaignId}`, {
           method: "PATCH",
           headers: {
@@ -155,7 +170,8 @@ const DraftApproval = ({
           body: JSON.stringify({
             sendBackForRevisions: true,
             rejectionReason: reason,
-            teamId, // <-- add this
+            teamId, // owner team
+            participantTeamId: participantTeamId || teamId, // participant team
           }),
         });
         if (!response.ok) {
@@ -166,6 +182,7 @@ const DraftApproval = ({
         setCompletedAction("requestRevision");
         setRejectDialogOpen(false);
         setStatus("requestedRevision");
+        onApprovalComplete?.("rejected");
         return;
       }
       // Team revision logic (current focus)
@@ -176,7 +193,7 @@ const DraftApproval = ({
           accessToken,
           sendBackForRevisions: true,
           rejectionReason: reason,
-          teamId, // <-- add this
+          teamId,
         }),
       });
       if (!response.ok) {
@@ -216,36 +233,8 @@ const DraftApproval = ({
     await requestRevision(rejectReason);
   };
 
-  // Show success message after approval/revision
-  if (txStatus === "success") {
-    return (
-      <Alert
-        className={
-          completedAction === "approve"
-            ? "bg-blue-900/30 border border-blue-700 text-blue-400"
-            : "bg-gray-800 border border-gray-700 text-gray-300"
-        }
-      >
-        <div className="flex items-center gap-2">
-          {completedAction === "approve" ? (
-            <CheckCircle className="h-5 w-5 text-blue-400" />
-          ) : (
-            <XCircle className="h-5 w-5 text-gray-400" />
-          )}
-          <AlertTitle className="font-bold">
-            {completedAction === "approve"
-              ? "Draft Approved!"
-              : "Draft Rejected"}
-          </AlertTitle>
-        </div>
-        <AlertDescription className="mt-2 text-sm opacity-90">
-          {completedAction === "approve"
-            ? "The draft has been successfully approved and will be scheduled for publishing."
-            : "The draft has been rejected and will be returned to the author with your feedback."}
-        </AlertDescription>
-      </Alert>
-    );
-  }
+  // Do not render a success Alert; parent handles toast and redirect
+  // Always call onApprovalComplete after approval/rejection
 
   return (
     <>

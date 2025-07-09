@@ -7,7 +7,7 @@ import { Content } from "@/types/drafts";
 
 export function TeamAutoSwitchDebug() {
   const { selectedTeamId, teams } = useTeam();
-  const { socialAccounts, userId } = useUserAccount();
+  const { socialAccounts, id: userId } = useUserAccount();
   const [draftCounts, setDraftCounts] = useState({
     withTeam: 0,
     withoutTeam: 0,

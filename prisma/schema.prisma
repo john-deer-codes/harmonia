@@ -266,10 +266,13 @@ model drafts {
     status          DraftStatus @default(draft)
 
     // Optional associations
+    tags String[] // Array of tag strings
+
+    // Collaboration Tags
     slotId     String?
-    tags       String[] // Array of tag strings
     campaignId String?
     teamId     String?
+    approvalId String? // FK to content_approvals
 
     // Scheduling
     scheduledFor DateTime?
@@ -285,19 +288,22 @@ model drafts {
     updatedAt DateTime @updatedAt
 
     // Relationships
-    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    slot          slots?          @relation(fields: [slotId], references: [id])
-    campaign      campaigns?      @relation(fields: [campaignId], references: [id])
-    team          teams?          @relation(fields: [teamId], references: [id])
+    socialAccount    social_accounts    @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    slot             slots?             @relation(fields: [slotId], references: [id])
+    campaign         campaigns?         @relation(fields: [campaignId], references: [id])
+    team             teams?             @relation(fields: [teamId], references: [id])
+    content_approval content_approvals? @relation("ContentApproval", fields: [approvalId], references: [id])
 
     scheduled_posts    scheduled_posts[]
     published_posts    published_posts[]
     shared_drafts      shared_drafts[]
     notifications      notifications[]
     engagement_metrics engagement_metrics[]
-    content_approvals  content_approvals[]
     tagsId             String?
 
+    @@unique([approvalId])
+    @@unique([campaignId, teamId])
+    @@unique([slotId, teamId])
     @@index([socialAccountId])
     @@index([provider])
     @@index([status])
@@ -365,8 +371,7 @@ model published_posts {
 model content_approvals {
     id              String @id @default(cuid())
     socialAccountId String // Social account that submitted content  
-    contentId       String // ID of the content being approved (draft, scheduled post)
-    contentType     String // 'draft', 'scheduled_post'
+    draftId         String // ID of the draft being approved
     teamId          String // Team requiring approval
 
     // Approval configuration
@@ -380,7 +385,20 @@ model content_approvals {
     rejections  Json? // Array of { rejectedAt, rejectionReason, rejectedBy }
 
     // Approvers tracking
-    approvers Json? // Array of social account IDs who approved
+    approvers Json? // Array of {social account IDs who approved, approval timestamp}
+
+    // Content delivery
+    sharedDraftId String?   @unique // Reference to shared draft for collaboration
+    isSubmitted   Boolean   @default(false)
+    deliveredAt   DateTime?
+    revisionsUsed Int       @default(0) // Number of revisions already used
+
+    // Payments
+    agreedBaseFee   Float?         @default(0)
+    paymentStatus   PaymentStatus? @default(pending)
+    paymentType     PaymentType?   @default(campaign_base)
+    contractAddress String? // On-chain contract
+    escrowReleased  Boolean?       @default(false)
 
     // Blockchain/audit trail
     blockchainId         String? // On-chain content identifier (hash)
@@ -390,14 +408,15 @@ model content_approvals {
     updatedAt DateTime @updatedAt
 
     // Relationships
-    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    team          teams           @relation(fields: [teamId], references: [id], onDelete: Cascade)
-    draft         drafts?         @relation(fields: [contentId], references: [id], onDelete: Cascade)
+    socialAccount       social_accounts        @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    team                teams                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+    draft               drafts?                @relation("ContentApproval")
+    wonAuctionBid       won_auction_bids?
+    campaignParticipant campaign_participants?
 
-    @@unique([contentId, contentType])
     @@index([socialAccountId])
     @@index([teamId, status])
-    @@index([contentId, contentType])
+    @@index([draftId])
     @@index([status])
     @@index([blockchainId]) // For blockchain verification
     @@map("content_approvals")
@@ -450,17 +469,18 @@ model shared_drafts {
     updatedAt DateTime @updatedAt
 
     // Relationships
-    socialAccount         social_accounts        @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    draft                 drafts                 @relation(fields: [draftId], references: [id], onDelete: Cascade)
-    slot                  slots?                 @relation(fields: [slotId], references: [id])
-    restrictedTeam        teams?                 @relation("RestrictedShares", fields: [restrictedToTeamId], references: [id])
-    comments              draft_comments[]
-    accessLogs            draft_access_logs[]
-    teams                 teams?                 @relation(fields: [teamsId], references: [id])
-    teamsId               String?
-    won_auction_bids      won_auction_bids?
-    won_campaign_bidsId   String?
-    campaign_participants campaign_participants?
+    socialAccount           social_accounts        @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    draft                   drafts                 @relation(fields: [draftId], references: [id], onDelete: Cascade)
+    slot                    slots?                 @relation(fields: [slotId], references: [id])
+    restrictedTeam          teams?                 @relation("RestrictedShares", fields: [restrictedToTeamId], references: [id])
+    comments                draft_comments[]
+    accessLogs              draft_access_logs[]
+    teams                   teams?                 @relation(fields: [teamsId], references: [id])
+    teamsId                 String?
+    won_auction_bids        won_auction_bids?
+    won_campaign_bidsId     String?
+    campaign_participants   campaign_participants? @relation(fields: [campaign_participantsId], references: [id])
+    campaign_participantsId String?
 
     @@index([accessToken])
     @@index([socialAccountId])
@@ -751,26 +771,15 @@ model campaign_applications {
 
 /// Approved campaign participants
 model campaign_participants {
-    id         String @id @default(cuid())
-    campaignId String
-
-    // 
+    id              String @id @default(cuid())
+    campaignId      String
     socialAccountId String
     teamId          String
     status          String @default("active") // active, completed, removed
 
-    // Content delivery
-    sharedDraftId String?   @unique // Reference to shared draft for collaboration 
-    revisionsUsed Int       @default(0) // Number of revisions already used
-    isSubmitted   Boolean   @default(false)
-    deliveredAt   DateTime?
-
-    //    Payments
-    agreedBaseFee   Float
-    paymentStatus   PaymentStatus @default(pending)
-    paymentType     PaymentType   @default(campaign_base)
-    contractAddress String? // On-chain contract
-    escrowReleased  Boolean       @default(false)
+    // Content approval reference
+    contentApprovalId String?            @unique
+    contentApproval   content_approvals? @relation(fields: [contentApprovalId], references: [id])
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
@@ -778,13 +787,12 @@ model campaign_participants {
     // Relationships
     campaign      campaigns       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
     socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    sharedDraft   shared_drafts?  @relation(fields: [sharedDraftId], references: [id], onDelete: SetNull)
     teams         teams?          @relation(fields: [teamsId], references: [id])
     teamsId       String?
+    shared_drafts shared_drafts[]
 
     @@unique([campaignId, teamId])
     @@index([campaignId])
-    @@index([paymentStatus])
     @@index([teamId])
     @@map("campaign_participants")
 }
@@ -872,39 +880,26 @@ model won_auction_bids {
     winningAmount Float
     paymentStatus PaymentStatus @default(pending)
 
-    // Content delivery
-    sharedDraftId String?   @unique // Reference to shared draft for collaboration
-    isSubmitted   Boolean   @default(false)
-    deliveredAt   DateTime?
-    revisionCount Int       @default(0)
-
-    approvedAt DateTime? // Final approval timestamp
-    rejections Json? // Array of { rejectedAt, rejectionReason, rejectedBy }
-
-    // Approvers tracking
-    approvers Json? // Array of social account IDs who approved
-
-    // Blockchain
-    contractAddress String?
-    escrowReleased  Boolean @default(false)
+    // Content approval reference
+    contentApprovalId String?            @unique
+    contentApproval   content_approvals? @relation(fields: [contentApprovalId], references: [id])
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
     // Relationships
-    auction     auctions       @relation(fields: [auctionId], references: [id])
-    bid         auction_bids   @relation(fields: [bidId], references: [id])
-    slot        slots          @relation(fields: [slotId], references: [id])
-    winner      teams          @relation("AuctionSlotWinner", fields: [winnerTeamId], references: [id])
-    creator     teams          @relation("AuctionSlotCreator", fields: [creatorTeamId], references: [id])
-    sharedDraft shared_drafts? @relation(fields: [sharedDraftId], references: [id])
+    auction       auctions       @relation(fields: [auctionId], references: [id])
+    bid           auction_bids   @relation(fields: [bidId], references: [id])
+    slot          slots          @relation(fields: [slotId], references: [id])
+    winner        teams          @relation("AuctionSlotWinner", fields: [winnerTeamId], references: [id])
+    creator       teams          @relation("AuctionSlotCreator", fields: [creatorTeamId], references: [id])
+    sharedDraft   shared_drafts? @relation(fields: [sharedDraftId], references: [id])
+    sharedDraftId String?        @unique
 
     @@index([winnerTeamId])
     @@index([creatorTeamId])
-    @@index([paymentStatus])
     @@index([auctionId])
     @@index([slotId])
-    @@index([isSubmitted])
     @@map("won_auction_bids")
 }
 

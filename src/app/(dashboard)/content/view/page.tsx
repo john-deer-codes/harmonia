@@ -22,6 +22,7 @@ import {
   User,
   RefreshCw,
   Clock,
+  Megaphone,
 } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/utils/ts-merge";
@@ -981,7 +982,18 @@ const ContentManagementPage = () => {
                           )}
                         >
                           <span title="Slot">
-                            <Calendar className="h-3 w-3" />
+                            <Calendar className="h-4 w-4" />
+                          </span>
+                        </span>
+                      )}
+                      {item.thread.campaignId && (
+                        <span
+                          className={cn(
+                            "px-2 py-1 rounded-full text-xs font-medium bg-neutral-700 text-neutral-300 flex items-center gap-1"
+                          )}
+                        >
+                          <span title="Campaign">
+                            <Megaphone className="h-4 w-4" />
                           </span>
                         </span>
                       )}

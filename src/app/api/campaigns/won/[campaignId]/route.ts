@@ -44,6 +44,8 @@ export async function GET(
       teamId
     );
 
+    // console.dir(result, { depth: null });
+
     if (!result) {
       return NextResponse.json(
         { message: "Won campaign bid not found for this campaign and team" },
@@ -78,7 +80,8 @@ export async function PATCH(
       sendBackForRevisions,
       rejectionReason,
       approve,
-      teamId,
+      teamId, // The team making the request (could be owner or participant)
+      participantTeamId, // The participant team (required for owner actions)
     } = body;
 
     if (!teamId) {
@@ -88,12 +91,20 @@ export async function PATCH(
       );
     }
 
-    // Get the won campaign participant with all necessary details
+    // Always look up the participant record by campaignId and participantTeamId
+    // If the request is from the owner, require participantTeamId
+    // If the request is from the participant, use teamId as participantTeamId
+    let actualParticipantTeamId = participantTeamId;
+    if (!actualParticipantTeamId) {
+      // If not provided, assume the request is from the participant team
+      actualParticipantTeamId = teamId;
+    }
+
     const wonCampaignParticipant =
       await prismaDb.campaign_participants.findFirst({
         where: {
           campaignId: (await params).campaignId,
-          teamId: teamId,
+          teamId: actualParticipantTeamId,
         },
         include: {
           campaign: {
@@ -110,7 +121,7 @@ export async function PATCH(
               name: true,
             },
           },
-          sharedDraft: true,
+          contentApproval: true,
         },
       });
 
@@ -119,6 +130,14 @@ export async function PATCH(
         { error: "Campaign participant not found or not authorized" },
         { status: 404 }
       );
+    }
+
+    // Fetch shared draft if needed
+    let sharedDraft = null;
+    if (wonCampaignParticipant.contentApproval?.sharedDraftId) {
+      sharedDraft = await prismaDb.shared_drafts.findUnique({
+        where: { id: wonCampaignParticipant.contentApproval.sharedDraftId },
+      });
     }
 
     // Check specific authorization based on action
@@ -146,18 +165,21 @@ export async function PATCH(
       );
     }
 
-    let updateData: any = {
+    let contentApprovalUpdate: any = {
       updatedAt: new Date().toISOString(),
     };
-
+    let sharedDraftUpdate: any = {};
+    let draftUpdate: any = {};
     let incrementRevision = false;
     let shouldSchedule = false;
 
     // Handle different actions
     if (isSubmitted !== undefined) {
-      updateData.isSubmitted = isSubmitted;
+      contentApprovalUpdate.isSubmitted = isSubmitted;
       if (isSubmitted) {
-        updateData.status = "pending_approval";
+        contentApprovalUpdate.status = "pending_approval";
+        sharedDraftUpdate.status = "active";
+        draftUpdate.status = "pending_approval";
       }
     }
 
@@ -165,7 +187,7 @@ export async function PATCH(
     if (sendBackForRevisions && isCampaignOwnerTeam) {
       // Check if creator has remaining revisions
       if (
-        wonCampaignParticipant.revisionsUsed >=
+        (wonCampaignParticipant.contentApproval?.revisionsUsed || 0) >=
         wonCampaignParticipant.campaign.maxRevisions
       ) {
         return NextResponse.json(
@@ -174,31 +196,83 @@ export async function PATCH(
         );
       }
 
-      updateData.isSubmitted = false;
-      updateData.status = "draft";
+      contentApprovalUpdate.isSubmitted = false;
+      contentApprovalUpdate.status = "draft";
       incrementRevision = true;
+
+      // Handle rejection reason
+      if (rejectionReason) {
+        const prevRejections = Array.isArray(
+          wonCampaignParticipant.contentApproval?.rejections
+        )
+          ? wonCampaignParticipant.contentApproval.rejections
+          : [];
+        contentApprovalUpdate.rejections = [
+          ...prevRejections,
+          {
+            rejectedAt: new Date().toISOString(),
+            rejectionReason,
+            rejectedBy: session.user.id,
+          },
+        ];
+      }
+
+      sharedDraftUpdate.status = "revoked";
+      draftUpdate.status = "draft";
     }
 
     // Handle approval and scheduling
     if (approve && isCampaignOwnerTeam) {
-      updateData.status = "approved";
+      contentApprovalUpdate.status = "scheduled";
+      shouldSchedule = true;
+      sharedDraftUpdate.status = "active";
+      draftUpdate.status = "scheduled";
+      // TODO: Add scheduling logic based on campaign dates if needed
     }
 
     // Update revision count if needed
     if (incrementRevision) {
-      updateData.revisionsUsed = wonCampaignParticipant.revisionsUsed + 1;
+      contentApprovalUpdate.revisionsUsed =
+        (wonCampaignParticipant.contentApproval?.revisionsUsed || 0) + 1;
     }
 
-    // Update the campaign participant
-    const updatedCampaignParticipant =
-      await prismaDb.campaign_participants.update({
-        where: { id: wonCampaignParticipant.id },
-        data: updateData,
+    // Log update payloads
+    console.log(
+      `[PATCH /api/campaigns/won/${(await params).campaignId}] Update payloads:`,
+      {
+        content_approvals: contentApprovalUpdate,
+        shared_drafts: sharedDraftUpdate,
+        drafts: draftUpdate,
+      }
+    );
+
+    // Update the content_approvals record
+    if (wonCampaignParticipant.contentApproval?.id) {
+      await prismaDb.content_approvals.update({
+        where: { id: wonCampaignParticipant.contentApproval.id },
+        data: contentApprovalUpdate,
       });
+    }
+
+    // Update shared_drafts if needed
+    if (sharedDraft?.id && Object.keys(sharedDraftUpdate).length > 0) {
+      await prismaDb.shared_drafts.update({
+        where: { id: sharedDraft.id },
+        data: sharedDraftUpdate,
+      });
+    }
+
+    // Update drafts if needed
+    if (sharedDraft?.draftId && Object.keys(draftUpdate).length > 0) {
+      await prismaDb.drafts.update({
+        where: { id: sharedDraft.draftId },
+        data: draftUpdate,
+      });
+    }
 
     return NextResponse.json({
       success: true,
-      data: updatedCampaignParticipant,
+      data: wonCampaignParticipant,
       message: isSubmitted
         ? "Content submitted for review"
         : sendBackForRevisions

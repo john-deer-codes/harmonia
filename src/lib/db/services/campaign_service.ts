@@ -530,8 +530,6 @@ export class PrismaCampaignService {
           // Create shared draft for campaign participant
           let sharedDraft;
           if (this.draftAccessService && draft) {
-            // ShareConfig interface doesn't include creatorTeamId/winnerTeamId
-            // These are passed separately through the createSecureShare method
             const shareConfig = {
               shareType: "campaign" as const,
               accessLevel: "edit" as const,
@@ -551,6 +549,39 @@ export class PrismaCampaignService {
             );
           }
 
+          // Create content approval record
+          const contentApproval = await tx.content_approvals.create({
+            data: {
+              socialAccountId: data.socialAccountId,
+              draftId: draftId || "",
+              teamId: data.teamId,
+              requiredApprovals: campaign.campaignType === "approval" ? 1 : 0,
+              currentApprovals: 0,
+              status: "draft",
+              submittedAt: now,
+              approvers: [],
+              sharedDraftId: sharedDraft?.id || null,
+              isSubmitted: false,
+              deliveredAt: null,
+              revisionsUsed: 0,
+              agreedBaseFee: campaign.baseFee || 0,
+              paymentStatus: "pending",
+              paymentType: "campaign_base",
+              contractAddress: null,
+              escrowReleased: false,
+              createdAt: now,
+              updatedAt: now,
+            },
+          });
+
+          // Attach approvalId to draft
+          if (draft?.id && contentApproval.id) {
+            await tx.drafts.update({
+              where: { id: draft.id },
+              data: { approvalId: contentApproval.id },
+            });
+          }
+
           await tx.campaign_participants.create({
             data: {
               id: uuidv4(),
@@ -558,15 +589,7 @@ export class PrismaCampaignService {
               teamId: data.teamId,
               socialAccountId: data.socialAccountId,
               status: "active",
-              sharedDraftId: sharedDraft?.id || null,
-              revisionsUsed: 0,
-              isSubmitted: false,
-              deliveredAt: null,
-              agreedBaseFee: campaign.baseFee || 0,
-              paymentStatus: "pending",
-              paymentType: "campaign_base",
-              contractAddress: null,
-              escrowReleased: false,
+              contentApprovalId: contentApproval.id,
               createdAt: now,
               updatedAt: now,
               teamsId: data.teamId,
@@ -651,16 +674,6 @@ export class PrismaCampaignService {
           throw new Error("Application not found");
         }
 
-        // Update application status
-        // await tx.campaign_applications.update({
-        //   where: { id: data.applicationId },
-        //   data: {
-        //     status: data.status,
-        //     reviewedAt: now,
-        //     rejectionReason: data.rejectionReason,
-        //   },
-        // });
-
         // Handle approved applications
         if (data.status === "approved") {
           // Create starting draft post
@@ -684,11 +697,9 @@ export class PrismaCampaignService {
           // Create shared draft for campaign participant
           let sharedDraft;
           if (this.draftAccessService && draft) {
-            // ShareConfig interface doesn't include creatorTeamId/winnerTeamId
-            // These are passed separately through the createSecureShare method
             const shareConfig = {
               shareType: "campaign" as const,
-              accessLevel: "edit" as const,
+              accessLevel: "approve" as const,
               requiresAuth: true,
               allowAnonymousComments: false,
               trackViews: true,
@@ -705,6 +716,40 @@ export class PrismaCampaignService {
             );
           }
 
+          // Create content approval record
+          const contentApproval = await tx.content_approvals.create({
+            data: {
+              socialAccountId: application.socialAccountId,
+              draftId: draft?.id || "",
+              teamId: application.teamId,
+              requiredApprovals:
+                application.campaign.campaignType === "approval" ? 1 : 0,
+              currentApprovals: 0,
+              status: "draft",
+              submittedAt: now,
+              approvers: [],
+              sharedDraftId: sharedDraft?.id || null,
+              isSubmitted: false,
+              deliveredAt: null,
+              revisionsUsed: 0,
+              agreedBaseFee: application.campaign.baseFee,
+              paymentStatus: "pending",
+              paymentType: "campaign_base",
+              contractAddress: null,
+              escrowReleased: false,
+              createdAt: now,
+              updatedAt: now,
+            },
+          });
+
+          // Attach approvalId to draft
+          if (draft?.id && contentApproval.id) {
+            await tx.drafts.update({
+              where: { id: draft.id },
+              data: { approvalId: contentApproval.id },
+            });
+          }
+
           // Create participant record
           await tx.campaign_participants.create({
             data: {
@@ -713,15 +758,7 @@ export class PrismaCampaignService {
               teamId: application.teamId,
               socialAccountId: application.socialAccountId,
               status: "active",
-              sharedDraftId: sharedDraft?.id || null,
-              revisionsUsed: 0,
-              isSubmitted: false,
-              deliveredAt: null,
-              agreedBaseFee: application.campaign.baseFee,
-              paymentStatus: "pending",
-              paymentType: "campaign_base",
-              contractAddress: null,
-              escrowReleased: false,
+              contentApprovalId: contentApproval.id,
               createdAt: now,
               updatedAt: now,
               teamsId: application.teamId,
@@ -733,6 +770,15 @@ export class PrismaCampaignService {
             `Stub: Create approved notification for application ${data.applicationId}, team ${application.team.name}, campaign ${application.campaign.name}`
           );
         } else if (data.status === "rejected") {
+          // Update application status
+          await tx.campaign_applications.update({
+            where: { id: data.applicationId },
+            data: {
+              status: data.status,
+              reviewedAt: now,
+              rejectionReason: data.rejectionReason,
+            },
+          });
           // TODO: Create notification for rejected application
           console.log(
             `Stub: Create rejected notification for application ${data.applicationId}, team ${application.team.name}, campaign ${application.campaign.name}, reason: ${data.rejectionReason || "No reason provided"}`
@@ -1123,23 +1169,38 @@ export class PrismaCampaignService {
         campaignId,
         teamId,
       },
-      include: {
+      select: {
+        id: true,
+        campaignId: true,
+        socialAccountId: true,
+        teamId: true,
+        status: true,
+        contentApproval: true,
+        createdAt: true,
+        updatedAt: true,
+        teamsId: true,
         campaign: {
           select: {
             name: true,
+            startDate: true,
             endDate: true,
             ownerTeamId: true,
             maxRevisions: true,
+            campaignType: true,
+            owner: {
+              select: {
+                owner: {
+                  select: {
+                    id: true,
+                    displayName: true,
+                    username: true,
+                    profileImageUrl: true,
+                  },
+                },
+              },
+            },
           },
         },
-        teams: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-        // Optionally include sharedDraft if needed
-        sharedDraft: true,
       },
     });
   }

@@ -15,13 +15,14 @@ import { useUserAccount } from "@/components/editor/context/account";
 import LoadingState from "@/components/ui/LoadingState";
 import ErrorState from "@/components/ui/ErrorState";
 import Header from "@/components/shared/Header";
-import AccessRevokedModal from "@/components/ui/AccessRevokedModal";
 import toast from "react-hot-toast";
 import { EmojiProvider } from "@/components/editor/context/EmojiContext";
 import VerificationBadge, {
   BadgeVariant,
 } from "@/components/editor/VerificationBadge";
 import { Button } from "@/components/ui/button";
+import { RefreshCw } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 export default function SharedDraftPage() {
   const params = useParams();
@@ -65,10 +66,9 @@ export default function SharedDraftPage() {
   >([]);
   const draftContentRef = useRef<HTMLDivElement>(null);
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
-  const [showAccessRevokedModal, setShowAccessRevokedModal] = useState(false);
-  const [approvalAction, setApprovalAction] = useState<
-    "approved" | "rejected" | null
-  >(null);
+  // Remove AccessRevokedModal state
+  // Use router for redirect
+  const router = useRouter();
   const [expiresAt, setExpiresAt] = useState<Date | null>(null);
   const [creatorId, setCreatorId] = useState<string | null>(null);
   const [buyerId, setBuyerId] = useState<string | null>(null);
@@ -87,6 +87,12 @@ export default function SharedDraftPage() {
     y: 0,
   });
 
+  // Add revision state
+  const [revisionInfo, setRevisionInfo] = useState<{
+    revisionsUsed: number;
+    maxRevisions: number;
+  } | null>(null);
+
   // Grab current user & social-account details from the global context
   const userAccount = useUserAccount();
   const currentSocialAccount = userAccount.getCurrentSocialAccount?.();
@@ -103,6 +109,13 @@ export default function SharedDraftPage() {
     if (filter === "resolved") return comment.resolved;
     return !comment.resolved;
   });
+
+  // Use revisionInfo from API response
+  useEffect(() => {
+    if (sharedDraftData?.revisionInfo) {
+      setRevisionInfo(sharedDraftData.revisionInfo);
+    }
+  }, [sharedDraftData]);
 
   const fetchDraft = async () => {
     try {
@@ -150,12 +163,12 @@ export default function SharedDraftPage() {
       setSlotId(
         data.slotId || data.draft?.slotId || data.draft?.slot?.id || null
       );
-      setCampaignId(
+      const extractedCampaignId =
         data.campaignId ||
-          data.draft?.campaignId ||
-          data.draft?.campaign?.id ||
-          null
-      );
+        data.draft?.campaignId ||
+        data.draft?.campaign?.id ||
+        null;
+      setCampaignId(extractedCampaignId);
       setCampaignOwnerId(data.campaignOwnerId);
       setCampaignCreatorId(data.campaignCreatorId);
 
@@ -191,6 +204,7 @@ export default function SharedDraftPage() {
     }
   };
 
+  // Fetch draft when component mounts
   useEffect(() => {
     if (params.token) {
       fetchDraft();
@@ -385,8 +399,14 @@ export default function SharedDraftPage() {
   };
 
   const handleApprovalComplete = (action: "approved" | "rejected") => {
-    setApprovalAction(action);
-    setShowAccessRevokedModal(true);
+    if (action === "approved") {
+      toast.success("Draft approved successfully!");
+    } else if (action === "rejected") {
+      toast.error("Draft rejected and sent back for revisions.");
+    }
+    setTimeout(() => {
+      router.push("/content");
+    }, 1200);
   };
 
   // Opens the full comment form after clicking the context menu option
@@ -425,6 +445,20 @@ export default function SharedDraftPage() {
           <h1 className="text-xl md:text-2xl font-bold">
             Shared {isThread ? "Thread" : "Post"} Draft
           </h1>
+
+          {/* Revision Info for Campaigns, Slots, and Teams */}
+          {revisionInfo && (
+            <div className="mt-2 p-2 bg-blue-950/20 border border-blue-800/30 rounded-lg">
+              <div className="flex items-center gap-2 text-sm text-blue-300">
+                <RefreshCw className="w-4 h-4" />
+                <span>
+                  Revisions:{" "}
+                  {revisionInfo.maxRevisions - revisionInfo.revisionsUsed} of{" "}
+                  {revisionInfo.maxRevisions} remaining
+                </span>
+              </div>
+            </div>
+          )}
 
           {/* Author Info Section */}
           {author && (
@@ -480,6 +514,7 @@ export default function SharedDraftPage() {
               slotId={slotId ?? undefined}
               campaignId={campaignId ?? undefined}
               teamId={userAccount.currentTeamId ?? undefined}
+              participantTeamId={draft?.teamId ?? undefined}
               onApprovalComplete={handleApprovalComplete}
             />
           </div>
@@ -622,15 +657,6 @@ export default function SharedDraftPage() {
               />
             </div>
           </div>
-        )}
-
-        {/* Access Revoked Modal */}
-        {showAccessRevokedModal && approvalAction && (
-          <AccessRevokedModal
-            isOpen={showAccessRevokedModal}
-            onClose={() => setShowAccessRevokedModal(false)}
-            action={approvalAction}
-          />
         )}
       </div>
     </div>

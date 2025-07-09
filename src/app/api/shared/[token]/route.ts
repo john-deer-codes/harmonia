@@ -175,6 +175,7 @@ export async function GET(
                 },
               },
             },
+            content_approval: true,
           },
         },
         comments: {
@@ -261,6 +262,14 @@ export async function GET(
     }
 
     // Prepare response data
+    let revisionInfo = null;
+    if (sharedDraft.draft.content_approval) {
+      revisionInfo = {
+        revisionsUsed: sharedDraft.draft.content_approval.revisionsUsed || 0,
+        maxRevisions: sharedDraft.draft.campaign?.maxRevisions || 0,
+      };
+    }
+
     const responseData = {
       draft: {
         id: sharedDraft.draft.id,
@@ -322,6 +331,7 @@ export async function GET(
         createdAt: comment.createdAt,
         parentCommentId: comment.parentCommentId,
       })),
+      revisionInfo,
     };
 
     // console.dir(responseData, { depth: null });
