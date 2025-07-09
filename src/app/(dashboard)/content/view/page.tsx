@@ -247,7 +247,15 @@ const ContentManagementPage = () => {
       ? "Personal"
       : scope === "others"
         ? "Others"
-        : "All Content";
+        : scope === "campaigns"
+          ? "Team Campaigns"
+          : scope === "auctions"
+            ? "Team Auctions"
+            : scope === "campaign-content"
+              ? "Campaign Submissions"
+              : scope === "auction-content"
+                ? "Auction Submissions"
+                : "All Content";
 
   // Function to check if user can edit content
   const canEditContent = (thread: ContentThread) => {
@@ -315,14 +323,22 @@ const ContentManagementPage = () => {
     try {
       const params = new URLSearchParams();
       if (provider) params.set("provider", provider);
-      // Only send socialAccountId for filtering if scope is "personal"
+
+      // Handle scope-specific filtering
       if (scope === "personal" && socialAccountId) {
         params.set("socialAccountId", socialAccountId);
-      }
-      // If scope is 'others', send excludeSocialAccountId
-      if (scope === "others" && socialAccountId) {
+      } else if (scope === "others" && socialAccountId) {
         params.set("excludeSocialAccountId", socialAccountId);
+      } else if (
+        scope === "campaigns" ||
+        scope === "auctions" ||
+        scope === "campaign-content" ||
+        scope === "auction-content"
+      ) {
+        // For campaigns and auctions, just send the scope - backend will handle the filtering
+        params.set("scope", scope);
       }
+
       if (teamId) {
         params.set("teamId", teamId);
         if (isTeamAdmin) {
@@ -750,6 +766,10 @@ const ContentManagementPage = () => {
                 <option value="all">All Content</option>
                 <option value="personal">Personal</option>
                 <option value="others">Others</option>
+                <option value="campaign-content">Team Campaigns</option>
+                <option value="auction-content">Team Auctions</option>
+                <option value="campaigns">Campaign Submissions</option>
+                <option value="auctions">Auction Submissions</option>
               </select>
             </div>
 
@@ -781,6 +801,10 @@ const ContentManagementPage = () => {
             teamId ||
             scope === "personal" ||
             scope === "others" ||
+            scope === "campaigns" ||
+            scope === "auctions" ||
+            scope === "campaign-content" ||
+            scope === "auction-content" ||
             status) && (
             <div className="mt-4 pt-4 border-t border-neutral-800">
               <div className="flex items-center gap-2 text-sm text-neutral-400">
@@ -864,6 +888,74 @@ const ContentManagementPage = () => {
                         setHasExplicitlyCleared(true);
                       }}
                       title="Remove others scope filter"
+                      tabIndex={-1}
+                      type="button"
+                    >
+                      ×
+                    </button>
+                  </span>
+                )}
+                {scope === "campaigns" && (
+                  <span className="relative group px-2 py-1 bg-indigo-600/20 text-indigo-300 rounded flex items-center gap-1">
+                    Team Campaigns
+                    <button
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-indigo-300 hover:text-white focus:outline-none"
+                      onClick={() => {
+                        setScope("all");
+                        setHasExplicitlyCleared(true);
+                      }}
+                      title="Remove team campaigns scope filter"
+                      tabIndex={-1}
+                      type="button"
+                    >
+                      ×
+                    </button>
+                  </span>
+                )}
+                {scope === "auctions" && (
+                  <span className="relative group px-2 py-1 bg-yellow-600/20 text-yellow-300 rounded flex items-center gap-1">
+                    Team Auctions
+                    <button
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-yellow-300 hover:text-white focus:outline-none"
+                      onClick={() => {
+                        setScope("all");
+                        setHasExplicitlyCleared(true);
+                      }}
+                      title="Remove team auctions scope filter"
+                      tabIndex={-1}
+                      type="button"
+                    >
+                      ×
+                    </button>
+                  </span>
+                )}
+                {scope === "campaign-content" && (
+                  <span className="relative group px-2 py-1 bg-purple-600/20 text-purple-300 rounded flex items-center gap-1">
+                    Campaign Submissions
+                    <button
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-purple-300 hover:text-white focus:outline-none"
+                      onClick={() => {
+                        setScope("all");
+                        setHasExplicitlyCleared(true);
+                      }}
+                      title="Remove campaign submissions scope filter"
+                      tabIndex={-1}
+                      type="button"
+                    >
+                      ×
+                    </button>
+                  </span>
+                )}
+                {scope === "auction-content" && (
+                  <span className="relative group px-2 py-1 bg-amber-600/20 text-amber-300 rounded flex items-center gap-1">
+                    Auction Submissions
+                    <button
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-amber-300 hover:text-white focus:outline-none"
+                      onClick={() => {
+                        setScope("all");
+                        setHasExplicitlyCleared(true);
+                      }}
+                      title="Remove auction submissions scope filter"
                       tabIndex={-1}
                       type="button"
                     >

@@ -22,6 +22,10 @@ interface ContentFilters {
   campaignId?: string;
   provider?: string;
   personalOnly?: boolean;
+  campaignsOnly?: boolean;
+  auctionsOnly?: boolean;
+  campaignContentOnly?: boolean;
+  auctionContentOnly?: boolean;
   viewerUserId: string;
   isTeamAdmin?: boolean;
   updatedSince?: Date;
@@ -66,6 +70,7 @@ async function buildContentFilters(
 ): Promise<ContentFilters> {
   const teamId = searchParams.get("teamId");
   const isPersonal = teamId === "personal";
+  const scope = searchParams.get("scope");
   const provider = searchParams.get("provider") || undefined;
   const socialAccountId = searchParams.get("socialAccountId") || undefined;
   const updatedSince = searchParams.get("updatedSince")
@@ -107,6 +112,10 @@ async function buildContentFilters(
     campaignId: searchParams.get("campaignId") || undefined,
     provider,
     personalOnly: isPersonal,
+    campaignsOnly: scope === "campaigns",
+    auctionsOnly: scope === "auctions",
+    campaignContentOnly: scope === "campaign-content",
+    auctionContentOnly: scope === "auction-content",
     viewerUserId: session.user.id,
     isTeamAdmin,
     updatedSince,

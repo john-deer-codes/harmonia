@@ -60,6 +60,10 @@ export interface ContentFilters {
   viewerUserId: string;
   isTeamAdmin?: boolean;
   personalOnly?: boolean;
+  campaignsOnly?: boolean;
+  auctionsOnly?: boolean;
+  campaignContentOnly?: boolean;
+  auctionContentOnly?: boolean;
   updatedSince?: Date;
   excludeSocialAccountId?: string[];
 }
@@ -226,8 +230,103 @@ export class PrismaContentService {
   private async buildWhereClause(filters: ContentFilters): Promise<any> {
     const where: any = {};
 
+    // Handle campaigns scope - show all content from teams where user is admin (original behavior)
+    if (filters.campaignsOnly) {
+      // Use specific team if provided, otherwise use all admin teams
+      const targetTeamIds = filters.teamId
+        ? [filters.teamId]
+        : await this.getUserAdminTeamIds(filters.viewerUserId);
+
+      if (targetTeamIds.length === 0) {
+        // User is not admin of any teams, return no results
+        where.id = { in: [] };
+      } else {
+        where.campaignId = { not: null };
+        where.teamId = { in: targetTeamIds };
+      }
+    }
+    // Handle campaign content scope - show content created by OTHER teams for campaigns owned by user's teams
+    else if (filters.campaignContentOnly) {
+      // Use specific team if provided, otherwise use all admin teams
+      const targetTeamIds = filters.teamId
+        ? [filters.teamId]
+        : await this.getUserAdminTeamIds(filters.viewerUserId);
+      const userSocialAccounts = await this.getUserSocialAccountIds(
+        filters.viewerUserId
+      );
+
+      if (targetTeamIds.length === 0) {
+        // User is not admin of any teams, return no results
+        where.id = { in: [] };
+      } else {
+        // Get campaigns owned by the target teams
+        const ownedCampaigns = await this.prisma.campaigns.findMany({
+          where: { ownerTeamId: { in: targetTeamIds } },
+          select: { id: true },
+        });
+
+        const campaignIds = ownedCampaigns.map((campaign) => campaign.id);
+
+        if (campaignIds.length === 0) {
+          // No owned campaigns found, return no results
+          where.id = { in: [] };
+        } else {
+          where.campaignId = { in: campaignIds };
+          // Exclude content created by user's own social accounts - we want to see what others created
+          where.socialAccountId = { notIn: userSocialAccounts };
+        }
+      }
+    }
+    // Handle auctions scope - show all content from teams where user is admin (original behavior)
+    else if (filters.auctionsOnly) {
+      // Use specific team if provided, otherwise use all admin teams
+      const targetTeamIds = filters.teamId
+        ? [filters.teamId]
+        : await this.getUserAdminTeamIds(filters.viewerUserId);
+
+      if (targetTeamIds.length === 0) {
+        // User is not admin of any teams, return no results
+        where.id = { in: [] };
+      } else {
+        // Show content that has a slotId (indicating it's for an auction) and belongs to target teams
+        where.slotId = { not: null };
+        where.teamId = { in: targetTeamIds };
+      }
+    }
+    // Handle auction content scope - show content created by OTHER teams for auctions owned by user's teams
+    else if (filters.auctionContentOnly) {
+      // Use specific team if provided, otherwise use all admin teams
+      const targetTeamIds = filters.teamId
+        ? [filters.teamId]
+        : await this.getUserAdminTeamIds(filters.viewerUserId);
+      const userSocialAccounts = await this.getUserSocialAccountIds(
+        filters.viewerUserId
+      );
+
+      if (targetTeamIds.length === 0) {
+        // User is not admin of any teams, return no results
+        where.id = { in: [] };
+      } else {
+        // Get slots owned by the target teams
+        const ownedSlots = await this.prisma.slots.findMany({
+          where: { teamId: { in: targetTeamIds } },
+          select: { id: true },
+        });
+
+        const slotIds = ownedSlots.map((slot) => slot.id);
+
+        if (slotIds.length === 0) {
+          // No owned slots found, return no results
+          where.id = { in: [] };
+        } else {
+          where.slotId = { in: slotIds };
+          // Exclude content created by user's own social accounts - we want to see what others created
+          where.socialAccountId = { notIn: userSocialAccounts };
+        }
+      }
+    }
     // Handle content visibility based on context
-    if (filters.personalOnly) {
+    else if (filters.personalOnly) {
       // Personal content - get user's social accounts
       const userSocialAccounts = await this.getUserSocialAccountIds(
         filters.viewerUserId
@@ -362,7 +461,7 @@ export class PrismaContentService {
     const teamMembers = await this.prisma.team_members.findMany({
       where: {
         socialAccountId: { in: userSocialAccounts },
-        role: { in: ["owner", "admin"] },
+        role: { in: ["owner", "admin", "manager", "editor"] },
       },
       select: { teamId: true },
     });
