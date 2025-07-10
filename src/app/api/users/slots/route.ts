@@ -146,6 +146,8 @@ export async function POST(req: NextRequest) {
         status: slotData.status || "available",
         expectedEngagement: slotData.expectedEngagement || null,
         maxRevisions: slotData.maxRevisions || 3,
+        slotBehavior: slotData.slotBehavior || "regular_only",
+        evergreenPoolId: slotData.evergreenPoolId || null,
       },
     });
 

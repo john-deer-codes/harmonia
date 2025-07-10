@@ -17,6 +17,11 @@ export interface Slot {
   isRecurring: boolean; // New field to distinguish recurring vs one-off
   specificDate?: string; // ISO date string for one-off slots (YYYY-MM-DD)
   status?: "available" | "auctioned" | "filled" | "completed" | "deleted"; // Slot status
+
+  // Evergreen post configuration
+  slotBehavior?: "regular_only" | "evergreen_only" | "regular_or_evergreen";
+  evergreenPoolId?: string;
+
   createdAt?: string;
   updatedAt?: string;
 }

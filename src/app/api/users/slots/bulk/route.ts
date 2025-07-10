@@ -12,6 +12,8 @@ interface BulkSlotUpdate {
   isRecurring?: boolean;
   tag?: string | null;
   tagId?: string | null;
+  slotBehavior?: string;
+  evergreenPoolId?: string | null;
   specificDate?: string | null;
   status?: string;
   expectedEngagement?: number | null;
@@ -133,6 +135,10 @@ export async function PUT(req: NextRequest): Promise<NextResponse> {
         if (slot.tag !== undefined || slot.tagId !== undefined) {
           updateData.tagId = slot.tag || slot.tagId || null;
         }
+        if (slot.slotBehavior !== undefined)
+          updateData.slotBehavior = slot.slotBehavior;
+        if (slot.evergreenPoolId !== undefined)
+          updateData.evergreenPoolId = slot.evergreenPoolId || null;
         if (slot.specificDate !== undefined) {
           updateData.specificDate = slot.specificDate
             ? new Date(slot.specificDate)

@@ -129,6 +129,12 @@ export async function PUT(
       updateFields.tagId = updateData.tag || null;
     }
 
+    // Handle evergreen fields
+    if (updateData.slotBehavior !== undefined)
+      updateFields.slotBehavior = updateData.slotBehavior;
+    if (updateData.evergreenPoolId !== undefined)
+      updateFields.evergreenPoolId = updateData.evergreenPoolId || null;
+
     // Handle date fields
     if (updateData.specificDate !== undefined) {
       updateFields.specificDate = updateData.specificDate

@@ -18,10 +18,183 @@ import {
   Save,
   Calendar,
   Repeat,
+  Edit,
+  GripVertical,
+  MoreVertical,
 } from "lucide-react";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { slotStorage, Slot, Tag, SlotManagerConfig } from "@/utils/slotStorage";
-import { slotApiService } from "@/utils/slotApiService";
+import {
+  slotApiService,
+  EvergreenPool,
+  EvergreenPost,
+} from "@/utils/slotApiService";
 import { useUserAccount } from "@/components/editor/context/account";
+import SchedulePostModal from "@/components/ui/picker";
+import { Content } from "@/types/drafts";
+
+// Sortable Post Item Component
+interface SortablePostItemProps {
+  post: EvergreenPost;
+  index: number;
+  onDelete: (postId: string) => void;
+  onWeightChange: (postId: string, weight: number) => void;
+}
+
+// Helper function to get content snippet for display
+const getContentSnippet = (
+  evergreenPost: EvergreenPost,
+  maxLength: number = 100
+): string => {
+  // Handle different possible structures for draft content
+  let contentText = "";
+
+  if (evergreenPost.draft?.content) {
+    const draftContent = evergreenPost.draft.content;
+
+    // Case 1: Content is already a structured Content object
+    if (
+      draftContent.posts &&
+      Array.isArray(draftContent.posts) &&
+      draftContent.posts.length > 0
+    ) {
+      contentText = draftContent.posts[0]?.content || "";
+    }
+    // Case 2: Content is a string
+    else if (typeof draftContent === "string") {
+      contentText = draftContent;
+    }
+    // Case 3: Content has a different structure - try to extract text
+    else if (typeof draftContent === "object") {
+      // Look for common text fields
+      contentText =
+        draftContent.text || draftContent.content || draftContent.body || "";
+
+      // If it's an array, try to get the first item
+      if (Array.isArray(draftContent) && draftContent.length > 0) {
+        const firstItem = draftContent[0];
+        if (typeof firstItem === "string") {
+          contentText = firstItem;
+        } else if (firstItem?.content) {
+          contentText = firstItem.content;
+        }
+      }
+    }
+  }
+
+  // Fallback: If we still don't have content, try to use other fields
+  if (!contentText && evergreenPost.draft) {
+    // Try any other fields that might contain content
+    const draft = evergreenPost.draft as any;
+    contentText = draft.text || draft.body || draft.message || "";
+  }
+
+  // Final fallback
+  if (!contentText) {
+    return "No content available";
+  }
+
+  // Truncate if needed
+  if (contentText.length <= maxLength) {
+    return contentText;
+  }
+
+  return contentText.substring(0, maxLength) + "...";
+};
+
+function SortablePostItem({
+  post,
+  index,
+  onDelete,
+  onWeightChange,
+}: SortablePostItemProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: post.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  const contentSnippet = getContentSnippet(post, 80);
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`flex items-center p-2 bg-black rounded border border-neutral-800 ${
+        isDragging ? "shadow-lg z-10" : ""
+      }`}
+    >
+      {/* Drag Handle */}
+      <button
+        className="text-neutral-500 hover:text-neutral-300 transition-colors mr-2 cursor-grab active:cursor-grabbing"
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical size={16} />
+      </button>
+
+      <span className="text-xs text-neutral-500 w-8">#{index + 1}</span>
+      <div className="flex-1 px-3">
+        <p className="text-sm text-white">{contentSnippet}</p>
+        <div className="flex items-center text-xs text-neutral-500 mt-1 space-x-3">
+          <span>Used {post.timesUsed} times</span>
+          <div className="flex items-center space-x-1">
+            <span>Weight:</span>
+            <input
+              type="number"
+              min={1}
+              className="w-12 px-1 py-0.5 rounded border border-neutral-700 bg-neutral-900 text-xs text-white"
+              value={post.weight}
+              onChange={(e) => {
+                const newWeight = Math.max(1, parseInt(e.target.value) || 1);
+                onWeightChange(post.id, newWeight);
+              }}
+            />
+          </div>
+          {post.lastUsedAt && (
+            <span>
+              Last used: {new Date(post.lastUsedAt).toLocaleDateString()}
+            </span>
+          )}
+        </div>
+      </div>
+      <button
+        className="text-neutral-400 hover:text-red-400 transition-colors p-1"
+        onClick={() => onDelete(post.id)}
+      >
+        <X className="h-3 w-3" />
+      </button>
+    </div>
+  );
+}
+
+// Note: EvergreenPost and EvergreenPool interfaces now imported from slotApiService
+// Note: Slot interface now includes evergreen behavior fields (slotBehavior, evergreenPoolId, fallbackToEvergreen)
 
 const MAX_TAB_LENGTH = 12;
 
@@ -107,6 +280,48 @@ const SchedulingPage: React.FC = () => {
   const [timeSlots, setTimeSlots] = useState<string[]>([]);
   const [selectedSlots, setSelectedSlots] = useState<Set<string>>(new Set());
   const [newTimeInput, setNewTimeInput] = useState<string>("");
+
+  // Evergreen Pools state
+  const [evergreenPools, setEvergreenPools] = useState<EvergreenPool[]>([]);
+  const [isLoadingEvergreen, setIsLoadingEvergreen] = useState<boolean>(false);
+  const [showEvergreenSection, setShowEvergreenSection] =
+    useState<boolean>(false);
+  const [showCreatePoolForm, setShowCreatePoolForm] = useState<boolean>(false);
+  const [selectedPoolForEdit, setSelectedPoolForEdit] = useState<string | null>(
+    null
+  );
+  const [newPoolName, setNewPoolName] = useState<string>("");
+  const [newPoolDescription, setNewPoolDescription] = useState<string>("");
+  const [newPoolMode, setNewPoolMode] = useState<
+    "sequential" | "random" | "weighted" | "least_used"
+  >("sequential");
+
+  // Inline editing state for pools
+  const [editingPool, setEditingPool] = useState<string | null>(null);
+  const [editPoolName, setEditPoolName] = useState<string>("");
+  const [editPoolMode, setEditPoolMode] = useState<
+    "sequential" | "random" | "weighted" | "least_used"
+  >("sequential");
+  const [editPoolActive, setEditPoolActive] = useState<boolean>(true);
+
+  // Post picker modal state
+  const [isPickerModalOpen, setIsPickerModalOpen] = useState<boolean>(false);
+  const [selectedPoolForPost, setSelectedPoolForPost] = useState<string | null>(
+    null
+  );
+
+  // Time slot actions dropdown state
+  const [openActionDropdown, setOpenActionDropdown] = useState<string | null>(
+    null
+  );
+
+  // Drag and drop sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   // Color palette for new tags - pastel colors
   const tagColorPalette: string[] = [
@@ -266,6 +481,7 @@ const SchedulingPage: React.FC = () => {
       }
 
       setIsLoading(true);
+      setIsLoadingEvergreen(true);
 
       try {
         // First try to load from localStorage for immediate display
@@ -284,7 +500,10 @@ const SchedulingPage: React.FC = () => {
         }
 
         // Then try to fetch from server
-        const serverData = await slotApiService.fetchSlotData(currentTeamId);
+        const [serverData, evergreenData] = await Promise.all([
+          slotApiService.fetchSlotData(currentTeamId),
+          slotApiService.fetchEvergreenPools(currentTeamId),
+        ]);
 
         if (serverData) {
           setSlots(serverData.slots);
@@ -302,10 +521,15 @@ const SchedulingPage: React.FC = () => {
 
           setIsDirty(false);
         }
+
+        if (evergreenData) {
+          setEvergreenPools(evergreenData);
+        }
       } catch (error) {
         console.error("Error initializing data:", error);
       } finally {
         setIsLoading(false);
+        setIsLoadingEvergreen(false);
       }
     };
 
@@ -1067,6 +1291,256 @@ const SchedulingPage: React.FC = () => {
     return tags.find((tag) => tag.id === tagId) || null;
   };
 
+  // Inline editing functions for pools
+  const startEditingPool = (pool: EvergreenPool) => {
+    setEditingPool(pool.id);
+    setEditPoolName(pool.name);
+    setEditPoolMode(pool.selectionMode);
+    setEditPoolActive(pool.isActive);
+  };
+
+  const savePoolEdit = async (poolId: string) => {
+    if (!currentTeamId) {
+      toast.error("No team selected");
+      return;
+    }
+
+    try {
+      const updateData = {
+        name: editPoolName,
+        selectionMode: editPoolMode,
+        isActive: editPoolActive,
+      };
+
+      const updatedPool = await slotApiService.updateEvergreenPool(
+        currentTeamId,
+        poolId,
+        updateData
+      );
+
+      if (updatedPool) {
+        const updatedPools = evergreenPools.map((pool) =>
+          pool.id === poolId ? updatedPool : pool
+        );
+        setEvergreenPools(updatedPools);
+        setEditingPool(null);
+        toast.success("Pool updated successfully!");
+      } else {
+        toast.error("Failed to update pool");
+      }
+    } catch (error) {
+      console.error("Error updating pool:", error);
+      toast.error("Error updating pool");
+    }
+  };
+
+  const cancelPoolEdit = () => {
+    setEditingPool(null);
+    setEditPoolName("");
+    setEditPoolMode("sequential");
+    setEditPoolActive(true);
+  };
+
+  // Handle adding posts from picker modal
+  const openPostPicker = (poolId: string) => {
+    setSelectedPoolForPost(poolId);
+    setIsPickerModalOpen(true);
+  };
+
+  const handlePostSelection = async (selectedContent: Content) => {
+    if (!selectedPoolForPost || !currentTeamId) return;
+
+    try {
+      // Create the post using the API
+      const postData = {
+        poolId: selectedPoolForPost,
+        draftId: selectedContent.id,
+        position:
+          evergreenPools.find((p) => p.id === selectedPoolForPost)?.posts
+            ?.length || 0,
+        weight: 1,
+        timesUsed: 0,
+        isActive: true,
+      };
+
+      const createdPost = await slotApiService.createEvergreenPost(
+        currentTeamId,
+        postData
+      );
+
+      if (createdPost) {
+        // Ensure the created post has the full content by merging with selected content
+        const postWithContent: EvergreenPost = {
+          ...createdPost,
+          draft: {
+            id: selectedContent.id,
+            content: selectedContent, // Store the full Content object
+            createdAt:
+              selectedContent.createdAt?.toString() || new Date().toISOString(),
+            updatedAt:
+              selectedContent.updatedAt?.toString() || new Date().toISOString(),
+          },
+        };
+
+        // Update the pool with the new post
+        const updatedPools = evergreenPools.map((pool) =>
+          pool.id === selectedPoolForPost
+            ? {
+                ...pool,
+                posts: [...(pool.posts || []), postWithContent],
+              }
+            : pool
+        );
+
+        setEvergreenPools(updatedPools);
+        setIsPickerModalOpen(false);
+        setSelectedPoolForPost(null);
+
+        toast.success(
+          `Added post to ${evergreenPools.find((p) => p.id === selectedPoolForPost)?.name}`
+        );
+      } else {
+        toast.error("Failed to add post to pool");
+      }
+    } catch (error) {
+      console.error("Error adding post to pool:", error);
+      toast.error("Error adding post to pool");
+    }
+  };
+
+  // Handle drag end for reordering posts within a pool
+  const handleDragEnd = async (event: DragEndEvent, poolId: string) => {
+    const { active, over } = event;
+
+    if (!over || active.id === over.id) {
+      return;
+    }
+
+    const pool = evergreenPools.find((p) => p.id === poolId);
+    if (!pool || !pool.posts || !currentTeamId) return;
+
+    const oldIndex = pool.posts.findIndex((post) => post.id === active.id);
+    const newIndex = pool.posts.findIndex((post) => post.id === over.id);
+
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reorderedPosts = arrayMove(pool.posts, oldIndex, newIndex);
+
+    // Update positions to match the new order
+    const updatedPosts = reorderedPosts.map((post, index) => ({
+      ...post,
+      position: index,
+    }));
+
+    try {
+      // Send bulk update to API
+      const success = await slotApiService.bulkUpdateEvergreenPosts(
+        currentTeamId,
+        poolId,
+        updatedPosts.map((post) => ({
+          id: post.id,
+          position: post.position,
+        }))
+      );
+
+      if (success) {
+        const updatedPools = evergreenPools.map((p) =>
+          p.id === poolId
+            ? {
+                ...p,
+                posts: updatedPosts,
+              }
+            : p
+        );
+
+        setEvergreenPools(updatedPools);
+        toast.success("Post order updated");
+      } else {
+        toast.error("Failed to update post order");
+      }
+    } catch (error) {
+      console.error("Error updating post order:", error);
+      toast.error("Error updating post order");
+    }
+  };
+
+  // Handle post weight change
+  const handlePostWeightChange = async (
+    poolId: string,
+    postId: string,
+    newWeight: number
+  ) => {
+    if (!currentTeamId) {
+      toast.error("No team selected");
+      return;
+    }
+
+    try {
+      const success = await slotApiService.updateEvergreenPost(
+        currentTeamId,
+        postId,
+        { weight: newWeight }
+      );
+
+      if (success) {
+        const updatedPools = evergreenPools.map((pool) =>
+          pool.id === poolId
+            ? {
+                ...pool,
+                posts: (pool.posts || []).map((post) =>
+                  post.id === postId ? { ...post, weight: newWeight } : post
+                ),
+              }
+            : pool
+        );
+        setEvergreenPools(updatedPools);
+      } else {
+        toast.error("Failed to update post weight");
+      }
+    } catch (error) {
+      console.error("Error updating post weight:", error);
+      toast.error("Error updating post weight");
+    }
+  };
+
+  // Handle post deletion
+  const handlePostDelete = async (poolId: string, postId: string) => {
+    if (!currentTeamId) {
+      toast.error("No team selected");
+      return;
+    }
+
+    try {
+      const success = await slotApiService.deleteEvergreenPost(
+        currentTeamId,
+        postId
+      );
+
+      if (success) {
+        const updatedPools = evergreenPools.map((pool) =>
+          pool.id === poolId
+            ? {
+                ...pool,
+                posts: (pool.posts || [])
+                  .filter((post) => post.id !== postId)
+                  .map((post, index) => ({
+                    ...post,
+                    position: index, // Reorder positions after deletion
+                  })),
+              }
+            : pool
+        );
+        setEvergreenPools(updatedPools);
+        toast.success("Post deleted successfully");
+      } else {
+        toast.error("Failed to delete post");
+      }
+    } catch (error) {
+      console.error("Error deleting post:", error);
+      toast.error("Error deleting post");
+    }
+  };
+
   // Assign a tag to a slot
   const assignTag = async (slotId: string, tagId: string | undefined) => {
     const slotToUpdate = slots.find((slot) => slot.id === slotId);
@@ -1173,6 +1647,62 @@ const SchedulingPage: React.FC = () => {
     return slots.filter((slot) => slot.startTime === time && slot.isRecurring);
   };
 
+  // Helper function to get dropdown value from slot behavior
+  const getDropdownValueFromSlot = (slot: Slot): string => {
+    if (!slot.slotBehavior || slot.slotBehavior === "regular_only") {
+      return "regular";
+    }
+
+    if (slot.slotBehavior === "evergreen_only" && slot.evergreenPoolId) {
+      return `only_${slot.evergreenPoolId}`;
+    }
+
+    if (slot.slotBehavior === "regular_or_evergreen") {
+      if (slot.evergreenPoolId) {
+        return `fallback_${slot.evergreenPoolId}`;
+      } else {
+        return "any_fallback"; // undefined poolId = fallback to any pool
+      }
+    }
+
+    return "";
+  };
+
+  // Helper function to convert dropdown value to slot behavior
+  const getSlotBehaviorFromDropdown = (value: string) => {
+    if (value === "regular") {
+      return {
+        slotBehavior: "regular_only" as const,
+        evergreenPoolId: undefined,
+      };
+    }
+
+    if (value === "any_fallback") {
+      return {
+        slotBehavior: "regular_or_evergreen" as const,
+        evergreenPoolId: undefined, // undefined = fallback to any pool
+      };
+    }
+
+    if (value.startsWith("fallback_")) {
+      const poolId = value.replace("fallback_", "");
+      return {
+        slotBehavior: "regular_or_evergreen" as const,
+        evergreenPoolId: poolId, // specific pool = fallback to this pool only
+      };
+    }
+
+    if (value.startsWith("only_")) {
+      const poolId = value.replace("only_", "");
+      return {
+        slotBehavior: "evergreen_only" as const,
+        evergreenPoolId: poolId,
+      };
+    }
+
+    return null;
+  };
+
   // Handle clicking outside timezone dropdown
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -1180,13 +1710,17 @@ const SchedulingPage: React.FC = () => {
       if (!target.closest(".timezone-dropdown") && showTimezoneDropdown) {
         setShowTimezoneDropdown(false);
       }
+      // Close actions dropdown when clicking outside
+      if (!target.closest(".actions-dropdown") && openActionDropdown) {
+        setOpenActionDropdown(null);
+      }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [showTimezoneDropdown]);
+  }, [showTimezoneDropdown, openActionDropdown]);
 
   // Mark data as dirty when changes are made
   useEffect(() => {
@@ -1541,6 +2075,455 @@ const SchedulingPage: React.FC = () => {
             )}
           </div>
 
+          {/* Evergreen Pools Section */}
+          <div className="p-4 bg-neutral-900 rounded-xl border border-neutral-800">
+            <div
+              className="flex justify-between items-center cursor-pointer mb-6"
+              onClick={() => setShowEvergreenSection(!showEvergreenSection)}
+            >
+              <div>
+                <h2 className="text-lg font-semibold flex items-center">
+                  <Repeat className="h-5 w-5 mr-2 text-green-500" />
+                  Evergreen Post Pools
+                </h2>
+                <p className="text-neutral-400 text-sm mt-1">
+                  Create pools of content that automatically fill empty slots
+                </p>
+              </div>
+              <button className="text-neutral-400">
+                {showEvergreenSection ? (
+                  <ChevronUp className="h-5 w-5" />
+                ) : (
+                  <ChevronDown className="h-5 w-5" />
+                )}
+              </button>
+            </div>
+
+            {showEvergreenSection && (
+              <div className="space-y-4">
+                {/* Loading State */}
+                {isLoadingEvergreen && (
+                  <div className="flex items-center justify-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-green-500 mr-3"></div>
+                    <p className="text-neutral-400">
+                      Loading evergreen pools...
+                    </p>
+                  </div>
+                )}
+
+                {/* Create Pool Button */}
+                {!isLoadingEvergreen && (
+                  <div className="flex justify-end">
+                    <button
+                      className="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-full text-sm flex items-center transition-colors"
+                      onClick={() => setShowCreatePoolForm(!showCreatePoolForm)}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create Pool
+                    </button>
+                  </div>
+                )}
+
+                {/* Create Pool Form */}
+                {!isLoadingEvergreen && showCreatePoolForm && (
+                  <div className="p-4 bg-neutral-800 rounded-lg border border-neutral-700">
+                    <h3 className="text-md font-semibold mb-3 flex items-center">
+                      <Repeat className="h-4 w-4 mr-2 text-green-400" />
+                      Create New Evergreen Pool
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm text-neutral-300 mb-2">
+                          Pool Name
+                        </label>
+                        <input
+                          type="text"
+                          className="w-full p-3 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-green-500"
+                          value={newPoolName}
+                          onChange={(e) => setNewPoolName(e.target.value)}
+                          placeholder="e.g., Daily Questions"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm text-neutral-300 mb-2">
+                          Selection Mode
+                        </label>
+                        <select
+                          className="w-full p-3 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-green-500"
+                          value={newPoolMode}
+                          onChange={(e) =>
+                            setNewPoolMode(e.target.value as any)
+                          }
+                        >
+                          <option value="sequential">Sequential (Order)</option>
+                          <option value="random">Random</option>
+                          <option value="weighted">Weighted Random</option>
+                          <option value="least_used">Least Used First</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="mt-4">
+                      <label className="block text-sm text-neutral-300 mb-2">
+                        Description
+                      </label>
+                      <textarea
+                        className="w-full p-3 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-green-500"
+                        value={newPoolDescription}
+                        onChange={(e) => setNewPoolDescription(e.target.value)}
+                        placeholder="Describe what this pool is for..."
+                        rows={2}
+                      />
+                    </div>
+                    <div className="flex justify-end mt-4 gap-3">
+                      <button
+                        className="bg-neutral-700 hover:bg-neutral-600 text-white py-2 px-4 rounded-lg text-sm transition-colors"
+                        onClick={() => {
+                          setShowCreatePoolForm(false);
+                          setNewPoolName("");
+                          setNewPoolDescription("");
+                          setNewPoolMode("sequential");
+                        }}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        className="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-lg text-sm transition-colors"
+                        onClick={async () => {
+                          if (!currentTeamId) {
+                            toast.error("No team selected");
+                            return;
+                          }
+
+                          try {
+                            const poolData = {
+                              teamId: currentTeamId,
+                              name: newPoolName,
+                              description: newPoolDescription,
+                              selectionMode: newPoolMode,
+                              isActive: true,
+                              cooldownDays: 30,
+                              currentIndex: 0,
+                              totalUses: 0,
+                            };
+
+                            const createdPool =
+                              await slotApiService.createEvergreenPool(
+                                currentTeamId,
+                                poolData
+                              );
+
+                            if (createdPool) {
+                              setEvergreenPools([
+                                ...evergreenPools,
+                                createdPool,
+                              ]);
+                              setShowCreatePoolForm(false);
+                              setNewPoolName("");
+                              setNewPoolDescription("");
+                              setNewPoolMode("sequential");
+                              toast.success("Evergreen pool created!");
+                            } else {
+                              toast.error("Failed to create pool");
+                            }
+                          } catch (error) {
+                            console.error("Error creating pool:", error);
+                            toast.error("Error creating pool");
+                          }
+                        }}
+                        disabled={!newPoolName.trim()}
+                      >
+                        Create Pool
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Existing Pools */}
+                {!isLoadingEvergreen && (
+                  <div className="space-y-4">
+                    {evergreenPools.map((pool) => (
+                      <div
+                        key={pool.id}
+                        className="p-4 bg-black rounded-lg border border-neutral-800"
+                      >
+                        <div className="flex justify-between items-start mb-3">
+                          <div className="flex-1">
+                            <div className="flex items-center mb-2">
+                              {/* Pool Name - Editable */}
+                              {editingPool === pool.id ? (
+                                <input
+                                  type="text"
+                                  className="text-lg font-medium bg-neutral-800 border border-neutral-700 rounded px-2 py-1 text-white mr-3 focus:outline-none focus:ring-1 focus:ring-green-500"
+                                  value={editPoolName}
+                                  onChange={(e) =>
+                                    setEditPoolName(e.target.value)
+                                  }
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter")
+                                      savePoolEdit(pool.id);
+                                    if (e.key === "Escape") cancelPoolEdit();
+                                  }}
+                                  autoFocus
+                                />
+                              ) : (
+                                <h3
+                                  className="text-lg font-medium text-white mr-3 cursor-pointer hover:text-green-400 transition-colors"
+                                  onClick={() => startEditingPool(pool)}
+                                  title="Click to edit"
+                                >
+                                  {pool.name}
+                                </h3>
+                              )}
+
+                              {/* Active Status - Editable Toggle */}
+                              {editingPool === pool.id ? (
+                                <label className="flex items-center cursor-pointer mr-3">
+                                  <div className="relative">
+                                    <input
+                                      type="checkbox"
+                                      className="sr-only"
+                                      checked={editPoolActive}
+                                      onChange={(e) =>
+                                        setEditPoolActive(e.target.checked)
+                                      }
+                                    />
+                                    <div
+                                      className={`block w-8 h-4 rounded-full transition-colors ${
+                                        editPoolActive
+                                          ? "bg-green-500"
+                                          : "bg-neutral-700"
+                                      }`}
+                                    ></div>
+                                    <div
+                                      className={`absolute left-0.5 top-0.5 bg-white w-3 h-3 rounded-full transition transform ${
+                                        editPoolActive ? "translate-x-4" : ""
+                                      }`}
+                                    ></div>
+                                  </div>
+                                  <span className="ml-2 text-xs text-neutral-300">
+                                    {editPoolActive ? "Active" : "Inactive"}
+                                  </span>
+                                </label>
+                              ) : (
+                                <span
+                                  className={`px-2 py-1 rounded-full text-xs cursor-pointer hover:opacity-80 transition-opacity ${
+                                    pool.isActive
+                                      ? "bg-green-900/30 text-green-400"
+                                      : "bg-neutral-700 text-neutral-400"
+                                  }`}
+                                  onClick={() => startEditingPool(pool)}
+                                  title="Click to edit"
+                                >
+                                  {pool.isActive ? "Active" : "Inactive"}
+                                </span>
+                              )}
+
+                              {/* Selection Mode - Editable Dropdown */}
+                              {editingPool === pool.id ? (
+                                <select
+                                  className="px-2 py-1 rounded-full text-xs bg-neutral-800 border border-neutral-700 text-blue-400 ml-2 focus:outline-none focus:ring-1 focus:ring-green-500"
+                                  value={editPoolMode}
+                                  onChange={(e) =>
+                                    setEditPoolMode(e.target.value as any)
+                                  }
+                                >
+                                  <option value="sequential">Sequential</option>
+                                  <option value="random">Random</option>
+                                  <option value="weighted">Weighted</option>
+                                  <option value="least_used">Least Used</option>
+                                </select>
+                              ) : (
+                                <span
+                                  className="px-2 py-1 rounded-full text-xs bg-blue-900/30 text-blue-400 ml-2 cursor-pointer hover:opacity-80 transition-opacity"
+                                  onClick={() => startEditingPool(pool)}
+                                  title="Click to edit"
+                                >
+                                  {pool.selectionMode}
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Save/Cancel buttons when editing */}
+                            {editingPool === pool.id && (
+                              <div className="flex items-center space-x-2 mb-2">
+                                <button
+                                  className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-xs transition-colors"
+                                  onClick={() => savePoolEdit(pool.id)}
+                                >
+                                  <Check className="h-3 w-3 inline mr-1" />
+                                  Save
+                                </button>
+                                <button
+                                  className="bg-neutral-700 hover:bg-neutral-600 text-white px-3 py-1 rounded text-xs transition-colors"
+                                  onClick={cancelPoolEdit}
+                                >
+                                  <X className="h-3 w-3 inline mr-1" />
+                                  Cancel
+                                </button>
+                              </div>
+                            )}
+
+                            {pool.description && (
+                              <p className="text-neutral-400 text-sm mb-2">
+                                {pool.description}
+                              </p>
+                            )}
+                            <div className="flex items-center text-xs text-neutral-500 space-x-4">
+                              <span>{pool.posts?.length || 0} posts</span>
+                              <span>{pool.totalUses} total uses</span>
+                              <span>{pool.cooldownDays} day cooldown</span>
+                            </div>
+                          </div>
+                          <div className="flex space-x-2">
+                            <button
+                              className="text-neutral-400 hover:text-blue-400 transition-colors p-1"
+                              onClick={() => {
+                                setSelectedPoolForEdit(
+                                  selectedPoolForEdit === pool.id
+                                    ? null
+                                    : pool.id
+                                );
+                              }}
+                              title="Edit posts"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </button>
+                            <button
+                              className="text-neutral-400 hover:text-red-400 transition-colors p-1"
+                              onClick={async () => {
+                                if (
+                                  !confirm(
+                                    "Are you sure you want to delete this pool? All posts in this pool will also be deleted."
+                                  )
+                                ) {
+                                  return;
+                                }
+
+                                if (!currentTeamId) {
+                                  toast.error("No team selected");
+                                  return;
+                                }
+
+                                try {
+                                  const success =
+                                    await slotApiService.deleteEvergreenPool(
+                                      currentTeamId,
+                                      pool.id
+                                    );
+
+                                  if (success) {
+                                    setEvergreenPools(
+                                      evergreenPools.filter(
+                                        (p) => p.id !== pool.id
+                                      )
+                                    );
+                                    toast.success("Pool deleted successfully");
+                                  } else {
+                                    toast.error("Failed to delete pool");
+                                  }
+                                } catch (error) {
+                                  console.error("Error deleting pool:", error);
+                                  toast.error("Error deleting pool");
+                                }
+                              }}
+                              title="Delete pool"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Pool Posts */}
+                        {selectedPoolForEdit === pool.id && (
+                          <div className="mt-4 p-3 bg-neutral-900 rounded-lg border border-neutral-700">
+                            <div className="flex items-center justify-between mb-3">
+                              <h4 className="text-sm font-medium text-green-400">
+                                Pool Content ({pool.posts?.length || 0} posts)
+                              </h4>
+                              {(pool.posts?.length || 0) > 1 && (
+                                <span className="text-xs text-neutral-500 flex items-center">
+                                  <GripVertical size={12} className="mr-1" />
+                                  Drag to reorder
+                                </span>
+                              )}
+                            </div>
+                            {(pool.posts?.length || 0) === 0 ? (
+                              <div className="text-center py-6">
+                                <p className="text-neutral-500 mb-2">
+                                  No posts in this pool yet
+                                </p>
+                                <button
+                                  className="bg-green-500 hover:bg-green-600 text-white py-1 px-3 rounded text-sm transition-colors"
+                                  onClick={() => openPostPicker(pool.id)}
+                                >
+                                  Add First Post
+                                </button>
+                              </div>
+                            ) : (
+                              <DndContext
+                                sensors={sensors}
+                                collisionDetection={closestCenter}
+                                onDragEnd={(event) =>
+                                  handleDragEnd(event, pool.id)
+                                }
+                              >
+                                <div className="space-y-2">
+                                  <SortableContext
+                                    items={(pool.posts || []).map(
+                                      (post) => post.id
+                                    )}
+                                    strategy={verticalListSortingStrategy}
+                                  >
+                                    {(pool.posts || []).map((post, index) => (
+                                      <SortablePostItem
+                                        key={post.id}
+                                        post={post}
+                                        index={index}
+                                        onDelete={(postId) =>
+                                          handlePostDelete(pool.id, postId)
+                                        }
+                                        onWeightChange={(postId, weight) =>
+                                          handlePostWeightChange(
+                                            pool.id,
+                                            postId,
+                                            weight
+                                          )
+                                        }
+                                      />
+                                    ))}
+                                  </SortableContext>
+                                  <button
+                                    className="w-full p-2 border-2 border-dashed border-neutral-700 rounded text-neutral-400 hover:border-green-500 hover:text-green-400 transition-colors text-sm"
+                                    onClick={() => openPostPicker(pool.id)}
+                                  >
+                                    + Add Post
+                                  </button>
+                                </div>
+                              </DndContext>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+
+                    {evergreenPools.length === 0 && (
+                      <div className="text-center py-8">
+                        <Repeat className="h-16 w-16 text-neutral-600 mx-auto mb-3" />
+                        <p className="text-neutral-400 text-lg mb-1">
+                          No evergreen pools created
+                        </p>
+                        <p className="text-neutral-500 text-sm">
+                          Create pools of content that can automatically fill
+                          empty slots
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Grid Slot Management */}
           <div className="p-4 bg-neutral-900 rounded-xl border border-neutral-800">
             <div
@@ -1567,23 +2550,30 @@ const SchedulingPage: React.FC = () => {
                 {/* Slot Grid */}
                 <div className="bg-black rounded-lg border border-neutral-800 overflow-hidden mb-4">
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[600px]">
+                    <table className="w-full min-w-[800px]">
                       <thead>
                         <tr className="border-b border-neutral-800">
-                          <th className="text-left p-4 font-medium text-neutral-300 w-24">
+                          <th className="text-left p-2 font-medium text-neutral-300 w-16">
                             Time
                           </th>
                           {gridDays.map((day) => (
                             <th
                               key={day}
-                              className="text-center p-4 font-medium text-neutral-300"
+                              className="text-center font-medium text-neutral-300 w-6"
                             >
                               {day}
                             </th>
                           ))}
-                          <th className="w-32 text-center font-medium text-neutral-300">
-                            Actions
+                          <th className="w-36 text-center font-medium text-neutral-300 p-2">
+                            Tag
                           </th>
+                          <th className="w-40 text-center font-medium text-neutral-300 p-2">
+                            <div className="flex items-center justify-center">
+                              <Repeat className="h-4 w-4 mr-1 text-green-500" />
+                              Pool
+                            </div>
+                          </th>
+                          <th className="w-2 text-center font-medium text-neutral-300 p-2"></th>
                         </tr>
                       </thead>
 
@@ -1595,11 +2585,11 @@ const SchedulingPage: React.FC = () => {
                               timeIndex % 2 === 0 ? "bg-neutral-900/50" : ""
                             }`}
                           >
-                            <td className="p-4">
+                            <td className="p-2">
                               <div className="flex items-center justify-between group">
                                 <div className="relative">
                                   <select
-                                    className="font-mono text-sm bg-transparent hover:text-blue-400 transition-colors cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500 rounded px-2 py-1 appearance-none pr-6"
+                                    className="font-mono text-sm bg-transparent hover:text-blue-400 transition-colors cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500 rounded px-1 py-1 appearance-none pr-5"
                                     value={time}
                                     onChange={async (e) => {
                                       const newTime = e.target.value;
@@ -1674,10 +2664,10 @@ const SchedulingPage: React.FC = () => {
                                       </option>
                                     ))}
                                   </select>
-                                  <ChevronDown className="h-3 w-3 absolute right-1 top-1/2 transform -translate-y-1/2 pointer-events-none text-neutral-400" />
+                                  <ChevronDown className="h-3 w-3 absolute right-0.5 top-1/2 transform -translate-y-1/2 pointer-events-none text-neutral-400" />
                                 </div>
 
-                                <div className="flex items-center space-x-2">
+                                <div className="flex items-center space-x-1 ml-2">
                                   <span className="text-xs text-neutral-500">
                                     {getSelectedDaysCount(time)}/
                                     {gridDays.length}
@@ -1722,7 +2712,7 @@ const SchedulingPage: React.FC = () => {
                                 : null;
 
                               return (
-                                <td key={day} className="p-4 text-center">
+                                <td key={day} className="p-2 text-center">
                                   <div className="flex flex-col items-center space-y-1">
                                     <button
                                       onClick={() => toggleSlot(time, day)}
@@ -1762,93 +2752,267 @@ const SchedulingPage: React.FC = () => {
                               );
                             })}
 
-                            <td className="p-4">
-                              <div className="flex items-center space-x-2">
-                                {/* Tag selector for this time slot */}
-                                {getSelectedDaysCount(time) > 0 && (
-                                  <select
-                                    className="bg-neutral-800 border border-neutral-700 rounded-md p-1 text-xs w-20 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                                    value={
-                                      getRecurringSlotsForTime(time)[0]?.tag ||
-                                      ""
-                                    }
-                                    onChange={async (e) => {
-                                      const tagId = e.target.value;
-                                      // Update all recurring slots for this time
-                                      const slotsToUpdate = slots.filter(
-                                        (slot) =>
-                                          slot.startTime === time &&
-                                          slot.isRecurring
+                            {/* Tag Selector Column */}
+                            <td className="p-2">
+                              {getSelectedDaysCount(time) > 0 && (
+                                <select
+                                  className="bg-neutral-800 border border-neutral-700 rounded-md p-2 text-xs w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                  value={
+                                    getRecurringSlotsForTime(time)[0]?.tag || ""
+                                  }
+                                  onChange={async (e) => {
+                                    const tagId = e.target.value;
+                                    // Update all recurring slots for this time
+                                    const slotsToUpdate = slots.filter(
+                                      (slot) =>
+                                        slot.startTime === time &&
+                                        slot.isRecurring
+                                    );
+
+                                    if (!currentTeamId) return;
+
+                                    try {
+                                      // Update each slot in the backend
+                                      await Promise.all(
+                                        slotsToUpdate.map(async (slot) => {
+                                          const updatedSlot = {
+                                            ...slot,
+                                            tag: tagId || undefined,
+                                            updatedAt: new Date().toISOString(),
+                                          };
+                                          await slotApiService.updateSlot(
+                                            currentTeamId,
+                                            slot.id,
+                                            updatedSlot
+                                          );
+                                        })
                                       );
 
-                                      if (!currentTeamId) return;
-
-                                      try {
-                                        // Update each slot in the backend
-                                        await Promise.all(
-                                          slotsToUpdate.map(async (slot) => {
-                                            const updatedSlot = {
-                                              ...slot,
-                                              tag: tagId || undefined,
-                                              updatedAt:
-                                                new Date().toISOString(),
-                                            };
-                                            await slotApiService.updateSlot(
-                                              currentTeamId,
-                                              slot.id,
-                                              updatedSlot
-                                            );
-                                          })
-                                        );
-
-                                        // Update local state after all backend updates succeed
-                                        const updatedSlots = slots.map(
-                                          (slot) => {
-                                            if (
-                                              slot.startTime === time &&
-                                              slot.isRecurring
-                                            ) {
-                                              return {
-                                                ...slot,
-                                                tag: tagId || undefined,
-                                                updatedAt:
-                                                  new Date().toISOString(),
-                                              };
-                                            }
-                                            return slot;
-                                          }
-                                        );
-                                        setSlots(updatedSlots);
-                                        setIsDirty(true);
-                                        toast.success(
-                                          "Tags updated successfully"
-                                        );
-                                      } catch (error) {
-                                        console.error(
-                                          "Error updating slot tags:",
-                                          error
-                                        );
-                                        toast.error("Failed to update tags");
-                                      }
-                                    }}
-                                    title="Assign tag to all slots at this time"
-                                  >
-                                    <option value="">No Tag</option>
-                                    {tags.map((tag) => (
-                                      <option key={tag.id} value={tag.id}>
-                                        {truncateText(tag.name, 8)}
-                                      </option>
-                                    ))}
-                                  </select>
-                                )}
-
-                                <button
-                                  onClick={() => removeTimeSlot(time)}
-                                  className="text-neutral-400 hover:text-red-400 transition-colors p-1"
-                                  title="Remove this time slot"
+                                      // Update local state after all backend updates succeed
+                                      const updatedSlots = slots.map((slot) => {
+                                        if (
+                                          slot.startTime === time &&
+                                          slot.isRecurring
+                                        ) {
+                                          return {
+                                            ...slot,
+                                            tag: tagId || undefined,
+                                            updatedAt: new Date().toISOString(),
+                                          };
+                                        }
+                                        return slot;
+                                      });
+                                      setSlots(updatedSlots);
+                                      setIsDirty(true);
+                                      toast.success(
+                                        "Tags updated successfully"
+                                      );
+                                    } catch (error) {
+                                      console.error(
+                                        "Error updating slot tags:",
+                                        error
+                                      );
+                                      toast.error("Failed to update tags");
+                                    }
+                                  }}
+                                  title="Assign tag to all slots at this time"
                                 >
-                                  <X className="h-4 w-4" />
+                                  <option value="">No Tag</option>
+                                  {tags.map((tag) => (
+                                    <option key={tag.id} value={tag.id}>
+                                      {truncateText(tag.name, 15)}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+                            </td>
+
+                            {/* Evergreen Pool Selector Column */}
+                            <td className="p-2">
+                              {getSelectedDaysCount(time) > 0 && (
+                                <select
+                                  className="bg-neutral-800 border border-neutral-700 rounded-md p-2 text-xs w-full focus:outline-none focus:ring-1 focus:ring-green-500"
+                                  value={(() => {
+                                    const firstSlot =
+                                      getRecurringSlotsForTime(time)[0];
+                                    return firstSlot
+                                      ? getDropdownValueFromSlot(firstSlot)
+                                      : "";
+                                  })()}
+                                  onChange={async (e) => {
+                                    const selectedValue = e.target.value;
+                                    if (!selectedValue || !currentTeamId)
+                                      return;
+
+                                    const behaviorData =
+                                      getSlotBehaviorFromDropdown(
+                                        selectedValue
+                                      );
+                                    if (!behaviorData) return;
+
+                                    // Update all recurring slots for this time
+                                    const slotsToUpdate =
+                                      getRecurringSlotsForTime(time);
+
+                                    try {
+                                      // Update each slot in the backend
+                                      await Promise.all(
+                                        slotsToUpdate.map(async (slot) => {
+                                          const updatedSlot = {
+                                            ...slot,
+                                            ...behaviorData,
+                                            updatedAt: new Date().toISOString(),
+                                          };
+                                          await slotApiService.updateSlot(
+                                            currentTeamId,
+                                            slot.id,
+                                            updatedSlot
+                                          );
+                                        })
+                                      );
+
+                                      // Update local state
+                                      const updatedSlots = slots.map((slot) => {
+                                        if (
+                                          slot.startTime === time &&
+                                          slot.isRecurring
+                                        ) {
+                                          return {
+                                            ...slot,
+                                            ...behaviorData,
+                                            updatedAt: new Date().toISOString(),
+                                          };
+                                        }
+                                        return slot;
+                                      });
+                                      setSlots(updatedSlots);
+                                      setIsDirty(true);
+
+                                      // Show success message
+                                      let message = "";
+                                      if (selectedValue === "regular") {
+                                        message = "Regular content only";
+                                      } else if (
+                                        selectedValue === "any_fallback"
+                                      ) {
+                                        message = "Regular + any pool fallback";
+                                      } else if (
+                                        selectedValue.startsWith("fallback_")
+                                      ) {
+                                        const poolId = selectedValue.replace(
+                                          "fallback_",
+                                          ""
+                                        );
+                                        const pool = evergreenPools.find(
+                                          (p) => p.id === poolId
+                                        );
+                                        message = `Regular + ${pool?.name} fallback`;
+                                      } else if (
+                                        selectedValue.startsWith("only_")
+                                      ) {
+                                        const poolId = selectedValue.replace(
+                                          "only_",
+                                          ""
+                                        );
+                                        const pool = evergreenPools.find(
+                                          (p) => p.id === poolId
+                                        );
+                                        message = `${pool?.name} only`;
+                                      }
+
+                                      toast.success(
+                                        `${formatTime12Hour(time)}: ${message}`
+                                      );
+                                    } catch (error) {
+                                      console.error(
+                                        "Error updating slot behavior:",
+                                        error
+                                      );
+                                      toast.error(
+                                        "Failed to update slot behavior"
+                                      );
+                                    }
+                                  }}
+                                  title="Configure slot behavior"
+                                >
+                                  <option value="">
+                                    -- Select Behavior --
+                                  </option>
+                                  <option value="regular">
+                                    Regular Content Only
+                                  </option>
+                                  <option value="any_fallback">
+                                    Regular + Any Pool Fallback
+                                  </option>
+
+                                  {evergreenPools.filter(
+                                    (pool) => pool.isActive
+                                  ).length > 0 && (
+                                    <optgroup label="Specific Pool Fallback">
+                                      {evergreenPools
+                                        .filter((pool) => pool.isActive)
+                                        .map((pool) => (
+                                          <option
+                                            key={`fallback_${pool.id}`}
+                                            value={`fallback_${pool.id}`}
+                                          >
+                                            Regular +{" "}
+                                            {truncateText(pool.name, 15)}
+                                          </option>
+                                        ))}
+                                    </optgroup>
+                                  )}
+
+                                  {evergreenPools.filter(
+                                    (pool) => pool.isActive
+                                  ).length > 0 && (
+                                    <optgroup label="Evergreen Only">
+                                      {evergreenPools
+                                        .filter((pool) => pool.isActive)
+                                        .map((pool) => (
+                                          <option
+                                            key={`only_${pool.id}`}
+                                            value={`only_${pool.id}`}
+                                          >
+                                            {truncateText(pool.name, 18)} Only
+                                          </option>
+                                        ))}
+                                    </optgroup>
+                                  )}
+                                </select>
+                              )}
+                            </td>
+
+                            {/* Actions Column */}
+                            <td className="p-2">
+                              <div className="relative actions-dropdown">
+                                <button
+                                  onClick={() => {
+                                    setOpenActionDropdown(
+                                      openActionDropdown === time ? null : time
+                                    );
+                                  }}
+                                  className="text-neutral-400 hover:text-neutral-200 transition-colors p-1 rounded hover:bg-neutral-800"
+                                  title="More actions"
+                                >
+                                  <MoreVertical className="h-4 w-4" />
                                 </button>
+
+                                {/* Dropdown Menu */}
+                                {openActionDropdown === time && (
+                                  <div className="absolute right-0 top-8 bg-neutral-900 border border-neutral-700 rounded-md shadow-lg z-10 min-w-[120px]">
+                                    <button
+                                      onClick={() => {
+                                        removeTimeSlot(time);
+                                        setOpenActionDropdown(null);
+                                      }}
+                                      className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-neutral-800 flex items-center"
+                                    >
+                                      <Trash2 className="h-3 w-3 mr-2" />
+                                      Delete
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -1856,10 +3020,10 @@ const SchedulingPage: React.FC = () => {
 
                         {/* Add New Time Slot Row */}
                         <tr className="border-t-2 border-neutral-700 bg-neutral-800/50">
-                          <td colSpan={gridDays.length + 2} className="p-4">
-                            <div className="flex gap-3 items-center">
-                              <div className="flex items-center text-neutral-400 mr-3">
-                                <Plus className="h-4 w-4 mr-2" />
+                          <td colSpan={gridDays.length + 4} className="p-4">
+                            <div className="flex gap-2 items-center">
+                              <div className="flex items-center text-neutral-400 mr-2">
+                                <Plus className="h-4 w-4 mr-1" />
                                 <span className="text-sm font-medium">
                                   Add time slot:
                                 </span>
@@ -1888,7 +3052,7 @@ const SchedulingPage: React.FC = () => {
                                 disabled={
                                   !newTimeInput && !getCurrentTimeRounded()
                                 }
-                                className="bg-blue-500 hover:bg-blue-600 disabled:bg-neutral-700 disabled:cursor-not-allowed text-white py-2 px-4 rounded-lg flex items-center transition-colors text-sm"
+                                className="bg-blue-500 hover:bg-blue-600 disabled:bg-neutral-700 disabled:cursor-not-allowed text-white py-2 px-3 rounded-lg flex items-center transition-colors text-sm"
                               >
                                 <Plus className="h-4 w-4 mr-1" />
                                 Add
@@ -1896,25 +3060,6 @@ const SchedulingPage: React.FC = () => {
                             </div>
                           </td>
                         </tr>
-
-                        {timeSlots.length === 0 && (
-                          <tr>
-                            <td
-                              colSpan={gridDays.length + 2}
-                              className="p-8 text-center text-neutral-500"
-                            >
-                              <div className="flex flex-col items-center">
-                                <Clock className="h-12 w-12 text-neutral-600 mb-2" />
-                                <p className="text-lg mb-1">
-                                  No time slots configured
-                                </p>
-                                <p className="text-sm">
-                                  Add a time slot below to get started
-                                </p>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
                       </tbody>
                     </table>
                   </div>
@@ -2171,26 +3316,6 @@ const SchedulingPage: React.FC = () => {
                             </select>
                           </div>
 
-                          {slot.tag && getTagById(slot.tag) && (
-                            <div
-                              className="mr-4 px-3 py-1 rounded-full text-xs inline-flex items-center mb-2 sm:mb-0"
-                              style={{
-                                backgroundColor: `${
-                                  getTagById(slot.tag)?.color
-                                }40`,
-                                color: getTagById(slot.tag)?.color,
-                              }}
-                            >
-                              <span
-                                className="w-2 h-2 rounded-full inline-block mr-1"
-                                style={{
-                                  backgroundColor: getTagById(slot.tag)?.color,
-                                }}
-                              ></span>
-                              {getTagById(slot.tag)?.name}
-                            </div>
-                          )}
-
                           {isAuctioned && (
                             <div className="mr-4 px-3 py-1 rounded-full text-xs inline-flex items-center mb-2 sm:mb-0 bg-yellow-900/30 text-yellow-400">
                               Auctioned
@@ -2389,60 +3514,76 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
             )}
           </div>
         </div>
-      </div>
-
-      {/* Tag Delete Modal */}
-      {showTagDeleteModal && tagToDelete && (
-        <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50">
-          <div className="bg-neutral-900 rounded-xl border border-neutral-800 max-w-sm w-full p-5">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">Delete Tag</h3>
-              <button
-                className="text-neutral-400 hover:text-white"
-                onClick={() => setShowTagDeleteModal(false)}
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="mb-4">
-              <div className="flex items-center mb-3">
-                <div
-                  className="w-4 h-4 rounded-full mr-2"
-                  style={{ backgroundColor: tagToDelete.color }}
-                ></div>
-                <span className="font-medium">{tagToDelete.name}</span>
+        {/* Tag Delete Modal */}
+        {showTagDeleteModal && tagToDelete && (
+          <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50">
+            <div className="bg-neutral-900 rounded-xl border border-neutral-800 max-w-sm w-full p-5">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-semibold">Delete Tag</h3>
+                <button
+                  className="text-neutral-400 hover:text-white"
+                  onClick={() => setShowTagDeleteModal(false)}
+                >
+                  <X className="h-5 w-5" />
+                </button>
               </div>
 
-              {slots.some((slot) => slot.tag === tagToDelete.id) ? (
-                <p className="text-neutral-300 text-sm">
-                  This tag is currently being used in your schedule. Deleting it
-                  will remove it from all time slots.
-                </p>
-              ) : (
-                <p className="text-neutral-300 text-sm">
-                  Are you sure you want to delete this tag?
-                </p>
-              )}
-            </div>
+              <div className="mb-4">
+                <div className="flex items-center mb-3">
+                  <div
+                    className="w-4 h-4 rounded-full mr-2"
+                    style={{ backgroundColor: tagToDelete.color }}
+                  ></div>
+                  <span className="font-medium">{tagToDelete.name}</span>
+                </div>
 
-            <div className="flex justify-end space-x-3">
-              <button
-                className="px-4 py-2 border border-neutral-700 rounded-full text-neutral-300 hover:bg-neutral-800 text-sm transition-colors"
-                onClick={() => setShowTagDeleteModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                className="px-4 py-2 bg-red-500 text-white rounded-full hover:bg-red-600 text-sm transition-colors"
-                onClick={confirmDeleteTag}
-              >
-                Delete
-              </button>
+                {slots.some((slot) => slot.tag === tagToDelete.id) ? (
+                  <p className="text-neutral-300 text-sm">
+                    This tag is currently being used in your schedule. Deleting
+                    it will remove it from all time slots.
+                  </p>
+                ) : (
+                  <p className="text-neutral-300 text-sm">
+                    Are you sure you want to delete this tag?
+                  </p>
+                )}
+              </div>
+
+              <div className="flex justify-end space-x-3">
+                <button
+                  className="px-4 py-2 border border-neutral-700 rounded-full text-neutral-300 hover:bg-neutral-800 text-sm transition-colors"
+                  onClick={() => setShowTagDeleteModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="px-4 py-2 bg-red-500 text-white rounded-full hover:bg-red-600 text-sm transition-colors"
+                  onClick={confirmDeleteTag}
+                >
+                  Delete
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+        {/* Post Picker Modal */}
+        <SchedulePostModal
+          isOpen={isPickerModalOpen}
+          onClose={() => {
+            setIsPickerModalOpen(false);
+            setSelectedPoolForPost(null);
+          }}
+          onSelect={handlePostSelection}
+          title={
+            selectedPoolForPost
+              ? `Pick a draft to add to ${
+                  evergreenPools.find((p) => p.id === selectedPoolForPost)
+                    ?.name || "pool"
+                } evergreen pool`
+              : "Pick a draft to add"
+          }
+        />
+      </div>
     </div>
   );
 };

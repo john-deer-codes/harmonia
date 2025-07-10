@@ -1,9 +1,54 @@
 // utils/slotApiService.ts
 import { Slot, Tag, SlotManagerConfig, SlotManagerData } from "./slotStorage";
 
+// Evergreen types
+export interface EvergreenPool {
+  id: string;
+  teamId: string;
+  name: string;
+  description?: string;
+  selectionMode: "sequential" | "random" | "weighted" | "least_used";
+  isActive: boolean;
+  cooldownDays: number;
+  currentIndex: number;
+  totalUses: number;
+  metadata?: any;
+  createdAt: string;
+  updatedAt: string;
+  posts?: EvergreenPost[];
+  _count?: { posts: number };
+}
+
+export interface EvergreenPost {
+  id: string;
+  poolId: string;
+  draftId: string;
+  position: number;
+  weight: number;
+  isActive: boolean;
+  timesUsed: number;
+  lastUsedAt?: string;
+  metadata?: any;
+  createdAt: string;
+  updatedAt: string;
+  draft?: {
+    id: string;
+    content: any;
+    createdAt: string;
+    updatedAt: string;
+  };
+  pool?: {
+    id: string;
+    name: string;
+    selectionMode: string;
+  };
+}
+
 export class SlotApiService {
   private static instance: SlotApiService;
   private readonly API_BASE_URL = "/api/users/slots";
+  private readonly EVERGREEN_POOLS_URL = "/api/users/evergreen-pools";
+  private readonly EVERGREEN_POSTS_URL = "/api/users/evergreen-posts";
 
   private constructor() {}
 
@@ -80,6 +125,8 @@ export class SlotApiService {
       createdAt: slot.createdAt || new Date().toISOString(),
       updatedAt: slot.updatedAt || new Date().toISOString(),
       status: slot.status,
+      slotBehavior: slot.slotBehavior,
+      evergreenPoolId: slot.evergreenPoolId,
     };
 
     if (validatedSlot.id && validatedSlot.day && validatedSlot.startTime) {
@@ -232,6 +279,9 @@ export class SlotApiService {
           : undefined,
         createdAt: slot.createdAt || new Date().toISOString(),
         updatedAt: slot.updatedAt || new Date().toISOString(),
+        status: slot.status,
+        slotBehavior: slot.slotBehavior,
+        evergreenPoolId: slot.evergreenPoolId,
       };
     } catch (error) {
       console.error(`Error fetching slot ${slotId}:`, error);
@@ -528,6 +578,380 @@ export class SlotApiService {
     } catch (error) {
       console.error("Error bulk deleting slots:", error);
       return false;
+    }
+  }
+
+  // ============================================================================
+  // EVERGREEN POOLS METHODS
+  // ============================================================================
+
+  // Fetch all evergreen pools for a team
+  async fetchEvergreenPools(teamId: string): Promise<EvergreenPool[] | null> {
+    try {
+      const response = await fetch(
+        `${this.EVERGREEN_POOLS_URL}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          return [];
+        }
+        throw new Error(
+          `Failed to fetch evergreen pools: ${response.statusText}`
+        );
+      }
+
+      const data = await response.json();
+      return data.pools || [];
+    } catch (error) {
+      console.error("Error fetching evergreen pools:", error);
+      return null;
+    }
+  }
+
+  // Fetch a specific evergreen pool
+  async fetchEvergreenPool(
+    teamId: string,
+    poolId: string
+  ): Promise<EvergreenPool | null> {
+    try {
+      const response = await fetch(
+        `${this.EVERGREEN_POOLS_URL}/${poolId}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to fetch evergreen pool: ${response.statusText}`
+        );
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error(`Error fetching evergreen pool ${poolId}:`, error);
+      return null;
+    }
+  }
+
+  // Create a new evergreen pool
+  async createEvergreenPool(
+    teamId: string,
+    poolData: Omit<
+      EvergreenPool,
+      "id" | "createdAt" | "updatedAt" | "posts" | "_count"
+    >
+  ): Promise<EvergreenPool | null> {
+    try {
+      const response = await fetch(this.EVERGREEN_POOLS_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...poolData, teamId }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to create evergreen pool: ${response.statusText} - ${errorText}`
+        );
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error("Error creating evergreen pool:", error);
+      return null;
+    }
+  }
+
+  // Update an evergreen pool
+  async updateEvergreenPool(
+    teamId: string,
+    poolId: string,
+    poolData: Partial<EvergreenPool>
+  ): Promise<EvergreenPool | null> {
+    try {
+      const response = await fetch(`${this.EVERGREEN_POOLS_URL}/${poolId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...poolData, teamId }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to update evergreen pool: ${response.statusText} - ${errorText}`
+        );
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error(`Error updating evergreen pool ${poolId}:`, error);
+      return null;
+    }
+  }
+
+  // Delete an evergreen pool
+  async deleteEvergreenPool(teamId: string, poolId: string): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.EVERGREEN_POOLS_URL}/${poolId}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ teamId }),
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to delete evergreen pool: ${response.statusText}`
+        );
+      }
+
+      return true;
+    } catch (error) {
+      console.error(`Error deleting evergreen pool ${poolId}:`, error);
+      return false;
+    }
+  }
+
+  // ============================================================================
+  // EVERGREEN POSTS METHODS
+  // ============================================================================
+
+  // Fetch evergreen posts for a team (optionally filtered by pool)
+  async fetchEvergreenPosts(
+    teamId: string,
+    poolId?: string
+  ): Promise<EvergreenPost[] | null> {
+    try {
+      let url = `${this.EVERGREEN_POSTS_URL}?teamId=${encodeURIComponent(teamId)}`;
+      if (poolId) {
+        url += `&poolId=${encodeURIComponent(poolId)}`;
+      }
+
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          return [];
+        }
+        throw new Error(
+          `Failed to fetch evergreen posts: ${response.statusText}`
+        );
+      }
+
+      const data = await response.json();
+      return data.posts || [];
+    } catch (error) {
+      console.error("Error fetching evergreen posts:", error);
+      return null;
+    }
+  }
+
+  // Fetch posts in a specific pool
+  async fetchEvergreenPostsInPool(
+    teamId: string,
+    poolId: string
+  ): Promise<EvergreenPost[] | null> {
+    try {
+      const response = await fetch(
+        `${this.EVERGREEN_POOLS_URL}/${poolId}/posts?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          return [];
+        }
+        throw new Error(
+          `Failed to fetch posts in pool: ${response.statusText}`
+        );
+      }
+
+      const data = await response.json();
+      return data.posts || [];
+    } catch (error) {
+      console.error(`Error fetching posts in pool ${poolId}:`, error);
+      return null;
+    }
+  }
+
+  // Add a post to an evergreen pool
+  async addPostToPool(
+    teamId: string,
+    poolId: string,
+    postData: Omit<
+      EvergreenPost,
+      "id" | "createdAt" | "updatedAt" | "draft" | "pool"
+    >
+  ): Promise<EvergreenPost | null> {
+    try {
+      const response = await fetch(
+        `${this.EVERGREEN_POOLS_URL}/${poolId}/posts`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ ...postData, teamId }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to add post to pool: ${response.statusText} - ${errorText}`
+        );
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error(`Error adding post to pool ${poolId}:`, error);
+      return null;
+    }
+  }
+
+  // Create an evergreen post directly
+  async createEvergreenPost(
+    teamId: string,
+    postData: Omit<
+      EvergreenPost,
+      "id" | "createdAt" | "updatedAt" | "draft" | "pool"
+    >
+  ): Promise<EvergreenPost | null> {
+    try {
+      const response = await fetch(this.EVERGREEN_POSTS_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...postData, teamId }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to create evergreen post: ${response.statusText} - ${errorText}`
+        );
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error("Error creating evergreen post:", error);
+      return null;
+    }
+  }
+
+  // Update an evergreen post
+  async updateEvergreenPost(
+    teamId: string,
+    postId: string,
+    postData: Partial<EvergreenPost>
+  ): Promise<EvergreenPost | null> {
+    try {
+      const response = await fetch(`${this.EVERGREEN_POSTS_URL}/${postId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...postData, teamId }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to update evergreen post: ${response.statusText} - ${errorText}`
+        );
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error(`Error updating evergreen post ${postId}:`, error);
+      return null;
+    }
+  }
+
+  // Delete an evergreen post
+  async deleteEvergreenPost(teamId: string, postId: string): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.EVERGREEN_POSTS_URL}/${postId}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ teamId }),
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to delete evergreen post: ${response.statusText}`
+        );
+      }
+
+      return true;
+    } catch (error) {
+      console.error(`Error deleting evergreen post ${postId}:`, error);
+      return false;
+    }
+  }
+
+  // Bulk update posts in a pool (for reordering and weight changes)
+  async bulkUpdateEvergreenPosts(
+    teamId: string,
+    poolId: string,
+    posts: Partial<EvergreenPost>[]
+  ): Promise<EvergreenPost[] | null> {
+    try {
+      const response = await fetch(
+        `${this.EVERGREEN_POOLS_URL}/${poolId}/posts`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ teamId, posts }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to bulk update evergreen posts: ${response.statusText} - ${errorText}`
+        );
+      }
+
+      const data = await response.json();
+      return data.posts || [];
+    } catch (error) {
+      console.error(
+        `Error bulk updating evergreen posts in pool ${poolId}:`,
+        error
+      );
+      return null;
     }
   }
 }

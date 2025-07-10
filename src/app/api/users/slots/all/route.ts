@@ -118,6 +118,8 @@ export async function POST(req: NextRequest) {
           status: slot.status || "available",
           expectedEngagement: slot.expectedEngagement || null,
           maxRevisions: slot.maxRevisions || 3,
+          slotBehavior: slot.slotBehavior || "regular_only",
+          evergreenPoolId: slot.evergreenPoolId || null,
           teamId,
         };
 

@@ -27,6 +27,7 @@ export interface Content {
   id: string;
   socialAccountId: string;
   provider: string; // 'twitter', 'linkedin', 'tiktok', etc.
+  groupId?: string; // The id of the group of posts (to link post accross platforms)
   posts: ContentPost[]; // Array of posts in the content
   status: DraftStatus;
   slotId?: string;

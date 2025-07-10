@@ -1,0 +1,560 @@
+import React, { useState, useMemo, useEffect, useRef } from "react";
+import {
+  X,
+  Calendar,
+  Clock,
+  User,
+  MessageCircle,
+  BarChart3,
+  Hash,
+  Edit,
+  Link,
+  Book,
+  Star,
+  Briefcase,
+  Heart,
+  CheckCircle,
+  TrendingUp,
+  Smile,
+  Sun,
+  Moon,
+  Globe,
+  Users,
+  Award,
+  Layers,
+  Target,
+  Shield,
+  Zap,
+  Feather,
+  FileText,
+  MessageSquare,
+  ThumbsUp,
+  Activity,
+  Loader2,
+} from "lucide-react";
+import { Content, DraftStatus } from "@/types/drafts";
+import { useDraftStorage } from "@/hooks/useDraftStorage";
+import { useUserAccount } from "@/components/editor/context/account";
+
+// Dark mode toggle - set to true for dark mode, false for light mode
+const isDarkMode = true;
+
+interface SchedulePostModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSelect?: (content: Content) => void;
+  title?: string; // New configurable title prop
+}
+
+// Icon mapping for tags
+const tagIconMap: { [key: string]: React.ReactNode } = {
+  "Personal Journey": <User size={14} className="mr-1" />,
+  Education: <Book size={14} className="mr-1" />,
+  Programming: <CodeIcon size={14} className="mr-1" />,
+  Personal: <Smile size={14} className="mr-1" />,
+  Psychology: <Heart size={14} className="mr-1" />,
+  Productivity: <TrendingUp size={14} className="mr-1" />,
+  Webdev: <Globe size={14} className="mr-1" />,
+  Writing: <Feather size={14} className="mr-1" />,
+  Habits: <RepeatIcon size={14} className="mr-1" />,
+  Health: <Heart size={14} className="mr-1" />,
+  Career: <Briefcase size={14} className="mr-1" />,
+  Networking: <Users size={14} className="mr-1" />,
+  Books: <Book size={14} className="mr-1" />,
+  Goals: <Target size={14} className="mr-1" />,
+  Feedback: <MessageSquare size={14} className="mr-1" />,
+  Reflection: <Moon size={14} className="mr-1" />,
+  Essay: <FileText size={14} className="mr-1" />,
+  Fitness: <Activity size={14} className="mr-1" />,
+  Tech: <Zap size={14} className="mr-1" />,
+  Work: <Briefcase size={14} className="mr-1" />,
+  Future: <Clock size={14} className="mr-1" />,
+  AI: <BarChart3 size={14} className="mr-1" />,
+  Opinion: <MessageCircle size={14} className="mr-1" />,
+  Remote: <Globe size={14} className="mr-1" />,
+  Team: <Users size={14} className="mr-1" />,
+  Communication: <MessageCircle size={14} className="mr-1" />,
+  Meetings: <Users size={14} className="mr-1" />,
+  Docs: <FileText size={14} className="mr-1" />,
+  Product: <BoxIcon size={14} className="mr-1" />,
+  Strategy: <Layers size={14} className="mr-1" />,
+  Engineering: <CodeIcon size={14} className="mr-1" />,
+  Leadership: <Award size={14} className="mr-1" />,
+  Launch: <RocketIcon size={14} className="mr-1" />,
+  Retrospective: <Clock size={14} className="mr-1" />,
+};
+
+// Fallback icon components
+function CodeIcon(props: any) {
+  return <Hash {...props} />;
+}
+function BoxIcon(props: any) {
+  return <BarChart3 {...props} />;
+}
+function RepeatIcon(props: any) {
+  return <RefreshCw {...props} />;
+}
+function RocketIcon(props: any) {
+  return <TrendingUp {...props} />;
+}
+function RefreshCw(props: any) {
+  return (
+    <svg
+      {...props}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M23 4v6h-6" />
+      <path d="M1 20v-6h6" />
+      <path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10" />
+      <path d="M20.49 15a9 9 0 0 1-14.13 3.36L1 14" />
+    </svg>
+  );
+}
+
+const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
+  isOpen,
+  onClose,
+  onSelect,
+  title = "Pick a draft to schedule", // Default title with configurable prop
+}) => {
+  const [activeTab, setActiveTab] = useState<
+    "drafts" | "approved" | "published"
+  >("drafts");
+
+  // Ref for modal content to handle click outside
+  const modalRef = useRef<HTMLDivElement>(null);
+
+  // Get current team from user context
+  const { currentTeamId, id: userId } = useUserAccount();
+
+  // Use the real draft storage hook with team filtering
+  const { contents, isLoading, currentUserId, setTeamFilter } =
+    useDraftStorage();
+
+  // Set team filter when modal opens or current team changes
+  useEffect(() => {
+    if (isOpen && currentTeamId) {
+      setTeamFilter(currentTeamId);
+    }
+  }, [isOpen, currentTeamId, setTeamFilter]);
+
+  // Handle escape key and click outside to close modal
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        modalRef.current &&
+        !modalRef.current.contains(event.target as Node)
+      ) {
+        onClose();
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener("keydown", handleKeyDown);
+      document.addEventListener("mousedown", handleClickOutside);
+
+      return () => {
+        document.removeEventListener("keydown", handleKeyDown);
+        document.removeEventListener("mousedown", handleClickOutside);
+      };
+    }
+  }, [isOpen, onClose]);
+
+  // Filter content based on status for each tab
+  const filteredContent = useMemo(() => {
+    const draftStatuses: DraftStatus[] = ["draft"];
+    const approvedStatuses: DraftStatus[] = ["approved", "pending_approval"];
+    const publishedStatuses: DraftStatus[] = ["published", "scheduled"];
+
+    return {
+      drafts: contents.filter((content) =>
+        draftStatuses.includes(content.status)
+      ),
+      approved: contents.filter((content) =>
+        approvedStatuses.includes(content.status)
+      ),
+      published: contents.filter((content) =>
+        publishedStatuses.includes(content.status)
+      ),
+    };
+  }, [contents]);
+
+  // Update handleTabChange to update activeTab immediately
+  const handleTabChange = (tab: "drafts" | "approved" | "published") => {
+    if (tab !== activeTab) {
+      setActiveTab(tab);
+    }
+  };
+
+  // Swap the order: drafts, approved, published
+  const tabOrder = ["drafts", "approved", "published"];
+
+  const handleContentSelect = (content: Content) => {
+    if (onSelect) {
+      onSelect(content);
+    }
+    onClose();
+  };
+
+  const formatDate = (date: Date | string) => {
+    const dateObj = typeof date === "string" ? new Date(date) : date;
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+
+    if (dateObj.toDateString() === today.toDateString()) {
+      return "Today";
+    } else if (dateObj.toDateString() === yesterday.toDateString()) {
+      return "Yesterday";
+    } else {
+      return dateObj.toLocaleDateString("en-US", {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      });
+    }
+  };
+
+  const groupContentByDate = (content: Content[]) => {
+    const grouped: { [date: string]: Content[] } = {};
+    content.forEach((item: Content) => {
+      const dateObj =
+        typeof item.createdAt === "string"
+          ? new Date(item.createdAt)
+          : item.createdAt;
+      const dateKey = dateObj.toDateString();
+      if (!grouped[dateKey]) {
+        grouped[dateKey] = [];
+      }
+      grouped[dateKey].push(item);
+    });
+
+    // Sort dates in descending order
+    const sortedDates = Object.keys(grouped).sort(
+      (a, b) => new Date(b).getTime() - new Date(a).getTime()
+    );
+
+    return sortedDates.map((date) => ({
+      date: new Date(date),
+      content: grouped[date],
+    }));
+  };
+
+  const getEstimatedDuration = (content: Content) => {
+    const totalLength = content.posts.reduce(
+      (sum, post) => sum + post.content.length,
+      0
+    );
+    const wordsEstimate = totalLength / 5; // rough estimate
+    const minutes = Math.max(1, Math.round(wordsEstimate / 200)); // 200 words per minute reading speed
+    return `${minutes}m`;
+  };
+
+  const getTagColor = (tag: string) => {
+    // Use nice pastel-inspired colors with proper Tailwind classes
+    const colorClasses = [
+      "bg-pink-500/20 text-pink-300 border border-pink-500/40", // Light Pink
+      "bg-blue-500/20 text-blue-300 border border-blue-500/40", // Light Blue
+      "bg-green-500/20 text-green-300 border border-green-500/40", // Pale Green
+      "bg-yellow-500/20 text-yellow-300 border border-yellow-500/40", // Light Yellow
+      "bg-purple-500/20 text-purple-300 border border-purple-500/40", // Lavender
+      "bg-orange-500/20 text-orange-300 border border-orange-500/40", // Peach
+      "bg-violet-500/20 text-violet-300 border border-violet-500/40", // Thistle
+      "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40", // Powder Blue
+      "bg-amber-500/20 text-amber-300 border border-amber-500/40", // Navajo White
+      "bg-rose-500/20 text-rose-300 border border-rose-500/40", // Misty Rose
+    ];
+
+    let hash = 0;
+    for (let i = 0; i < tag.length; i++) {
+      hash = tag.charCodeAt(i) + ((hash << 5) - hash);
+    }
+
+    return colorClasses[Math.abs(hash) % colorClasses.length];
+  };
+
+  const renderContent = (content: Content[]) => {
+    if (isLoading) {
+      return (
+        <div className="flex items-center justify-center h-32">
+          <Loader2
+            size={24}
+            className={`animate-spin ${isDarkMode ? "text-neutral-400" : "text-gray-400"}`}
+          />
+          <span
+            className={`ml-2 ${isDarkMode ? "text-neutral-400" : "text-gray-500"}`}
+          >
+            Loading content...
+          </span>
+        </div>
+      );
+    }
+
+    if (!currentUserId) {
+      return (
+        <div className="flex items-center justify-center h-32">
+          <span
+            className={`${isDarkMode ? "text-neutral-400" : "text-gray-500"}`}
+          >
+            Please log in to view your content
+          </span>
+        </div>
+      );
+    }
+
+    if (content.length === 0) {
+      return (
+        <div className="flex items-center justify-center h-32">
+          <span
+            className={`${isDarkMode ? "text-neutral-400" : "text-gray-500"}`}
+          >
+            No {activeTab} content found for current team
+          </span>
+        </div>
+      );
+    }
+
+    const groupedContent = groupContentByDate(content);
+
+    return (
+      <div className="space-y-6 pb-6">
+        {groupedContent.map(({ date, content }) => (
+          <div key={date.toISOString()}>
+            <h3
+              className={`text-lg font-semibold ${isDarkMode ? "text-white" : "text-gray-900"} mb-4`}
+            >
+              {formatDate(date)}
+            </h3>
+            <div className="grid grid-cols-2 gap-4">
+              {content.map((item: Content) => {
+                const firstPost = item.posts[0];
+                const contentText = firstPost?.content || "";
+                const duration = getEstimatedDuration(item);
+
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => handleContentSelect(item)}
+                    className={`border ${isDarkMode ? "border-neutral-700 bg-neutral-800 hover:border-neutral-600" : "border-gray-100 hover:border-gray-300"} rounded-lg overflow-hidden cursor-pointer transition-colors shadow-sm ${isDarkMode ? "hover:shadow-lg hover:shadow-blue-500/10" : ""}`}
+                  >
+                    {/* Content area with fixed height */}
+                    <div className="p-4 h-32 overflow-hidden">
+                      <p
+                        className={`text-sm ${isDarkMode ? "text-neutral-100" : "text-gray-900"} line-clamp-4 whitespace-pre-wrap`}
+                      >
+                        {contentText}
+                      </p>
+                    </div>
+
+                    {/* Metadata area with fixed height */}
+                    <div
+                      className={`px-4 py-3 ${isDarkMode ? "bg-neutral-900 border-t border-t-neutral-700" : "bg-gray-50 border-t border-t-gray-100"}`}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center space-x-2">
+                          <X
+                            size={16}
+                            className={
+                              isDarkMode ? "text-neutral-500" : "text-gray-400"
+                            }
+                          />
+                          <Link
+                            size={16}
+                            className={
+                              isDarkMode ? "text-neutral-500" : "text-gray-400"
+                            }
+                          />
+                          {(activeTab === "published" ||
+                            activeTab === "approved") && (
+                            <>
+                              <User
+                                size={16}
+                                className={
+                                  isDarkMode
+                                    ? "text-neutral-500"
+                                    : "text-gray-400"
+                                }
+                              />
+                              <Edit
+                                size={16}
+                                className={
+                                  isDarkMode
+                                    ? "text-neutral-500"
+                                    : "text-gray-400"
+                                }
+                              />
+                            </>
+                          )}
+                          <span
+                            className={`text-sm ${isDarkMode ? "text-neutral-400" : "text-gray-500"}`}
+                          >
+                            {duration}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center space-x-2 overflow-hidden">
+                        {item.tags
+                          .slice(0, 2)
+                          .map((tag: string, index: number) => {
+                            const tagClass = getTagColor(tag);
+
+                            return (
+                              <span
+                                key={index}
+                                className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium gap-1 ${tagClass} flex-shrink-0`}
+                              >
+                                {tagIconMap[tag] || (
+                                  <Hash size={14} className="mr-1" />
+                                )}{" "}
+                                {tag}
+                              </span>
+                            );
+                          })}
+                        {item.tags.length > 2 && (
+                          <span
+                            className={`text-xs ${isDarkMode ? "text-neutral-400" : "text-gray-500"} flex-shrink-0`}
+                          >
+                            +{item.tags.length - 2} more
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  const getCurrentContent = () => {
+    switch (activeTab) {
+      case "drafts":
+        return filteredContent.drafts;
+      case "approved":
+        return filteredContent.approved;
+      case "published":
+        return filteredContent.published;
+      default:
+        return filteredContent.drafts;
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className={`fixed inset-0 ${isDarkMode ? "bg-black bg-opacity-80" : "bg-black bg-opacity-50"} flex items-center justify-center z-50`}
+    >
+      <div
+        ref={modalRef}
+        className={`${isDarkMode ? "bg-black border border-neutral-800" : "bg-white"} rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden p-4 ${isDarkMode ? "shadow-2xl" : ""}`}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between p-4">
+          <h2
+            className={`text-xl font-semibold ${isDarkMode ? "text-white" : "text-black"}`}
+          >
+            {title}
+          </h2>
+          <button
+            onClick={onClose}
+            className={`${isDarkMode ? "text-neutral-400 hover:text-neutral-200" : "text-gray-400 hover:text-gray-600"} transition-colors`}
+          >
+            <X size={24} />
+          </button>
+        </div>
+
+        {/* Tabs */}
+        <div
+          className={`${isDarkMode ? "bg-neutral-900 border border-neutral-800" : "bg-gray-50"} px-1 rounded-xl mb-4 relative overflow-hidden`}
+        >
+          <nav className="flex relative">
+            {/* Animated active tab indicator */}
+            <div
+              className={`absolute top-1 left-0 h-[calc(100%-0.5rem)] w-1/3 transition-all duration-300 z-0 rounded-lg ${isDarkMode ? "bg-blue-500 shadow-lg shadow-blue-500/25" : "bg-white shadow-sm"}`}
+              style={{
+                transform: `translateX(${tabOrder.indexOf(activeTab) * 100}%)`,
+              }}
+            />
+            <button
+              onClick={() => handleTabChange("drafts")}
+              className={`flex-1 py-3 px-4 rounded-lg font-medium text-sm transition-all duration-200 relative z-10 ${
+                activeTab === "drafts"
+                  ? isDarkMode
+                    ? "text-white"
+                    : "text-gray-900"
+                  : isDarkMode
+                    ? "text-neutral-400 hover:text-neutral-200"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+              }`}
+            >
+              Pick from your drafts ({filteredContent.drafts.length})
+            </button>
+            <button
+              onClick={() => handleTabChange("approved")}
+              className={`flex-1 py-3 px-4 rounded-lg font-medium text-sm transition-all duration-200 relative z-10 ${
+                activeTab === "approved"
+                  ? isDarkMode
+                    ? "text-white"
+                    : "text-gray-900"
+                  : isDarkMode
+                    ? "text-neutral-400 hover:text-neutral-200"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+              }`}
+            >
+              Pick from Approved Posts ({filteredContent.approved.length})
+            </button>
+            <button
+              onClick={() => handleTabChange("published")}
+              className={`flex-1 py-3 px-4 rounded-lg font-medium text-sm transition-all duration-200 relative z-10 ${
+                activeTab === "published"
+                  ? isDarkMode
+                    ? "text-white"
+                    : "text-gray-900"
+                  : isDarkMode
+                    ? "text-neutral-400 hover:text-neutral-200"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+              }`}
+            >
+              Repurpose published posts ({filteredContent.published.length})
+            </button>
+          </nav>
+        </div>
+
+        {/* Content */}
+        <div className="p-1">
+          <div
+            className={`p-4 ${isDarkMode ? "bg-neutral-900 border border-neutral-800" : "bg-gray-50"} rounded-2xl ${isDarkMode ? "" : "shadow-inner"} overflow-y-auto max-h-96 relative h-[420px]`}
+          >
+            <div className="relative w-full h-full">
+              <div
+                className="absolute w-full h-full top-0 left-0 transition-transform duration-300 translate-x-0 opacity-100"
+                style={{ zIndex: 1 }}
+              >
+                {renderContent(getCurrentContent())}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SchedulePostModal;

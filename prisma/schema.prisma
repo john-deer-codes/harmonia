@@ -209,6 +209,10 @@ model slots {
     // Optional categorization
     tagId String?
 
+    // Evergreen post configuration
+    slotBehavior    SlotBehavior @default(regular_only)
+    evergreenPoolId String?
+
     // Blockchain integration
     blockchainSlotId String? @unique
     auctionId        String?
@@ -217,8 +221,9 @@ model slots {
     updatedAt DateTime @updatedAt
 
     // Relationships
-    team teams @relation(fields: [teamId], references: [id], onDelete: Cascade)
-    tag  tags? @relation(fields: [tagId], references: [id])
+    team          teams            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+    tag           tags?            @relation(fields: [tagId], references: [id])
+    evergreenPool evergreen_pools? @relation(fields: [evergreenPoolId], references: [id])
 
     drafts             drafts[]
     scheduled_posts    scheduled_posts[]
@@ -234,6 +239,7 @@ model slots {
     @@index([teamId])
     @@index([day, startTime])
     @@index([status])
+    @@index([evergreenPoolId])
     @@map("slots")
 }
 
@@ -255,6 +261,89 @@ model tags {
 
     @@index([teamId])
     @@map("tags")
+}
+
+//==============================================================================
+// EVERGREEN POSTS SYSTEM
+//==============================================================================
+
+/// Slot behavior for evergreen posts
+enum SlotBehavior {
+    regular_only
+    evergreen_only
+    regular_or_evergreen
+}
+
+/// Selection mode for evergreen pools
+enum EvergreenSelectionMode {
+    sequential
+    random
+    weighted
+    least_used
+}
+
+/// Evergreen content pools for automated posting
+model evergreen_pools {
+    id            String                 @id @default(cuid())
+    teamId        String
+    name          String
+    description   String?
+    selectionMode EvergreenSelectionMode @default(sequential)
+    isActive      Boolean                @default(true)
+
+    // Selection behavior
+    cooldownDays Int @default(30)
+    currentIndex Int @default(0)
+    totalUses    Int @default(0)
+
+    // Metadata
+    metadata Json?
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    team  teams             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+    posts evergreen_posts[]
+    slots slots[]
+
+    @@index([teamId])
+    @@index([isActive])
+    @@map("evergreen_pools")
+}
+
+/// Individual evergreen posts within pools
+model evergreen_posts {
+    id      String @id @default(cuid())
+    poolId  String
+    draftId String @unique // Reference to existing draft
+
+    // Ordering and selection
+    position Int     @default(0)
+    weight   Int     @default(1) // For weighted selection
+    isActive Boolean @default(true)
+
+    // Usage tracking
+    timesUsed  Int       @default(0)
+    lastUsedAt DateTime?
+
+    // Metadata
+    metadata Json?
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    pool  evergreen_pools @relation(fields: [poolId], references: [id], onDelete: Cascade)
+    draft drafts          @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+    @@index([poolId])
+    @@index([poolId, position])
+    @@index([isActive])
+    @@index([weight])
+    @@index([timesUsed])
+    @@index([lastUsedAt])
+    @@map("evergreen_posts")
 }
 
 /// Draft content
@@ -300,6 +389,7 @@ model drafts {
     notifications      notifications[]
     engagement_metrics engagement_metrics[]
     tagsId             String?
+    evergreen_post     evergreen_posts?
 
     @@unique([approvalId])
     @@unique([campaignId, teamId])
@@ -588,7 +678,8 @@ model teams {
     campaign_participations campaign_participants[]
 
     // Campaign bidding relationships
-    shared_drafts shared_drafts[]
+    shared_drafts   shared_drafts[]
+    evergreen_pools evergreen_pools[]
 
     @@index([ownerSocialAccountId])
     @@map("teams")
