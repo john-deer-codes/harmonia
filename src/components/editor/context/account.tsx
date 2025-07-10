@@ -273,7 +273,7 @@ export function UserAccountProvider({
               cachedDetails.socialAccounts?.find(
                 (account) => account.provider !== "google"
               )?.id,
-            currentTeamId: localStorage.getItem("selectedTeamId"),
+            currentTeamId: localStorage.getItem("selectedTeamId") ?? undefined,
             followerCount: cachedDetails.followerCount,
             engagementRate: cachedDetails.engagementRate,
             subscriptionType: cachedDetails.subscriptionType,
@@ -347,9 +347,9 @@ export function UserAccountProvider({
         currentSocialAccountId:
           localStorage.getItem("selectedSocialAccountId") ||
           userDetails.socialAccounts.find(
-            (account) => account.provider !== "google"
+            (account: any) => account.provider !== "google"
           )?.id,
-        currentTeamId,
+        currentTeamId: currentTeamId ?? undefined,
         isLoading: false,
       });
     } catch (error) {
@@ -434,9 +434,9 @@ export function UserAccountProvider({
         currentSocialAccountId:
           localStorage.getItem("selectedSocialAccountId") ||
           userDetails.socialAccounts.find(
-            (account) => account.provider !== "google"
+            (account: any) => account.provider !== "google"
           )?.id,
-        currentTeamId,
+        currentTeamId: currentTeamId ?? undefined,
         isLoading: false,
       });
     } catch (error) {

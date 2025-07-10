@@ -1,7 +1,7 @@
 // /components/editor/SchedulePicker.tsx
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -21,12 +21,20 @@ import {
   Send,
   Check,
   Edit3,
+  ChevronDown,
+  ChevronUp,
+  Settings,
+  Twitter,
+  Linkedin,
+  Instagram,
+  Facebook,
 } from "lucide-react";
 import * as chrono from "chrono-node";
 import { SlotApiService } from "@/utils/slotApiService";
 import type { Slot, Tag } from "@/utils/slotStorage";
 import { format, isAfter, isBefore } from "date-fns";
 import { cn } from "@/utils/ts-merge";
+import { useUserAccount } from "./context/account";
 
 interface SchedulePickerModalProps {
   isOpen: boolean;
@@ -112,6 +120,868 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
   );
 };
 
+// Auto-RT Configuration Modal
+interface AutoRTModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onEnable: () => void;
+}
+
+const AutoRTModal: React.FC<AutoRTModalProps> = ({
+  isOpen,
+  onClose,
+  onEnable,
+}) => {
+  // State for retweet configurations
+  const [retweets, setRetweets] = useState([
+    {
+      id: 1,
+      type: "hours",
+      value: 6,
+      label: "RT after 6 hours",
+      preview: "Sep 17, 3:17 AM, if published now",
+    },
+    {
+      id: 2,
+      type: "days-hours",
+      days: 1,
+      hours: 1,
+      label: "RT 1 days, and 1 hours after original posting time",
+      preview: "Jul 11, 8:01 PM, if published now",
+    },
+    {
+      id: 3,
+      type: "days-time",
+      days: 7,
+      time: "10:30",
+      label: "RT after 7 days, at 10:30",
+      preview: "Jul 17, 10:30 AM, if published now",
+    },
+  ]);
+  const [showAddRetweetMenu, setShowAddRetweetMenu] = useState(false);
+  const [hoveredRetweet, setHoveredRetweet] = useState<number | null>(null);
+
+  const handleCancel = () => {
+    onClose();
+  };
+
+  const handleEnable = () => {
+    onEnable();
+    onClose();
+  };
+
+  const handleResetDefaults = () => {
+    setRetweets([
+      {
+        id: 1,
+        type: "hours",
+        value: 6,
+        label: "RT after 6 hours",
+        preview: "Sep 17, 3:17 AM, if published now",
+      },
+      {
+        id: 2,
+        type: "days-hours",
+        days: 1,
+        hours: 1,
+        label: "RT 1 days, and 1 hours after original posting time",
+        preview: "Jul 11, 8:01 PM, if published now",
+      },
+      {
+        id: 3,
+        type: "days-time",
+        days: 7,
+        time: "10:30",
+        label: "RT after 7 days, at 10:30",
+        preview: "Jul 17, 10:30 AM, if published now",
+      },
+    ]);
+  };
+
+  const generateId = () => Math.max(...retweets.map((r) => r.id), 0) + 1;
+
+  const handleAddRetweetOption = (option: string) => {
+    const newId = generateId();
+    let newRetweet;
+
+    switch (option) {
+      case "hours":
+        newRetweet = {
+          id: newId,
+          type: "hours",
+          value: 12,
+          label: "RT after 12 hours",
+          preview: "Sep 17, 3:17 PM, if published now",
+        };
+        break;
+      case "days-posting-time":
+        newRetweet = {
+          id: newId,
+          type: "days-hours",
+          days: 2,
+          hours: 0,
+          label: "RT 2 days, and 0 hours after original posting time",
+          preview: "Jul 13, 7:01 AM, if published now",
+        };
+        break;
+      case "days-specific-time":
+        newRetweet = {
+          id: newId,
+          type: "days-time",
+          days: 3,
+          time: "14:00",
+          label: "RT after 3 days, at 14:00",
+          preview: "Jul 14, 2:00 PM, if published now",
+        };
+        break;
+      default:
+        return;
+    }
+
+    setRetweets([...retweets, newRetweet]);
+    setShowAddRetweetMenu(false);
+  };
+
+  const handleDeleteRetweet = (id: number) => {
+    setRetweets(retweets.filter((rt) => rt.id !== id));
+  };
+
+  const handleRetweetChange = (id: number, field: string, value: any) => {
+    setRetweets(
+      retweets.map((rt) => {
+        if (rt.id === id) {
+          const updated = { ...rt, [field]: value };
+          // Update label based on type
+          if (updated.type === "hours") {
+            updated.label = `RT after ${updated.value} hours`;
+          } else if (updated.type === "days-hours") {
+            updated.label = `RT ${updated.days} days, and ${updated.hours} hours after original posting time`;
+          } else if (updated.type === "days-time") {
+            updated.label = `RT after ${updated.days} days, at ${updated.time}`;
+          }
+          return updated;
+        }
+        return rt;
+      })
+    );
+  };
+
+  const renderRetweetItem = (retweet: any) => {
+    return (
+      <div
+        key={retweet.id}
+        className="flex items-center gap-4 group"
+        onMouseEnter={() => setHoveredRetweet(retweet.id)}
+        onMouseLeave={() => setHoveredRetweet(null)}
+      >
+        <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center">
+          <RefreshCw className="w-4 h-4 text-blue-400" />
+        </div>
+        <div className="flex-1">
+          {retweet.type === "hours" && (
+            <div className="flex items-center gap-2">
+              <p className="text-white font-medium">RT after</p>
+              <input
+                type="number"
+                value={retweet.value}
+                onChange={(e) =>
+                  handleRetweetChange(
+                    retweet.id,
+                    "value",
+                    parseInt(e.target.value) || 0
+                  )
+                }
+                className="w-16 px-2 py-1 bg-neutral-800 border border-neutral-600 rounded text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                min="1"
+                max="24"
+              />
+              <p className="text-white font-medium">hours</p>
+            </div>
+          )}
+
+          {retweet.type === "days-hours" && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="text-white font-medium">RT</p>
+              <input
+                type="number"
+                value={retweet.days}
+                onChange={(e) =>
+                  handleRetweetChange(
+                    retweet.id,
+                    "days",
+                    parseInt(e.target.value) || 0
+                  )
+                }
+                className="w-12 px-2 py-1 bg-neutral-800 border border-neutral-600 rounded text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                min="0"
+              />
+              <p className="text-white font-medium">days, and</p>
+              <input
+                type="number"
+                value={retweet.hours}
+                onChange={(e) =>
+                  handleRetweetChange(
+                    retweet.id,
+                    "hours",
+                    parseInt(e.target.value) || 0
+                  )
+                }
+                className="w-12 px-2 py-1 bg-neutral-800 border border-neutral-600 rounded text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                min="0"
+                max="23"
+              />
+              <p className="text-white font-medium">
+                hours after original posting time
+              </p>
+            </div>
+          )}
+
+          {retweet.type === "days-time" && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="text-white font-medium">RT after</p>
+              <input
+                type="number"
+                value={retweet.days}
+                onChange={(e) =>
+                  handleRetweetChange(
+                    retweet.id,
+                    "days",
+                    parseInt(e.target.value) || 0
+                  )
+                }
+                className="w-12 px-2 py-1 bg-neutral-800 border border-neutral-600 rounded text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                min="0"
+              />
+              <p className="text-white font-medium">days, at</p>
+              <input
+                type="time"
+                value={retweet.time}
+                onChange={(e) =>
+                  handleRetweetChange(retweet.id, "time", e.target.value)
+                }
+                className="px-2 py-1 bg-neutral-800 border border-neutral-600 rounded text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          )}
+
+          <p className="text-neutral-400 text-sm mt-1">{retweet.preview}</p>
+        </div>
+
+        {/* Delete button on hover */}
+        {hoveredRetweet === retweet.id && (
+          <button
+            onClick={() => handleDeleteRetweet(retweet.id)}
+            className="w-6 h-6 rounded-full bg-red-500/20 hover:bg-red-500/30 flex items-center justify-center transition-colors"
+          >
+            <svg
+              className="w-4 h-4 text-red-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleCancel}>
+      <DialogContent className="sm:max-w-lg rounded-xl border border-neutral-800 bg-gradient-to-b from-neutral-900 to-neutral-950 shadow-2xl p-0 overflow-hidden max-h-[85vh]">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-semibold text-white p-4">
+            Auto-Retweet
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="p-6 max-h-[60vh] overflow-y-auto">
+          <div className="space-y-6">
+            {/* Description */}
+            <div className="space-y-3">
+              <p className="text-neutral-300 leading-relaxed">
+                Auto-RTs automatically retweet your post after publish so it
+                reaches more of your followers. They are automatically removed
+                after 12 hours.{" "}
+                <a
+                  href="#"
+                  className="text-blue-400 hover:text-blue-300 underline"
+                >
+                  Learn more.
+                </a>
+              </p>
+
+              <button className="inline-flex items-center text-sm text-neutral-400 hover:text-blue-400 transition-colors">
+                <Settings className="w-4 h-4 mr-2" />
+                Edit default settings
+              </button>
+            </div>
+
+            {/* Timeline */}
+            <div className="space-y-4">
+              {/* Post gets published */}
+              <div className="flex items-center gap-4">
+                <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
+                  <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                </div>
+                <div className="flex-1">
+                  <p className="text-white font-medium">Post gets published</p>
+                </div>
+              </div>
+
+              {/* Dynamic Retweet Items */}
+              {retweets.map(renderRetweetItem)}
+
+              {/* Add a retweet */}
+              <div className="flex items-center gap-4 relative">
+                <div className="w-8 h-8 rounded-full bg-neutral-700/50 border-2 border-dashed border-neutral-600 flex items-center justify-center">
+                  <Plus className="w-4 h-4 text-neutral-400" />
+                </div>
+                <div className="flex-1">
+                  <button
+                    onClick={() => setShowAddRetweetMenu(!showAddRetweetMenu)}
+                    className="text-neutral-400 hover:text-white transition-colors font-medium"
+                  >
+                    Add a retweet
+                  </button>
+                </div>
+
+                {/* Add Retweet Dropdown Menu */}
+                {showAddRetweetMenu && (
+                  <div className="absolute top-full left-12 mt-2 bg-neutral-800 border border-neutral-700 rounded-lg shadow-xl z-50 min-w-[280px]">
+                    <div className="py-2">
+                      <button
+                        onClick={() => handleAddRetweetOption("hours")}
+                        className="w-full px-4 py-3 text-left text-white hover:bg-neutral-700 transition-colors flex items-center gap-3"
+                      >
+                        <RefreshCw className="w-4 h-4 text-blue-400" />
+                        Add after hours
+                      </button>
+                      <button
+                        onClick={() =>
+                          handleAddRetweetOption("days-posting-time")
+                        }
+                        className="w-full px-4 py-3 text-left text-white hover:bg-neutral-700 transition-colors flex items-center gap-3"
+                      >
+                        <RefreshCw className="w-4 h-4 text-blue-400" />
+                        Add after days, at posting time
+                      </button>
+                      <button
+                        onClick={() =>
+                          handleAddRetweetOption("days-specific-time")
+                        }
+                        className="w-full px-4 py-3 text-left text-white hover:bg-neutral-700 transition-colors flex items-center gap-3"
+                      >
+                        <RefreshCw className="w-4 h-4 text-blue-400" />
+                        Add after days, at a specific time
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between p-6 border-t border-neutral-800 bg-neutral-950">
+          <button
+            onClick={handleResetDefaults}
+            className="text-neutral-400 hover:text-white transition-colors text-sm font-medium"
+          >
+            Reset to defaults
+          </button>
+          <div className="flex gap-3">
+            <button
+              onClick={handleCancel}
+              className="px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:text-white"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleEnable}
+              className="px-6 py-2.5 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors shadow-md hover:shadow-lg"
+            >
+              Enable auto-retweet
+            </button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// Staggered Posting Configuration Modal
+interface StaggeredPostingModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onEnable: () => void;
+}
+
+const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
+  isOpen,
+  onClose,
+  onEnable,
+}) => {
+  const [offsetType, setOffsetType] = useState<"minutes" | "hours" | "days">(
+    "minutes"
+  );
+  const [offsetValue, setOffsetValue] = useState(5);
+
+  const handleCancel = () => {
+    onClose();
+  };
+
+  const handleEnable = () => {
+    onEnable();
+    onClose();
+  };
+
+  const handleResetDefaults = () => {
+    setOffsetType("minutes");
+    setOffsetValue(5);
+  };
+
+  const getOffsetOptions = () => {
+    switch (offsetType) {
+      case "minutes":
+        return Array.from({ length: 12 }, (_, i) => (i + 1) * 5); // 5, 10, 15, ..., 60
+      case "hours":
+        return Array.from({ length: 24 }, (_, i) => i + 1); // 1, 2, 3, ..., 24
+      case "days":
+        return Array.from({ length: 7 }, (_, i) => i + 1); // 1, 2, 3, ..., 7
+      default:
+        return [5];
+    }
+  };
+
+  const getPreviewText = () => {
+    const unit =
+      offsetType === "minutes" ? "min" : offsetType === "hours" ? "hr" : "day";
+    const plural = offsetValue > 1 && offsetType !== "minutes" ? "s" : "";
+    return `Posts will be published randomly between 0-${offsetValue} ${unit}${plural} after scheduled time`;
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleCancel}>
+      <DialogContent className="sm:max-w-lg rounded-xl border border-neutral-800 bg-gradient-to-b from-neutral-900 to-neutral-950 shadow-2xl p-0 overflow-hidden max-h-[85vh]">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-semibold text-white p-4">
+            Staggered Posting
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="p-6 max-h-[60vh] overflow-y-auto">
+          <div className="space-y-6">
+            {/* Description */}
+            <div className="space-y-3">
+              <h3 className="text-lg font-medium text-white">
+                Natural Posting Times
+              </h3>
+              <p className="text-neutral-300 leading-relaxed">
+                Make your scheduled posts appear more natural and organic by
+                publishing them with a random offset between 0 and your selected
+                time range after the scheduled time.
+              </p>
+
+              <div className="bg-blue-900/20 border border-blue-700/30 rounded-lg p-3 mt-3">
+                <p className="text-blue-300 text-sm">
+                  <strong>Thread posting:</strong> When posting a thread, each
+                  post will get a random offset from the previous post's actual
+                  publish time.
+                </p>
+                <p className="text-blue-200 text-xs mt-2 opacity-80">
+                  Example: Post 1 at 2:00 PM + 3 min = 2:03 PM, then Post 2
+                  waits until 2:03 PM + random offset.
+                </p>
+              </div>
+            </div>
+
+            {/* Offset Configuration */}
+            <div className="space-y-4">
+              <h4 className="text-white font-medium">Publishing Offset</h4>
+
+              <div className="grid grid-cols-2 gap-4">
+                {/* Offset Type Dropdown */}
+                <div className="space-y-2">
+                  <label className="text-sm text-neutral-400">Time Unit</label>
+                  <select
+                    value={offsetType}
+                    onChange={(e) => {
+                      setOffsetType(
+                        e.target.value as "minutes" | "hours" | "days"
+                      );
+                      setOffsetValue(1);
+                    }}
+                    className="w-full bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="minutes">Minutes</option>
+                    <option value="hours">Hours</option>
+                    <option value="days">Days</option>
+                  </select>
+                </div>
+
+                {/* Offset Value Dropdown */}
+                <div className="space-y-2">
+                  <label className="text-sm text-neutral-400">Amount</label>
+                  <select
+                    value={offsetValue}
+                    onChange={(e) => setOffsetValue(Number(e.target.value))}
+                    className="w-full bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {getOffsetOptions().map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Preview */}
+              <div className="bg-neutral-900/50 border border-neutral-700 rounded-lg p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center">
+                    <Clock className="w-4 h-4 text-blue-400" />
+                  </div>
+                  <div>
+                    <p className="text-white font-medium">Preview</p>
+                    <p className="text-neutral-400 text-sm">
+                      Posts will be published {offsetValue} {offsetType} after
+                      scheduled time.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Example Timeline */}
+              <div className="bg-neutral-900/30 border border-neutral-700 rounded-lg p-4">
+                <h5 className="text-white font-medium mb-3">
+                  Example Timeline
+                </h5>
+                <div className="space-y-3 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-neutral-400">Scheduled for:</span>
+                    <span className="text-white font-mono">Today, 2:00 PM</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-neutral-400">
+                      Will publish between:
+                    </span>
+                    <span className="text-green-400 font-mono">
+                      {offsetType === "minutes"
+                        ? `2:00 PM - 2:${offsetValue.toString().padStart(2, "0")} PM`
+                        : offsetType === "hours"
+                          ? `2:00 PM - ${2 + offsetValue}:00 PM`
+                          : `Today - ${offsetValue} day${offsetValue > 1 ? "s" : ""} later`}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between p-6 border-t border-neutral-800 bg-neutral-950">
+          <button
+            onClick={handleResetDefaults}
+            className="text-neutral-400 hover:text-white transition-colors text-sm font-medium"
+          >
+            Reset to defaults
+          </button>
+          <div className="flex gap-3">
+            <button
+              onClick={handleCancel}
+              className="px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:text-white"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleEnable}
+              className="px-6 py-2.5 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors shadow-md hover:shadow-lg"
+            >
+              Enable staggered posting
+            </button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// Cross Posting Configuration Modal
+interface CrossPostingModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onEnable: () => void;
+}
+
+const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
+  isOpen,
+  onClose,
+  onEnable,
+}) => {
+  const { socialAccountTeamMemberships } = useUserAccount();
+  const [selectedTeams, setSelectedTeams] = useState<Set<string>>(new Set());
+
+  // Helper function to get provider icon
+  const getProviderIcon = (provider: string) => {
+    switch (provider.toLowerCase()) {
+      case "twitter":
+        return <Twitter className="w-3 h-3 text-white" />;
+      case "linkedin":
+        return <Linkedin className="w-3 h-3 text-white" />;
+      case "instagram":
+        return <Instagram className="w-3 h-3 text-white" />;
+      case "facebook":
+        return <Facebook className="w-3 h-3 text-white" />;
+      default:
+        return <div className="w-3 h-3 bg-neutral-500 rounded-full" />;
+    }
+  };
+
+  // Helper function to get provider background color
+  const getProviderBgColor = (provider: string) => {
+    switch (provider.toLowerCase()) {
+      case "twitter":
+        return "bg-blue-500";
+      case "linkedin":
+        return "bg-blue-600";
+      case "instagram":
+        return "bg-gradient-to-br from-purple-500 to-pink-500";
+      case "facebook":
+        return "bg-blue-700";
+      default:
+        return "bg-neutral-600";
+    }
+  };
+
+  const handleCancel = () => {
+    onClose();
+  };
+
+  const handleEnable = () => {
+    onEnable();
+    onClose();
+  };
+
+  const handleResetDefaults = () => {
+    setSelectedTeams(new Set());
+  };
+
+  const handleTeamToggle = (teamId: string) => {
+    setSelectedTeams((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(teamId)) {
+        newSet.delete(teamId);
+      } else {
+        newSet.add(teamId);
+      }
+      return newSet;
+    });
+  };
+
+  // Get all teams where user has at least editor role
+  const availableTeams =
+    socialAccountTeamMemberships?.flatMap((membership) =>
+      membership.teams
+        .filter((team) =>
+          ["editor", "admin", "owner"].includes(team.role.toLowerCase())
+        )
+        .map((team) => ({
+          ...team,
+          socialAccount: membership.socialAccount,
+        }))
+    ) || [];
+
+  // Remove duplicates by team ID
+  const uniqueTeams = availableTeams.filter(
+    (team, index, self) => index === self.findIndex((t) => t.id === team.id)
+  );
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleCancel}>
+      <DialogContent className="sm:max-w-lg rounded-xl border border-neutral-800 bg-gradient-to-b from-neutral-900 to-neutral-950 shadow-2xl p-0 overflow-hidden max-h-[85vh]">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-semibold text-white p-4">
+            Cross Posting
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="p-6 max-h-[60vh] overflow-y-auto">
+          <div className="space-y-6">
+            {/* Description */}
+            <div className="space-y-3">
+              <h3 className="text-lg font-medium text-white">
+                Multi-Platform Publishing
+              </h3>
+              <p className="text-neutral-300 leading-relaxed">
+                Publish your content simultaneously across multiple teams and
+                platforms to maximize your reach.
+              </p>
+
+              <div className="bg-blue-900/20 border border-blue-700/30 rounded-lg p-3 mt-3">
+                <p className="text-blue-300 text-sm">
+                  <strong>Note:</strong> Only teams where you have editor
+                  permissions or higher are shown. Content will be published to
+                  all selected teams at the same time.
+                </p>
+              </div>
+            </div>
+
+            {/* Team Selection */}
+            <div className="space-y-4">
+              <h4 className="text-white font-medium">
+                Select Teams ({selectedTeams.size} selected)
+              </h4>
+
+              {uniqueTeams.length === 0 ? (
+                <div className="text-center py-8 text-neutral-400">
+                  <p className="text-sm">
+                    No teams with editor permissions found.
+                  </p>
+                  <p className="text-xs mt-1">
+                    You need at least editor role to cross-post to a team.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3 max-h-64 overflow-y-auto">
+                  {uniqueTeams.map((team) => {
+                    const isSelected = selectedTeams.has(team.id);
+                    const isOwner = team.role.toLowerCase() === "owner";
+                    const displayAccount = isOwner
+                      ? team.socialAccount
+                      : team.ownerSocialAccount || team.socialAccount;
+
+                    return (
+                      <div
+                        key={team.id}
+                        className={`flex items-center justify-between p-4 rounded-lg border transition-all cursor-pointer ${
+                          isSelected
+                            ? "bg-blue-900/20 border-blue-700/50"
+                            : "bg-neutral-900/50 border-neutral-700 hover:border-neutral-600"
+                        }`}
+                        onClick={() => handleTeamToggle(team.id)}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-2">
+                            {displayAccount.profileImageUrl && (
+                              <div className="relative">
+                                <img
+                                  src={displayAccount.profileImageUrl}
+                                  alt={
+                                    (displayAccount.displayName ||
+                                      displayAccount.username) ??
+                                    undefined
+                                  }
+                                  className="w-8 h-8 rounded-full"
+                                />
+                                {/* Provider icon overlay */}
+                                <div
+                                  className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 ${getProviderBgColor(displayAccount.provider)} rounded-full border-2 border-neutral-900 flex items-center justify-center`}
+                                >
+                                  {getProviderIcon(displayAccount.provider)}
+                                </div>
+                              </div>
+                            )}
+                            <div>
+                              <p className="text-white font-medium">
+                                {team.name}
+                              </p>
+                              <p className="text-neutral-400 text-sm">
+                                @{displayAccount.username} • {team.role}
+                                {!isOwner && " (via owner)"}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="relative">
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={isSelected}
+                            onChange={() => handleTeamToggle(team.id)}
+                          />
+                          <div
+                            className={`w-11 h-6 rounded-full shadow-inner transition-colors duration-200 ease-in-out border ${
+                              isSelected
+                                ? "bg-blue-500 border-blue-400"
+                                : "bg-neutral-700 border-neutral-600"
+                            }`}
+                          >
+                            <div
+                              className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${
+                                isSelected ? "translate-x-6" : "translate-x-1"
+                              } translate-y-1`}
+                            ></div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Preview */}
+              {selectedTeams.size > 0 && (
+                <div className="bg-neutral-900/50 border border-neutral-700 rounded-lg p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
+                      <Check className="w-4 h-4 text-green-400" />
+                    </div>
+                    <div>
+                      <p className="text-white font-medium">
+                        Publishing Preview
+                      </p>
+                      <p className="text-neutral-400 text-sm">
+                        Your post will be published to {selectedTeams.size} team
+                        {selectedTeams.size > 1 ? "s" : ""} simultaneously
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between p-6 border-t border-neutral-800 bg-neutral-950">
+          <button
+            onClick={handleResetDefaults}
+            className="text-neutral-400 hover:text-white transition-colors text-sm font-medium"
+          >
+            Clear all
+          </button>
+          <div className="flex gap-3">
+            <button
+              onClick={handleCancel}
+              className="px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:text-white"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleEnable}
+              disabled={selectedTeams.size === 0}
+              className="px-6 py-2.5 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Enable cross posting
+            </button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 const quickOptions = [
   {
     label: "Next available",
@@ -156,14 +1026,38 @@ export default function SchedulePickerModal({
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(true);
   const [slotError, setSlotError] = useState("");
-  const [scrollDateCount, setScrollDateCount] = useState(7);
+  const [scrollDateCount, setScrollDateCount] = useState<number>(7);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Keep track of scroll position to restore it after a re-render
+  const scrollPositionRef = useRef<number>(0);
   const [tags, setTags] = useState<Tag[]>([]);
   const [currentTeamId, setCurrentTeamId] = useState<string | null>(null);
 
   // New state for confirmation step
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
+
+  // Collapsible sections state
+  const [quickOptionsExpanded, setQuickOptionsExpanded] = useState(false);
+  const [slotsExpanded, setSlotsExpanded] = useState(false);
+  const [advancedExpanded, setAdvancedExpanded] = useState(false);
+
+  // Advanced settings toggle states
+  const [staggeredPosting, setStaggeredPosting] = useState(false);
+  const [crossPosting, setCrossPosting] = useState(false);
+  const [autoRT, setAutoRT] = useState(false);
+  const [autoPlug, setAutoPlug] = useState(false);
+  const [autoDM, setAutoDM] = useState(false);
+
+  // Auto-RT modal state
+  const [showAutoRTModal, setShowAutoRTModal] = useState(false);
+  const [showStaggeredPostingModal, setShowStaggeredPostingModal] =
+    useState(false);
+  const [showCrossPostingModal, setShowCrossPostingModal] = useState(false);
+  const [selectedTime, setSelectedTime] = useState<Date | null>(null);
+  const [selectedTimeSource, setSelectedTimeSource] = useState<
+    "slot" | "custom" | null
+  >(null);
 
   // Set team context from props
   useEffect(() => {
@@ -210,8 +1104,33 @@ export default function SchedulePickerModal({
       setShowConfirmation(false);
       setScrollDateCount(7); // Reset scroll
       setCurrentTeamId(null);
+      setQuickOptionsExpanded(false);
+      setSlotsExpanded(false);
+      setAdvancedExpanded(false);
+      // Reset toggle states
+      setStaggeredPosting(false);
+      setCrossPosting(false);
+      setAutoRT(false);
+      setAutoPlug(false);
+      setAutoDM(false);
+      // Reset modal states
+      setShowAutoRTModal(false);
+      setShowStaggeredPostingModal(false);
+      setShowCrossPostingModal(false);
+      setSelectedTime(null);
+      setSelectedTimeSource(null);
     }
   }, [isOpen]);
+
+  // Handle Auto-RT enable/disable
+  const handleAutoRTEnable = () => {
+    setAutoRT(true);
+  };
+
+  const handleAutoRTCancel = () => {
+    setShowAutoRTModal(false);
+    // Don't enable if it wasn't already enabled
+  };
 
   // Infinite scroll: load more days when near bottom
   const handleScroll = () => {
@@ -246,9 +1165,20 @@ export default function SchedulePickerModal({
 
   // Handle time selection (show confirmation instead of immediate scheduling)
   const handleTimeSelection = (date: Date) => {
-    setSelectedDate(date);
-    setShowConfirmation(true);
+    if (scrollRef.current) {
+      scrollPositionRef.current = scrollRef.current.scrollTop;
+    }
+    setSelectedTime(date);
+    setSelectedTimeSource("slot");
+    setCustomTimeError("");
   };
+
+  // Restore scroll position after selection to avoid jump
+  useLayoutEffect(() => {
+    if (scrollRef.current && typeof scrollPositionRef.current === "number") {
+      scrollRef.current.scrollTop = scrollPositionRef.current;
+    }
+  }, [selectedTime]);
 
   // Handle final confirmation
   const handleConfirmSchedule = () => {
@@ -262,36 +1192,45 @@ export default function SchedulePickerModal({
   // Handle editing (go back to selection)
   const handleEditTime = () => {
     setShowConfirmation(false);
-    setSelectedDate(null);
+    // Keep the selectedDate as selectedTime for editing
+    if (selectedDate) {
+      setSelectedTime(selectedDate);
+      setSelectedTimeSource("slot");
+    }
   };
 
   // Handle custom time submit
   const handleCustomTimeSubmit = () => {
-    if (!customTimeInput.trim()) return;
+    if (!customTimeInput.trim()) {
+      setCustomTimeError("Please enter a time");
+      return;
+    }
 
-    setCustomTimeError("");
     try {
-      // Use chrono to parse natural language dates
-      const parsedDate = chrono.parseDate(customTimeInput);
+      const now = new Date();
+      const results = chrono.parse(customTimeInput, now, { forwardDate: true });
 
-      if (!parsedDate) {
+      if (results.length === 0) {
         setCustomTimeError(
-          "Could not parse your input. Try 'tomorrow at 3pm' or '10/6/25 10pm'."
+          "I couldn't understand that time. Try something like 'tomorrow at 3pm' or 'next Friday 10:30'"
         );
         return;
       }
 
-      if (isBefore(parsedDate, new Date())) {
-        setCustomTimeError("Cannot schedule for a past time.");
+      const parsedDate = results[0].start.date();
+
+      if (isBefore(parsedDate, now)) {
+        setCustomTimeError("Please choose a future time");
         return;
       }
 
-      handleTimeSelection(parsedDate);
-      setCustomTimeInput("");
+      // Only select the time, don't proceed
+      setSelectedTime(parsedDate);
+      setSelectedTimeSource("custom");
+      setCustomTimeError("");
     } catch (error) {
-      console.error("Error parsing custom time:", error);
       setCustomTimeError(
-        "Could not parse your input. Try 'tomorrow at 3pm' or '10/6/25 10pm'."
+        "I couldn't understand that time. Try something like 'tomorrow at 3pm' or 'next Friday 10:30'"
       );
     }
   };
@@ -308,12 +1247,17 @@ export default function SchedulePickerModal({
 
   // Handle modal close
   const handleClose = () => {
-    if (showConfirmation) {
-      setShowConfirmation(false);
-      setSelectedDate(null);
-    } else {
-      onClose();
-    }
+    setShowConfirmation(false);
+    setSelectedDate(null);
+    setCustomTimeInput("");
+    setCustomTimeError("");
+    setSelectedTime(null);
+    setSelectedTimeSource(null);
+    // Reset modal states
+    setShowAutoRTModal(false);
+    setShowStaggeredPostingModal(false);
+    setShowCrossPostingModal(false);
+    onClose();
   };
 
   // Retry loading slots with current team context
@@ -357,6 +1301,14 @@ export default function SchedulePickerModal({
   // Show team context info if available
   const showTeamInfo = currentTeamId && !loadingSlots;
 
+  const handleScheduleClick = () => {
+    if (selectedTime) {
+      setSelectedDate(selectedTime);
+      setShowConfirmation(true);
+      setCustomTimeInput("");
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent
@@ -390,7 +1342,7 @@ export default function SchedulePickerModal({
           />
         ) : (
           <>
-            <div className="px-6 py-4 space-y-6">
+            <div className="px-6 space-y-4 max-h-[60vh] overflow-y-auto pb-6">
               {/* Custom Time Input */}
               <div className="space-y-3">
                 <label className="block text-sm font-medium text-white">
@@ -401,7 +1353,12 @@ export default function SchedulePickerModal({
                     <input
                       type="text"
                       value={customTimeInput}
-                      onChange={(e) => setCustomTimeInput(e.target.value)}
+                      onChange={(e) => {
+                        setCustomTimeInput(e.target.value);
+                        setCustomTimeError("");
+                        setSelectedTime(null);
+                        setSelectedTimeSource(null);
+                      }}
                       onKeyDown={handleCustomTimeKeyDown}
                       placeholder="e.g. tomorrow at 3pm, next Friday 10:30, in 2 hours"
                       className={cn(
@@ -422,172 +1379,533 @@ export default function SchedulePickerModal({
                     disabled={!customTimeInput.trim()}
                     className="inline-flex items-center justify-center rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
                   >
-                    <Send className="w-4 h-4" />
+                    <Check className="w-4 h-4" />
                   </button>
                 </div>
               </div>
 
-              {/* Quick Options */}
-              <div className="space-y-3">
-                <label className="block text-sm font-medium text-white">
-                  Quick options
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {quickOptions.map((opt) => (
-                    <button
-                      key={opt.label}
-                      onClick={() => handleTimeSelection(opt.getTime())}
-                      className="rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 hover:bg-neutral-800 hover:border-neutral-600 hover:text-white transition-all px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm hover:shadow-md"
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Available Slots */}
-              <div className="space-y-3">
-                <label className="block text-sm font-medium text-white">
-                  Available time slots
-                  {!currentTeamId && (
-                    <span className="text-red-400 text-xs ml-2">
-                      (No team selected)
-                    </span>
-                  )}
-                </label>
-                <div
-                  ref={scrollRef}
-                  onScroll={handleScroll}
-                  className="max-h-80 overflow-y-auto rounded-lg border border-neutral-800 bg-neutral-900/30"
+              {/* Quick Options - Collapsible */}
+              <div className="space-y-4">
+                <button
+                  onClick={() => setQuickOptionsExpanded(!quickOptionsExpanded)}
+                  className="flex items-center justify-between w-full text-left group"
                 >
-                  {loadingSlots ? (
-                    <div className="flex justify-center items-center h-32 text-neutral-400">
-                      <Loader2 className="animate-spin w-5 h-5 mr-2" />
-                      Loading available slots...
-                    </div>
-                  ) : slotError ? (
-                    <div className="flex flex-col justify-center items-center h-32 text-red-400 px-4">
-                      <AlertCircle className="w-5 h-5 mb-2" />
-                      <p className="text-center text-sm">{slotError}</p>
-                      <button
-                        onClick={retryLoadingSlots}
-                        className="mt-2 text-xs text-blue-400 hover:text-blue-300 underline"
-                      >
-                        Try again
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="p-4 space-y-6">
-                      {dates.map((date) => {
-                        const slotsForDate = getSlotsForDate(date);
-                        if (slotsForDate.length === 0) return null;
+                  <label className="flex items-center text-sm font-medium text-white group-hover:text-blue-400 transition-colors">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Quick options
+                  </label>
+                  <div className="flex items-center">
+                    {quickOptionsExpanded ? (
+                      <ChevronUp className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                    )}
+                  </div>
+                </button>
+
+                {quickOptionsExpanded && (
+                  <div className="space-y-4 transition-all duration-200 ease-in-out">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {quickOptions.map((opt) => {
+                        const optTime = opt.getTime();
+                        const isSelected =
+                          selectedTime &&
+                          selectedTimeSource === "slot" &&
+                          selectedTime.getTime() === optTime.getTime();
 
                         return (
-                          <div key={date.toISOString()}>
-                            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-neutral-800">
-                              <Calendar className="w-4 h-4 text-blue-400" />
-                              <span className="text-white font-medium">
-                                {format(date, "EEEE, MMMM d")}
-                              </span>
-                            </div>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                              {slotsForDate.map((slot) => {
-                                const [hour, minute] = slot.startTime
-                                  .split(":")
-                                  .map(Number);
-                                const slotDate = new Date(date);
-                                slotDate.setHours(hour, minute, 0, 0);
-                                const tag = getTagInfo(slot.tag);
-
-                                return (
-                                  <button
-                                    key={
-                                      slot.id +
-                                      slot.startTime +
-                                      (slot.specificDate || "")
-                                    }
-                                    onClick={() =>
-                                      handleTimeSelection(slotDate)
-                                    }
-                                    className={cn(
-                                      "group relative rounded-lg bg-neutral-900 border border-neutral-700 hover:border-blue-500 hover:bg-neutral-800 transition-all p-3 text-left focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm hover:shadow-md",
-                                      !slot.isRecurring && "border-green-600/50"
-                                    )}
-                                  >
-                                    <div className="flex items-center justify-between mb-2">
-                                      <span className="font-mono text-sm font-medium text-white">
-                                        {format(slotDate, "h:mm a")}
-                                      </span>
-                                      <div className="flex items-center">
-                                        {slot.isRecurring ? (
-                                          <RefreshCw className="w-3 h-3 text-blue-400" />
-                                        ) : (
-                                          <CalendarPlus className="w-3 h-3 text-green-400" />
-                                        )}
-                                      </div>
-                                    </div>
-                                    <div
-                                      className="flex items-center gap-1 text-xs px-2 py-1 rounded-full border"
-                                      style={{
-                                        backgroundColor: tag
-                                          ? `${tag.color}15`
-                                          : "#1f2937",
-                                        color: tag ? tag.color : "#9ca3af",
-                                        borderColor: tag
-                                          ? `${tag.color}40`
-                                          : "#374151",
-                                      }}
-                                    >
-                                      <span
-                                        className="w-2 h-2 rounded-full"
-                                        style={{
-                                          backgroundColor: tag
-                                            ? tag.color
-                                            : "#9ca3af",
-                                        }}
-                                      />
-                                      <span className="truncate font-medium">
-                                        {tag ? tag.name : "Free slot"}
-                                      </span>
-                                    </div>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
+                          <button
+                            key={opt.label}
+                            onClick={() => handleTimeSelection(optTime)}
+                            className={cn(
+                              "rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 hover:bg-neutral-800 hover:border-neutral-600 hover:text-white transition-all px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm hover:shadow-md",
+                              isSelected &&
+                                "border-blue-500 bg-blue-500/10 text-blue-400 ring-2 ring-blue-500/20"
+                            )}
+                          >
+                            {opt.label}
+                          </button>
                         );
                       })}
-                      {dates.every(
-                        (date) => getSlotsForDate(date).length === 0
-                      ) && (
-                        <div className="text-center py-8 text-neutral-400">
-                          <Calendar className="w-8 h-8 mx-auto mb-3 opacity-50" />
-                          <p className="text-sm">
-                            No available time slots found for this team.
-                          </p>
-                          <p className="text-xs mt-1">
-                            Try using custom time instead or contact your team
-                            admin to set up slots.
-                          </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Available Slots - Collapsible */}
+              <div className="space-y-4">
+                <button
+                  onClick={() => setSlotsExpanded(!slotsExpanded)}
+                  className="flex items-center justify-between w-full text-left group"
+                >
+                  <label className="flex items-center text-sm font-medium text-white group-hover:text-blue-400 transition-colors">
+                    <Calendar className="w-4 h-4 mr-2" />
+                    Available time slots
+                    {!currentTeamId && (
+                      <span className="text-red-400 text-xs ml-2">
+                        (No team selected)
+                      </span>
+                    )}
+                  </label>
+                  <div className="flex items-center">
+                    {slotsExpanded ? (
+                      <ChevronUp className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                    )}
+                  </div>
+                </button>
+
+                {slotsExpanded && (
+                  <div className="space-y-4 transition-all duration-200 ease-in-out">
+                    <div
+                      ref={scrollRef}
+                      onScroll={handleScroll}
+                      className="max-h-[300px] overflow-y-auto rounded-lg border border-neutral-800 bg-neutral-900/30 scrollbar-thin scrollbar-thumb-neutral-700 scrollbar-track-neutral-800"
+                      style={{ minHeight: "200px" }}
+                    >
+                      {loadingSlots ? (
+                        <div className="flex justify-center items-center h-32 text-neutral-400">
+                          <Loader2 className="animate-spin w-5 h-5 mr-2" />
+                          Loading available slots...
+                        </div>
+                      ) : slotError ? (
+                        <div className="flex flex-col justify-center items-center h-32 text-red-400 px-4">
+                          <AlertCircle className="w-5 h-5 mb-2" />
+                          <p className="text-center text-sm">{slotError}</p>
+                          <button
+                            onClick={retryLoadingSlots}
+                            className="mt-2 text-xs text-blue-400 hover:text-blue-300 underline"
+                          >
+                            Try again
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="p-4 space-y-6">
+                          {dates.map((date) => {
+                            const slotsForDate = getSlotsForDate(date);
+                            if (slotsForDate.length === 0) return null;
+
+                            return (
+                              <div key={date.toISOString()}>
+                                <div className="flex items-center gap-2 mb-3 pb-2 border-b border-neutral-800">
+                                  <Calendar className="w-4 h-4 text-blue-400" />
+                                  <span className="text-white font-medium">
+                                    {format(date, "EEEE, MMMM d")}
+                                  </span>
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                  {slotsForDate.map((slot) => {
+                                    const [hour, minute] = slot.startTime
+                                      .split(":")
+                                      .map(Number);
+                                    const slotDate = new Date(date);
+                                    slotDate.setHours(hour, minute, 0, 0);
+                                    const tag = getTagInfo(slot.tag);
+
+                                    return (
+                                      <button
+                                        key={
+                                          slot.id +
+                                          slot.startTime +
+                                          (slot.specificDate || "")
+                                        }
+                                        onClick={() =>
+                                          handleTimeSelection(slotDate)
+                                        }
+                                        className={cn(
+                                          "group relative rounded-lg bg-neutral-900 border border-neutral-700 hover:border-blue-500 hover:bg-neutral-800 transition-all p-3 text-left focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm hover:shadow-md",
+                                          !slot.isRecurring &&
+                                            "border-green-600/50",
+                                          selectedTime &&
+                                            selectedTimeSource === "slot" &&
+                                            selectedTime.getTime() ===
+                                              slotDate.getTime() &&
+                                            "border-blue-500 bg-blue-500/10 ring-2 ring-blue-500/20"
+                                        )}
+                                      >
+                                        <div className="flex items-center justify-between mb-2">
+                                          <span className="font-mono text-sm font-medium text-white">
+                                            {format(slotDate, "h:mm a")}
+                                          </span>
+                                          <div className="flex items-center">
+                                            {slot.isRecurring ? (
+                                              <RefreshCw className="w-3 h-3 text-blue-400" />
+                                            ) : (
+                                              <CalendarPlus className="w-3 h-3 text-green-400" />
+                                            )}
+                                          </div>
+                                        </div>
+                                        <div
+                                          className="flex items-center gap-1 text-xs px-2 py-1 rounded-full border"
+                                          style={{
+                                            backgroundColor: tag
+                                              ? `${tag.color}15`
+                                              : "#1f2937",
+                                            color: tag ? tag.color : "#9ca3af",
+                                            borderColor: tag
+                                              ? `${tag.color}40`
+                                              : "#374151",
+                                          }}
+                                        >
+                                          <span
+                                            className="w-2 h-2 rounded-full"
+                                            style={{
+                                              backgroundColor: tag
+                                                ? tag.color
+                                                : "#9ca3af",
+                                            }}
+                                          />
+                                          <span className="truncate font-medium">
+                                            {tag ? tag.name : "Free slot"}
+                                          </span>
+                                        </div>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })}
+
+                          {/* End of results indicator */}
+                          {scrollDateCount >= 30 && (
+                            <div className="text-center py-6 border-t border-neutral-800">
+                              <div className="text-neutral-500 text-sm">
+                                <Check className="w-4 h-4 mx-auto mb-2 opacity-50" />
+                                You've reached the end (30 days shown)
+                              </div>
+                              <p className="text-xs text-neutral-600 mt-1">
+                                Use custom time for dates beyond this range
+                              </p>
+                            </div>
+                          )}
+
+                          {dates.every(
+                            (date) => getSlotsForDate(date).length === 0
+                          ) && (
+                            <div className="text-center py-8 text-neutral-400">
+                              <Calendar className="w-8 h-8 mx-auto mb-3 opacity-50" />
+                              <p className="text-sm">
+                                No available time slots found for this team.
+                              </p>
+                              <p className="text-xs mt-1">
+                                Try using custom time instead or contact your
+                                team admin to set up slots.
+                              </p>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Advanced Settings - Collapsible */}
+              <div className="space-y-4">
+                <button
+                  onClick={() => setAdvancedExpanded(!advancedExpanded)}
+                  className="flex items-center justify-between w-full text-left group"
+                >
+                  <label className="flex items-center text-sm font-medium text-white group-hover:text-blue-400 transition-colors">
+                    <Settings className="w-4 h-4 mr-2" />
+                    Advanced settings
+                  </label>
+                  <div className="flex items-center">
+                    {advancedExpanded ? (
+                      <ChevronUp className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                    )}
+                  </div>
+                </button>
+
+                {advancedExpanded && (
+                  <div className="space-y-4 transition-all duration-200 ease-in-out">
+                    <div className="max-h-80 overflow-y-auto rounded-lg border border-neutral-800 bg-neutral-900/30">
+                      <div className="p-6 space-y-6">
+                        {/* Staggered Posting */}
+                        <div className="space-y-3">
+                          <div className="flex items-center space-x-3">
+                            <div className="flex items-center space-x-2">
+                              <div className="relative">
+                                <input
+                                  type="checkbox"
+                                  id="staggered-posting"
+                                  className="sr-only"
+                                  checked={staggeredPosting}
+                                  onChange={(e) =>
+                                    setStaggeredPosting(e.target.checked)
+                                  }
+                                />
+                                <div
+                                  className={`w-11 h-6 rounded-full shadow-inner transition-colors duration-200 ease-in-out cursor-pointer border ${
+                                    staggeredPosting
+                                      ? "bg-blue-500 border-blue-400"
+                                      : "bg-neutral-700 border-neutral-600"
+                                  }`}
+                                  onClick={() =>
+                                    setStaggeredPosting(!staggeredPosting)
+                                  }
+                                >
+                                  <div
+                                    className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${
+                                      staggeredPosting
+                                        ? "translate-x-6"
+                                        : "translate-x-1"
+                                    } translate-y-1`}
+                                  ></div>
+                                </div>
+                              </div>
+                              <label
+                                htmlFor="staggered-posting"
+                                className="text-sm font-medium text-white cursor-pointer"
+                              >
+                                Staggered Posting
+                              </label>
+                              {staggeredPosting && (
+                                <button
+                                  className="inline-flex items-center justify-center w-5 h-5 rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
+                                  onClick={() => {
+                                    setShowStaggeredPostingModal(true);
+                                  }}
+                                >
+                                  <Edit3 className="w-3 h-3 text-neutral-400 hover:text-white" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <p className="text-xs text-neutral-500 pl-14">
+                            Space out multiple posts across different times
+                          </p>
+                        </div>
+
+                        {/* Cross Posting */}
+                        <div className="space-y-3 pt-4 border-t border-neutral-800">
+                          <div className="flex items-center space-x-3">
+                            <div className="flex items-center space-x-2">
+                              <div className="relative">
+                                <input
+                                  type="checkbox"
+                                  id="cross-posting"
+                                  className="sr-only"
+                                  checked={crossPosting}
+                                  onChange={(e) =>
+                                    setCrossPosting(e.target.checked)
+                                  }
+                                />
+                                <div
+                                  className={`w-11 h-6 rounded-full shadow-inner transition-colors duration-200 ease-in-out cursor-pointer border ${
+                                    crossPosting
+                                      ? "bg-blue-500 border-blue-400"
+                                      : "bg-neutral-700 border-neutral-600"
+                                  }`}
+                                  onClick={() => setCrossPosting(!crossPosting)}
+                                >
+                                  <div
+                                    className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${
+                                      crossPosting
+                                        ? "translate-x-6"
+                                        : "translate-x-1"
+                                    } translate-y-1`}
+                                  ></div>
+                                </div>
+                              </div>
+                              <label
+                                htmlFor="cross-posting"
+                                className="text-sm font-medium text-white cursor-pointer"
+                              >
+                                Cross Posting
+                              </label>
+                              {crossPosting && (
+                                <button
+                                  className="inline-flex items-center justify-center w-5 h-5 rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
+                                  onClick={() => {
+                                    setShowCrossPostingModal(true);
+                                  }}
+                                >
+                                  <Edit3 className="w-3 h-3 text-neutral-400 hover:text-white" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <p className="text-xs text-neutral-500 pl-14">
+                            Post to multiple platforms simultaneously
+                          </p>
+                        </div>
+
+                        {/* Auto Features Row */}
+                        <div className="pt-4 border-t border-neutral-800 pb-8">
+                          <div className="grid grid-cols-3 gap-4">
+                            {/* Auto-RT */}
+                            <div className="space-y-2">
+                              <div className="flex items-center space-x-2">
+                                <div className="relative">
+                                  <input
+                                    type="checkbox"
+                                    id="auto-rt"
+                                    className="sr-only"
+                                    checked={autoRT}
+                                    onChange={(e) =>
+                                      setAutoRT(e.target.checked)
+                                    }
+                                  />
+                                  <div
+                                    className={`w-9 h-5 rounded-full shadow-inner transition-colors duration-200 ease-in-out cursor-pointer border ${
+                                      autoRT
+                                        ? "bg-blue-500 border-blue-400"
+                                        : "bg-neutral-700 border-neutral-600"
+                                    }`}
+                                    onClick={() => setAutoRT(!autoRT)}
+                                  >
+                                    <div
+                                      className={`w-3 h-3 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${
+                                        autoRT
+                                          ? "translate-x-5"
+                                          : "translate-x-1"
+                                      } translate-y-1`}
+                                    ></div>
+                                  </div>
+                                </div>
+                                <label
+                                  htmlFor="auto-rt"
+                                  className="text-xs font-medium text-white cursor-pointer"
+                                >
+                                  Auto-RT
+                                </label>
+                                {autoRT && (
+                                  <button
+                                    className="inline-flex items-center justify-center w-5 h-5 rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
+                                    onClick={() => setShowAutoRTModal(true)}
+                                  >
+                                    <Edit3 className="w-3 h-3 text-neutral-400 hover:text-white" />
+                                  </button>
+                                )}
+                              </div>
+                              <p className="text-xs text-neutral-500">
+                                Auto retweet
+                              </p>
+                            </div>
+
+                            {/* Auto-Plug - Disabled */}
+                            <div className="space-y-2 opacity-50">
+                              <div className="flex items-center space-x-2">
+                                <div className="relative">
+                                  <input
+                                    type="checkbox"
+                                    id="auto-plug"
+                                    className="sr-only"
+                                    checked={false}
+                                    disabled
+                                  />
+                                  <div className="w-9 h-5 bg-neutral-700 border border-neutral-600 rounded-full shadow-inner cursor-not-allowed">
+                                    <div className="w-3 h-3 bg-white rounded-full shadow-md transform translate-x-1 translate-y-1"></div>
+                                  </div>
+                                </div>
+                                <label
+                                  htmlFor="auto-plug"
+                                  className="text-xs font-medium text-neutral-500 cursor-not-allowed"
+                                >
+                                  Auto-Plug
+                                </label>
+                              </div>
+                              <p className="text-xs text-neutral-600">
+                                Coming soon
+                              </p>
+                            </div>
+
+                            {/* Auto-DM - Disabled */}
+                            <div className="space-y-2 opacity-50">
+                              <div className="flex items-center space-x-2">
+                                <div className="relative">
+                                  <input
+                                    type="checkbox"
+                                    id="auto-dm"
+                                    className="sr-only"
+                                    checked={false}
+                                    disabled
+                                  />
+                                  <div className="w-9 h-5 bg-neutral-700 border border-neutral-600 rounded-full shadow-inner cursor-not-allowed">
+                                    <div className="w-3 h-3 bg-white rounded-full shadow-md transform translate-x-1 translate-y-1"></div>
+                                  </div>
+                                </div>
+                                <label
+                                  htmlFor="auto-dm"
+                                  className="text-xs font-medium text-neutral-500 cursor-not-allowed"
+                                >
+                                  Auto-DM
+                                </label>
+                              </div>
+                              <p className="text-xs text-neutral-600">
+                                Coming soon
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
-            <DialogFooter className="px-6 py-4 border-t border-neutral-800 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <DialogFooter className="px-6 py-4 border-t border-neutral-800 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end bg-neutral-950 sticky bottom-0">
+              <div className="text-sm text-neutral-400 sm:mr-auto flex items-center gap-2 min-h-6">
+                {selectedTime && (
+                  <>
+                    <Check className="w-4 h-4 flex-shrink-0 text-green-400" />
+                    {format(selectedTime, "EEE, MMM d, h:mm a")}
+                    {selectedTimeSource === "custom" && (
+                      <span className="italic text-xs">(custom)</span>
+                    )}
+                  </>
+                )}
+              </div>
               <button
                 onClick={onClose}
                 className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black sm:w-auto shadow-sm hover:shadow-md"
               >
                 Cancel
               </button>
+              <button
+                onClick={handleScheduleClick}
+                disabled={!selectedTime}
+                className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black sm:w-auto shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {selectedTime ? "Schedule Post" : "Schedule"}
+              </button>
             </DialogFooter>
           </>
         )}
       </DialogContent>
+
+      {/* Auto-RT Configuration Modal */}
+      <AutoRTModal
+        isOpen={showAutoRTModal}
+        onClose={handleAutoRTCancel}
+        onEnable={handleAutoRTEnable}
+      />
+
+      {/* Staggered Posting Configuration Modal */}
+      <StaggeredPostingModal
+        isOpen={showStaggeredPostingModal}
+        onClose={() => setShowStaggeredPostingModal(false)}
+        onEnable={() => {
+          setStaggeredPosting(true);
+          setShowStaggeredPostingModal(false);
+        }}
+      />
+
+      {/* Cross Posting Configuration Modal */}
+      <CrossPostingModal
+        isOpen={showCrossPostingModal}
+        onClose={() => setShowCrossPostingModal(false)}
+        onEnable={() => {
+          setCrossPosting(true);
+          setShowCrossPostingModal(false);
+        }}
+      />
     </Dialog>
   );
 }
