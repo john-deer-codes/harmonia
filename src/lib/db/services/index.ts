@@ -42,6 +42,10 @@ import { createDraftsService, PrismaDraftsService } from "./drafts_service";
 import { DraftAccessService } from "@/services/sharing/draft-access-service";
 import { createContentService, PrismaContentService } from "./content_service";
 
+// Evergreen services
+import { EvergreenSelectionService } from "@/services/evergreen/evergreen-selection-service";
+import { SlotFillingService } from "@/services/evergreen/slot-filling-service";
+
 // Service instances
 let scheduledThreadsService: PrismaScheduledThreadsService;
 let sharedDraftCommentsService: PrismaSharedDraftCommentsService;
@@ -57,6 +61,10 @@ let teamService: PrismaTeamService;
 let draftsService: PrismaDraftsService;
 let contentService: PrismaContentService;
 let draftAccessService: DraftAccessService;
+
+// Evergreen service instances
+let evergreenSelectionService: EvergreenSelectionService;
+let slotFillingService: SlotFillingService;
 
 // Initialize all services
 function initializeServices() {
@@ -105,6 +113,14 @@ function initializeServices() {
   if (!draftAccessService) {
     draftAccessService = new DraftAccessService();
   }
+
+  // Initialize evergreen services
+  if (!evergreenSelectionService) {
+    evergreenSelectionService = new EvergreenSelectionService(prismaDb);
+  }
+  if (!slotFillingService) {
+    slotFillingService = new SlotFillingService(prismaDb);
+  }
 }
 
 // Initialize services on module import
@@ -126,6 +142,9 @@ export {
   draftsService,
   contentService,
   draftAccessService,
+  // Evergreen services
+  evergreenSelectionService,
+  slotFillingService,
 };
 
 // Types export
