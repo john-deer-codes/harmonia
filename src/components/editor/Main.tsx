@@ -1585,7 +1585,7 @@ export default function PlayGround({
       }
 
       // Post to Twitter API with the new content structure
-      const response = await fetch("/api/post/twitter/", {
+      const response = await fetch("/api/publish/twitter/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
