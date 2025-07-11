@@ -28,6 +28,8 @@ import {
   Linkedin,
   Instagram,
   Facebook,
+  Repeat2,
+  SendIcon,
 } from "lucide-react";
 import * as chrono from "chrono-node";
 import { SlotApiService } from "@/utils/slotApiService";
@@ -120,46 +122,159 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
   );
 };
 
+// Helper function to generate random number between min and max (inclusive)
+const randomBetween = (min: number, max: number) =>
+  Math.floor(Math.random() * (max - min + 1)) + min;
+
 // Auto-RT Configuration Modal
 interface AutoRTModalProps {
   isOpen: boolean;
   onClose: () => void;
   onEnable: () => void;
+  scheduledTime?: Date; // The scheduled time for the original post
 }
 
 const AutoRTModal: React.FC<AutoRTModalProps> = ({
   isOpen,
   onClose,
   onEnable,
+  scheduledTime,
 }) => {
-  // State for retweet configurations
-  const [retweets, setRetweets] = useState([
-    {
-      id: 1,
-      type: "hours",
-      value: 6,
-      label: "RT after 6 hours",
-      preview: "Sep 17, 3:17 AM, if published now",
-    },
-    {
-      id: 2,
-      type: "days-hours",
-      days: 1,
-      hours: 1,
-      label: "RT 1 days, and 1 hours after original posting time",
-      preview: "Jul 11, 8:01 PM, if published now",
-    },
-    {
-      id: 3,
-      type: "days-time",
-      days: 7,
-      time: "10:30",
-      label: "RT after 7 days, at 10:30",
-      preview: "Jul 17, 10:30 AM, if published now",
-    },
-  ]);
+  // State for retweet configurations (will be set by useEffect)
+  const [retweets, setRetweets] = useState<any[]>([]);
+  const [defaultRetweets, setDefaultRetweets] = useState<any[]>([]);
   const [showAddRetweetMenu, setShowAddRetweetMenu] = useState(false);
   const [hoveredRetweet, setHoveredRetweet] = useState<number | null>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Generate default retweets when component mounts or scheduled time changes
+  useEffect(() => {
+    const baseTime = scheduledTime || new Date();
+
+    // First retweet: random between 8-12 hours
+    const firstHours = randomBetween(8, 12);
+    const firstRetweetTime = new Date(
+      baseTime.getTime() + firstHours * 60 * 60 * 1000
+    );
+
+    // Second retweet: 1 day + random between 1-8 hours
+    const secondHours = randomBetween(1, 8);
+    const secondRetweetTime = new Date(
+      baseTime.getTime() + (24 + secondHours) * 60 * 60 * 1000
+    );
+
+    // Third retweet: 7 days + random time
+    const thirdHours = randomBetween(0, 23);
+    const thirdMinutes = randomBetween(0, 59);
+    const thirdRetweetTime = new Date(
+      baseTime.getTime() + 7 * 24 * 60 * 60 * 1000
+    );
+    thirdRetweetTime.setHours(thirdHours, thirdMinutes, 0, 0);
+
+    const newDefaults = [
+      {
+        id: 1,
+        type: "hours",
+        value: firstHours,
+        label: `RT after ${firstHours} hours`,
+        preview:
+          format(firstRetweetTime, "MMM d, h:mm a") +
+          (scheduledTime ? "" : ", if published now"),
+      },
+      {
+        id: 2,
+        type: "days-hours",
+        days: 1,
+        hours: secondHours,
+        label: `RT 1 days, and ${secondHours} hours after original posting time`,
+        preview:
+          format(secondRetweetTime, "MMM d, h:mm a") +
+          (scheduledTime ? "" : ", if published now"),
+      },
+      {
+        id: 3,
+        type: "days-time",
+        days: 7,
+        time: format(thirdRetweetTime, "HH:mm"),
+        label: `RT after 7 days, at ${format(thirdRetweetTime, "HH:mm")}`,
+        preview:
+          format(thirdRetweetTime, "MMM d, h:mm a") +
+          (scheduledTime ? "" : ", if published now"),
+      },
+    ];
+
+    setRetweets(newDefaults);
+    setDefaultRetweets(newDefaults);
+  }, [scheduledTime]);
+
+  // Check if current retweets are different from defaults
+  const hasChangesFromDefaults = () => {
+    if (retweets.length !== defaultRetweets.length) {
+      return true;
+    }
+
+    return retweets.some((retweet, index) => {
+      const defaultRetweet = defaultRetweets[index];
+      if (!defaultRetweet) return true;
+
+      // Compare relevant fields based on type
+      if (retweet.type !== defaultRetweet.type) return true;
+
+      if (retweet.type === "hours") {
+        return retweet.value !== defaultRetweet.value;
+      }
+
+      if (retweet.type === "days-hours") {
+        return (
+          retweet.days !== defaultRetweet.days ||
+          retweet.hours !== defaultRetweet.hours
+        );
+      }
+
+      if (retweet.type === "days-time") {
+        return (
+          retweet.days !== defaultRetweet.days ||
+          retweet.time !== defaultRetweet.time
+        );
+      }
+
+      return false;
+    });
+  };
+
+  // Handle click outside to close dropdown
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        showAddRetweetMenu &&
+        dropdownRef.current &&
+        addButtonRef.current &&
+        !dropdownRef.current.contains(event.target as Node) &&
+        !addButtonRef.current.contains(event.target as Node)
+      ) {
+        setShowAddRetweetMenu(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showAddRetweetMenu]);
+
+  // Auto-scroll when dropdown opens
+  useEffect(() => {
+    if (showAddRetweetMenu && dropdownRef.current) {
+      setTimeout(() => {
+        dropdownRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+          inline: "nearest",
+        });
+      }, 100);
+    }
+  }, [showAddRetweetMenu]);
 
   const handleCancel = () => {
     onClose();
@@ -171,67 +286,120 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
   };
 
   const handleResetDefaults = () => {
-    setRetweets([
+    const baseTime = scheduledTime || new Date();
+
+    // First retweet: random between 8-12 hours
+    const firstHours = randomBetween(8, 12);
+    const firstRetweetTime = new Date(
+      baseTime.getTime() + firstHours * 60 * 60 * 1000
+    );
+
+    // Second retweet: 1 day + random between 1-8 hours
+    const secondHours = randomBetween(1, 8);
+    const secondRetweetTime = new Date(
+      baseTime.getTime() + (24 + secondHours) * 60 * 60 * 1000
+    );
+
+    // Third retweet: 7 days + random time
+    const thirdHours = randomBetween(0, 23);
+    const thirdMinutes = randomBetween(0, 59);
+    const thirdRetweetTime = new Date(
+      baseTime.getTime() + 7 * 24 * 60 * 60 * 1000
+    );
+    thirdRetweetTime.setHours(thirdHours, thirdMinutes, 0, 0);
+
+    const newDefaults = [
       {
         id: 1,
         type: "hours",
-        value: 6,
-        label: "RT after 6 hours",
-        preview: "Sep 17, 3:17 AM, if published now",
+        value: firstHours,
+        label: `RT after ${firstHours} hours`,
+        preview:
+          format(firstRetweetTime, "MMM d, h:mm a") +
+          (scheduledTime ? "" : ", if published now"),
       },
       {
         id: 2,
         type: "days-hours",
         days: 1,
-        hours: 1,
-        label: "RT 1 days, and 1 hours after original posting time",
-        preview: "Jul 11, 8:01 PM, if published now",
+        hours: secondHours,
+        label: `RT 1 days, and ${secondHours} hours after original posting time`,
+        preview:
+          format(secondRetweetTime, "MMM d, h:mm a") +
+          (scheduledTime ? "" : ", if published now"),
       },
       {
         id: 3,
         type: "days-time",
         days: 7,
-        time: "10:30",
-        label: "RT after 7 days, at 10:30",
-        preview: "Jul 17, 10:30 AM, if published now",
+        time: format(thirdRetweetTime, "HH:mm"),
+        label: `RT after 7 days, at ${format(thirdRetweetTime, "HH:mm")}`,
+        preview:
+          format(thirdRetweetTime, "MMM d, h:mm a") +
+          (scheduledTime ? "" : ", if published now"),
       },
-    ]);
+    ];
+
+    setRetweets(newDefaults);
+    setDefaultRetweets(newDefaults);
   };
 
   const generateId = () => Math.max(...retweets.map((r) => r.id), 0) + 1;
 
   const handleAddRetweetOption = (option: string) => {
     const newId = generateId();
+    const baseTime = scheduledTime || new Date();
     let newRetweet;
 
     switch (option) {
       case "hours":
+        const hoursValue = 12;
+        const hoursRetweetTime = new Date(
+          baseTime.getTime() + hoursValue * 60 * 60 * 1000
+        );
         newRetweet = {
           id: newId,
           type: "hours",
-          value: 12,
-          label: "RT after 12 hours",
-          preview: "Sep 17, 3:17 PM, if published now",
+          value: hoursValue,
+          label: `RT after ${hoursValue} hours`,
+          preview:
+            format(hoursRetweetTime, "MMM d, h:mm a") +
+            (scheduledTime ? "" : ", if published now"),
         };
         break;
       case "days-posting-time":
+        const days = 2;
+        const hours = 0;
+        const daysRetweetTime = new Date(
+          baseTime.getTime() + (days * 24 + hours) * 60 * 60 * 1000
+        );
         newRetweet = {
           id: newId,
           type: "days-hours",
-          days: 2,
-          hours: 0,
-          label: "RT 2 days, and 0 hours after original posting time",
-          preview: "Jul 13, 7:01 AM, if published now",
+          days: days,
+          hours: hours,
+          label: `RT ${days} days, and ${hours} hours after original posting time`,
+          preview:
+            format(daysRetweetTime, "MMM d, h:mm a") +
+            (scheduledTime ? "" : ", if published now"),
         };
         break;
       case "days-specific-time":
+        const specificDays = 3;
+        const specificTime = "14:00";
+        const specificRetweetTime = new Date(
+          baseTime.getTime() + specificDays * 24 * 60 * 60 * 1000
+        );
+        specificRetweetTime.setHours(14, 0, 0, 0);
         newRetweet = {
           id: newId,
           type: "days-time",
-          days: 3,
-          time: "14:00",
-          label: "RT after 3 days, at 14:00",
-          preview: "Jul 14, 2:00 PM, if published now",
+          days: specificDays,
+          time: specificTime,
+          label: `RT after ${specificDays} days, at ${specificTime}`,
+          preview:
+            format(specificRetweetTime, "MMM d, h:mm a") +
+            (scheduledTime ? "" : ", if published now"),
         };
         break;
       default:
@@ -247,18 +415,51 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
   };
 
   const handleRetweetChange = (id: number, field: string, value: any) => {
+    const baseTime = scheduledTime || new Date();
+
     setRetweets(
       retweets.map((rt) => {
         if (rt.id === id) {
           const updated = { ...rt, [field]: value };
-          // Update label based on type
-          if (updated.type === "hours") {
+
+          // Update label and preview based on type
+          if (updated.type === "hours" && updated.value !== undefined) {
+            const retweetTime = new Date(
+              baseTime.getTime() + updated.value * 60 * 60 * 1000
+            );
             updated.label = `RT after ${updated.value} hours`;
-          } else if (updated.type === "days-hours") {
+            updated.preview =
+              format(retweetTime, "MMM d, h:mm a") +
+              (scheduledTime ? "" : ", if published now");
+          } else if (
+            updated.type === "days-hours" &&
+            updated.days !== undefined &&
+            updated.hours !== undefined
+          ) {
+            const retweetTime = new Date(
+              baseTime.getTime() +
+                (updated.days * 24 + updated.hours) * 60 * 60 * 1000
+            );
             updated.label = `RT ${updated.days} days, and ${updated.hours} hours after original posting time`;
-          } else if (updated.type === "days-time") {
+            updated.preview =
+              format(retweetTime, "MMM d, h:mm a") +
+              (scheduledTime ? "" : ", if published now");
+          } else if (
+            updated.type === "days-time" &&
+            updated.days !== undefined &&
+            updated.time !== undefined
+          ) {
+            const retweetTime = new Date(
+              baseTime.getTime() + updated.days * 24 * 60 * 60 * 1000
+            );
+            const [hours, minutes] = updated.time.split(":").map(Number);
+            retweetTime.setHours(hours, minutes, 0, 0);
             updated.label = `RT after ${updated.days} days, at ${updated.time}`;
+            updated.preview =
+              format(retweetTime, "MMM d, h:mm a") +
+              (scheduledTime ? "" : ", if published now");
           }
+
           return updated;
         }
         return rt;
@@ -274,8 +475,8 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
         onMouseEnter={() => setHoveredRetweet(retweet.id)}
         onMouseLeave={() => setHoveredRetweet(null)}
       >
-        <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center">
-          <RefreshCw className="w-4 h-4 text-blue-400" />
+        <div className="w-8 h-8 rounded-full bg-neutral-900 border-2 border-blue-400 flex items-center justify-center">
+          <Repeat2 className="w-4 h-4 text-blue-400" />
         </div>
         <div className="flex-1">
           {retweet.type === "hours" && (
@@ -330,8 +531,9 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                 min="0"
                 max="23"
               />
+              <p className="text-white font-medium">hours</p>
               <p className="text-white font-medium">
-                hours after original posting time
+                after original posting time
               </p>
             </div>
           )}
@@ -424,66 +626,81 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
             </div>
 
             {/* Timeline */}
-            <div className="space-y-4">
-              {/* Post gets published */}
-              <div className="flex items-center gap-4">
-                <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
-                  <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                </div>
-                <div className="flex-1">
-                  <p className="text-white font-medium">Post gets published</p>
-                </div>
-              </div>
+            <div className="relative">
+              {/* Vertical connecting line */}
+              <div className="absolute left-4 top-10 bottom-4 w-0.5 bg-gradient-to-b from-green-400 via-blue-400 to-neutral-600 opacity-60 z-0"></div>
 
-              {/* Dynamic Retweet Items */}
-              {retweets.map(renderRetweetItem)}
-
-              {/* Add a retweet */}
-              <div className="flex items-center gap-4 relative">
-                <div className="w-8 h-8 rounded-full bg-neutral-700/50 border-2 border-dashed border-neutral-600 flex items-center justify-center">
-                  <Plus className="w-4 h-4 text-neutral-400" />
-                </div>
-                <div className="flex-1">
-                  <button
-                    onClick={() => setShowAddRetweetMenu(!showAddRetweetMenu)}
-                    className="text-neutral-400 hover:text-white transition-colors font-medium"
-                  >
-                    Add a retweet
-                  </button>
-                </div>
-
-                {/* Add Retweet Dropdown Menu */}
-                {showAddRetweetMenu && (
-                  <div className="absolute top-full left-12 mt-2 bg-neutral-800 border border-neutral-700 rounded-lg shadow-xl z-50 min-w-[280px]">
-                    <div className="py-2">
-                      <button
-                        onClick={() => handleAddRetweetOption("hours")}
-                        className="w-full px-4 py-3 text-left text-white hover:bg-neutral-700 transition-colors flex items-center gap-3"
-                      >
-                        <RefreshCw className="w-4 h-4 text-blue-400" />
-                        Add after hours
-                      </button>
-                      <button
-                        onClick={() =>
-                          handleAddRetweetOption("days-posting-time")
-                        }
-                        className="w-full px-4 py-3 text-left text-white hover:bg-neutral-700 transition-colors flex items-center gap-3"
-                      >
-                        <RefreshCw className="w-4 h-4 text-blue-400" />
-                        Add after days, at posting time
-                      </button>
-                      <button
-                        onClick={() =>
-                          handleAddRetweetOption("days-specific-time")
-                        }
-                        className="w-full px-4 py-3 text-left text-white hover:bg-neutral-700 transition-colors flex items-center gap-3"
-                      >
-                        <RefreshCw className="w-4 h-4 text-blue-400" />
-                        Add after days, at a specific time
-                      </button>
-                    </div>
+              <div className="space-y-6">
+                {/* Post gets published */}
+                <div className="flex items-center gap-4 relative z-10">
+                  <div className="w-8 h-8 rounded-full bg-neutral-900 border-2 border-green-400 flex items-center justify-center">
+                    <SendIcon className="w-4 h-4 text-green-400" />
                   </div>
-                )}
+                  <div className="flex-1">
+                    <p className="text-white font-medium">
+                      Post gets published
+                    </p>
+                  </div>
+                </div>
+
+                {/* Dynamic Retweet Items */}
+                {retweets.map((retweet, index) => (
+                  <div key={retweet.id} className="relative z-10">
+                    {renderRetweetItem(retweet)}
+                  </div>
+                ))}
+
+                {/* Add a retweet */}
+                <div className="flex items-center gap-4 relative z-10">
+                  <div className="w-8 h-8 rounded-full bg-neutral-900 border-2 border-dashed border-neutral-600 flex items-center justify-center">
+                    <Plus className="w-4 h-4 text-neutral-400" />
+                  </div>
+                  <div className="flex-1">
+                    <button
+                      ref={addButtonRef}
+                      onClick={() => setShowAddRetweetMenu(!showAddRetweetMenu)}
+                      className="text-neutral-400 hover:text-white transition-colors font-medium"
+                    >
+                      Add a retweet
+                    </button>
+                  </div>
+
+                  {/* Add Retweet Dropdown Menu */}
+                  {showAddRetweetMenu && (
+                    <div
+                      ref={dropdownRef}
+                      className="absolute top-full left-12 mt-2 bg-neutral-800 border border-neutral-700 rounded-lg shadow-xl z-50 min-w-[280px]"
+                    >
+                      <div className="py-2">
+                        <button
+                          onClick={() => handleAddRetweetOption("hours")}
+                          className="w-full px-4 py-3 text-left text-white hover:bg-neutral-700 transition-colors flex items-center gap-3"
+                        >
+                          <RefreshCw className="w-4 h-4 text-blue-400" />
+                          Add after hours
+                        </button>
+                        <button
+                          onClick={() =>
+                            handleAddRetweetOption("days-posting-time")
+                          }
+                          className="w-full px-4 py-3 text-left text-white hover:bg-neutral-700 transition-colors flex items-center gap-3"
+                        >
+                          <RefreshCw className="w-4 h-4 text-blue-400" />
+                          Add after days, at posting time
+                        </button>
+                        <button
+                          onClick={() =>
+                            handleAddRetweetOption("days-specific-time")
+                          }
+                          className="w-full px-4 py-3 text-left text-white hover:bg-neutral-700 transition-colors flex items-center gap-3"
+                        >
+                          <RefreshCw className="w-4 h-4 text-blue-400" />
+                          Add after days, at a specific time
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -508,7 +725,9 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
               onClick={handleEnable}
               className="px-6 py-2.5 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors shadow-md hover:shadow-lg"
             >
-              Enable auto-retweet
+              {hasChangesFromDefaults()
+                ? "Save changes"
+                : "Enable auto-retweet"}
             </button>
           </div>
         </div>
@@ -721,15 +940,29 @@ interface CrossPostingModalProps {
   isOpen: boolean;
   onClose: () => void;
   onEnable: () => void;
+  currentTeamId?: string; // Current team from editor context
 }
 
 const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
   isOpen,
   onClose,
   onEnable,
+  currentTeamId,
 }) => {
   const { socialAccountTeamMemberships } = useUserAccount();
   const [selectedTeams, setSelectedTeams] = useState<Set<string>>(new Set());
+  const hasInitialized = useRef(false);
+
+  // Auto-select current team when modal opens
+  useEffect(() => {
+    if (isOpen && currentTeamId && !hasInitialized.current) {
+      setSelectedTeams(new Set([currentTeamId]));
+      hasInitialized.current = true;
+    } else if (!isOpen) {
+      setSelectedTeams(new Set());
+      hasInitialized.current = false;
+    }
+  }, [isOpen, currentTeamId]);
 
   // Helper function to get provider icon
   const getProviderIcon = (provider: string) => {
@@ -1885,6 +2118,7 @@ export default function SchedulePickerModal({
         isOpen={showAutoRTModal}
         onClose={handleAutoRTCancel}
         onEnable={handleAutoRTEnable}
+        scheduledTime={selectedTime || undefined}
       />
 
       {/* Staggered Posting Configuration Modal */}
@@ -1905,6 +2139,7 @@ export default function SchedulePickerModal({
           setCrossPosting(true);
           setShowCrossPostingModal(false);
         }}
+        currentTeamId={teamId}
       />
     </Dialog>
   );
