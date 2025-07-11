@@ -41,6 +41,10 @@ import { PrismaTeamService, createTeamService } from "./team-service";
 import { createDraftsService, PrismaDraftsService } from "./drafts_service";
 import { DraftAccessService } from "@/services/sharing/draft-access-service";
 import { createContentService, PrismaContentService } from "./content_service";
+import {
+  staggeredPostService,
+  StaggeredPostService,
+} from "./staggered_posts_service";
 
 // Evergreen services
 import { EvergreenSelectionService } from "@/services/evergreen/evergreen-selection-service";
@@ -142,6 +146,7 @@ export {
   draftsService,
   contentService,
   draftAccessService,
+  staggeredPostService,
   // Evergreen services
   evergreenSelectionService,
   slotFillingService,
@@ -175,6 +180,7 @@ export * from "./published_content";
 export * from "./scheduled_threads";
 export * from "./shared_draft_comment";
 export * from "./content_approval";
+export * from "./staggered_posts_service";
 
 // Team and collaboration services
 export * from "./team-service";

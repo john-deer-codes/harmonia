@@ -2305,6 +2305,8 @@ export default function PlayGround({
         socialAccountId={
           threadContent.socialAccountId || getCurrentSocialAccount?.()?.id
         }
+        currentDraft={threadContent}
+        saveContent={saveDraft}
       />
 
       {/* Publish Confirmation Modal */}

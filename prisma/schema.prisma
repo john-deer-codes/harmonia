@@ -390,6 +390,7 @@ model drafts {
     engagement_metrics engagement_metrics[]
     tagsId             String?
     evergreen_post     evergreen_posts?
+    staggered_posts    staggered_posts[]
 
     @@unique([approvalId])
     @@unique([campaignId, teamId])
@@ -451,6 +452,53 @@ model published_posts {
     @@index([socialAccountId])
     @@index([publishedAt])
     @@map("published_posts")
+}
+
+//==============================================================================
+// STAGGERED POSTING SYSTEM
+//==============================================================================
+
+/// Status of individual staggered posts
+enum StaggeredPostStatus {
+    pending // Waiting to be scheduled
+    scheduled // Scheduled for publishing
+    publishing // Currently being published
+    published // Successfully published
+    failed // Failed to publish
+    cancelled // Cancelled by user
+    skipped // Skipped due to previous failure
+}
+
+/// Individual posts within a staggered thread
+model staggered_posts {
+    id           String              @id @default(cuid())
+    draftId      String // Parent thread/draft
+    postIndex    Int // Position in thread (0, 1, 2...)
+    scheduledFor DateTime // When this specific post should be published
+    status       StaggeredPostStatus @default(pending)
+
+    // Publishing results
+    publishedAt    DateTime?
+    platformPostId String? // Individual tweet/post ID when published
+    replyToPostId  String? // Previous post ID for threading
+    error          String? // Error message if failed
+    retryCount     Int       @default(0)
+
+    // Metadata
+    metadata Json? // Additional data for this specific post
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    draft drafts @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+    @@unique([draftId, postIndex]) // Ensure unique position per thread
+    @@index([draftId])
+    @@index([scheduledFor, status])
+    @@index([status])
+    @@index([publishedAt])
+    @@map("staggered_posts")
 }
 
 //==============================================================================

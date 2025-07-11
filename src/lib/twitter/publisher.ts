@@ -298,3 +298,36 @@ function getMimeType(extension: string): string {
       return "application/octet-stream";
   }
 }
+
+// Publish a single post from a staggered thread
+export async function publishSinglePost(
+  postContent: string,
+  socialAccount: any,
+  replyToTweetId?: string,
+  mediaIds: string[] = []
+): Promise<any> {
+  try {
+    const userTokens = {
+      userId: socialAccount.userId,
+      accessToken: socialAccount.accessToken,
+      refreshToken: socialAccount.refreshToken,
+      expiresAt: socialAccount.expiresAt,
+    };
+
+    const client = await getTwitterClient(userTokens);
+    const v2Client = client.v2;
+
+    // Post single tweet/post
+    const response = await v2Client.tweet(postContent, {
+      reply: replyToTweetId ? { in_reply_to_tweet_id: replyToTweetId } : undefined,
+      media: mediaIds.length > 0 ? {
+        media_ids: getMediaIdsTuple(mediaIds.slice(0, 4))?.media_ids,
+      } : undefined,
+    });
+
+    return response;
+  } catch (error) {
+    console.error("Error publishing single post:", error);
+    throw error;
+  }
+}
