@@ -37,9 +37,9 @@ import {
 import { InviteMemberModal } from "@/components/team/InviteMemberModal";
 import { useUserAccount } from "@/components/editor/context/account";
 import { useTeam } from "@/components/editor/context/TeamContext";
-import { TeamRole } from "@/types/team";
 import toast from "react-hot-toast";
 import { cn } from "@/utils/ts-merge";
+import { TeamRole } from "@/types/drafts";
 
 interface PendingInvite {
   id: string;
@@ -56,14 +56,7 @@ interface TeamMember {
   id: string;
   handle: string;
   publicKey?: string;
-  role:
-    | "owner"
-    | "manager"
-    | "admin"
-    | "editor"
-    | "reviewer"
-    | "creator"
-    | "viewer";
+  role: TeamRole;
   addedAt: Date;
   lastActive: Date;
 }
@@ -466,16 +459,7 @@ const AddMemberModal: React.FC<AddMemberModalProps> = ({
 
 export default function TeamManagementPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<
-    | "all"
-    | "owner"
-    | "manager"
-    | "admin"
-    | "editor"
-    | "reviewer"
-    | "creator"
-    | "viewer"
-  >("all");
+  const [roleFilter, setRoleFilter] = useState<"all" | TeamRole>("all");
   const [showAddMember, setShowAddMember] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isAddingMember, setIsAddingMember] = useState(false);
@@ -1184,9 +1168,9 @@ export default function TeamManagementPage() {
                   <Filter className="h-4 w-4 text-neutral-500" />
                   <Select
                     value={roleFilter}
-                    onValueChange={(
-                      value: "all" | "owner" | "admin" | "creator"
-                    ) => setRoleFilter(value)}
+                    onValueChange={(value: "all" | TeamRole) =>
+                      setRoleFilter(value as TeamRole)
+                    }
                   >
                     <SelectTrigger className="w-full md:w-[180px] bg-neutral-900 border-neutral-700 text-white focus:border-blue-500 focus:ring-blue-500">
                       <SelectValue placeholder="Filter by role" />

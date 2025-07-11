@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { SocialAccountTeamService } from "@/lib/db/services/social-team-service";
-import { TeamRole, Prisma } from "@prisma/client";
+import { TeamRole, Prisma, SlotStatus, SlotBehavior } from "@prisma/client";
 
 interface BulkSlotUpdate {
   id: string;
@@ -119,7 +119,6 @@ export async function PUT(req: NextRequest): Promise<NextResponse> {
       // Handle non-recurring slots and other updates normally
       for (const slot of nonRecurringSlots) {
         const updateData: Prisma.slotsUpdateInput = {
-          teamId,
           updatedAt: now,
         };
 
@@ -127,18 +126,31 @@ export async function PUT(req: NextRequest): Promise<NextResponse> {
         if (slot.startTime !== undefined) updateData.startTime = slot.startTime;
         if (slot.isRecurring !== undefined)
           updateData.isRecurring = slot.isRecurring;
-        if (slot.status !== undefined) updateData.status = slot.status;
+        if (slot.status !== undefined)
+          updateData.status = slot.status as SlotStatus;
         if (slot.expectedEngagement !== undefined)
           updateData.expectedEngagement = slot.expectedEngagement;
         if (slot.maxRevisions !== undefined)
           updateData.maxRevisions = slot.maxRevisions;
         if (slot.tag !== undefined || slot.tagId !== undefined) {
-          updateData.tagId = slot.tag || slot.tagId || null;
+          const tagId = slot.tag || slot.tagId;
+          if (tagId) {
+            updateData.tag = { connect: { id: tagId } };
+          } else {
+            updateData.tag = { disconnect: true };
+          }
         }
         if (slot.slotBehavior !== undefined)
-          updateData.slotBehavior = slot.slotBehavior;
-        if (slot.evergreenPoolId !== undefined)
-          updateData.evergreenPoolId = slot.evergreenPoolId || null;
+          updateData.slotBehavior = slot.slotBehavior as SlotBehavior;
+        if (slot.evergreenPoolId !== undefined) {
+          if (slot.evergreenPoolId) {
+            updateData.evergreenPool = {
+              connect: { id: slot.evergreenPoolId },
+            };
+          } else {
+            updateData.evergreenPool = { disconnect: true };
+          }
+        }
         if (slot.specificDate !== undefined) {
           updateData.specificDate = slot.specificDate
             ? new Date(slot.specificDate)
@@ -208,8 +220,7 @@ export async function DELETE(req: NextRequest): Promise<NextResponse> {
           },
           include: {
             drafts: true,
-            scheduled_posts: true,
-            published_posts: true,
+
             auctions: true,
             won_auction_bids: true,
             shared_drafts: true,
@@ -225,8 +236,6 @@ export async function DELETE(req: NextRequest): Promise<NextResponse> {
         // Check if slot has related content
         const hasRelatedContent =
           existingSlot.drafts.length > 0 ||
-          existingSlot.scheduled_posts.length > 0 ||
-          existingSlot.published_posts.length > 0 ||
           existingSlot.auctions.length > 0 ||
           existingSlot.won_auction_bids.length > 0 ||
           existingSlot.shared_drafts.length > 0;

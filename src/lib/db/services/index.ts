@@ -1,8 +1,4 @@
 import { prismaDb } from "../prisma_service";
-import {
-  createScheduledThreadsService,
-  PrismaScheduledThreadsService,
-} from "./scheduled_threads";
 
 import {
   createSharedDraftCommentsService,
@@ -45,13 +41,20 @@ import {
   staggeredPostService,
   StaggeredPostService,
 } from "./staggered_posts_service";
+import {
+  scheduledPostsService,
+  ScheduledPostsService,
+} from "./scheduled_posts_service";
+import {
+  masterSchedulingService,
+  MasterSchedulingService,
+} from "./master_scheduling_service";
 
 // Evergreen services
 import { EvergreenSelectionService } from "@/services/evergreen/evergreen-selection-service";
 import { SlotFillingService } from "@/services/evergreen/slot-filling-service";
 
 // Service instances
-let scheduledThreadsService: PrismaScheduledThreadsService;
 let sharedDraftCommentsService: PrismaSharedDraftCommentsService;
 let contentApprovalsService: PrismaContentApprovalsService;
 let teamInvitesService: PrismaTeamInvitesService;
@@ -72,9 +75,6 @@ let slotFillingService: SlotFillingService;
 
 // Initialize all services
 function initializeServices() {
-  if (!scheduledThreadsService) {
-    scheduledThreadsService = createScheduledThreadsService(prismaDb);
-  }
   if (!sharedDraftCommentsService) {
     sharedDraftCommentsService = createSharedDraftCommentsService(prismaDb);
   }
@@ -132,7 +132,6 @@ initializeServices();
 
 // Export initialized service instances
 export {
-  scheduledThreadsService,
   sharedDraftCommentsService,
   contentApprovalsService,
   teamInvitesService,
@@ -147,6 +146,8 @@ export {
   contentService,
   draftAccessService,
   staggeredPostService,
+  scheduledPostsService,
+  masterSchedulingService,
   // Evergreen services
   evergreenSelectionService,
   slotFillingService,
@@ -154,7 +155,6 @@ export {
 
 // Types export
 export type {
-  PrismaScheduledThreadsService,
   PrismaSharedDraftCommentsService,
   PrismaContentApprovalsService,
   PrismaTeamInvitesService,
@@ -177,7 +177,6 @@ export * from "./verification_codes";
 // Content services
 export * from "./content_service";
 export * from "./published_content";
-export * from "./scheduled_threads";
 export * from "./shared_draft_comment";
 export * from "./content_approval";
 export * from "./staggered_posts_service";

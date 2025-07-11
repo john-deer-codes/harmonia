@@ -86,14 +86,33 @@ export class StaggeredPostService {
       throw new Error(`Draft with id ${draftId} not found`);
     }
 
-    const posts = Array.isArray(draft.content)
-      ? draft.content
-      : [draft.content];
+    // Parse the content - it's stored as JSON string in the database
+    let posts;
+    try {
+      if (typeof draft.content === "string") {
+        posts = JSON.parse(draft.content);
+      } else {
+        posts = draft.content;
+      }
+
+      // Ensure it's an array
+      if (!Array.isArray(posts)) {
+        posts = [posts];
+      }
+    } catch (error) {
+      console.error("Error parsing draft content:", error);
+      throw new Error(`Invalid draft content format for draft ${draftId}`);
+    }
+
     const postCount = posts.length;
+
+    console.log(
+      `StaggeredPostService: Processing draft ${draftId} with ${postCount} posts`
+    );
 
     if (postCount <= 1) {
       throw new Error(
-        "Staggered posting requires at least 2 posts in the thread"
+        `Staggered posting requires at least 2 posts in the thread. Found ${postCount} posts.`
       );
     }
 
@@ -119,10 +138,11 @@ export class StaggeredPostService {
           postIndex: i,
           scheduledFor: scheduledTimes[i],
           status: "scheduled",
-          metadata: {
-            originalSettings: staggerSettings as any,
-            postContent: posts[i],
-          },
+          // TODO: seems redundant, but keeping for now
+          // metadata: {
+          // originalSettings: staggerSettings as any,
+          //   postContent: posts[i],
+          // },
         },
       });
 

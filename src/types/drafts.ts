@@ -6,18 +6,33 @@ export type DraftStatus =
   | "approved"
   | "rejected"
   | "scheduled"
-  | "published";
+  | "published"
+  | "publish_failed"
+  | "deleted";
+
+// Define role hierarchy enum since we can't import from Prisma
+export enum TeamRole {
+  owner = "owner",
+  manager = "manager",
+  admin = "admin",
+  editor = "editor",
+  reviewer = "reviewer",
+  creator = "creator",
+  viewer = "viewer",
+}
+
+export interface TweetMedia {
+  mediaIds?: string[];
+  urls?: string[];
+  descriptions?: { [mediaId: string]: string };
+  taggedUsers?: { [mediaId: string]: any[] };
+}
 
 // Platform-agnostic post content
 export interface ContentPost {
   id: string;
   content: string;
-  media?: {
-    mediaIds?: string[];
-    urls?: string[];
-    descriptions?: { [mediaId: string]: string };
-    taggedUsers?: { [mediaId: string]: any[] };
-  };
+  media?: TweetMedia;
   metadata?: any; // Platform-specific metadata
   position: number; // Position in content sequence
 }
@@ -37,7 +52,34 @@ export interface Content {
   scheduledFor?: Date;
   requiresApproval: boolean;
   checklist?: ChecklistItem[];
-  metadata?: any;
+  metadata?: {
+    staggerSettings?: {
+      enabled: boolean;
+      intervalType: "minutes" | "hours" | "days";
+      intervalValue: number;
+      randomizeOffset: boolean;
+      maxOffset: number;
+      startImmediately?: boolean;
+    };
+    autoRTSettings?: {
+      enabled: boolean;
+      retweets: Array<{
+        id: number;
+        type: "hours" | "days-hours" | "days-time";
+        value?: number;
+        days?: number;
+        hours?: number;
+        time?: string;
+        label: string;
+        preview: string;
+      }>;
+    };
+    crossPostingSettings?: {
+      enabled: boolean;
+      selectedTeams: string[];
+    };
+  };
+  mediaContent?: { [postId: string]: string[] }; // Base64 encoded media content by post ID
   createdAt: Date;
   updatedAt: Date;
   lastSaved?: string;

@@ -176,8 +176,6 @@ export async function DELETE(
       where: { id: slotId },
       include: {
         drafts: true,
-        scheduled_posts: true,
-        published_posts: true,
         auctions: true,
         won_auction_bids: true,
         shared_drafts: true,
@@ -198,11 +196,10 @@ export async function DELETE(
         { status: 403 }
       );
     }
+
     // Check if slot has related content
     const hasRelatedContent =
       slot.drafts.length > 0 ||
-      slot.scheduled_posts.length > 0 ||
-      slot.published_posts.length > 0 ||
       slot.auctions.length > 0 ||
       slot.won_auction_bids.length > 0 ||
       slot.shared_drafts.length > 0;

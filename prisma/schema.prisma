@@ -91,13 +91,11 @@ model social_accounts {
     user users @relation(fields: [userId], references: [id], onDelete: Cascade)
 
     // Content ownership
-    slots           slots[]
-    tags            tags[]
-    drafts          drafts[]
-    scheduled_posts scheduled_posts[]
-    published_posts published_posts[]
-    shared_drafts   shared_drafts[]
-    draft_comments  draft_comments[]
+    slots          slots[]
+    tags           tags[]
+    drafts         drafts[]
+    shared_drafts  shared_drafts[]
+    draft_comments draft_comments[]
 
     // Team relationships
     team_memberships team_members[]
@@ -226,8 +224,6 @@ model slots {
     evergreenPool evergreen_pools? @relation(fields: [evergreenPoolId], references: [id])
 
     drafts             drafts[]
-    scheduled_posts    scheduled_posts[]
-    published_posts    published_posts[]
     auctions           auctions[]
     won_auction_bids   won_auction_bids[]
     shared_drafts      shared_drafts[]
@@ -351,6 +347,7 @@ model drafts {
     id              String      @id @default(cuid())
     socialAccountId String
     provider        String // e.g., 'twitter', 'linkedin', 'tiktok', etc.
+    groupId         String? // Group ID to track same post across different social accounts
     content         Json // Array of posts/tweets in the thread
     status          DraftStatus @default(draft)
 
@@ -363,15 +360,28 @@ model drafts {
     teamId     String?
     approvalId String? // FK to content_approvals
 
-    // Scheduling
-    scheduledFor DateTime?
-
     // Approval workflow
     requiresApproval Boolean @default(false)
 
     // Metadata
     checklist Json? // Checklist items
     metadata  Json? // Additional data
+
+    // Scheduling
+    scheduledFor  DateTime?
+    scheduledAt   DateTime?
+    scheduleError Json? // an array of { error: string, timestamp: DateTime }
+
+    // Publishing
+    publishedAt     DateTime?
+    platformPostIds Json? // Array of platform-specific post IDs
+    publishError    Json? // an array of { error: string, timestamp: DateTime }
+
+    // Cancelling
+    cancelledAt DateTime?
+
+    // Deletion
+    deletedAt DateTime?
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
@@ -383,8 +393,6 @@ model drafts {
     team             teams?             @relation(fields: [teamId], references: [id])
     content_approval content_approvals? @relation("ContentApproval", fields: [approvalId], references: [id])
 
-    scheduled_posts    scheduled_posts[]
-    published_posts    published_posts[]
     shared_drafts      shared_drafts[]
     notifications      notifications[]
     engagement_metrics engagement_metrics[]
@@ -392,66 +400,19 @@ model drafts {
     evergreen_post     evergreen_posts?
     staggered_posts    staggered_posts[]
 
+    @@unique([groupId, teamId])
     @@unique([approvalId])
     @@unique([campaignId, teamId])
     @@unique([slotId, teamId])
+    @@index([scheduledFor])
     @@index([socialAccountId])
+    @@index([publishedAt])
     @@index([provider])
     @@index([status])
     @@index([slotId])
     @@index([campaignId])
     @@index([teamId])
     @@map("drafts")
-}
-
-/// Scheduled posts
-model scheduled_posts {
-    id              String         @id @default(cuid())
-    socialAccountId String
-    draftId         String
-    slotId          String?
-    scheduledFor    DateTime
-    status          ScheduleStatus @default(scheduled)
-    error           String? // Error message if failed
-
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
-
-    // Relationships
-    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    draft         drafts          @relation(fields: [draftId], references: [id], onDelete: Cascade)
-    slot          slots?          @relation(fields: [slotId], references: [id])
-
-    @@index([socialAccountId])
-    @@index([scheduledFor])
-    @@index([status])
-    @@map("scheduled_posts")
-}
-
-/// Published content
-model published_posts {
-    id              String        @id @default(cuid())
-    socialAccountId String
-    draftId         String?
-    slotId          String?
-    platformPostIds Json // Array of platform-specific post IDs
-    status          PublishStatus @default(published)
-    publishedAt     DateTime
-
-    // Blockchain verification
-    transactionHash String?
-
-    createdAt DateTime @default(now())
-
-    // Relationships
-    socialAccount      social_accounts      @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    draft              drafts?              @relation(fields: [draftId], references: [id])
-    slot               slots?               @relation(fields: [slotId], references: [id])
-    engagement_metrics engagement_metrics[]
-
-    @@index([socialAccountId])
-    @@index([publishedAt])
-    @@map("published_posts")
 }
 
 //==============================================================================
@@ -1073,12 +1034,11 @@ model engagement_metrics {
     slotId     String?
 
     // Relationships
-    socialAccount social_accounts  @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    publishedPost published_posts? @relation(fields: [contentId], references: [id], onDelete: SetNull, map: "engagement_metrics_published_post")
-    draft         drafts?          @relation(fields: [contentId], references: [id], onDelete: SetNull, map: "engagement_metrics_draft")
-    campaign      campaigns?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-    auction       auctions?        @relation(fields: [auctionId], references: [id], onDelete: SetNull)
-    slot          slots?           @relation(fields: [slotId], references: [id], onDelete: SetNull)
+    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    draft         drafts?         @relation(fields: [contentId], references: [id], onDelete: SetNull, map: "engagement_metrics_draft")
+    campaign      campaigns?      @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+    auction       auctions?       @relation(fields: [auctionId], references: [id], onDelete: SetNull)
+    slot          slots?          @relation(fields: [slotId], references: [id], onDelete: SetNull)
 
     @@index([socialAccountId])
     @@index([contentId, contentType])
@@ -1431,6 +1391,7 @@ enum DraftStatus {
     scheduled
     published
     published_failed
+    deleted
 }
 
 enum DraftShareStatus {
@@ -1460,19 +1421,6 @@ enum TeamInviteStatus {
     declined
     expired
     revoked
-}
-
-enum ScheduleStatus {
-    scheduled
-    published
-    failed
-    cancelled
-}
-
-enum PublishStatus {
-    published
-    failed
-    deleted
 }
 
 enum SlotStatus {

@@ -41,7 +41,14 @@ import { useUserAccount } from "./context/account";
 interface SchedulePickerModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSchedule: (date: Date, metadata?: { staggerSettings?: any }) => void;
+  onSchedule: (
+    date: Date,
+    metadata?: {
+      staggerSettings?: any;
+      autoRTSettings?: any;
+      crossPostingSettings?: any;
+    }
+  ) => void;
   teamId?: string; // Make team context available
   socialAccountId?: string; // Current social account context
   currentDraft?: any; // Current draft to get metadata and save settings
@@ -136,6 +143,7 @@ interface AutoRTModalProps {
   scheduledTime?: Date; // The scheduled time for the original post
   currentDraft?: any; // Current draft to save changes immediately
   saveContent?: (content: any, immediate?: boolean) => Promise<void>; // Save function for immediate persistence
+  onDraftUpdate?: (updatedDraft: any) => void; // Callback to update parent's draft state
 }
 
 const AutoRTModal: React.FC<AutoRTModalProps> = ({
@@ -145,28 +153,47 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
   scheduledTime,
   currentDraft,
   saveContent,
+  onDraftUpdate,
 }) => {
   // State for retweet configurations (will be set by useEffect)
   const [retweets, setRetweets] = useState<any[]>([]);
   const [defaultRetweets, setDefaultRetweets] = useState<any[]>([]);
   const [showAddRetweetMenu, setShowAddRetweetMenu] = useState(false);
   const [hoveredRetweet, setHoveredRetweet] = useState<number | null>(null);
+  const [isInitialized, setIsInitialized] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Generate default retweets when component mounts or scheduled time changes
-  // BUT only if no saved retweets exist in draft metadata
+  // Consolidated initialization logic - handles both saved settings and defaults
   useEffect(() => {
-    // Don't generate defaults if we have saved retweets in draft metadata
-    if (
-      isOpen &&
-      currentDraft?.metadata?.autoRTSettings?.retweets?.length > 0
-    ) {
-      console.log("AutoRT: Skipping default generation - saved retweets exist");
+    if (!isOpen) {
+      setIsInitialized(false);
       return;
     }
 
-    console.log("AutoRT: Generating default retweets");
+    if (isInitialized) return; // Prevent re-initialization
+
+    console.log(
+      "AutoRT: Initializing modal with draft:",
+      currentDraft?.metadata?.autoRTSettings
+    );
+
+    // Check if we have saved settings first
+    const savedSettings = currentDraft?.metadata?.autoRTSettings;
+    if (
+      savedSettings?.retweets &&
+      Array.isArray(savedSettings.retweets) &&
+      savedSettings.retweets.length > 0
+    ) {
+      console.log("AutoRT: Restoring saved retweets:", savedSettings.retweets);
+      setRetweets(savedSettings.retweets);
+      setDefaultRetweets(savedSettings.retweets);
+      setIsInitialized(true);
+      return;
+    }
+
+    // Generate defaults only if no saved settings exist
+    console.log("AutoRT: No saved settings found, generating defaults");
     const baseTime = scheduledTime || new Date();
 
     // First retweet: random between 8-12 hours
@@ -223,7 +250,8 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
 
     setRetweets(newDefaults);
     setDefaultRetweets(newDefaults);
-  }, [scheduledTime, isOpen, currentDraft]);
+    setIsInitialized(true);
+  }, [isOpen, currentDraft, scheduledTime, isInitialized]);
 
   // Check if current retweets are different from defaults
   const hasChangesFromDefaults = () => {
@@ -293,51 +321,6 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
     }
   }, [showAddRetweetMenu]);
 
-  // Auto-save when retweets change
-  useEffect(() => {
-    if (isOpen && currentDraft && saveContent && retweets.length > 0) {
-      // Only save if modal is open and we have retweets configured
-      const timeoutId = setTimeout(async () => {
-        const autoRTSettings = {
-          enabled: true,
-          retweets: retweets,
-        };
-
-        const updatedDraft = {
-          ...currentDraft,
-          metadata: {
-            ...currentDraft.metadata,
-            autoRTSettings: autoRTSettings,
-          },
-        };
-
-        await saveContent(updatedDraft, true);
-      }, 500); // Small debounce to avoid too many saves
-
-      return () => clearTimeout(timeoutId);
-    }
-  }, [isOpen, currentDraft, saveContent, retweets]);
-
-  // Restore auto-RT settings from draft metadata when modal opens
-  // This should run FIRST and take priority over default generation
-  useEffect(() => {
-    if (isOpen && currentDraft?.metadata?.autoRTSettings) {
-      const settings = currentDraft.metadata.autoRTSettings;
-      if (
-        settings.retweets &&
-        Array.isArray(settings.retweets) &&
-        settings.retweets.length > 0
-      ) {
-        console.log(
-          "AutoRT: Restoring saved retweets from draft metadata:",
-          settings.retweets
-        );
-        setRetweets(settings.retweets);
-        setDefaultRetweets(settings.retweets);
-      }
-    }
-  }, [isOpen, currentDraft]);
-
   const handleCancel = () => {
     onClose();
   };
@@ -358,7 +341,12 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
         },
       };
 
-      await saveContent(updatedDraft, true);
+      await saveContent(updatedDraft, false);
+
+      // Notify parent of the updated draft state
+      if (onDraftUpdate) {
+        onDraftUpdate(updatedDraft);
+      }
     }
 
     onEnable();
@@ -805,7 +793,8 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
               onClick={handleEnable}
               className="px-6 py-2.5 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors shadow-md hover:shadow-lg"
             >
-              {hasChangesFromDefaults()
+              {currentDraft?.metadata?.autoRTSettings?.enabled ||
+              hasChangesFromDefaults()
                 ? "Save changes"
                 : "Enable auto-retweet"}
             </button>
@@ -839,6 +828,7 @@ interface StaggeredPostingModalProps {
   } | null; // Current settings from draft metadata
   currentDraft?: any; // Current draft to save changes immediately
   saveContent?: (content: any, immediate?: boolean) => Promise<void>; // Save function for immediate persistence
+  onDraftUpdate?: (updatedDraft: any) => void; // Callback to update parent's draft state
 }
 
 const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
@@ -849,6 +839,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
   currentSettings,
   currentDraft,
   saveContent,
+  onDraftUpdate,
 }) => {
   const [offsetType, setOffsetType] = useState<"minutes" | "hours" | "days">(
     "minutes"
@@ -857,6 +848,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
   const [naturalPosting, setNaturalPosting] = useState(true);
   const [maxOffset, setMaxOffset] = useState(30);
   const [showOffsetEdit, setShowOffsetEdit] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   // Track default settings for change detection
   const [defaultSettings, setDefaultSettings] = useState({
@@ -865,6 +857,61 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
     naturalPosting: true,
     maxOffset: 30,
   });
+
+  // Consolidated initialization logic - handles both saved settings and defaults
+  useEffect(() => {
+    if (!isOpen) {
+      setIsInitialized(false);
+      return;
+    }
+
+    if (isInitialized) return; // Prevent re-initialization
+
+    console.log(
+      "StaggeredPosting: Initializing with settings:",
+      currentSettings
+    );
+
+    if (currentSettings) {
+      // Restore from currentSettings (draft metadata)
+      const restoredOffsetType = currentSettings.intervalType || "minutes";
+      const restoredOffsetValue = currentSettings.intervalValue || 5;
+      const restoredNaturalPosting = currentSettings.randomizeOffset !== false;
+      const restoredMaxOffset = currentSettings.maxOffset || 30;
+
+      console.log("StaggeredPosting: Restoring saved settings");
+      setOffsetType(restoredOffsetType);
+      setOffsetValue(restoredOffsetValue);
+      setNaturalPosting(restoredNaturalPosting);
+      setMaxOffset(restoredMaxOffset);
+
+      // Set these as the defaults for change detection
+      setDefaultSettings({
+        offsetType: restoredOffsetType,
+        offsetValue: restoredOffsetValue,
+        naturalPosting: restoredNaturalPosting,
+        maxOffset: restoredMaxOffset,
+      });
+    } else {
+      // Use defaults if no current settings
+      console.log("StaggeredPosting: No saved settings, using defaults");
+      const defaultValues = {
+        offsetType: "minutes" as "minutes" | "hours" | "days",
+        offsetValue: 5,
+        naturalPosting: true,
+        maxOffset: 30,
+      };
+
+      setOffsetType(defaultValues.offsetType);
+      setOffsetValue(defaultValues.offsetValue);
+      setNaturalPosting(defaultValues.naturalPosting);
+      setMaxOffset(defaultValues.maxOffset);
+
+      setDefaultSettings(defaultValues);
+    }
+
+    setIsInitialized(true);
+  }, [isOpen, currentSettings, isInitialized]);
 
   // Check if current settings are different from defaults
   const hasChangesFromDefaults = () => {
@@ -890,6 +937,24 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
       maxOffset: maxOffset,
       startImmediately: false,
     };
+
+    // Save settings to draft if available
+    if (currentDraft && saveContent) {
+      const updatedDraft = {
+        ...currentDraft,
+        metadata: {
+          ...currentDraft.metadata,
+          staggerSettings: settings,
+        },
+      };
+
+      saveContent(updatedDraft, false).then(() => {
+        // Notify parent of the updated draft state
+        if (onDraftUpdate) {
+          onDraftUpdate(updatedDraft);
+        }
+      });
+    }
 
     onEnable(settings);
     onClose();
@@ -952,13 +1017,15 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
 
   // Update maxOffset when offsetType changes
   React.useEffect(() => {
+    if (!isInitialized) return; // Don't run during initialization
+
     const defaultMaxOffsets = {
       minutes: 30,
       hours: 15,
       days: 2,
     };
     setMaxOffset(defaultMaxOffsets[offsetType]);
-  }, [offsetType]);
+  }, [offsetType, isInitialized]);
 
   // Close edit mode when natural posting is disabled
   React.useEffect(() => {
@@ -966,107 +1033,6 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
       setShowOffsetEdit(false);
     }
   }, [naturalPosting]);
-
-  // Save settings immediately when they change
-  const saveCurrentSettings = React.useCallback(async () => {
-    if (currentDraft && saveContent && isOpen) {
-      const settings = {
-        enabled: true,
-        intervalType: offsetType,
-        intervalValue: offsetValue,
-        randomizeOffset: naturalPosting,
-        maxOffset: maxOffset,
-        startImmediately: false,
-      };
-
-      const updatedDraft = {
-        ...currentDraft,
-        metadata: {
-          ...currentDraft.metadata,
-          staggerSettings: settings,
-        },
-      };
-
-      await saveContent(updatedDraft, true);
-    }
-  }, [
-    currentDraft,
-    saveContent,
-    isOpen,
-    offsetType,
-    offsetValue,
-    naturalPosting,
-    maxOffset,
-  ]);
-
-  // Auto-save when settings change (if staggered posting is enabled)
-  React.useEffect(() => {
-    if (
-      isOpen &&
-      currentDraft &&
-      saveContent &&
-      (currentSettings?.enabled || hasChangesFromDefaults())
-    ) {
-      // Save if modal is open and either already enabled OR user has made changes
-      const timeoutId = setTimeout(() => {
-        saveCurrentSettings();
-      }, 300); // Small debounce to avoid too many saves
-
-      return () => clearTimeout(timeoutId);
-    }
-  }, [
-    isOpen,
-    currentDraft,
-    saveContent,
-    currentSettings,
-    offsetType,
-    offsetValue,
-    naturalPosting,
-    maxOffset,
-    saveCurrentSettings,
-  ]);
-
-  // Restore settings from current draft when modal opens
-  React.useEffect(() => {
-    if (isOpen) {
-      if (currentSettings) {
-        // Restore from currentSettings (draft metadata)
-        const restoredOffsetType = currentSettings.intervalType || "minutes";
-        const restoredOffsetValue = currentSettings.intervalValue || 5;
-        const restoredNaturalPosting =
-          currentSettings.randomizeOffset !== false;
-        const restoredMaxOffset = currentSettings.maxOffset || 30;
-
-        setOffsetType(restoredOffsetType);
-        setOffsetValue(restoredOffsetValue);
-        setNaturalPosting(restoredNaturalPosting);
-        setMaxOffset(restoredMaxOffset);
-
-        // Set these as the defaults for change detection
-        setDefaultSettings({
-          offsetType: restoredOffsetType,
-          offsetValue: restoredOffsetValue,
-          naturalPosting: restoredNaturalPosting,
-          maxOffset: restoredMaxOffset,
-        });
-      } else {
-        // Use defaults if no current settings
-        const defaultValues = {
-          offsetType: "minutes" as "minutes" | "hours" | "days",
-          offsetValue: 5,
-          naturalPosting: true,
-          maxOffset: 30,
-        };
-
-        setOffsetType(defaultValues.offsetType);
-        setOffsetValue(defaultValues.offsetValue);
-        setNaturalPosting(defaultValues.naturalPosting);
-        setMaxOffset(defaultValues.maxOffset);
-
-        setDefaultSettings(defaultValues);
-      }
-    }
-  }, [isOpen, currentSettings]);
 
   const getPreviewText = () => {
     const unit =
@@ -1201,31 +1167,8 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
                             id="natural-posting"
                             className="sr-only"
                             checked={naturalPosting}
-                            onChange={async (e) => {
-                              const checked = e.target.checked;
-                              setNaturalPosting(checked);
-
-                              // Save immediately when randomize timing changes
-                              if (currentDraft && saveContent) {
-                                const settings = {
-                                  enabled: true,
-                                  intervalType: offsetType,
-                                  intervalValue: offsetValue,
-                                  randomizeOffset: checked,
-                                  maxOffset: maxOffset,
-                                  startImmediately: false,
-                                };
-
-                                const updatedDraft = {
-                                  ...currentDraft,
-                                  metadata: {
-                                    ...currentDraft.metadata,
-                                    staggerSettings: settings,
-                                  },
-                                };
-
-                                await saveContent(updatedDraft, true);
-                              }
+                            onChange={(e) => {
+                              setNaturalPosting(e.target.checked);
                             }}
                           />
                           <div
@@ -1234,32 +1177,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
                                 ? "bg-blue-500 border-blue-400"
                                 : "bg-neutral-700 border-neutral-600"
                             }`}
-                            onClick={async () => {
-                              const newValue = !naturalPosting;
-                              setNaturalPosting(newValue);
-
-                              // Save immediately when randomize timing changes
-                              if (currentDraft && saveContent) {
-                                const settings = {
-                                  enabled: true,
-                                  intervalType: offsetType,
-                                  intervalValue: offsetValue,
-                                  randomizeOffset: newValue,
-                                  maxOffset: maxOffset,
-                                  startImmediately: false,
-                                };
-
-                                const updatedDraft = {
-                                  ...currentDraft,
-                                  metadata: {
-                                    ...currentDraft.metadata,
-                                    staggerSettings: settings,
-                                  },
-                                };
-
-                                await saveContent(updatedDraft, true);
-                              }
-                            }}
+                            onClick={() => setNaturalPosting(!naturalPosting)}
                           >
                             <div
                               className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${
@@ -1458,7 +1376,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
               onClick={handleEnable}
               className="px-6 py-2.5 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors shadow-md hover:shadow-lg"
             >
-              {hasChangesFromDefaults()
+              {currentSettings?.enabled || hasChangesFromDefaults()
                 ? "Save staggered settings"
                 : "Enable staggered posting"}
             </button>
@@ -1802,6 +1720,19 @@ export default function SchedulePickerModal({
   const [tags, setTags] = useState<Tag[]>([]);
   const [currentTeamId, setCurrentTeamId] = useState<string | null>(null);
 
+  // Local state to track the current draft (for cache invalidation)
+  const [localDraft, setLocalDraft] = useState(currentDraft);
+
+  // Update local draft when prop changes
+  useEffect(() => {
+    setLocalDraft(currentDraft);
+  }, [currentDraft]);
+
+  // Callback to update local draft state when sub-modals save changes
+  const handleDraftUpdate = (updatedDraft: any) => {
+    setLocalDraft(updatedDraft);
+  };
+
   // New state for confirmation step
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -1837,47 +1768,47 @@ export default function SchedulePickerModal({
     }
   }, [isOpen, teamId]);
 
-  // Restore staggered posting state when modal opens
+  // Initialize toggle states from draft metadata when modal opens
   useEffect(() => {
-    if (isOpen && currentDraft) {
-      // Force restore the toggle state when modal opens
-      if (currentDraft.metadata?.staggerSettings?.enabled) {
-        setStaggeredPosting(true);
-      } else {
-        setStaggeredPosting(false);
+    if (isOpen && localDraft) {
+      // Initialize staggered posting state
+      const staggerSettings = localDraft.metadata?.staggerSettings;
+      setStaggeredPosting(staggerSettings?.enabled || false);
+
+      // Initialize auto-RT state
+      const autoRTSettings = localDraft.metadata?.autoRTSettings;
+      setAutoRT(autoRTSettings?.enabled || false);
+
+      // Initialize other states (currently all false/disabled)
+      setCrossPosting(false);
+      setAutoPlug(false);
+      setAutoDM(false);
+    }
+  }, [isOpen, localDraft]);
+
+  // Auto-disable staggered posting when post count becomes 1
+  useEffect(() => {
+    const postCount = localDraft?.posts?.length || 0;
+    if (postCount <= 1 && staggeredPosting) {
+      setStaggeredPosting(false);
+
+      // Also update draft metadata to disable it
+      if (localDraft && saveContent) {
+        const updatedDraft = {
+          ...localDraft,
+          metadata: {
+            ...localDraft.metadata,
+            staggerSettings: {
+              ...localDraft.metadata?.staggerSettings,
+              enabled: false,
+            },
+          },
+        };
+        saveContent(updatedDraft, false);
+        handleDraftUpdate(updatedDraft);
       }
     }
-  }, [isOpen, currentDraft]);
-
-  // Restore staggered posting settings from current draft metadata
-  useEffect(() => {
-    if (currentDraft?.metadata?.staggerSettings?.enabled) {
-      setStaggeredPosting(true);
-    } else {
-      setStaggeredPosting(false);
-    }
-  }, [currentDraft]);
-
-  // Also restore when advanced settings are expanded and we have a draft
-  useEffect(() => {
-    if (advancedExpanded && currentDraft?.metadata?.staggerSettings?.enabled) {
-      setStaggeredPosting(true);
-    }
-
-    // Also restore Auto-RT toggle state
-    if (advancedExpanded && currentDraft?.metadata?.autoRTSettings?.enabled) {
-      setAutoRT(true);
-    }
-  }, [advancedExpanded, currentDraft]);
-
-  // Restore Auto-RT settings from current draft metadata
-  useEffect(() => {
-    if (currentDraft?.metadata?.autoRTSettings?.enabled) {
-      setAutoRT(true);
-    } else {
-      setAutoRT(false);
-    }
-  }, [currentDraft]);
+  }, [localDraft?.posts?.length, staggeredPosting, localDraft, saveContent]);
 
   // Fetch slots on open with team context
   useEffect(() => {
@@ -1918,18 +1849,13 @@ export default function SchedulePickerModal({
       setQuickOptionsExpanded(false);
       setSlotsExpanded(false);
       setAdvancedExpanded(false);
-      // Reset toggle states
-      setStaggeredPosting(false);
-      setCrossPosting(false);
-      setAutoRT(false);
-      setAutoPlug(false);
-      setAutoDM(false);
+      setSelectedTime(null);
+      setSelectedTimeSource(null);
+      // Don't reset toggle states here - they should be set from draft metadata when modal opens
       // Reset modal states
       setShowAutoRTModal(false);
       setShowStaggeredPostingModal(false);
       setShowCrossPostingModal(false);
-      setSelectedTime(null);
-      setSelectedTimeSource(null);
     }
   }, [isOpen]);
 
@@ -1942,6 +1868,80 @@ export default function SchedulePickerModal({
   const handleAutoRTCancel = () => {
     setShowAutoRTModal(false);
     // Don't enable if it wasn't already enabled
+  };
+
+  // Handle Auto-RT toggle with immediate save
+  const handleAutoRTToggle = async (enabled: boolean) => {
+    setAutoRT(enabled);
+
+    if (localDraft && saveContent) {
+      const updatedDraft = {
+        ...localDraft,
+        metadata: {
+          ...localDraft.metadata,
+          autoRTSettings: enabled
+            ? {
+                enabled: true,
+                retweets: [], // Empty retweets array - user can configure in modal
+              }
+            : undefined, // Remove settings when disabled
+        },
+      };
+
+      await saveContent(updatedDraft, false);
+      handleDraftUpdate(updatedDraft);
+    }
+  };
+
+  // Handle Staggered Posting toggle with immediate save
+  const handleStaggeredPostingToggle = async (enabled: boolean) => {
+    if (isStaggeredPostingDisabled) return;
+
+    setStaggeredPosting(enabled);
+
+    if (localDraft && saveContent) {
+      const updatedDraft = {
+        ...localDraft,
+        metadata: {
+          ...localDraft.metadata,
+          staggerSettings: enabled
+            ? {
+                enabled: true,
+                intervalType: "minutes",
+                intervalValue: 5,
+                randomizeOffset: true,
+                maxOffset: 30,
+              }
+            : undefined, // Remove settings when disabled
+        },
+      };
+
+      await saveContent(updatedDraft, false);
+      handleDraftUpdate(updatedDraft);
+    }
+  };
+
+  // Handle Cross Posting toggle with immediate save
+  const handleCrossPostingToggle = async (enabled: boolean) => {
+    setCrossPosting(enabled);
+
+    if (localDraft && saveContent) {
+      const updatedDraft = {
+        ...localDraft,
+        metadata: {
+          ...localDraft.metadata,
+          crossPostingSettings: enabled
+            ? {
+                enabled: true,
+                platforms: [], // User can configure platforms in modal
+              }
+            : undefined, // Remove settings when disabled
+        },
+      };
+
+      await saveContent(updatedDraft, false);
+      handleDraftUpdate(updatedDraft);
+    }
   };
 
   // Infinite scroll: load more days when near bottom
@@ -1994,24 +1994,38 @@ export default function SchedulePickerModal({
 
   // Handle final confirmation
   const handleConfirmSchedule = async () => {
-    if (selectedDate && currentDraft && saveContent) {
-      // Get current staggered settings from draft metadata (only if enabled)
-      let staggeredSettings = null;
-      if (currentDraft.metadata?.staggerSettings?.enabled) {
-        staggeredSettings = currentDraft.metadata.staggerSettings;
+    if (selectedDate && localDraft && saveContent) {
+      // Collect all relevant metadata from the draft
+      const metadata: any = {};
+
+      // Include staggered settings if enabled
+      if (localDraft.metadata?.staggerSettings?.enabled) {
+        metadata.staggerSettings = localDraft.metadata.staggerSettings;
+      }
+
+      // Include auto-RT settings if enabled
+      if (localDraft.metadata?.autoRTSettings?.enabled) {
+        metadata.autoRTSettings = localDraft.metadata.autoRTSettings;
+      }
+
+      // Include any other metadata
+      if (localDraft.metadata?.crossPostingSettings) {
+        metadata.crossPostingSettings =
+          localDraft.metadata.crossPostingSettings;
       }
 
       // Update the draft with scheduled time
       const updatedDraft = {
-        ...currentDraft,
+        ...localDraft,
         scheduledFor: selectedDate,
       };
 
       // Save the draft with new scheduled time
-      await saveContent(updatedDraft, true);
+      await saveContent(updatedDraft, false);
+      handleDraftUpdate(updatedDraft);
 
-      // Pass the date and settings back to parent (for any additional handling)
-      onSchedule(selectedDate, { staggerSettings: staggeredSettings });
+      // Pass the date and all metadata back to parent
+      onSchedule(selectedDate, metadata);
 
       setShowConfirmation(false);
       setSelectedDate(null);
@@ -2082,6 +2096,18 @@ export default function SchedulePickerModal({
     setCustomTimeError("");
     setSelectedTime(null);
     setSelectedTimeSource(null);
+    // Reset collapsible states
+    setQuickOptionsExpanded(false);
+    setSlotsExpanded(false);
+    setAdvancedExpanded(false);
+    // Reset toggle states to their saved values or false
+    const savedStaggerSettings = localDraft?.metadata?.staggerSettings;
+    const savedAutoRTSettings = localDraft?.metadata?.autoRTSettings;
+    setStaggeredPosting(savedStaggerSettings?.enabled || false);
+    setAutoRT(savedAutoRTSettings?.enabled || false);
+    setCrossPosting(false);
+    setAutoPlug(false);
+    setAutoDM(false);
     // Reset modal states
     setShowAutoRTModal(false);
     setShowStaggeredPostingModal(false);
@@ -2129,6 +2155,10 @@ export default function SchedulePickerModal({
 
   // Show team context info if available
   const showTeamInfo = currentTeamId && !loadingSlots;
+
+  // Check if staggered posting should be disabled (only 1 post)
+  const isStaggeredPostingDisabled = (localDraft?.posts?.length || 0) <= 1;
+  const postCount = localDraft?.posts?.length || 0;
 
   const handleScheduleClick = () => {
     if (selectedTime) {
@@ -2463,96 +2493,37 @@ export default function SchedulePickerModal({
                                   type="checkbox"
                                   id="staggered-posting"
                                   className="sr-only"
-                                  checked={staggeredPosting}
-                                  onChange={async (e) => {
-                                    const enabled = e.target.checked;
-                                    setStaggeredPosting(enabled);
-
-                                    // Update draft metadata immediately
-                                    if (currentDraft && saveContent) {
-                                      let staggerSettings = null;
-
-                                      if (enabled) {
-                                        // Create default settings when enabling
-                                        staggerSettings = currentDraft.metadata
-                                          ?.staggerSettings || {
-                                          enabled: true,
-                                          intervalType: "minutes",
-                                          intervalValue: 5,
-                                          randomizeOffset: true,
-                                          maxOffset: 30,
-                                          startImmediately: false,
-                                        };
-                                        staggerSettings.enabled = true;
-                                      } else {
-                                        // Disable but keep settings for later
-                                        staggerSettings = {
-                                          ...currentDraft.metadata
-                                            ?.staggerSettings,
-                                          enabled: false,
-                                        };
-                                      }
-
-                                      const updatedDraft = {
-                                        ...currentDraft,
-                                        metadata: {
-                                          ...currentDraft.metadata,
-                                          staggerSettings,
-                                        },
-                                      };
-                                      await saveContent(updatedDraft, true);
-                                    }
+                                  checked={
+                                    staggeredPosting &&
+                                    !isStaggeredPostingDisabled
+                                  }
+                                  disabled={isStaggeredPostingDisabled}
+                                  onChange={(e) => {
+                                    if (isStaggeredPostingDisabled) return;
+                                    handleStaggeredPostingToggle(
+                                      e.target.checked
+                                    );
                                   }}
                                 />
                                 <div
-                                  className={`w-11 h-6 rounded-full shadow-inner transition-colors duration-200 ease-in-out cursor-pointer border ${
-                                    staggeredPosting
-                                      ? "bg-blue-500 border-blue-400"
-                                      : "bg-neutral-700 border-neutral-600"
+                                  className={`w-11 h-6 rounded-full shadow-inner transition-colors duration-200 ease-in-out border ${
+                                    isStaggeredPostingDisabled
+                                      ? "bg-neutral-800 border-neutral-700 cursor-not-allowed opacity-50"
+                                      : staggeredPosting
+                                        ? "bg-blue-500 border-blue-400 cursor-pointer"
+                                        : "bg-neutral-700 border-neutral-600 cursor-pointer"
                                   }`}
-                                  onClick={async () => {
-                                    const enabled = !staggeredPosting;
-                                    setStaggeredPosting(enabled);
-
-                                    // Update draft metadata immediately
-                                    if (currentDraft && saveContent) {
-                                      let staggerSettings = null;
-
-                                      if (enabled) {
-                                        // Create default settings when enabling
-                                        staggerSettings = currentDraft.metadata
-                                          ?.staggerSettings || {
-                                          enabled: true,
-                                          intervalType: "minutes",
-                                          intervalValue: 5,
-                                          randomizeOffset: true,
-                                          maxOffset: 30,
-                                          startImmediately: false,
-                                        };
-                                        staggerSettings.enabled = true;
-                                      } else {
-                                        // Disable but keep settings for later
-                                        staggerSettings = {
-                                          ...currentDraft.metadata
-                                            ?.staggerSettings,
-                                          enabled: false,
-                                        };
-                                      }
-
-                                      const updatedDraft = {
-                                        ...currentDraft,
-                                        metadata: {
-                                          ...currentDraft.metadata,
-                                          staggerSettings,
-                                        },
-                                      };
-                                      await saveContent(updatedDraft, true);
-                                    }
+                                  onClick={() => {
+                                    if (isStaggeredPostingDisabled) return;
+                                    handleStaggeredPostingToggle(
+                                      !staggeredPosting
+                                    );
                                   }}
                                 >
                                   <div
                                     className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${
-                                      staggeredPosting
+                                      staggeredPosting &&
+                                      !isStaggeredPostingDisabled
                                         ? "translate-x-6"
                                         : "translate-x-1"
                                     } translate-y-1`}
@@ -2561,25 +2532,58 @@ export default function SchedulePickerModal({
                               </div>
                               <label
                                 htmlFor="staggered-posting"
-                                className="text-sm font-medium text-white cursor-pointer"
+                                className={`text-sm font-medium transition-colors ${
+                                  isStaggeredPostingDisabled
+                                    ? "text-neutral-500 cursor-not-allowed"
+                                    : "text-white cursor-pointer"
+                                }`}
                               >
                                 Staggered Posting
                               </label>
-                              {staggeredPosting && (
-                                <button
-                                  className="inline-flex items-center justify-center w-5 h-5 rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
-                                  onClick={() => {
-                                    setShowStaggeredPostingModal(true);
-                                  }}
-                                >
-                                  <Edit3 className="w-3 h-3 text-neutral-400 hover:text-white" />
-                                </button>
-                              )}
+                              {staggeredPosting &&
+                                !isStaggeredPostingDisabled && (
+                                  <button
+                                    className="inline-flex items-center justify-center w-5 h-5 rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
+                                    onClick={() => {
+                                      setShowStaggeredPostingModal(true);
+                                    }}
+                                  >
+                                    <Edit3 className="w-3 h-3 text-neutral-400 hover:text-white" />
+                                  </button>
+                                )}
                             </div>
                           </div>
-                          <p className="text-xs text-neutral-500 pl-14">
-                            Space out multiple posts across different times
-                          </p>
+
+                          {/* Info message when disabled */}
+                          {isStaggeredPostingDisabled ? (
+                            <div className="flex items-start gap-2 pl-14">
+                              <svg
+                                className="w-4 h-4 text-yellow-500 mt-0.5 flex-shrink-0"
+                                fill="currentColor"
+                                viewBox="0 0 20 20"
+                              >
+                                <path
+                                  fillRule="evenodd"
+                                  d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                                  clipRule="evenodd"
+                                />
+                              </svg>
+                              <div className="space-y-1">
+                                <p className="text-xs text-yellow-400 font-medium">
+                                  Staggered posting requires multiple posts
+                                </p>
+                                <p className="text-xs text-neutral-500">
+                                  You currently have {postCount} post
+                                  {postCount !== 1 ? "s" : ""}. Add more posts
+                                  to your thread to enable staggered posting.
+                                </p>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="text-xs text-neutral-500 pl-14">
+                              Space out multiple posts across different times
+                            </p>
+                          )}
                         </div>
 
                         {/* Cross Posting */}
@@ -2593,7 +2597,7 @@ export default function SchedulePickerModal({
                                   className="sr-only"
                                   checked={crossPosting}
                                   onChange={(e) =>
-                                    setCrossPosting(e.target.checked)
+                                    handleCrossPostingToggle(e.target.checked)
                                   }
                                 />
                                 <div
@@ -2602,7 +2606,9 @@ export default function SchedulePickerModal({
                                       ? "bg-blue-500 border-blue-400"
                                       : "bg-neutral-700 border-neutral-600"
                                   }`}
-                                  onClick={() => setCrossPosting(!crossPosting)}
+                                  onClick={() =>
+                                    handleCrossPostingToggle(!crossPosting)
+                                  }
                                 >
                                   <div
                                     className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${
@@ -2648,40 +2654,8 @@ export default function SchedulePickerModal({
                                     id="auto-rt"
                                     className="sr-only"
                                     checked={autoRT}
-                                    onChange={async (e) => {
-                                      const enabled = e.target.checked;
-                                      setAutoRT(enabled);
-
-                                      // Update draft metadata immediately
-                                      if (currentDraft && saveContent) {
-                                        let autoRTSettings = null;
-
-                                        if (enabled) {
-                                          // Create default settings when enabling
-                                          autoRTSettings = currentDraft.metadata
-                                            ?.autoRTSettings || {
-                                            enabled: true,
-                                            retweets: [],
-                                          };
-                                          autoRTSettings.enabled = true;
-                                        } else {
-                                          // Disable but keep settings for later
-                                          autoRTSettings = {
-                                            ...currentDraft.metadata
-                                              ?.autoRTSettings,
-                                            enabled: false,
-                                          };
-                                        }
-
-                                        const updatedDraft = {
-                                          ...currentDraft,
-                                          metadata: {
-                                            ...currentDraft.metadata,
-                                            autoRTSettings,
-                                          },
-                                        };
-                                        await saveContent(updatedDraft, true);
-                                      }
+                                    onChange={(e) => {
+                                      handleAutoRTToggle(e.target.checked);
                                     }}
                                   />
                                   <div
@@ -2690,41 +2664,7 @@ export default function SchedulePickerModal({
                                         ? "bg-blue-500 border-blue-400"
                                         : "bg-neutral-700 border-neutral-600"
                                     }`}
-                                    onClick={async () => {
-                                      const enabled = !autoRT;
-                                      setAutoRT(enabled);
-
-                                      // Update draft metadata immediately
-                                      if (currentDraft && saveContent) {
-                                        let autoRTSettings = null;
-
-                                        if (enabled) {
-                                          // Create default settings when enabling
-                                          autoRTSettings = currentDraft.metadata
-                                            ?.autoRTSettings || {
-                                            enabled: true,
-                                            retweets: [],
-                                          };
-                                          autoRTSettings.enabled = true;
-                                        } else {
-                                          // Disable but keep settings for later
-                                          autoRTSettings = {
-                                            ...currentDraft.metadata
-                                              ?.autoRTSettings,
-                                            enabled: false,
-                                          };
-                                        }
-
-                                        const updatedDraft = {
-                                          ...currentDraft,
-                                          metadata: {
-                                            ...currentDraft.metadata,
-                                            autoRTSettings,
-                                          },
-                                        };
-                                        await saveContent(updatedDraft, true);
-                                      }
-                                    }}
+                                    onClick={() => handleAutoRTToggle(!autoRT)}
                                   >
                                     <div
                                       className={`w-3 h-3 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${
@@ -2853,8 +2793,9 @@ export default function SchedulePickerModal({
         onClose={handleAutoRTCancel}
         onEnable={handleAutoRTEnable}
         scheduledTime={selectedTime || undefined}
-        currentDraft={currentDraft}
+        currentDraft={localDraft}
         saveContent={saveContent}
+        onDraftUpdate={handleDraftUpdate}
       />
 
       {/* Staggered Posting Configuration Modal */}
@@ -2868,24 +2809,26 @@ export default function SchedulePickerModal({
           // Store settings in draft metadata
           setStaggeredPosting(true);
 
-          if (currentDraft && saveContent) {
+          if (localDraft && saveContent) {
             const updatedDraft = {
-              ...currentDraft,
+              ...localDraft,
               metadata: {
-                ...currentDraft.metadata,
+                ...localDraft.metadata,
                 staggerSettings: enabledSettings,
               },
             };
-            // Save with immediate flag for immediate sync
-            await saveContent(updatedDraft, true);
+            // Save without immediate sync for better performance
+            await saveContent(updatedDraft, false);
+            handleDraftUpdate(updatedDraft);
           }
 
           setShowStaggeredPostingModal(false);
         }}
         scheduledTime={selectedTime || undefined}
-        currentSettings={currentDraft?.metadata?.staggerSettings || null}
-        currentDraft={currentDraft}
+        currentSettings={localDraft?.metadata?.staggerSettings || null}
+        currentDraft={localDraft}
         saveContent={saveContent}
+        onDraftUpdate={handleDraftUpdate}
       />
 
       {/* Cross Posting Configuration Modal */}

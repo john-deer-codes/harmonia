@@ -1,21 +1,11 @@
 // /app/api/cron/schedules/publish-scheduled-content/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import {
-  publishTweet,
-  publishThread,
-  publishSinglePost,
-} from "../../../../../lib/twitter/publisher";
 import { logToFile, logError } from "../../../../../utils/logger";
-import {
-  scheduledThreadsService,
-  staggeredPostService,
-  StaggeredPostService,
-} from "../../../../../lib/db/services";
-import { ScheduledThread, ScheduledTweet } from "@/lib/db/schema";
+import { masterSchedulingService } from "../../../../../lib/db/services";
 
 export async function POST(request: NextRequest) {
   try {
-    // Optional: Add authentication/authorization here
+    // Authentication check
     const authHeader = request.headers.get("authorization");
     if (!authHeader || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -24,190 +14,59 @@ export async function POST(request: NextRequest) {
     const now = new Date();
     logToFile("Starting scheduled publication check");
 
-    // Get pending staggered posts (NEW)
-    const pendingStaggeredPosts =
-      await staggeredPostService.getPendingStaggeredPosts(now);
-    logToFile(`Found ${pendingStaggeredPosts.length} pending staggered posts`);
+    // Use the master scheduling service to process all scheduled content
+    const results = await masterSchedulingService.processScheduledContent(now);
 
-    const pendingThreads =
-      await scheduledThreadsService.getPendingScheduledThreads(now);
+    // Log detailed results
+    logToFile(
+      `Scheduled publication completed: ${results.totalProcessed} total processed, ` +
+        `${results.successful} successful, ${results.failed} failed, ` +
+        `took ${results.performance.durationMs}ms`
+    );
 
-    // TODO:
-    const res = pendingThreads.filter((eachThread) => {
-      eachThread.tweetIds.length = 1;
-    });
-    const pendingTweets: ScheduledTweet[] = [];
-
-    interface ProcessedResults {
-      tweets: ScheduledTweet[]; // An array of Tweet objects
-      threads: ScheduledThread[]; // An array of Thread objects
-      staggeredPosts: any[]; // An array of staggered post objects
-      totalProcessed: number;
+    // Log breakdown by type
+    if (results.regularDrafts.processed > 0) {
+        logToFile(
+        `Regular drafts: ${results.regularDrafts.processed} processed, ` +
+          `${results.regularDrafts.successful} successful, ${results.regularDrafts.failed} failed`
+      );
     }
 
-    const results: ProcessedResults = {
-      tweets: [],
-      threads: [],
-      staggeredPosts: [],
-      totalProcessed: 0,
-    };
-
-    // Process threads
-    for (const thread of pendingThreads) {
-      // Check for userTokens
-      if (!thread.userTokens) {
-        logError(
-          new Error("No user tokens found for thread " + thread.id),
-          `Thread ${thread.id}`
-        );
-        await scheduledThreadsService.updateThreadStatus(
-          thread.id,
-          "failed",
-          "No user tokens found"
-        );
-        results.threads.push({
-          ...thread,
-          status: "failed",
-          error: "No user tokens found",
-        });
-        continue;
-      }
-      try {
-        // Get all tweets for this thread
-        const threadTweets = pendingTweets
-          .filter((t) => t.threadId === thread.id)
-          .sort((a, b) => (a.position || 0) - (b.position || 0));
-
-        // Make sure thread has userId and each tweet has userId
-        if (!thread.userId) {
-          throw new Error(`Thread ${thread.id} has no userId`);
-        }
-
-        // Ensure all tweets have the userId field
-        threadTweets.forEach((tweet) => {
-          if (!tweet.userId) {
-            tweet.userId = thread.userId;
-          }
-        });
-
-        await publishThread(thread, threadTweets);
-        await scheduledThreadsService.updateThreadStatus(
-          thread.id,
-          "published"
-        );
-
-        results.threads.push({
-          ...thread,
-          status: "published",
-        });
-        results.totalProcessed++;
-
+    if (results.staggeredPosts.processed > 0) {
         logToFile(
-          `Successfully published thread ${thread.id} with ${threadTweets.length} tweets`
-        );
-      } catch (error) {
-        logError(error, `Failed to publish thread ${thread.id}`);
-        await scheduledThreadsService.updateThreadStatus(
-          thread.id,
-          "failed",
-          error instanceof Error ? error.message : "Unknown error"
-        );
-        results.threads.push({
-          ...thread,
-          status: "failed",
-          error: error instanceof Error ? error.message : "Unknown error",
-        });
-      }
+        `Staggered posts: ${results.staggeredPosts.processed} processed, ` +
+          `${results.staggeredPosts.successful} successful, ${results.staggeredPosts.failed} failed`
+      );
     }
 
-    // Process staggered posts (NEW)
-    for (const staggeredPost of pendingStaggeredPosts) {
-      try {
-        logToFile(
-          `Processing staggered post ${staggeredPost.id}, index ${staggeredPost.postIndex}`
-        );
+    // Log any failures for debugging
+    const failedRegularDrafts = results.regularDrafts.results.filter(
+      (r) => !r.success
+    );
+    const failedStaggeredPosts = results.staggeredPosts.results.filter(
+      (r) => !r.success
+    );
 
-        // Mark as publishing
-        await staggeredPostService.updateStaggeredPostStatus(
-          staggeredPost.id,
-          "publishing"
-        );
-
-        // Get the post content from the draft
-        const postContent = Array.isArray(staggeredPost.draft.content)
-          ? staggeredPost.draft.content[staggeredPost.postIndex]?.content
-          : staggeredPost.draft.content?.content;
-
-        if (!postContent) {
-          throw new Error(
-            `No content found for post index ${staggeredPost.postIndex}`
-          );
-        }
-
-        // Get previous post ID for reply chaining
-        const replyToPostId = await staggeredPostService.getPreviousPostId(
-          staggeredPost.draftId,
-          staggeredPost.postIndex
-        );
-
-        // Get the appropriate social account for posting (team owner vs draft creator)
-        const postingSocialAccount =
-          StaggeredPostService.getPostingSocialAccount(staggeredPost);
-
-        // Publish the individual post
-        const response = await publishSinglePost(
-          postContent,
-          postingSocialAccount,
-          replyToPostId || undefined
-        );
-
-        // Update staggered post with success
-        await staggeredPostService.updateStaggeredPostStatus(
-          staggeredPost.id,
-          "published",
-          {
-            publishedAt: new Date(),
-            platformPostId: response.data.id,
-            replyToPostId: replyToPostId || undefined,
-          }
-        );
-
-        results.staggeredPosts.push({
-          ...staggeredPost,
-          status: "published",
-          platformPostId: response.data.id,
-        });
-        results.totalProcessed++;
-
-        logToFile(
-          `Successfully published staggered post ${staggeredPost.id} (${staggeredPost.postIndex + 1}/${staggeredPost.draft.content.length})`
-        );
-      } catch (error) {
-        logError(error, `Failed to publish staggered post ${staggeredPost.id}`);
-
-        // Update staggered post with failure
-        await staggeredPostService.updateStaggeredPostStatus(
-          staggeredPost.id,
-          "failed",
-          {
-            error: error instanceof Error ? error.message : "Unknown error",
-            retryCount: staggeredPost.retryCount + 1,
-          }
-        );
-
-        results.staggeredPosts.push({
-          ...staggeredPost,
-          status: "failed",
-          error: error instanceof Error ? error.message : "Unknown error",
-        });
-      }
+    if (failedRegularDrafts.length > 0) {
+      logError(
+        new Error(
+          `${failedRegularDrafts.length} regular drafts failed to publish`
+        ),
+        `Regular draft failures: ${failedRegularDrafts.map((f) => `${f.draftId}: ${f.error}`).join("; ")}`
+      );
     }
 
-    if (
-      pendingTweets.length === 0 &&
-      pendingThreads.length === 0 &&
-      pendingStaggeredPosts.length === 0
-    ) {
+    if (failedStaggeredPosts.length > 0) {
+      logError(
+        new Error(
+          `${failedStaggeredPosts.length} staggered posts failed to publish`
+        ),
+        `Staggered post failures: ${failedStaggeredPosts.map((f) => `${f.postId}: ${f.error}`).join("; ")}`
+      );
+    }
+
+    // Return appropriate response based on results
+    if (results.totalProcessed === 0) {
       logToFile("No pending publications found");
       return NextResponse.json({
         success: true,
@@ -216,17 +75,34 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    const successRate =
+      results.totalProcessed > 0
+        ? (results.successful / results.totalProcessed) * 100
+        : 100;
+
     return NextResponse.json({
       success: true,
-      message: `Processed ${results.totalProcessed} items`,
+      message: `Processed ${results.totalProcessed} items with ${successRate.toFixed(1)}% success rate`,
       results,
+      statistics: {
+        totalProcessed: results.totalProcessed,
+        successful: results.successful,
+        failed: results.failed,
+        successRate: successRate,
+        performance: results.performance,
+      },
     });
   } catch (error) {
-    logError(error, "Scheduler error");
+    console.error("Error in scheduled publication:", error);
+    logError(error, "Scheduled publication failed");
+
     return NextResponse.json(
       {
-        success: false,
-        error: error instanceof Error ? error.message : "Unknown error",
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to process scheduled content",
+        timestamp: new Date().toISOString(),
       },
       { status: 500 }
     );

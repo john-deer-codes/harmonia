@@ -51,6 +51,7 @@ import { WritingPromptBase } from "../WritingPrompt/WritingPromptBase";
 import { SyncStatus } from "../ui/SyncStatus";
 import { createHash } from "crypto";
 import toast from "react-hot-toast";
+import { format } from "date-fns";
 import PublishConfirmationModal from "./PublishConfirmationModal";
 import { TeamSocialAccountDebug } from "../debug/TeamSocialAccountDebug";
 import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
@@ -1486,60 +1487,92 @@ export default function PlayGround({
 
   // ================== Publishing Actions ==================
 
-  const handleSchedulePost = async (scheduledDate: Date) => {
+  const handleSchedulePost = async (
+    scheduledDate: Date,
+    metadata?: {
+      staggerSettings?: any;
+      autoRTSettings?: any;
+      crossPostingSettings?: any;
+    }
+  ) => {
     if (!validateTweets()) return;
 
     try {
-      const response = await fetch("/api/auth/twitter/user");
-      if (!response.ok) {
-        throw new Error("Failed to get user data");
+      // Get current social account
+      const currentSocialAccount = getCurrentSocialAccount?.();
+      if (!currentSocialAccount) {
+        throw new Error(
+          "No social account selected. Please connect a social account."
+        );
       }
-      const userData = await response.json();
-      const userId = userData.id;
 
-      // Update thread and tweets with scheduled status
-      const scheduledThread: Content = {
+      // Prepare the content for scheduling
+      const contentToSchedule: Content = {
         ...threadContent,
         scheduledFor: scheduledDate,
         status: "scheduled",
-        teamId: selectedTeamId || threadContent.teamId,
+        metadata: {
+          ...threadContent.metadata,
+          ...metadata, // Include any metadata from scheduler (stagger settings, etc.)
+        },
       };
 
-      // Save to storage
-      await saveDraft(scheduledThread, true);
-
-      // Mark as saved
-      markContentAsSaved(scheduledThread);
-
-      // Save to backend
-      const scheduleResponse = await fetch("/api/scheduler/schedule", {
+      // Call the new Twitter schedule API
+      const scheduleResponse = await fetch("/api/schedule/twitter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "thread",
-          teamId: selectedTeamId,
-          content: scheduledThread,
-        }),
+        body: JSON.stringify(contentToSchedule),
       });
 
       if (!scheduleResponse.ok) {
-        // Revert local state on failure
-        const revertedThread: Content = {
-          ...scheduledThread,
-          status: "draft",
-          scheduledFor: undefined,
-        };
-        await saveDraft(revertedThread, true);
-        throw new Error("Failed to schedule thread");
+        const errorData = await scheduleResponse.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to schedule post");
       }
 
+      const result = await scheduleResponse.json();
+      console.log("Successfully scheduled:", result);
+
+      // Update local content with scheduled status
+      const scheduledThread: Content = {
+        ...contentToSchedule,
+        status: "scheduled",
+        scheduledFor: scheduledDate,
+      };
+
+      // Save to local storage
+      await saveDraft(scheduledThread, true);
+      markContentAsSaved(scheduledThread);
+
+      // Show success message
+      const postType = threadContent.posts.length > 1 ? "thread" : "post";
+      toast.success(
+        `${postType} scheduled successfully for ${format(scheduledDate, "MMM d, h:mm a")}`
+      );
+
+      // Close scheduler and navigate
       setShowScheduler(false);
       hideEditor();
       setActiveTab("scheduled");
       refreshSidebar();
     } catch (error) {
       console.error("Error scheduling post:", error);
-      toast.error("Failed to schedule post. Please try again.");
+
+      // Show specific error message
+      let errorMessage = "Failed to schedule post. Please try again.";
+      if (error instanceof Error) {
+        if (error.message.includes("permission")) {
+          errorMessage =
+            "You don't have permission to schedule content for this team.";
+        } else if (error.message.includes("social account")) {
+          errorMessage = "Please connect a Twitter account to schedule posts.";
+        } else if (error.message.includes("authentication")) {
+          errorMessage = "Please log in again to schedule posts.";
+        } else {
+          errorMessage = error.message;
+        }
+      }
+
+      toast.error(errorMessage);
     }
   };
 

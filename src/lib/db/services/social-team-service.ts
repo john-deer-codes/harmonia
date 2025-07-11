@@ -93,7 +93,7 @@ export class SocialAccountTeamService {
   static async checkSocialAccountTeamPermission(
     socialAccountId: string,
     teamId: string,
-    requiredRole: TeamRole = TeamRole.member
+    requiredRole: TeamRole = TeamRole.viewer
   ): Promise<boolean> {
     const membership = await prismaDb.team_members.findFirst({
       where: {
