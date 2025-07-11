@@ -49,6 +49,10 @@ import {
   masterSchedulingService,
   MasterSchedulingService,
 } from "./master_scheduling_service";
+import {
+  createRetweetsService,
+  PrismaRetweetsService,
+} from "./retweets_service";
 
 // Evergreen services
 import { EvergreenSelectionService } from "@/services/evergreen/evergreen-selection-service";
@@ -68,6 +72,7 @@ let teamService: PrismaTeamService;
 let draftsService: PrismaDraftsService;
 let contentService: PrismaContentService;
 let draftAccessService: DraftAccessService;
+let retweetsService: PrismaRetweetsService;
 
 // Evergreen service instances
 let evergreenSelectionService: EvergreenSelectionService;
@@ -117,6 +122,9 @@ function initializeServices() {
   if (!draftAccessService) {
     draftAccessService = new DraftAccessService();
   }
+  if (!retweetsService) {
+    retweetsService = createRetweetsService(prismaDb);
+  }
 
   // Initialize evergreen services
   if (!evergreenSelectionService) {
@@ -148,6 +156,7 @@ export {
   staggeredPostService,
   scheduledPostsService,
   masterSchedulingService,
+  retweetsService,
   // Evergreen services
   evergreenSelectionService,
   slotFillingService,
@@ -166,6 +175,7 @@ export type {
   PrismaTwitterUserPoolService,
   PrismaTeamService,
   PrismaDraftsService,
+  PrismaRetweetsService,
 };
 
 // Core database services
@@ -180,6 +190,7 @@ export * from "./published_content";
 export * from "./shared_draft_comment";
 export * from "./content_approval";
 export * from "./staggered_posts_service";
+export * from "./retweets_service";
 
 // Team and collaboration services
 export * from "./team-service";

@@ -117,6 +117,49 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // 4.5. Create retweet records if autoRTSettings is enabled
+    if (
+      metadata?.autoRTSettings?.enabled &&
+      Array.isArray(metadata.autoRTSettings.retweets)
+    ) {
+      const baseTime = scheduledDate;
+      const retweetInputs = metadata.autoRTSettings.retweets.map((rt) => {
+        let scheduledFor = new Date(baseTime);
+        if (rt.type === "hours" && rt.value) {
+          scheduledFor = new Date(
+            baseTime.getTime() + rt.value * 60 * 60 * 1000
+          );
+        } else if (
+          rt.type === "days-hours" &&
+          rt.days !== undefined &&
+          rt.hours !== undefined
+        ) {
+          scheduledFor = new Date(
+            baseTime.getTime() + (rt.days * 24 + rt.hours) * 60 * 60 * 1000
+          );
+        } else if (
+          rt.type === "days-time" &&
+          rt.days !== undefined &&
+          rt.time
+        ) {
+          scheduledFor = new Date(
+            baseTime.getTime() + rt.days * 24 * 60 * 60 * 1000
+          );
+          const [h, m] = rt.time.split(":").map(Number);
+          scheduledFor.setHours(h, m, 0, 0);
+        }
+        return {
+          draftId: draft.id,
+          scheduledFor,
+          metadata: rt,
+          status: "scheduled",
+        };
+      });
+      // Import retweetsService at the top if not already
+      const { retweetsService } = await import("@/lib/db/services");
+      await retweetsService.createRetweetsForDraft(draft.id, retweetInputs);
+    }
+
     // 5. Handle staggered posting if enabled
     let staggeredPostsCreated = 0;
     if (metadata?.staggerSettings?.enabled) {

@@ -399,6 +399,7 @@ model drafts {
     tagsId             String?
     evergreen_post     evergreen_posts?
     staggered_posts    staggered_posts[]
+    retweets           retweets[]
 
     @@unique([groupId, teamId])
     @@unique([approvalId])
@@ -1903,4 +1904,30 @@ enum AuditResult {
     success
     failure
     partial
+}
+
+model retweets {
+    id           String        @id @default(cuid())
+    draftId      String // Reference to the original draft/content
+    scheduledFor DateTime // When the retweet is scheduled
+    executedAt   DateTime? // When the retweet actually happened
+    status       RetweetStatus @default(scheduled)
+    error        String? // Error message if failed
+    metadata     Json? // Any additional data
+
+    // Relationships
+    draft drafts @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@index([draftId])
+    @@index([scheduledFor])
+}
+
+enum RetweetStatus {
+    scheduled
+    completed
+    failed
+    cancelled
 }

@@ -61,6 +61,8 @@ interface ConfirmationStepProps {
   onConfirm: () => void;
   onEdit: () => void;
   onCancel: () => void;
+  scheduling?: boolean;
+  error?: string | null;
 }
 
 const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
@@ -68,6 +70,8 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
   onConfirm,
   onEdit,
   onCancel,
+  scheduling = false,
+  error = null,
 }) => {
   const now = new Date();
   const timeDiff = selectedDate.getTime() - now.getTime();
@@ -115,6 +119,7 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
         <button
           onClick={onEdit}
           className="flex-1 inline-flex items-center justify-center rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm hover:shadow-md"
+          disabled={scheduling}
         >
           <Edit3 className="w-4 h-4 mr-2" />
           Edit Time
@@ -122,11 +127,18 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
         <button
           onClick={onConfirm}
           className="flex-1 inline-flex items-center justify-center rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black shadow-md hover:shadow-lg"
+          disabled={scheduling}
         >
-          <Check className="w-4 h-4 mr-2" />
-          Confirm & Schedule
+          {scheduling ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Check className="w-4 h-4 mr-2" />}
+          {scheduling ? "Scheduling..." : "Confirm & Schedule"}
         </button>
       </div>
+      {error && (
+        <div className="text-red-400 mt-4 text-sm flex items-center justify-center gap-2">
+          <AlertCircle className="w-4 h-4" />
+          {error}
+        </div>
+      )}
     </div>
   );
 };
@@ -1759,6 +1771,9 @@ export default function SchedulePickerModal({
     "slot" | "custom" | null
   >(null);
 
+  const [scheduling, setScheduling] = useState(false);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
+
   // Set team context from props
   useEffect(() => {
     if (isOpen && teamId) {
@@ -1995,40 +2010,34 @@ export default function SchedulePickerModal({
   // Handle final confirmation
   const handleConfirmSchedule = async () => {
     if (selectedDate && localDraft && saveContent) {
-      // Collect all relevant metadata from the draft
-      const metadata: any = {};
-
-      // Include staggered settings if enabled
-      if (localDraft.metadata?.staggerSettings?.enabled) {
-        metadata.staggerSettings = localDraft.metadata.staggerSettings;
+      setScheduling(true);
+      setScheduleError(null);
+      try {
+        // Collect all relevant metadata from the draft
+        const metadata: any = {};
+        if (localDraft.metadata?.staggerSettings?.enabled) {
+          metadata.staggerSettings = localDraft.metadata.staggerSettings;
+        }
+        if (localDraft.metadata?.autoRTSettings?.enabled) {
+          metadata.autoRTSettings = localDraft.metadata.autoRTSettings;
+        }
+        if (localDraft.metadata?.crossPostingSettings) {
+          metadata.crossPostingSettings = localDraft.metadata.crossPostingSettings;
+        }
+        const updatedDraft = {
+          ...localDraft,
+          scheduledFor: selectedDate,
+        };
+        await saveContent(updatedDraft, false);
+        handleDraftUpdate(updatedDraft);
+        await onSchedule(selectedDate, metadata);
+        setShowConfirmation(false);
+        setSelectedDate(null);
+      } catch (err: any) {
+        setScheduleError(err?.message || "Failed to schedule post");
+      } finally {
+        setScheduling(false);
       }
-
-      // Include auto-RT settings if enabled
-      if (localDraft.metadata?.autoRTSettings?.enabled) {
-        metadata.autoRTSettings = localDraft.metadata.autoRTSettings;
-      }
-
-      // Include any other metadata
-      if (localDraft.metadata?.crossPostingSettings) {
-        metadata.crossPostingSettings =
-          localDraft.metadata.crossPostingSettings;
-      }
-
-      // Update the draft with scheduled time
-      const updatedDraft = {
-        ...localDraft,
-        scheduledFor: selectedDate,
-      };
-
-      // Save the draft with new scheduled time
-      await saveContent(updatedDraft, false);
-      handleDraftUpdate(updatedDraft);
-
-      // Pass the date and all metadata back to parent
-      onSchedule(selectedDate, metadata);
-
-      setShowConfirmation(false);
-      setSelectedDate(null);
     }
   };
 
@@ -2185,8 +2194,7 @@ export default function SchedulePickerModal({
               : "Choose when to publish your post. All times are in your local timezone."}
             {showTeamInfo && (
               <div className="mt-2 text-xs text-neutral-500">
-                Using team slots • {slots.length} available slots •{" "}
-                {tags.length} tags
+                Using team slots • {slots.length} available slots • {tags.length} tags
               </div>
             )}
           </DialogDescription>
@@ -2198,6 +2206,8 @@ export default function SchedulePickerModal({
             onConfirm={handleConfirmSchedule}
             onEdit={handleEditTime}
             onCancel={handleClose}
+            scheduling={scheduling}
+            error={scheduleError}
           />
         ) : (
           <>

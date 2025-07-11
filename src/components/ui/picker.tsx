@@ -1,6 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
-  X,
   Calendar,
   Clock,
   User,
@@ -8,7 +7,6 @@ import {
   BarChart3,
   Hash,
   Edit,
-  Link,
   Book,
   Star,
   Briefcase,
@@ -31,7 +29,9 @@ import {
   ThumbsUp,
   Activity,
   Loader2,
+  X,
 } from "lucide-react";
+import Image from "next/image";
 import { Content, DraftStatus } from "@/types/drafts";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 import { useUserAccount } from "@/components/editor/context/account";
@@ -116,6 +116,25 @@ function RefreshCw(props: any) {
   );
 }
 
+// Platform icon logic (copied from /content/view/page.tsx)
+const XIcon = (props: any) => (
+  <Image src="/icons/x.svg" alt="X" width={18} height={18} {...props} />
+);
+const platformIcons = {
+  twitter: XIcon,
+  linkedin: Book,
+  instagram: Globe,
+  tiktok: Globe,
+  default: Globe,
+};
+const platformColors = {
+  twitter: "text-blue-400",
+  linkedin: "text-blue-600",
+  instagram: "text-pink-500",
+  tiktok: "text-purple-500",
+  default: "text-neutral-400",
+};
+
 const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
   isOpen,
   onClose,
@@ -130,7 +149,12 @@ const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
   const modalRef = useRef<HTMLDivElement>(null);
 
   // Get current team from user context
-  const { currentTeamId, id: userId } = useUserAccount();
+  const {
+    currentTeamId,
+    id: userId,
+    socialAccountTeamMemberships,
+    socialAccounts,
+  } = useUserAccount();
 
   // Use the real draft storage hook with team filtering
   const { contents, isLoading, currentUserId, setTeamFilter } =
@@ -174,8 +198,8 @@ const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
   // Filter content based on status for each tab
   const filteredContent = useMemo(() => {
     const draftStatuses: DraftStatus[] = ["draft"];
-    const approvedStatuses: DraftStatus[] = ["approved", "pending_approval"];
-    const publishedStatuses: DraftStatus[] = ["published", "scheduled"];
+    const approvedStatuses: DraftStatus[] = ["approved", "scheduled"];
+    const publishedStatuses: DraftStatus[] = ["published"];
 
     return {
       drafts: contents.filter((content) =>
@@ -285,6 +309,23 @@ const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
     return colorClasses[Math.abs(hash) % colorClasses.length];
   };
 
+  // Helper to get team owner social account for a given teamId
+  const getTeamOwnerSocialAccount = (teamId?: string) => {
+    if (!teamId || !socialAccountTeamMemberships) return null;
+    for (const membership of socialAccountTeamMemberships) {
+      const team = membership.teams.find((t) => t.id === teamId);
+      if (team && team.ownerSocialAccount) {
+        return team.ownerSocialAccount;
+      }
+    }
+    return null;
+  };
+  // Helper to get a social account by id
+  const getSocialAccountById = (id?: string) => {
+    if (!id || !socialAccounts) return null;
+    return socialAccounts.find((acc) => acc.id === id) || null;
+  };
+
   const renderContent = (content: Content[]) => {
     if (isLoading) {
       return (
@@ -343,6 +384,26 @@ const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
                 const contentText = firstPost?.content || "";
                 const duration = getEstimatedDuration(item);
 
+                let owner = null;
+                if (item.teamId) {
+                  owner = getTeamOwnerSocialAccount(item.teamId);
+                }
+                if (!owner && item.socialAccountId) {
+                  owner = getSocialAccountById(item.socialAccountId);
+                }
+                const ownerDisplayName =
+                  owner?.displayName || owner?.username || "Unknown";
+                const ownerHandle = owner?.username ? `@${owner.username}` : "";
+                const ownerProfileImageUrl = owner?.profileImageUrl;
+
+                const PlatformIcon =
+                  platformIcons[item.provider as keyof typeof platformIcons] ||
+                  platformIcons.default;
+                const platformColor =
+                  platformColors[
+                    item.provider as keyof typeof platformColors
+                  ] || platformColors.default;
+
                 return (
                   <div
                     key={item.id}
@@ -350,7 +411,31 @@ const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
                     className={`border ${isDarkMode ? "border-neutral-700 bg-neutral-800 hover:border-neutral-600" : "border-gray-100 hover:border-gray-300"} rounded-lg overflow-hidden cursor-pointer transition-colors shadow-sm ${isDarkMode ? "hover:shadow-lg hover:shadow-blue-500/10" : ""}`}
                   >
                     {/* Content area with fixed height */}
-                    <div className="p-4 h-32 overflow-hidden">
+                    <div className="p-4 h-36 overflow-hidden">
+                      {/* Team owner info */}
+                      <div className="flex items-center gap-2 mb-2">
+                        {ownerProfileImageUrl ? (
+                          <img
+                            src={ownerProfileImageUrl}
+                            alt={ownerDisplayName}
+                            className="w-8 h-8 rounded-full border border-neutral-700 object-cover"
+                          />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-neutral-700 flex items-center justify-center">
+                            <span className="text-base text-neutral-300">
+                              {ownerDisplayName.charAt(0)}
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex flex-col justify-center">
+                          <span className="text-sm font-medium text-neutral-100 leading-tight">
+                            {ownerDisplayName}
+                          </span>
+                          <span className="text-xs text-neutral-400 leading-tight">
+                            {ownerHandle}
+                          </span>
+                        </div>
+                      </div>
                       <p
                         className={`text-sm ${isDarkMode ? "text-neutral-100" : "text-gray-900"} line-clamp-4 whitespace-pre-wrap`}
                       >
@@ -364,39 +449,9 @@ const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
                     >
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center space-x-2">
-                          <X
-                            size={16}
-                            className={
-                              isDarkMode ? "text-neutral-500" : "text-gray-400"
-                            }
+                          <PlatformIcon
+                            className={`w-4 h-4 ${platformColor} ${isDarkMode ? "" : ""}`}
                           />
-                          <Link
-                            size={16}
-                            className={
-                              isDarkMode ? "text-neutral-500" : "text-gray-400"
-                            }
-                          />
-                          {(activeTab === "published" ||
-                            activeTab === "approved") && (
-                            <>
-                              <User
-                                size={16}
-                                className={
-                                  isDarkMode
-                                    ? "text-neutral-500"
-                                    : "text-gray-400"
-                                }
-                              />
-                              <Edit
-                                size={16}
-                                className={
-                                  isDarkMode
-                                    ? "text-neutral-500"
-                                    : "text-gray-400"
-                                }
-                              />
-                            </>
-                          )}
                           <span
                             className={`text-sm ${isDarkMode ? "text-neutral-400" : "text-gray-500"}`}
                           >
@@ -409,17 +464,34 @@ const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
                         {item.tags
                           .slice(0, 2)
                           .map((tag: string, index: number) => {
-                            const tagClass = getTagColor(tag);
-
+                            // Pastel color palette (same as slot manager)
+                            const pastelPalette = [
+                              "bg-pink-400/20 text-pink-400",
+                              "bg-blue-400/20 text-blue-400",
+                              "bg-green-400/20 text-green-400",
+                              "bg-yellow-400/20 text-yellow-400",
+                              "bg-purple-400/20 text-purple-400",
+                              "bg-orange-400/20 text-orange-400",
+                              "bg-emerald-400/20 text-emerald-400",
+                              "bg-cyan-400/20 text-cyan-400",
+                              "bg-indigo-400/20 text-indigo-400",
+                              "bg-amber-400/20 text-amber-400",
+                            ];
+                            // Pick color by tag hash
+                            let hash = 0;
+                            for (let i = 0; i < tag.length; i++) {
+                              hash = tag.charCodeAt(i) + ((hash << 5) - hash);
+                            }
+                            const colorClass =
+                              pastelPalette[
+                                Math.abs(hash) % pastelPalette.length
+                              ];
                             return (
                               <span
                                 key={index}
-                                className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium gap-1 ${tagClass} flex-shrink-0`}
+                                className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium gap-1 ${colorClass} flex-shrink-0`}
                               >
-                                {tagIconMap[tag] || (
-                                  <Hash size={14} className="mr-1" />
-                                )}{" "}
-                                {tag}
+                                {tagIconMap[tag]} {tag}
                               </span>
                             );
                           })}
