@@ -684,48 +684,6 @@ export default function EditorSidebar() {
                           <span>Long Form with formatting</span>
                         </button>
                       </div>
-
-                      {/* Divider */}
-                      <div
-                        style={{
-                          borderTop: "1px solid #31343c",
-                          margin: "0 8px",
-                        }}
-                      ></div>
-
-                      {/* Actions Section */}
-                      <div className="p-2">
-                        <button
-                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors group"
-                          style={{
-                            background: "#17181c",
-                            color: "#60a5fa",
-                            borderRadius: 8,
-                            fontSize: 13,
-                            minHeight: 36,
-                            textAlign: "left",
-                            border: "1px solid #27272a",
-                          }}
-                          onClick={() => {
-                            setSelectionMode(true);
-                            setBulkDropdownOpen(false);
-                          }}
-                        >
-                          <div className="w-4 h-4 flex items-center justify-center">
-                            <svg
-                              className="w-3.5 h-3.5 text-blue-400"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                            >
-                              <path d="M9 12l2 2 4-4" />
-                              <path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9c2.12 0 4.07.74 5.61 1.97" />
-                            </svg>
-                          </div>
-                          <span>Select draft</span>
-                        </button>
-                      </div>
                     </div>
                   )}
                 </div>
@@ -827,6 +785,10 @@ export default function EditorSidebar() {
                       isSelectable={selectionMode}
                       isChecked={selectedIds.has(item.id)}
                       onCheck={() => toggleSelect(item.id)}
+                      selectionMode={selectionMode}
+                      setSelectionMode={setSelectionMode}
+                      selectedIds={selectedIds}
+                      setSelectedIds={setSelectedIds}
                     />
                   ))}
 

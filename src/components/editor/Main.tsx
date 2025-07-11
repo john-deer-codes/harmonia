@@ -1935,6 +1935,8 @@ export default function PlayGround({
                 className={cn(
                   "px-3 sm:px-4 py-1.5 rounded-full flex items-center gap-1 sm:gap-2",
                   "text-gray-400 hover:bg-gray-800 text-sm sm:text-base",
+                  // Add a blue outline border for visibility
+                  "outline outline-1 outline-blue-400",
                   (!isValidAndAuthorized || threadContent.requiresApproval) &&
                     "opacity-50 cursor-not-allowed hover:bg-transparent"
                 )}
