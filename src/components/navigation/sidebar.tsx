@@ -25,6 +25,7 @@ import {
   IconNotification,
 } from "@tabler/icons-react";
 import { configStorage } from "@/utils/configStorage";
+import { useUserAccount } from "@/components/editor/context/account";
 
 const navigationItems = [
   {
@@ -71,6 +72,7 @@ interface SidebarProps {
   className?: string;
   onClose?: () => void;
   onCollapseChange?: (collapsed: boolean) => void;
+  darkMode?: boolean; // Added darkMode prop
 }
 
 // Simple tooltip component
@@ -81,6 +83,7 @@ const TooltipContent = ({ text }: { text: string }) => (
 );
 
 const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
+  const { darkMode } = useUserAccount();
   const pathname = usePathname();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -159,10 +162,14 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
         href={href}
         ref={itemRef}
         className={cn(
-          "flex items-center gap-3 rounded-lg px-4 py-2 text-neutral-300 transition-colors relative group",
+          "flex items-center gap-3 rounded-lg px-4 py-2 transition-colors relative group",
           isActive
-            ? "bg-blue-500/20 text-blue-400 border-l-2 border-blue-500"
-            : "hover:bg-neutral-900 hover:text-white",
+            ? darkMode
+              ? "bg-blue-500/20 text-blue-400 border-l-2 border-blue-500"
+              : "bg-blue-100 text-blue-600 border-l-2 border-blue-500"
+            : darkMode
+              ? "text-neutral-300 hover:bg-neutral-900 hover:text-white"
+              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
           collapsed ? "justify-center " : ""
         )}
         onClick={() => {
@@ -182,7 +189,12 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
         {/* Tooltip for collapsed state */}
         {collapsed && isHovering && itemRef.current && (
           <div
-            className="fixed py-1 px-2 bg-neutral-800 text-white text-sm rounded whitespace-nowrap shadow-md z-[9999] pointer-events-none"
+            className={cn(
+              "fixed py-1 px-2 text-sm rounded whitespace-nowrap shadow-md z-[9999] pointer-events-none",
+              darkMode
+                ? "bg-neutral-800 text-white"
+                : "bg-gray-200 text-gray-900"
+            )}
             style={tooltipStyle}
           >
             {title}
@@ -219,8 +231,11 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
   return (
     <div
       className={cn(
-        "flex min-h-screen flex-col bg-black border-r border-neutral-800 p-4 transition-all duration-300",
+        "flex min-h-screen flex-col p-4 transition-all duration-300",
         collapsed ? "w-16" : "w-64",
+        darkMode
+          ? "bg-black text-white border-r border-neutral-800"
+          : "bg-white text-gray-900 border-r border-gray-200",
         className
       )}
     >
@@ -239,7 +254,14 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
               width={8}
               height={8}
             />
-            <span className="text-white font-semibold">Harmonia</span>
+            <span
+              className={cn(
+                "font-semibold",
+                darkMode ? "text-white" : "text-gray-900"
+              )}
+            >
+              Harmonia
+            </span>
           </Link>
         )}
 
@@ -302,10 +324,15 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
         <Link
           href="/team"
           className={cn(
-            "flex items-center gap-2 rounded-full outline-0 transition-colors duration-200",
+            "flex items-center gap-2 rounded-full outline-0 transition-colors duration-200 border",
             collapsed ? "px-2 py-2" : "px-4 py-2",
-            "border border-blue-500 bg-transparent text-blue-400 hover:bg-blue-500 hover:text-white",
-            pathname === "/team" && "bg-blue-500 text-white"
+            darkMode
+              ? "border-blue-500 bg-transparent text-blue-400 hover:bg-blue-500 hover:text-white"
+              : "border-blue-500 bg-transparent text-blue-600 hover:bg-blue-100 hover:text-blue-900",
+            pathname === "/team" &&
+              (darkMode
+                ? "bg-blue-500 text-white"
+                : "bg-blue-100 text-blue-900")
           )}
           onClick={() => {
             if (onClose && window.innerWidth < 1024) {
@@ -355,7 +382,10 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
           <button
             onClick={() => setShowLogoutModal(true)}
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-neutral-300 transition-colors hover:bg-neutral-900 hover:text-white w-full",
+              "flex items-center gap-3 rounded-lg px-3 py-2 transition-colors w-full",
+              darkMode
+                ? "text-neutral-300 hover:bg-neutral-900 hover:text-white"
+                : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
               collapsed && "justify-center",
               collapsed ? "justify-center " : ""
             )}

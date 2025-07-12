@@ -111,6 +111,8 @@ export interface UserAccountType {
   getCurrentHandle?: () => string;
   getCurrentVerificationType?: () => string | null;
   getCurrentSubscriptionType?: () => string;
+  darkMode: boolean;
+  setDarkMode: (value: boolean) => void;
 }
 
 // Define a separate type for state without the getAvatar function
@@ -139,6 +141,8 @@ interface UserAccountState {
   engagementRate: number;
   isLoading: boolean;
   error?: string;
+  // Add darkMode here for local state
+  darkMode: boolean;
 }
 
 const UserAccountContext = createContext<UserAccountType | undefined>(
@@ -172,6 +176,13 @@ export function UserAccountProvider({
     </div>
   );
 
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+    return false;
+  });
+
   // Use the state type in useState
   const [userAccount, setUserAccount] = useState<UserAccountState>({
     id: "",
@@ -189,7 +200,19 @@ export function UserAccountProvider({
     currentTeamId: undefined,
     followerCount: 0,
     engagementRate: 0,
+    darkMode,
   });
+
+  // Watch for darkMode changes and update <html> class
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      if (darkMode) {
+        document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+      }
+    }
+  }, [darkMode]);
 
   const fetchUserData = useCallback(async () => {
     try {
@@ -278,6 +301,7 @@ export function UserAccountProvider({
             engagementRate: cachedDetails.engagementRate,
             subscriptionType: cachedDetails.subscriptionType,
             isLoading: false,
+            darkMode,
           });
           return;
         }
@@ -312,6 +336,7 @@ export function UserAccountProvider({
         socialAccounts: profileData.socialAccounts || [],
         followerCount: profileData.followersCount,
         engagementRate: profileData.currentEngagementRate,
+        darkMode: profileData.darkMode || false,
       };
 
       // Save to localStorage
@@ -351,6 +376,7 @@ export function UserAccountProvider({
           )?.id,
         currentTeamId: currentTeamId ?? undefined,
         isLoading: false,
+        darkMode,
       });
     } catch (error) {
       setUserAccount((prevState) => ({
@@ -400,6 +426,7 @@ export function UserAccountProvider({
         socialAccounts: profileData.socialAccounts || [],
         followerCount: profileData.followerCount,
         engagementRate: profileData.currentEngagementRate,
+        darkMode: profileData.darkMode || false,
       };
 
       // Update localStorage with fresh data
@@ -438,6 +465,7 @@ export function UserAccountProvider({
           )?.id,
         currentTeamId: currentTeamId ?? undefined,
         isLoading: false,
+        darkMode,
       });
     } catch (error) {
       setUserAccount((prevState) => ({
@@ -493,6 +521,7 @@ export function UserAccountProvider({
         currentTeamId: undefined,
         followerCount: 0,
         engagementRate: 0,
+        darkMode,
       });
 
       // Navigate to homepage
@@ -625,6 +654,8 @@ export function UserAccountProvider({
 
   const contextValue: UserAccountType = {
     ...userAccount,
+    darkMode,
+    setDarkMode,
     reloadUserData: forceReloadUserData,
     getAvatar,
     logout,

@@ -9,7 +9,7 @@ import { useUserAccount } from "@/components/editor/context/account";
 import { configStorage } from "@/utils/configStorage";
 
 function ApplicationContainer({ children }: { children: React.ReactNode }) {
-  const userAccount = useUserAccount();
+  const { darkMode } = useUserAccount();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -66,7 +66,11 @@ function ApplicationContainer({ children }: { children: React.ReactNode }) {
         <Header onMenuClick={() => setSidebarOpen(true)} />
 
         {/* Main Content with its own scrolling */}
-        <main className="flex-1 overflow-y-auto bg-black">{children}</main>
+        <main
+          className={`flex-1 overflow-y-auto ${darkMode ? "bg-black text-white" : "bg-white text-black"}`}
+        >
+          {children}
+        </main>
       </div>
     </div>
   );

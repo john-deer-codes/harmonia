@@ -25,7 +25,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       outline:
         "border border-neutral-800 bg-black hover:bg-neutral-900 text-neutral-200",
       secondary: "bg-neutral-900 text-neutral-200 hover:bg-neutral-800",
-      ghost: "hover:bg-neutral-900 text-neutral-200",
+      ghost:
+        "text-gray-700 hover:bg-gray-100 dark:text-neutral-200 dark:hover:bg-neutral-900",
       link: "text-[#1D9BF0] underline-offset-4 hover:underline",
     };
 

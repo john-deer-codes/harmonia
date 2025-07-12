@@ -223,10 +223,7 @@ export default function ContentStudioPage() {
       <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
         {quickActions.map((action) => (
           <a href={action.href} key={action.title}>
-            <Card
-              variant="glass"
-              className="transition-all duration-200 hover:scale-[1.02]"
-            >
+            <Card className="transition-all duration-200 hover:scale-[1.02] border-[0.5px]">
               <CardContent className="p-4 md:p-6">
                 <div className="flex justify-between items-start">
                   <div>
@@ -249,7 +246,7 @@ export default function ContentStudioPage() {
 
       {/* Content Management & Analytics Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card variant="elevated">
+        <Card className="border-[0.5px]">
           <CardHeader className="p-4 md:p-6">
             <CardTitle className="flex items-center gap-2 text-zinc-900 dark:text-zinc-50 text-base md:text-lg">
               <Plus className="w-4 h-4 md:w-5 md:h-5 text-zinc-500" />
@@ -360,7 +357,7 @@ export default function ContentStudioPage() {
         </Card>
 
         {/* Analytics Overview */}
-        <Card variant="glass">
+        <Card className="border-[0.5px]">
           <CardHeader className="p-6 md:p-8">
             <div className="flex items-start gap-3">
               <div className="p-2 bg-blue-500/10 rounded-xl">
@@ -430,8 +427,7 @@ export default function ContentStudioPage() {
             <Button
               variant="outline"
               className="w-full font-semibold"
-              onClick={() => router.push("/content/analytics/twitter")}
-              disabled={true}
+              onClick={() => router.push("/content/analytics")}
             >
               <TrendingUp className="w-4 h-4 mr-2" />
               View Full Analytics
@@ -442,13 +438,13 @@ export default function ContentStudioPage() {
 
       {/* Divider and Activity Calendar Section */}
       <div className="border-t border-neutral-200 dark:border-neutral-800 my-8" />
-      <Card className="bg-black border border-neutral-800 rounded-2xl shadow-xl overflow-hidden">
-        <CardHeader className="bg-gradient-to-r from-orange-400/20 to-orange-600/10 p-6">
-          <CardTitle className="text-xl font-bold text-orange-400 flex items-center gap-2">
+      <Card className="rounded-2xl shadow-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black">
+        <CardHeader className="p-6 bg-gradient-to-r from-orange-100/40 to-orange-200/10 dark:from-orange-400/20 dark:to-orange-600/10">
+          <CardTitle className="text-xl font-bold flex items-center gap-2 text-zinc-900 dark:text-orange-400">
             <Calendar className="h-6 w-6 text-orange-400" />
             Your Activity Calendar
           </CardTitle>
-          <CardDescription className="text-neutral-400 mt-1">
+          <CardDescription className="mt-1 text-zinc-500 dark:text-neutral-400">
             Track your posts, drafts, and streaks. Stay consistent and celebrate
             your progress!
           </CardDescription>
@@ -457,8 +453,8 @@ export default function ContentStudioPage() {
           {/* Optionally, you could show a mini version or a summary here, or just the button */}
           {/* <ActivityPage /> */}
         </CardContent>
-        <CardFooter className="flex justify-end bg-gradient-to-r from-orange-400/10 to-orange-600/10">
-          <Link href="/activity" passHref>
+        <CardFooter className="flex justify-end bg-gradient-to-r from-orange-100/10 to-orange-200/10 dark:from-orange-400/10 dark:to-orange-600/10">
+          <Link href="/content/activity" passHref>
             <Button
               variant="outline"
               className="group relative overflow-hidden border-orange-400 text-orange-400 hover:bg-orange-500 hover:text-white transition-all duration-300 rounded-full px-6 py-2 shadow-lg flex items-center gap-2"

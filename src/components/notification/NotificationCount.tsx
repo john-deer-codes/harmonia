@@ -6,7 +6,7 @@ import { Bell, WifiOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useNotifications } from "@/hooks/useNotifications";
 
-const NotificationBell = () => {
+const NotificationBell = ({ darkMode }: { darkMode?: boolean }) => {
   const router = useRouter();
   const { count, connected, pollingLoading } = useNotifications();
 
@@ -55,9 +55,11 @@ const NotificationBell = () => {
   return (
     <div className="relative">
       <button
-        className={`relative rounded-full p-2 text-neutral-300 hover:bg-neutral-900 hover:text-white transition-colors ${
-          !connected && !pollingLoading ? "opacity-70" : ""
-        }`}
+        className={`relative rounded-full p-2 transition-colors ${
+          darkMode
+            ? "text-neutral-300 hover:bg-neutral-900 hover:text-white"
+            : "text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+        } ${!connected && !pollingLoading ? "opacity-70" : ""}`}
         aria-label={`Notifications${count > 0 ? `, ${count} unread` : ""}`}
         onClick={handleClick}
         title={
