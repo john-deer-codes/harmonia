@@ -22,136 +22,23 @@ import { useSlotTypes } from "./hooks/useSlotTypes";
 import { useCalendarSlots } from "./hooks/useCalendarSlots";
 import { MessageSquare, Share2, Clock, Calendar } from "lucide-react";
 import SlotIndicator from "./SlotIndicator";
+import Image from "next/image";
+import { Calendar as CalendarIcon } from "lucide-react";
+import CalendarEventCard, {
+  DRAFT_PASTEL_COLORS,
+  getDraftColorClass,
+  EVENT_TYPE_STYLES,
+} from "./CalendarEventCard";
+import SchedulePostModal from "../ui/picker";
+import { Plus } from "lucide-react";
 
 const MAX_VISIBLE_EVENTS = 3;
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const DAYS = Array.from({ length: 7 }, (_, i) => i);
 
-interface WeekViewProps {
-  events: CalendarEvent[];
-  currentDate: Date;
-  onEventClick: (event: CalendarEvent) => void;
-  onEventDrop?: (event: CalendarEvent, start: Date) => void;
-  onSlotClick: (start: Date) => void;
-  timezone: string;
-  slotTypeManager: ReturnType<typeof useSlotTypes>;
-  teamId?: string;
-}
-
-interface EventCardProps {
-  event: CalendarEvent;
-  onClick: (event: CalendarEvent) => void;
-  onDragStart: (event: CalendarEvent, e: React.DragEvent) => void;
-  onDragEnd: () => void;
-  index: number;
-  totalEvents: number;
-}
-
-// Event type styles with Twitter-inspired colors
-const EVENT_TYPE_STYLES: Record<ContentType | string | "default", string> = {
-  default: "bg-[#1D9BF0]/20 border-[#1D9BF0]/40 hover:bg-[#1D9BF0]/30",
-  community: "bg-[#00BA7C]/20 border-[#00BA7C]/40 hover:bg-[#00BA7C]/30",
-  educational: "bg-[#7856FF]/20 border-[#7856FF]/40 hover:bg-[#7856FF]/30",
-  meme: "bg-[#F91880]/20 border-[#F91880]/40 hover:bg-[#F91880]/30",
-  challenge: "bg-[#FFD400]/20 border-[#FFD400]/40 hover:bg-[#FFD400]/30",
-  tweet: "bg-[#1D9BF0]/20 border-[#1D9BF0]/40 hover:bg-[#1D9BF0]/30",
-  thread: "bg-[#7856FF]/20 border-[#7856FF]/40 hover:bg-[#7856FF]/30",
-  published:
-    "bg-neutral-700/20 border-neutral-700/40 hover:bg-neutral-700/30 opacity-75",
-};
-
-// Event card for calendar events
-const EventCard: React.FC<EventCardProps> = ({
-  event,
-  onClick,
-  onDragStart,
-  onDragEnd,
-  index,
-  totalEvents,
-}) => {
-  const isPublished = event.status === "published";
-  const styleKey = isPublished ? "published" : event.type || "default";
-
-  return (
-    <Card
-      key={event.id}
-      draggable={!isPublished}
-      onDragStart={!isPublished ? (e) => onDragStart(event, e) : undefined}
-      onDragEnd={onDragEnd}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick(event);
-      }}
-      className={cn(
-        "absolute inset-x-0 cursor-pointer p-1.5 transition-all duration-150",
-        "hover:z-50 hover:scale-[1.02] shadow-sm hover:shadow-md",
-        "text-gray-100 rounded-lg border overflow-hidden",
-        event.isEmptySlot
-          ? "border-dashed border-neutral-700 bg-neutral-900/50"
-          : EVENT_TYPE_STYLES[styleKey] || EVENT_TYPE_STYLES.default,
-        "group"
-      )}
-      style={{
-        height: "calc(100% - 4px)",
-        transform: totalEvents > 1 ? `translateY(${index * 4}px)` : undefined,
-        zIndex: index,
-      }}
-    >
-      <div className="flex items-start justify-between">
-        <div className="text-xs font-medium truncate pr-2">
-          {isPublished && <span className="opacity-70">📢 </span>}
-          {event.title}
-        </div>
-
-        {event.type && (
-          <div
-            className={`w-2 h-2 rounded-full flex-shrink-0 mt-1`}
-            style={{
-              backgroundColor: isPublished
-                ? "#525252"
-                : event.type === "tweet"
-                  ? "#1D9BF0"
-                  : event.type === "thread"
-                    ? "#7856FF"
-                    : "#FFD400",
-            }}
-          />
-        )}
-      </div>
-
-      <div className="flex items-center justify-between mt-1 text-[10px] text-gray-400">
-        <div className="flex items-center space-x-1">
-          {event.type === "thread" && <MessageSquare className="w-3 h-3" />}
-          {event.status === "published" && <Share2 className="w-3 h-3" />}
-        </div>
-
-        {event.tags && event.tags.length > 0 && (
-          <div className="flex gap-1 mt-0.5 flex-wrap">
-            {event.tags.slice(0, 2).map((tag) => (
-              <span
-                key={tag}
-                className="px-1 text-[10px] rounded bg-black/30 text-gray-300"
-              >
-                {tag}
-              </span>
-            ))}
-            {event.tags.length > 2 && (
-              <span className="text-[10px]">+{event.tags.length - 2}</span>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-center items-center text-center p-2">
-        <p className="text-xs font-medium text-white">{event.title}</p>
-        <p className="text-[10px] text-gray-300 mt-0.5">
-          {format(new Date(event.start), "h:mm a")}
-        </p>
-        <p className="text-[10px] text-blue-400 mt-1">Click to view details</p>
-      </div>
-    </Card>
-  );
-};
+const XIcon = (props: any) => (
+  <Image src="/icons/x.svg" alt="X" width={18} height={18} {...props} />
+);
 
 // Component for stacked events in a time slot
 interface StackedEventsProps {
@@ -174,7 +61,7 @@ const StackedEvents: React.FC<StackedEventsProps> = ({
   return (
     <div className="absolute inset-x-1 inset-y-0.5">
       {visibleEvents.map((event, index) => (
-        <EventCard
+        <CalendarEventCard
           key={event.id}
           event={event}
           onClick={onEventClick}
@@ -216,8 +103,7 @@ const DragPreview = memo(
       <Card
         className={cn(
           "p-2 border border-opacity-50 text-gray-100 rounded-xl shadow-lg",
-          EVENT_TYPE_STYLES[event.type || "default"] ||
-            EVENT_TYPE_STYLES.default
+          getDraftColorClass(event.id)
         )}
       >
         <div className="text-sm font-medium truncate">{event.title}</div>
@@ -258,11 +144,10 @@ interface SlotCardProps {
   onSlotClick: () => void;
 }
 
-const SlotCard: React.FC<SlotCardProps> = ({
-  slots,
-  hasEvents,
-  onSlotClick,
-}) => {
+const SlotCard: React.FC<
+  SlotCardProps & { onAddToSlot?: (slot: SlotInfo, content: any) => void }
+> = ({ slots, hasEvents, onSlotClick, onAddToSlot }) => {
+  const [showPicker, setShowPicker] = React.useState(false);
   if (slots.length === 0) return null;
 
   // Group slots by tag to reduce redundancy
@@ -292,7 +177,7 @@ const SlotCard: React.FC<SlotCardProps> = ({
         className="bg-gradient-to-br from-neutral-900/95 to-neutral-800/95 backdrop-blur-sm 
                    border border-neutral-700/60 rounded-xl p-3 shadow-lg cursor-pointer
                    hover:shadow-xl hover:border-neutral-600/70 transition-all duration-200
-                   hover:scale-[1.02] group"
+                   hover:scale-[1.02] group relative"
         onClick={onSlotClick}
       >
         {/* Header with total count */}
@@ -308,6 +193,19 @@ const SlotCard: React.FC<SlotCardProps> = ({
               className="w-2 h-2 rounded-full bg-green-400 ring-2 ring-green-400/30"
               title="Has scheduled content"
             />
+          )}
+          {/* Add button for available slots */}
+          {!hasEvents && (
+            <button
+              className="ml-2 p-1 rounded-full bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-300 hover:text-white transition-colors"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowPicker(true);
+              }}
+              title="Add to slot"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
           )}
         </div>
 
@@ -374,6 +272,17 @@ const SlotCard: React.FC<SlotCardProps> = ({
           </div>
         </div>
       </div>
+      {showPicker && (
+        <SchedulePostModal
+          isOpen={showPicker}
+          onClose={() => setShowPicker(false)}
+          onSelect={(content) => {
+            setShowPicker(false);
+            if (onAddToSlot) onAddToSlot(slots[0], content);
+          }}
+          title="Pick a draft to schedule"
+        />
+      )}
     </div>
   );
 };
@@ -387,7 +296,16 @@ export default function WeekView({
   timezone,
   slotTypeManager,
   teamId,
-}: WeekViewProps) {
+}: {
+  events: CalendarEvent[];
+  currentDate: Date;
+  onEventClick: (event: CalendarEvent) => void;
+  onEventDrop: (event: CalendarEvent, newStart: Date) => void;
+  onSlotClick: (date: Date) => void;
+  timezone: string;
+  slotTypeManager: any;
+  teamId: string;
+}) {
   const [draggingEvent, setDraggingEvent] = useState<CalendarEvent | null>(
     null
   );
@@ -442,7 +360,7 @@ export default function WeekView({
     setDraggingEvent(event);
     setIsDragging(true);
 
-    const dragImage = new Image();
+    const dragImage: HTMLImageElement = new window.Image();
     dragImage.src =
       "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     e.dataTransfer.setDragImage(dragImage, 0, 0);
@@ -462,7 +380,9 @@ export default function WeekView({
       const slotTypes = slotTypeManager.getSlotTypesForDate(newStart);
       const isCompatible =
         slotTypes.length === 0 ||
-        slotTypes.some((type) => type.id === draggingEvent.type);
+        slotTypes.some(
+          (type: { id: string }) => type.id === draggingEvent.type
+        );
 
       onEventDrop?.(draggingEvent, newStart);
 

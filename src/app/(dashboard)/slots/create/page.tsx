@@ -701,6 +701,10 @@ const CreatePremiumSlotAuction = () => {
       // Calculate auction start time
       const startDate = new Date(auctionFormData.auctionStartDate);
       const startsAt = Math.floor(startDate.getTime() / 1000); // Unix timestamp in seconds
+      // Calculate duration and endsAt
+      const durationHours = parseFloat(auctionFormData.duration);
+      const durationSeconds = Math.floor(durationHours * 3600);
+      const endsAt = startsAt + durationSeconds;
 
       // Determine if NFT is required and which collection
       const nftRequired = auctionFormData.visibility === "invite";
@@ -1008,7 +1012,9 @@ const CreatePremiumSlotAuction = () => {
                       id="slot"
                       name="slot"
                       value={selectedSlotId}
-                      onChange={(e) => setSelectedSlotId(e.target.value)}
+                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                        setSelectedSlotId(e.target.value)
+                      }
                       required
                       className="block w-full pl-10 bg-black border border-neutral-700 rounded-lg py-2.5 px-3 text-white focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
                     >

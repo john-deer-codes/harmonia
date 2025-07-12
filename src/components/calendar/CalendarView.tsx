@@ -59,7 +59,16 @@ export default function CalendarView({
   timezone = "UTC",
   teamId,
 }: Props) {
-  const [viewType, setViewType] = useState<CalendarViewType>(initialViewType);
+  // Persist viewType in localStorage
+  const getInitialViewType = () => {
+    if (typeof window !== "undefined") {
+      const stored = localStorage.getItem("calendarViewType");
+      if (stored === "week" || stored === "month") return stored;
+    }
+    return initialViewType;
+  };
+  const [viewType, setViewType] =
+    useState<CalendarViewType>(getInitialViewType);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [showEventModal, setShowEventModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -76,6 +85,9 @@ export default function CalendarView({
 
   const handleViewChange = (newView: CalendarViewType) => {
     setViewType(newView);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("calendarViewType", newView);
+    }
   };
 
   const handleEventClick = (event: CalendarEvent) => {
@@ -164,6 +176,20 @@ export default function CalendarView({
       window.removeEventListener("calendarToday", handleToday);
     };
   });
+
+  // Also update viewType if localStorage changes (e.g., in another tab)
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (
+        e.key === "calendarViewType" &&
+        (e.newValue === "week" || e.newValue === "month")
+      ) {
+        setViewType(e.newValue as CalendarViewType);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   return (
     <div className="flex flex-col h-full bg-black text-gray-100">
@@ -331,7 +357,11 @@ export default function CalendarView({
       {/* Scrollable Calendar Content */}
       <div className="flex-1 overflow-auto relative" ref={calendarContainerRef}>
         {viewType === "week" && (
-          <CurrentTimeIndicator containerRef={calendarContainerRef} />
+          <CurrentTimeIndicator
+            containerRef={
+              calendarContainerRef as React.RefObject<HTMLDivElement>
+            }
+          />
         )}
 
         {viewType === "week" ? (
@@ -339,22 +369,22 @@ export default function CalendarView({
             events={events}
             currentDate={currentDate}
             onEventClick={handleEventClick}
-            onEventDrop={onEventDrop}
+            onEventDrop={onEventDrop || (() => {})}
             onSlotClick={handleSlotClick}
-            timezone={timezone}
+            timezone={timezone || ""}
             slotTypeManager={slotTypeManager}
-            teamId={teamId}
+            teamId={teamId || ""}
           />
         ) : (
           <MonthView
             events={events}
             currentDate={currentDate}
             onEventClick={handleEventClick}
-            onEventDrop={onEventDrop}
+            onEventDrop={onEventDrop || (() => {})}
             onSlotClick={handleSlotClick}
-            timezone={timezone}
+            timezone={timezone || ""}
             slotTypeManager={slotTypeManager}
-            teamId={teamId}
+            teamId={teamId || ""}
           />
         )}
 

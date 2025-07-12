@@ -8,7 +8,7 @@ import { TeamRole } from "@prisma/client";
 // GET - Fetch all posts in a specific evergreen pool
 export async function GET(
   req: NextRequest,
-  { params }: { params: { poolId: string } }
+  { params }: { params: Promise<{ poolId: string }> }
 ) {
   try {
     const user = await getCurrentUser();
@@ -22,7 +22,7 @@ export async function GET(
       return NextResponse.json({ error: "Missing teamId" }, { status: 400 });
     }
 
-    const { poolId } = params;
+    const { poolId } = await params;
 
     // Permission: must be at least a viewer
     const hasPermission = await SocialAccountTeamService.userHasTeamPermission(
@@ -81,7 +81,7 @@ export async function GET(
 // POST - Add a new post to an evergreen pool
 export async function POST(
   req: NextRequest,
-  { params }: { params: { poolId: string } }
+  { params }: { params: Promise<{ poolId: string }> }
 ) {
   try {
     const user = await getCurrentUser();
@@ -95,7 +95,7 @@ export async function POST(
       return NextResponse.json({ error: "Missing teamId" }, { status: 400 });
     }
 
-    const { poolId } = params;
+    const { poolId } = await params;
 
     // Permission: must be at least an editor
     const hasPermission = await SocialAccountTeamService.userHasTeamPermission(
@@ -210,7 +210,7 @@ export async function POST(
 // PUT - Bulk update post positions and weights in a pool
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { poolId: string } }
+  { params }: { params: Promise<{ poolId: string }> }
 ) {
   try {
     const user = await getCurrentUser();
@@ -226,7 +226,7 @@ export async function PUT(
       );
     }
 
-    const { poolId } = params;
+    const { poolId } = await params;
 
     // Permission: must be at least an editor
     const hasPermission = await SocialAccountTeamService.userHasTeamPermission(

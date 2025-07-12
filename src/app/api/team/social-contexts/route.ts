@@ -4,13 +4,13 @@ import SocialAccountTeamService from "@/lib/db/services/social-team-service";
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await getCurrentUser();
-    if (!user || !user.id) {
+    const userSession = await getCurrentUser();
+    if (!userSession || !userSession.user.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const contexts =
-      await SocialAccountTeamService.getUserSocialAccountContexts(user.id);
+      await SocialAccountTeamService.getUserSocialAccountContexts(userSession.user.id);
 
     return NextResponse.json(contexts);
   } catch (error) {
@@ -24,8 +24,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await getCurrentUser();
-    if (!user || !user.id) {
+    const userSession = await getCurrentUser();
+    if (!userSession || !userSession.user.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
         const invite = await SocialAccountTeamService.inviteSocialAccountToTeam(
           {
             ...data,
-            createdByUserId: user.id,
+            createdByUserId: userSession.user.id,
           }
         );
         return NextResponse.json(invite);
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       case "accept":
         const membership = await SocialAccountTeamService.acceptTeamInvitation(
           data.token,
-          user.id,
+          userSession.user.id,
           data.socialAccountId
         );
         return NextResponse.json(membership);
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
         await SocialAccountTeamService.removeSocialAccountFromTeam(
           data.teamId,
           data.socialAccountId,
-          user.id
+          userSession.user.id
         );
         return NextResponse.json({ success: true });
 
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
           data.teamId,
           data.socialAccountId,
           data.newRole,
-          user.id
+          userSession.user.id
         );
         return NextResponse.json({ success: true });
 

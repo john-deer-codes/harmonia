@@ -1,7 +1,6 @@
 // app/api/auctions/won/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
-import { scheduledThreadsService, slotService } from "@/lib/db/services";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { ScheduledThread, ScheduledTweet } from "@/lib/db/schema";
 export const dynamic = "force-dynamic";

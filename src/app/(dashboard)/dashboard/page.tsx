@@ -1771,6 +1771,16 @@ export default function UnifiedDashboard() {
                                   <Button
                                     variant="outline"
                                     onClick={() => {
+                                      // Use empty string as fallback if teamId does not exist
+                                      const teamId =
+                                        (application.campaign as any)?.teamId ||
+                                        "";
+                                      if (!currentUserId) {
+                                        alert(
+                                          "Reviewer information missing. Please try again."
+                                        );
+                                        return;
+                                      }
                                       if (
                                         confirm(
                                           "Are you sure you want to reject this application?"
@@ -1783,6 +1793,8 @@ export default function UnifiedDashboard() {
                                             status: "rejected",
                                             rejectionReason:
                                               "Not a good fit for this campaign",
+                                            teamId,
+                                            reviewedBy: currentUserId,
                                           },
                                           {
                                             onSuccess: () => {
@@ -1809,13 +1821,23 @@ export default function UnifiedDashboard() {
                                   </Button>
                                   <Button
                                     onClick={() => {
+                                      // Use empty string as fallback if teamId does not exist
+                                      const teamId =
+                                        (application.campaign as any)?.teamId ||
+                                        "";
+                                      if (!currentUserId) {
+                                        alert(
+                                          "Reviewer information missing. Please try again."
+                                        );
+                                        return;
+                                      }
                                       reviewApplicationMutation.mutate(
                                         {
                                           campaignId: application.campaignId,
                                           applicationId: application.id,
                                           status: "approved",
-                                          agreedBaseFee:
-                                            application.campaign.baseFee,
+                                          teamId,
+                                          reviewedBy: currentUserId,
                                         },
                                         {
                                           onSuccess: () => {

@@ -100,9 +100,10 @@ export default function CalendarPage() {
         // Get all content from storage filtered by team
         const allContents = await draftStorage.getContents(currentTeamId);
 
-        // Filter for scheduled content only
+        // Filter for scheduled or published content only
         const filteredContents = allContents.filter(
-          (content) => content.scheduledFor && content.status !== "published"
+          (content) =>
+            content.status === "scheduled" || content.status === "published"
         );
 
         console.log("🔍 Calendar loading content:", {
@@ -156,7 +157,6 @@ export default function CalendarPage() {
     content: Content
   ): Promise<CalendarEvent> => {
     const firstPost = content.posts[0];
-
     return {
       id: content.id,
       title: firstPost
@@ -168,11 +168,14 @@ export default function CalendarPage() {
       tags: content.tags || [],
       isDeletable: true,
       status: content.status,
+      provider: content.provider,
+      scheduledFor: content.scheduledFor,
+      iconType: content.status === "published" ? "send" : undefined,
     };
   };
 
   // Handle event creation (creating an empty slot)
-  const handleEventCreate = (eventData: Partial<CalendarEvent>) => {
+  const handleEventCreate = (start: Date) => {
     setToast({
       message: "Use the composer to create content first, then schedule it.",
       type: "warning",

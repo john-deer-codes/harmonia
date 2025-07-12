@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import ReactDOM from "react-dom";
 import {
   Calendar,
   Clock,
@@ -529,9 +530,12 @@ const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
 
   if (!isOpen) return null;
 
-  return (
+  // Use portal to render modal at document.body
+  if (typeof window === "undefined") return null;
+
+  return ReactDOM.createPortal(
     <div
-      className={`fixed inset-0 ${isDarkMode ? "bg-black bg-opacity-80" : "bg-black bg-opacity-50"} flex items-center justify-center z-50`}
+      className={`fixed inset-0 ${isDarkMode ? "bg-black bg-opacity-80" : "bg-black bg-opacity-50"} flex items-center justify-center z-[9999]`}
     >
       <div
         ref={modalRef}
@@ -625,7 +629,8 @@ const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

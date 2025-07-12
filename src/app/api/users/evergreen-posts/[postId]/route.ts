@@ -8,7 +8,7 @@ import { TeamRole } from "@prisma/client";
 // GET - Fetch a specific evergreen post
 export async function GET(
   req: NextRequest,
-  { params }: { params: { postId: string } }
+  { params }: { params: Promise<{ postId: string }> }
 ) {
   try {
     const user = await getCurrentUser();
@@ -22,7 +22,7 @@ export async function GET(
       return NextResponse.json({ error: "Missing teamId" }, { status: 400 });
     }
 
-    const { postId } = params;
+    const { postId } = await params;
 
     // Permission: must be at least a viewer
     const hasPermission = await SocialAccountTeamService.userHasTeamPermission(
@@ -83,7 +83,7 @@ export async function GET(
 // PUT - Update a specific evergreen post
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { postId: string } }
+  { params }: { params: Promise<{ postId: string }> }
 ) {
   try {
     const user = await getCurrentUser();
@@ -97,7 +97,7 @@ export async function PUT(
       return NextResponse.json({ error: "Missing teamId" }, { status: 400 });
     }
 
-    const { postId } = params;
+    const { postId } = await params;
 
     // Permission: must be at least an editor
     const hasPermission = await SocialAccountTeamService.userHasTeamPermission(
@@ -209,7 +209,7 @@ export async function PUT(
 // DELETE - Delete a specific evergreen post
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { postId: string } }
+  { params }: { params: Promise<{ postId: string }> }
 ) {
   try {
     const user = await getCurrentUser();
@@ -222,7 +222,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Missing teamId" }, { status: 400 });
     }
 
-    const { postId } = params;
+    const { postId } = await params;
 
     // Permission: must be at least an editor
     const hasPermission = await SocialAccountTeamService.userHasTeamPermission(

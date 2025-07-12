@@ -218,19 +218,27 @@ export async function POST(request: NextRequest) {
         autoRTCount: metadata?.autoRTSettings?.retweets?.length || 0,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error scheduling Twitter post:", error);
 
     let errorMessage = "Failed to schedule Twitter post";
     let statusCode = 500;
 
-    if (error.message?.includes("authentication")) {
+    if (error instanceof Error && error.message?.includes("authentication")) {
       errorMessage = "Authentication issue. Please log in again.";
       statusCode = 401;
-    } else if (error.message?.includes("permission")) {
+    } else if (
+      error instanceof Error &&
+      error.message?.includes("permission")
+    ) {
       errorMessage = "You don't have permission to schedule content.";
       statusCode = 403;
-    } else if (error.code === "P2002") {
+    } else if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      (error as any).code === "P2002"
+    ) {
       errorMessage = "A post is already scheduled for this exact time.";
       statusCode = 409;
     }

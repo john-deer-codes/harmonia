@@ -10,7 +10,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const preferences = await notificationService.getNotificationPreferences(
+    const preferences = null;
+    await notificationService.getNotificationPreferences(
       session.user.id
     );
 

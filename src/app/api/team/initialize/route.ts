@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
       const membership = await prismaDb.team_members.findFirst({
         where: {
           teamId,
-          newUserId: userId,
+          socialAccountId: ownerSocialAccount.id,
         },
       });
 
@@ -66,7 +66,6 @@ export async function POST(req: NextRequest) {
           data: {
             id: nanoid(),
             teamId,
-            newUserId: userId,
             socialAccountId: ownerSocialAccount.id,
             role: "admin",
             joinedAt: new Date().toISOString(),
@@ -102,7 +101,6 @@ export async function POST(req: NextRequest) {
         members: {
           create: {
             id: nanoid(),
-            newUserId: userId,
             socialAccountId: ownerSocialAccount.id,
             role: "admin",
             joinedAt: now,

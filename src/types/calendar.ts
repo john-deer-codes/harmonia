@@ -46,6 +46,9 @@ export interface CalendarEvent {
   isEmptySlot?: boolean;
   isDeletable?: boolean;
   status?: DraftStatus;
+  provider: string;
+  scheduledFor?: Date;
+  iconType?: string; // e.g., 'send' for published posts
 }
 
 export interface DragPosition {

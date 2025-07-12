@@ -54,14 +54,6 @@ export interface UserWithSocialAccounts {
   timezone: string;
   contentPreferences: any;
   socialAccounts: SocialAccount[];
-  // Legacy fields for backward compatibility
-  handle: string;
-  verified: boolean;
-  verifiedType: string | null;
-  subscriptionType: string;
-  followerCount: number;
-  followingCount: number;
-  engagementRate: number;
   isLoading: boolean;
   error?: string;
   reloadUserData?: () => void;
@@ -80,13 +72,6 @@ interface UserWithSocialAccountsState {
   timezone: string;
   contentPreferences: any;
   socialAccounts: SocialAccount[];
-  handle: string;
-  verified: boolean;
-  verifiedType: string | null;
-  subscriptionType: string;
-  followerCount: number;
-  followingCount: number;
-  engagementRate: number;
   isLoading: boolean;
   error?: string;
 }
@@ -124,13 +109,6 @@ function SocialAccountDataProvider({
     timezone: "UTC",
     contentPreferences: null,
     socialAccounts: [],
-    handle: "",
-    verified: false,
-    verifiedType: null,
-    subscriptionType: "None",
-    followerCount: 0,
-    followingCount: 0,
-    engagementRate: 0,
     isLoading: true,
   });
 
@@ -177,18 +155,10 @@ function SocialAccountDataProvider({
           email: cachedDetails.email || "",
           profileImageUrl: cachedDetails.profileImageUrl,
           emailVerified: cachedDetails.emailVerified || false,
-          walletAddress: cachedDetails.walletAddress,
+          walletAddress: cachedDetails.walletAddress ?? null,
           timezone: contentPrefs?.timezone || "UTC",
           contentPreferences: cachedDetails.contentPreferences,
           socialAccounts: cachedDetails.socialAccounts || [],
-          // Legacy fields from primary Twitter account
-          handle: `@${cachedDetails.handle}`,
-          verified: cachedDetails.verified || false,
-          verifiedType: cachedDetails.verifiedType,
-          subscriptionType: cachedDetails.subscriptionType || "None",
-          followerCount: cachedDetails.followerCount || 0,
-          followingCount: cachedDetails.followingCount || 0,
-          engagementRate: cachedDetails.engagementRate || 0,
           isLoading: false,
         });
         return;
@@ -231,12 +201,6 @@ function SocialAccountDataProvider({
         await draftStorage.saveUserDetails({
           ...userDetails,
           cachedAt: Date.now(),
-        });
-
-        setUserAccount({
-          ...userDetails,
-          handle: `@${userDetails.handle}`,
-          isLoading: false,
         });
 
         // Refresh team contexts after user data is loaded
@@ -293,12 +257,6 @@ function SocialAccountDataProvider({
         cachedAt: Date.now(),
       });
 
-      setUserAccount({
-        ...userDetails,
-        handle: `@${userDetails.handle}`,
-        isLoading: false,
-      });
-
       // Refresh team contexts
       await refreshContexts();
     } catch (error) {
@@ -347,13 +305,6 @@ function SocialAccountDataProvider({
         timezone: "UTC",
         contentPreferences: null,
         socialAccounts: [],
-        handle: "",
-        verified: false,
-        verifiedType: null,
-        subscriptionType: "None",
-        followerCount: 0,
-        followingCount: 0,
-        engagementRate: 0,
         isLoading: false,
       });
 

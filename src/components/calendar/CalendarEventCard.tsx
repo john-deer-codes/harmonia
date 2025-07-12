@@ -1,0 +1,166 @@
+import { CalendarEvent } from "@/types/calendar";
+import { Calendar as CalendarIcon, Send } from "lucide-react";
+import Image from "next/image";
+import { cn } from "@/utils/ts-merge";
+import { Card } from "../ui/card";
+import React from "react";
+import SchedulePostModal from "../ui/picker";
+import { Plus } from "lucide-react";
+
+const XIcon = (props: any) => (
+  <Image src="/icons/x.svg" alt="X" width={18} height={18} {...props} />
+);
+
+// Update DRAFT_PASTEL_COLORS to use the hover color as the default
+export const DRAFT_PASTEL_COLORS = [
+  "bg-[#6EE7B7]/70 border-[#6EE7B7]/80", // green
+  "bg-[#FCD34D]/70 border-[#FCD34D]/80", // yellow
+  "bg-[#F87171]/70 border-[#F87171]/80", // red
+  "bg-[#60A5FA]/70 border-[#60A5FA]/80", // blue
+  "bg-[#A78BFA]/70 border-[#A78BFA]/80", // purple
+  "bg-[#F472B6]/70 border-[#F472B6]/80", // pink
+  "bg-[#F9A8D4]/70 border-[#F9A8D4]/80", // rose
+];
+
+function getDraftColorClass(eventId: string) {
+  let hash = 0;
+  for (let i = 0; i < eventId.length; i++) {
+    hash = eventId.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const idx = Math.abs(hash) % DRAFT_PASTEL_COLORS.length;
+  return DRAFT_PASTEL_COLORS[idx];
+}
+
+// Update EVENT_TYPE_STYLES to use the hover color as the default
+export const EVENT_TYPE_STYLES: Record<string, string> = {
+  default: "bg-[#1D9BF0]/70 border-[#1D9BF0]/80",
+  community: "bg-[#00BA7C]/30 border-[#00BA7C]/40",
+  educational: "bg-blue-200/70 border-blue-200/80", // swapped from purple
+  meme: "bg-[#F91880]/30 border-[#F91880]/40",
+  challenge: "bg-[#FFD400]/30 border-[#FFD400]/40",
+  tweet: "bg-[#1D9BF0]/70 border-[#1D9BF0]/80",
+  thread: "bg-[#1D9BF0]/70 border-[#1D9BF0]/80",
+  published: "bg-neutral-700/30 border-neutral-700/40 opacity-75",
+};
+
+export { getDraftColorClass };
+
+export default function CalendarEventCard({
+  event,
+  onClick,
+  onDragStart,
+  onDragEnd,
+  index,
+  totalEvents,
+  onAddToSlot,
+}: {
+  event: CalendarEvent;
+  onClick: (event: CalendarEvent) => void;
+  onDragStart: (event: CalendarEvent, e: React.DragEvent) => void;
+  onDragEnd: () => void;
+  index: number;
+  totalEvents: number;
+  onAddToSlot?: (content: any, slotEvent: CalendarEvent) => void;
+}) {
+  const isPublished = event.status === "published";
+  const showXIcon = event.provider === "twitter" || event.provider === "x";
+  const [showPicker, setShowPicker] = React.useState(false);
+
+  if (event.isEmptySlot) {
+    return (
+      <div
+        className="absolute inset-x-0 inset-y-0 flex items-center justify-center bg-neutral-900/40 border-2 border-dashed border-neutral-700 rounded-xl cursor-pointer hover:bg-neutral-800/60 transition-all"
+        onClick={() => setShowPicker(true)}
+      >
+        <Plus className="w-8 h-8 text-neutral-400 hover:text-white transition-colors" />
+        {showPicker && (
+          <SchedulePostModal
+            isOpen={showPicker}
+            onClose={() => setShowPicker(false)}
+            onSelect={(content) => {
+              setShowPicker(false);
+              if (onAddToSlot) onAddToSlot(content, event);
+            }}
+            title="Pick a draft to schedule"
+          />
+        )}
+      </div>
+    );
+  }
+  return (
+    <Card
+      key={event.id}
+      draggable={!isPublished}
+      onDragStart={!isPublished ? (e) => onDragStart(event, e) : undefined}
+      onDragEnd={onDragEnd}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick(event);
+      }}
+      className={cn(
+        "absolute inset-x-0 cursor-pointer p-2 transition-all duration-150",
+        "hover:z-50 hover:scale-[1.03] shadow-lg hover:shadow-2xl",
+        "text-gray-100 rounded-xl border overflow-hidden",
+        event.isEmptySlot
+          ? "border-dashed border-neutral-700 bg-neutral-900/40"
+          : event.status && EVENT_TYPE_STYLES[event.status]
+            ? EVENT_TYPE_STYLES[event.status]
+            : getDraftColorClass(event.id),
+        "group"
+      )}
+      style={{
+        height: "120px",
+        transform: totalEvents > 1 ? `translateY(${index * 16}px)` : undefined,
+        zIndex: 100,
+      }}
+    >
+      {/* Top row: time, controls, platform icon, scheduled icon */}
+      <div className="flex items-center justify-between mb-1">
+        <span className="text-[11px] font-bold text-gray-900 bg-white/80 rounded px-1.5 py-0.5 shadow-sm">
+          {event.start
+            ? new Date(event.start).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "--:--"}
+        </span>
+        <div className="flex items-center gap-1">
+          {event.scheduledFor &&
+            (event.iconType === "send" ? (
+              <Send className="w-4 h-4 text-[#1D9BF0]" />
+            ) : (
+              <CalendarIcon className="w-4 h-4 text-neutral-400" />
+            ))}
+          {showXIcon && <XIcon width={16} height={16} />}
+          <button className="text-gray-400 hover:text-gray-700 p-0.5 rounded hover:bg-gray-200/60 text-[11px]">
+            <span aria-label="More">⋯</span>
+          </button>
+        </div>
+      </div>
+      {/* Title and snippet */}
+      <div className="text-xs font-semibold truncate text-gray-100 mb-1 line-clamp-2">
+        {event.title}
+      </div>
+      {/* Tags at bottom left */}
+      {event.tags && event.tags.length > 0 && (
+        <div className="absolute bottom-2 left-2 flex gap-1 flex-wrap">
+          {event.tags.slice(0, 3).map((tag: string) => (
+            <span
+              key={tag}
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[11px] font-medium bg-gray-200 text-gray-800"
+              )}
+            >
+              {tag}
+            </span>
+          ))}
+          {event.tags.length > 3 && (
+            <span className="text-[11px] text-gray-400">
+              +{event.tags.length - 3}
+            </span>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}

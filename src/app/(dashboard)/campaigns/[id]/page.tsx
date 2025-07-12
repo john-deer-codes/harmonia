@@ -2065,6 +2065,12 @@ export default function CampaignDetailPage({
                                     variant="outline"
                                     className="bg-transparent border border-red-600/50 text-red-400 hover:bg-red-950/20"
                                     onClick={() => {
+                                      if (!currentTeamId || !twitterId) {
+                                        toast.error(
+                                          "Reviewer or team information missing. Please try again."
+                                        );
+                                        return;
+                                      }
                                       if (
                                         confirm(
                                           "Are you sure you want to reject this application?"
@@ -2076,6 +2082,8 @@ export default function CampaignDetailPage({
                                           status: "rejected",
                                           rejectionReason:
                                             "Not a good fit for this campaign",
+                                          teamId: currentTeamId,
+                                          reviewedBy: twitterId,
                                         });
                                       }
                                     }}
@@ -2086,13 +2094,19 @@ export default function CampaignDetailPage({
                                     size="sm"
                                     className="bg-blue-500 hover:bg-blue-600 text-white"
                                     onClick={() => {
+                                      if (!currentTeamId || !twitterId) {
+                                        toast.error(
+                                          "Reviewer or team information missing. Please try again."
+                                        );
+                                        return;
+                                      }
                                       reviewApplicationMutation.mutate(
                                         {
                                           campaignId,
                                           applicationId: application.id,
                                           status: "approved",
-                                          agreedBaseFee:
-                                            campaignDetails.baseFee,
+                                          teamId: currentTeamId,
+                                          reviewedBy: twitterId,
                                         },
                                         {
                                           onSuccess: () => {

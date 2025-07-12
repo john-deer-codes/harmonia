@@ -9,13 +9,13 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id: campaignId } = await params;
   try {
     const session = await getCurrentUser();
     if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { id: campaignId } = await params;
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status") || undefined;
     const teamId = searchParams.get("teamId") || undefined;
@@ -105,13 +105,13 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id: campaignId } = await params;
   try {
     const session = await getCurrentUser();
     if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { id: campaignId } = await params;
     const body = await request.json();
     const teamId = body.teamId;
     const socialAccountId = body.socialAccountId;

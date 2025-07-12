@@ -18,7 +18,21 @@ import { cn } from "@/utils/ts-merge";
 import { useMousePosition } from "./hooks/useMousePosition";
 import { useSlotTypes } from "./hooks/useSlotTypes";
 import { useCalendarSlots } from "./hooks/useCalendarSlots";
-import { MessageSquare, Share2, Clock, Calendar } from "lucide-react";
+import {
+  MessageSquare,
+  Share2,
+  Clock,
+  Calendar,
+  CalendarIcon,
+  Plus,
+} from "lucide-react";
+import Image from "next/image";
+import CalendarEventCard, {
+  DRAFT_PASTEL_COLORS,
+  getDraftColorClass,
+  EVENT_TYPE_STYLES,
+} from "./CalendarEventCard";
+import SchedulePostModal from "../ui/picker";
 
 const MAX_VISIBLE_EVENTS = 3;
 
@@ -53,103 +67,17 @@ interface SlotGroup {
   count: number;
 }
 
-// Twitter-inspired color scheme
-const EVENT_TYPE_STYLES: Record<ContentType | string | "default", string> = {
-  default: "bg-[#1D9BF0]/20 border-[#1D9BF0]/40 hover:bg-[#1D9BF0]/30",
-  community: "bg-[#00BA7C]/20 border-[#00BA7C]/40 hover:bg-[#00BA7C]/30",
-  educational: "bg-[#7856FF]/20 border-[#7856FF]/40 hover:bg-[#7856FF]/30",
-  meme: "bg-[#F91880]/20 border-[#F91880]/40 hover:bg-[#F91880]/30",
-  challenge: "bg-[#FFD400]/20 border-[#FFD400]/40 hover:bg-[#FFD400]/30",
-  tweet: "bg-[#1D9BF0]/20 border-[#1D9BF0]/40 hover:bg-[#1D9BF0]/30",
-  thread: "bg-[#7856FF]/20 border-[#7856FF]/40 hover:bg-[#7856FF]/30",
-  published:
-    "bg-neutral-700/20 border-neutral-700/40 hover:bg-neutral-700/30 opacity-75",
-};
-
 // Event card component
-interface EventCardProps {
-  event: CalendarEvent;
-  onClick: (event: CalendarEvent) => void;
-  onDragStart: (event: CalendarEvent, e: React.DragEvent) => void;
-  onDragEnd: () => void;
-  index: number;
-  totalEvents: number;
-}
-
-const EventCard: React.FC<EventCardProps> = ({
-  event,
-  onClick,
-  onDragStart,
-  onDragEnd,
-  index,
-  totalEvents,
-}) => {
-  const isPublished = event.status === "published";
-  const styleKey = isPublished ? "published" : event.type || "default";
-
-  return (
-    <Card
-      key={event.id}
-      draggable={!isPublished}
-      onDragStart={!isPublished ? (e) => onDragStart(event, e) : undefined}
-      onDragEnd={onDragEnd}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick(event);
-      }}
-      className={cn(
-        "absolute inset-x-0 cursor-pointer p-1.5 transition-all duration-150",
-        "hover:z-50 hover:scale-[1.02] shadow-sm hover:shadow-md",
-        "text-gray-100 rounded-lg border overflow-hidden",
-        event.isEmptySlot
-          ? "border-dashed border-neutral-700 bg-neutral-900/50"
-          : EVENT_TYPE_STYLES[styleKey] || EVENT_TYPE_STYLES.default,
-        "group"
-      )}
-      style={{
-        height: "calc(100% - 4px)",
-        transform: totalEvents > 1 ? `translateY(${index * 4}px)` : undefined,
-        zIndex: 10 + index,
-      }}
-    >
-      <div className="flex items-start justify-between">
-        <div className="text-xs font-medium truncate pr-2">
-          {isPublished && <span className="opacity-70">📢 </span>}
-          {event.title}
-        </div>
-
-        <div className="flex items-center space-x-1">
-          {event.type === "thread" && (
-            <MessageSquare className="w-3 h-3 text-[#7856FF]" />
-          )}
-          {event.status === "published" && (
-            <Share2 className="w-3 h-3 text-neutral-500" />
-          )}
-        </div>
-      </div>
-
-      {event.tags && event.tags.length > 0 && (
-        <div className="absolute bottom-1 left-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-          <div className="flex gap-1 flex-wrap">
-            {event.tags.slice(0, 2).map((tag) => (
-              <span
-                key={tag}
-                className="px-1 text-[10px] rounded bg-black/30 text-gray-300"
-              >
-                {tag}
-              </span>
-            ))}
-            {event.tags.length > 2 && (
-              <span className="text-[10px] text-gray-400">
-                +{event.tags.length - 2}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-    </Card>
-  );
+const TAG_COLORS: Record<string, string> = {
+  Community: "bg-blue-100 text-blue-800",
+  Educational: "bg-blue-200 text-blue-900", // swapped from purple
+  Meme: "bg-pink-100 text-pink-800",
+  "Feature Highlight": "bg-orange-100 text-orange-800",
 };
+
+const XIcon = (props: any) => (
+  <Image src="/icons/x.svg" alt="X" width={18} height={18} {...props} />
+);
 
 interface StackedEventsProps {
   events: CalendarEvent[];
@@ -171,7 +99,7 @@ const StackedEvents: React.FC<StackedEventsProps> = ({
   return (
     <div className="absolute inset-x-1 inset-y-0.5">
       {visibleEvents.map((event, index) => (
-        <EventCard
+        <CalendarEventCard
           key={event.id}
           event={event}
           onClick={onEventClick}
@@ -234,11 +162,10 @@ interface MonthSlotCardProps {
   onSlotClick: () => void;
 }
 
-const MonthSlotCard: React.FC<MonthSlotCardProps> = ({
-  slots,
-  hasEvents,
-  onSlotClick,
-}) => {
+const MonthSlotCard: React.FC<
+  MonthSlotCardProps & { onAddToSlot?: (slot: SlotInfo, content: any) => void }
+> = ({ slots, hasEvents, onSlotClick, onAddToSlot }) => {
+  const [showPicker, setShowPicker] = React.useState(false);
   if (slots.length === 0) return null;
 
   // Group slots by tag to reduce redundancy
@@ -267,22 +194,39 @@ const MonthSlotCard: React.FC<MonthSlotCardProps> = ({
     <div className="w-full">
       <div
         className="bg-gradient-to-br from-neutral-900/90 to-neutral-800/90 backdrop-blur-sm 
-                   border border-neutral-700/50 rounded-lg p-2 shadow-md cursor-pointer
+                   border border-neutral-700/50 rounded-lg p-3 shadow-md cursor-pointer
                    hover:shadow-lg hover:border-neutral-600/60 transition-all duration-200
-                   hover:scale-[1.02] group text-center"
+                   hover:scale-[1.02] group text-left relative min-w-32 max-w-[220px]"
         onClick={onSlotClick}
       >
         {/* Compact header */}
-        <div className="flex items-center justify-center gap-1.5 mb-1.5 ">
-          <Calendar className="w-3 h-3 text-blue-400 flex-shrink-0" />
-          <span className="text-xs font-semibold text-neutral-200">
-            {totalSlots}
-          </span>
-          {hasEvents && (
-            <div
-              className="w-1.5 h-1.5 rounded-full bg-green-400 ring-1 ring-green-400/30"
-              title="Has scheduled content"
-            />
+        <div className="flex items-center mb-1.5">
+          <div className="flex items-center gap-1.5 flex-1">
+            <Calendar className="w-3 h-3 text-blue-400 flex-shrink-0" />
+            <span className="text-xs font-semibold text-neutral-200">
+              {totalSlots}
+            </span>
+            {hasEvents && (
+              <div
+                className="w-1.5 h-1.5 rounded-full bg-green-400 ring-1 ring-green-400/30"
+                title="Has scheduled content"
+              />
+            )}
+          </div>
+          {/* Add button for available slots */}
+          {!hasEvents && (
+            <div className="flex items-center justify-end flex-0">
+              <button
+                className="ml-2 p-1 rounded-full bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-300 hover:text-white transition-colors"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowPicker(true);
+                }}
+                title="Add to slot"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
           )}
         </div>
 
@@ -291,7 +235,7 @@ const MonthSlotCard: React.FC<MonthSlotCardProps> = ({
           {tagGroups.slice(0, 2).map((group, index) => (
             <div
               key={index}
-              className="flex items-center justify-center gap-1.5"
+              className="flex items-center justify-start gap-1.5"
             >
               <div
                 className="w-2 h-2 rounded-full flex-shrink-0 ring-1 ring-white/15"
@@ -320,7 +264,7 @@ const MonthSlotCard: React.FC<MonthSlotCardProps> = ({
 
         {/* Status bar */}
         <div className="mt-1.5 pt-1.5 border-t border-neutral-700/40">
-          <div className="flex items-center justify-center gap-1">
+          <div className="flex items-center justify-start gap-1">
             <span className="text-xs text-neutral-400">
               {hasEvents ? "Scheduled" : "Available"}
             </span>
@@ -333,6 +277,17 @@ const MonthSlotCard: React.FC<MonthSlotCardProps> = ({
           </div>
         </div>
       </div>
+      {showPicker && (
+        <SchedulePostModal
+          isOpen={showPicker}
+          onClose={() => setShowPicker(false)}
+          onSelect={(content) => {
+            setShowPicker(false);
+            if (onAddToSlot) onAddToSlot(slots[0], content);
+          }}
+          title="Pick a draft to schedule"
+        />
+      )}
     </div>
   );
 };
@@ -388,7 +343,7 @@ export default function MonthView({
     setDraggingEvent(event);
     setIsDragging(true);
 
-    const dragImage = new Image();
+    const dragImage: HTMLImageElement = new window.Image();
     dragImage.src =
       "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     e.dataTransfer.setDragImage(dragImage, 0, 0);
@@ -474,11 +429,16 @@ export default function MonthView({
 
               {/* New consolidated slot card in top right */}
               {!slotsLoading && daySlots.length > 0 && (
-                <div className="min-w-16">
+                <div className="min-w-32 max-w-[220px]">
                   <MonthSlotCard
                     slots={daySlots}
                     hasEvents={dayEvents.length > 0}
                     onSlotClick={() => onSlotClick(day)}
+                    onAddToSlot={(slot, content) => {
+                      // This callback is passed to MonthSlotCard, but not directly used here.
+                      // The actual logic to add content to a slot would go here.
+                      console.log("Add to slot:", slot, content);
+                    }}
                   />
                 </div>
               )}

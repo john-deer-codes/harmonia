@@ -172,7 +172,7 @@ const AnalyticsDashboard: React.FC = () => {
         </div>
 
         {/* Analytics Overview */}
-        <AnalyticsOverviewComp data={overviewData} />
+        <AnalyticsOverviewComp data={overviewData} theme={"light"} />
 
         {/* Charts Section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
@@ -180,27 +180,19 @@ const AnalyticsDashboard: React.FC = () => {
             data={followersData}
             totalFollowers={31740}
             followersChange={891}
-            timeRanges={timeRanges.map((range) => ({
-              ...range,
-              active: range.value === followersTimeRange,
-            }))}
-            onTimeRangeChange={handleFollowersTimeRangeChange}
+            theme={"light"}
           />
 
           <ImpressionsGraph
             data={impressionsData}
             totalImpressions={18106}
             impressionsChange={243}
-            timeRanges={timeRanges.map((range) => ({
-              ...range,
-              active: range.value === impressionsTimeRange,
-            }))}
-            onTimeRangeChange={handleImpressionsTimeRangeChange}
+            theme={"light"}
           />
         </div>
 
         {/* Post Analytics */}
-        <PostAnalyticsComp posts={postsData} />
+        <PostAnalyticsComp posts={postsData} theme={"light"} />
       </div>
     </div>
   );

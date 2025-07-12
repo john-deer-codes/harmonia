@@ -75,25 +75,44 @@ export async function GET(
 
     // Return draft content and author info
     let author;
+    function isObject(val: unknown): val is Record<string, any> {
+      return typeof val === "object" && val !== null && !Array.isArray(val);
+    }
     if (draft.team && draft.team.owner) {
-      const ownerMeta = draft.team.owner.metadata || {};
+      const ownerMeta =
+        isObject(draft.team.owner.metadata) &&
+        !Array.isArray(draft.team.owner.metadata)
+          ? draft.team.owner.metadata
+          : {};
       author = {
         id: draft.team.owner.id,
         displayName: draft.team.owner.displayName,
         username: draft.team.owner.username,
         profileImageUrl: draft.team.owner.profileImageUrl,
-        verified: ownerMeta.verified ?? false,
-        verifiedType: ownerMeta.verifiedType ?? null,
+        verified:
+          typeof ownerMeta.verified === "boolean" ? ownerMeta.verified : false,
+        verifiedType:
+          typeof ownerMeta.verifiedType === "string"
+            ? ownerMeta.verifiedType
+            : null,
       };
     } else {
-      const accMeta = draft.socialAccount.metadata || {};
+      const accMeta =
+        isObject(draft.socialAccount.metadata) &&
+        !Array.isArray(draft.socialAccount.metadata)
+          ? draft.socialAccount.metadata
+          : {};
       author = {
         id: draft.socialAccount.id,
         displayName: draft.socialAccount.displayName,
         username: draft.socialAccount.username,
         profileImageUrl: draft.socialAccount.profileImageUrl,
-        verified: accMeta.verified ?? false,
-        verifiedType: accMeta.verifiedType ?? null,
+        verified:
+          typeof accMeta.verified === "boolean" ? accMeta.verified : false,
+        verifiedType:
+          typeof accMeta.verifiedType === "string"
+            ? accMeta.verifiedType
+            : null,
       };
     }
     return NextResponse.json({

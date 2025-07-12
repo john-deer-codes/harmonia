@@ -29,10 +29,7 @@ import {
   PrismaEngagementAggregationService,
   createEngagementAggregationService,
 } from "./engagement_aggregation_service";
-import {
-  PrismaTwitterUserPoolService,
-  createTwitterUserPoolService,
-} from "./twitter_user_pool_service";
+
 import { PrismaTeamService, createTeamService } from "./team-service";
 import { createDraftsService, PrismaDraftsService } from "./drafts_service";
 import { DraftAccessService } from "@/services/sharing/draft-access-service";
@@ -67,7 +64,6 @@ let campaignService: PrismaCampaignService;
 let notificationService: PrismaNotificationService;
 let auctionService: PrismaAuctionService;
 let engagementAggregationService: PrismaEngagementAggregationService;
-let twitterUserPoolService: PrismaTwitterUserPoolService;
 let teamService: PrismaTeamService;
 let draftsService: PrismaDraftsService;
 let contentService: PrismaContentService;
@@ -107,9 +103,7 @@ function initializeServices() {
   if (!engagementAggregationService) {
     engagementAggregationService = createEngagementAggregationService(prismaDb);
   }
-  if (!twitterUserPoolService) {
-    twitterUserPoolService = createTwitterUserPoolService(prismaDb);
-  }
+
   if (!teamService) {
     teamService = createTeamService(prismaDb);
   }
@@ -148,7 +142,6 @@ export {
   notificationService,
   auctionService,
   engagementAggregationService,
-  twitterUserPoolService,
   teamService,
   draftsService,
   contentService,
@@ -172,7 +165,6 @@ export type {
   PrismaNotificationService,
   PrismaAuctionService,
   PrismaEngagementAggregationService,
-  PrismaTwitterUserPoolService,
   PrismaTeamService,
   PrismaDraftsService,
   PrismaRetweetsService,
@@ -209,6 +201,3 @@ export * from "./notification_service";
 
 // Payment services
 export * from "./payment_service";
-
-// Twitter-specific services
-export * from "./twitter_user_pool_service";

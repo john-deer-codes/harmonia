@@ -106,6 +106,7 @@ const statusColors = {
   scheduled: "bg-blue-600 text-blue-100",
   published: "bg-emerald-600 text-emerald-100",
   published_failed: "bg-red-700 text-red-100",
+  deleted: "bg-neutral-700 text-neutral-300",
 };
 
 const XIcon = (props: any) => (
