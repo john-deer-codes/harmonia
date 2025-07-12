@@ -506,8 +506,12 @@ export class PrismaContentService {
       throw new Error("Content not found or access denied");
     }
 
-    await this.prisma.drafts.delete({
+    await this.prisma.drafts.update({
       where: { id },
+      data: {
+        status: DraftStatus.deleted,
+        updatedAt: new Date(),
+      },
     });
   }
 

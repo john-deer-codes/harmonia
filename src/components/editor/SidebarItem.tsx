@@ -238,10 +238,6 @@ export function SidebarItem({
     switch (item.status) {
       case "pending_approval":
         return <span className="text-yellow-400 text-xs">⏳ Pending</span>;
-      case "scheduled":
-        return <span className="text-blue-400 text-xs">📅 Scheduled</span>;
-      case "published":
-        return <span className="text-green-400 text-xs">✅ Published</span>;
       case "draft":
       default:
         return null;
