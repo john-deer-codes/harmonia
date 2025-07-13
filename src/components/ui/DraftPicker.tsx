@@ -38,9 +38,6 @@ import { draftStorage } from "@/utils/localStorage";
 import { useUserAccount } from "@/components/editor/context/account";
 import { DraftStatus } from "@prisma/client";
 
-// Dark mode toggle - set to true for dark mode, false for light mode
-const isDarkMode = true;
-
 interface SchedulePostModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -145,6 +142,7 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
   title = "Pick a draft to schedule", // Default title with configurable prop
   includeScheduledInApproved = true, // Default true
 }) => {
+  const { darkMode } = useUserAccount();
   const [activeTab, setActiveTab] = useState<
     "drafts" | "approved" | "published"
   >("drafts");
@@ -327,10 +325,10 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
         <div className="flex items-center justify-center h-32">
           <Loader2
             size={24}
-            className={`animate-spin ${isDarkMode ? "text-neutral-400" : "text-gray-400"}`}
+            className={`animate-spin ${darkMode ? "text-neutral-400" : "text-gray-400"}`}
           />
           <span
-            className={`ml-2 ${isDarkMode ? "text-neutral-400" : "text-gray-500"}`}
+            className={`ml-2 ${darkMode ? "text-neutral-400" : "text-gray-500"}`}
           >
             Loading content...
           </span>
@@ -342,7 +340,7 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
       return (
         <div className="flex items-center justify-center h-32">
           <span
-            className={`${isDarkMode ? "text-neutral-400" : "text-gray-500"}`}
+            className={`${darkMode ? "text-neutral-400" : "text-gray-500"}`}
           >
             Please log in to view your content
           </span>
@@ -354,7 +352,7 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
       return (
         <div className="flex items-center justify-center h-32">
           <span
-            className={`${isDarkMode ? "text-neutral-400" : "text-gray-500"}`}
+            className={`${darkMode ? "text-neutral-400" : "text-gray-500"}`}
           >
             No {activeTab} content found for current team
           </span>
@@ -369,7 +367,7 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
         {groupedContent.map(({ date, content }) => (
           <div key={date.toISOString()}>
             <h3
-              className={`text-lg font-semibold ${isDarkMode ? "text-white" : "text-gray-900"} mb-4`}
+              className={`text-lg font-semibold ${darkMode ? "text-white" : "text-gray-900"} mb-4`}
             >
               {formatDate(date)}
             </h3>
@@ -403,7 +401,7 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
                   <div
                     key={item.id}
                     onClick={() => handleContentSelect(item)}
-                    className={`border ${isDarkMode ? "border-neutral-700 bg-neutral-800 hover:border-neutral-600" : "border-gray-100 hover:border-gray-300"} rounded-lg overflow-hidden cursor-pointer transition-colors shadow-sm ${isDarkMode ? "hover:shadow-lg hover:shadow-blue-500/10" : ""}`}
+                    className={`border ${darkMode ? "border-neutral-700 bg-neutral-800 hover:border-neutral-600" : "border-gray-100 hover:border-gray-300"} rounded-lg overflow-hidden cursor-pointer transition-colors shadow-sm ${darkMode ? "hover:shadow-lg hover:shadow-blue-500/10" : ""}`}
                   >
                     {/* Content area with fixed height */}
                     <div className="p-4 h-36 overflow-hidden">
@@ -413,26 +411,54 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
                           <img
                             src={ownerProfileImageUrl}
                             alt={ownerDisplayName}
-                            className="w-8 h-8 rounded-full border border-neutral-700 object-cover"
+                            className={
+                              darkMode
+                                ? "w-8 h-8 rounded-full border border-neutral-700 object-cover"
+                                : "w-8 h-8 rounded-full border border-gray-200 object-cover"
+                            }
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-full bg-neutral-700 flex items-center justify-center">
-                            <span className="text-base text-neutral-300">
+                          <div
+                            className={
+                              darkMode
+                                ? "w-8 h-8 rounded-full bg-neutral-700 flex items-center justify-center"
+                                : "w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center"
+                            }
+                          >
+                            <span
+                              className={
+                                darkMode
+                                  ? "text-base text-neutral-300"
+                                  : "text-base text-gray-700"
+                              }
+                            >
                               {ownerDisplayName.charAt(0)}
                             </span>
                           </div>
                         )}
                         <div className="flex flex-col justify-center">
-                          <span className="text-sm font-medium text-neutral-100 leading-tight">
+                          <span
+                            className={
+                              darkMode
+                                ? "text-sm font-medium text-neutral-100 leading-tight"
+                                : "text-sm font-medium text-gray-900 leading-tight"
+                            }
+                          >
                             {ownerDisplayName}
                           </span>
-                          <span className="text-xs text-neutral-400 leading-tight">
+                          <span
+                            className={
+                              darkMode
+                                ? "text-xs text-neutral-400 leading-tight"
+                                : "text-xs text-gray-500 leading-tight"
+                            }
+                          >
                             {ownerHandle}
                           </span>
                         </div>
                       </div>
                       <p
-                        className={`text-sm ${isDarkMode ? "text-neutral-100" : "text-gray-900"} line-clamp-4 whitespace-pre-wrap`}
+                        className={`text-sm ${darkMode ? "text-neutral-100" : "text-gray-900"} line-clamp-4 whitespace-pre-wrap`}
                       >
                         {contentText}
                       </p>
@@ -440,15 +466,15 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
 
                     {/* Metadata area with fixed height */}
                     <div
-                      className={`px-4 py-3 ${isDarkMode ? "bg-neutral-900 border-t border-t-neutral-700" : "bg-gray-50 border-t border-t-gray-100"}`}
+                      className={`px-4 py-3 ${darkMode ? "bg-neutral-900 border-t border-t-neutral-700" : "bg-gray-50 border-t border-t-gray-100"}`}
                     >
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center space-x-2">
                           <PlatformIcon
-                            className={`w-4 h-4 ${platformColor} ${isDarkMode ? "" : ""}`}
+                            className={`w-4 h-4 ${platformColor} ${darkMode ? "" : ""}`}
                           />
                           <span
-                            className={`text-sm ${isDarkMode ? "text-neutral-400" : "text-gray-500"}`}
+                            className={`text-sm ${darkMode ? "text-neutral-400" : "text-gray-500"}`}
                           >
                             {duration}
                           </span>
@@ -492,7 +518,7 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
                           })}
                         {item.tags.length > 2 && (
                           <span
-                            className={`text-xs ${isDarkMode ? "text-neutral-400" : "text-gray-500"} flex-shrink-0`}
+                            className={`text-xs ${darkMode ? "text-neutral-400" : "text-gray-500"} flex-shrink-0`}
                           >
                             +{item.tags.length - 2} more
                           </span>
@@ -529,22 +555,22 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
 
   return ReactDOM.createPortal(
     <div
-      className={`fixed inset-0 ${isDarkMode ? "bg-black bg-opacity-80" : "bg-black bg-opacity-50"} flex items-center justify-center z-[9999]`}
+      className={`fixed inset-0 ${darkMode ? "bg-black bg-opacity-80" : "bg-black bg-opacity-50"} flex items-center justify-center z-[9999]`}
     >
       <div
         ref={modalRef}
-        className={`${isDarkMode ? "bg-black border border-neutral-800" : "bg-white"} rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden p-4 ${isDarkMode ? "shadow-2xl" : ""}`}
+        className={`${darkMode ? "bg-black border border-neutral-800" : "bg-white border border-gray-200"} rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden p-4 ${darkMode ? "shadow-2xl" : "shadow-lg"}`}
       >
         {/* Header */}
         <div className="flex items-center justify-between p-4">
           <h2
-            className={`text-xl font-semibold ${isDarkMode ? "text-white" : "text-black"}`}
+            className={`text-xl font-semibold ${darkMode ? "text-white" : "text-black"}`}
           >
             {title}
           </h2>
           <button
             onClick={onClose}
-            className={`${isDarkMode ? "text-neutral-400 hover:text-neutral-200" : "text-gray-400 hover:text-gray-600"} transition-colors`}
+            className={`${darkMode ? "text-neutral-400 hover:text-neutral-200" : "text-gray-400 hover:text-gray-600"} transition-colors`}
           >
             <X size={24} />
           </button>
@@ -552,12 +578,12 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
 
         {/* Tabs */}
         <div
-          className={`${isDarkMode ? "bg-neutral-900 border border-neutral-800" : "bg-gray-50"} px-1 rounded-xl mb-4 relative overflow-hidden`}
+          className={`${darkMode ? "bg-neutral-900 border border-neutral-800" : "bg-gray-50 border border-gray-200"} px-1 rounded-xl mb-4 relative overflow-hidden`}
         >
           <nav className="flex relative">
             {/* Animated active tab indicator */}
             <div
-              className={`absolute top-1 left-0 h-[calc(100%-0.5rem)] w-1/3 transition-all duration-300 z-0 rounded-lg ${isDarkMode ? "bg-blue-500 shadow-lg shadow-blue-500/25" : "bg-white shadow-sm"}`}
+              className={`absolute top-1 left-0 h-[calc(100%-0.5rem)] w-1/3 transition-all duration-300 z-0 rounded-lg ${darkMode ? "bg-blue-500 shadow-lg shadow-blue-500/25" : "bg-white shadow-sm"}`}
               style={{
                 transform: `translateX(${tabOrder.indexOf(activeTab) * 100}%)`,
               }}
@@ -566,10 +592,10 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
               onClick={() => handleTabChange("drafts")}
               className={`flex-1 py-3 px-4 rounded-lg font-medium text-sm transition-all duration-200 relative z-10 ${
                 activeTab === "drafts"
-                  ? isDarkMode
+                  ? darkMode
                     ? "text-white"
                     : "text-gray-900"
-                  : isDarkMode
+                  : darkMode
                     ? "text-neutral-400 hover:text-neutral-200"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
               }`}
@@ -580,10 +606,10 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
               onClick={() => handleTabChange("approved")}
               className={`flex-1 py-3 px-4 rounded-lg font-medium text-sm transition-all duration-200 relative z-10 ${
                 activeTab === "approved"
-                  ? isDarkMode
+                  ? darkMode
                     ? "text-white"
                     : "text-gray-900"
-                  : isDarkMode
+                  : darkMode
                     ? "text-neutral-400 hover:text-neutral-200"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
               }`}
@@ -594,10 +620,10 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
               onClick={() => handleTabChange("published")}
               className={`flex-1 py-3 px-4 rounded-lg font-medium text-sm transition-all duration-200 relative z-10 ${
                 activeTab === "published"
-                  ? isDarkMode
+                  ? darkMode
                     ? "text-white"
                     : "text-gray-900"
-                  : isDarkMode
+                  : darkMode
                     ? "text-neutral-400 hover:text-neutral-200"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
               }`}
@@ -610,7 +636,7 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
         {/* Content */}
         <div className="p-1">
           <div
-            className={`p-4 ${isDarkMode ? "bg-neutral-900 border border-neutral-800" : "bg-gray-50"} rounded-2xl ${isDarkMode ? "" : "shadow-inner"} overflow-y-auto max-h-96 relative h-[420px]`}
+            className={`p-4 ${darkMode ? "bg-neutral-900 border border-neutral-800" : "bg-gray-50 border border-gray-200"} rounded-2xl ${darkMode ? "" : "shadow-inner"} overflow-y-auto max-h-96 relative h-[420px]`}
           >
             <div className="relative w-full h-full">
               <div

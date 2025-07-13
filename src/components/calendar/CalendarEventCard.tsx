@@ -55,6 +55,7 @@ export default function CalendarEventCard({
   totalEvents,
   onAddToSlot,
   style,
+  lightMode = false, // <-- add this prop
 }: {
   event: CalendarEvent;
   onClick: (event: CalendarEvent) => void;
@@ -64,19 +65,60 @@ export default function CalendarEventCard({
   totalEvents: number;
   onAddToSlot?: (content: any, slotEvent: CalendarEvent) => void;
   style?: React.CSSProperties;
+  lightMode?: boolean;
 }) {
   const isPublished = event.status === "published";
   const isSlotOrCampaign = !!event.slotId || !!event.campaignId;
   const showXIcon = event.provider === "twitter" || event.provider === "x";
   const [showPicker, setShowPicker] = React.useState(false);
 
+  // Light mode color maps
+  const LIGHT_EVENT_TYPE_STYLES: Record<string, string> = {
+    default: "bg-blue-50 border-blue-200 text-gray-700",
+    community: "bg-green-50 border-green-200 text-gray-700",
+    educational: "bg-purple-50 border-purple-200 text-gray-700",
+    meme: "bg-pink-50 border-pink-200 text-gray-700",
+    challenge: "bg-yellow-50 border-yellow-200 text-gray-700",
+    tweet: "bg-blue-50 border-blue-200 text-gray-700",
+    thread: "bg-blue-50 border-blue-200 text-gray-700",
+    published: "bg-gray-200 border-gray-300 text-gray-500 opacity-75",
+    content: "bg-blue-50 border-blue-200 text-gray-700",
+  };
+  const LIGHT_DRAFT_PASTEL_COLORS = [
+    "bg-green-50 border-green-200 text-gray-700", // green
+    "bg-yellow-50 border-yellow-200 text-gray-700", // yellow
+    "bg-red-50 border-red-200 text-gray-700", // red
+    "bg-blue-50 border-blue-200 text-gray-700", // blue
+    "bg-purple-50 border-purple-200 text-gray-700", // purple
+    "bg-pink-50 border-pink-200 text-gray-700", // pink
+    "bg-rose-50 border-rose-200 text-gray-700", // rose
+  ];
+  function getLightDraftColorClass(eventId: string) {
+    let hash = 0;
+    for (let i = 0; i < eventId.length; i++) {
+      hash = eventId.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const idx = Math.abs(hash) % LIGHT_DRAFT_PASTEL_COLORS.length;
+    return LIGHT_DRAFT_PASTEL_COLORS[idx];
+  }
+
   if (event.isEmptySlot) {
     return (
       <div
-        className="absolute inset-x-0 inset-y-0 flex items-center justify-center bg-neutral-900/40 border-2 border-dashed border-neutral-700 rounded-xl cursor-pointer hover:bg-neutral-800/60 transition-all"
+        className={
+          lightMode
+            ? "absolute inset-x-0 inset-y-0 flex items-center justify-center bg-gray-100 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:bg-gray-200 transition-all"
+            : "absolute inset-x-0 inset-y-0 flex items-center justify-center bg-neutral-900/40 border-2 border-dashed border-neutral-700 rounded-xl cursor-pointer hover:bg-neutral-800/60 transition-all"
+        }
         onClick={() => setShowPicker(true)}
       >
-        <Plus className="w-8 h-8 text-neutral-400 hover:text-white transition-colors" />
+        <Plus
+          className={
+            lightMode
+              ? "w-8 h-8 text-gray-400 hover:text-gray-700 transition-colors"
+              : "w-8 h-8 text-neutral-400 hover:text-white transition-colors"
+          }
+        />
         {showPicker && (
           <DraftPicker
             isOpen={showPicker}
@@ -108,15 +150,28 @@ export default function CalendarEventCard({
       className={cn(
         "absolute inset-x-0 cursor-pointer p-2 transition-all duration-150",
         "hover:z-50 hover:scale-[1.03] shadow-lg hover:shadow-2xl",
-        "text-gray-100 rounded-xl border overflow-hidden",
+        lightMode
+          ? "rounded-xl border overflow-hidden text-gray-700"
+          : "text-gray-100 rounded-xl border overflow-hidden",
         event.isEmptySlot
-          ? "border-dashed border-neutral-700 bg-neutral-900/40"
-          : event.status && EVENT_TYPE_STYLES[event.status]
-            ? EVENT_TYPE_STYLES[event.status]
-            : getDraftColorClass(event.id),
+          ? lightMode
+            ? "border-dashed border-gray-300 bg-gray-100"
+            : "border-dashed border-neutral-700 bg-neutral-900/40"
+          : event.status &&
+              (lightMode
+                ? LIGHT_EVENT_TYPE_STYLES[event.status]
+                : EVENT_TYPE_STYLES[event.status])
+            ? lightMode
+              ? LIGHT_EVENT_TYPE_STYLES[event.status]
+              : EVENT_TYPE_STYLES[event.status]
+            : lightMode
+              ? getLightDraftColorClass(event.id)
+              : getDraftColorClass(event.id),
         "group",
         totalEvents > 1 && index > 0
-          ? "bg-neutral-900 !bg-opacity-100 shadow-2xl shadow-black/40"
+          ? lightMode
+            ? "bg-gray-100 !bg-opacity-100 shadow-2xl shadow-gray-400/40"
+            : "bg-neutral-900 !bg-opacity-100 shadow-2xl shadow-black/40"
           : "",
         isSlotOrCampaign ? "cursor-not-allowed opacity-70" : ""
       )}
@@ -128,7 +183,13 @@ export default function CalendarEventCard({
     >
       {/* Top row: time, controls, platform icon, scheduled icon */}
       <div className="flex items-center justify-between mb-1">
-        <span className="text-[11px] font-bold text-gray-900 bg-white/80 rounded px-1.5 py-0.5 shadow-sm">
+        <span
+          className={
+            lightMode
+              ? "text-[11px] font-bold text-white bg-gray-900/80 rounded px-1.5 py-0.5 shadow-sm"
+              : "text-[11px] font-bold text-gray-900 bg-white/80 rounded px-1.5 py-0.5 shadow-sm"
+          }
+        >
           {event.start
             ? new Date(event.start).toLocaleTimeString([], {
                 hour: "2-digit",
@@ -139,23 +200,51 @@ export default function CalendarEventCard({
         <div className="flex items-center gap-1">
           {isSlotOrCampaign && (
             <span title="Slot or Campaign Content">
-              <Megaphone className="w-4 h-4 text-amber-400" />
+              <Megaphone
+                className={
+                  lightMode
+                    ? "w-4 h-4 text-amber-500"
+                    : "w-4 h-4 text-amber-400"
+                }
+              />
             </span>
           )}
           {event.scheduledFor &&
             (event.iconType === "send" ? (
-              <Send className="w-4 h-4 text-[#1D9BF0]" />
+              <Send
+                className={
+                  lightMode ? "w-4 h-4 text-blue-500" : "w-4 h-4 text-[#1D9BF0]"
+                }
+              />
             ) : (
-              <CalendarIcon className="w-4 h-4 text-neutral-400" />
+              <CalendarIcon
+                className={
+                  lightMode
+                    ? "w-4 h-4 text-gray-400"
+                    : "w-4 h-4 text-neutral-400"
+                }
+              />
             ))}
           {showXIcon && <XIcon width={16} height={16} />}
-          <button className="text-gray-400 hover:text-gray-700 p-0.5 rounded hover:bg-gray-200/60 text-[11px]">
+          <button
+            className={
+              lightMode
+                ? "text-gray-400 hover:text-gray-700 p-0.5 rounded hover:bg-gray-200/60 text-[11px]"
+                : "text-gray-400 hover:text-white p-0.5 rounded hover:bg-neutral-800/60 text-[11px]"
+            }
+          >
             <span aria-label="More">⋯</span>
           </button>
         </div>
       </div>
       {/* Title and snippet */}
-      <div className="text-xs font-semibold text-gray-100 mb-1 line-clamp-2">
+      <div
+        className={
+          lightMode
+            ? "text-xs font-semibold text-gray-900 mb-1 line-clamp-2"
+            : "text-xs font-semibold text-gray-100 mb-1 line-clamp-2"
+        }
+      >
         {event.title}
       </div>
       {/* Tags at bottom left */}
@@ -164,15 +253,23 @@ export default function CalendarEventCard({
           {event.tags.slice(0, 3).map((tag: string) => (
             <span
               key={tag}
-              className={cn(
-                "rounded-full px-2 py-0.5 text-[11px] font-medium bg-gray-200 text-gray-800"
-              )}
+              className={
+                lightMode
+                  ? "rounded-full px-2 py-0.5 text-[11px] font-medium bg-gray-900 text-white"
+                  : "rounded-full px-2 py-0.5 text-[11px] font-medium bg-gray-200 text-gray-800"
+              }
             >
               {tag}
             </span>
           ))}
           {event.tags.length > 3 && (
-            <span className="text-[11px] text-gray-400">
+            <span
+              className={
+                lightMode
+                  ? "text-[11px] text-gray-500"
+                  : "text-[11px] text-gray-400"
+              }
+            >
               +{event.tags.length - 3}
             </span>
           )}

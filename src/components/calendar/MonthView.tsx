@@ -54,6 +54,7 @@ interface MonthViewProps {
   timezone: string;
   slotTypeManager: ReturnType<typeof useSlotTypes>;
   teamId?: string;
+  darkMode?: boolean; // <-- add this line
 }
 
 // Types for slot data
@@ -82,6 +83,7 @@ interface StackedEventsProps {
   onEventClick: (event: CalendarEvent) => void;
   onDragStart: (event: CalendarEvent, e: React.DragEvent) => void;
   onDragEnd: () => void;
+  darkMode?: boolean;
 }
 
 const StackedEvents: React.FC<StackedEventsProps> = ({
@@ -89,6 +91,7 @@ const StackedEvents: React.FC<StackedEventsProps> = ({
   onEventClick,
   onDragStart,
   onDragEnd,
+  darkMode,
 }) => {
   const [showAll, setShowAll] = useState(false);
   const visibleEvents = showAll ? events : events.slice(0, MAX_VISIBLE_EVENTS);
@@ -120,6 +123,7 @@ const StackedEvents: React.FC<StackedEventsProps> = ({
               zIndex: 100 + index,
               transform: `translateY(${index * OFFSET_Y}px) translateX(${index * OFFSET_X}px) scale(${scale})`,
             }}
+            lightMode={!darkMode}
           />
         );
       })}
@@ -190,11 +194,12 @@ interface MonthSlotCardProps {
   hasEvents: boolean;
   onSlotClick: () => void;
   cellDate: Date; // <-- add this prop
+  darkMode?: boolean;
 }
 
 const MonthSlotCard: React.FC<
   MonthSlotCardProps & { onAddToSlot?: (slot: SlotInfo, content: any) => void }
-> = ({ slots, hasEvents, onSlotClick, onAddToSlot, cellDate }) => {
+> = ({ slots, hasEvents, onSlotClick, onAddToSlot, cellDate, darkMode }) => {
   const [showPicker, setShowPicker] = React.useState(false);
   if (slots.length === 0) return null;
 
@@ -239,22 +244,34 @@ const MonthSlotCard: React.FC<
   return (
     <div className="w-full">
       <div
-        className="bg-gradient-to-br from-neutral-900/90 to-neutral-800/90 backdrop-blur-sm 
-                   border border-neutral-700/50 rounded-lg p-3 shadow-md cursor-pointer
-                   hover:shadow-lg hover:border-neutral-600/60 transition-all duration-200
-                   hover:scale-[1.02] group text-left relative min-w-32 max-w-[220px]"
+        className={cn(
+          "rounded-lg p-3 shadow-md cursor-pointer transition-all duration-200 group text-left relative min-w-32 max-w-[220px]",
+          darkMode
+            ? "bg-gradient-to-br from-neutral-900/90 to-neutral-800/90 backdrop-blur-sm border border-neutral-700/50 hover:shadow-lg hover:border-neutral-600/60 hover:scale-[1.02]"
+            : "bg-gray-50 border border-gray-200 hover:shadow-md hover:border-gray-300 hover:scale-[1.02]"
+        )}
         onClick={onSlotClick}
       >
         {/* Compact header */}
         <div className="flex items-center mb-1.5">
           <div className="flex items-center gap-1.5 flex-1">
             <Calendar className="w-3 h-3 text-blue-400 flex-shrink-0" />
-            <span className="text-xs font-semibold text-neutral-200">
+            <span
+              className={cn(
+                "text-xs font-semibold",
+                darkMode ? "text-neutral-200" : "text-gray-700"
+              )}
+            >
               {totalSlots}
             </span>
             {hasEvents && (
               <div
-                className="w-1.5 h-1.5 rounded-full bg-green-400 ring-1 ring-green-400/30"
+                className={cn(
+                  "w-1.5 h-1.5 rounded-full",
+                  darkMode
+                    ? "bg-green-400 ring-1 ring-green-400/30"
+                    : "bg-green-200 ring-1 ring-green-300/40"
+                )}
                 title="Has scheduled content"
               />
             )}
@@ -262,11 +279,16 @@ const MonthSlotCard: React.FC<
           {/* Add button for available slots */}
           {!hasEvents && (
             <button
-              className={`ml-2 p-1 rounded-full border text-neutral-300 transition-colors ${
-                isUnavailable || isPastSlot
-                  ? "bg-neutral-700 border-neutral-700 cursor-not-allowed opacity-50"
-                  : "bg-neutral-800 hover:bg-neutral-700 border-neutral-700 hover:text-white"
-              }`}
+              className={cn(
+                "ml-2 p-1 rounded-full border transition-colors",
+                darkMode
+                  ? isUnavailable || isPastSlot
+                    ? "bg-neutral-700 border-neutral-700 text-neutral-300 cursor-not-allowed opacity-50"
+                    : "bg-neutral-800 hover:bg-neutral-700 border-neutral-700 text-neutral-300 hover:text-white"
+                  : isUnavailable || isPastSlot
+                    ? "bg-gray-100 border-gray-200 text-gray-300 cursor-not-allowed opacity-50"
+                    : "bg-white hover:bg-gray-100 border-gray-200 text-gray-500 hover:text-black"
+              )}
               onClick={(e) => {
                 if (isUnavailable || isPastSlot) return;
                 e.stopPropagation();
@@ -294,39 +316,78 @@ const MonthSlotCard: React.FC<
               className="flex items-center justify-start gap-1.5"
             >
               <div
-                className="w-2 h-2 rounded-full flex-shrink-0 ring-1 ring-white/15"
-                style={{ backgroundColor: group.tagInfo?.color || "#6B7280" }}
+                className={cn(
+                  "w-2 h-2 rounded-full flex-shrink-0 ring-1",
+                  darkMode ? "ring-white/15" : "ring-gray-200 bg-gray-200/60"
+                )}
+                style={{
+                  backgroundColor:
+                    group.tagInfo?.color || (darkMode ? "#6B7280" : "#e5e7eb"),
+                }}
               />
               <span
-                className="text-xs font-medium truncate max-w-[60px]"
-                style={{ color: group.tagInfo?.color || "#9CA3AF" }}
+                className={cn(
+                  "text-xs font-medium truncate max-w-[60px]",
+                  darkMode ? undefined : "text-gray-700"
+                )}
+                style={{
+                  color:
+                    group.tagInfo?.color || (darkMode ? "#9CA3AF" : "#64748b"),
+                }}
                 title={group.tagInfo?.name || "Open"}
               >
                 {group.tagInfo?.name || "Open"}
               </span>
               {group.count > 1 && (
-                <span className="text-xs text-neutral-400">×{group.count}</span>
+                <span
+                  className={cn(
+                    "text-xs",
+                    darkMode ? "text-neutral-400" : "text-gray-400"
+                  )}
+                >
+                  ×{group.count}
+                </span>
               )}
             </div>
           ))}
 
           {/* Show more indicator */}
           {tagGroups.length > 2 && (
-            <div className="text-xs text-neutral-500 font-medium">
+            <div
+              className={cn(
+                "text-xs font-medium",
+                darkMode ? "text-neutral-500" : "text-gray-400"
+              )}
+            >
               +{tagGroups.length - 2} more
             </div>
           )}
         </div>
 
         {/* Status bar */}
-        <div className="mt-1.5 pt-1.5 border-t border-neutral-700/40">
+        <div
+          className={cn(
+            "mt-1.5 pt-1.5 border-t",
+            darkMode ? "border-neutral-700/40" : "border-gray-200"
+          )}
+        >
           <div className="flex items-center justify-start gap-1">
-            <span className="text-xs text-neutral-400">
+            <span
+              className={cn(
+                "text-xs",
+                darkMode ? "text-neutral-400" : "text-gray-500"
+              )}
+            >
               {hasEvents ? "Scheduled" : "Available"}
             </span>
             {slots.some((slot) => !slot.isRecurring) && (
               <div
-                className="w-1 h-1 rounded-full bg-amber-400 ring-1 ring-amber-400/30"
+                className={cn(
+                  "w-1 h-1 rounded-full",
+                  darkMode
+                    ? "bg-amber-400 ring-1 ring-amber-400/30"
+                    : "bg-amber-200 ring-1 ring-amber-300/40"
+                )}
                 title="Contains one-off slots"
               />
             )}
@@ -355,6 +416,7 @@ const MonthSlotCard: React.FC<
           }}
           title="Pick a draft to schedule"
           includeScheduledInApproved={false}
+          lightMode={!darkMode}
         />
       )}
     </div>
@@ -371,9 +433,11 @@ export default function MonthView({
   teamId,
   refreshEvents,
   containerRef,
+  darkMode, // <-- add this line
 }: MonthViewProps & {
   refreshEvents?: () => void;
   containerRef?: React.RefObject<HTMLDivElement>;
+  darkMode?: boolean;
 }) {
   const [draggingEvent, setDraggingEvent] = useState<CalendarEvent | null>(
     null
@@ -507,7 +571,14 @@ export default function MonthView({
   }, [containerRef, days.length, slotsLoading, events.length]);
 
   return (
-    <div className="flex-1 grid grid-cols-7 grid-rows-6 bg-black border-l border-neutral-800/70">
+    <div
+      className={cn(
+        "grid grid-cols-7 grid-rows-6",
+        darkMode
+          ? "bg-black border-l border-neutral-800/70"
+          : "bg-white border-l border-gray-200"
+      )}
+    >
       {/* Calendar grid */}
       {days.map((day, index) => {
         const dayEvents = getEventsForDay(day);
@@ -534,13 +605,20 @@ export default function MonthView({
             onDragOver={(e) => handleDragOver(day, e)}
             onDrop={() => handleDrop(day)}
             className={cn(
-              "min-h-[120px] p-2 border-b border-r border-neutral-800/70 relative transition-colors duration-150",
-              !isCurrentMonth && "bg-neutral-900/30 text-neutral-600",
-              isCurrentDay && "bg-[#1D9BF0]/10",
-              isPastDay && !isCurrentDay && "bg-neutral-900/20",
-              isDragTarget && "bg-[#1D9BF0]/20",
-              hasSlotTypes && "border-t-2",
-              "hover:bg-neutral-900/40"
+              "min-h-[120px] p-2 border-b border-r relative transition-colors duration-150",
+              darkMode
+                ? "border-neutral-800/70 hover:bg-neutral-900/40"
+                : "border-gray-200 hover:bg-gray-100",
+              !isCurrentMonth &&
+                (darkMode
+                  ? "bg-neutral-900/30 text-neutral-600"
+                  : "bg-gray-100 text-gray-400"),
+              isCurrentDay && (darkMode ? "bg-[#1D9BF0]/10" : "bg-blue-50"),
+              isPastDay &&
+                !isCurrentDay &&
+                (darkMode ? "bg-neutral-900/20" : "bg-gray-50"),
+              isDragTarget && (darkMode ? "bg-[#1D9BF0]/20" : "bg-blue-100/40"),
+              hasSlotTypes && "border-t-2"
             )}
             style={{
               borderTopColor: hasSlotTypes ? slotTypes[0].color : undefined,
@@ -624,6 +702,7 @@ export default function MonthView({
                       }
                     }}
                     cellDate={day} // <-- pass the cell's date
+                    darkMode={darkMode}
                   />
                 </div>
               )}
@@ -652,6 +731,7 @@ export default function MonthView({
                   onEventClick={onEventClick}
                   onDragStart={handleDragStart}
                   onDragEnd={handleDragEnd}
+                  darkMode={darkMode}
                 />
               )}
             </div>

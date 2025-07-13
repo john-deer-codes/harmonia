@@ -23,6 +23,7 @@ export default function CalendarPage() {
     currentSocialAccountId,
     currentTeamId,
     id: userId,
+    darkMode,
   } = useUserAccount();
 
   // Get slots and tags for the current team
@@ -94,7 +95,13 @@ export default function CalendarPage() {
 
   return (
     <KeyboardProvider>
-      <div className="h-screen bg-black text-gray-100 flex flex-col">
+      <div
+        className={
+          darkMode
+            ? "h-screen bg-black text-gray-100 flex flex-col"
+            : "h-screen bg-white text-gray-900 flex flex-col"
+        }
+      >
         {syncing && (
           <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/80">
             <Loader2 className="animate-spin h-8 w-8 text-[#1D9BF0] mb-2" />
@@ -121,7 +128,11 @@ export default function CalendarPage() {
             </div>
           </div>
         ) : (
-          <CalendarView teamId={currentTeamId} timezone={teamTimezone} />
+          <CalendarView
+            teamId={currentTeamId}
+            timezone={teamTimezone}
+            darkMode={darkMode}
+          />
         )}
         <Toaster position="bottom-right" />
       </div>

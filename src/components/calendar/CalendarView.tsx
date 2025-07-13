@@ -45,6 +45,7 @@ interface Props {
   timezone?: string;
   teamId?: string;
   refreshEvents?: () => void; // <-- add this line
+  darkMode?: boolean; // <-- add this line
 }
 
 export default function CalendarView({
@@ -56,6 +57,8 @@ export default function CalendarView({
   initialViewType = "week",
   timezone = "UTC",
   teamId,
+  refreshEvents,
+  darkMode, // <-- add this line
 }: Props) {
   // Persist viewType in localStorage
   const getInitialViewType = () => {
@@ -116,7 +119,7 @@ export default function CalendarView({
   };
 
   // Expose refreshEvents
-  const refreshEvents = () => {
+  const doRefreshEvents = () => {
     loadScheduledContent();
   };
 
@@ -186,7 +189,7 @@ export default function CalendarView({
         };
         await draftStorage.saveContent(updatedContent, true);
         toast.success("Content rescheduled successfully");
-        refreshEvents();
+        doRefreshEvents();
       }
     } catch (error) {
       console.error("Error updating event:", error);
@@ -228,7 +231,7 @@ export default function CalendarView({
           await draftStorage.saveContent(contentA, true);
           await draftStorage.saveContent(contentB, true);
           toast.success("Events swapped successfully");
-          refreshEvents();
+          doRefreshEvents();
         }
       } catch (error) {
         toast.error("Failed to swap events. Please try again.");
@@ -256,7 +259,7 @@ export default function CalendarView({
         };
         await draftStorage.saveContent(updatedContent, true);
         toast.success("Content unscheduled and moved to drafts");
-        refreshEvents();
+        doRefreshEvents();
       }
     } catch (error) {
       console.error("Error deleting event:", error);
@@ -359,13 +362,35 @@ export default function CalendarView({
   });
 
   return (
-    <div className="flex flex-col h-full bg-black text-gray-100">
+    <div
+      className={cn(
+        "flex flex-col h-full",
+        darkMode ? "bg-black text-gray-100" : "bg-white text-gray-900"
+      )}
+    >
       {/* Unified Header - Date, Controls, Timezone, and Settings */}
-      <div className="sticky top-0 z-10 bg-black/95 backdrop-blur-sm border-b border-neutral-800">
-        <div className="flex items-center justify-between p-4">
+      <div
+        className={cn(
+          "sticky top-0 z-10 backdrop-blur-sm border-b",
+          darkMode
+            ? "bg-black/95 border-neutral-800"
+            : "bg-white/95 border-gray-200"
+        )}
+      >
+        <div
+          className={cn(
+            "flex items-center justify-between p-4",
+            darkMode ? "text-gray-100" : "text-gray-900"
+          )}
+        >
           {/* Left side - Date Display */}
           <div className="flex items-center gap-4">
-            <h1 className="text-2xl font-bold text-white">
+            <h1
+              className={cn(
+                "text-2xl font-bold",
+                darkMode ? "text-white" : "text-gray-900"
+              )}
+            >
               {viewType === "week"
                 ? `${format(startOfWeek(currentDate), "MMM d")} - ${format(
                     endOfWeek(currentDate),
@@ -380,32 +405,34 @@ export default function CalendarView({
             {/* Today Button */}
             <Button
               onClick={handleToday}
-              className="
-                rounded-full 
-                bg-neutral-900 
-                text-gray-300 
-                hover:bg-neutral-800 
-                hover:text-white 
-                transition-all 
-                px-4 
-                py-2 
-                text-sm 
-                font-medium
-                border 
-                border-neutral-700
-                shadow-sm
-                hover:shadow-md
-              "
+              className={cn(
+                "rounded-full transition-all px-4 py-2 text-sm font-medium border shadow-sm hover:shadow-md",
+                darkMode
+                  ? "bg-neutral-900 text-gray-300 hover:bg-neutral-800 hover:text-white border-neutral-700"
+                  : "bg-white text-gray-700 hover:bg-gray-100 hover:text-black border-gray-200"
+              )}
             >
               Today
             </Button>
 
             {/* Previous/Next Navigation */}
-            <div className="flex items-center rounded-lg border border-neutral-700 bg-neutral-900/50">
+            <div
+              className={cn(
+                "flex items-center rounded-lg border",
+                darkMode
+                  ? "border-neutral-700 bg-neutral-900/50"
+                  : "border-gray-200 bg-white"
+              )}
+            >
               <Button
                 variant="ghost"
                 size="icon"
-                className="rounded-r-none hover:bg-neutral-800 text-neutral-400 hover:text-white"
+                className={cn(
+                  "rounded-r-none",
+                  darkMode
+                    ? "hover:bg-neutral-800 text-neutral-400 hover:text-white"
+                    : "hover:bg-gray-100 text-gray-400 hover:text-black"
+                )}
                 onClick={handlePrevious}
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -413,7 +440,12 @@ export default function CalendarView({
               <Button
                 variant="ghost"
                 size="icon"
-                className="rounded-l-none hover:bg-neutral-800 text-neutral-400 hover:text-white"
+                className={cn(
+                  "rounded-l-none",
+                  darkMode
+                    ? "hover:bg-neutral-800 text-neutral-400 hover:text-white"
+                    : "hover:bg-gray-100 text-gray-400 hover:text-black"
+                )}
                 onClick={handleNext}
               >
                 <ChevronRight className="h-4 w-4" />
@@ -421,19 +453,26 @@ export default function CalendarView({
             </div>
 
             {/* View Switcher */}
-            <div className="flex rounded-lg border border-neutral-700 overflow-hidden bg-neutral-900/50">
+            <div
+              className={cn(
+                "flex rounded-lg border overflow-hidden",
+                darkMode
+                  ? "border-neutral-700 bg-neutral-900/50"
+                  : "border-gray-200 bg-white"
+              )}
+            >
               {(["week", "month"] as const).map((view) => (
                 <button
                   key={view}
                   onClick={() => handleViewChange(view)}
-                  className={`
-                    px-4 py-2 text-sm font-medium transition-colors 
-                    ${
-                      viewType === view
-                        ? "bg-[#1D9BF0] text-white shadow-sm"
-                        : "text-gray-300 hover:bg-neutral-800 hover:text-white"
-                    }
-                  `}
+                  className={cn(
+                    "px-4 py-2 text-sm font-medium transition-colors",
+                    viewType === view
+                      ? "bg-[#1D9BF0] text-white shadow-sm"
+                      : darkMode
+                        ? "text-gray-300 hover:bg-neutral-800 hover:text-white"
+                        : "text-gray-700 hover:bg-gray-100 hover:text-black"
+                  )}
                 >
                   {view.charAt(0).toUpperCase() + view.slice(1)}
                 </button>
@@ -443,16 +482,36 @@ export default function CalendarView({
 
           {/* Right side - Timezone and Settings */}
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-xs text-gray-400">
-              <Globe className="w-3.5 h-3.5" />
+            <div
+              className={cn(
+                "flex items-center gap-2 text-xs",
+                darkMode ? "text-gray-400" : "text-gray-500"
+              )}
+            >
+              <Globe
+                className={cn(
+                  "w-3.5 h-3.5",
+                  darkMode ? "text-gray-400" : "text-gray-500"
+                )}
+              />
               <span>{timezone}</span>
             </div>
 
             <button
-              className="p-2 rounded-full hover:bg-neutral-900 transition-colors"
+              className={cn(
+                "p-2 rounded-full transition-colors",
+                darkMode ? "hover:bg-neutral-900" : "hover:bg-gray-100"
+              )}
               aria-label="Calendar Settings"
             >
-              <Settings className="w-4 h-4 text-gray-400 hover:text-white" />
+              <Settings
+                className={cn(
+                  "w-4 h-4",
+                  darkMode
+                    ? "text-gray-400 hover:text-white"
+                    : "text-gray-500 hover:text-black"
+                )}
+              />
             </button>
           </div>
         </div>
@@ -531,20 +590,7 @@ export default function CalendarView({
           />
         )}
 
-        {viewType === "week" ? (
-          <WeekView
-            events={events}
-            currentDate={currentDate}
-            onEventClick={handleEventClick}
-            onEventDrop={handleEventDrop}
-            onSlotClick={handleSlotClick}
-            timezone={timezone || ""}
-            slotTypeManager={slotTypeManager}
-            teamId={teamId || ""}
-            refreshEvents={refreshEvents}
-            containerRef={calendarContainerRef}
-          />
-        ) : (
+        {viewType === "month" ? (
           <MonthView
             events={events}
             currentDate={currentDate}
@@ -554,8 +600,27 @@ export default function CalendarView({
             timezone={timezone || ""}
             slotTypeManager={slotTypeManager}
             teamId={teamId || ""}
-            refreshEvents={refreshEvents}
-            containerRef={calendarContainerRef}
+            refreshEvents={doRefreshEvents}
+            containerRef={
+              calendarContainerRef as React.RefObject<HTMLDivElement>
+            }
+            darkMode={darkMode} // <-- pass darkMode
+          />
+        ) : (
+          <WeekView
+            events={events}
+            currentDate={currentDate}
+            onEventClick={handleEventClick}
+            onEventDrop={handleEventDrop}
+            onSlotClick={handleSlotClick}
+            timezone={timezone || ""}
+            slotTypeManager={slotTypeManager}
+            teamId={teamId || ""}
+            refreshEvents={doRefreshEvents}
+            containerRef={
+              calendarContainerRef as React.RefObject<HTMLDivElement>
+            }
+            darkMode={darkMode} // <-- pass darkMode
           />
         )}
       </div>
