@@ -384,7 +384,6 @@ const SearchPage = () => {
       const content = createThreadFromSuggestion(suggestion);
 
       await draftStorage.saveContent(content, true);
-      await draftSync.triggerImmediateSync();
 
       router.push(`/content/editor/twitter?content=${content.id}`);
     } catch (error) {
@@ -403,7 +402,6 @@ const SearchPage = () => {
       const content = createThreadFromSuggestion(suggestion);
 
       await draftStorage.saveContent(content, true);
-      await draftSync.triggerImmediateSync();
 
       setDropdownOpen(null);
       toast.success("Suggestion saved as draft");

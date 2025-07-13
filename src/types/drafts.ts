@@ -1,14 +1,17 @@
 // src/types/drafts.ts - New Unified Content Model
 
-export type DraftStatus =
-  | "draft"
-  | "pending_approval"
-  | "approved"
-  | "rejected"
-  | "scheduled"
-  | "published"
-  | "publish_failed"
-  | "deleted";
+import { DraftStatus } from "@prisma/client";
+
+// export enum DraftStatus {
+//   draft = "draft",
+//   pending_approval = "pending_approval",
+//   approved = "approved",
+//   rejected = "rejected",
+//   scheduled = "scheduled",
+//   published = "published",
+//   publish_failed = "publish_failed",
+//   deleted = "deleted",
+// }
 
 // Define role hierarchy enum since we can't import from Prisma
 export enum TeamRole {
@@ -46,10 +49,13 @@ export interface Content {
   posts: ContentPost[]; // Array of posts in the content
   status: DraftStatus;
   slotId?: string;
+  teamSlotId?: string;
   tags: string[];
   campaignId?: string;
   teamId?: string;
+
   scheduledFor?: Date;
+  scheduledAt?: Date;
   requiresApproval: boolean;
   checklist?: ChecklistItem[];
   metadata?: {

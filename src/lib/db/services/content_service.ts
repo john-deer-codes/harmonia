@@ -1,5 +1,6 @@
-import { DraftStatus, PrismaClient, Prisma } from "@prisma/client";
+import { PrismaClient, Prisma, DraftStatus } from "@prisma/client";
 import { PaginatedResponse, PaginationOptions } from "./common";
+import { Content } from "@/types/drafts";
 
 // Content types for different platforms
 export interface ContentPost {
@@ -12,24 +13,6 @@ export interface ContentPost {
     taggedUsers?: { [mediaId: string]: any[] };
   };
   metadata?: any; // Platform-specific metadata
-}
-
-export interface Content {
-  id: string;
-  socialAccountId: string;
-  provider: string;
-  posts: ContentPost[]; // Array of posts in the content
-  status: DraftStatus;
-  slotId?: string;
-  tags: string[];
-  campaignId?: string;
-  teamId?: string;
-  scheduledFor?: Date;
-  requiresApproval: boolean;
-  checklist?: any;
-  metadata?: any;
-  createdAt: Date;
-  updatedAt: Date;
 }
 
 export interface ContentWithAuthor extends Content {
@@ -120,13 +103,17 @@ export class PrismaContentService {
   }
 
   // Save content
-  async saveContent(content: Content): Promise<void> {
+  async saveContent(content: Content): Promise<any> {
+
     const data: any = {
       socialAccountId: content.socialAccountId,
       provider: content.provider,
       content: content.posts as unknown as Prisma.JsonValue,
       status: content.status,
       slotId: content.slotId || null,
+      groupId: content.groupId || null,
+      teamSlotId: content.teamSlotId || null,
+      scheduledAt: content.scheduledAt || null,
       tags: content.tags || [],
       campaignId: content.campaignId || null,
       teamId: content.teamId || null,
@@ -137,7 +124,7 @@ export class PrismaContentService {
       updatedAt: new Date(),
     };
 
-    await this.prisma.drafts.upsert({
+    const updatedDraft = await this.prisma.drafts.upsert({
       where: { id: content.id },
       update: data,
       create: {
@@ -146,6 +133,9 @@ export class PrismaContentService {
         createdAt: content.createdAt,
       },
     });
+
+    // console.log("updatedDraft", updatedDraft);
+    return updatedDraft;
   }
 
   // Get content by ID

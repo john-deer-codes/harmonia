@@ -1,11 +1,11 @@
 // src/app/api/content/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { DraftStatus } from "@prisma/client";
 import { contentService } from "@/lib/db/services";
 import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { nanoid } from "nanoid";
+import { DraftStatus } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
@@ -160,7 +160,8 @@ export async function GET(req: NextRequest) {
         status: content.status,
         tags: content.tags || [],
         checklist: content.checklist,
-        userId: content.author?.socialAccount.id || content.socialAccountId, // For backward compatibility
+        groupId: content.groupId,
+        teamSlotId: content.teamSlotId,
         socialAccountId: content.socialAccountId,
         requiresApproval: content.requiresApproval,
         teamId: content.teamId,
@@ -222,6 +223,8 @@ export async function POST(req: NextRequest) {
       posts,
       status = "draft",
       slotId,
+      teamSlotId,
+      groupId,
       tags,
       campaignId,
       teamId,
@@ -324,6 +327,8 @@ export async function POST(req: NextRequest) {
       posts: postsWithIds,
       status: status as DraftStatus,
       slotId: slotId || undefined,
+      teamSlotId: teamSlotId || undefined,
+      groupId: groupId || undefined,
       tags: tags || [],
       campaignId: campaignId || undefined,
       teamId: teamId || undefined,

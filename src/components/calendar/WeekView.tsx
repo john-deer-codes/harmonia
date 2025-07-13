@@ -29,16 +29,16 @@ import CalendarEventCard, {
   getDraftColorClass,
   EVENT_TYPE_STYLES,
 } from "./CalendarEventCard";
-import SchedulePostModal from "../ui/picker";
+import DraftPicker from "../ui/DraftPicker";
 import { Plus } from "lucide-react";
+import { scheduleTwitterDraft } from "@/utils/scheduleApiService";
+import { draftStorage } from "@/utils/localStorage";
+import toast from "react-hot-toast";
+import { nanoid } from "nanoid";
 
 const MAX_VISIBLE_EVENTS = 3;
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const DAYS = Array.from({ length: 7 }, (_, i) => i);
-
-const XIcon = (props: any) => (
-  <Image src="/icons/x.svg" alt="X" width={18} height={18} {...props} />
-);
 
 // Component for stacked events in a time slot
 interface StackedEventsProps {
@@ -126,6 +126,7 @@ interface SlotInfo {
     name: string;
     color: string;
   };
+  status?: string; // Added status field
 }
 
 interface SlotGroup {
@@ -142,13 +143,23 @@ interface SlotCardProps {
   slots: SlotInfo[];
   hasEvents: boolean;
   onSlotClick: () => void;
+  cellDate: Date; // <-- add this prop
 }
 
 const SlotCard: React.FC<
   SlotCardProps & { onAddToSlot?: (slot: SlotInfo, content: any) => void }
-> = ({ slots, hasEvents, onSlotClick, onAddToSlot }) => {
+> = ({ slots, hasEvents, onSlotClick, onAddToSlot, cellDate }) => {
   const [showPicker, setShowPicker] = React.useState(false);
   if (slots.length === 0) return null;
+
+  // Check if any slot in the group is auction or filled
+  const isUnavailable = slots.some(
+    (slot) => slot.status === "auction" || slot.status === "filled"
+  );
+
+  // Check if the slot is in the past (use cellDate)
+  const now = new Date();
+  const isPastSlot = cellDate < now;
 
   // Group slots by tag to reduce redundancy
   const slotsByTag = slots.reduce(
@@ -197,12 +208,24 @@ const SlotCard: React.FC<
           {/* Add button for available slots */}
           {!hasEvents && (
             <button
-              className="ml-2 p-1 rounded-full bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-300 hover:text-white transition-colors"
+              className={`ml-2 p-1 rounded-full border text-neutral-300 transition-colors ${
+                isUnavailable || isPastSlot
+                  ? "bg-neutral-700 border-neutral-700 cursor-not-allowed opacity-50"
+                  : "bg-neutral-800 hover:bg-neutral-700 border-neutral-700 hover:text-white"
+              }`}
               onClick={(e) => {
+                if (isUnavailable || isPastSlot) return;
                 e.stopPropagation();
                 setShowPicker(true);
               }}
-              title="Add to slot"
+              title={
+                isUnavailable
+                  ? "Slot is auctioned or filled"
+                  : isPastSlot
+                    ? "Cannot add to past slot"
+                    : "Add to slot"
+              }
+              disabled={isUnavailable || isPastSlot}
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -273,14 +296,27 @@ const SlotCard: React.FC<
         </div>
       </div>
       {showPicker && (
-        <SchedulePostModal
+        <DraftPicker
           isOpen={showPicker}
           onClose={() => setShowPicker(false)}
           onSelect={(content) => {
             setShowPicker(false);
-            if (onAddToSlot) onAddToSlot(slots[0], content);
+            let draftToSchedule = content;
+            if (content.status === "published") {
+              // Duplicate the draft: remove slotId, campaignId, assign new id
+              draftToSchedule = {
+                ...content,
+                id: nanoid(),
+                slotId: undefined,
+                campaignId: undefined,
+                status: "draft",
+                scheduledFor: undefined,
+              };
+            }
+            if (onAddToSlot) onAddToSlot(slots[0], draftToSchedule);
           }}
           title="Pick a draft to schedule"
+          includeScheduledInApproved={false}
         />
       )}
     </div>
@@ -296,21 +332,33 @@ export default function WeekView({
   timezone,
   slotTypeManager,
   teamId,
+  refreshEvents,
 }: {
   events: CalendarEvent[];
   currentDate: Date;
   onEventClick: (event: CalendarEvent) => void;
-  onEventDrop: (event: CalendarEvent, newStart: Date) => void;
+  onEventDrop: (
+    event: CalendarEvent,
+    newStart: Date,
+    swapWith?: CalendarEvent,
+    slotId?: string
+  ) => void;
   onSlotClick: (date: Date) => void;
   timezone: string;
   slotTypeManager: any;
   teamId: string;
+  refreshEvents?: () => void;
 }) {
   const [draggingEvent, setDraggingEvent] = useState<CalendarEvent | null>(
     null
   );
   const [dragTarget, setDragTarget] = useState<DragTarget | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [dragOverInfo, setDragOverInfo] = useState<{
+    day: number;
+    hour: number;
+    marker: number;
+  } | null>(null);
   const mousePosition = useMousePosition();
   const weekStart = startOfWeek(currentDate);
   const currentTimeRef = useRef<HTMLDivElement>(null);
@@ -356,10 +404,12 @@ export default function WeekView({
   // Drag and drop handlers
   const handleDragStart = (event: CalendarEvent, e: React.DragEvent) => {
     if (event.status === "published") return;
-
+    if (event.slotId || event.campaignId) {
+      toast.error("Slots or Campaign content can't be rescheduled.");
+      return;
+    }
     setDraggingEvent(event);
     setIsDragging(true);
-
     const dragImage: HTMLImageElement = new window.Image();
     dragImage.src =
       "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
@@ -369,23 +419,116 @@ export default function WeekView({
   const handleDragOver = (day: number, hour: number, e: React.DragEvent) => {
     e.preventDefault();
     setDragTarget({ day, hour });
+    // Find slots for this date/time
+    const date = addDays(weekStart, day);
+    date.setHours(hour);
+    const slotsForDate = getSlotsForDate(date);
+    const slotsAtThisHour = slotsForDate.filter((slot) => {
+      const slotHour = parseInt(slot.startTime.split(":")[0], 10);
+      return slotHour === hour;
+    });
+    let marker = 0;
+    let slotMinute = undefined;
+    if (slotsAtThisHour.length > 0) {
+      // Snap to the nearest slot's start time
+      if (e && e.nativeEvent) {
+        const cell = e.currentTarget as HTMLElement;
+        const rect = cell.getBoundingClientRect();
+        const y = e.clientY - rect.top;
+        const cellHeight = rect.height;
+        const percent = y / cellHeight;
+        // Find the slot whose startTime is closest to this percent
+        const slotMinutes = slotsAtThisHour.map((slot) => {
+          const [h, m] = slot.startTime.split(":").map(Number);
+          return m;
+        });
+        const yMinutes = Math.round(percent * 60);
+        let minDiff = 60;
+        slotMinutes.forEach((m) => {
+          if (Math.abs(m - yMinutes) < minDiff) {
+            minDiff = Math.abs(m - yMinutes);
+            slotMinute = m;
+          }
+        });
+        marker = slotMinute !== undefined ? slotMinute / 15 : 0;
+      }
+    } else if (e && e.nativeEvent) {
+      // No slots: use 15-min grid, but don't show marker at 100%
+      const cell = e.currentTarget as HTMLElement;
+      const rect = cell.getBoundingClientRect();
+      const y = e.clientY - rect.top;
+      const cellHeight = rect.height;
+      const percent = y / cellHeight;
+      let rawMarker = percent * 4;
+      if (rawMarker >= 3.5) {
+        marker = 3; // Snap to 45 min, but keep highlight at 75%
+      } else {
+        marker = Math.floor(rawMarker);
+      }
+    }
+    setDragOverInfo({ day, hour, marker });
   };
 
-  const handleDrop = (day: number, hour: number) => {
+  const handleDrop = (day: number, hour: number, e?: React.DragEvent) => {
     if (draggingEvent) {
       const newStart = addDays(weekStart, day);
       newStart.setHours(hour);
-      newStart.setMinutes(new Date(draggingEvent.start).getMinutes());
-
-      const slotTypes = slotTypeManager.getSlotTypesForDate(newStart);
-      const isCompatible =
-        slotTypes.length === 0 ||
-        slotTypes.some(
-          (type: { id: string }) => type.id === draggingEvent.type
-        );
-
-      onEventDrop?.(draggingEvent, newStart);
-
+      // Find slots for this date/time
+      const slotsForDate = getSlotsForDate(newStart);
+      const slotsAtThisHour = slotsForDate.filter((slot) => {
+        const slotHour = parseInt(slot.startTime.split(":")[0], 10);
+        return slotHour === hour;
+      });
+      let minutes = new Date(draggingEvent.start).getMinutes();
+      if (slotsAtThisHour.length > 0 && e && e.nativeEvent) {
+        // Snap to nearest slot's start time
+        const cell = e.currentTarget as HTMLElement;
+        const rect = cell.getBoundingClientRect();
+        const y = e.clientY - rect.top;
+        const cellHeight = rect.height;
+        const percent = y / cellHeight;
+        const slotMinutes = slotsAtThisHour.map((slot) => {
+          const [h, m] = slot.startTime.split(":").map(Number);
+          return m;
+        });
+        const yMinutes = Math.round(percent * 60);
+        let minDiff = 60;
+        let bestMinute = slotMinutes[0];
+        slotMinutes.forEach((m) => {
+          if (Math.abs(m - yMinutes) < minDiff) {
+            minDiff = Math.abs(m - yMinutes);
+            bestMinute = m;
+          }
+        });
+        minutes = bestMinute;
+        setDragOverInfo(null);
+      } else if (e && e.nativeEvent) {
+        // No slots: use 15-min grid
+        const cell = e.currentTarget as HTMLElement;
+        const rect = cell.getBoundingClientRect();
+        const y = e.clientY - rect.top;
+        const cellHeight = rect.height;
+        const percent = y / cellHeight;
+        const marker = Math.round(percent * 4);
+        minutes = Math.min(marker * 15, 45);
+        setDragOverInfo(null);
+      }
+      newStart.setMinutes(minutes);
+      newStart.setSeconds(0);
+      // Check if there is already an event at this slot
+      const slotEvents = getEventsForSlot(day, hour);
+      // Find slot for this date/time
+      const slot = slotsForDate.find(
+        (s) =>
+          parseInt(s.startTime.split(":")[0], 10) === hour &&
+          parseInt(s.startTime.split(":")[1], 10) === minutes
+      );
+      const slotId = slot ? slot.id : undefined;
+      if (slotEvents.length > 0) {
+        onEventDrop?.(draggingEvent, newStart, slotEvents[0], slotId);
+      } else {
+        onEventDrop?.(draggingEvent, newStart, undefined, slotId);
+      }
       setDraggingEvent(null);
       setDragTarget(null);
       setIsDragging(false);
@@ -396,6 +539,7 @@ export default function WeekView({
     setDraggingEvent(null);
     setDragTarget(null);
     setIsDragging(false);
+    setDragOverInfo(null);
   };
 
   // Get current time for indicator
@@ -443,11 +587,16 @@ export default function WeekView({
                 const slotTypes = slotTypeManager.getSlotTypesForDate(date);
                 const hasSlotTypes = slotTypes.length > 0;
 
+                // Only show slot card if there is no event at this slot's time
+                const hasEventAtSlot = slotsAtThisHour.some((slot) => {
+                  return slotEvents.length > 0;
+                });
+
                 return (
                   <div
                     key={`${day}-${hour}`}
                     className={cn(
-                      "h-20 border-b border-r border-neutral-800/50 relative transition-colors duration-150 group",
+                      "h-20 border-b-2 border-b-neutral-500 border-r border-neutral-800/50 relative transition-colors duration-150 group",
                       isCurrentDay && "bg-[#1D9BF0]/5",
                       isPastTime && "bg-neutral-900/20",
                       isCurrentTimeSlot && "bg-[#1D9BF0]/10",
@@ -464,7 +613,7 @@ export default function WeekView({
                     }}
                     onClick={() => onSlotClick(date)}
                     onDragOver={(e) => handleDragOver(day, hour, e)}
-                    onDrop={() => handleDrop(day, hour)}
+                    onDrop={(e) => handleDrop(day, hour, e)}
                     ref={isCurrentTimeSlot ? currentTimeRef : undefined}
                   >
                     {/* 15-minute subdivision lines */}
@@ -483,6 +632,23 @@ export default function WeekView({
                       />
                     </div>
 
+                    {/* Drag-over highlight for slot or 15-min marker */}
+                    {isDragging &&
+                      dragOverInfo &&
+                      dragOverInfo.day === day &&
+                      dragOverInfo.hour === hour &&
+                      // Only show marker 0, 1, 2, 3 (never 4)
+                      dragOverInfo.marker >= 0 &&
+                      dragOverInfo.marker <= 3 && (
+                        <div
+                          className="absolute left-0 right-0 h-2 bg-[#1D9BF0]/70 rounded shadow-lg z-30 pointer-events-none"
+                          style={{
+                            top: `${dragOverInfo.marker * 25}%`,
+                            transition: "top 0.1s",
+                          }}
+                        />
+                      )}
+
                     {/* Current time indicator */}
                     {isCurrentDay && hour === currentHour && (
                       <div
@@ -494,13 +660,55 @@ export default function WeekView({
                     )}
 
                     {/* New consolidated slot card */}
-                    {!slotsLoading && slotsAtThisHour.length > 0 && (
-                      <SlotCard
-                        slots={slotsAtThisHour}
-                        hasEvents={slotEvents.length > 0}
-                        onSlotClick={() => onSlotClick(date)}
-                      />
-                    )}
+                    {!slotsLoading &&
+                      slotsAtThisHour.length > 0 &&
+                      !hasEventAtSlot && (
+                        <SlotCard
+                          slots={slotsAtThisHour}
+                          hasEvents={slotEvents.length > 0}
+                          onSlotClick={() => onSlotClick(date)}
+                          onAddToSlot={async (slot, content) => {
+                            // Pass the actual date string for this cell
+                            const dateStr = format(date, "yyyy-MM-dd");
+                            try {
+                              await scheduleTwitterDraft({
+                                draft: content,
+                                slot,
+                                teamId,
+                                scheduledFor: `${dateStr}T${slot.startTime}:00`,
+                              });
+                              try {
+                                await draftStorage.saveContent(
+                                  {
+                                    ...content,
+                                    scheduledFor: `${dateStr}T${slot.startTime}:00`,
+                                    status: "scheduled",
+                                    teamSlotId: slot.id, // persist the team slot id
+                                    scheduledAt: new Date(),
+                                  },
+                                  true
+                                );
+                              } catch (err) {
+                                toast.error(
+                                  "Draft scheduled but failed to save locally"
+                                );
+                              }
+                              toast.success("Draft scheduled successfully!");
+                              if (typeof refreshEvents === "function") {
+                                refreshEvents();
+                              }
+                              // No page reload
+                            } catch (error) {
+                              toast.error(
+                                error instanceof Error
+                                  ? error.message
+                                  : "Failed to schedule draft"
+                              );
+                            }
+                          }}
+                          cellDate={date} // <-- pass the cell's date
+                        />
+                      )}
 
                     {/* Event stack */}
                     {slotEvents.length > 0 && (

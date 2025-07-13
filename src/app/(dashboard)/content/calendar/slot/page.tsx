@@ -46,7 +46,7 @@ import {
   EvergreenPost,
 } from "@/utils/slotApiService";
 import { useUserAccount } from "@/components/editor/context/account";
-import SchedulePostModal from "@/components/ui/picker";
+import DraftPicker from "@/components/ui/DraftPicker";
 import { Content } from "@/types/drafts";
 
 // Sortable Post Item Component
@@ -3567,7 +3567,7 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
           </div>
         )}
         {/* Post Picker Modal */}
-        <SchedulePostModal
+        <DraftPicker
           isOpen={isPickerModalOpen}
           onClose={() => {
             setIsPickerModalOpen(false);

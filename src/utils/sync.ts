@@ -300,11 +300,6 @@ export class SyncService {
 // Export singleton and legacy functions
 export const syncService = SyncService.getInstance();
 
-// Legacy function for backward compatibility
-export async function syncAllDraftsFromServer(): Promise<boolean> {
-  return await syncService.syncContentSinceLastLogout();
-}
-
 // New function for infinite scroll
 export async function loadMoreDrafts(
   currentCount: number,

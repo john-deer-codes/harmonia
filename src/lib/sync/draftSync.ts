@@ -91,21 +91,21 @@ export class DraftSyncService {
         return;
       }
 
-      console.log(`Starting sync: ${pendingSyncs.length} operations pending`);
+      // console.log(`Starting sync: ${pendingSyncs.length} operations pending`);
 
       // Process syncs in priority order
       for (const syncOp of pendingSyncs) {
         try {
           await this.processSyncOperation(syncOp);
         } catch (error) {
-          console.error(`Sync failed for ${syncOp.type} ${syncOp.id}:`, error);
+          // console.error(`Sync failed for ${syncOp.type} ${syncOp.id}:`, error);
           await draftStorage.markSyncFailed(syncOp.id, true);
         }
       }
 
       this.immediateSyncRequested = false;
     } catch (error) {
-      console.error("Sync process failed:", error);
+      // console.error("Sync process failed:", error);
     } finally {
       this.syncInProgress = false;
     }
@@ -114,7 +114,7 @@ export class DraftSyncService {
   private async processSyncOperation(syncOp: any): Promise<void> {
     // Skip if too many attempts
     if (syncOp.attempts >= this.MAX_RETRY_ATTEMPTS) {
-      console.warn(`Max attempts reached for ${syncOp.type} ${syncOp.id}`);
+      // console.warn(`Max attempts reached for ${syncOp.type} ${syncOp.id}`);
       return;
     }
 
@@ -148,18 +148,18 @@ export class DraftSyncService {
 
     if (result.success) {
       await draftStorage.markSyncComplete(syncOp.id);
-      console.log(`✅ Synced ${syncOp.type} ${syncOp.id}`);
+      // console.log(`✅ Synced ${syncOp.type} ${syncOp.id}`);
     } else if (result.needsRefresh) {
       // Server has newer version - we should refresh from server
-      console.log(`🔄 Refreshing ${syncOp.type} ${syncOp.id} from server`);
+      // console.log(`🔄 Refreshing ${syncOp.type} ${syncOp.id} from server`);
       await this.refreshFromServer(syncOp.id);
       await draftStorage.markSyncComplete(syncOp.id);
     } else {
       await draftStorage.markSyncFailed(syncOp.id, true);
-      console.error(
-        `❌ Sync failed for ${syncOp.type} ${syncOp.id}:`,
-        result.error
-      );
+      // console.error(
+      //   `❌ Sync failed for ${syncOp.type} ${syncOp.id}:`,
+      //   result.error
+      // );
     }
   }
 
@@ -174,9 +174,9 @@ export class DraftSyncService {
 
       // Don't sync content without a valid social account ID
       if (!content.socialAccountId || content.socialAccountId.trim() === "") {
-        console.log(
-          `Skipping sync for content ${contentId} - no social account ID`
-        );
+        // console.log(
+        //   `Skipping sync for content ${contentId} - no social account ID`
+        // );
         return { success: true }; // Skip sync, but don't mark as failed
       }
 
@@ -188,9 +188,9 @@ export class DraftSyncService {
       );
 
       if (!hasValidContent) {
-        console.log(
-          `Skipping sync for content ${contentId} - no valid content`
-        );
+        // console.log(
+        //   `Skipping sync for content ${contentId} - no valid content`
+        // );
         return { success: true }; // Skip sync, but don't mark as failed
       }
 
@@ -271,7 +271,7 @@ export class DraftSyncService {
 
       await draftStorage.saveContent(serverData, false);
     } catch (error) {
-      console.error(`Failed to refresh content ${id} from server:`, error);
+      // console.error(`Failed to refresh content ${id} from server:`, error);
       throw error;
     }
   }

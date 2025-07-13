@@ -316,7 +316,6 @@ const TweetTemplatesPage = () => {
 
       // Save to local storage and trigger immediate sync
       await draftStorage.saveContent(content, true);
-      await draftSync.triggerImmediateSync();
 
       // Navigate to compose page with the content ID
       router.push(`/content/editor/twitter?content=${content.id}`);
@@ -345,7 +344,6 @@ const TweetTemplatesPage = () => {
 
       // Save to local storage and trigger immediate sync
       await draftStorage.saveContent(content, true);
-      await draftSync.triggerImmediateSync();
 
       // Close dropdown and show success message
       setDropdownOpen(null);

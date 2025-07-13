@@ -33,9 +33,10 @@ import {
   X,
 } from "lucide-react";
 import Image from "next/image";
-import { Content, DraftStatus } from "@/types/drafts";
-import { useDraftStorage } from "@/hooks/useDraftStorage";
+import { Content } from "@/types/drafts";
+import { draftStorage } from "@/utils/localStorage";
 import { useUserAccount } from "@/components/editor/context/account";
+import { DraftStatus } from "@prisma/client";
 
 // Dark mode toggle - set to true for dark mode, false for light mode
 const isDarkMode = true;
@@ -45,6 +46,7 @@ interface SchedulePostModalProps {
   onClose: () => void;
   onSelect?: (content: Content) => void;
   title?: string; // New configurable title prop
+  includeScheduledInApproved?: boolean; // New prop
 }
 
 // Icon mapping for tags
@@ -136,15 +138,19 @@ const platformColors = {
   default: "text-neutral-400",
 };
 
-const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
+const DraftPicker: React.FC<SchedulePostModalProps> = ({
   isOpen,
   onClose,
   onSelect,
   title = "Pick a draft to schedule", // Default title with configurable prop
+  includeScheduledInApproved = true, // Default true
 }) => {
   const [activeTab, setActiveTab] = useState<
     "drafts" | "approved" | "published"
   >("drafts");
+  const [contents, setContents] = useState<Content[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   // Ref for modal content to handle click outside
   const modalRef = useRef<HTMLDivElement>(null);
@@ -157,49 +163,37 @@ const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
     socialAccounts,
   } = useUserAccount();
 
-  // Use the real draft storage hook with team filtering
-  const { contents, isLoading, currentUserId, setTeamFilter } =
-    useDraftStorage();
-
-  // Set team filter when modal opens or current team changes
+  // Fetch contents when modal opens or teamId changes
   useEffect(() => {
-    if (isOpen && currentTeamId) {
-      setTeamFilter(currentTeamId);
-    }
-  }, [isOpen, currentTeamId, setTeamFilter]);
-
-  // Handle escape key and click outside to close modal
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
+    const fetchContents = async () => {
+      setIsLoading(true);
+      try {
+        const allContents = await draftStorage.getContents(currentTeamId);
+        setContents(allContents);
+        // Try to get userId from draftStorage as fallback
+        let uid = userId;
+        if (!uid && allContents.length > 0) {
+          uid = allContents[0].socialAccountId;
+        }
+        setCurrentUserId(uid || null);
+      } catch (e) {
+        setContents([]);
+        setCurrentUserId(null);
+      } finally {
+        setIsLoading(false);
       }
     };
-
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        modalRef.current &&
-        !modalRef.current.contains(event.target as Node)
-      ) {
-        onClose();
-      }
-    };
-
     if (isOpen) {
-      document.addEventListener("keydown", handleKeyDown);
-      document.addEventListener("mousedown", handleClickOutside);
-
-      return () => {
-        document.removeEventListener("keydown", handleKeyDown);
-        document.removeEventListener("mousedown", handleClickOutside);
-      };
+      fetchContents();
     }
-  }, [isOpen, onClose]);
+  }, [isOpen, currentTeamId, userId]);
 
   // Filter content based on status for each tab
   const filteredContent = useMemo(() => {
     const draftStatuses: DraftStatus[] = ["draft"];
-    const approvedStatuses: DraftStatus[] = ["approved", "scheduled"];
+    const approvedStatuses: DraftStatus[] = includeScheduledInApproved
+      ? ["approved", "scheduled"]
+      : ["approved"];
     const publishedStatuses: DraftStatus[] = ["published"];
 
     return {
@@ -213,7 +207,7 @@ const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
         publishedStatuses.includes(content.status)
       ),
     };
-  }, [contents]);
+  }, [contents, includeScheduledInApproved]);
 
   // Update handleTabChange to update activeTab immediately
   const handleTabChange = (tab: "drafts" | "approved" | "published") => {
@@ -634,4 +628,4 @@ const SchedulePostModal: React.FC<SchedulePostModalProps> = ({
   );
 };
 
-export default SchedulePostModal;
+export default DraftPicker;

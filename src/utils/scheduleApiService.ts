@@ -1,4 +1,6 @@
 // /utils/scheduleApiService.ts
+import { Content } from "@/types/drafts";
+
 interface ScheduleMetadata {
   staggerSettings?: {
     enabled: boolean;
@@ -385,6 +387,76 @@ export class ScheduleApiService {
 
     return { valid: true };
   }
+}
+
+/**
+ * Schedules a Twitter draft by making a POST request to /api/schedule/twitter
+ * @param {object} draft - The draft object (Content)
+ * @param {object} slot - The slot info (should contain startTime and date info)
+ * @param {string} teamId - The team ID
+ * @returns {Promise<object>} - The API response JSON
+ */
+export async function scheduleTwitterDraft({
+  draft,
+  slot,
+  teamId,
+  scheduledFor,
+  metadata,
+}: {
+  draft: Content;
+  slot?: {
+    specificDate?: string;
+    date?: string;
+    startTime?: string;
+    [key: string]: any;
+  };
+  teamId?: string;
+  scheduledFor?: string | Date;
+  metadata?: any;
+}): Promise<any> {
+  console.log("draft", draft);
+  console.log("slot", slot);
+  console.log("teamId", teamId);
+  console.log("scheduledFor", scheduledFor);
+  console.log("metadata", metadata);
+
+  // Compose the scheduledFor datetime from slot and date
+  let scheduledDate;
+  if (scheduledFor) {
+    scheduledDate = new Date(scheduledFor);
+  } else if (slot && (slot.specificDate || slot.date) && slot.startTime) {
+    // slot.specificDate or slot.date: yyyy-mm-dd, slot.startTime: HH:mm
+    const dateStr = slot.specificDate || slot.date;
+    scheduledDate = new Date(`${dateStr}T${slot.startTime}:00`);
+    // Debug log
+    if (typeof window !== "undefined") {
+      console.debug("scheduleTwitterDraft slot:", slot);
+      console.debug(
+        "scheduleTwitterDraft scheduledDate:",
+        scheduledDate.toISOString()
+      );
+    }
+  } else {
+    throw new Error("Missing scheduledFor or slot info");
+  }
+
+  const res = await fetch("/api/schedule/twitter", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...draft,
+      status: "scheduled",
+      teamSlotId: slot?.id,
+      scheduledFor: scheduledDate.toISOString(),
+      scheduledAt: new Date(),
+    }),
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || "Failed to schedule draft");
+  }
+  return data;
 }
 
 // Export singleton instance

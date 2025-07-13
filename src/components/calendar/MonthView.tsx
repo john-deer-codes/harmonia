@@ -32,7 +32,11 @@ import CalendarEventCard, {
   getDraftColorClass,
   EVENT_TYPE_STYLES,
 } from "./CalendarEventCard";
-import SchedulePostModal from "../ui/picker";
+import DraftPicker from "../ui/DraftPicker";
+import { nanoid } from "nanoid";
+import { scheduleTwitterDraft } from "@/utils/scheduleApiService";
+import { draftStorage } from "@/utils/localStorage";
+import toast from "react-hot-toast";
 
 const MAX_VISIBLE_EVENTS = 3;
 
@@ -40,7 +44,12 @@ interface MonthViewProps {
   events: CalendarEvent[];
   currentDate: Date;
   onEventClick: (event: CalendarEvent) => void;
-  onEventDrop?: (event: CalendarEvent, start: Date) => void;
+  onEventDrop?: (
+    event: CalendarEvent,
+    start: Date,
+    swapWith?: CalendarEvent,
+    slotId?: string
+  ) => void;
   onSlotClick: (start: Date) => void;
   timezone: string;
   slotTypeManager: ReturnType<typeof useSlotTypes>;
@@ -56,6 +65,7 @@ interface SlotInfo {
     name: string;
     color: string;
   };
+  status?: string; // Added status for auctioned slots
 }
 
 interface SlotGroup {
@@ -66,18 +76,6 @@ interface SlotGroup {
   slots: SlotInfo[];
   count: number;
 }
-
-// Event card component
-const TAG_COLORS: Record<string, string> = {
-  Community: "bg-blue-100 text-blue-800",
-  Educational: "bg-blue-200 text-blue-900", // swapped from purple
-  Meme: "bg-pink-100 text-pink-800",
-  "Feature Highlight": "bg-orange-100 text-orange-800",
-};
-
-const XIcon = (props: any) => (
-  <Image src="/icons/x.svg" alt="X" width={18} height={18} {...props} />
-);
 
 interface StackedEventsProps {
   events: CalendarEvent[];
@@ -96,33 +94,64 @@ const StackedEvents: React.FC<StackedEventsProps> = ({
   const visibleEvents = showAll ? events : events.slice(0, MAX_VISIBLE_EVENTS);
   const hiddenCount = events.length - MAX_VISIBLE_EVENTS;
 
-  return (
-    <div className="absolute inset-x-1 inset-y-0.5">
-      {visibleEvents.map((event, index) => (
-        <CalendarEventCard
-          key={event.id}
-          event={event}
-          onClick={onEventClick}
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
-          index={index}
-          totalEvents={visibleEvents.length}
-        />
-      ))}
+  // Offset values for stacking (in px)
+  const OFFSET_X = 6;
+  const OFFSET_Y = 48;
+  // Scale values for staggered effect
+  const BASE_SCALE = 1;
+  const SCALE_STEP = 0.02;
+  const CARD_HEIGHT = 120;
 
-      {!showAll && hiddenCount > 0 && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowAll(true);
-          }}
-          className="absolute bottom-1 right-1 text-xs bg-neutral-900 px-2 py-0.5 rounded-full
-                     text-[#1D9BF0] hover:text-white font-medium transition-colors
-                     border border-neutral-800 hover:bg-neutral-800 shadow-sm z-50"
-        >
-          +{hiddenCount} more
-        </button>
-      )}
+  return (
+    <div className="relative w-full h-full">
+      {visibleEvents.map((event, index) => {
+        const scale =
+          BASE_SCALE - (visibleEvents.length - 1 - index) * SCALE_STEP;
+        return (
+          <CalendarEventCard
+            key={event.id}
+            event={event}
+            onClick={onEventClick}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            index={index}
+            totalEvents={visibleEvents.length}
+            style={{
+              zIndex: 100 + index,
+              transform: `translateY(${index * OFFSET_Y}px) translateX(${index * OFFSET_X}px) scale(${scale})`,
+            }}
+          />
+        );
+      })}
+
+      {/* Show "+x more" below the last visible card if there are hidden events */}
+      {!showAll &&
+        hiddenCount > 0 &&
+        (() => {
+          const lastIndex = visibleEvents.length - 1;
+          const lastScale =
+            BASE_SCALE - (visibleEvents.length - 1 - lastIndex) * SCALE_STEP;
+          const lastTop = lastIndex * OFFSET_Y;
+          const lastHeight = CARD_HEIGHT * lastScale;
+          const buttonTop = lastTop + lastHeight + 8; // 8px margin below last card
+          return (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowAll(true);
+              }}
+              className="text-xs text-[#1D9BF0] hover:underline font-medium px-0 py-0 bg-transparent border-none shadow-none rounded-none"
+              style={{
+                position: "absolute",
+                left: `${OFFSET_X + 16}px`,
+                top: `${buttonTop}px`,
+                zIndex: 100 + visibleEvents.length,
+              }}
+            >
+              +{hiddenCount} more
+            </button>
+          );
+        })()}
     </div>
   );
 };
@@ -160,13 +189,30 @@ interface MonthSlotCardProps {
   slots: SlotInfo[];
   hasEvents: boolean;
   onSlotClick: () => void;
+  cellDate: Date; // <-- add this prop
 }
 
 const MonthSlotCard: React.FC<
   MonthSlotCardProps & { onAddToSlot?: (slot: SlotInfo, content: any) => void }
-> = ({ slots, hasEvents, onSlotClick, onAddToSlot }) => {
+> = ({ slots, hasEvents, onSlotClick, onAddToSlot, cellDate }) => {
   const [showPicker, setShowPicker] = React.useState(false);
   if (slots.length === 0) return null;
+
+  // Check if any slot in the group is auction or filled
+  const isUnavailable = slots.some(
+    (slot) => slot.status === "auction" || slot.status === "filled"
+  );
+
+  // Check if the slot is in the past (use cellDate)
+  const now = new Date();
+  // Only compare date part for month view
+  const cellDateDay = new Date(
+    cellDate.getFullYear(),
+    cellDate.getMonth(),
+    cellDate.getDate()
+  );
+  const nowDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const isPastSlot = cellDateDay < nowDay;
 
   // Group slots by tag to reduce redundancy
   const slotsByTag = slots.reduce(
@@ -215,18 +261,28 @@ const MonthSlotCard: React.FC<
           </div>
           {/* Add button for available slots */}
           {!hasEvents && (
-            <div className="flex items-center justify-end flex-0">
-              <button
-                className="ml-2 p-1 rounded-full bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-300 hover:text-white transition-colors"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowPicker(true);
-                }}
-                title="Add to slot"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              className={`ml-2 p-1 rounded-full border text-neutral-300 transition-colors ${
+                isUnavailable || isPastSlot
+                  ? "bg-neutral-700 border-neutral-700 cursor-not-allowed opacity-50"
+                  : "bg-neutral-800 hover:bg-neutral-700 border-neutral-700 hover:text-white"
+              }`}
+              onClick={(e) => {
+                if (isUnavailable || isPastSlot) return;
+                e.stopPropagation();
+                setShowPicker(true);
+              }}
+              title={
+                isUnavailable
+                  ? "Slot is auctioned or filled"
+                  : isPastSlot
+                    ? "Cannot add to past slot"
+                    : "Add to slot"
+              }
+              disabled={isUnavailable || isPastSlot}
+            >
+              <Plus className="w-4 h-4" />
+            </button>
           )}
         </div>
 
@@ -278,14 +334,27 @@ const MonthSlotCard: React.FC<
         </div>
       </div>
       {showPicker && (
-        <SchedulePostModal
+        <DraftPicker
           isOpen={showPicker}
           onClose={() => setShowPicker(false)}
-          onSelect={(content) => {
+          onSelect={async (content) => {
             setShowPicker(false);
-            if (onAddToSlot) onAddToSlot(slots[0], content);
+            let draftToSchedule = content;
+            if (content.status === "published") {
+              // Duplicate the draft: remove slotId, campaignId, assign new id
+              draftToSchedule = {
+                ...content,
+                id: nanoid(),
+                slotId: undefined,
+                campaignId: undefined,
+                status: "draft",
+                scheduledFor: undefined,
+              };
+            }
+            if (onAddToSlot) onAddToSlot(slots[0], draftToSchedule);
           }}
           title="Pick a draft to schedule"
+          includeScheduledInApproved={false}
         />
       )}
     </div>
@@ -300,7 +369,8 @@ export default function MonthView({
   onSlotClick,
   slotTypeManager,
   teamId,
-}: MonthViewProps) {
+  refreshEvents,
+}: MonthViewProps & { refreshEvents?: () => void }) {
   const [draggingEvent, setDraggingEvent] = useState<CalendarEvent | null>(
     null
   );
@@ -309,6 +379,11 @@ export default function MonthView({
   const mousePosition = useMousePosition();
 
   const { getSlotsForDate, loading: slotsLoading } = useCalendarSlots(teamId);
+
+  const [localEvents, setLocalEvents] = useState<CalendarEvent[]>(events);
+  useEffect(() => {
+    setLocalEvents(events);
+  }, [events]);
 
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
@@ -332,17 +407,21 @@ export default function MonthView({
 
   const getEventsForDay = useCallback(
     (date: Date) => {
-      return events.filter((event) => isSameDay(new Date(event.start), date));
+      return localEvents.filter((event) =>
+        isSameDay(new Date(event.start), date)
+      );
     },
-    [events]
+    [localEvents]
   );
 
   const handleDragStart = (event: CalendarEvent, e: React.DragEvent) => {
     if (event.status === "published") return;
-
+    if (event.slotId || event.campaignId) {
+      toast.error("Slots or Campaign content can't be rescheduled.");
+      return;
+    }
     setDraggingEvent(event);
     setIsDragging(true);
-
     const dragImage: HTMLImageElement = new window.Image();
     dragImage.src =
       "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
@@ -358,18 +437,28 @@ export default function MonthView({
     if (draggingEvent) {
       const originalDate = new Date(draggingEvent.start);
       const newStart = new Date(targetDate);
-
       newStart.setHours(originalDate.getHours());
       newStart.setMinutes(originalDate.getMinutes());
       newStart.setSeconds(originalDate.getSeconds());
 
-      const slotTypes = slotTypeManager.getSlotTypesForDate(newStart);
-      const isCompatible =
-        slotTypes.length === 0 ||
-        slotTypes.some((type) => type.id === draggingEvent.type);
-
-      onEventDrop?.(draggingEvent, newStart);
-
+      // Check if there is already an event at this date/time
+      const targetEvents = getEventsForDay(newStart).filter(
+        (ev) =>
+          new Date(ev.start).getHours() === newStart.getHours() &&
+          new Date(ev.start).getMinutes() === newStart.getMinutes()
+      );
+      // Find slot for this date/time
+      const slotsForDate = getSlotsForDate(newStart);
+      const slot = slotsForDate.find((s) => {
+        const [h, m] = s.startTime.split(":").map(Number);
+        return h === newStart.getHours() && m === newStart.getMinutes();
+      });
+      const slotId = slot ? slot.id : undefined;
+      if (targetEvents.length > 0) {
+        onEventDrop?.(draggingEvent, newStart, targetEvents[0], slotId);
+      } else {
+        onEventDrop?.(draggingEvent, newStart, undefined, slotId);
+      }
       setDraggingEvent(null);
       setDragTargetDay(null);
       setIsDragging(false);
@@ -396,6 +485,11 @@ export default function MonthView({
         const hasSlotTypes = slotTypes.length > 0;
 
         const isDragTarget = dragTargetDay && isSameDay(day, dragTargetDay);
+
+        // Only show slot card if there is no event at this slot's time
+        const hasEventAtSlot = daySlots.some((slot) => {
+          return dayEvents.length > 0;
+        });
 
         return (
           <div
@@ -428,17 +522,65 @@ export default function MonthView({
               </span>
 
               {/* New consolidated slot card in top right */}
-              {!slotsLoading && daySlots.length > 0 && (
+              {!slotsLoading && daySlots.length > 0 && !hasEventAtSlot && (
                 <div className="min-w-32 max-w-[220px]">
                   <MonthSlotCard
                     slots={daySlots}
                     hasEvents={dayEvents.length > 0}
                     onSlotClick={() => onSlotClick(day)}
-                    onAddToSlot={(slot, content) => {
-                      // This callback is passed to MonthSlotCard, but not directly used here.
-                      // The actual logic to add content to a slot would go here.
-                      console.log("Add to slot:", slot, content);
+                    onAddToSlot={async (slot, content) => {
+                      // Pass the actual date string for this cell
+                      const dateStr = format(day, "yyyy-MM-dd");
+                      try {
+                        await scheduleTwitterDraft({
+                          draft: content,
+                          slot,
+                          teamId,
+                          scheduledFor: `${dateStr}T${slot.startTime}:00`,
+                        });
+                        // Make sure to set status and teamId
+                        const updatedContent = {
+                          ...content,
+                          scheduledFor: `${dateStr}T${slot.startTime}:00`,
+                          status: "scheduled",
+                          teamId, // ensure this is set if your storage uses it
+                          teamSlotId: slot.id, // persist the team slot id
+                          scheduledAt: new Date(),
+                        };
+                        await draftStorage.saveContent(updatedContent, true);
+
+                        // Only now, after save, update local state and refresh
+                        const newEvent = {
+                          id: updatedContent.id,
+                          title:
+                            updatedContent.posts?.[0]?.content?.slice(0, 90) ??
+                            "Content",
+                          start: new Date(updatedContent.scheduledFor),
+                          type: (updatedContent.posts?.length > 1
+                            ? "thread"
+                            : "tweet") as ContentType,
+                          tags: updatedContent.tags || [],
+                          isDeletable: true,
+                          status: "scheduled",
+                          provider: updatedContent.provider,
+                          scheduledFor: updatedContent.scheduledFor,
+                          iconType: undefined,
+                        } as CalendarEvent;
+                        setLocalEvents((prev) => [...prev, newEvent]);
+                        toast.success("Draft scheduled successfully!");
+                        if (typeof refreshEvents === "function") {
+                          refreshEvents();
+                        }
+                        // No page reload
+                      } catch (error) {
+                        toast.error(
+                          error instanceof Error
+                            ? error.message
+                            : "Failed to schedule draft"
+                        );
+                      }
                     }}
+                    cellDate={day} // <-- pass the cell's date
                   />
                 </div>
               )}

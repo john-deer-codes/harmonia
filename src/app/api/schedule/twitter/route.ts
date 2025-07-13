@@ -5,6 +5,7 @@ import { prismaDb } from "@/lib/db/prisma_service";
 import { SocialAccountTeamService } from "@/lib/db/services/social-team-service";
 import { StaggeredPostService } from "@/lib/db/services/staggered_posts_service";
 import { Content, TeamRole } from "@/types/drafts";
+import { contentService } from "@/lib/db/services";
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,6 +29,8 @@ export async function POST(request: NextRequest) {
       metadata,
       id: draftId,
     } = requestBody;
+
+    console.dir(requestBody, { depth: null });
 
     if (!posts || provider !== "twitter") {
       return NextResponse.json(
@@ -89,33 +92,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 4. Update existing draft with scheduling information
-    const draft = await prismaDb.drafts.update({
-      where: { id: draftId },
-      data: {
-        status: "scheduled",
-        scheduledFor: scheduledDate,
-        scheduledAt: new Date(),
-        requiresApproval: false,
-        metadata: metadata ? JSON.stringify(metadata) : undefined,
-        content: JSON.stringify(posts.sort((a, b) => a.position - b.position)),
-      },
-      include: {
-        socialAccount: {
-          select: {
-            id: true,
-            username: true,
-            displayName: true,
-            provider: true,
-          },
-        },
-        team: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-      },
-    });
+    const draft = await contentService.saveContent(requestBody);
 
     // 4.5. Create retweet records if autoRTSettings is enabled
     if (
@@ -211,8 +188,6 @@ export async function POST(request: NextRequest) {
         scheduledFor: draft.scheduledFor,
         status: draft.status,
         postsCount: posts.length,
-        socialAccount: draft.socialAccount,
-        team: draft.team,
         staggeredPosts: staggeredPostsCreated,
         autoRT: metadata?.autoRTSettings?.enabled || false,
         autoRTCount: metadata?.autoRTSettings?.retweets?.length || 0,

@@ -1,6 +1,6 @@
 // /types/calendar.ts
 
-import { DraftStatus } from "./drafts";
+import { DraftStatus } from "@prisma/client";
 
 export type CalendarViewType = "week" | "month";
 
@@ -49,6 +49,10 @@ export interface CalendarEvent {
   provider: string;
   scheduledFor?: Date;
   iconType?: string; // e.g., 'send' for published posts
+  slotId?: string;
+  campaignId?: string;
+  teamSlotId?: string;
+  scheduledAt?: Date;
 }
 
 export interface DragPosition {

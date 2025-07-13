@@ -61,6 +61,7 @@ export async function POST(request: NextRequest) {
     const data: PostRequest = await request.json();
     const { content, mediaContent } = data;
 
+    console.dir(data, { depth: null });
     console.dir(mediaContent, { depth: null });
 
     if (!content || content.provider !== "twitter") {

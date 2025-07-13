@@ -97,23 +97,11 @@ export function useDraftStorage(): UseDraftStorageReturn {
         const filterToUse =
           forceTeamFilter !== undefined ? forceTeamFilter : teamFilter;
 
-        // console.log("🔍 useDraftStorage loadData called with:", {
-        //   forceTeamFilter,
-        //   currentTeamFilter: teamFilter,
-        //   filterToUse,
-        // });
-
         const [userId, contentsData, userDetailsData] = await Promise.all([
           draftStorage.getCurrentUserId(),
           draftStorage.getContents(filterToUse),
           draftStorage.getUserDetails(),
         ]);
-
-        // console.log("🔍 useDraftStorage loadData results:", {
-        //   userId,
-        //   contentsCount: contentsData.length,
-        //   filterUsed: filterToUse,
-        // });
 
         setCurrentUserIdState(userId);
         setContents(contentsData);

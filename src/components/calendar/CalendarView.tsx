@@ -26,7 +26,6 @@ import WeekView from "./WeekView";
 import MonthView from "./MonthView";
 import { Button } from "../ui/button";
 
-import ConfirmDialog from "../editor/ConfirmDialog";
 import KeyboardShortcutsDialog from "@/components/keyboard/KeyboardShortcutsDialog";
 import { useKeyboard } from "@/contexts/keyboard-context";
 import {
@@ -37,9 +36,11 @@ import {
 import { useSlotTypes } from "./hooks/useSlotTypes";
 import CurrentTimeIndicator from "./CurrentTimeIndicator";
 import { cn } from "@/utils/ts-merge";
+import { draftStorage } from "@/utils/localStorage";
+import toast from "react-hot-toast";
+import { Content } from "@/types/drafts";
 
 interface Props {
-  events: CalendarEvent[];
   onEventDrop?: (event: CalendarEvent, newStart: Date) => void;
   onEventCreate?: (start: Date) => void;
   onEventUpdate?: (event: CalendarEvent) => void;
@@ -47,10 +48,11 @@ interface Props {
   initialViewType?: "month" | "week";
   timezone?: string;
   teamId?: string;
+  refreshEvents?: () => void; // <-- add this line
 }
 
 export default function CalendarView({
-  events,
+  // Remove events prop
   onEventDrop,
   onEventCreate,
   onEventUpdate,
@@ -82,6 +84,189 @@ export default function CalendarView({
   >();
 
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
+
+  // --- Events state and fetching logic ---
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const refreshInterval = useRef<NodeJS.Timeout | null>(null);
+
+  // Fetch events for the current team
+  const loadScheduledContent = async () => {
+    try {
+      setLoading(true);
+      const allContents = await draftStorage.getContents(teamId);
+      // Filter for scheduled or published content only
+      const filteredContents = allContents.filter(
+        (content) =>
+          content.status === "scheduled" || content.status === "published"
+      );
+      // Helper: get slot tag name for a slot (not used here, but can be added if needed)
+      // Build a map of events by date+time for fast lookup
+      // For each event, if it overlaps a slot, prepend the slot tag name to its tags (if needed)
+      const contentEvents: CalendarEvent[] = await Promise.all(
+        filteredContents.map(async (content) => mapContentToEvent(content))
+      );
+      // Sort by date
+      const allEvents = contentEvents.sort(
+        (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime()
+      );
+      setEvents(allEvents);
+    } catch (error) {
+      console.error("Error loading scheduled content:", error);
+      toast.error("Failed to load scheduled content. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Expose refreshEvents
+  const refreshEvents = () => {
+    loadScheduledContent();
+  };
+
+  // Fetch events on mount and when teamId changes
+  useEffect(() => {
+    if (teamId) {
+      loadScheduledContent();
+      refreshInterval.current = setInterval(loadScheduledContent, 60000);
+    } else {
+      setLoading(false);
+      setEvents([]);
+    }
+    return () => {
+      if (refreshInterval.current) {
+        clearInterval(refreshInterval.current);
+      }
+    };
+  }, [teamId]);
+
+  // Convert content to a calendar event
+  const mapContentToEvent = async (
+    content: Content
+  ): Promise<CalendarEvent> => {
+    const firstPost = content.posts[0];
+    return {
+      id: content.id,
+      title: firstPost
+        ? firstPost.content.slice(0, 90) +
+          (firstPost.content.length > 90 ? "..." : "")
+        : `Content (${content.posts.length} posts)`,
+      start: new Date(content.scheduledFor!),
+      type: content.posts.length > 1 ? "thread" : "tweet",
+      tags: content.tags || [],
+      isDeletable: true,
+      status: content.status,
+      provider: content.provider,
+      scheduledFor: content.scheduledFor,
+      iconType: content.status === "published" ? "send" : undefined,
+      slotId: content.slotId, // for legacy/compat
+      campaignId: content.campaignId,
+      teamSlotId: content.teamSlotId,
+    };
+  };
+
+  // Handle event creation (creating an empty slot)
+  const handleEventCreate = (start: Date) => {
+    toast("Use the composer to create content first, then schedule it.", {
+      icon: "⚠️",
+    });
+  };
+
+  // Handle rescheduling events
+  const handleEventUpdate = async (updatedEvent: CalendarEvent) => {
+    if (new Date(updatedEvent.start).getTime() < Date.now()) {
+      toast.error("Cannot schedule content to a past date.");
+      return;
+    }
+    try {
+      const contents = await draftStorage.getContents(teamId);
+      const content = contents.find((c) => c.id === updatedEvent.id);
+      if (content) {
+        const updatedContent = {
+          ...content,
+          scheduledFor: updatedEvent.start,
+          teamSlotId: updatedEvent.teamSlotId,
+          scheduledAt: new Date(), // Set scheduledAt to now when rescheduled
+        };
+        await draftStorage.saveContent(updatedContent, true);
+        toast.success("Content rescheduled successfully");
+        refreshEvents();
+      }
+    } catch (error) {
+      console.error("Error updating event:", error);
+      toast.error("Failed to update scheduled content. Please try again.");
+    }
+  };
+
+  // Handle drag and drop rescheduling
+  const handleEventDrop = async (
+    event: CalendarEvent,
+    start: Date,
+    swapWith?: CalendarEvent,
+    slotId?: string
+  ) => {
+    if (new Date(start).getTime() < Date.now()) {
+      toast.error("Cannot schedule content to a past date.");
+      return;
+    }
+    if (swapWith && event.id === swapWith.id) {
+      // Dragged onto itself, do nothing
+      return;
+    }
+    if (swapWith) {
+      // Swap scheduledFor and teamSlotId between event and swapWith
+      try {
+        const contents = await draftStorage.getContents(teamId);
+        const contentA = contents.find((c) => c.id === event.id);
+        const contentB = contents.find((c) => c.id === swapWith.id);
+        if (contentA && contentB) {
+          const originalA = contentA.scheduledFor;
+          const originalB = contentB.scheduledFor;
+          const originalSlotA = contentA.teamSlotId;
+          const originalSlotB = contentB.teamSlotId;
+          contentA.scheduledFor = originalB;
+          contentB.scheduledFor = originalA;
+          contentA.teamSlotId = originalSlotB;
+          contentB.teamSlotId = originalSlotA;
+          // Do not update scheduledAt for swaps
+          await draftStorage.saveContent(contentA, true);
+          await draftStorage.saveContent(contentB, true);
+          toast.success("Events swapped successfully");
+          refreshEvents();
+        }
+      } catch (error) {
+        toast.error("Failed to swap events. Please try again.");
+      }
+      return;
+    }
+    const updatedEvent = {
+      ...event,
+      start,
+      teamSlotId: slotId || undefined,
+    };
+    handleEventUpdate(updatedEvent);
+  };
+
+  // Handle unscheduling (removing schedule but keeping as draft)
+  const handleEventDelete = async (eventToDelete: CalendarEvent) => {
+    try {
+      const contents = await draftStorage.getContents(teamId);
+      const content = contents.find((c) => c.id === eventToDelete.id);
+      if (content) {
+        const updatedContent = {
+          ...content,
+          status: "draft" as const,
+          scheduledFor: undefined,
+        };
+        await draftStorage.saveContent(updatedContent, true);
+        toast.success("Content unscheduled and moved to drafts");
+        refreshEvents();
+      }
+    } catch (error) {
+      console.error("Error deleting event:", error);
+      toast.error("Failed to unschedule content. Please try again.");
+    }
+  };
 
   const handleViewChange = (newView: CalendarViewType) => {
     setViewType(newView);
@@ -176,20 +361,6 @@ export default function CalendarView({
       window.removeEventListener("calendarToday", handleToday);
     };
   });
-
-  // Also update viewType if localStorage changes (e.g., in another tab)
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (
-        e.key === "calendarViewType" &&
-        (e.newValue === "week" || e.newValue === "month")
-      ) {
-        setViewType(e.newValue as CalendarViewType);
-      }
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
 
   return (
     <div className="flex flex-col h-full bg-black text-gray-100">
@@ -369,49 +540,26 @@ export default function CalendarView({
             events={events}
             currentDate={currentDate}
             onEventClick={handleEventClick}
-            onEventDrop={onEventDrop || (() => {})}
+            onEventDrop={handleEventDrop}
             onSlotClick={handleSlotClick}
             timezone={timezone || ""}
             slotTypeManager={slotTypeManager}
             teamId={teamId || ""}
+            refreshEvents={refreshEvents}
           />
         ) : (
           <MonthView
             events={events}
             currentDate={currentDate}
             onEventClick={handleEventClick}
-            onEventDrop={onEventDrop || (() => {})}
+            onEventDrop={handleEventDrop}
             onSlotClick={handleSlotClick}
             timezone={timezone || ""}
             slotTypeManager={slotTypeManager}
             teamId={teamId || ""}
+            refreshEvents={refreshEvents}
           />
         )}
-
-        {/* <EventModal
-          isOpen={showEventModal}
-          onClose={() => {
-            setShowEventModal(false);
-            setSelectedEvent(undefined);
-            setSelectedDate(undefined);
-          }}
-          onSave={handleSaveEvent}
-          onDelete={onEventDelete ? handleDeleteEvent : undefined}
-          event={selectedEvent}
-          defaultDate={selectedDate}
-          slotTypeManager={slotTypeManager}
-        /> */}
-
-        {/* Deletion Confirmation Dialog */}
-        <ConfirmDialog
-          isOpen={showDeleteConfirm}
-          onClose={() => setShowDeleteConfirm(false)}
-          onConfirm={handleDeleteEvent}
-          title="Delete Event"
-          message="Are you sure you want to delete this event? This action cannot be undone."
-          confirmLabel="Delete"
-          cancelLabel="Cancel"
-        />
       </div>
 
       {/* Keyboard Shortcut */}

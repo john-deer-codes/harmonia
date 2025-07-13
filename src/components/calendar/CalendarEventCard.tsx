@@ -1,10 +1,11 @@
 import { CalendarEvent } from "@/types/calendar";
 import { Calendar as CalendarIcon, Send } from "lucide-react";
+import { Megaphone } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/utils/ts-merge";
 import { Card } from "../ui/card";
 import React from "react";
-import SchedulePostModal from "../ui/picker";
+import DraftPicker from "../ui/DraftPicker";
 import { Plus } from "lucide-react";
 
 const XIcon = (props: any) => (
@@ -53,6 +54,7 @@ export default function CalendarEventCard({
   index,
   totalEvents,
   onAddToSlot,
+  style,
 }: {
   event: CalendarEvent;
   onClick: (event: CalendarEvent) => void;
@@ -61,8 +63,10 @@ export default function CalendarEventCard({
   index: number;
   totalEvents: number;
   onAddToSlot?: (content: any, slotEvent: CalendarEvent) => void;
+  style?: React.CSSProperties;
 }) {
   const isPublished = event.status === "published";
+  const isSlotOrCampaign = !!event.slotId || !!event.campaignId;
   const showXIcon = event.provider === "twitter" || event.provider === "x";
   const [showPicker, setShowPicker] = React.useState(false);
 
@@ -74,7 +78,7 @@ export default function CalendarEventCard({
       >
         <Plus className="w-8 h-8 text-neutral-400 hover:text-white transition-colors" />
         {showPicker && (
-          <SchedulePostModal
+          <DraftPicker
             isOpen={showPicker}
             onClose={() => setShowPicker(false)}
             onSelect={(content) => {
@@ -90,8 +94,12 @@ export default function CalendarEventCard({
   return (
     <Card
       key={event.id}
-      draggable={!isPublished}
-      onDragStart={!isPublished ? (e) => onDragStart(event, e) : undefined}
+      draggable={!isPublished && !isSlotOrCampaign}
+      onDragStart={
+        !isPublished && !isSlotOrCampaign
+          ? (e) => onDragStart(event, e)
+          : undefined
+      }
       onDragEnd={onDragEnd}
       onClick={(e) => {
         e.stopPropagation();
@@ -106,12 +114,16 @@ export default function CalendarEventCard({
           : event.status && EVENT_TYPE_STYLES[event.status]
             ? EVENT_TYPE_STYLES[event.status]
             : getDraftColorClass(event.id),
-        "group"
+        "group",
+        totalEvents > 1 && index > 0
+          ? "bg-neutral-900 !bg-opacity-100 shadow-2xl shadow-black/40"
+          : "",
+        isSlotOrCampaign ? "cursor-not-allowed opacity-70" : ""
       )}
       style={{
         height: "120px",
-        transform: totalEvents > 1 ? `translateY(${index * 16}px)` : undefined,
-        zIndex: 100,
+        ...(style?.transform ? { transform: style.transform } : {}),
+        ...(style?.zIndex ? { zIndex: style.zIndex } : {}),
       }}
     >
       {/* Top row: time, controls, platform icon, scheduled icon */}
@@ -125,6 +137,11 @@ export default function CalendarEventCard({
             : "--:--"}
         </span>
         <div className="flex items-center gap-1">
+          {isSlotOrCampaign && (
+            <span title="Slot or Campaign Content">
+              <Megaphone className="w-4 h-4 text-amber-400" />
+            </span>
+          )}
           {event.scheduledFor &&
             (event.iconType === "send" ? (
               <Send className="w-4 h-4 text-[#1D9BF0]" />
@@ -138,7 +155,7 @@ export default function CalendarEventCard({
         </div>
       </div>
       {/* Title and snippet */}
-      <div className="text-xs font-semibold truncate text-gray-100 mb-1 line-clamp-2">
+      <div className="text-xs font-semibold text-gray-100 mb-1 line-clamp-2">
         {event.title}
       </div>
       {/* Tags at bottom left */}
