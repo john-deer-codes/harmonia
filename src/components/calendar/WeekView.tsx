@@ -333,6 +333,7 @@ export default function WeekView({
   slotTypeManager,
   teamId,
   refreshEvents,
+  containerRef,
 }: {
   events: CalendarEvent[];
   currentDate: Date;
@@ -348,6 +349,7 @@ export default function WeekView({
   slotTypeManager: any;
   teamId: string;
   refreshEvents?: () => void;
+  containerRef?: React.RefObject<HTMLDivElement>;
 }) {
   const [draggingEvent, setDraggingEvent] = useState<CalendarEvent | null>(
     null
@@ -371,19 +373,18 @@ export default function WeekView({
 
   // Scroll to current time on initial render
   useEffect(() => {
-    if (currentTimeRef.current) {
+    if (containerRef?.current) {
       const now = new Date();
       const hours = now.getHours();
       const minutes = now.getMinutes();
       const hourHeight = 80;
       const scrollPosition = (hours + minutes / 60) * hourHeight - 200;
-
-      window.scrollTo({
+      containerRef.current.scrollTo({
         top: Math.max(0, scrollPosition),
         behavior: "smooth",
       });
     }
-  }, []);
+  }, [containerRef]);
 
   // Get events for a specific time slot
   const getEventsForSlot = useCallback(

@@ -7,9 +7,17 @@ import { Users } from "lucide-react";
 import { Toaster } from "react-hot-toast";
 import { useUserAccount } from "@/components/editor/context/account";
 import { useCalendarSlots } from "@/components/calendar/hooks/useCalendarSlots";
+import { syncService } from "@/utils/sync";
+import { Loader2 } from "lucide-react";
 
 export default function CalendarPage() {
   const [teamTimezone, setTeamTimezone] = useState<string>("UTC");
+  const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncProgress, setSyncProgress] = useState<{
+    synced: number;
+    total: number;
+  } | null>(null);
 
   const {
     currentSocialAccountId,
@@ -18,7 +26,6 @@ export default function CalendarPage() {
   } = useUserAccount();
 
   // Get slots and tags for the current team
- 
 
   // Load team configuration including timezone
   useEffect(() => {
@@ -52,9 +59,58 @@ export default function CalendarPage() {
     loadTeamConfig();
   }, [currentTeamId]);
 
+  // Sync drafts on mount or when team changes
+  useEffect(() => {
+    if (!currentTeamId) return;
+    setSyncing(true);
+    setSyncError(null);
+    setSyncProgress(null);
+    let unsub: (() => void) | undefined;
+
+    unsub = syncService.onSyncProgress((progress) => {
+      setSyncProgress({ synced: progress.synced, total: progress.total });
+      if (progress.isComplete) {
+        setSyncing(false);
+      }
+    });
+
+    syncService
+      .syncContentSinceLastLogout()
+      .then((success) => {
+        if (!success) {
+          setSyncError("Failed to sync content. Please try again later.");
+          setSyncing(false);
+        }
+      })
+      .catch((err) => {
+        setSyncError("Sync error: " + (err?.message || err));
+        setSyncing(false);
+      });
+
+    return () => {
+      if (unsub) unsub();
+    };
+  }, [currentTeamId]);
+
   return (
     <KeyboardProvider>
       <div className="h-screen bg-black text-gray-100 flex flex-col">
+        {syncing && (
+          <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/80">
+            <Loader2 className="animate-spin h-8 w-8 text-[#1D9BF0] mb-2" />
+            <p className="text-neutral-300">Syncing content...</p>
+            {syncProgress && (
+              <p className="text-xs text-neutral-500 mt-1">
+                Synced {syncProgress.synced} of {syncProgress.total}
+              </p>
+            )}
+          </div>
+        )}
+        {syncError && (
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-red-700 text-white px-4 py-2 rounded shadow z-50">
+            {syncError}
+          </div>
+        )}
         {!currentTeamId ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="flex flex-col items-center gap-3">

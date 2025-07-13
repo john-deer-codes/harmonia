@@ -28,11 +28,7 @@ import { Button } from "../ui/button";
 
 import KeyboardShortcutsDialog from "@/components/keyboard/KeyboardShortcutsDialog";
 import { useKeyboard } from "@/contexts/keyboard-context";
-import {
-  CalendarEvent,
-  CalendarViewProps,
-  CalendarViewType,
-} from "@/types/calendar";
+import { CalendarEvent, CalendarViewType } from "@/types/calendar";
 import { useSlotTypes } from "./hooks/useSlotTypes";
 import CurrentTimeIndicator from "./CurrentTimeIndicator";
 import { cn } from "@/utils/ts-merge";
@@ -546,6 +542,7 @@ export default function CalendarView({
             slotTypeManager={slotTypeManager}
             teamId={teamId || ""}
             refreshEvents={refreshEvents}
+            containerRef={calendarContainerRef}
           />
         ) : (
           <MonthView
@@ -558,6 +555,7 @@ export default function CalendarView({
             slotTypeManager={slotTypeManager}
             teamId={teamId || ""}
             refreshEvents={refreshEvents}
+            containerRef={calendarContainerRef}
           />
         )}
       </div>

@@ -1,5 +1,5 @@
 // /components/calendar/MonthView.tsx
-import React, { memo, useCallback, useState, useEffect } from "react";
+import React, { memo, useCallback, useState, useEffect, useRef } from "react";
 import {
   format,
   startOfMonth,
@@ -370,7 +370,11 @@ export default function MonthView({
   slotTypeManager,
   teamId,
   refreshEvents,
-}: MonthViewProps & { refreshEvents?: () => void }) {
+  containerRef,
+}: MonthViewProps & {
+  refreshEvents?: () => void;
+  containerRef?: React.RefObject<HTMLDivElement>;
+}) {
   const [draggingEvent, setDraggingEvent] = useState<CalendarEvent | null>(
     null
   );
@@ -471,6 +475,37 @@ export default function MonthView({
     setIsDragging(false);
   };
 
+  const todayCellRef = useRef<HTMLDivElement>(null);
+  const hasScrolledRef = useRef(false);
+
+  useEffect(() => {
+    if (
+      containerRef?.current &&
+      todayCellRef.current &&
+      !hasScrolledRef.current &&
+      !slotsLoading &&
+      events.length > 0
+    ) {
+      let frame = 0;
+      function scrollWhenReady() {
+        if (containerRef?.current && todayCellRef.current) {
+          const container = containerRef.current;
+          const cell = todayCellRef.current;
+          container.scrollTo({
+            top: cell.offsetTop - 40,
+            left: cell.offsetLeft - 40,
+            behavior: "smooth",
+          });
+          hasScrolledRef.current = true;
+        } else if (frame < 10) {
+          frame++;
+          requestAnimationFrame(scrollWhenReady);
+        }
+      }
+      requestAnimationFrame(scrollWhenReady);
+    }
+  }, [containerRef, days.length, slotsLoading, events.length]);
+
   return (
     <div className="flex-1 grid grid-cols-7 grid-rows-6 bg-black border-l border-neutral-800/70">
       {/* Calendar grid */}
@@ -494,6 +529,7 @@ export default function MonthView({
         return (
           <div
             key={index}
+            ref={isCurrentDay ? todayCellRef : undefined}
             onClick={() => onSlotClick(day)}
             onDragOver={(e) => handleDragOver(day, e)}
             onDrop={() => handleDrop(day)}
@@ -510,6 +546,13 @@ export default function MonthView({
               borderTopColor: hasSlotTypes ? slotTypes[0].color : undefined,
             }}
           >
+            {/* Red line for current day */}
+            {isCurrentDay && (
+              <div
+                className="absolute left-0 right-0 h-0.5 bg-red-500 z-10"
+                style={{ top: "50%" }}
+              />
+            )}
             <div className="flex justify-between items-start mb-2">
               <span
                 className={cn(
