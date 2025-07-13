@@ -27,6 +27,17 @@ const ProfileConversionRateGraph: React.FC<ProfileConversionRateGraphProps> = ({
   data,
   theme,
 }) => {
+  if (!data || data.length === 0) {
+    return (
+      <div className="flex items-center justify-center min-h-[55px] w-full p-4 rounded-lg border border-neutral-800 dark:border-neutral-800 border-gray-200 text-center">
+        <span
+          className={theme === "dark" ? "text-neutral-400" : "text-gray-500"}
+        >
+          When you have profile conversion rate data, it will appear here.
+        </span>
+      </div>
+    );
+  }
   return (
     <ChartContainer
       config={chartConfig}

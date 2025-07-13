@@ -104,7 +104,6 @@ model social_accounts {
     received_invites team_invites[] @relation("InviteTarget")
 
     // Analytics & engagement
-    engagement_metrics      engagement_metrics[]
     engagement_aggregations engagement_aggregations[]
 
     // Notifications triggered by this social account
@@ -1013,11 +1012,8 @@ model won_auction_bids {
 
 /// Multi-platform engagement metrics stored as adaptable JSON
 model engagement_metrics {
-    id              String  @id @default(cuid())
-    socialAccountId String
-    contentId       String? // ID of draft, published post, etc. (optional for platform-only metrics)
-    contentType     String? // 'draft', 'published_post', etc. (optional)
-    platformId      String // External platform post ID (tweet ID, LinkedIn post ID, etc.)
+    id        String @id @default(cuid())
+    contentId String // ID of draft, published post, etc. (optional for platform-only metrics)
 
     // Platform-agnostic engagement data as JSON
     // Structure: { likes: 10, shares: 5, comments: 2, views: 1000, platform_specific: {...} }
@@ -1038,15 +1034,13 @@ model engagement_metrics {
     slotId     String?
 
     // Relationships
-    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    draft         drafts?         @relation(fields: [contentId], references: [id], onDelete: SetNull, map: "engagement_metrics_draft")
-    campaign      campaigns?      @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-    auction       auctions?       @relation(fields: [auctionId], references: [id], onDelete: SetNull)
-    slot          slots?          @relation(fields: [slotId], references: [id], onDelete: SetNull)
+    draft             drafts?          @relation(fields: [contentId], references: [id], onDelete: Cascade, map: "engagement_metrics_draft")
+    campaign          campaigns?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+    auction           auctions?        @relation(fields: [auctionId], references: [id], onDelete: SetNull)
+    slot              slots?           @relation(fields: [slotId], references: [id], onDelete: SetNull)
 
-    @@index([socialAccountId])
-    @@index([contentId, contentType])
-    @@index([platformId])
+
+    @@index([contentId])
     @@index([totalEngagement])
     @@index([fetchedAt])
     @@index([campaignId])

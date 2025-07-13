@@ -60,42 +60,6 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
     selectedCategory === "posts" ? post.replies === 0 : post.replies > 0
   );
 
-  // If not enough demo data, add some
-  const demoPosts = [
-    ...posts,
-    {
-      id: "demo1",
-      content: "This is a demo post (no replies)",
-      date: "2025-07-15",
-      comments: 2,
-      retweets: 1,
-      likes: 10,
-      bookmarks: 0,
-      quotes: 0,
-      views: 500,
-      replies: 0,
-      shares: 0,
-      engagementRate: 0.8,
-    },
-    {
-      id: "demo2",
-      content: "This is a demo reply post (has replies)",
-      date: "2025-07-14",
-      comments: 1,
-      retweets: 0,
-      likes: 3,
-      bookmarks: 1,
-      quotes: 0,
-      views: 200,
-      replies: 2,
-      shares: 0,
-      engagementRate: 0.5,
-    },
-  ];
-  const filteredDemoPosts = demoPosts.filter((post) =>
-    selectedCategory === "posts" ? post.replies === 0 : post.replies > 0
-  );
-
   return (
     <div
       className={
@@ -284,7 +248,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
                 : "bg-white divide-y divide-gray-200"
             }
           >
-            {filteredDemoPosts.map((post) => (
+            {filteredPosts.map((post) => (
               <tr
                 key={post.id}
                 className={

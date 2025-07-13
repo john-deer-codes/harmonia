@@ -176,12 +176,7 @@ export function UserAccountProvider({
     </div>
   );
 
-  const [darkMode, setDarkMode] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      return window.matchMedia("(prefers-color-scheme: dark)").matches;
-    }
-    return false;
-  });
+  const [darkMode, setDarkMode] = useState<boolean>(true);
 
   // Use the state type in useState
   const [userAccount, setUserAccount] = useState<UserAccountState>({

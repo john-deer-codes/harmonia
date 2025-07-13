@@ -25,10 +25,6 @@ import {
   createCampaignService,
   PrismaCampaignService,
 } from "./campaign_service";
-import {
-  PrismaEngagementAggregationService,
-  createEngagementAggregationService,
-} from "./engagement_aggregation_service";
 
 import { PrismaTeamService, createTeamService } from "./team-service";
 import { createDraftsService, PrismaDraftsService } from "./drafts_service";
@@ -63,7 +59,6 @@ let publishedContentService: PrismaPublishedContentService;
 let campaignService: PrismaCampaignService;
 let notificationService: PrismaNotificationService;
 let auctionService: PrismaAuctionService;
-let engagementAggregationService: PrismaEngagementAggregationService;
 let teamService: PrismaTeamService;
 let draftsService: PrismaDraftsService;
 let contentService: PrismaContentService;
@@ -99,9 +94,6 @@ function initializeServices() {
   }
   if (!auctionService) {
     auctionService = createAuctionService(prismaDb);
-  }
-  if (!engagementAggregationService) {
-    engagementAggregationService = createEngagementAggregationService(prismaDb);
   }
 
   if (!teamService) {
@@ -141,7 +133,6 @@ export {
   campaignService,
   notificationService,
   auctionService,
-  engagementAggregationService,
   teamService,
   draftsService,
   contentService,
@@ -164,7 +155,6 @@ export type {
   PrismaCampaignService,
   PrismaNotificationService,
   PrismaAuctionService,
-  PrismaEngagementAggregationService,
   PrismaTeamService,
   PrismaDraftsService,
   PrismaRetweetsService,
@@ -194,7 +184,7 @@ export * from "./campaign_service";
 export * from "./auction_service";
 
 // Analytics and engagement services
-export * from "./engagement_aggregation_service";
+// export * from "./engagement_aggregation_service";
 
 // Notification services
 export * from "./notification_service";

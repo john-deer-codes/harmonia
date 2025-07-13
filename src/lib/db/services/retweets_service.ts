@@ -26,6 +26,8 @@ export class PrismaRetweetsService {
     }>
   ) {
     if (!retweets || retweets.length === 0) return [];
+    // First, delete all existing retweets for this draft
+    await this.prisma.retweets.deleteMany({ where: { draftId } });
     const records = retweets.map((rt) => ({
       draftId,
       scheduledFor: rt.scheduledFor,

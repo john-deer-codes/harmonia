@@ -1464,8 +1464,7 @@ const ContentManagementPage = () => {
             posts: publishItem.thread.posts,
             requiresApproval: publishItem.thread.requiresApproval ?? false,
             provider: publishItem.thread.provider || "",
-            status: publishItem.thread
-              .status as import("@/types/drafts").DraftStatus,
+            status: publishItem.thread.status as DraftStatus,
             createdAt:
               typeof publishItem.thread.createdAt === "string"
                 ? new Date(publishItem.thread.createdAt)

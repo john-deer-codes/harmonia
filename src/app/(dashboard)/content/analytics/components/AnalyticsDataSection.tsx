@@ -13,10 +13,6 @@ import ProfileConversionRateGraph from "./ProfileConversionRateGraph";
 import PostAnalyticsComp from "./PostAnalytics";
 import LoadingSpinner from "./LoadingSpinner";
 import ErrorMessage from "./ErrorMessage";
-import {
-  generateMockEngagementRateData,
-  generateMockProfileConversionRateData,
-} from "./AnalyticsDashboard";
 import { useUserAccount } from "@/components/editor/context/account";
 
 interface AnalyticsDataSectionProps {
@@ -38,23 +34,13 @@ const AnalyticsDataSection: React.FC<AnalyticsDataSectionProps> = ({
     refetch,
   } = useAnalytics(filters);
 
-  const days = getDaysForTimeRange(filters.timeRange);
-  const engagementRateData = groupDataBy(
-    generateMockEngagementRateData(days),
-    filters.grouping
-  );
-  const profileConversionRateData = groupDataBy(
-    generateMockProfileConversionRateData(days),
-    filters.grouping
-  );
-  const totalEngagementRate =
-    engagementRateData[engagementRateData.length - 1]?.value || 0;
-  const engagementRateChange =
-    totalEngagementRate - engagementRateData[0]?.value;
-  const totalProfileConversionRate =
-    profileConversionRateData[profileConversionRateData.length - 1]?.value || 0;
-  const profileConversionRateChange =
-    totalProfileConversionRate - profileConversionRateData[0]?.value;
+  // Remove all mock engagement/conversion rate data
+  const engagementRateData: any[] = [];
+  const profileConversionRateData: any[] = [];
+  const totalEngagementRate = 0;
+  const engagementRateChange = 0;
+  const totalProfileConversionRate = 0;
+  const profileConversionRateChange = 0;
 
   if (loading) {
     return (
@@ -67,6 +53,20 @@ const AnalyticsDataSection: React.FC<AnalyticsDataSectionProps> = ({
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <ErrorMessage message={error} onRetry={refetch} />
+      </div>
+    );
+  }
+  if (!postsData || postsData.length === 0) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
+        <div
+          className={theme === "dark" ? "text-neutral-400" : "text-gray-500"}
+        >
+          <p className="text-lg font-medium mb-2">No analytics data yet</p>
+          <p className="text-base">
+            When you have analytics activity, it will appear here.
+          </p>
+        </div>
       </div>
     );
   }
@@ -98,14 +98,14 @@ const AnalyticsDataSection: React.FC<AnalyticsDataSectionProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 mb-2">
         <FollowersGraph
           data={followersData}
-          totalFollowers={31740}
-          followersChange={891}
+          totalFollowers={overviewData?.followers || 0}
+          followersChange={overviewData?.followersChange || 0}
           theme={theme}
         />
         <ImpressionsGraph
           data={impressionsData}
-          totalImpressions={18106}
-          impressionsChange={243}
+          totalImpressions={overviewData?.impressions || 0}
+          impressionsChange={overviewData?.impressionsChange || 0}
           theme={theme}
         />
         <EngagementRateGraph

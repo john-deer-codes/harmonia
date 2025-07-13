@@ -24,6 +24,7 @@ export interface PostAnalytics {
   replies: number;
   shares: number;
   engagementRate: number;
+  // Add any other fields from the backend if needed
 }
 
 export interface ChartDataPoint {
