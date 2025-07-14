@@ -265,7 +265,7 @@ model groups {
     name                            String
     // ...other fields...
     team_groups                     team_groups[]
-    draft_groups                    draft_groups_posts[] // <-- add this line
+    draft_groups                    draft_groups_posts[]
     evergreen_post_group_posts      evergreen_post_group_posts[]
     staggered_group_posts           staggered_group_posts[]
     staggered_evergreen_group_posts staggered_evergreen_group_posts[]
@@ -392,36 +392,15 @@ model evergreen_post_group_posts {
 
 /// Draft content
 model drafts {
-    id              String      @id @default(cuid())
+    id              String @id @default(cuid())
     socialAccountId String
     content         Json // Array of posts/tweets in the thread
-    status          DraftStatus @default(draft)
 
     // Collaboration Tags
     slotId     String?
     campaignId String?
     teamId     String?
-    approvalId String?
     teamSlotId String?
-
-    // Approval workflow
-    requiresApproval Boolean @default(false)
-
-    // Metadata
-    metadata Json? // { checklist: [], tags: String[], ... }
-
-    // Scheduling
-    scheduledFor  DateTime?
-    scheduledAt   DateTime?
-    scheduleError Json? // an array of { error: string, timestamp: DateTime }
-
-    // Publishing
-    publishedAt     DateTime?
-    platformPostIds Json? // Array of platform-specific post IDs
-    publishError    Json? // an array of { error: string, timestamp: DateTime }
-
-    // Cancelling
-    cancelledAt DateTime?
 
     // Deletion
     deletedAt DateTime?
@@ -430,12 +409,11 @@ model drafts {
     updatedAt DateTime @updatedAt
 
     // Relationships
-    socialAccount    social_accounts    @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-    slot             slots?             @relation("DraftSlot", fields: [slotId], references: [id])
-    teamSlot         slots?             @relation("DraftTeamSlot", fields: [teamSlotId], references: [id])
-    campaign         campaigns?         @relation(fields: [campaignId], references: [id])
-    team             teams?             @relation(fields: [teamId], references: [id])
-    content_approval content_approvals? @relation("ContentApproval", fields: [approvalId], references: [id])
+    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    slot          slots?          @relation("DraftSlot", fields: [slotId], references: [id])
+    teamSlot      slots?          @relation("DraftTeamSlot", fields: [teamSlotId], references: [id])
+    campaign      campaigns?      @relation(fields: [campaignId], references: [id])
+    team          teams?          @relation(fields: [teamId], references: [id])
 
     shared_drafts      shared_drafts[]
     notifications      notifications[]
@@ -445,15 +423,11 @@ model drafts {
     retweets           retweets[]
     draft_tags         draft_tags[]
     draft_team_posts   draft_team_posts[]
-    draft_groups       draft_groups_posts[] // <-- add this line
+    draft_groups       draft_groups_posts[]
 
-    @@unique([approvalId])
     @@unique([campaignId, teamId])
     @@unique([slotId, teamId])
-    @@index([scheduledFor])
     @@index([socialAccountId])
-    @@index([publishedAt])
-    @@index([status])
     @@index([slotId])
     @@index([campaignId])
     @@index([teamId])
@@ -475,8 +449,35 @@ model draft_team_posts {
     draft   drafts @relation(fields: [draftId], references: [id])
     team    teams  @relation(fields: [teamId], references: [id])
 
+    status DraftStatus @default(draft)
+
+    // Approval workflow
+    requiresApproval Boolean            @default(false)
+    approvalId       String?
+    content_approval content_approvals? @relation("ContentApproval", fields: [approvalId], references: [id])
+
+    // Metadata
+    metadata Json? // { checklist: [], tags: String[], ... }
+
+    // Scheduling
+    scheduledFor  DateTime?
+    scheduledAt   DateTime?
+    scheduleError Json? // an array of { error: string, timestamp: DateTime }
+
+    // Publishing
+    publishedAt     DateTime?
+    platformPostIds Json? // Array of platform-specific post IDs
+    publishError    Json? // an array of { error: string, timestamp: DateTime }
+
+    // Cancelling
+    cancelledAt DateTime?
 
     @@id([draftId, teamId])
+    @@unique([approvalId])
+    @@index([publishedAt])
+    @@index([cancelledAt])
+    @@index([scheduledFor])
+    @@index([status])
 }
 
 model draft_groups_posts {
@@ -700,7 +701,7 @@ model content_approvals {
     // Relationships
     socialAccount       social_accounts        @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
     team                teams                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
-    draft               drafts?                @relation("ContentApproval")
+    draft_team_post     draft_team_posts?      @relation("ContentApproval")
     wonAuctionBid       won_auction_bids?
     campaignParticipant campaign_participants?
 
