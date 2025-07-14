@@ -51,6 +51,7 @@ model users {
     rate_limit_violations        rate_limit_violations[]
     error_logs                   error_logs[]
     audit_logs                   audit_logs[]
+    groups                       groups[]
 
     @@map("users")
 }
@@ -261,15 +262,19 @@ model tags {
 }
 
 model groups {
-    id                              String                            @id @default(cuid())
-    name                            String
-    // ...other fields...
-    team_groups                     team_groups[]
-    draft_groups                    draft_groups_posts[]
-    evergreen_post_group_posts      evergreen_post_group_posts[]
-    staggered_group_posts           staggered_group_posts[]
-    staggered_evergreen_group_posts staggered_evergreen_group_posts[]
-    retweet_group_posts             retweet_group_posts[]
+    id      String @id @default(cuid())
+    ownerId String
+    name    String
+
+    owner                      users                        @relation(fields: [ownerId], references: [id])
+    team_groups                team_groups[]
+    draft_groups               draft_groups_posts[]
+    evergreen_post_group_posts evergreen_post_group_posts[]
+    staggered_group_posts      staggered_group_posts[]
+    retweet_group_posts        retweet_group_posts[]
+
+    @@index([ownerId])
+    @@index([name])
 }
 
 //==============================================================================
@@ -378,10 +383,6 @@ model evergreen_post_group_posts {
     groupId         String
     evergreen_post  evergreen_posts @relation(fields: [evergreenPostId], references: [id])
     group           groups          @relation(fields: [groupId], references: [id])
-
-    scheduledFor DateTime?
-    status       DraftStatus?
-    publishedAt  DateTime?
 
     @@id([evergreenPostId, groupId])
 }
@@ -548,15 +549,6 @@ model staggered_group_posts {
     staggered_post  staggered_posts @relation(fields: [staggeredPostId], references: [id])
     group           groups          @relation(fields: [groupId], references: [id])
 
-    scheduledFor   DateTime?
-    status         StaggeredPostStatus?
-    publishedAt    DateTime?
-    platformPostId String?
-    replyToPostId  String?
-    error          String?
-    retryCount     Int?
-    metadata       Json?
-
     @@id([staggeredPostId, groupId])
 }
 
@@ -585,19 +577,8 @@ model staggered_evergreen_group_posts {
     evergreenPostId String
     staggered_post  staggered_posts @relation(fields: [staggeredPostId], references: [id])
     evergreen_post  evergreen_posts @relation(fields: [evergreenPostId], references: [id])
-    groupId         String
-    group           groups          @relation(fields: [groupId], references: [id])
 
-    scheduledFor   DateTime?
-    status         StaggeredPostStatus?
-    publishedAt    DateTime?
-    platformPostId String?
-    replyToPostId  String?
-    error          String?
-    retryCount     Int?
-    metadata       Json?
-
-    @@id([staggeredPostId, evergreenPostId, groupId])
+    @@id([staggeredPostId, evergreenPostId])
 }
 
 //==============================================================================
