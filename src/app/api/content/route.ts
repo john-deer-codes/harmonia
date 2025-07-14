@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { nanoid } from "nanoid";
 import { DraftStatus } from "@prisma/client";
+import { Content, ContentProvider } from "@/types/drafts";
 
 export const dynamic = "force-dynamic";
 
@@ -138,54 +139,82 @@ export async function GET(req: NextRequest) {
     const result = await contentService.getPaginatedContent(filters, options);
 
     // Apply content type filtering if needed
-    if (contentType === "single") {
-      result.data = result.data.filter((item) => item.posts.length === 1);
-    } else if (contentType === "multi") {
-      result.data = result.data.filter((item) => item.posts.length > 1);
+    // Dynamically filter by the provider associated with the content's author
+    if (contentType === "single" || contentType === "multi") {
+      result.data = result.data.filter((item) => {
+        const provider = item.author?.socialAccount.provider as
+          | keyof typeof item.posts
+          | undefined;
+        if (!provider || !Array.isArray(item.posts[provider])) return false;
+        const postCount = item.posts[provider]?.length ?? 0;
+        return contentType === "single" ? postCount === 1 : postCount > 1;
+      });
     }
 
     // Transform the data to match the expected frontend format
-    const transformedData = result.data.map((content) => ({
-      thread: {
-        id: content.id,
-        posts: content.posts.map((post, index) => ({
-          id: post.id,
-          content: post.content,
-          media: post.media,
-          metadata: post.metadata,
-          position: index,
-        })),
-        createdAt: content.createdAt.toISOString(),
-        updatedAt: content.updatedAt.toISOString(),
-        status: content.status,
-        tags: content.tags || [],
-        checklist: content.checklist,
-        groupId: content.groupId,
-        teamSlotId: content.teamSlotId,
-        socialAccountId: content.socialAccountId,
-        requiresApproval: content.requiresApproval,
-        teamId: content.teamId,
-        slotId: content.slotId,
-        campaignId: content.campaignId,
-        provider: content.author?.socialAccount.provider,
-        metadata: content.metadata,
-        scheduledFor: content.scheduledFor,
-      },
-      author: content.author
-        ? {
-            displayName:
-              content.author.socialAccount.displayName ||
-              content.author.socialAccount.username ||
-              "Unknown",
-            handle:
-              content.author.socialAccount.username ||
-              content.author.socialAccount.displayName ||
-              "unknown",
-            profileImageUrl: content.author.socialAccount.profileImageUrl,
-            provider: content.author.socialAccount.provider,
-          }
-        : undefined,
-    }));
+    const transformedData = result.data.map((content) => {
+      return {
+        thread: {
+          id: content.id,
+          posts: {
+            // Fix: Respect ContentProvider types, avoid string index error
+            ...(() => {
+              const provider = content.author?.socialAccount.provider as
+                | keyof typeof content.posts
+                | undefined;
+              if (
+                provider &&
+                Object.prototype.hasOwnProperty.call(content.posts, provider) &&
+                Array.isArray(content.posts[provider])
+              ) {
+                return {
+                  [provider]: (
+                    content.posts[provider] as NonNullable<
+                      (typeof content.posts)[typeof provider]
+                    >
+                  ).map((post, index) => ({
+                    id: post.id,
+                    content: post.content,
+                    media: post.media,
+                    metadata: post.metadata,
+                    position: index,
+                  })),
+                };
+              }
+              return {};
+            })(),
+          },
+          createdAt: content.createdAt.toISOString(),
+          updatedAt: content.updatedAt.toISOString(),
+          status: content.status,
+          tags: content.tags || [],
+          checklist: content.checklist,
+          groupId: content.groupId,
+          teamSlotId: content.teamSlotId,
+          socialAccountId: content.socialAccountId,
+          requiresApproval: content.requiresApproval,
+          teamId: content.teamId,
+          slotId: content.slotId,
+          campaignId: content.campaignId,
+          metadata: content.metadata,
+          scheduledFor: content.scheduledFor,
+        },
+        author: content.author
+          ? {
+              displayName:
+                content.author.socialAccount.displayName ||
+                content.author.socialAccount.username ||
+                "Unknown",
+              handle:
+                content.author.socialAccount.username ||
+                content.author.socialAccount.displayName ||
+                "unknown",
+              profileImageUrl: content.author.socialAccount.profileImageUrl,
+              provider: content.author.socialAccount.provider,
+            }
+          : undefined,
+      };
+    });
 
     // console.dir(
     //   {
@@ -314,17 +343,31 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Add IDs to posts if not provided
+    // Adapt posts to the new ContentProvider structure from @drafts.ts
+    // Group posts by provider (e.g., twitter, tiktok, etc.)
     const postsWithIds = posts.map((post: any) => ({
       ...post,
       id: post.id || nanoid(),
     }));
 
-    const content = {
+    // Build ContentProvider object with correct typing
+    const contentProvider: ContentProvider = {};
+
+    postsWithIds.forEach((post: any) => {
+      const provider = post.provider as keyof ContentProvider | undefined;
+      if (!provider) return; // skip if no provider
+      if (!Object.prototype.hasOwnProperty.call(contentProvider, provider)) {
+        (contentProvider as any)[provider] = [];
+      }
+      // Remove provider property from post for ContentPost type
+      const { provider: _provider, ...rest } = post;
+      (contentProvider as any)[provider].push(rest);
+    });
+
+    const content: Content = {
       id: id || nanoid(),
       socialAccountId,
-      provider,
-      posts: postsWithIds,
+      posts: contentProvider,
       status: status as DraftStatus,
       slotId: slotId || undefined,
       teamSlotId: teamSlotId || undefined,

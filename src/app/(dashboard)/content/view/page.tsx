@@ -1461,9 +1461,10 @@ const ContentManagementPage = () => {
           }}
           content={{
             ...publishItem.thread,
-            posts: publishItem.thread.posts,
+            posts: {
+              twitter: publishItem.thread.posts,
+            },
             requiresApproval: publishItem.thread.requiresApproval ?? false,
-            provider: publishItem.thread.provider || "",
             status: publishItem.thread.status as DraftStatus,
             createdAt:
               typeof publishItem.thread.createdAt === "string"

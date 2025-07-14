@@ -63,7 +63,6 @@ export class EvergreenSelectionService {
                 id: true,
                 content: true,
                 socialAccountId: true,
-                provider: true,
                 teamId: true,
               },
             },
@@ -79,7 +78,7 @@ export class EvergreenSelectionService {
 
     // Filter posts based on cooldown
     const availablePosts = this.filterPostsByCooldown(
-      pool.posts as EvergreenPost[],
+      pool.posts as unknown as EvergreenPost[],
       pool.cooldownDays
     );
 
@@ -159,7 +158,6 @@ export class EvergreenSelectionService {
                 id: true,
                 content: true,
                 socialAccountId: true,
-                provider: true,
                 teamId: true,
               },
             },
@@ -178,7 +176,7 @@ export class EvergreenSelectionService {
 
     for (const pool of pools) {
       const availablePosts = this.filterPostsByCooldown(
-        pool.posts as EvergreenPost[],
+        pool.posts as unknown as EvergreenPost[],
         pool.cooldownDays
       );
       allAvailablePosts.push(

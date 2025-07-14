@@ -84,9 +84,6 @@ export class PrismaEngagementMetricsService {
     where.draft = { status: "scheduled" };
 
     // Platform/socialAccount/team filters (via joined draft)
-    if (filters.platform) {
-      where.draft.provider = filters.platform;
-    }
     if (filters.socialAccount) {
       where.draft.socialAccountId = filters.socialAccount;
     }

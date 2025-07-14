@@ -2,17 +2,6 @@
 
 import { DraftStatus } from "@prisma/client";
 
-// export enum DraftStatus {
-//   draft = "draft",
-//   pending_approval = "pending_approval",
-//   approved = "approved",
-//   rejected = "rejected",
-//   scheduled = "scheduled",
-//   published = "published",
-//   publish_failed = "publish_failed",
-//   deleted = "deleted",
-// }
-
 // Define role hierarchy enum since we can't import from Prisma
 export enum TeamRole {
   owner = "owner",
@@ -40,13 +29,24 @@ export interface ContentPost {
   position: number; // Position in content sequence
 }
 
+export interface ContentProvider {
+  twitter?: ContentPost[];
+  linkedIn?: ContentPost[];
+  tiktok?: ContentPost[];
+  youtube?: ContentPost[];
+  bluesky?: ContentPost[];
+  mastodon?: ContentPost[];
+  threads?: ContentPost[];
+  instagram?: ContentPost[];
+  facebook?: ContentPost[];
+}
+
 // Unified content model - everything is a "post" now
 export interface Content {
   id: string;
   socialAccountId: string;
-  provider: string; // 'twitter', 'linkedin', 'tiktok', etc.
   groupId?: string; // The id of the group of posts (to link post accross platforms)
-  posts: ContentPost[]; // Array of posts in the content
+  posts: ContentProvider; // Array of posts in the content
   status: DraftStatus;
   slotId?: string;
   teamSlotId?: string;

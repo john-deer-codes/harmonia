@@ -4,7 +4,6 @@ import { PrismaClient, DraftStatus } from "@prisma/client";
 export interface ScheduledDraft {
   id: string;
   socialAccountId: string;
-  provider: string;
   content: any; // JSON content
   status: DraftStatus;
   scheduledFor: Date;

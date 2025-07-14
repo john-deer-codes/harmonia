@@ -3,7 +3,6 @@ import { v4 as uuidv4 } from "uuid";
 
 export interface CreateDraftInput {
   socialAccountId: string;
-  provider: string;
   content: any; // JSON content
   status?: DraftStatus;
   slotId?: string;
@@ -30,7 +29,6 @@ export class PrismaDraftsService {
       data: {
         id: draftId,
         socialAccountId: input.socialAccountId,
-        provider: input.provider,
         content: input.content,
         status: input.status || "draft",
         slotId: input.slotId,

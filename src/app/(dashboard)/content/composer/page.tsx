@@ -355,13 +355,14 @@ const SearchPage = () => {
     const contentObj: Content = {
       id: contentId,
       socialAccountId,
-      provider: "twitter",
-      posts: content.map((text, idx) => ({
-        id: `${contentId}-${idx}`,
-        content: text.trim(),
-        media: { mediaIds: [] },
-        position: idx,
-      })),
+      posts: {
+        twitter: content.map((text, idx) => ({
+          id: `${contentId}-${idx}`,
+          content: text.trim(),
+          media: { mediaIds: [] },
+          position: idx,
+        })),
+      },
       status: "draft",
       tags: [suggestion.tone],
       teamId: currentTeamId || undefined,
@@ -560,13 +561,14 @@ const SearchPage = () => {
     return {
       id: suggestion.id,
       socialAccountId,
-      provider: "twitter",
-      posts: suggestion.content.map((text, idx) => ({
-        id: `${suggestion.id}-${idx}`,
-        content: text.trim(),
-        media: { mediaIds: [] },
-        position: idx,
-      })),
+      posts: {
+        twitter: suggestion.content.map((text, idx) => ({
+          id: `${suggestion.id}-${idx}`,
+          content: text.trim(),
+          media: { mediaIds: [] },
+          position: idx,
+        })),
+      },
       status: "draft",
       tags: [suggestion.tone],
       teamId: currentTeamId || undefined,

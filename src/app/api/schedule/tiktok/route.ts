@@ -9,7 +9,6 @@ interface ScheduleRequest {
   content: {
     id: string;
     socialAccountId: string;
-    provider: string;
     videoUrl: string; // Base64 data URL or remote publicly accessible URL of video (mp4)
     caption: string; // Caption text (max 150 characters)
     teamId?: string;
@@ -230,7 +229,6 @@ export async function POST(request: NextRequest) {
     const draft = await prismaDb.drafts.create({
       data: {
         content: draftContent,
-        provider: "tiktok",
         status: "scheduled",
         scheduledFor: scheduledDate,
         socialAccountId: targetSocialAccount.id,
@@ -283,7 +281,7 @@ export async function POST(request: NextRequest) {
                   teamId: teamId,
                   socialAccountId: crossPostTeam.owner.id,
                 },
-                provider: "tiktok",
+
                 status: "scheduled",
                 scheduledFor: scheduledDate,
                 socialAccountId: crossPostTeam.owner.id,

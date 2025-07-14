@@ -39,7 +39,6 @@ export interface ContentFilters {
   status?: DraftStatus | DraftStatus[];
   slotId?: string;
   campaignId?: string;
-  provider?: string;
   viewerUserId: string;
   isTeamAdmin?: boolean;
   personalOnly?: boolean;
@@ -58,15 +57,24 @@ export class PrismaContentService {
     this.prisma = prismaClient;
   }
 
-  // Adapter method to convert Prisma draft to Content
+  // Adapter method to convert Prisma draft to Content (new posts model, ignore legacy)
   private adaptContent(draft: any): Content {
+    // If draft.content is already an object (ContentProvider), use as-is; else fallback to empty object
+    const posts =
+      draft.content &&
+      typeof draft.content === "object" &&
+      !Array.isArray(draft.content)
+        ? draft.content
+        : {};
+
     return {
       id: draft.id,
       socialAccountId: draft.socialAccountId,
-      provider: draft.provider,
-      posts: Array.isArray(draft.content) ? draft.content : [],
+      posts,
       status: draft.status,
       slotId: draft.slotId || undefined,
+      teamSlotId: draft.teamSlotId || undefined,
+      groupId: draft.groupId || undefined,
       tags: Array.isArray(draft.tags) ? draft.tags : [],
       campaignId: draft.campaignId || undefined,
       teamId: draft.teamId || undefined,
@@ -104,10 +112,8 @@ export class PrismaContentService {
 
   // Save content
   async saveContent(content: Content): Promise<any> {
-
     const data: any = {
       socialAccountId: content.socialAccountId,
-      provider: content.provider,
       content: content.posts as unknown as Prisma.JsonValue,
       status: content.status,
       slotId: content.slotId || null,
@@ -396,10 +402,6 @@ export class PrismaContentService {
       } else {
         where.status = filters.status;
       }
-    }
-
-    if (filters.provider) {
-      where.provider = filters.provider;
     }
 
     if (filters.updatedSince) {

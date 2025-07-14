@@ -211,10 +211,10 @@ export default function SharedDraftPage() {
     }
   }, []);
 
-  useEffect(() => {
+  useEffect(() => {w
     let postCount = 1;
     if (draft && draft.posts) {
-      postCount = draft.posts.length;
+      postCount = draft.posts["twitter"]!.length;
     }
     setContentRefs((refs) => {
       if (refs.length !== postCount) {
@@ -245,7 +245,7 @@ export default function SharedDraftPage() {
       });
 
       if (text && containingRef && postPosition !== -1) {
-        const postId = draft?.posts[postPosition]?.id || "";
+        const postId = draft?.posts["twitter"]![postPosition]?.id || "";
         setSelectedText({
           postId,
           highlightedContent: text,
@@ -437,7 +437,7 @@ export default function SharedDraftPage() {
     );
   }
 
-  const isThread = draft && draft.posts && draft.posts.length > 1;
+  const isThread = draft && draft.posts && draft.posts["twitter"]!.length > 1;
 
   const showApprovalButtons =
     permissions.canApprove && draft?.status === "pending_approval";

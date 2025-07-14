@@ -7,7 +7,7 @@ import React, {
   useCallback,
   useEffect,
 } from "react";
-import { Content, DraftStatus } from "@/types/drafts";
+import { Content } from "@/types/drafts";
 import { v4 as uuidv4 } from "uuid";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 import { useTeam } from "./TeamContext";
@@ -15,6 +15,7 @@ import { mapTabToTweetStatus, Tab } from "@/utils/tweetUtils";
 import { userPreferencesManager } from "@/utils/preferencesManager";
 import { useUserAccount } from "./account";
 import { toast } from "react-hot-toast";
+import { DraftStatus } from "@prisma/client";
 
 type EditorState = {
   isVisible: boolean;
@@ -204,15 +205,16 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
           const newContent: Content = {
             id: contentId,
             socialAccountId: socialAccountId || "guest",
-            provider: "twitter",
-            posts: [
-              {
-                id: `post-${uuidv4()}`,
-                content: "",
-                media: { mediaIds: [] },
-                position: 0,
-              },
-            ],
+            posts: {
+              twitter: [
+                {
+                  id: `post-${uuidv4()}`,
+                  content: "",
+                  media: { mediaIds: [] },
+                  position: 0,
+                },
+              ],
+            },
             status: "draft",
             teamId: selectedTeamId || undefined,
             scheduledFor: undefined,

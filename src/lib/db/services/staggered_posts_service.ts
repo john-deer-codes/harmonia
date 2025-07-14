@@ -31,7 +31,6 @@ export interface StaggeredPostWithDraft extends StaggeredPost {
     id: string;
     content: any;
     socialAccountId: string;
-    provider: string;
     socialAccount: {
       id: string;
       accessToken: string;

@@ -9,7 +9,6 @@ interface ScheduleRequest {
   content: {
     id: string;
     socialAccountId: string;
-    provider: string;
     text: string;
     mediaUrl?: string; // Optional URL to an image
     teamId?: string;
@@ -223,7 +222,6 @@ export async function POST(request: NextRequest) {
     const draft = await prismaDb.drafts.create({
       data: {
         content: draftContent,
-        provider: "linkedin",
         status: "scheduled",
         scheduledFor: scheduledDate,
         socialAccountId: targetSocialAccount.id,
@@ -276,7 +274,6 @@ export async function POST(request: NextRequest) {
                   teamId: teamId,
                   socialAccountId: crossPostTeam.owner.id,
                 },
-                provider: "linkedin",
                 status: "scheduled",
                 scheduledFor: scheduledDate,
                 socialAccountId: crossPostTeam.owner.id,

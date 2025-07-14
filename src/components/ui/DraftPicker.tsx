@@ -270,7 +270,7 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
   };
 
   const getEstimatedDuration = (content: Content) => {
-    const totalLength = content.posts.reduce(
+    const totalLength = content.posts["twitter"]!.reduce(
       (sum, post) => sum + post.content.length,
       0
     );
@@ -373,7 +373,7 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
             </h3>
             <div className="grid grid-cols-2 gap-4">
               {content.map((item: Content) => {
-                const firstPost = item.posts[0];
+                const firstPost = item.posts["twitter"]![0];
                 const contentText = firstPost?.content || "";
                 const duration = getEstimatedDuration(item);
 
@@ -389,13 +389,18 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
                 const ownerHandle = owner?.username ? `@${owner.username}` : "";
                 const ownerProfileImageUrl = owner?.profileImageUrl;
 
+                // Infer the platform key from the posts object (e.g., "twitter", "linkedin", etc.)
+                const postPlatforms = Object.keys(item.posts);
+                const platformKey =
+                  postPlatforms.length > 0 ? postPlatforms[0] : "default";
+
                 const PlatformIcon =
-                  platformIcons[item.provider as keyof typeof platformIcons] ||
+                  platformIcons[platformKey as keyof typeof platformIcons] ||
                   platformIcons.default;
+
                 const platformColor =
-                  platformColors[
-                    item.provider as keyof typeof platformColors
-                  ] || platformColors.default;
+                  platformColors[platformKey as keyof typeof platformColors] ||
+                  platformColors.default;
 
                 return (
                   <div

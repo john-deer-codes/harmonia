@@ -21,7 +21,6 @@ export async function GET(request: NextRequest) {
 
     const url = new URL(request.url);
     const teamId = url.searchParams.get("teamId");
-    const provider = url.searchParams.get("provider");
     const status = url.searchParams.get("status") || "scheduled";
     const limit = parseInt(url.searchParams.get("limit") || "50");
     const includeStats = url.searchParams.get("includeStats") === "true";
@@ -35,12 +34,6 @@ export async function GET(request: NextRequest) {
     };
 
     // Add filters
-    if (provider) {
-      whereClause.content = {
-        path: ["provider"],
-        equals: provider,
-      };
-    }
 
     if (teamId) {
       whereClause.teamId = teamId;

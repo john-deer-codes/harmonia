@@ -278,13 +278,14 @@ const TweetTemplatesPage = () => {
     const content: Content = {
       id: contentId,
       socialAccountId,
-      provider: "twitter",
-      posts: template.content.map((text, idx) => ({
-        id: `${contentId}-${idx}`,
-        content: text.trim(),
-        media: { mediaIds: [] },
-        position: idx,
-      })),
+      posts: {
+        twitter: template.content.map((text, idx) => ({
+          id: `${contentId}-${idx}`,
+          content: text.trim(),
+          media: { mediaIds: [] },
+          position: idx,
+        })),
+      },
       status: "draft",
       tags: template.tags,
       teamId: currentTeamId || undefined,

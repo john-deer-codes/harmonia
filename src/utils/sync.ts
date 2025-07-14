@@ -114,7 +114,6 @@ export class SyncService {
             const content: Content = {
               id: contentItem.thread.id,
               socialAccountId: contentItem.thread.socialAccountId,
-              provider: contentItem.thread.provider || "twitter",
               posts: contentItem.thread.posts,
               status: contentItem.thread.status,
               teamId: contentItem.thread.teamId,
@@ -231,7 +230,6 @@ export class SyncService {
             const content: Content = {
               id: contentItem.thread.id,
               socialAccountId: contentItem.thread.socialAccountId,
-              provider: contentItem.thread.provider || "twitter",
               posts: contentItem.posts.map((post: any) => ({
                 id: post.id,
                 content: post.content || "",

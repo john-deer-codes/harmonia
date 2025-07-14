@@ -254,9 +254,21 @@ model tags {
     slots             slots[]
     social_accounts   social_accounts? @relation(fields: [social_accountsId], references: [id])
     social_accountsId String?
+    draft_tags        draft_tags[]
 
     @@index([teamId])
     @@map("tags")
+}
+
+model groups {
+    id                              String                            @id @default(cuid())
+    name                            String
+    // ...other fields...
+    team_groups                     team_groups[]
+    draft_groups                    draft_groups[] // <-- add this line
+    evergreen_post_group_posts      evergreen_post_group_posts[]
+    staggered_group_posts           staggered_group_posts[]
+    staggered_evergreen_group_posts staggered_evergreen_group_posts[]
 }
 
 //==============================================================================
@@ -312,7 +324,7 @@ model evergreen_pools {
 model evergreen_posts {
     id      String @id @default(cuid())
     poolId  String
-    draftId String @unique // Reference to existing draft
+    draftId String
 
     // Ordering and selection
     position Int     @default(0)
@@ -330,9 +342,14 @@ model evergreen_posts {
     updatedAt DateTime @updatedAt
 
     // Relationships
-    pool  evergreen_pools @relation(fields: [poolId], references: [id], onDelete: Cascade)
-    draft drafts          @relation(fields: [draftId], references: [id], onDelete: Cascade)
+    pool                            evergreen_pools                   @relation(fields: [poolId], references: [id], onDelete: Cascade)
+    draft                           drafts                            @relation(fields: [draftId], references: [id])
+    evergreen_post_team_posts       evergreen_post_team_posts[]
+    evergreen_post_group_posts      evergreen_post_group_posts[]
+    staggered_evergreen_team_posts  staggered_evergreen_team_posts[]
+    staggered_evergreen_group_posts staggered_evergreen_group_posts[]
 
+    @@unique([poolId, draftId])
     @@index([poolId])
     @@index([poolId, position])
     @@index([isActive])
@@ -346,13 +363,8 @@ model evergreen_posts {
 model drafts {
     id              String      @id @default(cuid())
     socialAccountId String
-    provider        String // e.g., 'twitter', 'linkedin', 'tiktok', etc.
-    groupId         String? // Group ID to track same post across different social accounts
     content         Json // Array of posts/tweets in the thread
     status          DraftStatus @default(draft)
-
-    // Optional associations
-    tags String[] // Array of tag strings
 
     // Collaboration Tags
     slotId     String?
@@ -365,8 +377,7 @@ model drafts {
     requiresApproval Boolean @default(false)
 
     // Metadata
-    checklist Json? // Checklist items
-    metadata  Json? // Additional data
+    metadata Json? // { checklist: [], tags: String[], ... }
 
     // Scheduling
     scheduledFor  DateTime?
@@ -398,24 +409,44 @@ model drafts {
     shared_drafts      shared_drafts[]
     notifications      notifications[]
     engagement_metrics engagement_metrics[]
-    tagsId             String?
-    evergreen_post     evergreen_posts?
+    evergreen_post     evergreen_posts[]
     staggered_posts    staggered_posts[]
     retweets           retweets[]
+    draft_tags         draft_tags[]
+    draft_team_posts   draft_team_posts[]
+    draft_groups       draft_groups[] // <-- add this line
 
-    @@unique([groupId, teamId])
     @@unique([approvalId])
     @@unique([campaignId, teamId])
     @@unique([slotId, teamId])
     @@index([scheduledFor])
     @@index([socialAccountId])
     @@index([publishedAt])
-    @@index([provider])
     @@index([status])
     @@index([slotId])
     @@index([campaignId])
     @@index([teamId])
     @@map("drafts")
+}
+
+model draft_tags {
+    draftId String
+    tagId   String
+    draft   drafts @relation(fields: [draftId], references: [id])
+    tag     tags   @relation(fields: [tagId], references: [id])
+
+    @@id([draftId, tagId])
+}
+
+model draft_team_posts {
+    draftId String
+    teamId  String
+    draft   drafts @relation(fields: [draftId], references: [id])
+    team    teams  @relation(fields: [teamId], references: [id])
+
+    // You can add extra fields here, e.g., status, scheduledAt, etc.
+
+    @@id([draftId, teamId])
 }
 
 //==============================================================================
@@ -435,33 +466,20 @@ enum StaggeredPostStatus {
 
 /// Individual posts within a staggered thread
 model staggered_posts {
-    id           String              @id @default(cuid())
-    draftId      String // Parent thread/draft
-    postIndex    Int // Position in thread (0, 1, 2...)
-    scheduledFor DateTime // When this specific post should be published
-    status       StaggeredPostStatus @default(pending)
-
-    // Publishing results
-    publishedAt    DateTime?
-    platformPostId String? // Individual tweet/post ID when published
-    replyToPostId  String? // Previous post ID for threading
-    error          String? // Error message if failed
-    retryCount     Int       @default(0)
-
-    // Metadata
-    metadata Json? // Additional data for this specific post
+    id        String @id @default(cuid())
+    draftId   String
+    postIndex Int
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
-    // Relationships
-    draft drafts @relation(fields: [draftId], references: [id], onDelete: Cascade)
+    draft                           drafts                            @relation(fields: [draftId], references: [id], onDelete: Cascade)
+    staggered_team_posts            staggered_team_posts[]
+    staggered_group_posts           staggered_group_posts[]
+    staggered_evergreen_team_posts  staggered_evergreen_team_posts[]
+    staggered_evergreen_group_posts staggered_evergreen_group_posts[]
 
     @@unique([draftId, postIndex]) // Ensure unique position per thread
-    @@index([draftId])
-    @@index([scheduledFor, status])
-    @@index([status])
-    @@index([publishedAt])
     @@map("staggered_posts")
 }
 
@@ -690,11 +708,26 @@ model teams {
     campaign_participations campaign_participants[]
 
     // Campaign bidding relationships
-    shared_drafts   shared_drafts[]
-    evergreen_pools evergreen_pools[]
+    shared_drafts    shared_drafts[]
+    evergreen_pools  evergreen_pools[]
+    draft_team_posts draft_team_posts[]
+
+    team_groups                    team_groups[]
+    evergreen_post_team_posts      evergreen_post_team_posts[]
+    staggered_team_posts           staggered_team_posts[]
+    staggered_evergreen_team_posts staggered_evergreen_team_posts[]
 
     @@index([ownerSocialAccountId])
     @@map("teams")
+}
+
+model team_groups {
+    teamId  String
+    groupId String
+    team    teams  @relation(fields: [teamId], references: [id])
+    group   groups @relation(fields: [groupId], references: [id])
+
+    @@id([teamId, groupId])
 }
 
 /// Team memberships
@@ -1034,11 +1067,10 @@ model engagement_metrics {
     slotId     String?
 
     // Relationships
-    draft             drafts?          @relation(fields: [contentId], references: [id], onDelete: Cascade, map: "engagement_metrics_draft")
-    campaign          campaigns?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-    auction           auctions?        @relation(fields: [auctionId], references: [id], onDelete: SetNull)
-    slot              slots?           @relation(fields: [slotId], references: [id], onDelete: SetNull)
-
+    draft    drafts?    @relation(fields: [contentId], references: [id], onDelete: Cascade, map: "engagement_metrics_draft")
+    campaign campaigns? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+    auction  auctions?  @relation(fields: [auctionId], references: [id], onDelete: SetNull)
+    slot     slots?     @relation(fields: [slotId], references: [id], onDelete: SetNull)
 
     @@index([contentId])
     @@index([totalEngagement])
@@ -1928,4 +1960,115 @@ enum RetweetStatus {
     completed
     failed
     cancelled
+}
+
+model draft_groups {
+    draftId String
+    groupId String
+    draft   drafts @relation(fields: [draftId], references: [id])
+    group   groups @relation(fields: [groupId], references: [id])
+
+    @@id([draftId, groupId])
+}
+
+model evergreen_post_team_posts {
+    evergreenPostId String
+    teamId          String
+    evergreen_post  evergreen_posts @relation(fields: [evergreenPostId], references: [id])
+    team            teams           @relation(fields: [teamId], references: [id])
+
+    scheduledFor DateTime?
+    status       DraftStatus?
+    publishedAt  DateTime?
+
+    @@id([evergreenPostId, teamId])
+}
+
+model evergreen_post_group_posts {
+    evergreenPostId String
+    groupId         String
+    evergreen_post  evergreen_posts @relation(fields: [evergreenPostId], references: [id])
+    group           groups          @relation(fields: [groupId], references: [id])
+
+    scheduledFor DateTime?
+    status       DraftStatus?
+    publishedAt  DateTime?
+
+    @@id([evergreenPostId, groupId])
+}
+
+model staggered_team_posts {
+    staggeredPostId String
+    teamId          String
+    staggered_post  staggered_posts @relation(fields: [staggeredPostId], references: [id])
+    team            teams           @relation(fields: [teamId], references: [id])
+
+    scheduledFor   DateTime?
+    status         StaggeredPostStatus?
+    publishedAt    DateTime?
+    platformPostId String?
+    replyToPostId  String?
+    error          String?
+    retryCount     Int?
+    metadata       Json?
+
+    @@id([staggeredPostId, teamId])
+}
+
+model staggered_group_posts {
+    staggeredPostId String
+    groupId         String
+    staggered_post  staggered_posts @relation(fields: [staggeredPostId], references: [id])
+    group           groups          @relation(fields: [groupId], references: [id])
+
+    scheduledFor   DateTime?
+    status         StaggeredPostStatus?
+    publishedAt    DateTime?
+    platformPostId String?
+    replyToPostId  String?
+    error          String?
+    retryCount     Int?
+    metadata       Json?
+
+    @@id([staggeredPostId, groupId])
+}
+
+model staggered_evergreen_team_posts {
+    staggeredPostId String
+    evergreenPostId String
+    staggered_post  staggered_posts @relation(fields: [staggeredPostId], references: [id])
+    evergreen_post  evergreen_posts @relation(fields: [evergreenPostId], references: [id])
+    teamId          String
+    team            teams           @relation(fields: [teamId], references: [id])
+
+    scheduledFor   DateTime?
+    status         StaggeredPostStatus?
+    publishedAt    DateTime?
+    platformPostId String?
+    replyToPostId  String?
+    error          String?
+    retryCount     Int?
+    metadata       Json?
+
+    @@id([staggeredPostId, evergreenPostId, teamId])
+}
+
+model staggered_evergreen_group_posts {
+    staggeredPostId String
+    evergreenPostId String
+    staggered_post  staggered_posts @relation(fields: [staggeredPostId], references: [id])
+    evergreen_post  evergreen_posts @relation(fields: [evergreenPostId], references: [id])
+    groupId         String
+    group           groups          @relation(fields: [groupId], references: [id])
+
+    scheduledFor   DateTime?
+    status         StaggeredPostStatus?
+    publishedAt    DateTime?
+    platformPostId String?
+    replyToPostId  String?
+    error          String?
+    retryCount     Int?
+    metadata       Json?
+
+    @@id([staggeredPostId, evergreenPostId, groupId])
 }
