@@ -269,6 +269,7 @@ model groups {
     evergreen_post_group_posts      evergreen_post_group_posts[]
     staggered_group_posts           staggered_group_posts[]
     staggered_evergreen_group_posts staggered_evergreen_group_posts[]
+    retweet_group_posts             retweet_group_posts[]
 }
 
 //==============================================================================
@@ -716,6 +717,8 @@ model teams {
     evergreen_post_team_posts      evergreen_post_team_posts[]
     staggered_team_posts           staggered_team_posts[]
     staggered_evergreen_team_posts staggered_evergreen_team_posts[]
+
+    retweet_team_posts retweet_team_posts[]
 
     @@index([ownerSocialAccountId])
     @@map("teams")
@@ -1936,23 +1939,46 @@ enum AuditResult {
 }
 
 model retweets {
-    id           String        @id @default(cuid())
-    draftId      String // Reference to the original draft/content
-    scheduledFor DateTime // When the retweet is scheduled
-    executedAt   DateTime? // When the retweet actually happened
-    status       RetweetStatus @default(scheduled)
-    error        String? // Error message if failed
-    metadata     Json? // Any additional data
-
-    // Relationships
-    draft drafts @relation(fields: [draftId], references: [id], onDelete: Cascade)
+    id                  String                @id @default(cuid())
+    draftId             String
+    draft               drafts                @relation(fields: [draftId], references: [id], onDelete: Cascade)
+    retweet_team_posts  retweet_team_posts[]
+    retweet_group_posts retweet_group_posts[]
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
     @@index([draftId])
-    @@index([scheduledFor])
-    @@index([status])
+}
+
+model retweet_team_posts {
+    retweetId String
+    teamId    String
+    retweet   retweets @relation(fields: [retweetId], references: [id])
+    team      teams    @relation(fields: [teamId], references: [id])
+
+    scheduledFor DateTime?
+    executedAt   DateTime?
+    status       RetweetStatus?
+    error        String?
+    metadata     Json?
+
+    @@id([retweetId, teamId])
+}
+
+model retweet_group_posts {
+    retweetId String
+    groupId   String
+    retweet   retweets @relation(fields: [retweetId], references: [id])
+    group     groups   @relation(fields: [groupId], references: [id])
+
+    scheduledFor DateTime?
+    executedAt   DateTime?
+    status       RetweetStatus?
+    error        String?
+    metadata     Json?
+
+    @@id([retweetId, groupId])
 }
 
 enum RetweetStatus {
