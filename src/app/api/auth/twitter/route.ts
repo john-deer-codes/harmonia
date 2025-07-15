@@ -12,8 +12,7 @@ export async function GET(request: NextRequest) {
   try {
     // Get returnUrl from query parameters, fallback to editor
     const returnUrl =
-      request.nextUrl.searchParams.get("returnUrl") ||
-      "/content/editor/twitter";
+      request.nextUrl.searchParams.get("returnUrl") || "/content/editor";
 
     // Initialize OAuth 1.0a client
     const oauth1Client = new TwitterApi({

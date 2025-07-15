@@ -3,10 +3,8 @@
 import React, { useState, useRef, KeyboardEvent, useEffect } from "react";
 import { Check, X, Plus, ChevronDown, ChevronRight } from "lucide-react";
 import { useEditor } from "./context/Editor";
-import { useDraftStorage } from "@/hooks/useDraftStorage";
 import { ChecklistItem, Content } from "@/types/drafts";
 import { v4 as uuidv4 } from "uuid";
-import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 
 // Debounce utility (copied from TagsSection)
 function debounce<T extends (...args: any[]) => void>(fn: T, delay: number) {

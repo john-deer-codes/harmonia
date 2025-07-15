@@ -132,7 +132,9 @@ export default function EditorSidebar() {
       const query = searchQuery.toLowerCase();
       items = items.filter((item) => {
         // Search in content and metadata
-        const hasMatchingContent = item.posts.some((post: ContentPost) =>
+        const posts =
+          (item.posts as Record<string, ContentPost[]>).twitter ?? [];
+        const hasMatchingContent = posts.some((post: ContentPost) =>
           post.content.toLowerCase().includes(query)
         );
 
@@ -242,7 +244,9 @@ export default function EditorSidebar() {
         if (thread.status !== "draft") continue;
 
         // Check if all posts in the thread are empty
-        const isEmpty = thread.posts.every(
+        const posts =
+          (thread.posts as Record<string, ContentPost[]>).twitter ?? [];
+        const isEmpty = posts.every(
           (post: ContentPost) =>
             !post.content?.trim() &&
             (!post.media?.mediaIds?.length || post.media.mediaIds.length === 0)

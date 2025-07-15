@@ -9,7 +9,6 @@ import {
   draftAccessService,
 } from "@/lib/db/services";
 import { nanoid } from "nanoid";
-import { DraftStatus } from "@/types/drafts";
 import { SocialAccountTeamService } from "@/lib/db/services/social-team-service";
 import { TeamRole } from "@prisma/client";
 import { createHash } from "crypto";

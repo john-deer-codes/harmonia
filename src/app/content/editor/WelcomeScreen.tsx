@@ -1,4 +1,4 @@
-// app/content/editor/twitter/WelcomeScreen.tsx
+// app/content/editor/WelcomeScreen.tsx
 
 import { useEditor } from "@/components/editor/context/Editor";
 import { useTeam } from "@/components/editor/context/TeamContext";

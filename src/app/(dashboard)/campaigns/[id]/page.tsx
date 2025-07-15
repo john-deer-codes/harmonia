@@ -208,7 +208,7 @@ export default function CampaignDetailPage({
         provider: currentSocialAccount.provider,
       });
       if (response && response.draftId) {
-        router.push(`/content/editor/twitter?content=${response.draftId}`);
+        router.push(`/content/editor?content=${response.draftId}`);
       }
     } catch (error) {
       toast.error("Failed to start creating content. Please try again.");

@@ -31,8 +31,7 @@ export class PrismaContentApprovalsService {
       data: {
         id,
         socialAccountId: approval.socialAccountId,
-        contentId: approval.contentId,
-        contentType: approval.contentType,
+        draftId: approval.contentId,
         teamId: approval.teamId,
         requiredApprovals: approval.requiredApprovals,
         currentApprovals: approval.currentApprovals,
@@ -56,9 +55,9 @@ export class PrismaContentApprovalsService {
   }
 
   // Get approval by content ID
-  async getApprovalByContentId(contentId: string) {
+  async getApprovalByContentId(draftId: string) {
     const approval = await this.prisma.content_approvals.findFirst({
-      where: { contentId },
+      where: { draftId: draftId },
       orderBy: { submittedAt: "desc" },
     });
     if (!approval) return null;

@@ -1,4 +1,3 @@
-import { createDraftsService } from "./drafts_service";
 import { AuctionStatus, PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
 import DraftAccessService from "@/services/sharing/draft-access-service";
@@ -90,14 +89,14 @@ function combineToISOString(startTime: string, specificDate: string): string {
   return date.toISOString();
 }
 
-const draftsService = createDraftsService();
-
 export class PrismaAuctionService {
   private prisma: PrismaClient;
+  private contentService: any;
   // private notificationService: ReturnType<typeof createNotificationService>;
 
-  constructor(prismaClient: PrismaClient) {
+  constructor(prismaClient: PrismaClient, contentService: any) {
     this.prisma = prismaClient;
+    this.contentService = contentService;
     // this.notificationService = createNotificationService(prismaClient);
   }
 
@@ -148,9 +147,7 @@ export class PrismaAuctionService {
     const posts = [
       {
         id: `post-${uuidv4()}`,
-        content: `Congratulations! You won the auction slot for ${creatorName}'s "${auctionTitle}".
-
-Please prepare your content and ensure it is ready 24 hours before the scheduled slot time of ${new Date(
+        content: `Congratulations! You won the auction slot for ${creatorName}'s "${auctionTitle}".\n\nPlease prepare your content and ensure it is ready 24 hours before the scheduled slot time of ${new Date(
           scheduledFor
         ).toLocaleDateString("en-US", {
           weekday: "long",
@@ -160,31 +157,34 @@ Please prepare your content and ensure it is ready 24 hours before the scheduled
           hour: "2-digit",
           minute: "2-digit",
           timeZoneName: "short",
-        })}.
-
-There's a submit button at the bottom right of the edit to submit your content.`,
+        })}.\n\nThere's a submit button at the bottom right of the edit to submit your content.`,
         media: { mediaIds: [] },
+        position: 0,
       },
       {
         id: `post-${uuidv4()}`,
         content: `Please don't delete this draft post as it's used to ensure post go out at the right place. \n\nBut you can edit it as you please and within guidelines`,
         media: { mediaIds: [] },
+        position: 1,
       },
     ];
 
-    // Create the draft using the draftsService
-    return draftsService.createDraft({
+    // Use contentService.saveContent and await the result
+    const draft = await this.contentService.saveContent({
+      id: uuidv4(),
       socialAccountId,
-      provider,
-      content: posts,
+      posts: { twitter: posts },
       status: "draft",
       teamId,
       slotId,
       requiresApproval: true,
-      scheduledFor: new Date(scheduledFor).toISOString(),
+      scheduledFor: new Date(scheduledFor),
       tags: ["auction", provider, "won", creatorName],
       checklist,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     });
+    return draft;
   }
 
   /**
@@ -970,10 +970,17 @@ There's a submit button at the bottom right of the edit to submit your content.`
               },
             });
 
-            // 2. Update draft to link to approval
-            await tx.drafts.update({
-              where: { id: draft.id },
-              data: { approvalId: contentApproval.id },
+            // 2. Update draft_team_posts to link to approval
+            await tx.draft_team_posts.update({
+              where: {
+                draftId_teamId: {
+                  draftId: draft.id,
+                  teamId: auction.highestBidderId!,
+                },
+              },
+              data: {
+                approvalId: contentApproval.id,
+              },
             });
 
             // 3. Link won_auction_bids to content approval
@@ -1069,7 +1076,11 @@ There's a submit button at the bottom right of the edit to submit your content.`
 }
 
 // Helper function to create the service with a singleton-like approach
-export function createAuctionService(prismaClient?: PrismaClient) {
+export function createAuctionService(
+  prismaClient?: PrismaClient,
+  contentService?: any
+) {
   const client = prismaClient || new PrismaClient();
-  return new PrismaAuctionService(client);
+  if (!contentService) throw new Error("contentService is required");
+  return new PrismaAuctionService(client, contentService);
 }

@@ -11,7 +11,6 @@ import { PrismaClient, DraftStatus } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
 import { PaginatedResponse, PaginationOptions } from "./common";
 import type { ShareConfig } from "@/services/sharing/draft-access-service";
-import type { PrismaDraftsService } from "./drafts_service";
 import type { DraftAccessService } from "@/services/sharing/draft-access-service";
 
 export interface CampaignFilters {
@@ -76,19 +75,20 @@ export interface ReviewApplicationData {
 
 export class PrismaCampaignService {
   private prisma: PrismaClient;
-  private draftsService?: PrismaDraftsService;
   private draftAccessService?: DraftAccessService;
+  private contentService: any;
 
   constructor(
     prismaClient: PrismaClient,
     dependencies?: {
-      draftsService?: PrismaDraftsService;
       draftAccessService?: DraftAccessService;
+      contentService?: any;
     }
   ) {
     this.prisma = prismaClient;
-    this.draftsService = dependencies?.draftsService;
     this.draftAccessService = dependencies?.draftAccessService;
+    this.contentService = dependencies?.contentService;
+    if (!this.contentService) throw new Error("contentService is required");
   }
 
   /**
@@ -511,20 +511,20 @@ export class PrismaCampaignService {
         if (applicationStatus === "approved") {
           // Create starting draft post
           let draft: any;
-          if (this.draftsService) {
-            draft = await this.createCampaignTemplateDraft({
-              socialAccountId: data.socialAccountId,
-              provider: data.provider,
-              campaignId: data.campaignId,
-              teamId: data.teamId,
-              scheduledFor:
-                campaign.startDate instanceof Date
-                  ? campaign.startDate.toISOString()
-                  : campaign.startDate,
-              requiresApproval: campaign.campaignType === "approval",
-              campaignName: campaign.name,
-            });
-          }
+
+          draft = await this.createCampaignTemplateDraft({
+            socialAccountId: data.socialAccountId,
+            provider: data.provider,
+            campaignId: data.campaignId,
+            teamId: data.teamId,
+            scheduledFor:
+              campaign.startDate instanceof Date
+                ? campaign.startDate.toISOString()
+                : campaign.startDate,
+            requiresApproval: campaign.campaignType === "approval",
+            campaignName: campaign.name,
+          });
+
           draftId = draft?.id;
 
           // Create shared draft for campaign participant
@@ -576,9 +576,16 @@ export class PrismaCampaignService {
 
           // Attach approvalId to draft
           if (draft?.id && contentApproval.id) {
-            await tx.drafts.update({
-              where: { id: draft.id },
-              data: { approvalId: contentApproval.id },
+            await tx.draft_team_posts.update({
+              where: {
+                draftId_teamId: {
+                  draftId: draft.id,
+                  teamId: data.teamId,
+                },
+              },
+              data: {
+                approvalId: contentApproval.id,
+              },
             });
           }
 
@@ -678,21 +685,19 @@ export class PrismaCampaignService {
         if (data.status === "approved") {
           // Create starting draft post
           let draft: any;
-          if (this.draftsService) {
-            draft = await this.createCampaignTemplateDraft({
-              socialAccountId: application.socialAccountId,
-              provider: application.socialAccount?.provider || "unknown",
-              campaignId: application.campaignId,
-              teamId: application.teamId,
-              scheduledFor:
-                application.campaign.startDate instanceof Date
-                  ? application.campaign.startDate.toISOString()
-                  : application.campaign.startDate,
-              requiresApproval:
-                application.campaign.campaignType === "approval",
-              campaignName: application.campaign.name,
-            });
-          }
+
+          draft = await this.createCampaignTemplateDraft({
+            socialAccountId: application.socialAccountId,
+            provider: application.socialAccount?.provider || "unknown",
+            campaignId: application.campaignId,
+            teamId: application.teamId,
+            scheduledFor:
+              application.campaign.startDate instanceof Date
+                ? application.campaign.startDate.toISOString()
+                : application.campaign.startDate,
+            requiresApproval: application.campaign.campaignType === "approval",
+            campaignName: application.campaign.name,
+          });
 
           // Create shared draft for campaign participant
           let sharedDraft;
@@ -744,9 +749,16 @@ export class PrismaCampaignService {
 
           // Attach approvalId to draft
           if (draft?.id && contentApproval.id) {
-            await tx.drafts.update({
-              where: { id: draft.id },
-              data: { approvalId: contentApproval.id },
+            await tx.draft_team_posts.update({
+              where: {
+                draftId_teamId: {
+                  draftId: draft.id,
+                  teamId: application.teamId,
+                },
+              },
+              data: {
+                approvalId: contentApproval.id,
+              },
             });
           }
 
@@ -1295,45 +1307,6 @@ export class PrismaCampaignService {
     }
   }
 
-  /**
-   * Submit content for a campaign (team-based)
-   */
-  async submitContent({
-    campaignId,
-    teamId,
-    socialAccountId,
-    type,
-    content,
-    mediaMetadata,
-  }: {
-    campaignId: string;
-    teamId: string;
-    socialAccountId: string;
-    type: string;
-    content: any;
-    mediaMetadata?: any;
-  }): Promise<string> {
-    try {
-      // For now, create a draft as the content (replace with your actual content model)
-      const draft = await this.prisma.drafts.create({
-        data: {
-          campaignId,
-          teamId,
-          socialAccountId,
-          provider: "custom", // Placeholder
-          content: typeof content === "string" ? { text: content } : content,
-          status: "draft",
-        },
-      });
-      // TODO: Add notification logic here (commented out)
-      // TODO: Add shared draft/collaboration logic here (commented out)
-      return draft.id;
-    } catch (error) {
-      console.error("Error submitting campaign content:", error);
-      throw error;
-    }
-  }
-
   private async createCampaignTemplateDraft(data: {
     socialAccountId: string;
     provider: string;
@@ -1343,10 +1316,6 @@ export class PrismaCampaignService {
     requiresApproval: boolean;
     campaignName?: string;
   }) {
-    if (!this.draftsService) {
-      throw new Error("Drafts service not initialized");
-    }
-
     // Get campaign details for better template
     const campaign = await this.prisma.campaigns.findUnique({
       where: { id: data.campaignId },
@@ -1417,16 +1386,19 @@ export class PrismaCampaignService {
               id: `post-${uuidv4()}`,
               content: `Welcome to ${campaignName}! This is your draft for submitting content. Please ensure you publish before ${endDateStr}. Check the sidebar for your content checklist! ✨`,
               media: { mediaIds: [] },
+              position: 0,
             },
             {
               id: `post-${uuidv4()}`,
               content: `Guidelines: ${campaign?.contentGuidelines || "Follow the campaign guidelines"}. You have up to ${revisions} revisions available. Base payment is ${feeStr}${bonusStr}.`,
               media: { mediaIds: [] },
+              position: 1,
             },
             {
               id: `post-${uuidv4()}`,
               content: `Pro tip: Use the checklist in the sidebar to track your progress! This is a thread template - you can create your content as a thread too. DO NOT delete this draft, it's used for tracking.`,
               media: { mediaIds: [] },
+              position: 2,
             },
           ]
         : [
@@ -1434,22 +1406,26 @@ export class PrismaCampaignService {
               id: `post-${uuidv4()}`,
               content: `Welcome to ${campaignName}!\n\nThis is your draft for submitting content. Please ensure you:\n- Publish before ${endDateStr}\n- Follow the guidelines: ${campaign?.contentGuidelines || "campaign guidelines"}\n- Stay within ${revisions} revisions\n\nBase payment: ${feeStr}${bonusStr}\n\n💡 Check the sidebar for your content checklist to help you track progress!\n\nDO NOT delete this draft as it's used for tracking.`,
               media: { mediaIds: [] },
+              position: 0,
             },
           ];
 
-    // Create the draft
-    return this.draftsService.createDraft({
+    const draft = await this.contentService.saveContent({
+      id: uuidv4(),
       socialAccountId: data.socialAccountId,
-      provider: data.provider,
-      content: posts,
+      posts: { twitter: posts },
       status: DraftStatus.draft,
       teamId: data.teamId,
       campaignId: data.campaignId,
-      scheduledFor: new Date(data.scheduledFor).toISOString(),
+      scheduledFor: new Date(data.scheduledFor),
       requiresApproval: data.requiresApproval,
       tags: ["campaign", data.provider, "sponsored"],
       checklist: checklist,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     });
+
+    return draft;
   }
 }
 
@@ -1457,11 +1433,13 @@ export class PrismaCampaignService {
 export function createCampaignService(
   prismaClient?: PrismaClient,
   dependencies?: {
-    draftsService?: PrismaDraftsService;
     draftAccessService?: DraftAccessService;
+    contentService?: any;
   }
 ) {
   const client = prismaClient || new PrismaClient();
+  if (!dependencies?.contentService)
+    throw new Error("contentService is required");
   return new PrismaCampaignService(client, dependencies);
 }
 

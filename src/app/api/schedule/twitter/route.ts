@@ -21,18 +21,14 @@ export async function POST(request: NextRequest) {
 
     // 2. Parse the schedule request
     const requestBody: Content = await request.json();
-    const {
-      provider,
-      teamId,
-      posts,
-      scheduledFor,
-      metadata,
-      id: draftId,
-    } = requestBody;
+    const { teamId, posts, scheduledFor, metadata, id: draftId } = requestBody;
 
     console.dir(requestBody, { depth: null });
 
-    if (!posts || provider !== "twitter") {
+    if (
+      !posts
+      //  || posts.twitter !== "twitter"  //TODO
+    ) {
       return NextResponse.json(
         { error: "Invalid content or provider. Expected Twitter content." },
         { status: 400 }

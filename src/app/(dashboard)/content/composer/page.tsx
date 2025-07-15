@@ -386,7 +386,7 @@ const SearchPage = () => {
 
       await draftStorage.saveContent(content, true);
 
-      router.push(`/content/editor/twitter?content=${content.id}`);
+      router.push(`/content/editor?content=${content.id}`);
     } catch (error) {
       console.error("Failed to save suggestion:", error);
       const errorMessage =

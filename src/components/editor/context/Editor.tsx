@@ -17,10 +17,22 @@ import { useUserAccount } from "./account";
 import { toast } from "react-hot-toast";
 import { DraftStatus } from "@prisma/client";
 
+type PlatformKey =
+  | "twitter"
+  | "instagram"
+  | "facebook"
+  | "linkedin"
+  | "tiktok"
+  | "youtube"
+  | "bluesky"
+  | "mastodon"
+  | "threads"
+  | null;
+
 type EditorState = {
   isVisible: boolean;
   selectedDraftId: string | null;
-  selectedDraftType: "content" | null;
+  selectedDraftType: PlatformKey;
   selectedItemStatus?: DraftStatus;
 };
 
@@ -168,12 +180,13 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
 
   const showEditor = useCallback(
     async (draftId?: string) => {
+      const platform = "twitter"; // Default to twitter for now
       if (activeTab === "scheduled" || activeTab === "published") {
         if (draftId) {
           setEditorState({
             isVisible: true,
             selectedDraftId: draftId,
-            selectedDraftType: "content",
+            selectedDraftType: platform,
             selectedItemStatus: activeTab,
           });
         }
@@ -206,7 +219,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
             id: contentId,
             socialAccountId: socialAccountId || "guest",
             posts: {
-              twitter: [
+              [platform]: [
                 {
                   id: `post-${uuidv4()}`,
                   content: "",
@@ -238,7 +251,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
           setEditorState({
             isVisible: true,
             selectedDraftId: newContent.id,
-            selectedDraftType: "content",
+            selectedDraftType: platform,
             selectedItemStatus: mapTabToTweetStatus(activeTab),
           });
         } else {
@@ -246,7 +259,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
           setEditorState({
             isVisible: true,
             selectedDraftId: draftId,
-            selectedDraftType: "content",
+            selectedDraftType: platform,
             selectedItemStatus: mapTabToTweetStatus(activeTab),
           });
         }

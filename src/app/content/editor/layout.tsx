@@ -1,4 +1,4 @@
-// app/content/editor/twitter/layout.tsx
+// app/content/editor/layout.tsx
 "use client";
 import { Suspense } from "react";
 import React, { useEffect } from "react";

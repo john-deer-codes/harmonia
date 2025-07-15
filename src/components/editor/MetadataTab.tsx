@@ -239,8 +239,18 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
         let slotId: string | undefined;
 
         // Extract content from posts
-        contentText = content.posts.map((post) => post.content).join("\n");
-        postCount = content.posts.length;
+        const platform = editorState.selectedDraftType || "twitter";
+        const posts =
+          (
+            content.posts as Record<
+              string,
+              import("@/types/drafts").ContentPost[]
+            >
+          )[platform] ?? [];
+        contentText = posts
+          .map((post: import("@/types/drafts").ContentPost) => post.content)
+          .join("\n");
+        postCount = posts.length;
         tags =
           content.tags?.map((tag, idx) => {
             if (typeof tag === "string") {

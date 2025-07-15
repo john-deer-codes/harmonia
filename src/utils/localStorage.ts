@@ -1,6 +1,6 @@
 // /lib/storage/draftStorage.ts
 import Dexie, { Table } from "dexie";
-import { Content, ContentPost, DraftStatus } from "@/types/drafts";
+import { Content, ContentPost } from "@/types/drafts";
 
 // Import the original interface
 export interface TwitterUserDetails {
@@ -319,7 +319,17 @@ export class DraftStorage {
       // );
     }
 
-    const result = filteredContent.map(this.stripStorageFields);
+    const result = filteredContent.map((stored) => {
+      const clean = this.stripStorageFields(stored);
+      // Defensive: ensure posts is always an object with a platform key
+      if (!clean.posts || typeof clean.posts !== "object") {
+        clean.posts = { twitter: [] };
+      }
+      if (Array.isArray(clean.posts)) {
+        clean.posts = { twitter: clean.posts };
+      }
+      return clean;
+    });
     // console.log("🔍 Final result:", result.length, "items");
     return result;
   }
@@ -327,7 +337,16 @@ export class DraftStorage {
   // Get single content
   async getContent(contentId: string): Promise<Content | null> {
     const stored = await this.db.contents.get({ id: contentId });
-    return stored ? this.stripStorageFields(stored) : null;
+    if (!stored) return null;
+    const clean = this.stripStorageFields(stored);
+    // Defensive: ensure posts is always an object with a platform key
+    if (!clean.posts || typeof clean.posts !== "object") {
+      clean.posts = { twitter: [] };
+    }
+    if (Array.isArray(clean.posts)) {
+      clean.posts = { twitter: clean.posts };
+    }
+    return clean;
   }
 
   // ================== Write Operations ==================

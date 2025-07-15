@@ -263,41 +263,34 @@ export async function POST(req: NextRequest) {
       metadata,
     } = body;
 
-    // console.log({
-    //   id,
-    //   socialAccountId,
-    //   provider,
-    //   posts,
-    //   status,
-    //   slotId,
-    //   tags,
-    //   campaignId,
-    //   teamId,
-    //   scheduledFor,
-    //   requiresApproval,
-    //   checklist,
-    //   metadata,
-    // });
+    console.dir(body, { depth: null });
 
     // Validate required fields
-    if (!socialAccountId || !provider || !posts || !Array.isArray(posts)) {
+    if (
+      !socialAccountId ||
+      !posts ||
+      typeof posts !== "object" ||
+      posts === null
+    ) {
       return NextResponse.json(
-        { error: "socialAccountId, provider, and posts array are required" },
+        { error: "socialAccountId and posts object are required" },
         { status: 400 }
       );
     }
 
     // Validate posts structure - allow empty content for drafts
-    for (const post of posts) {
+    const allPosts = Object.values(posts).flat();
+    for (const post of allPosts) {
+      const p = post as any;
       // For non-draft content, require content to be non-empty
-      if (status !== "draft" && (!post.content || post.content.trim() === "")) {
+      if (status !== "draft" && (!p.content || p.content.trim() === "")) {
         return NextResponse.json(
           { error: "Each post must have content for non-draft status" },
           { status: 400 }
         );
       }
       // For drafts, just ensure the content property exists (can be empty)
-      if (post.content === undefined || post.content === null) {
+      if (p.content === undefined || p.content === null) {
         return NextResponse.json(
           { error: "Each post must have a content property" },
           { status: 400 }
@@ -343,31 +336,11 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Adapt posts to the new ContentProvider structure from @drafts.ts
-    // Group posts by provider (e.g., twitter, tiktok, etc.)
-    const postsWithIds = posts.map((post: any) => ({
-      ...post,
-      id: post.id || nanoid(),
-    }));
-
-    // Build ContentProvider object with correct typing
-    const contentProvider: ContentProvider = {};
-
-    postsWithIds.forEach((post: any) => {
-      const provider = post.provider as keyof ContentProvider | undefined;
-      if (!provider) return; // skip if no provider
-      if (!Object.prototype.hasOwnProperty.call(contentProvider, provider)) {
-        (contentProvider as any)[provider] = [];
-      }
-      // Remove provider property from post for ContentPost type
-      const { provider: _provider, ...rest } = post;
-      (contentProvider as any)[provider].push(rest);
-    });
-
+    // posts is already a ContentProvider, pass as-is
     const content: Content = {
       id: id || nanoid(),
       socialAccountId,
-      posts: contentProvider,
+      posts,
       status: status as DraftStatus,
       slotId: slotId || undefined,
       teamSlotId: teamSlotId || undefined,

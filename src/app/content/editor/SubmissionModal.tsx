@@ -1,4 +1,4 @@
-// app/content/editor/twitter/SubmissionModal.tsx
+// app/content/editor/SubmissionModal.tsx
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
@@ -6,8 +6,9 @@ import { useTeam } from "@/components/editor/context/TeamContext";
 import { useEditor } from "@/components/editor/context/Editor";
 // import { hashThread, hashTweet } from "@/components/editor/utils";
 import { useUserAccount } from "@/components/editor/context/account";
-import { DraftStatus, Content } from "@/types/drafts";
+import { Content } from "@/types/drafts";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
+import { DraftStatus } from "@prisma/client";
 
 interface SubmissionModalProps {
   isOpen: boolean;

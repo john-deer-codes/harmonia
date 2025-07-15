@@ -181,8 +181,9 @@ export class DraftSyncService {
       }
 
       // Don't sync content with completely empty posts (unless they have media)
-      const hasValidContent = content.posts.some(
-        (post) =>
+      const allPosts = Object.values(content.posts || {}).flat();
+      const hasValidContent = allPosts.some(
+        (post: any) =>
           post.content.trim() ||
           (post.media?.mediaIds && post.media.mediaIds.length > 0)
       );

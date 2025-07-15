@@ -27,7 +27,6 @@ import {
 } from "./campaign_service";
 
 import { PrismaTeamService, createTeamService } from "./team-service";
-import { createDraftsService, PrismaDraftsService } from "./drafts_service";
 import { DraftAccessService } from "@/services/sharing/draft-access-service";
 import { createContentService, PrismaContentService } from "./content_service";
 import {
@@ -60,7 +59,6 @@ let campaignService: PrismaCampaignService;
 let notificationService: PrismaNotificationService;
 let auctionService: PrismaAuctionService;
 let teamService: PrismaTeamService;
-let draftsService: PrismaDraftsService;
 let contentService: PrismaContentService;
 let draftAccessService: DraftAccessService;
 let retweetsService: PrismaRetweetsService;
@@ -83,33 +81,29 @@ function initializeServices() {
   if (!publishedContentService) {
     publishedContentService = createPublishedContentService(prismaDb);
   }
-  if (!campaignService) {
-    campaignService = createCampaignService(prismaDb, {
-      draftsService: draftsService || createDraftsService(prismaDb),
-      draftAccessService: draftAccessService || new DraftAccessService(),
-    });
-  }
+
   if (!notificationService) {
     notificationService = createNotificationService(prismaDb);
   }
+  if (!contentService) {
+    contentService = createContentService(prismaDb);
+  }
   if (!auctionService) {
-    auctionService = createAuctionService(prismaDb);
+    auctionService = createAuctionService(prismaDb, contentService);
   }
 
   if (!teamService) {
     teamService = createTeamService(prismaDb);
   }
-  if (!draftsService) {
-    draftsService = createDraftsService(prismaDb);
-  }
-  if (!contentService) {
-    contentService = createContentService(prismaDb);
-  }
+
   if (!draftAccessService) {
     draftAccessService = new DraftAccessService();
   }
   if (!retweetsService) {
     retweetsService = createRetweetsService(prismaDb);
+  }
+  if (!campaignService) {
+    campaignService = createCampaignService(prismaDb, { contentService, draftAccessService });
   }
 
   // Initialize evergreen services
@@ -134,7 +128,6 @@ export {
   notificationService,
   auctionService,
   teamService,
-  draftsService,
   contentService,
   draftAccessService,
   staggeredPostService,
@@ -156,7 +149,6 @@ export type {
   PrismaNotificationService,
   PrismaAuctionService,
   PrismaTeamService,
-  PrismaDraftsService,
   PrismaRetweetsService,
 };
 

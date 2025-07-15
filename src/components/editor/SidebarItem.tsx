@@ -74,7 +74,14 @@ export function SidebarItem({
     try {
       // Get the first post's content
       const content = await getContent(item.id);
-      const firstPost = content?.posts[0];
+      const posts =
+        (
+          content?.posts as Record<
+            string,
+            import("@/types/drafts").ContentPost[]
+          >
+        ).twitter ?? [];
+      const firstPost = posts[0];
       const newPreview = firstPost?.content || "";
 
       // console.log("🔍 SidebarItem loadPreview:", {
@@ -308,54 +315,67 @@ export function SidebarItem({
           </div>
         )}
         <div className="flex-1 min-w-0" onClick={onClick}>
-          <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center space-x-2">
-              <span className="text-sm text-gray-400">
-                {item.posts.length > 1 ? "🧵 Thread" : "💭 Post"}
-              </span>
-              {getStatusIndicator()}
-              {item.campaignId && (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="ml-1 text-yellow-400 align-middle inline-flex">
-                        <Megaphone size={14} className="inline-block" />
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent side="top">
-                      Linked to campaign
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
-              {item.slotId && (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="ml-1 text-blue-400 align-middle inline-flex">
-                        <Gavel size={14} className="inline-block" />
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent side="top">Linked to slot</TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
-            </div>
-            <span className="text-xs text-gray-500">{formatDate()}</span>
-          </div>
-
-          <p className="text-gray-300 text-sm leading-relaxed">
-            {truncatedPreview || (
-              <span className="text-gray-500 italic">
-                {item.posts.length > 1 ? "Empty thread" : "Empty post"}
-              </span>
-            )}
-          </p>
-
-          {/* Additional metadata */}
-          <div className="mt-1 text-xs text-gray-500">
-            {item.posts.length} {item.posts.length === 1 ? "post" : "posts"}
-          </div>
+          {(() => {
+            const posts =
+              (
+                item.posts as Record<
+                  string,
+                  import("@/types/drafts").ContentPost[]
+                >
+              ).twitter ?? [];
+            return (
+              <>
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center space-x-2">
+                    <span className="text-sm text-gray-400">
+                      {posts.length > 1 ? "🧵 Thread" : "💭 Post"}
+                    </span>
+                    {getStatusIndicator()}
+                    {item.campaignId && (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="ml-1 text-yellow-400 align-middle inline-flex">
+                              <Megaphone size={14} className="inline-block" />
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent side="top">
+                            Linked to campaign
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
+                    {item.slotId && (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="ml-1 text-blue-400 align-middle inline-flex">
+                              <Gavel size={14} className="inline-block" />
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent side="top">
+                            Linked to slot
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
+                  </div>
+                  <span className="text-xs text-gray-500">{formatDate()}</span>
+                </div>
+                <p className="text-gray-300 text-sm leading-relaxed">
+                  {truncatedPreview || (
+                    <span className="text-gray-500 italic">
+                      {posts.length > 1 ? "Empty thread" : "Empty post"}
+                    </span>
+                  )}
+                </p>
+                {/* Additional metadata */}
+                <div className="mt-1 text-xs text-gray-500">
+                  {posts.length} {posts.length === 1 ? "post" : "posts"}
+                </div>
+              </>
+            );
+          })()}
         </div>
 
         {/* Menu button */}

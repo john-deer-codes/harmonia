@@ -29,6 +29,7 @@ interface PublishConfirmationModalProps {
   onClose: () => void;
   onConfirm: () => void;
   content: Content;
+  platform: string;
   isLoading?: boolean;
   hasExtendedCharacters?: boolean;
 }
@@ -38,25 +39,29 @@ export default function PublishConfirmationModal({
   onClose,
   onConfirm,
   content,
+  platform,
   isLoading = false,
   hasExtendedCharacters = false,
 }: PublishConfirmationModalProps) {
   const now = new Date();
-  const isThread = content.posts.length > 1;
+  const posts: ContentPost[] =
+    (content.posts as Record<string, ContentPost[]>)[platform] ?? [];
+  const isThread = posts.length > 1;
 
   // Calculate total characters and media files
-  const totalCharacters = content.posts.reduce(
-    (sum, post) => sum + post.content.length,
+  const totalCharacters = posts.reduce(
+    (sum: number, post: ContentPost) => sum + post.content.length,
     0
   );
 
-  const totalMedia = content.posts.reduce(
-    (sum, post) => sum + (post.media?.mediaIds?.length || 0),
+  const totalMedia = posts.reduce(
+    (sum: number, post: ContentPost) =>
+      sum + (post.media?.mediaIds?.length || 0),
     0
   );
 
   const getContentPreview = () => {
-    const firstPost = content.posts[0];
+    const firstPost = posts[0];
     if (!firstPost) return "No content";
 
     const preview = firstPost.content;
@@ -89,9 +94,7 @@ export default function PublishConfirmationModal({
               )}
               <div className="flex-1 min-w-0">
                 <p className="text-white font-medium mb-1">
-                  {isThread
-                    ? `Thread (${content.posts.length} posts)`
-                    : "Single Post"}
+                  {isThread ? `Thread (${posts.length} posts)` : "Single Post"}
                 </p>
                 <p className="text-neutral-300 text-sm leading-relaxed">
                   {getContentPreview()}

@@ -31,18 +31,11 @@ import { DraftStatus } from "@prisma/client";
 import { useUserAccount } from "@/components/editor/context/account";
 import SchedulePickerModal from "@/components/editor/SchedulePicker";
 import PublishConfirmationModal from "@/components/editor/PublishConfirmationModal";
-
-interface ContentPost {
-  id: string;
-  content: string;
-  media?: any;
-  metadata?: any;
-  position: number;
-}
+import { ContentPost, ContentProvider } from "@/types/drafts";
 
 interface ContentThread {
   id: string;
-  posts: ContentPost[];
+  posts: ContentProvider;
   createdAt: string;
   updatedAt: string;
   status: DraftStatus;
@@ -605,6 +598,32 @@ const ContentManagementPage = () => {
     }
     return null;
   };
+
+  // Helper to safely get posts for a platform from ContentProvider
+  function getPostsForPlatform(
+    posts: ContentProvider,
+    platform?: string
+  ): ContentPost[] {
+    if (!posts) return [];
+    if (
+      platform &&
+      (Object.keys(posts) as Array<keyof ContentProvider>).includes(
+        platform as keyof ContentProvider
+      )
+    ) {
+      const arr = posts[platform as keyof ContentProvider];
+      if (Array.isArray(arr)) return arr;
+    }
+    if (
+      (Object.keys(posts) as Array<keyof ContentProvider>).includes("twitter")
+    ) {
+      const arr = posts["twitter"];
+      if (Array.isArray(arr)) return arr;
+    }
+    const first = Object.values(posts).find(Array.isArray);
+    if (Array.isArray(first)) return first as ContentPost[];
+    return [];
+  }
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -1317,23 +1336,34 @@ const ContentManagementPage = () => {
                     </div>
                     {/* Content text, now smaller */}
                     <div className="whitespace-pre-line text-sm text-neutral-200">
-                      {item.thread.posts &&
-                      item.thread.posts.length > 0 &&
-                      typeof item.thread.posts[0]?.content === "string"
-                        ? item.thread.posts[0].content
-                        : ""}
+                      {(() => {
+                        const posts = getPostsForPlatform(
+                          item.thread.posts,
+                          provider
+                        );
+                        return posts &&
+                          posts.length > 0 &&
+                          typeof posts[0]?.content === "string"
+                          ? posts[0].content
+                          : "";
+                      })()}
                     </div>
                   </div>
                   <div className="flex-1 flex flex-col gap-4">
                     <div className="flex items-start gap-4">
                       {/* +x more posts indicator on the left */}
-                      {Array.isArray(item.thread.posts) &&
-                        item.thread.posts.length > 1 && (
+                      {(() => {
+                        const posts = getPostsForPlatform(
+                          item.thread.posts,
+                          provider
+                        );
+                        return posts.length > 1 ? (
                           <p className="text-neutral-400 text-sm flex items-center">
-                            +{item.thread.posts.length - 1} more post
-                            {item.thread.posts.length > 2 ? "s" : ""}
+                            +{posts.length - 1} more post
+                            {posts.length > 2 ? "s" : ""}
                           </p>
-                        )}
+                        ) : null;
+                      })()}
                       {/* Author information (right, small) */}
                       {/* This block is moved to the bottom right of the card */}
                     </div>
@@ -1462,7 +1492,10 @@ const ContentManagementPage = () => {
           content={{
             ...publishItem.thread,
             posts: {
-              twitter: publishItem.thread.posts,
+              [provider || "twitter"]: getPostsForPlatform(
+                publishItem.thread.posts,
+                provider
+              ),
             },
             requiresApproval: publishItem.thread.requiresApproval ?? false,
             status: publishItem.thread.status as DraftStatus,
@@ -1477,6 +1510,7 @@ const ContentManagementPage = () => {
           }}
           isLoading={false}
           hasExtendedCharacters={false}
+          platform={""}
         />
       )}
     </div>

@@ -53,7 +53,6 @@ export interface Content {
   tags: string[];
   campaignId?: string;
   teamId?: string;
-
   scheduledFor?: Date;
   scheduledAt?: Date;
   requiresApproval: boolean;

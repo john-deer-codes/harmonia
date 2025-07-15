@@ -57,7 +57,7 @@ export class PrismaContentService {
     this.prisma = prismaClient;
   }
 
-  // Adapter method to convert Prisma draft to Content (new posts model, ignore legacy)
+  // Adapter method to convert Prisma draft (+ team post) to Content
   private adaptContent(draft: any): Content {
     // If draft.content is already an object (ContentProvider), use as-is; else fallback to empty object
     const posts =
@@ -67,21 +67,30 @@ export class PrismaContentService {
         ? draft.content
         : {};
 
+    // If draft_team_posts is present, use its fields for workflow/status
+    const teamPost = draft.draft_team_posts?.[0];
     return {
       id: draft.id,
       socialAccountId: draft.socialAccountId,
       posts,
-      status: draft.status,
+      status: teamPost ? teamPost.status : draft.status,
       slotId: draft.slotId || undefined,
       teamSlotId: draft.teamSlotId || undefined,
-      groupId: draft.groupId || undefined,
       tags: Array.isArray(draft.tags) ? draft.tags : [],
       campaignId: draft.campaignId || undefined,
       teamId: draft.teamId || undefined,
-      scheduledFor: draft.scheduledFor || undefined,
-      requiresApproval: draft.requiresApproval,
-      checklist: draft.checklist || undefined,
-      metadata: draft.metadata || undefined,
+      scheduledFor: teamPost
+        ? teamPost.scheduledFor
+        : draft.scheduledFor || undefined,
+      requiresApproval: teamPost
+        ? teamPost.requiresApproval
+        : draft.requiresApproval,
+      checklist: teamPost
+        ? teamPost.metadata?.checklist || undefined
+        : draft.checklist || undefined,
+      metadata: teamPost
+        ? teamPost.metadata || undefined
+        : draft.metadata || undefined,
       createdAt: draft.createdAt,
       updatedAt: draft.updatedAt,
     };
@@ -112,35 +121,64 @@ export class PrismaContentService {
 
   // Save content
   async saveContent(content: Content): Promise<any> {
-    const data: any = {
+    // Upsert into drafts (base fields)
+    const draftData: any = {
       socialAccountId: content.socialAccountId,
       content: content.posts as unknown as Prisma.JsonValue,
-      status: content.status,
       slotId: content.slotId || null,
-      groupId: content.groupId || null,
       teamSlotId: content.teamSlotId || null,
-      scheduledAt: content.scheduledAt || null,
-      tags: content.tags || [],
       campaignId: content.campaignId || null,
       teamId: content.teamId || null,
-      scheduledFor: content.scheduledFor || null,
-      requiresApproval: content.requiresApproval,
-      checklist: content.checklist as unknown as Prisma.JsonValue,
-      metadata: content.metadata as unknown as Prisma.JsonValue,
       updatedAt: new Date(),
     };
-
+    // For personal drafts, save tags and checklist in metadata
+    if (!content.teamId) {
+      draftData.metadata = {
+        ...(content.metadata || {}),
+        tags: content.tags || [],
+        checklist: content.checklist || [],
+      };
+    }
+    // Only set createdAt if creating
+    const createDraftData = {
+      id: content.id,
+      ...draftData,
+      createdAt: content.createdAt,
+    };
     const updatedDraft = await this.prisma.drafts.upsert({
       where: { id: content.id },
-      update: data,
-      create: {
-        id: content.id,
-        ...data,
-        createdAt: content.createdAt,
-      },
+      update: draftData,
+      create: createDraftData,
     });
 
-    // console.log("updatedDraft", updatedDraft);
+    // If teamId is present, upsert into draft_team_posts for workflow fields
+    if (content.teamId) {
+      const teamPostData: any = {
+        status: content.status,
+        requiresApproval: content.requiresApproval,
+        metadata: {
+          ...(content.metadata || {}),
+          checklist: content.checklist || [],
+        },
+        scheduledFor: content.scheduledFor || null,
+        scheduledAt: content.scheduledAt || null,
+      };
+      await this.prisma.draft_team_posts.upsert({
+        where: {
+          draftId_teamId: { draftId: content.id, teamId: content.teamId },
+        },
+        update: teamPostData,
+        create: {
+          draftId: content.id,
+          teamId: content.teamId,
+          ...teamPostData,
+        },
+      });
+    } else {
+      // For personal drafts, no workflow fields to update on drafts
+      // (all workflow fields are now on draft_team_posts)
+      // So, do not update any fields here
+    }
     return updatedDraft;
   }
 
@@ -149,9 +187,11 @@ export class PrismaContentService {
     id: string,
     viewerUserId: string
   ): Promise<ContentWithAuthor | null> {
+    // Always join draft_team_posts (may be empty for personal drafts)
     const draft = await this.prisma.drafts.findUnique({
       where: { id },
       include: {
+        draft_team_posts: true,
         socialAccount: {
           include: {
             user: {
@@ -161,13 +201,10 @@ export class PrismaContentService {
         },
       },
     });
-
     if (!draft) return null;
-
     // Check permissions
     const hasAccess = await this.canAccessContent(draft, viewerUserId);
     if (!hasAccess) return null;
-
     return this.adaptContentWithAuthor(draft);
   }
 
@@ -181,9 +218,8 @@ export class PrismaContentService {
     const skip = (page - 1) * limit;
     const orderBy = options.orderBy || "updatedAt";
     const orderDirection = options.orderDirection || "desc";
-
+    // Always join draft_team_posts (may be empty for personal drafts)
     const where = await this.buildWhereClause(filters);
-
     const [drafts, total] = await Promise.all([
       this.prisma.drafts.findMany({
         where,
@@ -191,6 +227,7 @@ export class PrismaContentService {
         take: limit,
         orderBy: { [orderBy]: orderDirection },
         include: {
+          draft_team_posts: true,
           socialAccount: {
             include: {
               user: {
@@ -202,13 +239,10 @@ export class PrismaContentService {
       }),
       this.prisma.drafts.count({ where }),
     ]);
-
     const contentWithAuthors = drafts.map((draft) =>
       this.adaptContentWithAuthor(draft)
     );
-
     const totalPages = Math.ceil(total / limit);
-
     return {
       data: contentWithAuthors,
       pagination: {
@@ -497,14 +531,18 @@ export class PrismaContentService {
     if (!content) {
       throw new Error("Content not found or access denied");
     }
-
-    await this.prisma.drafts.update({
-      where: { id },
-      data: {
-        status: DraftStatus.deleted,
-        updatedAt: new Date(),
-      },
-    });
+    if (content.teamId) {
+      await this.prisma.draft_team_posts.update({
+        where: { draftId_teamId: { draftId: id, teamId: content.teamId } },
+        data: {
+          status: DraftStatus.deleted,
+        },
+      });
+    } else {
+      // For personal drafts, no workflow fields to update on drafts
+      // (all workflow fields are now on draft_team_posts)
+      // So, do not update any fields here
+    }
   }
 
   // Update content status (for approval workflow)
@@ -518,27 +556,30 @@ export class PrismaContentService {
     if (!content) {
       throw new Error("Content not found or access denied");
     }
-
-    // Update the draft status
-    await this.prisma.drafts.update({
-      where: { id },
-      data: {
-        status,
-        updatedAt: new Date(),
-      },
-    });
-
+    if (content.teamId) {
+      await this.prisma.draft_team_posts.update({
+        where: { draftId_teamId: { draftId: id, teamId: content.teamId } },
+        data: {
+          status,
+        },
+      });
+    } else {
+      await this.prisma.drafts.update({
+        where: { id },
+        data: {
+          // Only update allowed fields
+        },
+      });
+    }
     // If this is an approval/rejection, handle it through the content_approvals table
     if (status === "approved" || status === "rejected") {
       const approvalData: any = {
         socialAccountId: content.socialAccountId,
-        contentId: id,
-        contentType: "draft",
+        draftId: id,
         teamId: content.teamId!,
         status,
         updatedAt: new Date(),
       };
-
       if (status === "approved") {
         approvalData.approvedAt = new Date();
         approvalData.currentApprovals = 1;
@@ -546,18 +587,14 @@ export class PrismaContentService {
         approvalData.rejectedAt = new Date();
         approvalData.rejectionReason = rejectionReason;
       }
-
       // Upsert the content approval record
       await this.prisma.content_approvals.upsert({
         where: {
-          contentId_contentType: {
-            contentId: id,
-            contentType: "draft",
-          },
+          id: `approval-${id}-${content.teamId}`,
         },
         update: approvalData,
         create: {
-          id: `approval-${id}`,
+          id: `approval-${id}-${content.teamId}`,
           ...approvalData,
         },
       });

@@ -10,13 +10,10 @@ import React, {
 import {
   Content,
   ContentPost,
-  UnifiedTweetComposerProps,
-  DraftStatus,
   TaggedUser,
 } from "@/types/drafts";
 import MediaUpload from "./media/MediaUpload";
 import MediaPreview from "./media/MediaPreview";
-import ThreadPreview from "./ThreadPreview";
 import { useEditor } from "./context/Editor";
 import {
   PenSquare,
@@ -44,7 +41,7 @@ import SchedulePickerModal from "./SchedulePicker";
 import { cn } from "@/utils/ts-merge";
 import PublishingModal from "./PublishingModal";
 import MentionInput from "./MentionInput";
-import SubmissionModal from "@/app/content/editor/twitter/SubmissionModal";
+import SubmissionModal from "@/app/content/editor/SubmissionModal";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
 import { useTeam } from "./context/TeamContext";
 import { WritingPromptBase } from "../WritingPrompt/WritingPromptBase";
@@ -53,7 +50,6 @@ import { createHash } from "crypto";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
 import PublishConfirmationModal from "./PublishConfirmationModal";
-import { TeamSocialAccountDebug } from "../debug/TeamSocialAccountDebug";
 import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
 import SharedDraftModal from "./SharedDraftModal";
 import { useSearchParams } from "next/navigation";
@@ -81,13 +77,15 @@ interface ContentState {
 }
 
 // Hash generation utility
-const generateContentHash = (content: Content): string => {
+const generateContentHash = (content: Content, platform: string): string => {
+  const postsArr =
+    (content.posts as Record<string, ContentPost[]>)[platform] ?? [];
   const hashInput = {
     id: content.id,
     status: content.status,
     scheduledFor: content.scheduledFor,
     teamId: content.teamId,
-    posts: content.posts.map((post) => ({
+    posts: postsArr.map((post: ContentPost) => ({
       id: post.id,
       content: post.content.trim(),
       mediaIds: post.media?.mediaIds || [],
@@ -96,14 +94,24 @@ const generateContentHash = (content: Content): string => {
       position: post.position,
     })),
   };
-
   return createHash("md5").update(JSON.stringify(hashInput)).digest("hex");
 };
+
+// ================== Platform Constants ==================
+// These can be extended for other platforms in the future
+const STANDARD_LIMIT = 280; // Twitter default
+const EXTENDED_LIMIT = 25000; // Twitter Blue
+
+// Accept any string or null for draftType
+interface UnifiedPostComposerProps {
+  draftId: string | null;
+  draftType: string | null;
+}
 
 export default function PlayGround({
   draftId,
   draftType,
-}: UnifiedTweetComposerProps) {
+}: UnifiedPostComposerProps) {
   const {
     name: userName,
     id: userId,
@@ -162,8 +170,7 @@ export default function PlayGround({
   const [threadContent, setThreadContent] = useState<Content>({
     id: "",
     socialAccountId: "",
-    provider: "twitter",
-    posts: [],
+    posts: { [draftType || "twitter"]: [] },
     status: "draft",
     teamId: selectedTeamId || undefined,
     scheduledFor: undefined,
@@ -216,70 +223,79 @@ export default function PlayGround({
 
   // ================== Hash-based Change Detection ==================
 
-  const updateContentHash = useCallback((newThreadContent: Content) => {
-    const newHash = generateContentHash(newThreadContent);
-    setContentState((prev) => ({
-      ...prev,
-      currentHash: newHash,
-    }));
-    return newHash;
-  }, []);
+  const updateContentHash = useCallback(
+    (newThreadContent: Content) => {
+      const newHash = generateContentHash(
+        newThreadContent,
+        draftType || "twitter"
+      );
+      setContentState((prev) => ({
+        ...prev,
+        currentHash: newHash,
+      }));
+      return newHash;
+    },
+    [draftType]
+  );
 
   const hasContentChanged = useCallback((): boolean => {
     return contentState.currentHash !== contentState.lastSavedHash;
   }, [contentState.currentHash, contentState.lastSavedHash]);
 
-  const markContentAsSaved = useCallback((threadContent: Content) => {
-    const hash = generateContentHash(threadContent);
-    setContentState((prev) => ({
-      ...prev,
-      lastSavedHash: hash,
-      currentHash: hash,
-    }));
-  }, []);
+  const markContentAsSaved = useCallback(
+    (threadContent: Content) => {
+      const hash = generateContentHash(threadContent, draftType || "twitter");
+      setContentState((prev) => ({
+        ...prev,
+        lastSavedHash: hash,
+        currentHash: hash,
+      }));
+    },
+    [draftType]
+  );
 
   // ================== Validation Functions ==================
 
-  const validateTweetsLength = useCallback((): boolean => {
-    const STANDARD_LIMIT = 280;
-    const EXTENDED_LIMIT = 25000;
+  const validatePostsLength = useCallback((): boolean => {
     const subscriptionType = getCurrentSubscriptionType();
     const hasExtendedCharacters = subscriptionType !== "None";
     const MAX_CHARS = hasExtendedCharacters ? EXTENDED_LIMIT : STANDARD_LIMIT;
-
-    return !threadContent.posts.some(
-      (tweet) => tweet.content.length > MAX_CHARS
+    const posts: ContentPost[] =
+      (threadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? [];
+    return !posts.some(
+      (post: ContentPost) => post.content.length > MAX_CHARS
     );
-  }, [threadContent.posts, getCurrentSubscriptionType]);
+  }, [threadContent.posts, getCurrentSubscriptionType, draftType]);
 
-  const validateTweets = useCallback((): boolean => {
-    const STANDARD_LIMIT = 280;
-    const EXTENDED_LIMIT = 25000;
+  const validatePosts = useCallback((): boolean => {
     const subscriptionType = getCurrentSubscriptionType();
     const hasExtendedCharacters = subscriptionType !== "None";
     const MAX_CHARS = hasExtendedCharacters ? EXTENDED_LIMIT : STANDARD_LIMIT;
-
-    const invalidTweets = threadContent.posts.filter(
-      (tweet) => tweet.content.length > MAX_CHARS
+    const posts: ContentPost[] =
+      (threadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? [];
+    const invalidPosts = posts.filter(
+      (post: ContentPost) => post.content.length > MAX_CHARS
     );
-
-    if (invalidTweets.length > 0) {
+    if (invalidPosts.length > 0) {
       const position =
-        threadContent.posts.findIndex(
-          (tweet) => tweet.content.length > MAX_CHARS
+        posts.findIndex(
+          (post: ContentPost) => post.content.length > MAX_CHARS
         ) + 1;
       const message =
-        threadContent.posts.length > 1
-          ? `Tweet ${position} exceeds ${MAX_CHARS} characters`
-          : `Tweet exceeds ${MAX_CHARS} characters`;
-
+        posts.length > 1
+          ? `Post ${position} exceeds ${MAX_CHARS} characters`
+          : `Post exceeds ${MAX_CHARS} characters`;
       toast.error(message);
       return false;
     }
     return true;
-  }, [threadContent.posts, getCurrentSubscriptionType]);
+  }, [threadContent.posts, getCurrentSubscriptionType, draftType]);
 
-  const isValidToPublish = validateTweetsLength();
+  const isValidToPublish = validatePostsLength();
 
   // Check if user has Twitter account connected
   const hasTwitterConnected =
@@ -297,39 +313,29 @@ export default function PlayGround({
   }, []);
 
   const handlePublish = useCallback(async () => {
-    if (!validateTweets()) return;
+    if (!validatePosts()) return;
     setShowPublishConfirmation(true);
-  }, [validateTweets]);
+  }, [validatePosts]);
 
   const handleSaveAsDraft = useCallback(async () => {
     try {
-      // Prevent auto-save during manual save
       setSaveState((prev) => ({ ...prev, isProcessing: true }));
-
-      const draftThread: Content = {
+      const draftContent: Content = {
         ...threadContent,
         status: "draft",
         teamId: selectedTeamId || threadContent.teamId,
-        updatedAt: new Date(), // Update the timestamp
+        updatedAt: new Date(),
       };
-
-      // Do final save with immediate sync
-      await saveDraft(draftThread, true);
-
-      // Mark content as saved
-      markContentAsSaved(draftThread);
-
-      // Refresh sidebar to show updated content
+      await saveDraft(draftContent, true);
+      markContentAsSaved(draftContent);
       refreshSidebar();
-
-      // Show success feedback
+      const posts: ContentPost[] =
+        (threadContent.posts as Record<string, ContentPost[]>)[
+          draftType || "twitter"
+        ] ?? [];
       toast.success(
-        threadContent.posts.length > 1
-          ? "Thread saved as draft"
-          : "Tweet saved as draft"
+        posts.length > 1 ? "Thread saved as draft" : "Post saved as draft"
       );
-
-      // Close the editor after a brief delay to allow toast to show
       setTimeout(() => {
         hideEditor();
       }, 500);
@@ -346,6 +352,7 @@ export default function PlayGround({
     markContentAsSaved,
     refreshSidebar,
     hideEditor,
+    draftType,
   ]);
 
   // ================== Initialization & Loading Effects ==================
@@ -364,8 +371,7 @@ export default function PlayGround({
       setThreadContent({
         id: "",
         socialAccountId: "",
-        provider: "twitter",
-        posts: [],
+        posts: { [draftType || "twitter"]: [] },
         status: "draft",
         teamId: selectedTeamId || undefined,
         scheduledFor: undefined,
@@ -415,6 +421,7 @@ export default function PlayGround({
     editorState.selectedDraftId,
     draftId,
     selectedTeamId,
+    draftType,
   ]);
 
   // Initialize draft content
@@ -424,7 +431,7 @@ export default function PlayGround({
         return;
       isInitializingRef.current = true;
 
-      console.log("🔍 Initializing draft:", {
+      console.log("�� Initializing draft:", {
         draftId,
         editorVisible: editorState.isVisible,
         selectedDraftId: editorState.selectedDraftId,
@@ -436,6 +443,11 @@ export default function PlayGround({
 
         if (loadedDraft) {
           console.log("🔍 Loaded existing draft:", loadedDraft.id);
+          // Defensive: ensure posts is always an object with a platform key
+          if (!loadedDraft.posts || typeof loadedDraft.posts !== "object") {
+            loadedDraft.posts = { [draftType || "twitter"]: [] };
+          }
+        
           setThreadContent(loadedDraft);
           updateContentHash(loadedDraft);
           markContentAsSaved(loadedDraft);
@@ -469,15 +481,16 @@ export default function PlayGround({
           const defaultContent: Content = {
             id: draftId,
             socialAccountId,
-            provider: "twitter",
-            posts: [
-              {
-                id: `post-${uuidv4()}`,
-                content: "",
-                media: { mediaIds: [] },
-                position: 0,
-              },
-            ],
+            posts: {
+              [draftType || "twitter"]: [
+                {
+                  id: `post-${uuidv4()}`,
+                  content: "",
+                  media: { mediaIds: [] },
+                  position: 0,
+                },
+              ],
+            },
             status: "draft",
             teamId: selectedTeamId || undefined,
             scheduledFor: undefined,
@@ -529,12 +542,13 @@ export default function PlayGround({
     selectedTeamId,
     saveDraft,
     getCurrentSocialAccount,
+    draftType,
   ]);
 
   // Adjust textarea heights when content changes
   useEffect(() => {
     adjustAllTextareas();
-  }, [threadContent.posts]);
+  }, [threadContent.posts, draftType]);
 
   // Show Twitter connect modal if needed
   useEffect(() => {
@@ -673,10 +687,14 @@ export default function PlayGround({
   // Auto-save functionality
   const autoSave = useCallback(async () => {
     // Don't save empty content
-    const hasNonEmptyContent = threadContent.posts.some(
-      (tweet) =>
-        tweet.content.trim() ||
-        (tweet.media?.mediaIds && tweet.media.mediaIds.length > 0)
+    const hasNonEmptyContent = (
+      (threadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? []
+    ).some(
+      (post) =>
+        post.content.trim() ||
+        (post.media?.mediaIds && post.media.mediaIds.length > 0)
     );
 
     // Don't auto-save if manual save is in progress or no changes made
@@ -704,7 +722,7 @@ export default function PlayGround({
       console.log("🔍 Auto-saving content:", {
         contentId: threadToSave.id,
         teamId: threadTeamId,
-        postsCount: threadToSave.posts.length,
+        // postsCount: threadToSave.posts.length, // Removed, not valid for ContentProvider
       });
 
       await saveDraft(threadToSave, false);
@@ -725,6 +743,7 @@ export default function PlayGround({
     saveDraft,
     markContentAsSaved,
     refreshSidebar,
+    draftType,
   ]);
 
   // Auto-save effect
@@ -732,26 +751,36 @@ export default function PlayGround({
     if (
       !isLoading &&
       contentState.isInitialized &&
-      threadContent.posts.length > 0 &&
+      (
+        (threadContent.posts as Record<string, ContentPost[]>)[
+          draftType || "twitter"
+        ] ?? []
+      ).length > 0 &&
       autoSave !== undefined
     ) {
       const timeoutId = setTimeout(autoSave, 2000);
       return () => clearTimeout(timeoutId);
     }
-  }, [autoSave, isLoading, contentState.isInitialized, threadContent.posts]);
+  }, [
+    autoSave,
+    isLoading,
+    contentState.isInitialized,
+    threadContent.posts,
+    draftType,
+  ]);
 
   // ================== Helper Functions ==================
 
-  const ensureUniqueIds = (tweetsArray: ContentPost[]): ContentPost[] => {
+  const ensureUniqueIds = (postsArray: ContentPost[]): ContentPost[] => {
     const seenIds = new Set<string>();
-    return tweetsArray.map((tweet, index) => {
-      if (!tweet.id || seenIds.has(tweet.id)) {
-        const newId = `tweet-${uuidv4()}-${index}`;
+    return postsArray.map((post, index) => {
+      if (!post.id || seenIds.has(post.id)) {
+        const newId = `post-${uuidv4()}-${index}`;
         seenIds.add(newId);
-        return { ...tweet, id: newId };
+        return { ...post, id: newId };
       }
-      seenIds.add(tweet.id);
-      return tweet;
+      seenIds.add(post.id);
+      return post;
     });
   };
 
@@ -781,8 +810,8 @@ export default function PlayGround({
 
   // ================== Content Management ==================
 
-  const handleTweetChange = async (index: number, newContent: string) => {
-    console.log("🔍 handleTweetChange called:", {
+  const handlePostChange = async (index: number, newContent: string) => {
+    console.log("🔍 handlePostChange called:", {
       index,
       newContent: newContent.substring(0, 20),
     });
@@ -796,9 +825,13 @@ export default function PlayGround({
       return;
     }
 
-    const newTweets = [...threadContent.posts];
-    newTweets[index] = {
-      ...newTweets[index],
+    const newPosts = [
+      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? []) as ContentPost[]),
+    ];
+    newPosts[index] = {
+      ...newPosts[index],
       content: newContent,
     };
 
@@ -809,7 +842,10 @@ export default function PlayGround({
 
     const newThreadContent: Content = {
       ...threadContent,
-      posts: ensureUniqueIds(newTweets),
+      posts: {
+        ...threadContent.posts,
+        [draftType || "twitter"]: ensureUniqueIds(newPosts),
+      },
     };
 
     setThreadContent(newThreadContent);
@@ -821,11 +857,13 @@ export default function PlayGround({
       hasUserMadeChanges: prev.isLoading ? false : true,
     }));
 
-    // Calculate total character count across all tweets and emit event
-    const totalCharacterCount = newThreadContent.posts.reduce(
-      (total, tweet) => {
-        return total + tweet.content.length;
-      },
+    // Calculate total character count across all posts and emit event
+    const totalCharacterCount = (
+      (newThreadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? []
+    ).reduce(
+      (total: number, post: ContentPost) => total + post.content.length,
       0
     );
 
@@ -841,16 +879,25 @@ export default function PlayGround({
     );
   };
 
-  const handleDeleteTweet = async (index: number) => {
+  const handleDeletePost = async (index: number) => {
+    if (activeTab !== "drafts") return;
+    if (threadContent.status === "pending_approval") {
+      toast.error("This content has been submitted for approval and cannot be edited.");
+      return;
+    }
     try {
-      const newTweets = [...threadContent.posts];
-      const tweetToDelete = newTweets[index];
-      const mediaToDelete = tweetToDelete.media?.mediaIds || [];
+      const newPosts = [
+        ...(((threadContent.posts as Record<string, ContentPost[]>)[
+          draftType || "twitter"
+        ] ?? []) as ContentPost[]),
+      ];
+      const postToDelete = newPosts[index];
+      const mediaToDelete = postToDelete.media?.mediaIds || [];
 
-      if (threadContent.posts.length === 1) {
-        // Last tweet - reset to empty but keep as thread
-        const resetTweet: ContentPost = {
-          ...newTweets[0],
+      if (newPosts.length === 1) {
+        // Last post - reset to empty but keep as thread
+        const resetPost: ContentPost = {
+          ...newPosts[0],
           content: "",
           media: { mediaIds: [] },
           position: 0,
@@ -858,12 +905,15 @@ export default function PlayGround({
 
         // Clean up media
         await Promise.allSettled(
-          mediaToDelete.map((mediaId) => removeMediaFile(mediaId))
+          mediaToDelete.map((mediaId: string) => removeMediaFile(mediaId))
         );
 
         const newThreadContent: Content = {
           ...threadContent,
-          posts: [resetTweet],
+          posts: {
+            ...threadContent.posts,
+            [draftType || "twitter"]: [resetPost],
+          },
         };
 
         setThreadContent(newThreadContent);
@@ -873,23 +923,26 @@ export default function PlayGround({
           hasUserMadeChanges: true,
         }));
       } else {
-        // Remove the tweet and reindex
-        newTweets.splice(index, 1);
+        // Remove the post at the given index
+        newPosts.splice(index, 1);
 
         // Clean up media
         await Promise.allSettled(
-          mediaToDelete.map((mediaId) => removeMediaFile(mediaId))
+          mediaToDelete.map((mediaId: string) => removeMediaFile(mediaId))
         );
 
-        // Reindex positions
-        const updatedTweets = newTweets.map((tweet, newIndex) => ({
-          ...tweet,
+        // Reindex positions after deletion
+        const updatedPosts = newPosts.map((post, newIndex) => ({
+          ...post,
           position: newIndex,
         }));
 
         const newThreadContent: Content = {
           ...threadContent,
-          posts: updatedTweets,
+          posts: {
+            ...threadContent.posts,
+            [draftType || "twitter"]: ensureUniqueIds(updatedPosts),
+          },
         };
 
         setThreadContent(newThreadContent);
@@ -898,75 +951,56 @@ export default function PlayGround({
           ...prev,
           hasUserMadeChanges: true,
         }));
-
-        // Adjust textarea heights after deletion
-        setTimeout(() => {
-          adjustAllTextareas();
-        }, 0);
       }
     } catch (error) {
-      console.error("Error deleting tweet:", error);
-      toast.error("Failed to delete tweet");
+      console.error("Error deleting post:", error);
+      toast.error("Failed to delete post");
     }
   };
 
-  const addTweetToThread = async (index: number) => {
+  const addPostToThread = async (index: number) => {
     if (activeTab !== "drafts") return;
-
     if (threadContent.status === "pending_approval") {
-      toast.error(
-        "This thread has been submitted for approval and cannot be modified."
-      );
+      toast.error("This content has been submitted for approval and cannot be modified.");
       return;
     }
-
-    try {
-      const threadTeamId = selectedTeamId || threadContent.teamId;
-
-      const newTweet: ContentPost = {
-        id: `tweet-${uuidv4()}`,
-        content: "",
-        media: { mediaIds: [] },
-        position: index + 1,
-      };
-
-      const newTweets = [...threadContent.posts];
-      newTweets.splice(index + 1, 0, newTweet);
-
-      // Reindex all tweets after the insertion point
-      const reindexedTweets = newTweets.map((tweet, newIndex) => ({
-        ...tweet,
-        position: newIndex,
-      }));
-
-      const newThreadContent: Content = {
-        ...threadContent,
-        posts: reindexedTweets,
-      };
-
-      setThreadContent(newThreadContent);
-      updateContentHash(newThreadContent);
-      setContentState((prev) => ({
-        ...prev,
-        hasUserMadeChanges: true,
-      }));
-
-      // Focus the new textarea after a brief delay
-      setTimeout(() => {
-        const newTextarea = textareaRefs.current[index + 1];
-        if (newTextarea) {
-          newTextarea.focus();
-          setCurrentlyEditedPost(index + 1);
-        }
-      }, 100);
-    } catch (error) {
-      console.error("Error adding tweet to thread:", error);
-      toast.error("Failed to add tweet to thread");
-    }
+    const posts = [
+      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? []) as ContentPost[]),
+    ];
+    const newPost: ContentPost = {
+      id: `post-${uuidv4()}`,
+      content: "",
+      media: { mediaIds: [] },
+      position: index + 1,
+    };
+    posts.splice(index + 1, 0, newPost);
+    const newThreadContent: Content = {
+      ...threadContent,
+      posts: {
+        ...threadContent.posts,
+        [draftType || "twitter"]: ensureUniqueIds(posts),
+      },
+    };
+    setThreadContent(newThreadContent);
+    updateContentHash(newThreadContent);
+    setContentState((prev) => ({
+      ...prev,
+      hasUserMadeChanges: true,
+    }));
+    setTimeout(() => {
+      setCurrentlyEditedPost(index + 1);
+      const textarea = textareaRefs.current[index + 1];
+      if (textarea) {
+        textarea.focus();
+        adjustTextareaHeight(textarea);
+      }
+    }, 0);
   };
 
   // Continue with media management functions...
-  const handleMediaUpload = async (tweetIndex: number, files: File[]) => {
+  const handleMediaUpload = async (postIndex: number, files: File[]) => {
     if (threadContent.status === "pending_approval") {
       toast.error(
         "This content has been submitted for approval and cannot be edited."
@@ -974,13 +1008,17 @@ export default function PlayGround({
       return;
     }
 
-    const newTweets = [...threadContent.posts];
-    const tweet = newTweets[tweetIndex];
-    const currentMedia = tweet.media?.mediaIds || [];
+    const newPosts = [
+      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? []) as ContentPost[]),
+    ];
+    const post = newPosts[postIndex];
+    const currentMedia = post.media?.mediaIds || [];
     const totalFiles = currentMedia.length + files.length;
 
     if (totalFiles > 4) {
-      toast.error("Maximum 4 media files per tweet");
+      toast.error("Maximum 4 media files per post");
       return;
     }
 
@@ -988,12 +1026,12 @@ export default function PlayGround({
     const tempMediaIds = files.map(() => `temp-${uuidv4()}`);
     const optimisticMediaIds = [...currentMedia, ...tempMediaIds];
 
-    newTweets[tweetIndex] = {
-      ...newTweets[tweetIndex],
+    newPosts[postIndex] = {
+      ...newPosts[postIndex],
       media: {
         mediaIds: optimisticMediaIds,
-        taggedUsers: tweet.media?.taggedUsers || {},
-        descriptions: tweet.media?.descriptions || {},
+        taggedUsers: post.media?.taggedUsers || {},
+        descriptions: post.media?.descriptions || {},
       },
     };
 
@@ -1007,7 +1045,7 @@ export default function PlayGround({
     // Update UI optimistically
     const newThreadContent: Content = {
       ...threadContent,
-      posts: newTweets,
+      posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
     };
 
     setThreadContent(newThreadContent);
@@ -1067,18 +1105,22 @@ export default function PlayGround({
         }
       });
 
-      const finalTweets = [...threadContent.posts];
+      const finalPosts = [
+        ...(((threadContent.posts as Record<string, ContentPost[]>)[
+          draftType || "twitter"
+        ] ?? []) as ContentPost[]),
+      ];
       const finalMediaIds = optimisticMediaIds.map((id) => {
         const match = mediaIds.find((item) => item.tempId === id);
         return match && match.realId && !match.error ? match.realId : id;
       });
 
-      finalTweets[tweetIndex] = {
-        ...finalTweets[tweetIndex],
+      finalPosts[postIndex] = {
+        ...finalPosts[postIndex],
         media: {
           mediaIds: finalMediaIds,
-          taggedUsers: tweet.media?.taggedUsers || {},
-          descriptions: tweet.media?.descriptions || {},
+          taggedUsers: post.media?.taggedUsers || {},
+          descriptions: post.media?.descriptions || {},
         },
       };
 
@@ -1090,7 +1132,10 @@ export default function PlayGround({
 
       const newThreadContent: Content = {
         ...threadContent,
-        posts: finalTweets,
+        posts: {
+          ...threadContent.posts,
+          [draftType || "twitter"]: finalPosts,
+        },
       };
 
       setThreadContent(newThreadContent);
@@ -1103,7 +1148,7 @@ export default function PlayGround({
 
   // ================== Media Management (Continued) ==================
 
-  const handleRemoveMedia = async (tweetIndex: number, mediaIndex: number) => {
+  const handleRemoveMedia = async (postIndex: number, mediaIndex: number) => {
     if (threadContent.status === "pending_approval") {
       toast.error(
         "This content has been submitted for approval and cannot be edited."
@@ -1111,30 +1156,34 @@ export default function PlayGround({
       return;
     }
 
-    const newTweets = [...threadContent.posts];
-    const tweet = newTweets[tweetIndex];
+    const newPosts = [
+      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? []) as ContentPost[]),
+    ];
+    const post = newPosts[postIndex];
 
-    if (!tweet.media || !tweet.media.mediaIds?.length) return;
+    if (!post.media || !post.media.mediaIds?.length) return;
 
-    const mediaIdToRemove = tweet.media.mediaIds[mediaIndex];
+    const mediaIdToRemove = post.media.mediaIds[mediaIndex];
 
     if (mediaIdToRemove.startsWith("temp-")) {
       // Remove temp ID (failed upload)
-      const updatedMediaIds = tweet.media.mediaIds.filter(
+      const updatedMediaIds = post.media.mediaIds.filter(
         (_, i) => i !== mediaIndex
       );
 
-      newTweets[tweetIndex] = {
-        ...newTweets[tweetIndex],
+      newPosts[postIndex] = {
+        ...newPosts[postIndex],
         media: {
-          ...tweet.media,
+          ...post.media,
           mediaIds: updatedMediaIds,
         },
       };
 
       const newThreadContent: Content = {
         ...threadContent,
-        posts: newTweets,
+        posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
       };
 
       setThreadContent(newThreadContent);
@@ -1170,18 +1219,18 @@ export default function PlayGround({
         // Remove from IndexedDB
         await removeMediaFile(mediaIdToRemove);
 
-        // Update tweet
-        const updatedMediaIds = tweet.media.mediaIds.filter(
+        // Update post
+        const updatedMediaIds = post.media.mediaIds.filter(
           (_, i) => i !== mediaIndex
         );
 
         const { [mediaIdToRemove]: _, ...remainingTaggedUsers } =
-          tweet.media.taggedUsers || {};
+          post.media.taggedUsers || {};
         const { [mediaIdToRemove]: __, ...remainingDescriptions } =
-          tweet.media.descriptions || {};
+          post.media.descriptions || {};
 
-        newTweets[tweetIndex] = {
-          ...newTweets[tweetIndex],
+        newPosts[postIndex] = {
+          ...newPosts[postIndex],
           media: {
             mediaIds: updatedMediaIds,
             taggedUsers: remainingTaggedUsers,
@@ -1191,7 +1240,10 @@ export default function PlayGround({
 
         const newThreadContent: Content = {
           ...threadContent,
-          posts: newTweets,
+          posts: {
+            ...threadContent.posts,
+            [draftType || "twitter"]: newPosts,
+          },
         };
 
         setThreadContent(newThreadContent);
@@ -1207,9 +1259,12 @@ export default function PlayGround({
     }
   };
 
-  const handleRetryUpload = async (tweetIndex: number, mediaIndex: number) => {
-    const mediaId =
-      threadContent.posts[tweetIndex].media?.mediaIds?.[mediaIndex];
+  const handleRetryUpload = async (postIndex: number, mediaIndex: number) => {
+    const mediaId = (
+      ((threadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? []) as ContentPost[]
+    )[postIndex].media?.mediaIds?.[mediaIndex];
     if (!mediaId || !mediaId.startsWith("temp-")) return;
 
     const fileInput = document.createElement("input");
@@ -1242,15 +1297,19 @@ export default function PlayGround({
         await storeMediaFile(data.id, files[0]);
 
         // Update with real ID
-        const newTweets = [...threadContent.posts];
-        const currentMediaIds = newTweets[tweetIndex].media?.mediaIds || [];
+        const newPosts = [
+          ...(((threadContent.posts as Record<string, ContentPost[]>)[
+            draftType || "twitter"
+          ] ?? []) as ContentPost[]),
+        ];
+        const currentMediaIds = newPosts[postIndex].media?.mediaIds || [];
         const newMediaIds = [...currentMediaIds];
         newMediaIds[mediaIndex] = data.id;
 
-        newTweets[tweetIndex] = {
-          ...newTweets[tweetIndex],
+        newPosts[postIndex] = {
+          ...newPosts[postIndex],
           media: {
-            ...newTweets[tweetIndex].media!,
+            ...newPosts[postIndex].media!,
             mediaIds: newMediaIds,
           },
         };
@@ -1263,7 +1322,10 @@ export default function PlayGround({
 
         const newThreadContent: Content = {
           ...threadContent,
-          posts: newTweets,
+          posts: {
+            ...threadContent.posts,
+            [draftType || "twitter"]: newPosts,
+          },
         };
 
         setThreadContent(newThreadContent);
@@ -1296,36 +1358,40 @@ export default function PlayGround({
       return;
     }
 
-    const newTweets = [...threadContent.posts];
+    const newPosts = [
+      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? []) as ContentPost[]),
+    ];
 
-    // Update current tweet with content before cursor
-    newTweets[index] = {
-      ...newTweets[index],
+    // Update current post with content before cursor
+    newPosts[index] = {
+      ...newPosts[index],
       content: beforeCursor,
     };
 
-    // Create new tweet with content after cursor
-    const newTweetId = `tweet-${uuidv4()}`;
-    const newTweet: ContentPost = {
-      id: newTweetId,
+    // Create new post with content after cursor
+    const newPostId = `post-${uuidv4()}`;
+    const newPost: ContentPost = {
+      id: newPostId,
       content: afterCursor,
       media: { mediaIds: [] },
       position: index + 1,
     };
 
-    newTweets.splice(index + 1, 0, newTweet);
+    newPosts.splice(index + 1, 0, newPost);
 
-    // Update positions for all tweets after the split
-    for (let i = index + 1; i < newTweets.length; i++) {
-      newTweets[i] = {
-        ...newTweets[i],
+    // Update positions for all posts after the split
+    for (let i = index + 1; i < newPosts.length; i++) {
+      newPosts[i] = {
+        ...newPosts[i],
         position: i,
       };
     }
 
     const newThreadContent: Content = {
       ...threadContent,
-      posts: newTweets,
+      posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
     };
 
     setThreadContent(newThreadContent);
@@ -1350,7 +1416,11 @@ export default function PlayGround({
       const prevTextarea = textareaRefs.current[index - 1];
       if (prevTextarea) {
         prevTextarea.focus();
-        const contentLength = threadContent.posts[index - 1].content.length;
+        const contentLength = (
+          ((threadContent.posts as Record<string, ContentPost[]>)[
+            draftType || "twitter"
+          ] ?? []) as ContentPost[]
+        )[index - 1].content.length;
         prevTextarea.setSelectionRange(contentLength, contentLength);
         setCurrentlyEditedPost(index - 1);
       }
@@ -1358,7 +1428,15 @@ export default function PlayGround({
   };
 
   const handleNavigateDown = (index: number) => {
-    if (index < threadContent.posts.length - 1) {
+    if (
+      index <
+      (
+        ((threadContent.posts as Record<string, ContentPost[]>)[
+          draftType || "twitter"
+        ] ?? []) as ContentPost[]
+      ).length -
+        1
+    ) {
       const nextTextarea = textareaRefs.current[index + 1];
       if (nextTextarea) {
         nextTextarea.focus();
@@ -1373,30 +1451,34 @@ export default function PlayGround({
       return;
     }
 
-    const newTweets = [...threadContent.posts];
-    const previousContent = newTweets[index - 1].content;
-    const currentContent = newTweets[index].content;
+    const newPosts = [
+      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? []) as ContentPost[]),
+    ];
+    const previousContent = newPosts[index - 1].content;
+    const currentContent = newPosts[index].content;
 
     // Merge content
-    newTweets[index - 1] = {
-      ...newTweets[index - 1],
+    newPosts[index - 1] = {
+      ...newPosts[index - 1],
       content: previousContent + currentContent,
     };
 
-    // Remove current tweet
-    newTweets.splice(index, 1);
+    // Remove current post
+    newPosts.splice(index, 1);
 
     // Update positions
-    for (let i = index - 1; i < newTweets.length; i++) {
-      newTweets[i] = {
-        ...newTweets[i],
+    for (let i = index - 1; i < newPosts.length; i++) {
+      newPosts[i] = {
+        ...newPosts[i],
         position: i,
       };
     }
 
     const newThreadContent: Content = {
       ...threadContent,
-      posts: newTweets,
+      posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
     };
 
     setThreadContent(newThreadContent);
@@ -1426,24 +1508,28 @@ export default function PlayGround({
     mediaId: string,
     users: TaggedUser[]
   ) => {
-    const newTweets = [...threadContent.posts];
-    const tweetIndex = currentlyEditedPost;
+    const newPosts = [
+      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? []) as ContentPost[]),
+    ];
+    const postIndex = currentlyEditedPost;
 
-    newTweets[tweetIndex] = {
-      ...newTweets[tweetIndex],
+    newPosts[postIndex] = {
+      ...newPosts[postIndex],
       media: {
-        mediaIds: newTweets[tweetIndex].media?.mediaIds || [],
+        mediaIds: newPosts[postIndex].media?.mediaIds || [],
         taggedUsers: {
-          ...(newTweets[tweetIndex].media?.taggedUsers || {}),
+          ...(newPosts[postIndex].media?.taggedUsers || {}),
           [mediaId]: users,
         },
-        descriptions: newTweets[tweetIndex].media?.descriptions || {},
+        descriptions: newPosts[postIndex].media?.descriptions || {},
       },
     };
 
     const newThreadContent: Content = {
       ...threadContent,
-      posts: newTweets,
+      posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
     };
 
     setThreadContent(newThreadContent);
@@ -1457,16 +1543,20 @@ export default function PlayGround({
   const handleUpdateDescriptions = async (descriptions: {
     [mediaId: string]: string;
   }) => {
-    const newTweets = [...threadContent.posts];
-    const tweetIndex = currentlyEditedPost;
+    const newPosts = [
+      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? []) as ContentPost[]),
+    ];
+    const postIndex = currentlyEditedPost;
 
-    newTweets[tweetIndex] = {
-      ...newTweets[tweetIndex],
+    newPosts[postIndex] = {
+      ...newPosts[postIndex],
       media: {
-        mediaIds: newTweets[tweetIndex].media?.mediaIds || [],
-        taggedUsers: newTweets[tweetIndex].media?.taggedUsers || {},
+        mediaIds: newPosts[postIndex].media?.mediaIds || [],
+        taggedUsers: newPosts[postIndex].media?.taggedUsers || {},
         descriptions: {
-          ...(newTweets[tweetIndex].media?.descriptions || {}),
+          ...(newPosts[postIndex].media?.descriptions || {}),
           ...descriptions,
         },
       },
@@ -1474,7 +1564,7 @@ export default function PlayGround({
 
     const newThreadContent: Content = {
       ...threadContent,
-      posts: newTweets,
+      posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
     };
 
     setThreadContent(newThreadContent);
@@ -1495,7 +1585,7 @@ export default function PlayGround({
       crossPostingSettings?: any;
     }
   ) => {
-    if (!validateTweets()) return;
+    if (!validatePosts()) return;
 
     try {
       // Get current social account
@@ -1544,7 +1634,14 @@ export default function PlayGround({
       markContentAsSaved(scheduledThread);
 
       // Show success message
-      const postType = threadContent.posts.length > 1 ? "thread" : "post";
+      const postType =
+        (
+          (threadContent.posts as Record<string, ContentPost[]>)[
+            draftType || "twitter"
+          ] ?? []
+        ).length > 1
+          ? "thread"
+          : "post";
       toast.success(
         `${postType} scheduled successfully for ${format(scheduledDate, "MMM d, h:mm a")}`
       );
@@ -1596,11 +1693,15 @@ export default function PlayGround({
       // Prepare media content for each post
       const mediaContent: { [postId: string]: string[] } = {};
 
-      for (const post of contentToPublish.posts) {
+      const publishPosts: ContentPost[] =
+        (contentToPublish.posts as Record<string, ContentPost[]>)[
+          draftType || "twitter"
+        ] ?? [];
+      for (const post of publishPosts) {
         if (post.media?.mediaIds && post.media.mediaIds.length > 0) {
           try {
             const mediaData = await Promise.all(
-              post.media.mediaIds.map(async (mediaId) => {
+              post.media.mediaIds.map(async (mediaId: string) => {
                 const mediaFile = await getMediaFile(mediaId);
                 return mediaFile || "";
               })
@@ -1669,17 +1770,20 @@ export default function PlayGround({
   const handleRepurpose = async () => {
     const newThreadId = `thread-${uuidv4()}`;
     const threadTeamId = threadContent.teamId || selectedTeamId || undefined;
-
-    const repurposedTweets = threadContent.posts.map((tweet, index) => ({
-      ...tweet,
-      position: index,
-    }));
-
+    const repurposePosts: ContentPost[] =
+      (threadContent.posts as Record<string, ContentPost[]>)[
+        draftType || "twitter"
+      ] ?? [];
+    const repurposedPosts = repurposePosts.map(
+      (post: ContentPost, index: number) => ({
+        ...post,
+        position: index,
+      })
+    );
     const repurposedThread: Content = {
       id: newThreadId,
       socialAccountId: "",
-      provider: "twitter",
-      posts: repurposedTweets,
+      posts: { [draftType || "twitter"]: repurposedPosts },
       status: "draft",
       teamId: threadTeamId,
       scheduledFor: undefined,
@@ -1692,9 +1796,7 @@ export default function PlayGround({
       createdAt: new Date(),
       updatedAt: new Date(),
     };
-
     await saveDraft(repurposedThread, true);
-
     hideEditor();
     setActiveTab("drafts");
     refreshSidebar();
@@ -1702,18 +1804,32 @@ export default function PlayGround({
 
   // ================== Render Helpers ==================
 
-  const tweetsWithUniqueIds = threadContent.posts.map((tweet, index) => ({
-    ...tweet,
-    id: tweet.id || `${uuidv4()}-${index}`,
-  }));
-
-  const isContentEmpty = threadContent.posts.every(
-    (tweet) =>
-      !tweet.content.trim() &&
-      (!tweet.media?.mediaIds || tweet.media.mediaIds.length === 0)
+  // DEBUG: Log threadContent and posts before rendering
+  const postsRaw = (threadContent.posts as Record<string, ContentPost[]>)[
+    draftType || "twitter"
+  ];
+  const posts: ContentPost[] = Array.isArray(postsRaw) ? postsRaw : [];
+  console.log(
+    "[Editor] Rendering posts:",
+    posts,
+    "threadContent.posts:",
+    threadContent.posts,
+    "draftType:",
+    draftType
   );
 
-  const isThread = threadContent.posts.length > 1;
+  const postsWithUniqueIds = posts.map(
+    (post: ContentPost, index: number) => ({
+      ...post,
+      id: post.id || `${uuidv4()}-${index}`,
+    })
+  );
+  const isContentEmpty = posts.every(
+    (post: ContentPost) =>
+      !post.content.trim() &&
+      (!post.media?.mediaIds || post.media.mediaIds.length === 0)
+  );
+  const isMultiPost = posts.length > 1;
 
   // Helper to get team owner's social account from socialAccountTeamMemberships
   const getTeamOwnerSocialAccount = () => {
@@ -1800,7 +1916,7 @@ export default function PlayGround({
     visible: boolean;
     x: number;
     y: number;
-    tweetIndex: number;
+    postIndex: number;
     buttonEl?: HTMLButtonElement | null;
     type: string;
   } | null>(null);
@@ -1812,7 +1928,7 @@ export default function PlayGround({
     const handleClick = (e: MouseEvent) => {
       // If click is outside the menu and sparkles button, close
       const menu = document.getElementById("editor-context-menu");
-      const sparklesBtn = sparklesButtonRefs.current[contextMenu.tweetIndex];
+      const sparklesBtn = sparklesButtonRefs.current[contextMenu.postIndex];
       if (
         menu &&
         !menu.contains(e.target as Node) &&
@@ -1952,7 +2068,7 @@ export default function PlayGround({
                   threadContent.requiresApproval
                     ? "This draft requires approval and cannot be scheduled."
                     : !isValidToPublish
-                      ? "Tweet content exceeds character limit"
+                      ? "Post content exceeds character limit"
                       : !hasTwitterConnected
                         ? "Connect your Twitter account to schedule posts"
                         : !canUserPublish
@@ -1979,7 +2095,7 @@ export default function PlayGround({
                   threadContent.requiresApproval
                     ? "This draft requires approval and cannot be published."
                     : !isValidToPublish
-                      ? "Tweet content exceeds character limit"
+                      ? "Post content exceeds character limit"
                       : !hasTwitterConnected
                         ? "Connect your Twitter account to publish posts"
                         : !canUserPublish
@@ -2063,7 +2179,7 @@ export default function PlayGround({
                 threadContent.requiresApproval
                   ? "This draft requires approval and cannot be published."
                   : !isValidToPublish
-                    ? "Tweet content exceeds character limit"
+                    ? "Post content exceeds character limit"
                     : !hasTwitterConnected
                       ? "Connect your Twitter account to publish posts"
                       : !canUserPublish
@@ -2078,25 +2194,32 @@ export default function PlayGround({
         </div>
       </div>
 
-      {/* Tweet Content */}
+      {/* Post Content */}
       <div className="bg-gray-900 rounded-lg">
-        {tweetsWithUniqueIds.map((tweet, index) => (
+        {postsWithUniqueIds.map((post, index) => (
           <div
-            key={tweet.id}
+            key={post.id}
             className={`relative p-2 sm:p-4 ${
               threadContent.status === "pending_approval" ? "opacity-80" : ""
             }`}
           >
-            {/* Thread line - only show if more than one tweet */}
-            {isThread && index < threadContent.posts.length - 1 && (
-              <div
-                className="absolute left-8 sm:left-10 w-0.5 bg-gray-800"
-                style={{
-                  top: "4rem",
-                  bottom: "-1rem",
-                }}
-              />
-            )}
+            {/* Thread line - only show if more than one post */}
+            {isMultiPost &&
+              index <
+                (
+                  ((threadContent.posts as Record<string, ContentPost[]>)[
+                    draftType || "twitter"
+                  ] ?? []) as ContentPost[]
+                ).length -
+                  1 && (
+                <div
+                  className="absolute left-8 sm:left-10 w-0.5 bg-gray-800"
+                  style={{
+                    top: "4rem",
+                    bottom: "-1rem",
+                  }}
+                />
+              )}
 
             <div className="flex gap-2 sm:gap-3">
               {/* Avatar - shows team creator's avatar when team is selected */}
@@ -2134,8 +2257,13 @@ export default function PlayGround({
                     </span>
                   </div>
 
-                  {/* 3-dot menu button for tweet-level actions */}
-                  {(threadContent.posts.length > 1 || index === 0) &&
+                  {/* 3-dot menu button for post-level actions */}
+                  {((
+                    (threadContent.posts as Record<string, ContentPost[]>)[
+                      draftType || "twitter"
+                    ] ?? []
+                  ).length > 1 ||
+                    index === 0) &&
                     activeTab === "drafts" && (
                       <button
                         onClick={(e) => {
@@ -2146,13 +2274,13 @@ export default function PlayGround({
                             visible: true,
                             x: rect.left + window.scrollX,
                             y: rect.bottom + window.scrollY,
-                            tweetIndex: index,
+                            postIndex: index,
                             buttonEl: e.currentTarget as HTMLButtonElement,
-                            type: "tweet", // distinguish menu type
+                            type: "post", // distinguish menu type
                           });
                         }}
                         className="p-1.5 sm:p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white"
-                        aria-label="Show tweet options"
+                        aria-label="Show post options"
                         type="button"
                       >
                         <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -2169,11 +2297,11 @@ export default function PlayGround({
 
                 {/* Mention input */}
                 <MentionInput
-                  value={tweet.content}
+                  value={post.content}
                   onFocus={() => setCurrentlyEditedPost(index)}
                   onChange={(value) => {
                     if (activeTab === "drafts") {
-                      handleTweetChange(index, value);
+                      handlePostChange(index, value);
                     }
                   }}
                   placeholder={
@@ -2204,12 +2332,12 @@ export default function PlayGround({
                 />
 
                 {/* Media Preview */}
-                {tweet.media?.mediaIds &&
-                  Array.isArray(tweet.media.mediaIds) &&
-                  tweet.media.mediaIds.length > 0 && (
+                {post.media?.mediaIds &&
+                  Array.isArray(post.media.mediaIds) &&
+                  post.media.mediaIds.length > 0 && (
                     <div className="mt-2 w-full">
                       <MediaPreview
-                        mediaIds={tweet.media.mediaIds}
+                        mediaIds={post.media.mediaIds}
                         onRemove={(mediaIndex) => {
                           activeTab === "scheduled"
                             ? undefined
@@ -2225,8 +2353,8 @@ export default function PlayGround({
                           if (activeTab !== "drafts") return;
                           handleUpdateDescriptions(descriptions);
                         }}
-                        taggedUsers={tweet.media.taggedUsers || {}}
-                        descriptions={tweet.media.descriptions || {}}
+                        taggedUsers={post.media.taggedUsers || {}}
+                        descriptions={post.media.descriptions || {}}
                         uploadStatus={mediaUploadStatus}
                         onRetryUpload={(mediaIndex) =>
                           handleRetryUpload(index, mediaIndex)
@@ -2246,15 +2374,17 @@ export default function PlayGround({
                   >
                     <ThreadPosition
                       position={index + 1}
-                      totalTweets={threadContent.posts.length}
+                      totalTweets={
+                        ((threadContent.posts as Record<string, ContentPost[]>)[draftType || "twitter"] ?? []).length
+                      }
                     />
                     <CharacterCount
-                      content={tweet.content}
+                      content={post.content}
                       isVerified={teamAwareVerifiedType !== null}
                     />
                     <MediaUpload
                       onUpload={(files) => handleMediaUpload(index, files)}
-                      maxFiles={4 - (tweet.media?.mediaIds?.length || 0)}
+                      maxFiles={4 - (post.media?.mediaIds?.length || 0)}
                       disabled={activeTab !== "drafts"}
                     />
 
@@ -2265,7 +2395,7 @@ export default function PlayGround({
                         }
                       >
                         <AddTweetButton
-                          onClick={() => addTweetToThread(index)}
+                          onClick={() => addPostToThread(index)}
                         />
                       </div>
                     )}
@@ -2282,7 +2412,7 @@ export default function PlayGround({
                           visible: true,
                           x: rect.left + window.scrollX,
                           y: rect.bottom + window.scrollY,
-                          tweetIndex: index,
+                          postIndex: index,
                           buttonEl: e.currentTarget as HTMLButtonElement,
                           type: "ai", // distinguish menu type
                         });
@@ -2323,13 +2453,7 @@ export default function PlayGround({
         />
       </div>
 
-      {/* Debug Component - Remove in production */}
-      {/* {process.env.NODE_ENV === "development" && <TeamSocialAccountDebug />} */}
-
-      {/* ================== Modals ================== */}
-
-      {/* Thread Preview Modal */}
-      {/* Remove the showPreview modal logic from here, as it will be controlled from PowerTab */}
+     
 
       {/* Scheduler Modal */}
       <SchedulePickerModal
@@ -2352,6 +2476,7 @@ export default function PlayGround({
         content={threadContent}
         isLoading={publishingStatus === "publishing"}
         hasExtendedCharacters={getCurrentSubscriptionType() !== "None"}
+        platform={draftType || "twitter"}
       />
 
       {/* Publishing Modal */}
@@ -2363,7 +2488,7 @@ export default function PlayGround({
         }}
         status={publishingStatus || "publishing"}
         error={publishingError || undefined}
-        isThread={isThread}
+        isThread={isMultiPost}
       />
 
       {/* Submission Modal */}
@@ -2385,8 +2510,8 @@ export default function PlayGround({
           localStorage.setItem("twitter-connect-reminder-disabled", "true");
           setShowConnectTwitterModal(false);
         }}
-        characterCount={threadContent.posts.reduce(
-          (total, tweet) => total + tweet.content.length,
+        characterCount={posts.reduce(
+          (total: number, post: ContentPost) => total + post.content.length,
           0
         )}
       />
@@ -2467,7 +2592,7 @@ export default function PlayGround({
                   label="Delete post"
                   danger
                   onClick={() => {
-                    handleDeleteTweet(contextMenu.tweetIndex);
+                    handleDeletePost(contextMenu.postIndex);
                     setContextMenu(null);
                   }}
                 />

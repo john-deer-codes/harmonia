@@ -1,4 +1,4 @@
-// app/content/editor/twitter/page.tsx
+// app/content/editor/page.tsx
 
 "use client";
 
@@ -27,7 +27,7 @@ import { v4 as uuidv4 } from "uuid";
 import { draftStorage } from "@/utils/localStorage";
 import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
 import { EmojiProvider } from "@/components/editor/context/EmojiContext";
-import { DraftStatus } from "@/types/drafts";
+import { DraftStatus } from "@prisma/client";
 
 function TwitterEditorContent() {
   const {
@@ -225,13 +225,23 @@ function TwitterEditorContent() {
         const newDraft: import("@/types/drafts").Content = {
           id: newDraftId,
           socialAccountId: firstTwitterAccount.id,
-          provider: "twitter",
-          posts: guestDraft.posts.map((post, idx) => ({
-            id: `post-${uuidv4()}`,
-            content: post.content,
-            media: post.media ? { ...post.media } : { mediaIds: [] },
-            position: idx,
-          })),
+          posts: {
+            twitter: (
+              (
+                guestDraft.posts as Record<
+                  string,
+                  import("@/types/drafts").ContentPost[]
+                >
+              ).twitter ?? []
+            ).map(
+              (post: import("@/types/drafts").ContentPost, idx: number) => ({
+                id: `post-${uuidv4()}`,
+                content: post.content,
+                media: post.media ? { ...post.media } : { mediaIds: [] },
+                position: idx,
+              })
+            ),
+          },
           status: "draft" as DraftStatus,
           teamId: firstTeamId,
           scheduledFor: undefined,
@@ -366,7 +376,7 @@ function TwitterEditorContent() {
               <div className="max-w-4xl mx-auto pt-5 p-4 pb-40">
                 <PlayGround
                   draftId={editorState.selectedDraftId}
-                  draftType={editorState.selectedDraftType}
+                  draftType={editorState.selectedDraftType as string | null}
                 />
               </div>
             </div>

@@ -210,7 +210,7 @@ export async function handleOAuth2Callback(request: NextRequest) {
     const sessionState = session.get("state");
 
     // We'll get the return URL from the state data later in the flow
-    let returnUrl = "/content/editor/twitter"; // Default fallback
+    let returnUrl = "/content/editor"; // Default fallback
 
     if (!codeVerifier || !state || !sessionState || !code) {
       console.error(
@@ -279,7 +279,6 @@ export async function handleOAuth2Callback(request: NextRequest) {
 
     // Get user data
     const loggedClient = new TwitterApi(oauth2AccessToken);
- 
 
     const resp = await loggedClient.v2.get("users/me", {
       "user.fields": [

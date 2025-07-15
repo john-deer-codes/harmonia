@@ -549,7 +549,7 @@ export default function CampaignMarketplace() {
       });
       if (response && response.draftId) {
         const contentId = response.draftId;
-        router.push(`/content/editor/twitter?content=${contentId}`);
+        router.push(`/content/editor?content=${contentId}`);
       }
     } else {
       // For approval-based campaigns, go to application form

@@ -319,7 +319,7 @@ const TweetTemplatesPage = () => {
       await draftStorage.saveContent(content, true);
 
       // Navigate to compose page with the content ID
-      router.push(`/content/editor/twitter?content=${content.id}`);
+      router.push(`/content/editor?content=${content.id}`);
     } catch (error) {
       console.error("Failed to save template:", error);
       const errorMessage =
