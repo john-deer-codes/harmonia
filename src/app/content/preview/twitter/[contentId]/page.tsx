@@ -107,6 +107,7 @@ const TypefullyPreview = () => {
           data = await res.json();
         }
 
+        console.dir(data, { depth: null });
         const { draft, author } = data;
         setThreadPosts(
           generateThreadPosts({
@@ -117,11 +118,9 @@ const TypefullyPreview = () => {
                 ? `@${author.handle}`
                 : "",
             avatar: author.profileImageUrl || author.profileUrl || "",
-            contents: Array.isArray(draft.content)
-              ? draft.content.map((p: any) => p.content)
-              : Array.isArray(draft.posts)
-                ? draft.posts.map((p: any) => p.content)
-                : [],
+            contents: Array.isArray(draft.content.twitter)
+              ? draft.content.twitter.map((p: any) => p.content)
+              : [],
             verified: author.verified || false,
             verifiedType: author.verifiedType || "",
           })

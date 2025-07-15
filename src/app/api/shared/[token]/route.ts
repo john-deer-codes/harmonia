@@ -175,7 +175,7 @@ export async function GET(
                 },
               },
             },
-            content_approval: true,
+            draft_team_posts: true, // include all team posts for this draft
           },
         },
         comments: {
@@ -219,80 +219,107 @@ export async function GET(
       });
     }
 
-    // console.dir(sharedDraft, { depth: null });
+    // Helper: get tags/checklist/approval from correct place
+    const draft = sharedDraft.draft;
+    let tags = [];
+    let checklist = [];
+    let approval = null;
+    let revisionInfo = null;
+    let status = (draft as any).status;
+    let metadata = (draft as any).metadata || {};
+    // If this is a team draft, use the first draft_team_post (or match by team if needed)
+    let draftTeamPost =
+      Array.isArray((draft as any).draft_team_posts) &&
+      (draft as any).draft_team_posts.length > 0
+        ? (draft as any).draft_team_posts[0]
+        : null;
+    if (draftTeamPost) {
+      // Team draft: tags/checklist/approval/status/metadata from draft_team_post
+      let teamMeta = draftTeamPost.metadata;
+      if (typeof teamMeta === "string") {
+        try {
+          teamMeta = JSON.parse(teamMeta);
+        } catch {
+          teamMeta = {};
+        }
+      }
+      tags = (teamMeta && teamMeta.tags) || [];
+      checklist = (teamMeta && teamMeta.checklist) || [];
+      approval = draftTeamPost.approvalId || null; // Only the id, unless you include more
+      status = draftTeamPost.status;
+      metadata = teamMeta || {};
+      // No approval object, just id
+    } else {
+      // Personal draft: tags/checklist/metadata from draft.metadata
+      let meta = (draft as any).metadata;
+      if (typeof meta === "string") {
+        try {
+          meta = JSON.parse(meta);
+        } catch {
+          meta = {};
+        }
+      }
+      tags = (meta && meta.tags) || [];
+      checklist = (meta && meta.checklist) || [];
+      metadata = meta || {};
+    }
 
     // Build teamInfo using creator's team social account details if slotId exists
     let teamInfo = null;
-    if (sharedDraft.draft.slot && sharedDraft.draft.slotId) {
+    if (draft.slot && draft.slotId) {
       teamInfo = {
         owner: {
-          displayName: sharedDraft.draft.slot?.team.owner.displayName,
-          username: sharedDraft.draft.slot?.team.owner.username,
-          profileImageUrl: sharedDraft.draft.slot?.team.owner.profileImageUrl,
-          provider: sharedDraft.draft.slot?.team.owner.provider,
-          verifiedType: (sharedDraft.draft.slot?.team.owner.metadata as any)
+          displayName: draft.slot?.team.owner.displayName,
+          username: draft.slot?.team.owner.username,
+          profileImageUrl: draft.slot?.team.owner.profileImageUrl,
+          provider: draft.slot?.team.owner.provider,
+          verifiedType: (draft.slot?.team.owner.metadata as any)?.verifiedType,
+        },
+      };
+    } else if (draft.campaignId) {
+      teamInfo = {
+        owner: {
+          displayName: draft.campaign?.owner.owner.displayName,
+          username: draft.campaign?.owner.owner.username,
+          profileImageUrl: draft.campaign?.owner.owner.profileImageUrl,
+          provider: draft.campaign?.owner.owner.provider,
+          verifiedType: (draft.campaign?.owner.owner.metadata as any)
             ?.verifiedType,
         },
       };
-    } else if (sharedDraft.draft.campaignId) {
-      teamInfo = {
-        owner: {
-          displayName: sharedDraft.draft.campaign?.owner.owner.displayName,
-          username: sharedDraft.draft.campaign?.owner.owner.username,
-          profileImageUrl:
-            sharedDraft.draft.campaign?.owner.owner.profileImageUrl,
-          provider: sharedDraft.draft.campaign?.owner.owner.provider,
-          verifiedType: (
-            sharedDraft.draft.campaign?.owner.owner.metadata as any
-          )?.verifiedType,
-        },
-      };
-    } else if (sharedDraft.draft.team && sharedDraft.draft.team.owner) {
+    } else if (draft.team && draft.team.owner) {
       // Fallback to the draft's team owner
       teamInfo = {
         owner: {
-          displayName: sharedDraft.draft.team.owner.displayName,
-          username: sharedDraft.draft.team.owner.username,
-          profileImageUrl: sharedDraft.draft.team.owner.profileImageUrl,
-          provider: sharedDraft.draft.team.owner.provider,
-          verifiedType: (sharedDraft.draft.team.owner.metadata as any)
-            ?.verifiedType,
+          displayName: draft.team.owner.displayName,
+          username: draft.team.owner.username,
+          profileImageUrl: draft.team.owner.profileImageUrl,
+          provider: draft.team.owner.provider,
+          verifiedType: (draft.team.owner.metadata as any)?.verifiedType,
         },
-      };
-    }
-
-    // Prepare response data
-    let revisionInfo = null;
-    if (sharedDraft.draft.content_approval) {
-      revisionInfo = {
-        revisionsUsed: sharedDraft.draft.content_approval.revisionsUsed || 0,
-        maxRevisions:
-          sharedDraft.draft.campaign?.maxRevisions ||
-          sharedDraft.draft.slot?.maxRevisions ||
-          0,
       };
     }
 
     const responseData = {
       draft: {
-        id: sharedDraft.draft.id,
-        content: sharedDraft.draft.content,
-        provider: sharedDraft.draft.provider,
-        createdAt: sharedDraft.draft.createdAt,
-        updatedAt: sharedDraft.draft.updatedAt,
-        tags: sharedDraft.draft.tags,
-        status: sharedDraft.draft.status,
-        campaign: sharedDraft.draft.campaign,
-        slot: sharedDraft.draft.slot,
-        teamId: sharedDraft.draft.teamId,
+        id: draft.id,
+        content: draft.content,
+        createdAt: draft.createdAt,
+        updatedAt: draft.updatedAt,
+        tags,
+        checklist,
+        status,
+        campaign: draft.campaign,
+        slot: draft.slot,
+        teamId: draft.teamId,
+        metadata,
       },
       author: {
-        displayName: sharedDraft.draft.socialAccount.displayName,
-        username: sharedDraft.draft.socialAccount.username,
-        profileImageUrl: sharedDraft.draft.socialAccount.profileImageUrl,
-        provider: sharedDraft.draft.socialAccount.provider,
-        verifiedType: (sharedDraft.draft.socialAccount.metadata as any)
-          .verifiedType,
+        displayName: draft.socialAccount.displayName,
+        username: draft.socialAccount.username,
+        profileImageUrl: draft.socialAccount.profileImageUrl,
+        provider: draft.socialAccount.provider,
+        verifiedType: (draft.socialAccount.metadata as any).verifiedType,
       },
       team: teamInfo,
       share: {
@@ -314,13 +341,13 @@ export async function GET(
       canComment: accessResult.permissions.canComment,
       expiresAt: sharedDraft.expiresAt,
       // Additional fields for approval workflows
-      creatorId: sharedDraft.draft.socialAccountId,
+      creatorId: draft.socialAccountId,
       buyerId: null, // TODO: Add when auction system is connected
       slotId: sharedDraft.slotId,
-      campaignId: sharedDraft.draft.campaignId,
-      campaignOwnerId: sharedDraft.draft.campaign?.ownerTeamId || null,
+      campaignId: draft.campaignId,
+      campaignOwnerId: draft.campaign?.ownerTeamId || null,
       campaignCreatorId: null, // TODO: Add when campaign system is connected
-      comments: sharedDraft.comments.map((comment) => ({
+      comments: sharedDraft.comments.map((comment: any) => ({
         id: comment.id,
         content: comment.content,
         authorName: comment.authorName,
@@ -336,8 +363,6 @@ export async function GET(
       })),
       revisionInfo,
     };
-
-    // console.dir(responseData, { depth: null });
 
     return NextResponse.json(responseData);
   } catch (error) {

@@ -1048,7 +1048,13 @@ const ContentManagementPage = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {content.data.map((item, index) => {
-              const PlatformIcon = getPlatformIcon(item.thread.provider || "");
+              const postPlatforms = Object.keys(item.thread.posts);
+              const mainPlatform = postPlatforms[0] || "default";
+              const PlatformIcon = getPlatformIcon(mainPlatform);
+              const posts = getPostsForPlatform(
+                item.thread.posts,
+                mainPlatform
+              );
               // Get team owner info if teamId exists, else fallback to current social account
               let owner = null;
               if (item.thread.teamId) {
@@ -1068,18 +1074,33 @@ const ContentManagementPage = () => {
                 >
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center gap-2">
-                      <PlatformIcon
-                        className={cn(
-                          "h-5 w-5",
-                          getPlatformColor(item.thread.provider || "")
-                        )}
-                      />
-                      <span className="text-base font-semibold text-neutral-200">
-                        {Array.isArray(item.thread.posts) &&
-                        item.thread.posts.length > 1
-                          ? "🧵 Thread"
-                          : "💭 Post"}
-                      </span>
+                      {postPlatforms.map((platform) => {
+                        const PlatformIcon = getPlatformIcon(platform);
+                        return (
+                          <PlatformIcon
+                            key={platform}
+                            className={cn(
+                              "h-5 w-5",
+                              getPlatformColor(platform)
+                            )}
+                          />
+                        );
+                      })}
+                      {/* Only show thread/post indicator for twitter */}
+                      {(() => {
+                        const twitterPosts = getPostsForPlatform(
+                          item.thread.posts,
+                          "twitter"
+                        );
+                        if (twitterPosts.length > 0) {
+                          return (
+                            <span className="text-base font-semibold text-neutral-200">
+                              {twitterPosts.length > 1 ? "🧵" : "💭"}
+                            </span>
+                          );
+                        }
+                        return null;
+                      })()}
                       <span
                         className={cn(
                           "px-2 py-1 rounded-full text-xs font-medium",
@@ -1158,7 +1179,7 @@ const ContentManagementPage = () => {
                                         item: null,
                                       });
                                       window.open(
-                                        `/content/preview/${item.thread.provider}/${item.thread.id}`,
+                                        `/content/preview/${mainPlatform}/${item.thread.id}`,
                                         "_blank"
                                       );
                                     }
@@ -1250,7 +1271,7 @@ const ContentManagementPage = () => {
                                 canEditContent(item.thread)
                                   ? () => {
                                       window.open(
-                                        `/content/editor/${item.thread.provider}?content=${item.thread.id}`,
+                                        `/content/editor/${mainPlatform}?content=${item.thread.id}`,
                                         "_blank"
                                       );
                                       setContextMenu({
@@ -1336,34 +1357,22 @@ const ContentManagementPage = () => {
                     </div>
                     {/* Content text, now smaller */}
                     <div className="whitespace-pre-line text-sm text-neutral-200">
-                      {(() => {
-                        const posts = getPostsForPlatform(
-                          item.thread.posts,
-                          provider
-                        );
-                        return posts &&
-                          posts.length > 0 &&
-                          typeof posts[0]?.content === "string"
-                          ? posts[0].content
-                          : "";
-                      })()}
+                      {posts &&
+                      posts.length > 0 &&
+                      typeof posts[0]?.content === "string"
+                        ? posts[0].content
+                        : ""}
                     </div>
                   </div>
                   <div className="flex-1 flex flex-col gap-4">
                     <div className="flex items-start gap-4">
                       {/* +x more posts indicator on the left */}
-                      {(() => {
-                        const posts = getPostsForPlatform(
-                          item.thread.posts,
-                          provider
-                        );
-                        return posts.length > 1 ? (
-                          <p className="text-neutral-400 text-sm flex items-center">
-                            +{posts.length - 1} more post
-                            {posts.length > 2 ? "s" : ""}
-                          </p>
-                        ) : null;
-                      })()}
+                      {posts.length > 1 ? (
+                        <p className="text-neutral-400 text-sm flex items-center">
+                          +{posts.length - 1} more post
+                          {posts.length > 2 ? "s" : ""}
+                        </p>
+                      ) : null}
                       {/* Author information (right, small) */}
                       {/* This block is moved to the bottom right of the card */}
                     </div>

@@ -93,6 +93,12 @@ export default function SharedDraftPage() {
     maxRevisions: number;
   } | null>(null);
 
+  // Platform selection state
+  const [selectedPlatform, setSelectedPlatform] = useState<string>("twitter");
+  const [availablePlatforms, setAvailablePlatforms] = useState<string[]>([
+    "twitter",
+  ]);
+
   // Grab current user & social-account details from the global context
   const userAccount = useUserAccount();
   const currentSocialAccount = userAccount.getCurrentSocialAccount?.();
@@ -172,6 +178,15 @@ export default function SharedDraftPage() {
       setCampaignOwnerId(data.campaignOwnerId);
       setCampaignCreatorId(data.campaignCreatorId);
 
+      // Determine available platforms from content provider keys
+      const platforms = Object.keys(data.draft.content || {});
+      setAvailablePlatforms(platforms.length > 0 ? platforms : ["twitter"]);
+      if (platforms.includes("twitter")) {
+        setSelectedPlatform("twitter");
+      } else if (platforms.length > 0) {
+        setSelectedPlatform(platforms[0]);
+      }
+
       /*
        * Transform backend draft response into the unified `Content` shape expected by
        * the rest of the editor & viewer components. Backend currently returns the
@@ -181,7 +196,7 @@ export default function SharedDraftPage() {
         id: data.draft.id,
         socialAccountId: data.author?.id || "",
         provider: data.draft.provider,
-        posts: data.draft.content,
+        posts: data.draft.content[selectedPlatform] || [],
         status: data.draft.status,
         slotId: data.draft.slot?.id,
         tags: data.draft.tags || [],
@@ -204,6 +219,24 @@ export default function SharedDraftPage() {
     }
   };
 
+  // When selectedPlatform changes, update draft.posts
+  useEffect(() => {
+    if (
+      sharedDraftData &&
+      sharedDraftData.draft &&
+      sharedDraftData.draft.content
+    ) {
+      setDraft((prev) =>
+        prev
+          ? {
+              ...prev,
+              posts: sharedDraftData.draft.content[selectedPlatform] || [],
+            }
+          : prev
+      );
+    }
+  }, [selectedPlatform, sharedDraftData]);
+
   // Fetch draft when component mounts
   useEffect(() => {
     if (params.token) {
@@ -211,10 +244,10 @@ export default function SharedDraftPage() {
     }
   }, []);
 
-  useEffect(() => {w
+  useEffect(() => {
     let postCount = 1;
-    if (draft && draft.posts) {
-      postCount = draft.posts["twitter"]!.length;
+    if (draft && Array.isArray(draft.posts)) {
+      postCount = draft.posts.length;
     }
     setContentRefs((refs) => {
       if (refs.length !== postCount) {
@@ -245,7 +278,10 @@ export default function SharedDraftPage() {
       });
 
       if (text && containingRef && postPosition !== -1) {
-        const postId = draft?.posts["twitter"]![postPosition]?.id || "";
+        const postId =
+          draft && Array.isArray(draft.posts)
+            ? draft.posts[postPosition]?.id || ""
+            : "";
         setSelectedText({
           postId,
           highlightedContent: text,
@@ -437,13 +473,37 @@ export default function SharedDraftPage() {
     );
   }
 
-  const isThread = draft && draft.posts && draft.posts["twitter"]!.length > 1;
+  const isThread =
+    draft && Array.isArray(draft.posts) && draft.posts.length > 1;
 
   const showApprovalButtons =
     permissions.canApprove && draft?.status === "pending_approval";
 
   const DraftContent = () => (
     <Card className="mb-8 lg:sticky lg:top-4">
+      {/* Platform Dropdown */}
+      {availablePlatforms.length > 1 && (
+        <div className="p-4">
+          <label
+            htmlFor="platform-select"
+            className="mr-2 text-sm text-gray-300"
+          >
+            Platform:
+          </label>
+          <select
+            id="platform-select"
+            value={selectedPlatform}
+            onChange={(e) => setSelectedPlatform(e.target.value)}
+            className="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white"
+          >
+            {availablePlatforms.map((platform) => (
+              <option key={platform} value={platform}>
+                {platform.charAt(0).toUpperCase() + platform.slice(1)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div>
         <CardHeader>
           <h1 className="text-xl md:text-2xl font-bold">
