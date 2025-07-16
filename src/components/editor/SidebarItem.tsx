@@ -1,3 +1,4 @@
+"use client";
 // src/components/editor/SidebarItem.tsx
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Content } from "@/types/drafts";

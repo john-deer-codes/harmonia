@@ -1,3 +1,4 @@
+"use client";
 import React, { useState } from "react";
 import { X, Eye, Settings, Users, ChevronDown } from "lucide-react";
 import { Pencil } from "lucide-react";

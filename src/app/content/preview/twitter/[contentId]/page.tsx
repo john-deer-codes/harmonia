@@ -427,15 +427,6 @@ const TwitterPreview = () => {
           </div>
         </div>
 
-        {/* Download All Tweets Button */}
-        <div className="flex justify-end mx-4 mt-2">
-          <button
-            onClick={handleDownloadAllTweets}
-            className="bg-blue-600 text-white px-4 py-2 rounded-full shadow hover:bg-blue-700 transition-colors"
-          >
-            Download All Tweets
-          </button>
-        </div>
         {/* Mobile Thread */}
         <div
           className="bg-gray-900 mx-4 my-4 rounded-2xl overflow-hidden"
@@ -458,6 +449,16 @@ const TwitterPreview = () => {
               </div>
             ))}
           </EmojiProvider>
+        </div>
+
+        {/* Download All Tweets Button */}
+        <div className="flex justify-end mx-4 mt-2">
+          <button
+            onClick={handleDownloadAllTweets}
+            className="bg-blue-600 text-white px-4 py-2 rounded-full shadow hover:bg-blue-700 transition-colors"
+          >
+            Download All Tweets
+          </button>
         </div>
       </div>
     );
@@ -568,15 +569,6 @@ const TwitterPreview = () => {
             </div>
           </div>
 
-          {/* Download All Tweets Button */}
-          <div className="flex justify-end px-4 pt-4">
-            <button
-              onClick={handleDownloadAllTweets}
-              className="bg-blue-600 text-white px-4 py-2 rounded-full shadow hover:bg-blue-700 transition-colors"
-            >
-              Download All Tweets
-            </button>
-          </div>
           {/* Thread Posts */}
           <div className="relative">
             <EmojiProvider>
@@ -596,6 +588,16 @@ const TwitterPreview = () => {
                 </div>
               ))}
             </EmojiProvider>
+          </div>
+
+          {/* Download All Tweets Button */}
+          <div className="flex justify-end px-4 pt-4">
+            <button
+              onClick={handleDownloadAllTweets}
+              className="bg-blue-600 text-white px-4 py-2 rounded-full shadow hover:bg-blue-700 transition-colors"
+            >
+              Download All Tweets
+            </button>
           </div>
         </div>
         {/* Right Sidebar */}

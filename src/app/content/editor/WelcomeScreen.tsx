@@ -1,4 +1,4 @@
-// app/content/editor/WelcomeScreen.tsx
+"use client";
 
 import { useEditor } from "@/components/editor/context/Editor";
 import { useTeam } from "@/components/editor/context/TeamContext";
@@ -73,10 +73,10 @@ export default function WelcomeScreen() {
 
       // Separate single-post content (tweets) from multi-post content (threads)
       const singlePostContent = teamContent.filter(
-        (c: Content) => c.posts && c.posts.length === 1
+        (c: Content) => c.posts && c.posts.twitter?.length === 1
       );
       const multiPostContent = teamContent.filter(
-        (c: Content) => c.posts && c.posts.length > 1
+        (c: Content) => (c.posts && c.posts.twitter?.length) ?? 0 > 1
       );
 
       // Stand-alone draft tweets (single posts)

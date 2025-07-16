@@ -292,7 +292,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
             // Make Twitter handle clickable in displayOnly mode
             const handleLink = `https://twitter.com/${mainPart.slice(1)}`;
             element = (
-              <>
+              <React.Fragment key={`frag-${mainPart}-${lineIndex}-${index}`}>
                 {displayOnly ? (
                   <a
                     key={`${mainPart}-${lineIndex}-${index}`}
@@ -321,11 +321,11 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
                     {trailingPunct}
                   </span>
                 )}
-              </>
+              </React.Fragment>
             );
           } else if (mainPart.startsWith("#")) {
             element = (
-              <>
+              <React.Fragment key={`frag-${mainPart}-${lineIndex}-${index}`}>
                 <span
                   key={`${mainPart}-${lineIndex}-${index}`}
                   className={
@@ -339,7 +339,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
                     {trailingPunct}
                   </span>
                 )}
-              </>
+              </React.Fragment>
             );
           } else if (isValidUrl(word)) {
             // Make links clickable in displayOnly mode

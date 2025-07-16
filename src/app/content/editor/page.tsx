@@ -1,6 +1,24 @@
-// app/content/editor/page.tsx
-
 "use client";
+
+// Monkey-patch to suppress 'cssRules' property errors for html-to-image
+if (typeof window !== "undefined" && window.CSSStyleSheet) {
+  const orig = Object.getOwnPropertyDescriptor(
+    CSSStyleSheet.prototype,
+    "cssRules"
+  )?.get;
+  if (orig) {
+    Object.defineProperty(CSSStyleSheet.prototype, "cssRules", {
+      get: function () {
+        try {
+          return orig.call(this);
+        } catch (e) {
+          return [];
+        }
+      },
+    });
+  }
+}
+// app/content/editor/page.tsx
 
 import { useEffect, useState, useRef } from "react";
 import toast from "react-hot-toast";
