@@ -725,10 +725,21 @@ const SchedulingPage: React.FC = () => {
             currentTeamId,
             newSlotData
           );
-          if (createdSlot) {
+          if (createdSlot && !(createdSlot as any).error) {
             toast.success(
               `Added recurring slot for ${fullDay} at ${formatTime12Hour(time)}`
             );
+          } else if (createdSlot && (createdSlot as any).error) {
+            const err = (createdSlot as any).error;
+            if (err.code === 403) {
+              toast.error(
+                "You do not have permission to create slots for this team."
+              );
+            } else {
+              toast.error(err.message || "Failed to create recurring slot");
+            }
+            newSelectedSlots.delete(slotKey);
+            return;
           } else {
             toast.error("Failed to create recurring slot");
             newSelectedSlots.delete(slotKey);
@@ -975,9 +986,18 @@ const SchedulingPage: React.FC = () => {
         newSlotData
       );
 
-      if (createdSlot) {
-        setSlots([...slots, createdSlot]);
+      if (createdSlot && !(createdSlot as any).error) {
+        setSlots([...slots, createdSlot as Slot]);
         toast.success("One-off slot created successfully");
+      } else if (createdSlot && (createdSlot as any).error) {
+        const err = (createdSlot as any).error;
+        if (err.code === 403) {
+          toast.error(
+            "You do not have permission to create slots for this team."
+          );
+        } else {
+          toast.error(err.message || "Failed to create one-off slot");
+        }
       } else {
         toast.error("Failed to create one-off slot");
       }
@@ -1236,7 +1256,22 @@ const SchedulingPage: React.FC = () => {
         currentTeamId,
         newSlotData
       );
-      return createdSlot;
+      if (createdSlot && !(createdSlot as any).error) {
+        return createdSlot as Slot;
+      } else if (createdSlot && (createdSlot as any).error) {
+        const err = (createdSlot as any).error;
+        if (err.code === 403) {
+          toast.error(
+            "You do not have permission to create slots for this team."
+          );
+        } else {
+          toast.error(err.message || "Failed to create slot");
+        }
+        return null;
+      } else {
+        toast.error("Failed to create slot");
+        return null;
+      }
     } catch (error) {
       console.error("Error creating slot from grid:", error);
       return null;

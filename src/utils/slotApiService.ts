@@ -344,7 +344,7 @@ export class SlotApiService {
   async createSlot(
     teamId: string,
     slotData: Omit<Slot, "id" | "createdAt" | "updatedAt">
-  ): Promise<Slot | null> {
+  ): Promise<Slot | { error: { code: number; message: string } } | null> {
     try {
       const now = new Date().toISOString();
       const newSlot = {
@@ -364,9 +364,29 @@ export class SlotApiService {
 
       if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(
-          `Failed to create slot: ${response.statusText} - ${errorText}`
-        );
+        // Try to parse error JSON
+        let errorMessage = errorText;
+        try {
+          const errorJson = JSON.parse(errorText);
+          errorMessage = errorJson.error || errorText;
+        } catch {}
+        // Return structured error for permission denied
+        if (response.status === 403) {
+          return {
+            error: {
+              code: 403,
+              message:
+                errorMessage ||
+                "You do not have permission to create slots for this team.",
+            },
+          };
+        }
+        return {
+          error: {
+            code: response.status,
+            message: errorMessage || "Failed to create slot",
+          },
+        };
       }
 
       const result = await response.json();
