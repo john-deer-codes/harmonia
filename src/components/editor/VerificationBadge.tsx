@@ -7,7 +7,13 @@ export type BadgeVariant =
   | "government"
   | undefined;
 
-const VerificationBadge = ({ variant }: { variant?: BadgeVariant }) => {
+const VerificationBadge = ({
+  variant,
+  size,
+}: {
+  variant?: BadgeVariant;
+  size?: number;
+}) => {
   // If variant is none or undefined, don't show the badge
   if (!variant || variant === "none") {
     return null;
@@ -27,11 +33,13 @@ const VerificationBadge = ({ variant }: { variant?: BadgeVariant }) => {
     }
   };
 
+  const badgeSize = size || 16;
+
   return (
     <span className="text-white font-bold flex items-center">
       <svg
-        width="16"
-        height="16"
+        width={badgeSize}
+        height={badgeSize}
         viewBox="0 0 24 24"
         fill={getBadgeColor()}
         stroke="none"

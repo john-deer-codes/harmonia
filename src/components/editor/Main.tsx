@@ -40,6 +40,7 @@ import { cn } from "@/utils/ts-merge";
 import PublishingModal from "./PublishingModal";
 import TwitterInputBox from "./TwitterInputBox";
 import LinkedInInputBox from "./LinkedInInputBox";
+import TiktokInputBox from "./TiktokInputBox";
 import SubmissionModal from "@/app/content/editor/SubmissionModal";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
 import { useTeam } from "./context/TeamContext";
@@ -2480,6 +2481,34 @@ export default function PlayGround({
                       }}
                     />
                   ))}
+                {currentPlatform === "tiktok" && (
+                  <TiktokInputBox
+                    value={post.content}
+                    onFocus={() => setCurrentlyEditedPost(index)}
+                    onChange={(value) => {
+                      if (activeTab === "drafts") {
+                        handlePostChange(index, value);
+                      }
+                    }}
+                    placeholder={
+                      index === 0
+                        ? "Write a TikTok caption..."
+                        : "Add to thread..."
+                    }
+                    className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
+                      threadContent.status === "pending_approval"
+                        ? "cursor-not-allowed"
+                        : ""
+                    }`}
+                    readOnly={activeTab !== "drafts"}
+                    ref={(el) => {
+                      setTextAreaRef(el, index);
+                      if (el) {
+                        adjustTextareaHeight(el);
+                      }
+                    }}
+                  />
+                )}
 
                 {/* Media Preview */}
                 {post.media?.mediaIds &&

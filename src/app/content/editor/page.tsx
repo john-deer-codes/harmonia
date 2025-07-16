@@ -4,7 +4,14 @@
 
 import { useEffect, useState, useRef } from "react";
 import toast from "react-hot-toast";
-import { Menu, X, Info, MessageCircle, Megaphone } from "lucide-react";
+import {
+  Menu,
+  X,
+  Info,
+  MessageCircle,
+  Megaphone,
+  Download,
+} from "lucide-react";
 import { useUserAccount } from "@/components/editor/context/account";
 import { useEditor } from "@/components/editor/context/Editor";
 import LoadingState from "@/components/editor/LoadingState";
@@ -31,6 +38,11 @@ import { DraftStatus } from "@prisma/client";
 import { XIcon } from "@/app/(dashboard)/content/view/page";
 import PlatformSwitcher from "./PlatformSwitcher";
 import React from "react";
+import TweetImageCard from "@/components/editor/TweetImageCard";
+import * as htmlToImage from "html-to-image";
+import { createRoot } from "react-dom/client";
+import { useTeam } from "@/components/editor/context/TeamContext";
+import { getMediaFile } from "@/lib/storage/indexedDB";
 
 function TwitterEditorContent() {
   // Fix: Move useRef to the top, before any early returns or conditionals
@@ -55,7 +67,14 @@ function TwitterEditorContent() {
     name,
     profileImageUrl,
     socialAccountTeamMemberships,
+    getCurrentDisplayName,
+    getCurrentVerificationType,
+    getCurrentSocialAccount,
+    currentTeamId,
+    id: userId,
+    handle,
   } = useUserAccount();
+  const team = useTeam();
   const [isMobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const {
     selectedPrompt,
@@ -77,6 +96,45 @@ function TwitterEditorContent() {
   const [showConnectTwitterModal, setShowConnectTwitterModal] = useState(false);
   const [hasShownConnectModal, setHasShownConnectModal] = useState(false);
   const [reminderDisabled, setReminderDisabled] = useState(false);
+
+  // Preview tweet image card state (for export preview)
+  const [previewDraft, setPreviewDraft] = React.useState<any>(null);
+  const [mediaUrl, setMediaUrl] = React.useState<string | null>(null);
+
+  // Update previewDraft when selectedDraftId changes
+  useEffect(() => {
+    const draft = editorState.selectedDraftId
+      ? getDraftById(editorState.selectedDraftId, "content")
+      : null;
+    if (draft instanceof Promise) {
+      draft.then(setPreviewDraft);
+    } else {
+      setPreviewDraft(draft);
+    }
+  }, [editorState.selectedDraftId]);
+
+  // Update mediaUrl when previewDraft changes
+  useEffect(() => {
+    async function fetchMedia() {
+      if (
+        previewDraft &&
+        previewDraft.posts &&
+        previewDraft.posts.twitter &&
+        previewDraft.posts.twitter[0] &&
+        previewDraft.posts.twitter[0].media &&
+        Array.isArray(previewDraft.posts.twitter[0].media.mediaIds) &&
+        previewDraft.posts.twitter[0].media.mediaIds.length > 0
+      ) {
+        const url = await getMediaFile(
+          previewDraft.posts.twitter[0].media.mediaIds[0]
+        );
+        setMediaUrl(url);
+      } else {
+        setMediaUrl(null);
+      }
+    }
+    fetchMedia();
+  }, [previewDraft]);
 
   // Use editor context for metadata visibility
   const isMobileMetadataVisible = isSidebarVisible && isMetadataTabVisible;
@@ -364,8 +422,28 @@ function TwitterEditorContent() {
     });
   };
 
+  // Helper to get team owner's social account (copied from Main.tsx)
+  const getTeamOwnerSocialAccount = () => {
+    if (
+      !currentTeamId ||
+      !socialAccountTeamMemberships ||
+      currentTeamId === userId
+    ) {
+      return getCurrentSocialAccount?.();
+    }
+    for (const membership of socialAccountTeamMemberships) {
+      const team = membership.teams.find((t) => t.id === currentTeamId);
+      if (team && team.ownerSocialAccount) {
+        return team.ownerSocialAccount;
+      }
+    }
+    return getCurrentSocialAccount?.();
+  };
+  const teamOwnerSocialAccount = getTeamOwnerSocialAccount();
+
   return (
     <div className="flex h-screen overflow-hidden bg-black text-white">
+      {/* TweetImageCard preview hidden for production/export mode */}
       {/* Mobile Sidebar Overlay */}
       {isMobileSidebarOpen && (
         <div
@@ -457,20 +535,31 @@ function TwitterEditorContent() {
                   {
                     id: "twitter",
                     name: "X/Twitter",
-                    icon: <span className="font-bold text-white text-base">𝕏</span>,
+                    icon: (
+                      <span className="font-bold text-white text-base">𝕏</span>
+                    ),
                   },
                   {
                     id: "linkedIn",
                     name: "LinkedIn",
-                    icon: <span className="text-sky-500 font-bold text-base">in</span>,
+                    icon: (
+                      <span className="text-sky-500 font-bold text-base">
+                        in
+                      </span>
+                    ),
                   },
                   {
                     id: "tiktok",
                     name: "TikTok",
-                    icon: <span className="text-fuchsia-400 font-bold text-base">🎵</span>,
+                    icon: (
+                      <span className="text-fuchsia-400 font-bold text-base">
+                        🎵
+                      </span>
+                    ),
                   },
                 ].map((platform) => {
-                  const isSelected = editorState.selectedDraftType === platform.id;
+                  const isSelected =
+                    editorState.selectedDraftType === platform.id;
                   return (
                     <button
                       key={platform.id}
@@ -501,7 +590,8 @@ function TwitterEditorContent() {
                           style={
                             isSelected
                               ? {
-                                  animation: "slideInPlatform 0.35s cubic-bezier(0.4,0,0.2,1)"
+                                  animation:
+                                    "slideInPlatform 0.35s cubic-bezier(0.4,0,0.2,1)",
                                 }
                               : {}
                           }
@@ -541,6 +631,136 @@ function TwitterEditorContent() {
                   <Menu className="w-5 h-5 text-neutral-300" />
                 </button>
               </div>
+              <button
+                title="download tweets"
+                onClick={async () => {
+                  // Find the current draft
+                  const draftId = editorState.selectedDraftId;
+                  if (!draftId) return;
+                  const draft = await getDraftById(draftId, "content");
+                  if (!draft || !draft.posts || !draft.posts.twitter) return;
+                  // Author info
+                  const authorName =
+                    teamOwnerSocialAccount?.displayName ||
+                    teamOwnerSocialAccount?.username ||
+                    name;
+                  const authorHandle = teamOwnerSocialAccount?.username
+                    ? `@${teamOwnerSocialAccount.username}`
+                    : handle;
+                  const authorAvatar =
+                    teamOwnerSocialAccount?.profileImageUrl ||
+                    profileImageUrl ||
+                    "/logo.png";
+                  let verifiedType =
+                    teamOwnerSocialAccount?.metadata?.verifiedType ||
+                    teamOwnerSocialAccount?.metadata?.verified_type ||
+                    "blue";
+                  // Date/time
+                  const now = new Date();
+                  const dateStr = now.toLocaleString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  });
+                  // Random metrics
+                  function formatK(num: number) {
+                    if (num >= 1000) {
+                      return (
+                        (num / 1000).toFixed(num % 1000 === 0 ? 0 : 1) + "k"
+                      );
+                    }
+                    return num.toString();
+                  }
+                  function getRandomMetrics() {
+                    const retweets = Math.floor(Math.random() * 1901) + 100; // 100-2000
+                    const likes =
+                      retweets + Math.floor(Math.random() * 4901) + 100; // likes > retweets
+                    return {
+                      likes: formatK(likes),
+                      retweets: formatK(retweets),
+                    };
+                  }
+                  // Create a hidden container
+                  const container = document.createElement("div");
+                  container.style.position = "fixed";
+                  container.style.left = "-9999px";
+                  container.style.top = "0";
+                  container.style.pointerEvents = "none";
+                  container.style.display = "none";
+                  document.body.appendChild(container);
+                  // Render each tweet card
+                  const tweetNodes: { node: HTMLElement; root: any }[] = [];
+                  for (let i = 0; i < draft.posts.twitter.length; i++) {
+                    const post = draft.posts.twitter[i];
+                    let mediaUrl = null;
+                    let hasImage = false;
+                    if (
+                      post.media &&
+                      Array.isArray(post.media.mediaIds) &&
+                      post.media.mediaIds.length > 0
+                    ) {
+                      // eslint-disable-next-line no-await-in-loop
+                      mediaUrl = await getMediaFile(post.media.mediaIds[0]);
+                      // Check if it's an image (not video)
+                      if (
+                        mediaUrl &&
+                        /\.(jpg|jpeg|png|gif|webp)$/i.test(mediaUrl)
+                      ) {
+                        hasImage = true;
+                      }
+                    }
+                    const node = document.createElement("div");
+                    container.appendChild(node);
+                    // Render React component into node (React 18+)
+                    const root = createRoot(node);
+                    root.render(
+                      <TweetImageCard
+                        authorName={authorName}
+                        authorHandle={authorHandle}
+                        authorAvatar={authorAvatar}
+                        verifiedType={
+                          verifiedType as import("@/components/editor/VerificationBadge").BadgeVariant
+                        }
+                        content={post.content}
+                        date={dateStr}
+                        metrics={getRandomMetrics()}
+                        mediaUrl={mediaUrl}
+                      />
+                    );
+                    tweetNodes.push({ node, root });
+                  }
+                  // Wait a tick for rendering
+                  await new Promise((r) => setTimeout(r, 100));
+                  // Export each as image
+                  for (let i = 0; i < tweetNodes.length; i++) {
+                    const { node, root } = tweetNodes[i];
+                    // Determine export size based on presence of image
+                    const hasImage = node.querySelector("img[src]") !== null;
+                    const size = hasImage ? 1500 : 1000;
+                    try {
+                      const dataUrl = await htmlToImage.toPng(node, {
+                        width: size,
+                        height: size,
+                        backgroundColor: "#fff",
+                      });
+                      const link = document.createElement("a");
+                      link.href = dataUrl;
+                      link.download = `tweet_${i + 1}.png`;
+                      link.click();
+                    } catch (e) {
+                      toast.error("Failed to export tweet image");
+                    } finally {
+                      root.unmount();
+                    }
+                  }
+                  // Cleanup
+                  document.body.removeChild(container);
+                }}
+              >
+                <Download className="w-5 h-5 text-neutral-300" />
+              </button>
             </div>
             {/* Scrollable content area */}
             <div className="flex-1 overflow-y-auto">
@@ -727,7 +947,7 @@ function TwitterEditorContent() {
                 !Array.isArray(posts.linkedIn) ||
                 posts.linkedIn.length === 0 ||
                 posts.linkedIn.every(
-                  (p: any) => !p || !p.content || p.content.trim().length === 0
+                  (p) => !p || !p.content || p.content.trim().length === 0
                 );
               if (
                 platformId === "linkedIn" &&
@@ -792,6 +1012,94 @@ function TwitterEditorContent() {
                 posts.linkedIn = [
                   {
                     id: `linkedin-${posts.twitter[0].id}`,
+                    content: combinedContent,
+                    media: mergedMedia,
+                    position: 0,
+                  },
+                ];
+                // Save the updated draft
+                saveDraft({ ...content, posts }, true).then(() => {
+                  setTimeout(() => {
+                    getDraftById(draftId, "content").then((reloaded) => {
+                      window.dispatchEvent(
+                        new CustomEvent("reloadEditorDraft", {
+                          detail: { draftId },
+                        })
+                      );
+                    });
+                  }, 200);
+                });
+              }
+              // --- Twitter to TikTok conversion ---
+              const tiktokEmpty =
+                !Array.isArray(posts.tiktok) ||
+                posts.tiktok.length === 0 ||
+                posts.tiktok.every(
+                  (p) => !p || !p.content || p.content.trim().length === 0
+                );
+              if (
+                platformId === "tiktok" &&
+                tiktokEmpty &&
+                posts.twitter &&
+                posts.twitter.length > 0
+              ) {
+                // Combine all Twitter post content into one string, separated by two newlines
+                const combinedContent = posts.twitter
+                  .map((post) => post.content)
+                  .join("\n\n");
+                // Merge all media fields from all Twitter posts
+                const allMediaIds = posts.twitter.flatMap(
+                  (post) => post.media?.mediaIds || []
+                );
+                const allUrls = posts.twitter.flatMap(
+                  (post) => post.media?.urls || []
+                );
+                // Merge descriptions and taggedUsers
+                const allDescriptions = posts.twitter.reduce(
+                  (acc, post) => {
+                    if (post.media?.descriptions) {
+                      Object.entries(post.media.descriptions).forEach(
+                        ([mediaId, desc]) => {
+                          acc[mediaId] = desc;
+                        }
+                      );
+                    }
+                    return acc;
+                  },
+                  {} as { [mediaId: string]: string }
+                );
+                const allTaggedUsers = posts.twitter.reduce(
+                  (acc, post) => {
+                    if (post.media?.taggedUsers) {
+                      Object.entries(post.media.taggedUsers).forEach(
+                        ([mediaId, users]) => {
+                          acc[mediaId] = users;
+                        }
+                      );
+                    }
+                    return acc;
+                  },
+                  {} as { [mediaId: string]: any[] }
+                );
+                const mergedMedia =
+                  allMediaIds.length ||
+                  allUrls.length ||
+                  Object.keys(allDescriptions).length ||
+                  Object.keys(allTaggedUsers).length
+                    ? {
+                        mediaIds: allMediaIds.length ? allMediaIds : undefined,
+                        urls: allUrls.length ? allUrls : undefined,
+                        descriptions: Object.keys(allDescriptions).length
+                          ? allDescriptions
+                          : undefined,
+                        taggedUsers: Object.keys(allTaggedUsers).length
+                          ? allTaggedUsers
+                          : undefined,
+                      }
+                    : undefined;
+                posts.tiktok = [
+                  {
+                    id: `tiktok-${posts.twitter[0].id}`,
                     content: combinedContent,
                     media: mergedMedia,
                     position: 0,

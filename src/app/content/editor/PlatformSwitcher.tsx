@@ -185,7 +185,7 @@ const PlatformSelector: React.FC<PlatformSelectorProps> = ({
               </div>
 
               {/* Preview and Edit Buttons */}
-              {platform.available && !platform.disabled && (
+              {!platform.disabled && (
                 <div className="flex items-center space-x-2 ml-auto">
                   <button
                     className="text-gray-400 hover:text-white"
@@ -195,9 +195,11 @@ const PlatformSelector: React.FC<PlatformSelectorProps> = ({
                   >
                     <Pencil size={16} />
                   </button>
-                  <button className="text-gray-400 hover:text-white">
-                    <Eye size={20} />
-                  </button>
+                  {platform.available && (
+                    <button className="text-gray-400 hover:text-white">
+                      <Eye size={20} />
+                    </button>
+                  )}
                 </div>
               )}
             </div>

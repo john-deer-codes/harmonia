@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Search,
   Home,
@@ -21,6 +21,26 @@ import {
 import { useParams } from "next/navigation";
 import TwitterInputBox from "@/components/editor/TwitterInputBox";
 import { EmojiProvider } from "@/components/editor/context/EmojiContext";
+import * as htmlToImage from "html-to-image";
+
+// Monkey-patch to suppress 'cssRules' property errors for html-to-image
+if (typeof window !== "undefined" && window.CSSStyleSheet) {
+  const orig = Object.getOwnPropertyDescriptor(
+    CSSStyleSheet.prototype,
+    "cssRules"
+  )?.get;
+  if (orig) {
+    Object.defineProperty(CSSStyleSheet.prototype, "cssRules", {
+      get: function () {
+        try {
+          return orig.call(this);
+        } catch (e) {
+          return [];
+        }
+      },
+    });
+  }
+}
 
 interface ThreadPost {
   id: number;
@@ -83,7 +103,7 @@ function generateThreadPosts({
   });
 }
 
-const TypefullyPreview = () => {
+const TwitterPreview = () => {
   const [activeTab, setActiveTab] = useState<"foryou" | "following">("foryou");
   const [isMobile, setIsMobile] = useState(false);
   const params = useParams();
@@ -92,6 +112,35 @@ const TypefullyPreview = () => {
   const [loading, setLoading] = useState(true);
   const [threadPosts, setThreadPosts] = useState<ThreadPost[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const threadRef = useRef<HTMLDivElement>(null);
+  const tweetRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  const handleDownloadAllTweets = async () => {
+    if (!threadPosts) return;
+    for (let i = 0; i < threadPosts.length; i++) {
+      const node = tweetRefs.current[i];
+      if (node) {
+        try {
+          const dataUrl = await htmlToImage.toPng(node, {
+            backgroundColor: "#000",
+          });
+          if (!dataUrl || !dataUrl.startsWith("data:image")) {
+            alert(`Screenshot failed for tweet ${i + 1}`);
+            console.error("html-to-image returned:", dataUrl);
+            continue;
+          }
+          const link = document.createElement("a");
+          link.download = `tweet-${i + 1}.png`;
+          link.href = dataUrl;
+          link.click();
+        } catch (err) {
+          alert(`Screenshot failed for tweet ${i + 1}`);
+          console.error("Screenshot failed", err);
+        }
+      }
+    }
+  };
 
   useEffect(() => {
     const fetchThread = async () => {
@@ -377,17 +426,36 @@ const TypefullyPreview = () => {
             </button>
           </div>
         </div>
+
+        {/* Download All Tweets Button */}
+        <div className="flex justify-end mx-4 mt-2">
+          <button
+            onClick={handleDownloadAllTweets}
+            className="bg-blue-600 text-white px-4 py-2 rounded-full shadow hover:bg-blue-700 transition-colors"
+          >
+            Download All Tweets
+          </button>
+        </div>
         {/* Mobile Thread */}
-        <div className="bg-gray-900 mx-4 my-4 rounded-2xl overflow-hidden">
+        <div
+          className="bg-gray-900 mx-4 my-4 rounded-2xl overflow-hidden"
+          ref={threadRef}
+        >
           <EmojiProvider>
             {threadPosts.map((post, index) => (
-              <ThreadPostCard
+              <div
                 key={post.id}
-                post={post}
-                isFirst={index === 0}
-                isLast={index === threadPosts.length - 1}
-                showConnector={post.isConnected ?? false}
-              />
+                ref={(el) => {
+                  tweetRefs.current[index] = el;
+                }}
+              >
+                <ThreadPostCard
+                  post={post}
+                  isFirst={index === 0}
+                  isLast={index === threadPosts.length - 1}
+                  showConnector={post.isConnected ?? false}
+                />
+              </div>
             ))}
           </EmojiProvider>
         </div>
@@ -499,17 +567,33 @@ const TypefullyPreview = () => {
               </button>
             </div>
           </div>
+
+          {/* Download All Tweets Button */}
+          <div className="flex justify-end px-4 pt-4">
+            <button
+              onClick={handleDownloadAllTweets}
+              className="bg-blue-600 text-white px-4 py-2 rounded-full shadow hover:bg-blue-700 transition-colors"
+            >
+              Download All Tweets
+            </button>
+          </div>
           {/* Thread Posts */}
           <div className="relative">
             <EmojiProvider>
               {threadPosts.map((post, index) => (
-                <ThreadPostCard
+                <div
                   key={post.id}
-                  post={post}
-                  isFirst={index === 0}
-                  isLast={index === threadPosts.length - 1}
-                  showConnector={post.isConnected ?? false}
-                />
+                  ref={(el) => {
+                    tweetRefs.current[index] = el;
+                  }}
+                >
+                  <ThreadPostCard
+                    post={post}
+                    isFirst={index === 0}
+                    isLast={index === threadPosts.length - 1}
+                    showConnector={post.isConnected ?? false}
+                  />
+                </div>
               ))}
             </EmojiProvider>
           </div>
@@ -598,4 +682,4 @@ const TypefullyPreview = () => {
   );
 };
 
-export default TypefullyPreview;
+export default TwitterPreview;
