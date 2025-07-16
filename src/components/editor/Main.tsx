@@ -6,12 +6,10 @@ import React, {
   useEffect,
   useCallback,
   useLayoutEffect,
+  forwardRef,
+  useImperativeHandle,
 } from "react";
-import {
-  Content,
-  ContentPost,
-  TaggedUser,
-} from "@/types/drafts";
+import { Content, ContentPost, TaggedUser } from "@/types/drafts";
 import MediaUpload from "./media/MediaUpload";
 import MediaPreview from "./media/MediaPreview";
 import { useEditor } from "./context/Editor";
@@ -40,7 +38,8 @@ import {
 import SchedulePickerModal from "./SchedulePicker";
 import { cn } from "@/utils/ts-merge";
 import PublishingModal from "./PublishingModal";
-import MentionInput from "./MentionInput";
+import TwitterInputBox from "./TwitterInputBox";
+import LinkedInInputBox from "./LinkedInInputBox";
 import SubmissionModal from "@/app/content/editor/SubmissionModal";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
 import { useTeam } from "./context/TeamContext";
@@ -170,7 +169,7 @@ export default function PlayGround({
   const [threadContent, setThreadContent] = useState<Content>({
     id: "",
     socialAccountId: "",
-    posts: { [draftType || "twitter"]: [] },
+    posts: {}, // <-- Do not default to only current platform
     status: "draft",
     teamId: selectedTeamId || undefined,
     scheduledFor: undefined,
@@ -221,6 +220,36 @@ export default function PlayGround({
 
   const closeBasePromptModal = () => setShowBasePrompt(false);
 
+  // Add state for current platform (draftType)
+  const [currentPlatform, setCurrentPlatform] = useState<string>(
+    draftType || "twitter"
+  );
+
+  // Sync currentPlatform with draftType prop
+  useEffect(() => {
+    setCurrentPlatform(draftType || "twitter");
+  }, [draftType]);
+
+  // Handler to copy Twitter content to LinkedIn
+  const copyTwitterToLinkedIn = () => {
+    const twitterPosts = (threadContent.posts as any).twitter || [];
+    const linkedinPosts = twitterPosts.map(
+      (post: ContentPost, idx: number) => ({
+        ...post,
+        id: `linkedin-${post.id}`,
+        // Optionally, adjust formatting for LinkedIn here
+      })
+    );
+    setThreadContent((prev) => ({
+      ...prev,
+      posts: {
+        ...prev.posts,
+        linkedin: linkedinPosts,
+      },
+    }));
+    setCurrentPlatform("linkedin");
+  };
+
   // ================== Hash-based Change Detection ==================
 
   const updateContentHash = useCallback(
@@ -264,9 +293,7 @@ export default function PlayGround({
       (threadContent.posts as Record<string, ContentPost[]>)[
         draftType || "twitter"
       ] ?? [];
-    return !posts.some(
-      (post: ContentPost) => post.content.length > MAX_CHARS
-    );
+    return !posts.some((post: ContentPost) => post.content.length > MAX_CHARS);
   }, [threadContent.posts, getCurrentSubscriptionType, draftType]);
 
   const validatePosts = useCallback((): boolean => {
@@ -371,7 +398,7 @@ export default function PlayGround({
       setThreadContent({
         id: "",
         socialAccountId: "",
-        posts: { [draftType || "twitter"]: [] },
+        posts: {}, // <-- Do not default to only current platform
         status: "draft",
         teamId: selectedTeamId || undefined,
         scheduledFor: undefined,
@@ -442,13 +469,20 @@ export default function PlayGround({
         const loadedDraft = await loadDraft();
 
         if (loadedDraft) {
-          console.log("🔍 Loaded existing draft:", loadedDraft.id);
+          console.log(
+            "[DEBUG] Loaded draft in Main.tsx (init):",
+            loadedDraft.posts
+          );
           // Defensive: ensure posts is always an object with a platform key
           if (!loadedDraft.posts || typeof loadedDraft.posts !== "object") {
             loadedDraft.posts = { [draftType || "twitter"]: [] };
           }
-        
-          setThreadContent(loadedDraft);
+
+          setThreadContent((prev) => ({
+            ...prev,
+            ...loadedDraft,
+            posts: { ...prev.posts, ...loadedDraft.posts },
+          }));
           updateContentHash(loadedDraft);
           markContentAsSaved(loadedDraft);
           setContentState((prev) => ({
@@ -848,7 +882,13 @@ export default function PlayGround({
       },
     };
 
-    setThreadContent(newThreadContent);
+    setThreadContent((prev) => ({
+      ...prev,
+      posts: {
+        ...prev.posts,
+        [draftType || "twitter"]: newPosts,
+      },
+    }));
 
     // Update hash and mark as user-changed ONLY if not loading
     updateContentHash(newThreadContent);
@@ -882,7 +922,9 @@ export default function PlayGround({
   const handleDeletePost = async (index: number) => {
     if (activeTab !== "drafts") return;
     if (threadContent.status === "pending_approval") {
-      toast.error("This content has been submitted for approval and cannot be edited.");
+      toast.error(
+        "This content has been submitted for approval and cannot be edited."
+      );
       return;
     }
     try {
@@ -916,7 +958,14 @@ export default function PlayGround({
           },
         };
 
-        setThreadContent(newThreadContent);
+        setThreadContent((prev) => ({
+          ...prev,
+          posts: {
+            ...prev.posts,
+            [draftType || "twitter"]: [resetPost],
+          },
+        }));
+
         updateContentHash(newThreadContent);
         setContentState((prev) => ({
           ...prev,
@@ -945,7 +994,14 @@ export default function PlayGround({
           },
         };
 
-        setThreadContent(newThreadContent);
+        setThreadContent((prev) => ({
+          ...prev,
+          posts: {
+            ...prev.posts,
+            [draftType || "twitter"]: updatedPosts,
+          },
+        }));
+
         updateContentHash(newThreadContent);
         setContentState((prev) => ({
           ...prev,
@@ -961,7 +1017,9 @@ export default function PlayGround({
   const addPostToThread = async (index: number) => {
     if (activeTab !== "drafts") return;
     if (threadContent.status === "pending_approval") {
-      toast.error("This content has been submitted for approval and cannot be modified.");
+      toast.error(
+        "This content has been submitted for approval and cannot be modified."
+      );
       return;
     }
     const posts = [
@@ -983,7 +1041,13 @@ export default function PlayGround({
         [draftType || "twitter"]: ensureUniqueIds(posts),
       },
     };
-    setThreadContent(newThreadContent);
+    setThreadContent((prev) => ({
+      ...prev,
+      posts: {
+        ...prev.posts,
+        [draftType || "twitter"]: posts,
+      },
+    }));
     updateContentHash(newThreadContent);
     setContentState((prev) => ({
       ...prev,
@@ -1048,7 +1112,14 @@ export default function PlayGround({
       posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
     };
 
-    setThreadContent(newThreadContent);
+    setThreadContent((prev) => ({
+      ...prev,
+      posts: {
+        ...prev.posts,
+        [draftType || "twitter"]: newPosts,
+      },
+    }));
+
     updateContentHash(newThreadContent);
     setContentState((prev) => ({
       ...prev,
@@ -1138,7 +1209,14 @@ export default function PlayGround({
         },
       };
 
-      setThreadContent(newThreadContent);
+      setThreadContent((prev) => ({
+        ...prev,
+        posts: {
+          ...prev.posts,
+          [draftType || "twitter"]: finalPosts,
+        },
+      }));
+
       updateContentHash(newThreadContent);
     } catch (error) {
       console.error("Error handling uploads:", error);
@@ -1186,7 +1264,14 @@ export default function PlayGround({
         posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
       };
 
-      setThreadContent(newThreadContent);
+      setThreadContent((prev) => ({
+        ...prev,
+        posts: {
+          ...prev.posts,
+          [draftType || "twitter"]: newPosts,
+        },
+      }));
+
       updateContentHash(newThreadContent);
       setContentState((prev) => ({
         ...prev,
@@ -1240,13 +1325,17 @@ export default function PlayGround({
 
         const newThreadContent: Content = {
           ...threadContent,
-          posts: {
-            ...threadContent.posts,
-            [draftType || "twitter"]: newPosts,
-          },
+          posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
         };
 
-        setThreadContent(newThreadContent);
+        setThreadContent((prev) => ({
+          ...prev,
+          posts: {
+            ...prev.posts,
+            [draftType || "twitter"]: newPosts,
+          },
+        }));
+
         updateContentHash(newThreadContent);
         setContentState((prev) => ({
           ...prev,
@@ -1328,7 +1417,14 @@ export default function PlayGround({
           },
         };
 
-        setThreadContent(newThreadContent);
+        setThreadContent((prev) => ({
+          ...prev,
+          posts: {
+            ...prev.posts,
+            [draftType || "twitter"]: newPosts,
+          },
+        }));
+
         updateContentHash(newThreadContent);
         setContentState((prev) => ({
           ...prev,
@@ -1394,7 +1490,14 @@ export default function PlayGround({
       posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
     };
 
-    setThreadContent(newThreadContent);
+    setThreadContent((prev) => ({
+      ...prev,
+      posts: {
+        ...prev.posts,
+        [draftType || "twitter"]: newPosts,
+      },
+    }));
+
     updateContentHash(newThreadContent);
     setContentState((prev) => ({
       ...prev,
@@ -1481,7 +1584,14 @@ export default function PlayGround({
       posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
     };
 
-    setThreadContent(newThreadContent);
+    setThreadContent((prev) => ({
+      ...prev,
+      posts: {
+        ...prev.posts,
+        [draftType || "twitter"]: newPosts,
+      },
+    }));
+
     updateContentHash(newThreadContent);
     setContentState((prev) => ({
       ...prev,
@@ -1532,7 +1642,14 @@ export default function PlayGround({
       posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
     };
 
-    setThreadContent(newThreadContent);
+    setThreadContent((prev) => ({
+      ...prev,
+      posts: {
+        ...prev.posts,
+        [draftType || "twitter"]: newPosts,
+      },
+    }));
+
     updateContentHash(newThreadContent);
     setContentState((prev) => ({
       ...prev,
@@ -1567,7 +1684,14 @@ export default function PlayGround({
       posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
     };
 
-    setThreadContent(newThreadContent);
+    setThreadContent((prev) => ({
+      ...prev,
+      posts: {
+        ...prev.posts,
+        [draftType || "twitter"]: newPosts,
+      },
+    }));
+
     updateContentHash(newThreadContent);
     setContentState((prev) => ({
       ...prev,
@@ -1818,12 +1942,10 @@ export default function PlayGround({
     draftType
   );
 
-  const postsWithUniqueIds = posts.map(
-    (post: ContentPost, index: number) => ({
-      ...post,
-      id: post.id || `${uuidv4()}-${index}`,
-    })
-  );
+  const postsWithUniqueIds = posts.map((post: ContentPost, index: number) => ({
+    ...post,
+    id: post.id || `${uuidv4()}-${index}`,
+  }));
   const isContentEmpty = posts.every(
     (post: ContentPost) =>
       !post.content.trim() &&
@@ -2222,70 +2344,63 @@ export default function PlayGround({
               )}
 
             <div className="flex gap-2 sm:gap-3">
-              {/* Avatar - shows team creator's avatar when team is selected */}
-              <div className="flex-shrink-0">{getTeamAwareAvatar()}</div>
+              {/* Only render avatar in left column if not LinkedIn */}
+              {currentPlatform !== "linkedIn" && (
+                <div className="flex-shrink-0">{getTeamAwareAvatar()}</div>
+              )}
 
               <div className="flex-1 min-w-0">
                 {/* User info header - shows team creator's info when team is selected */}
                 <div className="flex items-start sm:items-center justify-between">
-                  <div className="flex flex-col sm:flex-row sm:items-center text-gray-400">
-                    <div className="flex items-center">
+                  {/* Switch author section based on platform */}
+                  {currentPlatform === "linkedIn" ? (
+                    <div className="flex flex-col gap-0.5">
+                      <div className="flex items-center gap-2">
+                        {/* Avatar is only rendered here for LinkedIn */}
+                        <div className="flex-shrink-0">
+                          {getTeamAwareAvatar()}
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="font-bold text-base text-black dark:text-white">
+                            {displayName}
+                          </span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">
+                            {displayName}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col sm:flex-row sm:items-center text-gray-400">
+                      <div className="flex items-center">
+                        <span
+                          className={cn(
+                            "font-bold text-sm sm:text-base",
+                            isUserAccountDetailsLoading
+                              ? "text-gray-600 animate-pulse"
+                              : "text-white"
+                          )}
+                        >
+                          {displayName}
+                        </span>
+                        <VerificationBadge
+                          variant={teamAwareVerifiedType as BadgeVariant}
+                        />
+                      </div>
+
                       <span
                         className={cn(
-                          "font-bold text-sm sm:text-base",
+                          "text-xs sm:text-sm sm:ml-2",
                           isUserAccountDetailsLoading
-                            ? "text-gray-600 animate-pulse"
-                            : "text-white"
+                            ? "text-gray-700 animate-pulse"
+                            : "text-gray-400"
                         )}
                       >
-                        {displayName}
+                        {handle}
                       </span>
-                      <VerificationBadge
-                        variant={teamAwareVerifiedType as BadgeVariant}
-                      />
                     </div>
-
-                    <span
-                      className={cn(
-                        "text-xs sm:text-sm sm:ml-2",
-                        isUserAccountDetailsLoading
-                          ? "text-gray-700 animate-pulse"
-                          : "text-gray-400"
-                      )}
-                    >
-                      {handle}
-                    </span>
-                  </div>
-
-                  {/* 3-dot menu button for post-level actions */}
-                  {((
-                    (threadContent.posts as Record<string, ContentPost[]>)[
-                      draftType || "twitter"
-                    ] ?? []
-                  ).length > 1 ||
-                    index === 0) &&
-                    activeTab === "drafts" && (
-                      <button
-                        onClick={(e) => {
-                          const rect = (
-                            e.currentTarget as HTMLElement
-                          ).getBoundingClientRect();
-                          setContextMenu({
-                            visible: true,
-                            x: rect.left + window.scrollX,
-                            y: rect.bottom + window.scrollY,
-                            postIndex: index,
-                            buttonEl: e.currentTarget as HTMLButtonElement,
-                            type: "post", // distinguish menu type
-                          });
-                        }}
-                        className="p-1.5 sm:p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white"
-                        aria-label="Show post options"
-                        type="button"
-                      >
-                        <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
-                      </button>
-                    )}
+                  )}
+                  {/* 3-dot menu button REMOVED from here */}
                 </div>
 
                 {/* Submission status */}
@@ -2295,41 +2410,76 @@ export default function PlayGround({
                   </div>
                 )}
 
-                {/* Mention input */}
-                <MentionInput
-                  value={post.content}
-                  onFocus={() => setCurrentlyEditedPost(index)}
-                  onChange={(value) => {
-                    if (activeTab === "drafts") {
-                      handlePostChange(index, value);
+                {/* Mention input: Render correct input box based on currentPlatform */}
+                {currentPlatform === "twitter" && (
+                  <TwitterInputBox
+                    value={post.content}
+                    onFocus={() => setCurrentlyEditedPost(index)}
+                    onChange={(value) => {
+                      if (activeTab === "drafts") {
+                        handlePostChange(index, value);
+                      }
+                    }}
+                    placeholder={
+                      index === 0 ? "What's happening?" : "Add to thread..."
                     }
-                  }}
-                  placeholder={
-                    index === 0 ? "What's happening?" : "Add to thread..."
-                  }
-                  className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
-                    threadContent.status === "pending_approval"
-                      ? "cursor-not-allowed"
-                      : ""
-                  }`}
-                  onSplitContent={(beforeCursor, afterCursor) =>
-                    activeTab === "drafts" &&
-                    handleSplitContent(index, beforeCursor, afterCursor)
-                  }
-                  onNavigateUp={() => handleNavigateUp(index)}
-                  onNavigateDown={() => handleNavigateDown(index)}
-                  onMergeWithPrevious={() =>
-                    activeTab === "drafts" && handleMergeWithPrevious(index)
-                  }
-                  readOnly={activeTab !== "drafts"}
-                  ref={(el) => {
-                    setTextAreaRef(el, index);
-                    if (el) {
-                      adjustTextareaHeight(el);
+                    className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
+                      threadContent.status === "pending_approval"
+                        ? "cursor-not-allowed"
+                        : ""
+                    }`}
+                    onSplitContent={(beforeCursor, afterCursor) =>
+                      activeTab === "drafts" &&
+                      handleSplitContent(index, beforeCursor, afterCursor)
                     }
-                  }}
-                  isVerified={teamAwareVerifiedType !== null}
-                />
+                    onNavigateUp={() => handleNavigateUp(index)}
+                    onNavigateDown={() => handleNavigateDown(index)}
+                    onMergeWithPrevious={() =>
+                      activeTab === "drafts" && handleMergeWithPrevious(index)
+                    }
+                    readOnly={activeTab !== "drafts"}
+                    ref={(el) => {
+                      setTextAreaRef(el, index);
+                      if (el) {
+                        adjustTextareaHeight(el);
+                      }
+                    }}
+                    isVerified={teamAwareVerifiedType !== null}
+                  />
+                )}
+                {currentPlatform === "linkedIn" &&
+                  (console.log(
+                    "[DEBUG] Rendering LinkedInInputBox for post",
+                    post
+                  ),
+                  (
+                    <LinkedInInputBox
+                      value={post.content}
+                      onFocus={() => setCurrentlyEditedPost(index)}
+                      onChange={(value) => {
+                        if (activeTab === "drafts") {
+                          handlePostChange(index, value);
+                        }
+                      }}
+                      placeholder={
+                        index === 0
+                          ? "Write a LinkedIn post..."
+                          : "Add to thread..."
+                      }
+                      className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
+                        threadContent.status === "pending_approval"
+                          ? "cursor-not-allowed"
+                          : ""
+                      }`}
+                      readOnly={activeTab !== "drafts"}
+                      ref={(el) => {
+                        setTextAreaRef(el, index);
+                        if (el) {
+                          adjustTextareaHeight(el);
+                        }
+                      }}
+                    />
+                  ))}
 
                 {/* Media Preview */}
                 {post.media?.mediaIds &&
@@ -2375,7 +2525,11 @@ export default function PlayGround({
                     <ThreadPosition
                       position={index + 1}
                       totalTweets={
-                        ((threadContent.posts as Record<string, ContentPost[]>)[draftType || "twitter"] ?? []).length
+                        (
+                          (
+                            threadContent.posts as Record<string, ContentPost[]>
+                          )[draftType || "twitter"] ?? []
+                        ).length
                       }
                     />
                     <CharacterCount
@@ -2421,6 +2575,30 @@ export default function PlayGround({
                     >
                       <Sparkles className="w-4 h-4 text-purple-400" />
                     </button>
+                    {/* 3-dot menu button MOVED TO END OF ROW */}
+                    {(posts.length > 1 || index === 0) &&
+                      activeTab === "drafts" && (
+                        <button
+                          onClick={(e) => {
+                            const rect = (
+                              e.currentTarget as HTMLElement
+                            ).getBoundingClientRect();
+                            setContextMenu({
+                              visible: true,
+                              x: rect.left + window.scrollX,
+                              y: rect.bottom + window.scrollY,
+                              postIndex: index,
+                              buttonEl: e.currentTarget as HTMLButtonElement,
+                              type: "post", // distinguish menu type
+                            });
+                          }}
+                          className="p-1.5 sm:p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white"
+                          aria-label="Show post options"
+                          type="button"
+                        >
+                          <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
+                        </button>
+                      )}
                   </div>
                 </div>
               </div>
@@ -2452,8 +2630,6 @@ export default function PlayGround({
           className="text-xs"
         />
       </div>
-
-     
 
       {/* Scheduler Modal */}
       <SchedulePickerModal

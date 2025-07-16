@@ -61,11 +61,10 @@ type EditorContextType = {
   setSelectedTeamId: (teamId: string | null) => void;
   isTeamAdmin: boolean;
   isLoadingPreferences: boolean;
-
-  // New storage-related methods
   saveDraft: (data: Content, immediate?: boolean) => Promise<void>;
   deleteDraft: (id: string, type: "content") => Promise<void>;
   getDraftById: (id: string, type: "content") => Promise<Content | null>;
+  setDraftType: (type: PlatformKey) => void;
 };
 
 const EditorContext = createContext<EditorContextType | undefined>(undefined);
@@ -84,6 +83,9 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     selectedDraftId: null,
     selectedDraftType: null,
   });
+  const setDraftType = useCallback((type: PlatformKey) => {
+    setEditorState((prev) => ({ ...prev, selectedDraftType: type }));
+  }, []);
 
   // Use our new storage hook
   const {
@@ -468,11 +470,10 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     setSelectedTeamId,
     isTeamAdmin: selectedTeamId ? checkIsTeamAdmin(selectedTeamId) : false,
     isLoadingPreferences,
-
-    // New storage methods
     saveDraft,
     deleteDraft,
     getDraftById,
+    setDraftType,
   };
 
   return (

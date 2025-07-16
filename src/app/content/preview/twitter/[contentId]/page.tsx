@@ -19,7 +19,7 @@ import {
   Monitor,
 } from "lucide-react";
 import { useParams } from "next/navigation";
-import MentionInput from "@/components/editor/MentionInput";
+import TwitterInputBox from "@/components/editor/TwitterInputBox";
 import { EmojiProvider } from "@/components/editor/context/EmojiContext";
 
 interface ThreadPost {
@@ -223,7 +223,7 @@ const TypefullyPreview = () => {
             </div>
             {post.content && (
               <div className="mt-2 text-white text-[15px] leading-5">
-                <MentionInput
+                <TwitterInputBox
                   value={post.content}
                   onChange={() => {}}
                   className="text-white text-[15px] leading-5"

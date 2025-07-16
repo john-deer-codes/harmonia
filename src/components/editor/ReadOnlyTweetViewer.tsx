@@ -1,7 +1,7 @@
 import React from "react";
 import { Content, ContentPost } from "@/types/drafts";
 import MediaPreview from "./media/MediaPreview";
-import MentionInput from "./MentionInput";
+import TwitterInputBox from "./TwitterInputBox";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
 import { ThreadPosition } from "./extras";
 
@@ -72,7 +72,7 @@ export default function ReadOnlyTweetViewer({
 
               {/* Post content */}
               <div ref={contentRefs?.[index]}>
-                <MentionInput
+                <TwitterInputBox
                   value={post.content}
                   onChange={() => {}} // No-op function for displayOnly mode
                   className="text-white text-sm sm:text-base min-h-[60px] mt-2 w-full"

@@ -2,9 +2,9 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import toast from "react-hot-toast";
-import { Menu, X, Info, MessageCircle } from "lucide-react";
+import { Menu, X, Info, MessageCircle, Megaphone } from "lucide-react";
 import { useUserAccount } from "@/components/editor/context/account";
 import { useEditor } from "@/components/editor/context/Editor";
 import LoadingState from "@/components/editor/LoadingState";
@@ -28,8 +28,13 @@ import { draftStorage } from "@/utils/localStorage";
 import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
 import { EmojiProvider } from "@/components/editor/context/EmojiContext";
 import { DraftStatus } from "@prisma/client";
+import { XIcon } from "@/app/(dashboard)/content/view/page";
+import PlatformSwitcher from "./PlatformSwitcher";
+import React from "react";
 
 function TwitterEditorContent() {
+  // Fix: Move useRef to the top, before any early returns or conditionals
+  const playGroundRef = useRef<any>(null);
   const {
     editorState,
     isMetadataTabVisible,
@@ -41,6 +46,7 @@ function TwitterEditorContent() {
     getDraftById,
     saveDraft,
     deleteDraft,
+    setDraftType,
   } = useEditor();
   const {
     isLoading,
@@ -60,6 +66,11 @@ function TwitterEditorContent() {
     selectPrompt,
   } = useWritingPrompt();
   const searchParams = useSearchParams();
+  const [isPlatformSwitcherOpen, setPlatformSwitcherOpen] = useState(false);
+  const [
+    platformSwitcherInitialPlatforms,
+    setPlatformSwitcherInitialPlatforms,
+  ] = useState<any[]>([]);
 
   // Character counting and modal state for Twitter connection
   const [totalCharacterCount, setTotalCharacterCount] = useState(0);
@@ -284,6 +295,75 @@ function TwitterEditorContent() {
     return <LoadingState />;
   }
 
+  // Handler for platform changes (stub for now)
+  const handlePlatformsChange = (platforms: any) => {
+    // You can handle platform changes here
+  };
+
+  // When opening PlatformSwitcher, compute initialPlatforms
+  const openPlatformSwitcher = () => {
+    const draftId = editorState.selectedDraftId || "";
+    getDraftById(draftId, "content").then((content) => {
+      if (content) {
+        const posts = content.posts || {};
+        const platforms = [
+          {
+            id: "twitter",
+            name: "X/Twitter",
+            icon: <span className="font-bold text-white">𝕏</span>,
+            available:
+              Array.isArray(posts.twitter) &&
+              posts.twitter.some(
+                (p: any) => p && p.content && p.content.trim().length > 0
+              ),
+            hasDropdown: false,
+            dropdownValue: "Everyone",
+          },
+          {
+            id: "linkedIn",
+            name: "LinkedIn",
+            icon: <span className="text-blue-600 font-bold">in</span>,
+            available:
+              Array.isArray(posts.linkedIn) &&
+              posts.linkedIn.some(
+                (p: any) => p && p.content && p.content.trim().length > 0
+              ),
+          },
+          {
+            id: "tiktok",
+            name: "TikTok",
+            icon: <span className="text-pink-500 font-bold">🎵</span>,
+            available:
+              Array.isArray(posts.tiktok) &&
+              posts.tiktok.some(
+                (p: any) => p && p.content && p.content.trim().length > 0
+              ),
+          },
+          {
+            id: "threads",
+            name: "Threads",
+            icon: <span className="text-white">@</span>,
+            available: false,
+          },
+          {
+            id: "bluesky",
+            name: "Bluesky",
+            icon: <span className="text-blue-400">🦋</span>,
+            available: false,
+          },
+          {
+            id: "mastodon",
+            name: "Mastodon",
+            icon: <span className="text-purple-400">🐘</span>,
+            available: false,
+          },
+        ];
+        setPlatformSwitcherInitialPlatforms(platforms);
+      }
+      setPlatformSwitcherOpen(true);
+    });
+  };
+
   return (
     <div className="flex h-screen overflow-hidden bg-black text-white">
       {/* Mobile Sidebar Overlay */}
@@ -370,10 +450,102 @@ function TwitterEditorContent() {
         )}
 
         {editorState.isVisible ? (
-          <div className="flex flex-col h-full relative">
+          <div className="flex flex-col h-full relative ">
+            <div className="flex absolute top-2 left-2 space-x-1 items-center">
+              <div className="flex space-x-1 bg-neutral-900 rounded-lg p-0.5 shadow-sm border border-neutral-800">
+                {[
+                  {
+                    id: "twitter",
+                    name: "X/Twitter",
+                    icon: <span className="font-bold text-white text-base">𝕏</span>,
+                  },
+                  {
+                    id: "linkedIn",
+                    name: "LinkedIn",
+                    icon: <span className="text-sky-500 font-bold text-base">in</span>,
+                  },
+                  {
+                    id: "tiktok",
+                    name: "TikTok",
+                    icon: <span className="text-fuchsia-400 font-bold text-base">🎵</span>,
+                  },
+                ].map((platform) => {
+                  const isSelected = editorState.selectedDraftType === platform.id;
+                  return (
+                    <button
+                      key={platform.id}
+                      className={`
+                        flex items-center justify-center
+                        p-1.5
+                        bg-neutral-800
+                        hover:bg-neutral-700
+                        rounded-lg
+                        transition-colors
+                        cursor-pointer
+                        ring-2 ring-inset ring-neutral-700
+                        focus:ring-4 focus:ring-inset focus:ring-blue-500
+                        ${isSelected ? "ring-blue-500 bg-neutral-700" : ""}
+                      `}
+                      style={{ width: "30px", height: "30px" }}
+                      onClick={() => setDraftType(platform.id as any)}
+                      type="button"
+                      aria-label={`Switch to ${platform.name}`}
+                    >
+                      <span className="relative flex items-center justify-center w-full h-full">
+                        <span className="absolute inset-0 rounded-full ring-2 ring-inset ring-neutral-800 pointer-events-none" />
+                        <span
+                          className={`
+                            w-5 h-5 flex items-center justify-center relative z-10 transition-transform duration-300
+                            ${isSelected ? "scale-110" : "scale-100"}
+                          `}
+                          style={
+                            isSelected
+                              ? {
+                                  animation: "slideInPlatform 0.35s cubic-bezier(0.4,0,0.2,1)"
+                                }
+                              : {}
+                          }
+                        >
+                          {platform.icon}
+                        </span>
+                      </span>
+                      <style jsx>{`
+                        @keyframes slideInPlatform {
+                          0% {
+                            transform: translateY(10px) scale(0.95);
+                            opacity: 0.5;
+                          }
+                          60% {
+                            transform: translateY(-4px) scale(1.08);
+                            opacity: 1;
+                          }
+                          100% {
+                            transform: translateY(0) scale(1.1);
+                            opacity: 1;
+                          }
+                        }
+                      `}</style>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center h-full">
+                <button
+                  className="flex items-center justify-center p-1.5 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors cursor-pointer border border-neutral-700 shadow-sm"
+                  style={{ width: "30px", height: "30px" }}
+                  onClick={openPlatformSwitcher}
+                  type="button"
+                  aria-label="Open Platform Switcher"
+                >
+                  <Menu className="w-5 h-5 text-neutral-300" />
+                </button>
+              </div>
+            </div>
             {/* Scrollable content area */}
             <div className="flex-1 overflow-y-auto">
               <div className="max-w-4xl mx-auto pt-5 p-4 pb-40">
+                {/* Pass draftType from editorState to PlayGround */}
                 <PlayGround
                   draftId={editorState.selectedDraftId}
                   draftType={editorState.selectedDraftType as string | null}
@@ -537,6 +709,113 @@ function TwitterEditorContent() {
         onClose={() => setShowConnectTwitterModal(false)}
         onDontRemindAgain={handleDontRemindAgain}
         characterCount={totalCharacterCount}
+      />
+
+      {/* Platform Switcher Modal */}
+      <PlatformSwitcher
+        isOpen={isPlatformSwitcherOpen}
+        onClose={() => setPlatformSwitcherOpen(false)}
+        onPlatformsChange={handlePlatformsChange}
+        onPlatformEdit={(platformId) => {
+          const draftId = editorState.selectedDraftId || "";
+          const draft = getDraftById(draftId, "content");
+          Promise.resolve(draft).then((content) => {
+            if (content) {
+              const posts = content.posts || {};
+              // Only copy Twitter to LinkedIn if posts.linkedIn is missing or all posts are empty
+              const linkedInEmpty =
+                !Array.isArray(posts.linkedIn) ||
+                posts.linkedIn.length === 0 ||
+                posts.linkedIn.every(
+                  (p: any) => !p || !p.content || p.content.trim().length === 0
+                );
+              if (
+                platformId === "linkedIn" &&
+                linkedInEmpty &&
+                posts.twitter &&
+                posts.twitter.length > 0
+              ) {
+                // Combine all Twitter post content into one string, separated by two newlines
+                const combinedContent = posts.twitter
+                  .map((post) => post.content)
+                  .join("\n\n");
+                // Merge all media fields from all Twitter posts
+                const allMediaIds = posts.twitter.flatMap(
+                  (post) => post.media?.mediaIds || []
+                );
+                const allUrls = posts.twitter.flatMap(
+                  (post) => post.media?.urls || []
+                );
+                // Merge descriptions and taggedUsers
+                const allDescriptions = posts.twitter.reduce(
+                  (acc, post) => {
+                    if (post.media?.descriptions) {
+                      Object.entries(post.media.descriptions).forEach(
+                        ([mediaId, desc]) => {
+                          acc[mediaId] = desc;
+                        }
+                      );
+                    }
+                    return acc;
+                  },
+                  {} as { [mediaId: string]: string }
+                );
+                const allTaggedUsers = posts.twitter.reduce(
+                  (acc, post) => {
+                    if (post.media?.taggedUsers) {
+                      Object.entries(post.media.taggedUsers).forEach(
+                        ([mediaId, users]) => {
+                          acc[mediaId] = users;
+                        }
+                      );
+                    }
+                    return acc;
+                  },
+                  {} as { [mediaId: string]: any[] }
+                );
+                const mergedMedia =
+                  allMediaIds.length ||
+                  allUrls.length ||
+                  Object.keys(allDescriptions).length ||
+                  Object.keys(allTaggedUsers).length
+                    ? {
+                        mediaIds: allMediaIds.length ? allMediaIds : undefined,
+                        urls: allUrls.length ? allUrls : undefined,
+                        descriptions: Object.keys(allDescriptions).length
+                          ? allDescriptions
+                          : undefined,
+                        taggedUsers: Object.keys(allTaggedUsers).length
+                          ? allTaggedUsers
+                          : undefined,
+                      }
+                    : undefined;
+                posts.linkedIn = [
+                  {
+                    id: `linkedin-${posts.twitter[0].id}`,
+                    content: combinedContent,
+                    media: mergedMedia,
+                    position: 0,
+                  },
+                ];
+                // Save the updated draft
+                saveDraft({ ...content, posts }, true).then(() => {
+                  setTimeout(() => {
+                    getDraftById(draftId, "content").then((reloaded) => {
+                      window.dispatchEvent(
+                        new CustomEvent("reloadEditorDraft", {
+                          detail: { draftId },
+                        })
+                      );
+                    });
+                  }, 200);
+                });
+              }
+            }
+            setDraftType(platformId as any);
+            setPlatformSwitcherOpen(false);
+          });
+        }}
+        initialPlatforms={platformSwitcherInitialPlatforms}
       />
     </div>
   );

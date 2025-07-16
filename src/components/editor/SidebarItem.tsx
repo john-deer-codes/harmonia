@@ -581,6 +581,40 @@ export function SidebarItem({
         title="Delete Content"
         message="Are you sure you want to delete this content? This action cannot be undone."
       />
+
+      {/* Platform icons at bottom right */}
+      <div className="absolute bottom-2 right-4 flex gap-2 items-center">
+        {Object.entries(item.posts || {}).map(([platform, posts]) => {
+          if (!Array.isArray(posts) || posts.length === 0) return null;
+          // Only show if at least one post has content or media
+          const hasContent = posts.some(
+            (p) => p.content?.trim() || p.media?.mediaIds?.length > 0
+          );
+          if (!hasContent) return null;
+          if (platform === "twitter")
+            return (
+              <span
+                key="twitter"
+                title="Twitter/X"
+                className="text-white bg-black rounded-full px-1.5 py-0.5 text-xs font-bold border border-gray-700 flex items-center"
+              >
+                𝕏
+              </span>
+            );
+          if (platform === "linkedIn")
+            return (
+              <span
+                key="linkedIn"
+                title="LinkedIn"
+                className="text-blue-600 bg-black rounded-full px-1.5 py-0.5 text-xs font-bold border border-gray-700 flex items-center"
+              >
+                in
+              </span>
+            );
+          // Add more platforms as needed
+          return null;
+        })}
+      </div>
     </div>
   );
 }

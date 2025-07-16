@@ -138,6 +138,8 @@ export async function GET(req: NextRequest) {
 
     const result = await contentService.getPaginatedContent(filters, options);
 
+    // console.dir(result, { depth: null });
+
     // Apply content type filtering if needed
     // Dynamically filter by the provider associated with the content's author
     if (contentType === "single" || contentType === "multi") {
@@ -156,34 +158,7 @@ export async function GET(req: NextRequest) {
       return {
         thread: {
           id: content.id,
-          posts: {
-            // Fix: Respect ContentProvider types, avoid string index error
-            ...(() => {
-              const provider = content.author?.socialAccount.provider as
-                | keyof typeof content.posts
-                | undefined;
-              if (
-                provider &&
-                Object.prototype.hasOwnProperty.call(content.posts, provider) &&
-                Array.isArray(content.posts[provider])
-              ) {
-                return {
-                  [provider]: (
-                    content.posts[provider] as NonNullable<
-                      (typeof content.posts)[typeof provider]
-                    >
-                  ).map((post, index) => ({
-                    id: post.id,
-                    content: post.content,
-                    media: post.media,
-                    metadata: post.metadata,
-                    position: index,
-                  })),
-                };
-              }
-              return {};
-            })(),
-          },
+          posts: content.posts,
           createdAt: content.createdAt.toISOString(),
           updatedAt: content.updatedAt.toISOString(),
           status: content.status,
@@ -263,7 +238,7 @@ export async function POST(req: NextRequest) {
       metadata,
     } = body;
 
-    console.dir(body, { depth: null });
+    // console.dir(body, { depth: null });
 
     // Validate required fields
     if (
@@ -298,8 +273,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    console.log("socialAccountId", socialAccountId);
-    console.log("session.user.id", session.user.id);
+    // console.log("socialAccountId", socialAccountId);
+    // console.log("session.user.id", session.user.id);
 
     // Verify the social account belongs to the current user
     const socialAccount = await prismaDb.social_accounts.findFirst({

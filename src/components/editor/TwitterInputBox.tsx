@@ -1,4 +1,4 @@
-// // components/editor/MentionInput.tsx
+// components/editor/TwitterInputBox.tsx
 import React, {
   useState,
   useEffect,
@@ -143,7 +143,7 @@ const DEFAULT_TEXTAREA_HEIGHT = "60px";
 const MAX_TWEET_LENGTH = 280;
 const TWITTER_BLUE = "text-[#1d9bf0]"; // Twitter's blue color
 
-const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
+const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
   (
     {
       value,
@@ -981,6 +981,6 @@ const MentionInput = forwardRef<HTMLTextAreaElement, MentionInputProps>(
   }
 );
 
-MentionInput.displayName = "MentionInput";
+TwitterInputBox.displayName = "MentionInput";
 
-export default MentionInput;
+export default TwitterInputBox;

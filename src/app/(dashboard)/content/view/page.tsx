@@ -102,7 +102,7 @@ const statusColors = {
   deleted: "bg-neutral-700 text-neutral-300",
 };
 
-const XIcon = (props: any) => (
+export const XIcon = (props: any) => (
   <Image src="/icons/x.svg" alt="X" width={18} height={18} {...props} />
 );
 
