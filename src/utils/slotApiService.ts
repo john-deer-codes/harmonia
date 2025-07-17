@@ -115,7 +115,7 @@ export class SlotApiService {
       id: slot.id || "",
       day: slot.day || "Monday",
       startTime: slot.startTime || "09:00",
-      tag: slot.tagId || undefined,
+      tag: slot.tagId || slot.tag || undefined,
       isRecurring: slot.isRecurring !== false,
       specificDate: slot.specificDate
         ? slot.specificDate.includes("T")
@@ -127,6 +127,7 @@ export class SlotApiService {
       status: slot.status,
       slotBehavior: slot.slotBehavior,
       evergreenPoolId: slot.evergreenPoolId,
+      googleEventId: slot.googleEventId || undefined,
     };
 
     if (validatedSlot.id && validatedSlot.day && validatedSlot.startTime) {
@@ -270,7 +271,7 @@ export class SlotApiService {
         id: slot.id,
         day: slot.day,
         startTime: slot.startTime,
-        tag: slot.tag || undefined,
+        tag: slot.tag || slot.tagId || undefined,
         isRecurring: slot.isRecurring !== false,
         specificDate: slot.specificDate
           ? slot.specificDate.includes("T")
@@ -282,6 +283,7 @@ export class SlotApiService {
         status: slot.status,
         slotBehavior: slot.slotBehavior,
         evergreenPoolId: slot.evergreenPoolId,
+        googleEventId: slot.googleEventId || undefined,
       };
     } catch (error) {
       console.error(`Error fetching slot ${slotId}:`, error);
@@ -296,6 +298,7 @@ export class SlotApiService {
     slotData: Partial<Slot>
   ): Promise<boolean> {
     try {
+      // Optionally, trigger Google Calendar update here if slotData.googleEventId is present
       const response = await fetch(`${this.API_BASE_URL}/${slotId}`, {
         method: "PUT",
         headers: {
@@ -354,6 +357,7 @@ export class SlotApiService {
         updatedAt: now,
       };
 
+      // Google Calendar event creation is handled server-side in the API
       const response = await fetch(`${this.API_BASE_URL}/`, {
         method: "POST",
         headers: {

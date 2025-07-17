@@ -4,6 +4,15 @@ import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { SocialAccountTeamService } from "@/lib/db/services/social-team-service";
 import { TeamRole } from "@prisma/client";
+import {
+  getGoogleCalendarEventsNext30Days,
+  createGoogleCalendarEvent,
+} from "@/lib/auth/google";
+import {
+  Slot,
+  slotToGoogleEvent,
+  googleEventToSlot,
+} from "@/utils/slotStorage";
 
 // GET - Fetch all slot data for the team
 export async function GET(req: NextRequest) {
@@ -41,6 +50,30 @@ export async function GET(req: NextRequest) {
       orderBy: [{ day: "asc" }, { startTime: "asc" }],
     });
 
+    // Fetch Google Calendar events for the next 30 days and merge as virtual slots
+    let googleSlots: Slot[] = [];
+    try {
+      if (user.tokens?.accessToken) {
+        const calendarEvents = await getGoogleCalendarEventsNext30Days(
+          user.tokens.accessToken,
+          "primary"
+        );
+        // Convert Google events to Slot objects
+        const dbGoogleEventIds = new Set(
+          slots.map((s) => s.googleEventId)
+          // .filter(Boolean)
+        );
+        googleSlots = (calendarEvents.items || [])
+          .filter((event: any) => event.id && !dbGoogleEventIds.has(event.id))
+          .map((event: any) => googleEventToSlot(event));
+      }
+    } catch (calendarError) {
+      console.error("Error fetching Google Calendar events:", calendarError);
+    }
+
+    // Merge DB slots and Google slots (virtual)
+    const allSlots = [...slots, ...googleSlots];
+
     // Get the team's tags
     const tags = await prismaDb.tags.findMany({
       where: { teamId },
@@ -59,7 +92,7 @@ export async function GET(req: NextRequest) {
       : { timezone: "America > New York", naturalPosting: false };
 
     return NextResponse.json({
-      slots,
+      slots: allSlots,
       tags,
       config,
     });
@@ -129,7 +162,7 @@ export async function POST(req: NextRequest) {
 
     const now = new Date().toISOString();
 
-    // Create new slot
+    // Create new slot in DB (without googleEventId yet)
     const newSlot = await prismaDb.slots.create({
       data: {
         id:
@@ -151,7 +184,41 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json(newSlot);
+    // If user has Google access token, create Google Calendar event and update slot
+    let googleEventId: string | undefined = undefined;
+    if (user.tokens?.accessToken) {
+      try {
+        const calendarTimeZone = "UTC"; // You may want to use team or user timezone
+        const slotForGoogle = {
+          ...newSlot,
+          specificDate: newSlot.specificDate
+            ? newSlot.specificDate.toISOString()
+            : undefined,
+          createdAt: newSlot.createdAt?.toISOString() || undefined,
+          updatedAt: newSlot.updatedAt?.toISOString() || undefined,
+          tag: slotData.tag || slotData.tagId,
+        } as Slot;
+        const googleEvent = await createGoogleCalendarEvent(
+          user.tokens.accessToken,
+          "primary",
+          slotToGoogleEvent(slotForGoogle, calendarTimeZone)
+        );
+        googleEventId = googleEvent.id;
+        // Update slot with googleEventId
+        await prismaDb.slots.update({
+          where: { id: newSlot.id },
+          data: { googleEventId },
+        });
+      } catch (calendarError) {
+        console.error("Error creating Google Calendar event:", calendarError);
+      }
+    }
+
+    // Return slot with googleEventId if available
+    const slotWithGoogleId = googleEventId
+      ? { ...newSlot, googleEventId }
+      : newSlot;
+    return NextResponse.json(slotWithGoogleId);
   } catch (error) {
     console.error("Error creating team slot:", error);
     return NextResponse.json(

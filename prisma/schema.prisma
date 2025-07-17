@@ -205,7 +205,8 @@ model slots {
     maxRevisions       Int        @default(3)
 
     // Optional categorization
-    tagId String?
+    tagId         String?
+    googleEventId String?
 
     // Evergreen post configuration
     slotBehavior    SlotBehavior @default(regular_only)

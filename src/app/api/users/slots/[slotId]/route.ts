@@ -4,6 +4,13 @@ import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { SocialAccountTeamService } from "@/lib/db/services/social-team-service";
 import { TeamRole } from "@prisma/client";
+import { slotToGoogleEvent } from "@/utils/slotStorage";
+import {
+  createGoogleCalendarEvent,
+  refreshGoogleToken,
+  updateGoogleCalendarEvent,
+  deleteGoogleCalendarEvent,
+} from "@/lib/auth/google";
 
 // GET - Fetch a specific slot
 export async function GET(
@@ -123,9 +130,6 @@ export async function PUT(
 
     // Handle tag field mapping
     if (updateData.tag !== undefined) {
-      // The frontend sends the tag ID in the 'tag' property.
-      // We map this to the 'tagId' column in the database.
-      // If the value is an empty string or null, we set tagId to null to disconnect the relation.
       updateFields.tagId = updateData.tag || null;
     }
 
@@ -145,6 +149,40 @@ export async function PUT(
     updateFields.updatedAt = updateData.updatedAt
       ? new Date(updateData.updatedAt)
       : new Date();
+
+    // Google Calendar sync logic
+    let googleEventId = slot.googleEventId;
+    if (user.tokens?.accessToken) {
+      try {
+        const calendarTimeZone = "UTC";
+        const slotForGoogle = {
+          ...slot,
+          ...updateFields,
+          tag: updateData.tag || slot.tagId,
+          googleEventId: slot.googleEventId,
+        };
+        if (slot.googleEventId) {
+          // Update the existing Google Calendar event
+          await updateGoogleCalendarEvent(
+            user.tokens.accessToken,
+            "primary",
+            slot.googleEventId,
+            slotToGoogleEvent(slotForGoogle, calendarTimeZone)
+          );
+        } else {
+          // Create a new Google event and store the ID
+          const googleEvent = await createGoogleCalendarEvent(
+            user.tokens.accessToken,
+            "primary",
+            slotToGoogleEvent(slotForGoogle, calendarTimeZone)
+          );
+          googleEventId = googleEvent.id;
+          updateFields.googleEventId = googleEventId;
+        }
+      } catch (calendarError) {
+        console.error("Error syncing Google Calendar event:", calendarError);
+      }
+    }
 
     // Update the slot
     const updatedSlot = await prismaDb.slots.update({
@@ -208,6 +246,18 @@ export async function DELETE(
         { error: "Cannot delete slot with associated content or auctions" },
         { status: 409 }
       );
+    }
+    // Google Calendar event deletion
+    if (user.tokens?.accessToken && slot.googleEventId) {
+      try {
+        await deleteGoogleCalendarEvent(
+          user.tokens.accessToken,
+          "primary",
+          slot.googleEventId
+        );
+      } catch (calendarError) {
+        console.error("Error deleting Google Calendar event:", calendarError);
+      }
     }
     // Delete the slot
     await prismaDb.slots.delete({

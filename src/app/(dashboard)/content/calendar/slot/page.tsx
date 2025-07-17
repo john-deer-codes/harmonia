@@ -1446,45 +1446,57 @@ const SchedulingPage: React.FC = () => {
       );
 
       // Handle duplicate error (409)
-      if (createdPost && (createdPost as any).error && (createdPost as any).error.code === 409) {
-        toast.error((createdPost as any).error.message || "This draft is already in the pool.");
+      if (
+        createdPost &&
+        (createdPost as any).error &&
+        (createdPost as any).error.code === 409
+      ) {
+        toast.error(
+          (createdPost as any).error.message ||
+            "This draft is already in the pool."
+        );
         return;
       }
 
-      if (createdPost) {
-        // Ensure the created post has the full content by merging with selected content
-        const postWithContent: EvergreenPost = {
-          ...createdPost,
-          draft: {
-            id: selectedContent.id,
-            content: selectedContent, // Store the full Content object
-            createdAt:
-              selectedContent.createdAt?.toString() || new Date().toISOString(),
-            updatedAt:
-              selectedContent.updatedAt?.toString() || new Date().toISOString(),
-          },
-        };
-
-        // Update the pool with the new post
-        const updatedPools = evergreenPools.map((pool) =>
-          pool.id === selectedPoolForPost
-            ? {
-                ...pool,
-                posts: [...(pool.posts || []), postWithContent],
-              }
-            : pool
-        );
-
-        setEvergreenPools(updatedPools);
-        setIsPickerModalOpen(false);
-        setSelectedPoolForPost(null);
-
-        toast.success(
-          `Added post to ${evergreenPools.find((p) => p.id === selectedPoolForPost)?.name}`
-        );
-      } else {
+      // Type guard: only proceed if createdPost is a valid EvergreenPost (not an error object)
+      if (!createdPost || (createdPost as any).error) {
         toast.error("Failed to add post to pool");
+        return;
       }
+
+      // TypeScript type guard: ensure createdPost is EvergreenPost
+      const validPost = createdPost as EvergreenPost;
+
+      // Ensure the created post has the full content by merging with selected content
+      const postWithContent: EvergreenPost = {
+        ...validPost,
+        draft: {
+          id: selectedContent.id,
+          content: selectedContent, // Store the full Content object
+          createdAt:
+            selectedContent.createdAt?.toString() || new Date().toISOString(),
+          updatedAt:
+            selectedContent.updatedAt?.toString() || new Date().toISOString(),
+        },
+      };
+
+      // Update the pool with the new post
+      const updatedPools = evergreenPools.map((pool) =>
+        pool.id === selectedPoolForPost
+          ? {
+              ...pool,
+              posts: [...(pool.posts || []), postWithContent],
+            }
+          : pool
+      );
+
+      setEvergreenPools(updatedPools);
+      setIsPickerModalOpen(false);
+      setSelectedPoolForPost(null);
+
+      toast.success(
+        `Added post to ${evergreenPools.find((p) => p.id === selectedPoolForPost)?.name}`
+      );
     } catch (error) {
       console.error("Error adding post to pool:", error);
       toast.error("Error adding post to pool");

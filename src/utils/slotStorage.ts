@@ -22,6 +22,9 @@ export interface Slot {
   slotBehavior?: "regular_only" | "evergreen_only" | "regular_or_evergreen";
   evergreenPoolId?: string;
 
+  // Google Calendar integration
+  googleEventId?: string;
+
   createdAt?: string;
   updatedAt?: string;
 }
@@ -43,6 +46,216 @@ export interface SlotManagerData {
   slots: Slot[];
   tags: Tag[];
   config: SlotManagerConfig;
+}
+
+// --- Google Calendar Types and Slot Sync Types ---
+
+// Google Calendar Event Attendee
+export interface GoogleCalendarEventAttendee {
+  id?: string;
+  email?: string;
+  displayName?: string;
+  organizer?: boolean;
+  self?: boolean;
+  resource?: boolean;
+  optional?: boolean;
+  responseStatus?: "needsAction" | "declined" | "tentative" | "accepted";
+  comment?: string;
+  additionalGuests?: number;
+}
+
+// Google Calendar Event (full, with recurrence)
+export interface GoogleCalendarEvent {
+  kind: "calendar#event";
+  etag: string;
+  id: string;
+  status: "confirmed" | "tentative" | "cancelled";
+  htmlLink?: string;
+  created: string; // ISO date
+  updated: string; // ISO date
+  summary?: string;
+  description?: string;
+  location?: string;
+  colorId?: string;
+  creator?: { email?: string; displayName?: string; self?: boolean };
+  organizer?: { email?: string; displayName?: string; self?: boolean };
+  start: { date?: string; dateTime?: string; timeZone?: string };
+  end: { date?: string; dateTime?: string; timeZone?: string };
+  endTimeUnspecified?: boolean;
+  recurrence?: string[]; // RRULE, EXRULE, RDATE, EXDATE
+  recurringEventId?: string;
+  originalStartTime?: { date?: string; dateTime?: string; timeZone?: string };
+  transparency?: "opaque" | "transparent";
+  visibility?: "default" | "public" | "private" | "confidential";
+  iCalUID?: string;
+  sequence?: number;
+  attendees?: GoogleCalendarEventAttendee[];
+  attendeesOmitted?: boolean;
+  extendedProperties?: {
+    private?: Record<string, string>;
+    shared?: Record<string, string>;
+  };
+  reminders?: {
+    useDefault: boolean;
+    overrides?: { method: string; minutes: number }[];
+  };
+  eventType?:
+    | "default"
+    | "focusTime"
+    | "outOfOffice"
+    | "workingLocation"
+    | "birthday";
+  [key: string]: any; // For any extra fields
+}
+
+// Sync result type
+export interface SlotGoogleSyncResult {
+  matchedSlots: Slot[];
+  createdEvents: GoogleCalendarEvent[];
+  updatedEvents: GoogleCalendarEvent[];
+  unmatchedSlots: Slot[];
+  unmatchedEvents: GoogleCalendarEvent[];
+}
+
+// Function signature for syncing
+export async function syncSlotsWithGoogleCalendar(
+  slots: Slot[],
+  googleEvents: GoogleCalendarEvent[]
+): Promise<SlotGoogleSyncResult> {
+  // TODO: Implement sync logic
+  return {
+    matchedSlots: [],
+    createdEvents: [],
+    updatedEvents: [],
+    unmatchedSlots: [],
+    unmatchedEvents: [],
+  };
+}
+
+// --- Slot <-> Google Calendar Conversion Helpers ---
+
+/**
+ * Convert a Slot to a GoogleCalendarEvent (for creation/upsert)
+ * Handles both recurring and one-off slots
+ */
+export function slotToGoogleEvent(
+  slot: Slot,
+  calendarTimeZone: string
+): Partial<GoogleCalendarEvent> {
+  // Determine start/end time (assume 1 hour duration if not specified)
+  let startDateTime: string;
+  let endDateTime: string;
+  if (slot.specificDate) {
+    // One-off slot
+    startDateTime = `${slot.specificDate}T${slot.startTime}:00`;
+  } else {
+    // Recurring slot: pick next occurrence as start
+    // (for event creation, Google only needs the first instance)
+    // We'll use the next occurrence of the slot's day from today
+    const today = new Date();
+    const targetDay = [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+    ].indexOf(slot.day);
+    const daysUntil = (targetDay - today.getDay() + 7) % 7;
+    const nextDate = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() + daysUntil
+    );
+    const [hour, minute] = slot.startTime.split(":").map(Number);
+    nextDate.setHours(hour, minute, 0, 0);
+    startDateTime = nextDate.toISOString().slice(0, 19); // YYYY-MM-DDTHH:MM:SS
+  }
+  // Default to 1 hour duration
+  const end = new Date(startDateTime);
+  end.setHours(end.getHours() + 1);
+  endDateTime = end.toISOString().slice(0, 19);
+
+  // Recurrence rule (if recurring)
+  let recurrence: string[] | undefined = undefined;
+  if (slot.isRecurring && !slot.specificDate) {
+    // Map slot.day to BYDAY
+    const byDayMap = {
+      Sunday: "SU",
+      Monday: "MO",
+      Tuesday: "TU",
+      Wednesday: "WE",
+      Thursday: "TH",
+      Friday: "FR",
+      Saturday: "SA",
+    };
+    recurrence = [`RRULE:FREQ=WEEKLY;BYDAY=${byDayMap[slot.day]}`];
+  }
+
+  return {
+    summary: `Slot: ${slot.day} ${slot.startTime}`,
+    description: slot.status ? `Status: ${slot.status}` : undefined,
+    start: { dateTime: startDateTime, timeZone: calendarTimeZone },
+    end: { dateTime: endDateTime, timeZone: calendarTimeZone },
+    recurrence,
+    // Optionally, add custom metadata in extendedProperties
+    extendedProperties: {
+      private: {
+        slotId: slot.id,
+        isRecurring: String(slot.isRecurring),
+        ...(slot.tag ? { tag: slot.tag } : {}),
+      },
+    },
+    // If updating, include the event id
+    ...(slot.googleEventId ? { id: slot.googleEventId } : {}),
+  };
+}
+
+/**
+ * Convert a GoogleCalendarEvent to a Slot (best effort)
+ * Handles both recurring and one-off events
+ */
+export function googleEventToSlot(event: GoogleCalendarEvent): Slot {
+  // Determine if recurring
+  const isRecurring = !!event.recurrence && event.recurrence.length > 0;
+  // Parse start time
+  let day: Slot["day"] = "Monday";
+  let startTime = "09:00";
+  let specificDate: string | undefined = undefined;
+  if (event.start?.dateTime) {
+    const date = new Date(event.start.dateTime);
+    day = [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+    ][date.getDay()] as Slot["day"];
+    startTime = date.toISOString().slice(11, 16); // HH:MM
+    if (!isRecurring) {
+      specificDate = date.toISOString().slice(0, 10); // YYYY-MM-DD
+    }
+  } else if (event.start?.date) {
+    // All-day event
+    specificDate = event.start.date;
+  }
+  return {
+    id: event.extendedProperties?.private?.slotId || event.id,
+    day,
+    startTime,
+    tag: event.extendedProperties?.private?.tag,
+    isRecurring,
+    specificDate,
+    status: event.status as Slot["status"],
+    slotBehavior: undefined,
+    evergreenPoolId: undefined,
+    createdAt: event.created,
+    updatedAt: event.updated,
+    googleEventId: event.id,
+  };
 }
 
 export class SlotStorageService {
