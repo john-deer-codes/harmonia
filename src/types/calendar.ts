@@ -46,7 +46,7 @@ export interface CalendarEvent {
   isEmptySlot?: boolean;
   isDeletable?: boolean;
   status?: DraftStatus;
-  provider: string;
+  providers?: string[]; // List of providers present in the content
   scheduledFor?: Date;
   iconType?: string; // e.g., 'send' for published posts
   slotId?: string;

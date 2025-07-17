@@ -69,6 +69,8 @@ export class PrismaContentService {
 
     // If draft_team_posts is present, use its fields for workflow/status
     const teamPost = draft.draft_team_posts?.[0];
+
+    // console.log("lol posts", teamPost);
     return {
       id: draft.id,
       socialAccountId: draft.socialAccountId,
@@ -76,7 +78,7 @@ export class PrismaContentService {
       status: teamPost ? teamPost.status : draft.status,
       slotId: draft.slotId || undefined,
       teamSlotId: draft.teamSlotId || undefined,
-      tags: Array.isArray(draft.tags) ? draft.tags : [],
+      tags: Array.isArray(teamPost.metadata.tags) ? teamPost.metadata.tags : [],
       campaignId: draft.campaignId || undefined,
       teamId: draft.teamId || undefined,
       scheduledFor: teamPost

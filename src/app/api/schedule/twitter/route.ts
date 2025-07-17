@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!posts || !Array.isArray(posts) || posts.length === 0) {
+    if (!posts || !Array.isArray(posts.twitter) || posts.twitter.length === 0) {
       return NextResponse.json(
         { error: "No content posts provided" },
         { status: 400 }

@@ -1,16 +1,16 @@
 import { CalendarEvent } from "@/types/calendar";
 import { Calendar as CalendarIcon, Send } from "lucide-react";
 import { Megaphone } from "lucide-react";
-import Image from "next/image";
 import { cn } from "@/utils/ts-merge";
 import { Card } from "../ui/card";
 import React from "react";
 import DraftPicker from "../ui/DraftPicker";
 import { Plus } from "lucide-react";
-
-const XIcon = (props: any) => (
-  <Image src="/icons/x.svg" alt="X" width={18} height={18} {...props} />
-);
+import {
+  IconBrandLinkedin,
+  IconBrandX,
+  IconBrandTiktok,
+} from "@tabler/icons-react";
 
 // Update DRAFT_PASTEL_COLORS to use the hover color as the default
 export const DRAFT_PASTEL_COLORS = [
@@ -46,6 +46,15 @@ export const EVENT_TYPE_STYLES: Record<string, string> = {
 
 export { getDraftColorClass };
 
+// Provider icon mapping
+const PROVIDER_ICONS: Record<string, React.ReactNode> = {
+  twitter: <IconBrandX width={16} height={16} title="Twitter/X" />,
+  x: <IconBrandX width={16} height={16} title="Twitter/X" />,
+  linkedIn: <IconBrandLinkedin width={16} height={16} title="LinkedIn" />,
+  tiktok: <IconBrandTiktok width={16} height={16} title="TikTok" />,
+  // Add more as needed
+};
+
 export default function CalendarEventCard({
   event,
   onClick,
@@ -69,7 +78,6 @@ export default function CalendarEventCard({
 }) {
   const isPublished = event.status === "published";
   const isSlotOrCampaign = !!event.slotId || !!event.campaignId;
-  const showXIcon = event.provider === "twitter" || event.provider === "x";
   const [showPicker, setShowPicker] = React.useState(false);
 
   // Light mode color maps
@@ -220,12 +228,28 @@ export default function CalendarEventCard({
               <CalendarIcon
                 className={
                   lightMode
-                    ? "w-4 h-4 text-gray-400"
-                    : "w-4 h-4 text-neutral-400"
+                    ? "w-4 h-4 text-gray-700"
+                    : "w-4 h-4 text-gray-700"
                 }
               />
             ))}
-          {showXIcon && <XIcon width={16} height={16} />}
+          {/* Provider icons */}
+          {event.providers && event.providers.length > 0 && (
+            <span className="flex items-center gap-1">
+              {event.providers.map((provider) =>
+                PROVIDER_ICONS[provider] ? (
+                  <span key={provider}>{PROVIDER_ICONS[provider]}</span>
+                ) : (
+                  <span
+                    key={provider}
+                    className="text-xs font-semibold px-1 rounded bg-gray-200 text-gray-700"
+                  >
+                    {provider}
+                  </span>
+                )
+              )}
+            </span>
+          )}
           <button
             className={
               lightMode

@@ -71,7 +71,6 @@ const StackedEvents: React.FC<StackedEventsProps> = ({
           onDragEnd={onDragEnd}
           index={index}
           totalEvents={visibleEvents.length}
-          darkMode={typeof darkMode !== "undefined" ? darkMode : true}
         />
       ))}
 

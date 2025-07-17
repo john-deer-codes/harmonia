@@ -109,7 +109,7 @@ const statusColors = {
   deleted: "bg-neutral-700 text-neutral-300",
 };
 
-const platformIcons = {
+export const platformIcons = {
   twitter: IconBrandX,
   linkedIn: IconBrandLinkedin,
   instagram: IconBrandInstagram,
@@ -118,7 +118,7 @@ const platformIcons = {
   default: IconBrandX,
 };
 
-const platformColors = {
+export const platformColors = {
   twitter: "text-blue-400",
   linkedin: "text-blue-600",
   instagram: "text-pink-500",

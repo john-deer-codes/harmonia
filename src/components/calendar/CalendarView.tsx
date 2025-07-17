@@ -143,22 +143,26 @@ export default function CalendarView({
   const mapContentToEvent = async (
     content: Content
   ): Promise<CalendarEvent> => {
-    const firstPost = content.posts[0];
+    const firstPost = content.posts.twitter?.[0];
+    // Compute providers present in the content
+    const providers = Object.entries(content.posts)
+      .filter(([_, posts]) => Array.isArray(posts) && posts.length > 0)
+      .map(([provider]) => provider);
     return {
       id: content.id,
       title: firstPost
         ? firstPost.content.slice(0, 90) +
           (firstPost.content.length > 90 ? "..." : "")
-        : `Content (${content.posts.length} posts)`,
+        : `Content (${content.posts.twitter?.length} posts)`,
       start: new Date(content.scheduledFor!),
-      type: content.posts.length > 1 ? "thread" : "tweet",
+      type: (content.posts.twitter?.length ?? 0 > 1) ? "thread" : "tweet",
       tags: content.tags || [],
       isDeletable: true,
       status: content.status,
-      provider: content.provider,
+      providers, // <-- use computed providers
       scheduledFor: content.scheduledFor,
       iconType: content.status === "published" ? "send" : undefined,
-      slotId: content.slotId, // for legacy/compat
+      slotId: content.slotId,
       campaignId: content.campaignId,
       teamSlotId: content.teamSlotId,
     };

@@ -37,6 +37,13 @@ import { Content } from "@/types/drafts";
 import { draftStorage } from "@/utils/localStorage";
 import { useUserAccount } from "@/components/editor/context/account";
 import { DraftStatus } from "@prisma/client";
+import {
+  IconBrandInstagram,
+  IconBrandLinkedin,
+  IconBrandTiktok,
+  IconBrandX,
+} from "@tabler/icons-react";
+import { platformIcons, platformColors } from "@/app/(dashboard)/content/view/page";
 
 interface SchedulePostModalProps {
   isOpen: boolean;
@@ -115,25 +122,6 @@ function RefreshCw(props: any) {
     </svg>
   );
 }
-
-// Platform icon logic (copied from /content/view/page.tsx)
-const XIcon = (props: any) => (
-  <Image src="/icons/x.svg" alt="X" width={18} height={18} {...props} />
-);
-const platformIcons = {
-  twitter: XIcon,
-  linkedin: Book,
-  instagram: Globe,
-  tiktok: Globe,
-  default: Globe,
-};
-const platformColors = {
-  twitter: "text-blue-400",
-  linkedin: "text-blue-600",
-  instagram: "text-pink-500",
-  tiktok: "text-purple-500",
-  default: "text-neutral-400",
-};
 
 const DraftPicker: React.FC<SchedulePostModalProps> = ({
   isOpen,
@@ -389,18 +377,13 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
                 const ownerHandle = owner?.username ? `@${owner.username}` : "";
                 const ownerProfileImageUrl = owner?.profileImageUrl;
 
-                // Infer the platform key from the posts object (e.g., "twitter", "linkedin", etc.)
-                const postPlatforms = Object.keys(item.posts);
-                const platformKey =
-                  postPlatforms.length > 0 ? postPlatforms[0] : "default";
-
-                const PlatformIcon =
-                  platformIcons[platformKey as keyof typeof platformIcons] ||
-                  platformIcons.default;
-
-                const platformColor =
-                  platformColors[platformKey as keyof typeof platformColors] ||
-                  platformColors.default;
+                // Infer the platform keys from the posts object (e.g., "twitter", "linkedin", etc.)
+                const postPlatforms = Object.keys(item.posts).filter(
+                  (key) =>
+                    Array.isArray(item.posts[key as keyof typeof item.posts]) &&
+                    (item.posts[key as keyof typeof item.posts]?.length ?? 0) >
+                      0
+                );
 
                 return (
                   <div
@@ -475,9 +458,28 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
                     >
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center space-x-2">
-                          <PlatformIcon
-                            className={`w-4 h-4 ${platformColor} ${darkMode ? "" : ""}`}
-                          />
+                          {/* Render all platform icons for this draft */}
+                          {postPlatforms.length > 0 ? (
+                            postPlatforms.map((platformKey) => {
+                              const PlatformIcon =
+                                platformIcons[
+                                  platformKey as keyof typeof platformIcons
+                                ] || platformIcons.default;
+                              const platformColor =
+                                platformColors[
+                                  platformKey as keyof typeof platformColors
+                                ] || platformColors.default;
+                              return (
+                                <PlatformIcon
+                                  key={platformKey}
+                                  className={`w-4 h-4 ${platformColor}`}
+                                  title={platformKey}
+                                />
+                              );
+                            })
+                          ) : (
+                            <platformIcons.default className="w-4 h-4 text-neutral-400" />
+                          )}
                           <span
                             className={`text-sm ${darkMode ? "text-neutral-400" : "text-gray-500"}`}
                           >

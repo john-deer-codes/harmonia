@@ -416,7 +416,6 @@ const MonthSlotCard: React.FC<
           }}
           title="Pick a draft to schedule"
           includeScheduledInApproved={false}
-          lightMode={!darkMode}
         />
       )}
     </div>
