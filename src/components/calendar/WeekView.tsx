@@ -49,23 +49,42 @@ interface StackedEventsProps {
   darkMode?: boolean;
 }
 
-const StackedEvents: React.FC<StackedEventsProps> = ({
+const StackedEvents: React.FC<StackedEventsProps & { teamId: string }> = ({
   events,
   onEventClick,
   onDragStart,
   onDragEnd,
   darkMode,
+  teamId,
 }) => {
   const [showAll, setShowAll] = useState(false);
   const visibleEvents = showAll ? events : events.slice(0, MAX_VISIBLE_EVENTS);
   const hiddenCount = events.length - MAX_VISIBLE_EVENTS;
+
+  const slotManager = useCalendarSlots(teamId);
+
+  // Helper to merge event tags with slot tag
+  function getMergedTags(event: CalendarEvent) {
+    if (!event || !event.start) return event.tags || [];
+    const slot = slotManager.getSlotForDateTime(
+      new Date(event.start),
+      new Date(event.start).getHours().toString().padStart(2, "0") +
+        ":" +
+        new Date(event.start).getMinutes().toString().padStart(2, "0")
+    );
+    const slotTag = slot?.tagInfo?.name;
+    if (slotTag && !(event.tags || []).includes(slotTag)) {
+      return [...(event.tags || []), slotTag];
+    }
+    return event.tags || [];
+  }
 
   return (
     <div className="absolute inset-x-1 inset-y-0.5">
       {visibleEvents.map((event, index) => (
         <CalendarEventCard
           key={event.id}
-          event={event}
+          event={{ ...event, tags: getMergedTags(event) }}
           onClick={onEventClick}
           onDragStart={onDragStart}
           onDragEnd={onDragEnd}
@@ -836,6 +855,7 @@ export default function WeekView({
                         onDragStart={handleDragStart}
                         onDragEnd={handleDragEnd}
                         darkMode={darkMode}
+                        teamId={teamId}
                       />
                     )}
                   </div>

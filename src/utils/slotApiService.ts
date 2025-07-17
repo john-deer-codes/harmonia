@@ -828,7 +828,9 @@ export class SlotApiService {
       EvergreenPost,
       "id" | "createdAt" | "updatedAt" | "draft" | "pool"
     >
-  ): Promise<EvergreenPost | null> {
+  ): Promise<
+    EvergreenPost | { error: { code: number; message: string } } | null
+  > {
     try {
       const response = await fetch(
         `${this.EVERGREEN_POOLS_URL}/${poolId}/posts`,
@@ -843,13 +845,29 @@ export class SlotApiService {
 
       if (!response.ok) {
         const errorText = await response.text();
+        let errorMessage = errorText;
+        try {
+          const errorJson = JSON.parse(errorText);
+          errorMessage = errorJson.error || errorText;
+        } catch {}
+        if (response.status === 409) {
+          return {
+            error: {
+              code: 409,
+              message:
+                errorMessage || "This draft is already in the specified pool.",
+            },
+          };
+        }
         throw new Error(
-          `Failed to add post to pool: ${response.statusText} - ${errorText}`
+          `Failed to add post to pool: ${response.statusText} - ${errorMessage}`
         );
       }
 
       return await response.json();
-    } catch (error) {
+    } catch (error: any) {
+      // If error is structured, return it
+      if (error?.error && error?.code) return error;
       console.error(`Error adding post to pool ${poolId}:`, error);
       return null;
     }
@@ -862,7 +880,9 @@ export class SlotApiService {
       EvergreenPost,
       "id" | "createdAt" | "updatedAt" | "draft" | "pool"
     >
-  ): Promise<EvergreenPost | null> {
+  ): Promise<
+    EvergreenPost | { error: { code: number; message: string } } | null
+  > {
     try {
       const response = await fetch(this.EVERGREEN_POSTS_URL, {
         method: "POST",
@@ -874,13 +894,28 @@ export class SlotApiService {
 
       if (!response.ok) {
         const errorText = await response.text();
+        let errorMessage = errorText;
+        try {
+          const errorJson = JSON.parse(errorText);
+          errorMessage = errorJson.error || errorText;
+        } catch {}
+        if (response.status === 409) {
+          return {
+            error: {
+              code: 409,
+              message:
+                errorMessage || "This draft is already in the specified pool.",
+            },
+          };
+        }
         throw new Error(
-          `Failed to create evergreen post: ${response.statusText} - ${errorText}`
+          `Failed to create evergreen post: ${response.statusText} - ${errorMessage}`
         );
       }
 
       return await response.json();
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.error && error?.code) return error;
       console.error("Error creating evergreen post:", error);
       return null;
     }

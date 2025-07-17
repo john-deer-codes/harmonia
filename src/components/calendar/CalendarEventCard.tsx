@@ -227,9 +227,7 @@ export default function CalendarEventCard({
             ) : (
               <CalendarIcon
                 className={
-                  lightMode
-                    ? "w-4 h-4 text-gray-700"
-                    : "w-4 h-4 text-gray-700"
+                  lightMode ? "w-4 h-4 text-gray-700" : "w-4 h-4 text-gray-700"
                 }
               />
             ))}
@@ -282,6 +280,7 @@ export default function CalendarEventCard({
                   ? "rounded-full px-2 py-0.5 text-[11px] font-medium bg-gray-900 text-white"
                   : "rounded-full px-2 py-0.5 text-[11px] font-medium bg-gray-200 text-gray-800"
               }
+              title="Tag (may be from slot)"
             >
               {tag}
             </span>

@@ -191,13 +191,13 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    console.dir(
-      {
-        data: transformedData,
-        pagination: result.pagination,
-      },
-      { depth: null }
-    );
+    // console.dir(
+    //   {
+    //     data: transformedData,
+    //     pagination: result.pagination,
+    //   },
+    //   { depth: null }
+    // );
 
     return NextResponse.json({
       data: transformedData,

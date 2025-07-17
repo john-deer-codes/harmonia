@@ -21,6 +21,7 @@ import {
   Edit,
   GripVertical,
   MoreVertical,
+  ExternalLink,
 } from "lucide-react";
 import {
   DndContext,
@@ -48,6 +49,7 @@ import {
 import { useUserAccount } from "@/components/editor/context/account";
 import DraftPicker from "@/components/ui/DraftPicker";
 import { Content } from "@/types/drafts";
+import { draftStorage } from "@/utils/localStorage";
 
 // Sortable Post Item Component
 interface SortablePostItemProps {
@@ -62,37 +64,34 @@ const getContentSnippet = (
   evergreenPost: EvergreenPost,
   maxLength: number = 100
 ): string => {
-  // Handle different possible structures for draft content
   let contentText = "";
 
   if (evergreenPost.draft?.content) {
     const draftContent = evergreenPost.draft.content;
 
-    // Case 1: Content is already a structured Content object
+    // Unified Content type: posts is an object with platform keys
     if (
       draftContent.posts &&
-      Array.isArray(draftContent.posts) &&
-      draftContent.posts.length > 0
+      typeof draftContent.posts === "object" &&
+      !Array.isArray(draftContent.posts)
     ) {
-      contentText = draftContent.posts[0]?.content || "";
-    }
-    // Case 2: Content is a string
-    else if (typeof draftContent === "string") {
-      contentText = draftContent;
-    }
-    // Case 3: Content has a different structure - try to extract text
-    else if (typeof draftContent === "object") {
-      // Look for common text fields
-      contentText =
-        draftContent.text || draftContent.content || draftContent.body || "";
-
-      // If it's an array, try to get the first item
-      if (Array.isArray(draftContent) && draftContent.length > 0) {
-        const firstItem = draftContent[0];
-        if (typeof firstItem === "string") {
-          contentText = firstItem;
-        } else if (firstItem?.content) {
-          contentText = firstItem.content;
+      // Find the first platform with posts
+      const platforms = Object.keys(draftContent.posts);
+      for (const platform of platforms) {
+        const postsArr = draftContent.posts[platform];
+        if (Array.isArray(postsArr) && postsArr.length > 0) {
+          contentText = postsArr[0]?.content || "";
+          if (contentText) break;
+        }
+      }
+    } else {
+      // Fallback: direct platform keys (e.g., twitter, linkedIn, etc.)
+      const platforms = Object.keys(draftContent);
+      for (const platform of platforms) {
+        const postsArr = draftContent[platform];
+        if (Array.isArray(postsArr) && postsArr.length > 0) {
+          contentText = postsArr[0]?.content || "";
+          if (contentText) break;
         }
       }
     }
@@ -100,17 +99,14 @@ const getContentSnippet = (
 
   // Fallback: If we still don't have content, try to use other fields
   if (!contentText && evergreenPost.draft) {
-    // Try any other fields that might contain content
     const draft = evergreenPost.draft as any;
     contentText = draft.text || draft.body || draft.message || "";
   }
 
-  // Final fallback
   if (!contentText) {
     return "No content available";
   }
 
-  // Truncate if needed
   if (contentText.length <= maxLength) {
     return contentText;
   }
@@ -523,7 +519,46 @@ const SchedulingPage: React.FC = () => {
         }
 
         if (evergreenData) {
-          setEvergreenPools(evergreenData);
+          console.log("evergreenData", evergreenData);
+          // Hydrate evergreen posts with full draft content
+          const hydratedPools = await Promise.all(
+            evergreenData.map(async (pool) => {
+              console.log("pool", pool);
+              if (!pool.posts || pool.posts.length === 0) return pool;
+              const hydratedPosts = await Promise.all(
+                pool.posts.map(async (post) => {
+                  if (post.draft && post.draft.content) {
+                    return post;
+                  }
+
+                  console.log("lol post", post);
+                  // Try to get content from local storage
+                  let content = await draftStorage.getContent(post.draftId);
+
+                  console.log("lol content", content);
+                  // If not found, fallback to empty object
+                  if (!content) content = null;
+                  return {
+                    ...post,
+                    draft: content
+                      ? {
+                          id: content.id,
+                          content,
+                          createdAt:
+                            content.createdAt?.toString() ||
+                            new Date().toISOString(),
+                          updatedAt:
+                            content.updatedAt?.toString() ||
+                            new Date().toISOString(),
+                        }
+                      : post.draft,
+                  };
+                })
+              );
+              return { ...pool, posts: hydratedPosts };
+            })
+          );
+          setEvergreenPools(hydratedPools);
         }
       } catch (error) {
         console.error("Error initializing data:", error);
@@ -813,9 +848,10 @@ const SchedulingPage: React.FC = () => {
 
   // Add a new time slot
   const addTimeSlot = () => {
-    if (!newTimeInput || timeSlots.includes(newTimeInput)) return;
+    const timeToAdd = newTimeInput || getCurrentTimeRounded();
+    if (timeSlots.includes(timeToAdd)) return;
 
-    const newTimeSlots = [...timeSlots, newTimeInput].sort((a, b) => {
+    const newTimeSlots = [...timeSlots, timeToAdd].sort((a, b) => {
       const [hourA, minA] = a.split(":").map(Number);
       const [hourB, minB] = b.split(":").map(Number);
       const timeA = hourA * 60 + minA;
@@ -1334,12 +1370,16 @@ const SchedulingPage: React.FC = () => {
     setEditPoolActive(pool.isActive);
   };
 
+  // Add state for pool edit loading
+  const [isSavingPoolEdit, setIsSavingPoolEdit] = useState<boolean>(false);
+
   const savePoolEdit = async (poolId: string) => {
     if (!currentTeamId) {
       toast.error("No team selected");
       return;
     }
 
+    setIsSavingPoolEdit(true);
     try {
       const updateData = {
         name: editPoolName,
@@ -1366,6 +1406,8 @@ const SchedulingPage: React.FC = () => {
     } catch (error) {
       console.error("Error updating pool:", error);
       toast.error("Error updating pool");
+    } finally {
+      setIsSavingPoolEdit(false);
     }
   };
 
@@ -1402,6 +1444,12 @@ const SchedulingPage: React.FC = () => {
         currentTeamId,
         postData
       );
+
+      // Handle duplicate error (409)
+      if (createdPost && (createdPost as any).error && (createdPost as any).error.code === 409) {
+        toast.error((createdPost as any).error.message || "This draft is already in the pool.");
+        return;
+      }
 
       if (createdPost) {
         // Ensure the created post has the full content by merging with selected content
@@ -2382,15 +2430,43 @@ const SchedulingPage: React.FC = () => {
                             {editingPool === pool.id && (
                               <div className="flex items-center space-x-2 mb-2">
                                 <button
-                                  className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-xs transition-colors"
+                                  className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-xs transition-colors flex items-center disabled:opacity-60 disabled:cursor-not-allowed"
                                   onClick={() => savePoolEdit(pool.id)}
+                                  disabled={isSavingPoolEdit}
                                 >
-                                  <Check className="h-3 w-3 inline mr-1" />
-                                  Save
+                                  {isSavingPoolEdit ? (
+                                    <span className="flex items-center">
+                                      <svg
+                                        className="animate-spin h-3 w-3 mr-1"
+                                        viewBox="0 0 24 24"
+                                      >
+                                        <circle
+                                          className="opacity-25"
+                                          cx="12"
+                                          cy="12"
+                                          r="10"
+                                          stroke="currentColor"
+                                          strokeWidth="4"
+                                        ></circle>
+                                        <path
+                                          className="opacity-75"
+                                          fill="currentColor"
+                                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        ></path>
+                                      </svg>
+                                      Saving...
+                                    </span>
+                                  ) : (
+                                    <>
+                                      <Check className="h-3 w-3 inline mr-1" />
+                                      Save
+                                    </>
+                                  )}
                                 </button>
                                 <button
                                   className="bg-neutral-700 hover:bg-neutral-600 text-white px-3 py-1 rounded text-xs transition-colors"
                                   onClick={cancelPoolEdit}
+                                  disabled={isSavingPoolEdit}
                                 >
                                   <X className="h-3 w-3 inline mr-1" />
                                   Cancel
@@ -3399,7 +3475,17 @@ const SchedulingPage: React.FC = () => {
               className="flex justify-between items-center cursor-pointer"
               onClick={() => setShowCalendarPreview(!showCalendarPreview)}
             >
-              <h2 className="text-lg font-semibold">Calendar Preview</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-semibold">Calendar Preview</h2>
+                <a
+                  href="/content/calendar"
+                  className="ml-2 text-blue-400 hover:text-blue-600 transition-colors"
+                  title="Go to full calendar"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <ExternalLink className="h-5 w-5 inline" />
+                </a>
+              </div>
               <button className="text-neutral-400">
                 {showCalendarPreview ? (
                   <ChevronUp className="h-5 w-5" />
