@@ -32,6 +32,13 @@ import { useUserAccount } from "@/components/editor/context/account";
 import SchedulePickerModal from "@/components/editor/SchedulePicker";
 import PublishConfirmationModal from "@/components/editor/PublishConfirmationModal";
 import { ContentPost, ContentProvider } from "@/types/drafts";
+import {
+  IconBrandFacebook,
+  IconBrandInstagram,
+  IconBrandLinkedin,
+  IconBrandTiktok,
+  IconBrandX,
+} from "@tabler/icons-react";
 
 interface ContentThread {
   id: string;
@@ -102,16 +109,13 @@ const statusColors = {
   deleted: "bg-neutral-700 text-neutral-300",
 };
 
-export const XIcon = (props: any) => (
-  <Image src="/icons/x.svg" alt="X" width={18} height={18} {...props} />
-);
-
 const platformIcons = {
-  twitter: XIcon,
-  linkedin: Linkedin,
-  instagram: Instagram,
-  tiktok: Globe,
-  default: Globe,
+  twitter: IconBrandX,
+  linkedIn: IconBrandLinkedin,
+  instagram: IconBrandInstagram,
+  tiktok: IconBrandTiktok,
+  facebook: IconBrandFacebook,
+  default: IconBrandX,
 };
 
 const platformColors = {

@@ -22,6 +22,7 @@ import { useParams } from "next/navigation";
 import TwitterInputBox from "@/components/editor/TwitterInputBox";
 import { EmojiProvider } from "@/components/editor/context/EmojiContext";
 import * as htmlToImage from "html-to-image";
+import MediaPreview from "@/components/editor/media/MediaPreview";
 
 // Monkey-patch to suppress 'cssRules' property errors for html-to-image
 if (typeof window !== "undefined" && window.CSSStyleSheet) {
@@ -55,6 +56,9 @@ interface ThreadPost {
   handle: string;
   verified: boolean;
   verifiedType: string;
+  media?: {
+    urls: string[];
+  };
 }
 
 function generateThreadPosts({
@@ -99,6 +103,12 @@ function generateThreadPosts({
       handle,
       verified,
       verifiedType,
+      media: {
+        urls: Array.from(
+          { length: Math.floor(Math.random() * 3) + 1 },
+          (_, i) => `media-${i}-${idx}`
+        ),
+      },
     };
   });
 }
@@ -158,22 +168,44 @@ const TwitterPreview = () => {
 
         console.dir(data, { depth: null });
         const { draft, author } = data;
-        setThreadPosts(
-          generateThreadPosts({
-            displayName: author.displayName || author.name || "",
-            handle: author.username
-              ? `@${author.username}`
-              : author.handle
-                ? `@${author.handle}`
-                : "",
-            avatar: author.profileImageUrl || author.profileUrl || "",
-            contents: Array.isArray(draft.content.twitter)
-              ? draft.content.twitter.map((p: any) => p.content)
-              : [],
-            verified: author.verified || false,
-            verifiedType: author.verifiedType || "",
-          })
-        );
+        // Use the real posts from the backend, including their media
+        const posts = Array.isArray(draft.content.twitter)
+          ? draft.content.twitter
+          : [];
+
+        // Generate random stats for each post
+        const randomStats = generateThreadPosts({
+          displayName: author.displayName || author.name || "",
+          handle: author.username
+            ? `@${author.username}`
+            : author.handle
+              ? `@${author.handle}`
+              : "",
+          avatar: author.profileImageUrl || author.profileUrl || "",
+          contents: posts.map((post: any) => post.content),
+          verified: author.verified || false,
+          verifiedType: author.verifiedType || "",
+        });
+
+        // Merge random stats into real posts, only for stat fields
+        const mergedPosts = posts.map((post: any, idx: number) => ({
+          ...post,
+          replies: randomStats[idx].replies,
+          retweets: randomStats[idx].retweets,
+          likes: randomStats[idx].likes,
+          views: randomStats[idx].views,
+          avatar: author.profileImageUrl || author.profileUrl || "",
+          displayName: author.displayName || author.name || "",
+          handle: author.username
+            ? `@${author.username}`
+            : author.handle
+              ? `@${author.handle}`
+              : "",
+          verified: author.verified || false,
+          verifiedType: author.verifiedType || "",
+        }));
+
+        setThreadPosts(mergedPosts);
       } catch (err: any) {
         setThreadPosts(null);
         setError("Failed to load thread: " + (err?.message || "Unknown error"));
@@ -279,6 +311,20 @@ const TwitterPreview = () => {
                   displayOnly
                   readOnly
                   isVerified={true}
+                />
+              </div>
+            )}
+            {/* Media Preview for resolved URLs */}
+            {Array.isArray(post.media?.urls) && post.media.urls.length > 0 && (
+              <div className="mt-2 w-full">
+                <MediaPreview
+                  mediaIds={post.media.urls}
+                  isDraft={false}
+                  getMediaUrl={async (id: string) => {
+                    console.log("url is", id);
+                    return id;
+                  }}
+                  onRemove={() => {}}
                 />
               </div>
             )}
@@ -444,7 +490,7 @@ const TwitterPreview = () => {
                   post={post}
                   isFirst={index === 0}
                   isLast={index === threadPosts.length - 1}
-                  showConnector={post.isConnected ?? false}
+                  showConnector={index !== threadPosts.length - 1}
                 />
               </div>
             ))}
@@ -583,7 +629,7 @@ const TwitterPreview = () => {
                     post={post}
                     isFirst={index === 0}
                     isLast={index === threadPosts.length - 1}
-                    showConnector={post.isConnected ?? false}
+                    showConnector={index !== threadPosts.length - 1}
                   />
                 </div>
               ))}

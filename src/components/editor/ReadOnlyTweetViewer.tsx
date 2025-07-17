@@ -90,7 +90,11 @@ export default function ReadOnlyTweetViewer({
                     taggedUsers={post.media.taggedUsers || {}}
                     descriptions={post.media.descriptions || {}}
                     isDraft={false}
-                    getMediaUrl={async (id: string) => id} // Return the URL as-is since it's already a signed URL
+                    getMediaUrl={async (id: string) => {
+                      console.log("url is", id);
+
+                      return id;
+                    }} // Return the URL as-is since it's already a signed URL
                     onRemove={function (index: number): void {
                       throw new Error("Function not implemented.");
                     }}

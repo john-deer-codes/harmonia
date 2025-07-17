@@ -101,6 +101,7 @@
     "react-dom": "^19.1.0",
     "react-hot-toast": "^2.4.1",
     "react-rnd": "^10.5.2",
+    "react-social-icons": "^6.24.0",
     "recharts": "2.15.4",
     "remotion": "4.0.320",
     "resend": "^4.1.2",

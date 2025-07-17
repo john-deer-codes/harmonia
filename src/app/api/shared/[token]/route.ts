@@ -6,7 +6,7 @@ import DraftAccessService, {
 } from "../../../../services/sharing/draft-access-service";
 import { prismaDb } from "../../../../lib/db/prisma_service";
 import { TeamRole } from "@prisma/client";
-
+import { getMediaUrls } from "@/utils/mediaUrl";
 const draftAccessService = new DraftAccessService();
 
 // GET /api/shared/[token] - Access a shared draft by token
@@ -227,6 +227,7 @@ export async function GET(
     let revisionInfo = null;
     let status = (draft as any).status;
     let metadata = (draft as any).metadata || {};
+
     // If this is a team draft, use the first draft_team_post (or match by team if needed)
     let draftTeamPost =
       Array.isArray((draft as any).draft_team_posts) &&
@@ -248,7 +249,6 @@ export async function GET(
       approval = draftTeamPost.approvalId || null; // Only the id, unless you include more
       status = draftTeamPost.status;
       metadata = teamMeta || {};
-      // No approval object, just id
     } else {
       // Personal draft: tags/checklist/metadata from draft.metadata
       let meta = (draft as any).metadata;
@@ -262,6 +262,32 @@ export async function GET(
       tags = (meta && meta.tags) || [];
       checklist = (meta && meta.checklist) || [];
       metadata = meta || {};
+    }
+
+    // --- MEDIA URL RESOLUTION AND REPLACEMENT ---
+    // Replace mediaIds with URLs in all posts for all platforms in draft.content
+    if (draft.content && typeof draft.content === "object") {
+      const contentByPlatform = draft.content as Record<string, any[]>;
+      const platforms = Object.keys(contentByPlatform);
+      for (const platform of platforms) {
+        const postsArr = contentByPlatform[platform];
+        if (Array.isArray(postsArr)) {
+          for (const post of postsArr) {
+            if (
+              post.media &&
+              Array.isArray(post.media.mediaIds) &&
+              post.media.mediaIds.length > 0
+            ) {
+              const urls = await getMediaUrls(
+                post.media.mediaIds,
+                draft.socialAccountId
+              );
+              post.media.urls = urls;
+              post.media.mediaIds = urls; // Optionally replace mediaIds with URLs
+            }
+          }
+        }
+      }
     }
 
     // Build teamInfo using creator's team social account details if slotId exists
@@ -363,6 +389,8 @@ export async function GET(
       })),
       revisionInfo,
     };
+
+    console.dir(responseData, { depth: null });
 
     return NextResponse.json(responseData);
   } catch (error) {

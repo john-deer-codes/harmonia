@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
+import { getMediaUrls } from "@/utils/mediaUrl";
 
 export async function GET(
   req: NextRequest,
@@ -73,6 +74,44 @@ export async function GET(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
+    // --- MEDIA URL RESOLUTION ---
+    let content = draft.content;
+    // Only process if content is a plain object and has twitter posts
+    if (
+      content &&
+      typeof content === "object" &&
+      !Array.isArray(content) &&
+      Object.prototype.hasOwnProperty.call(content, "twitter") &&
+      Array.isArray((content as any).twitter)
+    ) {
+      content = {
+        ...content,
+        twitter: await Promise.all(
+          (content as any).twitter.map(async (post: any) => {
+            if (
+              post.media &&
+              post.media.mediaIds &&
+              post.media.mediaIds.length > 0
+            ) {
+              // Use getMediaUrls util to resolve URLs
+              const urls = await getMediaUrls(
+                post.media.mediaIds,
+                draft.socialAccountId
+              );
+              return {
+                ...post,
+                media: {
+                  ...post.media,
+                  urls,
+                },
+              };
+            }
+            return post;
+          })
+        ),
+      };
+    }
+
     // Return draft content and author info
     let author;
     function isObject(val: unknown): val is Record<string, any> {
@@ -115,11 +154,14 @@ export async function GET(
             : null,
       };
     }
+
+    console.dir(content, { depth: null });
+
     return NextResponse.json({
       draft: {
         id: draft.id,
-        content: draft.content,
-        status: draft.status,
+        content, // use the processed content with media URLs
+        status: (draft as any).status || "draft",
         createdAt: draft.createdAt,
         updatedAt: draft.updatedAt,
       },

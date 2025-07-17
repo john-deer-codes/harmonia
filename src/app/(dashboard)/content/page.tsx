@@ -112,7 +112,7 @@ export default function ContentStudioPage() {
 
   const quickActions: QuickAction[] = [
     {
-      title: "Twitter Editor",
+      title: "Content Editor",
       description: "Create and schedule tweets",
       icon: Twitter,
       color: "text-blue-500",

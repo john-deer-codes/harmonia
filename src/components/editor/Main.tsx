@@ -1073,6 +1073,14 @@ export default function PlayGround({
       return;
     }
 
+    // Get the correct socialAccountId for upload
+    const socialAccountId =
+      threadContent.socialAccountId || getCurrentSocialAccount?.()?.id || "";
+    if (!socialAccountId) {
+      toast.error("No social account selected for media upload.");
+      return;
+    }
+
     const newPosts = [
       ...(((threadContent.posts as Record<string, ContentPost[]>)[
         draftType || "twitter"
@@ -1135,6 +1143,7 @@ export default function PlayGround({
           try {
             const formData = new FormData();
             formData.append("file", file);
+            formData.append("socialAccountId", socialAccountId);
 
             const response = await fetch("/api/content/media/upload", {
               method: "POST",
@@ -1291,8 +1300,16 @@ export default function PlayGround({
     if (mediaIdToRemove) {
       try {
         // Remove from backend
+        const socialAccountId =
+          threadContent.socialAccountId ||
+          getCurrentSocialAccount?.()?.id ||
+          "";
+        if (!socialAccountId) {
+          toast.error("No social account selected for media removal.");
+          return;
+        }
         const response = await fetch(
-          `/api/content/media/upload?id=${mediaIdToRemove}`,
+          `/api/content/media/upload?id=${mediaIdToRemove}&socialAccountId=${encodeURIComponent(socialAccountId)}`,
           {
             method: "DELETE",
           }
@@ -1357,6 +1374,14 @@ export default function PlayGround({
     )[postIndex].media?.mediaIds?.[mediaIndex];
     if (!mediaId || !mediaId.startsWith("temp-")) return;
 
+    // Get the correct socialAccountId for upload
+    const socialAccountId =
+      threadContent.socialAccountId || getCurrentSocialAccount?.()?.id || "";
+    if (!socialAccountId) {
+      toast.error("No social account selected for media upload.");
+      return;
+    }
+
     const fileInput = document.createElement("input");
     fileInput.type = "file";
     fileInput.accept = "image/*,video/*";
@@ -1373,6 +1398,7 @@ export default function PlayGround({
       try {
         const formData = new FormData();
         formData.append("file", files[0]);
+        formData.append("socialAccountId", socialAccountId);
 
         const response = await fetch("/api/content/media/upload", {
           method: "POST",

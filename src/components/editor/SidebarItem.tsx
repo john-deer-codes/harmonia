@@ -15,6 +15,7 @@ import {
   TooltipProvider,
 } from "../ui/tooltip";
 import { Megaphone, Calendar, Gavel } from "lucide-react";
+import { IconBrandLinkedin, IconBrandX } from "@tabler/icons-react";
 
 interface SidebarItemProps {
   item: Content;
@@ -594,23 +595,15 @@ export function SidebarItem({
           if (!hasContent) return null;
           if (platform === "twitter")
             return (
-              <span
-                key="twitter"
-                title="Twitter/X"
-                className="text-white bg-black rounded-full px-1.5 py-0.5 text-xs font-bold border border-gray-700 flex items-center"
-              >
-                𝕏
-              </span>
+              <IconBrandX key="twitter" title="Twitter/X" className="w-4 h-4" />
             );
           if (platform === "linkedIn")
             return (
-              <span
+              <IconBrandLinkedin
                 key="linkedIn"
                 title="LinkedIn"
-                className="text-blue-600 bg-black rounded-full px-1.5 py-0.5 text-xs font-bold border border-gray-700 flex items-center"
-              >
-                in
-              </span>
+                className="w-4 h-4"
+              />
             );
           // Add more platforms as needed
           return null;

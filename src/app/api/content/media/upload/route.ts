@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { fileStorage } from "@/lib/storage";
 import { FileStorageError } from "@/lib/storage/errors";
+import { getUserSocialAccounts } from "@/lib/social-accounts";
 
 async function getUserId(): Promise<string | null> {
   const session = await getCurrentUser();
@@ -20,17 +21,36 @@ export async function POST(req: NextRequest) {
     // Parse form data
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
+    const socialAccountId = formData.get("socialAccountId") as string | null;
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
+    }
+    if (!socialAccountId) {
+      return NextResponse.json(
+        { error: "No socialAccountId provided" },
+        { status: 400 }
+      );
+    }
+
+    // Validate that the socialAccountId belongs to the user
+    const userSocialAccounts = await getUserSocialAccounts(userId);
+    const validSocialAccount = userSocialAccounts.find(
+      (acc) => acc.id === socialAccountId
+    );
+    if (!validSocialAccount) {
+      return NextResponse.json(
+        { error: "Invalid socialAccountId" },
+        { status: 403 }
+      );
     }
 
     // Convert File to Buffer
     const buffer = Buffer.from(await file.arrayBuffer());
 
-    // Store the file
+    // Store the file using socialAccountId
     const { id, path } = await fileStorage.storeFile(
-      userId,
+      socialAccountId,
       buffer,
       file.type,
       file.name
@@ -66,6 +86,7 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const fileId = searchParams.get("id");
+    const socialAccountId = searchParams.get("socialAccountId");
 
     if (!fileId) {
       return NextResponse.json(
@@ -73,8 +94,26 @@ export async function GET(req: NextRequest) {
         { status: 400 }
       );
     }
+    if (!socialAccountId) {
+      return NextResponse.json(
+        { error: "No socialAccountId provided" },
+        { status: 400 }
+      );
+    }
 
-    const fileData = await fileStorage.getFile(userId, fileId);
+    // Validate that the socialAccountId belongs to the user
+    const userSocialAccounts = await getUserSocialAccounts(userId);
+    const validSocialAccount = userSocialAccounts.find(
+      (acc) => acc.id === socialAccountId
+    );
+    if (!validSocialAccount) {
+      return NextResponse.json(
+        { error: "Invalid socialAccountId" },
+        { status: 403 }
+      );
+    }
+
+    const fileData = await fileStorage.getFile(socialAccountId, fileId);
 
     // Create response with appropriate Content-Type
     return new NextResponse(fileData, {
@@ -105,6 +144,7 @@ export async function DELETE(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const fileId = searchParams.get("id");
+    const socialAccountId = searchParams.get("socialAccountId");
 
     if (!fileId) {
       return NextResponse.json(
@@ -112,8 +152,26 @@ export async function DELETE(req: NextRequest) {
         { status: 400 }
       );
     }
+    if (!socialAccountId) {
+      return NextResponse.json(
+        { error: "No socialAccountId provided" },
+        { status: 400 }
+      );
+    }
 
-    await fileStorage.deleteFile(userId, fileId);
+    // Validate that the socialAccountId belongs to the user
+    const userSocialAccounts = await getUserSocialAccounts(userId);
+    const validSocialAccount = userSocialAccounts.find(
+      (acc) => acc.id === socialAccountId
+    );
+    if (!validSocialAccount) {
+      return NextResponse.json(
+        { error: "Invalid socialAccountId" },
+        { status: 403 }
+      );
+    }
+
+    await fileStorage.deleteFile(socialAccountId, fileId);
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -186,7 +186,7 @@ export default function TweetImageCard({
           }}
         >
           <div style={{ color: "#888", fontSize: 34 }}>
-            {date} · <span style={{ color: "#1DA1F2" }}>Harmonia Web App</span>
+            {date} · <span style={{ color: "#1DA1F2" }}>useHarmonia.com</span>
           </div>
           <div
             style={{

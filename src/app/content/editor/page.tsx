@@ -53,7 +53,6 @@ import { draftStorage } from "@/utils/localStorage";
 import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
 import { EmojiProvider } from "@/components/editor/context/EmojiContext";
 import { DraftStatus } from "@prisma/client";
-import { XIcon } from "@/app/(dashboard)/content/view/page";
 import PlatformSwitcher from "./PlatformSwitcher";
 import React from "react";
 import TweetImageCard from "@/components/editor/TweetImageCard";
@@ -61,6 +60,12 @@ import * as htmlToImage from "html-to-image";
 import { createRoot } from "react-dom/client";
 import { useTeam } from "@/components/editor/context/TeamContext";
 import { getMediaFile } from "@/lib/storage/indexedDB";
+import {
+  IconBrandLinkedin,
+  IconBrandTiktok,
+  IconBrandTwitter,
+  IconBrandX,
+} from "@tabler/icons-react";
 
 function TwitterEditorContent() {
   // Fix: Move useRef to the top, before any early returns or conditionals
@@ -553,27 +558,17 @@ function TwitterEditorContent() {
                   {
                     id: "twitter",
                     name: "X/Twitter",
-                    icon: (
-                      <span className="font-bold text-white text-base">𝕏</span>
-                    ),
+                    icon: <IconBrandX />,
                   },
                   {
                     id: "linkedIn",
                     name: "LinkedIn",
-                    icon: (
-                      <span className="text-sky-500 font-bold text-base">
-                        in
-                      </span>
-                    ),
+                    icon: <IconBrandLinkedin />,
                   },
                   {
                     id: "tiktok",
                     name: "TikTok",
-                    icon: (
-                      <span className="text-fuchsia-400 font-bold text-base">
-                        🎵
-                      </span>
-                    ),
+                    icon: <IconBrandTiktok />,
                   },
                 ].map((platform) => {
                   const isSelected =
