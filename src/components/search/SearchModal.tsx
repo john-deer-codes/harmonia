@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Search, X, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
-import { Content } from "@/types/drafts";
+import { Content, ContentProvider, ContentPost } from "@/types/drafts";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 import { useEditor } from "@/components/editor/context/Editor";
 import { useDebounce } from "@/hooks/useDebounce";
+import type { PlatformKey } from "@/components/editor/context/Editor";
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -16,6 +17,8 @@ interface SearchResult {
   score: number;
   matchType: "post" | "checklist" | "tag";
   matchedText?: string;
+  platform: PlatformKey;
+  postId?: string; // For future use if needed
 }
 
 const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
@@ -24,7 +27,11 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
   const [results, setResults] = useState<SearchResult[]>([]);
 
   const { contents } = useDraftStorage();
-  const { showEditor } = useEditor();
+  const editor = useEditor();
+  const showEditor = editor.showEditor as (
+    draftId?: string,
+    platform?: PlatformKey
+  ) => void;
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
   useEffect(() => {
@@ -47,96 +54,96 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
   }, [isOpen]);
 
   const calculateSearchScore = useCallback(
-    (content: Content, query: string): SearchResult | null => {
+    (content: Content, query: string): SearchResult[] => {
       const normalizedQuery = query.toLowerCase();
-      let totalScore = 0;
-      let matchType: "post" | "checklist" | "tag" = "post";
-      let matchedText = "";
+      let results: SearchResult[] = [];
 
-      // Score for post content matches (highest priority)
-      const postMatches = content.posts.filter((post) =>
-        post.content.toLowerCase().includes(normalizedQuery)
-      );
-      if (postMatches.length > 0) {
-        // Base score of 100 for post matches
-        totalScore += 100 * postMatches.length;
+      // Search all platforms
+      (Object.entries(content.posts) as [PlatformKey, ContentPost[]][]).forEach(
+        ([platform, posts]) => {
+          if (!Array.isArray(posts)) return;
+          let totalScore = 0;
+          let matchType: "post" | "checklist" | "tag" = "post";
+          let matchedText = "";
+          let matchedPostId: string | undefined = undefined;
 
-        // Bonus for exact word matches vs partial matches
-        postMatches.forEach((post) => {
-          const words = normalizedQuery.split(" ").filter((w) => w.length > 0);
-          words.forEach((word) => {
-            if (
-              post.content.toLowerCase().includes(` ${word} `) ||
-              post.content.toLowerCase().startsWith(`${word} `) ||
-              post.content.toLowerCase().endsWith(` ${word}`)
-            ) {
-              totalScore += 20; // Bonus for whole word matches
-            }
-          });
-        });
-
-        matchType = "post";
-        matchedText = postMatches[0].content;
-      }
-
-      // Score for checklist matches (medium priority)
-      if (content.checklist && content.checklist.length > 0) {
-        const checklistMatches = content.checklist.filter((item) =>
-          item.text.toLowerCase().includes(normalizedQuery)
-        );
-        if (checklistMatches.length > 0) {
-          // Base score of 50 for checklist matches
-          const checklistScore = 50 * checklistMatches.length;
-          totalScore += checklistScore;
-
-          if (matchType !== "post") {
-            matchType = "checklist";
-            matchedText = checklistMatches[0].text;
-          }
-        }
-      }
-
-      // Score for tag matches (lowest priority)
-      if (content.tags && content.tags.length > 0) {
-        const tagMatches = content.tags.filter((tag) =>
-          tag.toLowerCase().includes(normalizedQuery)
-        );
-        if (tagMatches.length > 0) {
-          // Base score of 25 for tag matches
-          const tagScore = 25 * tagMatches.length;
-          totalScore += tagScore;
-
-          // Bonus for exact tag matches
-          const exactTagMatches = content.tags.filter(
-            (tag) => tag.toLowerCase() === normalizedQuery
+          // Score for post content matches (highest priority)
+          const postMatches = posts.filter((post) =>
+            post.content.toLowerCase().includes(normalizedQuery)
           );
-          totalScore += exactTagMatches.length * 15;
-
-          if (matchType !== "post" && matchType !== "checklist") {
-            matchType = "tag";
-            matchedText = tagMatches[0];
+          if (postMatches.length > 0) {
+            totalScore += 100 * postMatches.length;
+            postMatches.forEach((post) => {
+              const words = normalizedQuery
+                .split(" ")
+                .filter((w) => w.length > 0);
+              words.forEach((word) => {
+                if (
+                  post.content.toLowerCase().includes(` ${word} `) ||
+                  post.content.toLowerCase().startsWith(`${word} `) ||
+                  post.content.toLowerCase().endsWith(` ${word}`)
+                ) {
+                  totalScore += 20;
+                }
+              });
+            });
+            matchType = "post";
+            matchedText = postMatches[0].content;
+            matchedPostId = postMatches[0].id;
           }
+
+          // Score for checklist matches (medium priority)
+          if (content.checklist && content.checklist.length > 0) {
+            const checklistMatches = content.checklist.filter((item) =>
+              item.text.toLowerCase().includes(normalizedQuery)
+            );
+            if (checklistMatches.length > 0) {
+              const checklistScore = 50 * checklistMatches.length;
+              totalScore += checklistScore;
+              if (matchType !== "post") {
+                matchType = "checklist";
+                matchedText = checklistMatches[0].text;
+              }
+            }
+          }
+
+          // Score for tag matches (lowest priority)
+          if (content.tags && content.tags.length > 0) {
+            const tagMatches = content.tags.filter((tag) =>
+              tag.toLowerCase().includes(normalizedQuery)
+            );
+            if (tagMatches.length > 0) {
+              const tagScore = 25 * tagMatches.length;
+              totalScore += tagScore;
+              const exactTagMatches = content.tags.filter(
+                (tag) => tag.toLowerCase() === normalizedQuery
+              );
+              totalScore += exactTagMatches.length * 15;
+              if (matchType !== "post" && matchType !== "checklist") {
+                matchType = "tag";
+                matchedText = tagMatches[0];
+              }
+            }
+          }
+
+          if (totalScore === 0) return;
+          const daysSinceUpdate =
+            (Date.now() - new Date(content.updatedAt).getTime()) /
+            (1000 * 60 * 60 * 24);
+          const recencyBonus = Math.max(0, 10 - daysSinceUpdate);
+          totalScore += recencyBonus;
+
+          results.push({
+            content,
+            score: totalScore,
+            matchType,
+            matchedText,
+            platform,
+            postId: matchedPostId,
+          });
         }
-      }
-
-      // Return null if no matches found
-      if (totalScore === 0) {
-        return null;
-      }
-
-      // Boost score for more recent content
-      const daysSinceUpdate =
-        (Date.now() - new Date(content.updatedAt).getTime()) /
-        (1000 * 60 * 60 * 24);
-      const recencyBonus = Math.max(0, 10 - daysSinceUpdate); // Up to 10 points for recent content
-      totalScore += recencyBonus;
-
-      return {
-        content,
-        score: totalScore,
-        matchType,
-        matchedText,
-      };
+      );
+      return results;
     },
     []
   );
@@ -147,15 +154,15 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
         setResults([]);
         return;
       }
-
       setIsLoading(true);
       try {
-        // Calculate scores for all contents
+        // Calculate scores for all contents and all platforms
         const searchResults: SearchResult[] = contents
-          .map((content) => calculateSearchScore(content, query))
-          .filter((result): result is SearchResult => result !== null)
-          .sort((a, b) => b.score - a.score); // Sort by score descending
-
+          .flatMap((content) => calculateSearchScore(content, query))
+          .filter(
+            (result): result is SearchResult => result && result.score > 0
+          )
+          .sort((a, b) => b.score - a.score);
         setResults(searchResults);
       } catch (error) {
         console.error("Error searching:", error);
@@ -177,7 +184,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
   }, [debouncedSearchQuery, handleSearch]);
 
   const handleResultClick = (searchResult: SearchResult) => {
-    showEditor(searchResult.content.id);
+    showEditor(searchResult.content.id, searchResult.platform);
     onClose();
   };
 
@@ -270,7 +277,12 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                 <div className="space-y-2">
                   {results.map((searchResult, index) => {
                     const { content, matchType, matchedText } = searchResult;
-                    const isSinglePost = content.posts.length === 1;
+                    const platformPosts = content.posts[
+                      searchResult.platform
+                    ] as ContentPost[] | undefined;
+                    const isSinglePost =
+                      Array.isArray(platformPosts) &&
+                      platformPosts.length === 1;
                     const lastEdited = new Date(content.updatedAt);
 
                     // Get status indicator
@@ -410,12 +422,36 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                           <span className="text-blue-400 text-base">
                             {isSinglePost ? "💭" : "🧵"}
                           </span>
-                          <span className="text-blue-400 text-xs">
-                            {isSinglePost ? "Tweet" : "Thread"}
-                          </span>
                           <span className="text-gray-500 text-xs">
-                            {content.posts.length}{" "}
-                            {content.posts.length === 1 ? "post" : "posts"}
+                            {Array.isArray(
+                              content.posts[
+                                searchResult.platform
+                              ] as ContentPost[]
+                            )
+                              ? (
+                                  content.posts[
+                                    searchResult.platform
+                                  ] as ContentPost[]
+                                ).length
+                              : 0}{" "}
+                            {Array.isArray(
+                              content.posts[
+                                searchResult.platform
+                              ] as ContentPost[]
+                            ) &&
+                            (
+                              content.posts[
+                                searchResult.platform
+                              ] as ContentPost[]
+                            ).length === 1
+                              ? "post"
+                              : "posts"}
+                          </span>
+                          <span className="text-xs text-gray-400">
+                            {typeof searchResult.platform === "string"
+                              ? searchResult.platform.charAt(0).toUpperCase() +
+                                searchResult.platform.slice(1)
+                              : String(searchResult.platform)}
                           </span>
                           <span
                             className={`text-xs ${getStatusColor(content.status)}`}
@@ -445,12 +481,28 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                           </p>
                         )}
 
-                        {/* Show first post if match wasn't in post content */}
-                        {matchType !== "post" && content.posts[0]?.content && (
-                          <p className="text-gray-300 text-sm line-clamp-1 mb-1">
-                            {content.posts[0].content}
-                          </p>
-                        )}
+                        {/* Show first post for the matched platform if match wasn't in post content */}
+                        {matchType !== "post" &&
+                          Array.isArray(
+                            content.posts[
+                              searchResult.platform
+                            ] as ContentPost[]
+                          ) &&
+                          (
+                            content.posts[
+                              searchResult.platform
+                            ] as ContentPost[]
+                          )[0]?.content && (
+                            <p className="text-gray-300 text-sm line-clamp-1 mb-1">
+                              {
+                                (
+                                  content.posts[
+                                    searchResult.platform
+                                  ] as ContentPost[]
+                                )[0].content
+                              }
+                            </p>
+                          )}
 
                         {/* Show matched checklist item */}
                         {matchType === "checklist" && matchedText && (

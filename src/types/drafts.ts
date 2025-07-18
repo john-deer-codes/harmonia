@@ -2,6 +2,11 @@
 
 import { DraftStatus } from "@prisma/client";
 
+export const TWITTER_CHARACTER_STANDARD_LIMIT = 280; // Twitter default
+export const TWITTER_CHARACTER_EXTENDED_LIMIT = 25000; // Twitter Blue
+export const TIKTOK_CHARACTER_STANDARD_LIMIT = 2200; // TikTok default
+export const LINKEDIN_CHARACTER_STANDARD_LIMIT = 3000; // LinkedIn default
+
 // Define role hierarchy enum since we can't import from Prisma
 export enum TeamRole {
   owner = "owner",

@@ -19,7 +19,7 @@ import EmailVerification from "./EmailVerification";
 import PreferencesStep from "./PreferencesStep";
 import { TwitterUserData } from "@/types/twitter";
 import { configStorage } from "@/utils/configStorage";
-import { draftStorage, TwitterUserDetails } from "@/utils/localStorage";
+import { draftStorage, UserDetails } from "@/utils/localStorage";
 
 // Helper function to create the user's team
 
@@ -232,7 +232,7 @@ const OnboardingFlow = ({ user }: { user: TwitterUserData }) => {
                   subscriptionType: freshUserData.subscriptionType,
                   engagementRate: freshUserData.engagementRate,
                   cachedAt: Date.now(),
-                } as TwitterUserDetails;
+                } as UserDetails;
 
                 await draftStorage.saveUserDetails(userDetails);
               }

@@ -11,6 +11,7 @@ import debounce from "lodash/debounce";
 import { useEmoji } from "./context/EmojiContext";
 import data from "@emoji-mart/data";
 import { init, SearchIndex } from "emoji-mart";
+import { TWITTER_CHARACTER_STANDARD_LIMIT } from "@/types/drafts";
 
 // Initialize emoji-mart data once
 let isEmojiMartInitialized = false;
@@ -140,7 +141,6 @@ interface EmojiResult {
 }
 
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
-const MAX_TWEET_LENGTH = 280;
 const TWITTER_BLUE = "text-[#1d9bf0]"; // Twitter's blue color
 
 const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
@@ -153,7 +153,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       readOnly = false,
       onFocus,
       onKeyDown,
-      maxLength = MAX_TWEET_LENGTH,
+      maxLength = TWITTER_CHARACTER_STANDARD_LIMIT,
       isVerified = false,
       onSplitContent,
       onNavigateUp,

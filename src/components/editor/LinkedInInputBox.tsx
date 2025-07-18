@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import data from "@emoji-mart/data";
 import { init, SearchIndex } from "emoji-mart";
+import { LINKEDIN_CHARACTER_STANDARD_LIMIT } from "@/types/drafts";
 
 // Mock user data for LinkedIn
 interface User {
@@ -82,7 +83,6 @@ interface LinkedInInputBoxProps {
 
 const LINKEDIN_BLUE = "text-[#0a66c2]";
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
-const MAX_LINKEDIN_LENGTH = 3000;
 
 const LinkedInInputBox = forwardRef<HTMLTextAreaElement, LinkedInInputBoxProps>(
   (
@@ -94,7 +94,7 @@ const LinkedInInputBox = forwardRef<HTMLTextAreaElement, LinkedInInputBoxProps>(
       readOnly = false,
       onFocus,
       onKeyDown,
-      maxLength = MAX_LINKEDIN_LENGTH,
+      maxLength = LINKEDIN_CHARACTER_STANDARD_LIMIT,
       displayOnly = false,
     },
     ref

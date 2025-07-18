@@ -513,13 +513,6 @@ export default function EditorSidebar() {
                 >
                   <Search size={20} />
                 </button>
-                <button
-                  onClick={toggleSidebar}
-                  className="p-2 hover:bg-gray-800 rounded-full text-gray-400 group"
-                  title="Toggle sidebar"
-                >
-                  <ChevronLeft className="w-5 h-5 transition-transform duration-200 group-hover:-rotate-[30deg]" />
-                </button>
               </div>
             </div>
           </div>

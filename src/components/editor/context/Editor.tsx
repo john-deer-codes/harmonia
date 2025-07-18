@@ -10,6 +10,7 @@ import React, {
 import { Content } from "@/types/drafts";
 import { v4 as uuidv4 } from "uuid";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
+import { UserDetails, draftStorage } from "@/utils/localStorage";
 import { useTeam } from "./TeamContext";
 import { mapTabToTweetStatus, Tab } from "@/utils/tweetUtils";
 import { userPreferencesManager } from "@/utils/preferencesManager";
@@ -21,13 +22,13 @@ type PlatformKey =
   | "twitter"
   | "instagram"
   | "facebook"
-  | "linkedin"
+  | "linkedIn"
   | "tiktok"
   | "youtube"
   | "bluesky"
   | "mastodon"
-  | "threads"
-  | null;
+  | "threads";
+export type { PlatformKey };
 
 type EditorState = {
   isVisible: boolean;
@@ -40,6 +41,7 @@ type EditorContextType = {
   activeTab: Tab;
   setActiveTab: (tab: Tab) => void;
   editorState: EditorState;
+  selectedDraftType: PlatformKey;
   showEditor: (draftId?: string) => void;
   hideEditor: () => void;
   loadDraft: () => Promise<Content | null>;
@@ -81,7 +83,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
   const [editorState, setEditorState] = useState<EditorState>({
     isVisible: false,
     selectedDraftId: null,
-    selectedDraftType: null,
+    selectedDraftType: "twitter",
   });
   const setDraftType = useCallback((type: PlatformKey) => {
     setEditorState((prev) => ({ ...prev, selectedDraftType: type }));
@@ -148,6 +150,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
 
   const toggleMetadataTab = useCallback(async () => {
     const newValue = !isMetadataTabVisible;
+    setIsCommentsVisible(false);
     setIsMetadataTabVisible(newValue);
 
     // On screens smaller than large, if we're showing metadata, hide comments
@@ -167,6 +170,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
 
   const toggleComments = useCallback(() => {
     const newCommentsVisible = !isCommentsVisible;
+    setIsMetadataTabVisible(false);
     setIsCommentsVisible(newCommentsVisible);
 
     // On screens smaller than large, if we're showing comments, hide metadata
@@ -181,14 +185,14 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
   // ================== Editor Management ==================
 
   const showEditor = useCallback(
-    async (draftId?: string) => {
-      const platform = "twitter"; // Default to twitter for now
+    async (draftId?: string, platform?: PlatformKey) => {
+      const selectedPlatform = platform || "twitter";
       if (activeTab === "scheduled" || activeTab === "published") {
         if (draftId) {
           setEditorState({
             isVisible: true,
             selectedDraftId: draftId,
-            selectedDraftType: platform,
+            selectedDraftType: selectedPlatform,
             selectedItemStatus: activeTab,
           });
         }
@@ -221,7 +225,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
             id: contentId,
             socialAccountId: socialAccountId || "guest",
             posts: {
-              [platform]: [
+              [selectedPlatform]: [
                 {
                   id: `post-${uuidv4()}`,
                   content: "",
@@ -253,7 +257,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
           setEditorState({
             isVisible: true,
             selectedDraftId: newContent.id,
-            selectedDraftType: platform,
+            selectedDraftType: selectedPlatform,
             selectedItemStatus: mapTabToTweetStatus(activeTab),
           });
         } else {
@@ -261,7 +265,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
           setEditorState({
             isVisible: true,
             selectedDraftId: draftId,
-            selectedDraftType: platform,
+            selectedDraftType: selectedPlatform,
             selectedItemStatus: mapTabToTweetStatus(activeTab),
           });
         }
@@ -281,7 +285,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     setEditorState({
       isVisible: false,
       selectedDraftId: null,
-      selectedDraftType: null,
+      selectedDraftType: "twitter",
     });
   }, []);
 
@@ -422,11 +426,19 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
 
   // Reset editor state when tab changes
   useEffect(() => {
-    setEditorState({
-      isVisible: false,
-      selectedDraftId: null,
-      selectedDraftType: null,
-    });
+    // Only reset if leaving the editor (e.g., going to a dashboard tab)
+    if (
+      activeTab !== "drafts" &&
+      activeTab !== "scheduled" &&
+      activeTab !== "published"
+    ) {
+      setEditorState({
+        isVisible: false,
+        selectedDraftId: null,
+        selectedDraftType: "twitter",
+      });
+    }
+    // Otherwise, do not reset the platform when opening a draft
   }, [activeTab]);
 
   // Hide metadata tab if editor is not visible
@@ -447,6 +459,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     activeTab,
     setActiveTab,
     editorState,
+    selectedDraftType: editorState.selectedDraftType,
     showEditor,
     hideEditor,
     loadDraft,

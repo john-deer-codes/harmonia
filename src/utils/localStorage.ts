@@ -3,7 +3,7 @@ import Dexie, { Table } from "dexie";
 import { Content, ContentPost } from "@/types/drafts";
 
 // Import the original interface
-export interface TwitterUserDetails {
+export interface UserDetails {
   id: string;
   name: string;
   handle: string;
@@ -32,7 +32,7 @@ interface StoredContent extends Content {
   syncStatus: "synced" | "pending" | "failed" | "conflict";
 }
 
-interface StoredUserDetails extends TwitterUserDetails {
+interface StoredUserDetails extends UserDetails {
   userId: string; // Primary key (same as id, but for indexing)
   cachedAt: number; // When this data was cached
 }
@@ -101,7 +101,7 @@ export class DraftStorage {
 
   async setCurrentUser(
     userId: string,
-    userDetails: TwitterUserDetails
+    userDetails: UserDetails
   ): Promise<void> {
     await this.db.transaction(
       "rw",
@@ -136,7 +136,7 @@ export class DraftStorage {
     return this.currentUserId;
   }
 
-  async getUserDetails(): Promise<TwitterUserDetails | null> {
+  async getUserDetails(): Promise<UserDetails | null> {
     try {
       const userId = await this.getCurrentUserId();
       if (!userId) return null;
@@ -154,7 +154,7 @@ export class DraftStorage {
     }
   }
 
-  async saveUserDetails(details: TwitterUserDetails): Promise<void> {
+  async saveUserDetails(details: UserDetails): Promise<void> {
     try {
       if (!details.id) {
         throw new Error("User ID is required");

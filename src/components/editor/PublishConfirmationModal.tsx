@@ -31,7 +31,6 @@ interface PublishConfirmationModalProps {
   content: Content;
   platform: string;
   isLoading?: boolean;
-  hasExtendedCharacters?: boolean;
 }
 
 export default function PublishConfirmationModal({
@@ -41,7 +40,6 @@ export default function PublishConfirmationModal({
   content,
   platform,
   isLoading = false,
-  hasExtendedCharacters = false,
 }: PublishConfirmationModalProps) {
   const now = new Date();
   const posts: ContentPost[] =

@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { draftSync } from "@/lib/sync/draftSync";
 import { Content, ContentPost } from "@/types/drafts";
-import { TwitterUserDetails, draftStorage } from "@/utils/localStorage";
+import { UserDetails, draftStorage } from "@/utils/localStorage";
 import { syncService, loadMoreDrafts } from "@/utils/sync";
 
 interface SyncStatus {
@@ -28,12 +28,9 @@ interface UseDraftStorageReturn {
 
   // Current user
   currentUserId: string | null;
-  userDetails: TwitterUserDetails | null;
-  setCurrentUser: (
-    userId: string,
-    userDetails: TwitterUserDetails
-  ) => Promise<void>;
-  saveUserDetails: (details: TwitterUserDetails) => Promise<void>;
+  userDetails: UserDetails | null;
+  setCurrentUser: (userId: string, userDetails: UserDetails) => Promise<void>;
+  saveUserDetails: (details: UserDetails) => Promise<void>;
   logout: () => Promise<void>;
 
   // Operations
@@ -62,9 +59,7 @@ export function useDraftStorage(): UseDraftStorageReturn {
   const [contents, setContents] = useState<Content[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentUserId, setCurrentUserIdState] = useState<string | null>(null);
-  const [userDetails, setUserDetails] = useState<TwitterUserDetails | null>(
-    null
-  );
+  const [userDetails, setUserDetails] = useState<UserDetails | null>(null);
   const [teamFilter, setTeamFilter] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({
     isOnline: true,
@@ -194,7 +189,7 @@ export function useDraftStorage(): UseDraftStorageReturn {
   // ================== User Management ==================
 
   const setCurrentUser = useCallback(
-    async (userId: string, userDetails: TwitterUserDetails) => {
+    async (userId: string, userDetails: UserDetails) => {
       await draftStorage.setCurrentUser(userId, userDetails);
       setCurrentUserIdState(userId);
       setUserDetails(userDetails);
@@ -205,7 +200,7 @@ export function useDraftStorage(): UseDraftStorageReturn {
   );
 
   const saveUserDetails = useCallback(
-    async (details: TwitterUserDetails) => {
+    async (details: UserDetails) => {
       await draftStorage.saveUserDetails(details);
       setUserDetails(details);
       if (details.id !== currentUserId) {

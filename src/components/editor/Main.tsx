@@ -9,7 +9,15 @@ import React, {
   forwardRef,
   useImperativeHandle,
 } from "react";
-import { Content, ContentPost, TaggedUser } from "@/types/drafts";
+import {
+  Content,
+  ContentPost,
+  TWITTER_CHARACTER_EXTENDED_LIMIT,
+  TWITTER_CHARACTER_STANDARD_LIMIT,
+  TIKTOK_CHARACTER_STANDARD_LIMIT,
+  LINKEDIN_CHARACTER_STANDARD_LIMIT,
+  TaggedUser,
+} from "@/types/drafts";
 import MediaUpload from "./media/MediaUpload";
 import MediaPreview from "./media/MediaPreview";
 import { useEditor } from "./context/Editor";
@@ -99,8 +107,18 @@ const generateContentHash = (content: Content, platform: string): string => {
 
 // ================== Platform Constants ==================
 // These can be extended for other platforms in the future
-const STANDARD_LIMIT = 280; // Twitter default
-const EXTENDED_LIMIT = 25000; // Twitter Blue
+
+const PLATFORM_CHARACTER_LIMITS: Record<
+  string,
+  { standard: number; extended?: number }
+> = {
+  twitter: {
+    standard: TWITTER_CHARACTER_STANDARD_LIMIT,
+    extended: TWITTER_CHARACTER_EXTENDED_LIMIT,
+  },
+  tiktok: { standard: TIKTOK_CHARACTER_STANDARD_LIMIT },
+  linkedIn: { standard: LINKEDIN_CHARACTER_STANDARD_LIMIT },
+};
 
 // Accept any string or null for draftType
 interface UnifiedPostComposerProps {
@@ -144,15 +162,7 @@ export default function PlayGround({
     showEditor,
   } = useEditor();
 
-  const {
-    selectedTeamId,
-    isTeamAdmin,
-    getTeamAvatar,
-    getTeamHandle,
-    getTeamName,
-    getCurrentSubscriptionType,
-    getCurrentVerificationType,
-  } = useTeam();
+  const { selectedTeamId, isTeamAdmin, getCurrentSubscriptionType } = useTeam();
 
   // Use our new storage hook
   const { syncStatus, triggerSync, forceSyncItem } = useDraftStorage();
@@ -167,7 +177,7 @@ export default function PlayGround({
   const [showScheduler, setShowScheduler] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showBasePrompt, setShowBasePrompt] = useState(true);
-  const [threadContent, setThreadContent] = useState<Content>({
+  const [editedContent, setEditedContent] = useState<Content>({
     id: "",
     socialAccountId: "",
     posts: {}, // <-- Do not default to only current platform
@@ -231,26 +241,6 @@ export default function PlayGround({
     setCurrentPlatform(draftType || "twitter");
   }, [draftType]);
 
-  // Handler to copy Twitter content to LinkedIn
-  const copyTwitterToLinkedIn = () => {
-    const twitterPosts = (threadContent.posts as any).twitter || [];
-    const linkedinPosts = twitterPosts.map(
-      (post: ContentPost, idx: number) => ({
-        ...post,
-        id: `linkedin-${post.id}`,
-        // Optionally, adjust formatting for LinkedIn here
-      })
-    );
-    setThreadContent((prev) => ({
-      ...prev,
-      posts: {
-        ...prev.posts,
-        linkedin: linkedinPosts,
-      },
-    }));
-    setCurrentPlatform("linkedin");
-  };
-
   // ================== Hash-based Change Detection ==================
 
   const updateContentHash = useCallback(
@@ -286,24 +276,41 @@ export default function PlayGround({
 
   // ================== Validation Functions ==================
 
+  const getPlatformCharacterLimit = useCallback(() => {
+    const platform = draftType || currentPlatform || "twitter";
+    const limits =
+      PLATFORM_CHARACTER_LIMITS[platform] ||
+      PLATFORM_CHARACTER_LIMITS["twitter"];
+    // Only Twitter supports "extended" (Blue) limit
+    if (platform === "twitter") {
+      const subscriptionType = getCurrentSubscriptionType();
+      const hasExtendedCharacters = subscriptionType !== "None";
+      return hasExtendedCharacters && limits.extended
+        ? limits.extended
+        : limits.standard;
+    }
+    return limits.standard;
+  }, [draftType, currentPlatform, getCurrentSubscriptionType]);
+
   const validatePostsLength = useCallback((): boolean => {
-    const subscriptionType = getCurrentSubscriptionType();
-    const hasExtendedCharacters = subscriptionType !== "None";
-    const MAX_CHARS = hasExtendedCharacters ? EXTENDED_LIMIT : STANDARD_LIMIT;
+    const MAX_CHARS = getPlatformCharacterLimit();
     const posts: ContentPost[] =
-      (threadContent.posts as Record<string, ContentPost[]>)[
-        draftType || "twitter"
+      (editedContent.posts as Record<string, ContentPost[]>)[
+        draftType || currentPlatform || "twitter"
       ] ?? [];
     return !posts.some((post: ContentPost) => post.content.length > MAX_CHARS);
-  }, [threadContent.posts, getCurrentSubscriptionType, draftType]);
+  }, [
+    editedContent.posts,
+    draftType,
+    currentPlatform,
+    getPlatformCharacterLimit,
+  ]);
 
   const validatePosts = useCallback((): boolean => {
-    const subscriptionType = getCurrentSubscriptionType();
-    const hasExtendedCharacters = subscriptionType !== "None";
-    const MAX_CHARS = hasExtendedCharacters ? EXTENDED_LIMIT : STANDARD_LIMIT;
+    const MAX_CHARS = getPlatformCharacterLimit();
     const posts: ContentPost[] =
-      (threadContent.posts as Record<string, ContentPost[]>)[
-        draftType || "twitter"
+      (editedContent.posts as Record<string, ContentPost[]>)[
+        draftType || currentPlatform || "twitter"
       ] ?? [];
     const invalidPosts = posts.filter(
       (post: ContentPost) => post.content.length > MAX_CHARS
@@ -321,7 +328,12 @@ export default function PlayGround({
       return false;
     }
     return true;
-  }, [threadContent.posts, getCurrentSubscriptionType, draftType]);
+  }, [
+    editedContent.posts,
+    draftType,
+    currentPlatform,
+    getPlatformCharacterLimit,
+  ]);
 
   const isValidToPublish = validatePostsLength();
 
@@ -349,16 +361,16 @@ export default function PlayGround({
     try {
       setSaveState((prev) => ({ ...prev, isProcessing: true }));
       const draftContent: Content = {
-        ...threadContent,
+        ...editedContent,
         status: "draft",
-        teamId: selectedTeamId || threadContent.teamId,
+        teamId: selectedTeamId || editedContent.teamId,
         updatedAt: new Date(),
       };
       await saveDraft(draftContent, true);
       markContentAsSaved(draftContent);
       refreshSidebar();
       const posts: ContentPost[] =
-        (threadContent.posts as Record<string, ContentPost[]>)[
+        (editedContent.posts as Record<string, ContentPost[]>)[
           draftType || "twitter"
         ] ?? [];
       toast.success(
@@ -374,7 +386,7 @@ export default function PlayGround({
       setSaveState((prev) => ({ ...prev, isProcessing: false }));
     }
   }, [
-    threadContent,
+    editedContent,
     selectedTeamId,
     saveDraft,
     markContentAsSaved,
@@ -396,7 +408,7 @@ export default function PlayGround({
     // Reset content when editor is hidden
     if (!editorState.isVisible) {
       console.log("🔍 Editor hidden, resetting content state");
-      setThreadContent({
+      setEditedContent({
         id: "",
         socialAccountId: "",
         posts: {}, // <-- Do not default to only current platform
@@ -479,7 +491,7 @@ export default function PlayGround({
             loadedDraft.posts = { [draftType || "twitter"]: [] };
           }
 
-          setThreadContent((prev) => ({
+          setEditedContent((prev) => ({
             ...prev,
             ...loadedDraft,
             posts: { ...prev.posts, ...loadedDraft.posts },
@@ -540,7 +552,7 @@ export default function PlayGround({
           };
 
           console.log("🔍 Created default content:", defaultContent.id);
-          setThreadContent(defaultContent);
+          setEditedContent(defaultContent);
           updateContentHash(defaultContent);
           markContentAsSaved(defaultContent);
           setContentState((prev) => ({
@@ -583,7 +595,7 @@ export default function PlayGround({
   // Adjust textarea heights when content changes
   useEffect(() => {
     adjustAllTextareas();
-  }, [threadContent.posts, draftType]);
+  }, [editedContent.posts, draftType]);
 
   // Show Twitter connect modal if needed
   useEffect(() => {
@@ -713,17 +725,17 @@ export default function PlayGround({
 
   // Open the Share modal once the requested draft is the one currently loaded
   useEffect(() => {
-    if (requestedShareDraftId && requestedShareDraftId === threadContent.id) {
+    if (requestedShareDraftId && requestedShareDraftId === editedContent.id) {
       setShowShareModal(true);
       setRequestedShareDraftId(null);
     }
-  }, [requestedShareDraftId, threadContent.id]);
+  }, [requestedShareDraftId, editedContent.id]);
 
   // Auto-save functionality
   const autoSave = useCallback(async () => {
     // Don't save empty content
     const hasNonEmptyContent = (
-      (threadContent.posts as Record<string, ContentPost[]>)[
+      (editedContent.posts as Record<string, ContentPost[]>)[
         draftType || "twitter"
       ] ?? []
     ).some(
@@ -747,10 +759,10 @@ export default function PlayGround({
     }
 
     try {
-      const threadTeamId = selectedTeamId || threadContent.teamId || undefined;
+      const threadTeamId = selectedTeamId || editedContent.teamId || undefined;
 
       const threadToSave: Content = {
-        ...threadContent,
+        ...editedContent,
         teamId: threadTeamId,
       };
 
@@ -772,7 +784,7 @@ export default function PlayGround({
       console.error("Auto-save failed:", error);
     }
   }, [
-    threadContent,
+    editedContent,
     selectedTeamId,
     contentState.hasUserMadeChanges,
     saveDraft,
@@ -787,7 +799,7 @@ export default function PlayGround({
       !isLoading &&
       contentState.isInitialized &&
       (
-        (threadContent.posts as Record<string, ContentPost[]>)[
+        (editedContent.posts as Record<string, ContentPost[]>)[
           draftType || "twitter"
         ] ?? []
       ).length > 0 &&
@@ -800,7 +812,7 @@ export default function PlayGround({
     autoSave,
     isLoading,
     contentState.isInitialized,
-    threadContent.posts,
+    editedContent.posts,
     draftType,
   ]);
 
@@ -853,7 +865,7 @@ export default function PlayGround({
 
     if (activeTab !== "drafts") return;
 
-    if (threadContent.status === "pending_approval") {
+    if (editedContent.status === "pending_approval") {
       toast.error(
         "This content has been submitted for approval and cannot be edited."
       );
@@ -861,7 +873,7 @@ export default function PlayGround({
     }
 
     const newPosts = [
-      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+      ...(((editedContent.posts as Record<string, ContentPost[]>)[
         draftType || "twitter"
       ] ?? []) as ContentPost[]),
     ];
@@ -876,14 +888,14 @@ export default function PlayGround({
     }
 
     const newThreadContent: Content = {
-      ...threadContent,
+      ...editedContent,
       posts: {
-        ...threadContent.posts,
+        ...editedContent.posts,
         [draftType || "twitter"]: ensureUniqueIds(newPosts),
       },
     };
 
-    setThreadContent((prev) => ({
+    setEditedContent((prev) => ({
       ...prev,
       posts: {
         ...prev.posts,
@@ -922,7 +934,7 @@ export default function PlayGround({
 
   const handleDeletePost = async (index: number) => {
     if (activeTab !== "drafts") return;
-    if (threadContent.status === "pending_approval") {
+    if (editedContent.status === "pending_approval") {
       toast.error(
         "This content has been submitted for approval and cannot be edited."
       );
@@ -930,7 +942,7 @@ export default function PlayGround({
     }
     try {
       const newPosts = [
-        ...(((threadContent.posts as Record<string, ContentPost[]>)[
+        ...(((editedContent.posts as Record<string, ContentPost[]>)[
           draftType || "twitter"
         ] ?? []) as ContentPost[]),
       ];
@@ -952,14 +964,14 @@ export default function PlayGround({
         );
 
         const newThreadContent: Content = {
-          ...threadContent,
+          ...editedContent,
           posts: {
-            ...threadContent.posts,
+            ...editedContent.posts,
             [draftType || "twitter"]: [resetPost],
           },
         };
 
-        setThreadContent((prev) => ({
+        setEditedContent((prev) => ({
           ...prev,
           posts: {
             ...prev.posts,
@@ -988,14 +1000,14 @@ export default function PlayGround({
         }));
 
         const newThreadContent: Content = {
-          ...threadContent,
+          ...editedContent,
           posts: {
-            ...threadContent.posts,
+            ...editedContent.posts,
             [draftType || "twitter"]: ensureUniqueIds(updatedPosts),
           },
         };
 
-        setThreadContent((prev) => ({
+        setEditedContent((prev) => ({
           ...prev,
           posts: {
             ...prev.posts,
@@ -1017,14 +1029,14 @@ export default function PlayGround({
 
   const addPostToThread = async (index: number) => {
     if (activeTab !== "drafts") return;
-    if (threadContent.status === "pending_approval") {
+    if (editedContent.status === "pending_approval") {
       toast.error(
         "This content has been submitted for approval and cannot be modified."
       );
       return;
     }
     const posts = [
-      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+      ...(((editedContent.posts as Record<string, ContentPost[]>)[
         draftType || "twitter"
       ] ?? []) as ContentPost[]),
     ];
@@ -1036,13 +1048,13 @@ export default function PlayGround({
     };
     posts.splice(index + 1, 0, newPost);
     const newThreadContent: Content = {
-      ...threadContent,
+      ...editedContent,
       posts: {
-        ...threadContent.posts,
+        ...editedContent.posts,
         [draftType || "twitter"]: ensureUniqueIds(posts),
       },
     };
-    setThreadContent((prev) => ({
+    setEditedContent((prev) => ({
       ...prev,
       posts: {
         ...prev.posts,
@@ -1066,7 +1078,7 @@ export default function PlayGround({
 
   // Continue with media management functions...
   const handleMediaUpload = async (postIndex: number, files: File[]) => {
-    if (threadContent.status === "pending_approval") {
+    if (editedContent.status === "pending_approval") {
       toast.error(
         "This content has been submitted for approval and cannot be edited."
       );
@@ -1075,14 +1087,14 @@ export default function PlayGround({
 
     // Get the correct socialAccountId for upload
     const socialAccountId =
-      threadContent.socialAccountId || getCurrentSocialAccount?.()?.id || "";
+      editedContent.socialAccountId || getCurrentSocialAccount?.()?.id || "";
     if (!socialAccountId) {
       toast.error("No social account selected for media upload.");
       return;
     }
 
     const newPosts = [
-      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+      ...(((editedContent.posts as Record<string, ContentPost[]>)[
         draftType || "twitter"
       ] ?? []) as ContentPost[]),
     ];
@@ -1117,11 +1129,11 @@ export default function PlayGround({
 
     // Update UI optimistically
     const newThreadContent: Content = {
-      ...threadContent,
-      posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
+      ...editedContent,
+      posts: { ...editedContent.posts, [draftType || "twitter"]: newPosts },
     };
 
-    setThreadContent((prev) => ({
+    setEditedContent((prev) => ({
       ...prev,
       posts: {
         ...prev.posts,
@@ -1187,7 +1199,7 @@ export default function PlayGround({
       });
 
       const finalPosts = [
-        ...(((threadContent.posts as Record<string, ContentPost[]>)[
+        ...(((editedContent.posts as Record<string, ContentPost[]>)[
           draftType || "twitter"
         ] ?? []) as ContentPost[]),
       ];
@@ -1212,14 +1224,14 @@ export default function PlayGround({
       }
 
       const newThreadContent: Content = {
-        ...threadContent,
+        ...editedContent,
         posts: {
-          ...threadContent.posts,
+          ...editedContent.posts,
           [draftType || "twitter"]: finalPosts,
         },
       };
 
-      setThreadContent((prev) => ({
+      setEditedContent((prev) => ({
         ...prev,
         posts: {
           ...prev.posts,
@@ -1237,7 +1249,7 @@ export default function PlayGround({
   // ================== Media Management (Continued) ==================
 
   const handleRemoveMedia = async (postIndex: number, mediaIndex: number) => {
-    if (threadContent.status === "pending_approval") {
+    if (editedContent.status === "pending_approval") {
       toast.error(
         "This content has been submitted for approval and cannot be edited."
       );
@@ -1245,7 +1257,7 @@ export default function PlayGround({
     }
 
     const newPosts = [
-      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+      ...(((editedContent.posts as Record<string, ContentPost[]>)[
         draftType || "twitter"
       ] ?? []) as ContentPost[]),
     ];
@@ -1270,11 +1282,11 @@ export default function PlayGround({
       };
 
       const newThreadContent: Content = {
-        ...threadContent,
-        posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
+        ...editedContent,
+        posts: { ...editedContent.posts, [draftType || "twitter"]: newPosts },
       };
 
-      setThreadContent((prev) => ({
+      setEditedContent((prev) => ({
         ...prev,
         posts: {
           ...prev.posts,
@@ -1301,7 +1313,7 @@ export default function PlayGround({
       try {
         // Remove from backend
         const socialAccountId =
-          threadContent.socialAccountId ||
+          editedContent.socialAccountId ||
           getCurrentSocialAccount?.()?.id ||
           "";
         if (!socialAccountId) {
@@ -1342,11 +1354,11 @@ export default function PlayGround({
         };
 
         const newThreadContent: Content = {
-          ...threadContent,
-          posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
+          ...editedContent,
+          posts: { ...editedContent.posts, [draftType || "twitter"]: newPosts },
         };
 
-        setThreadContent((prev) => ({
+        setEditedContent((prev) => ({
           ...prev,
           posts: {
             ...prev.posts,
@@ -1368,7 +1380,7 @@ export default function PlayGround({
 
   const handleRetryUpload = async (postIndex: number, mediaIndex: number) => {
     const mediaId = (
-      ((threadContent.posts as Record<string, ContentPost[]>)[
+      ((editedContent.posts as Record<string, ContentPost[]>)[
         draftType || "twitter"
       ] ?? []) as ContentPost[]
     )[postIndex].media?.mediaIds?.[mediaIndex];
@@ -1376,7 +1388,7 @@ export default function PlayGround({
 
     // Get the correct socialAccountId for upload
     const socialAccountId =
-      threadContent.socialAccountId || getCurrentSocialAccount?.()?.id || "";
+      editedContent.socialAccountId || getCurrentSocialAccount?.()?.id || "";
     if (!socialAccountId) {
       toast.error("No social account selected for media upload.");
       return;
@@ -1414,7 +1426,7 @@ export default function PlayGround({
 
         // Update with real ID
         const newPosts = [
-          ...(((threadContent.posts as Record<string, ContentPost[]>)[
+          ...(((editedContent.posts as Record<string, ContentPost[]>)[
             draftType || "twitter"
           ] ?? []) as ContentPost[]),
         ];
@@ -1437,14 +1449,14 @@ export default function PlayGround({
         });
 
         const newThreadContent: Content = {
-          ...threadContent,
+          ...editedContent,
           posts: {
-            ...threadContent.posts,
+            ...editedContent.posts,
             [draftType || "twitter"]: newPosts,
           },
         };
 
-        setThreadContent((prev) => ({
+        setEditedContent((prev) => ({
           ...prev,
           posts: {
             ...prev.posts,
@@ -1477,12 +1489,12 @@ export default function PlayGround({
     beforeCursor: string,
     afterCursor: string
   ) => {
-    if (threadContent.status === "pending_approval") {
+    if (editedContent.status === "pending_approval") {
       return;
     }
 
     const newPosts = [
-      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+      ...(((editedContent.posts as Record<string, ContentPost[]>)[
         draftType || "twitter"
       ] ?? []) as ContentPost[]),
     ];
@@ -1513,11 +1525,11 @@ export default function PlayGround({
     }
 
     const newThreadContent: Content = {
-      ...threadContent,
-      posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
+      ...editedContent,
+      posts: { ...editedContent.posts, [draftType || "twitter"]: newPosts },
     };
 
-    setThreadContent((prev) => ({
+    setEditedContent((prev) => ({
       ...prev,
       posts: {
         ...prev.posts,
@@ -1547,7 +1559,7 @@ export default function PlayGround({
       if (prevTextarea) {
         prevTextarea.focus();
         const contentLength = (
-          ((threadContent.posts as Record<string, ContentPost[]>)[
+          ((editedContent.posts as Record<string, ContentPost[]>)[
             draftType || "twitter"
           ] ?? []) as ContentPost[]
         )[index - 1].content.length;
@@ -1561,7 +1573,7 @@ export default function PlayGround({
     if (
       index <
       (
-        ((threadContent.posts as Record<string, ContentPost[]>)[
+        ((editedContent.posts as Record<string, ContentPost[]>)[
           draftType || "twitter"
         ] ?? []) as ContentPost[]
       ).length -
@@ -1577,12 +1589,12 @@ export default function PlayGround({
   };
 
   const handleMergeWithPrevious = async (index: number) => {
-    if (index === 0 || threadContent.status === "pending_approval") {
+    if (index === 0 || editedContent.status === "pending_approval") {
       return;
     }
 
     const newPosts = [
-      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+      ...(((editedContent.posts as Record<string, ContentPost[]>)[
         draftType || "twitter"
       ] ?? []) as ContentPost[]),
     ];
@@ -1607,11 +1619,11 @@ export default function PlayGround({
     }
 
     const newThreadContent: Content = {
-      ...threadContent,
-      posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
+      ...editedContent,
+      posts: { ...editedContent.posts, [draftType || "twitter"]: newPosts },
     };
 
-    setThreadContent((prev) => ({
+    setEditedContent((prev) => ({
       ...prev,
       posts: {
         ...prev.posts,
@@ -1646,7 +1658,7 @@ export default function PlayGround({
     users: TaggedUser[]
   ) => {
     const newPosts = [
-      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+      ...(((editedContent.posts as Record<string, ContentPost[]>)[
         draftType || "twitter"
       ] ?? []) as ContentPost[]),
     ];
@@ -1665,11 +1677,11 @@ export default function PlayGround({
     };
 
     const newThreadContent: Content = {
-      ...threadContent,
-      posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
+      ...editedContent,
+      posts: { ...editedContent.posts, [draftType || "twitter"]: newPosts },
     };
 
-    setThreadContent((prev) => ({
+    setEditedContent((prev) => ({
       ...prev,
       posts: {
         ...prev.posts,
@@ -1688,7 +1700,7 @@ export default function PlayGround({
     [mediaId: string]: string;
   }) => {
     const newPosts = [
-      ...(((threadContent.posts as Record<string, ContentPost[]>)[
+      ...(((editedContent.posts as Record<string, ContentPost[]>)[
         draftType || "twitter"
       ] ?? []) as ContentPost[]),
     ];
@@ -1707,11 +1719,11 @@ export default function PlayGround({
     };
 
     const newThreadContent: Content = {
-      ...threadContent,
-      posts: { ...threadContent.posts, [draftType || "twitter"]: newPosts },
+      ...editedContent,
+      posts: { ...editedContent.posts, [draftType || "twitter"]: newPosts },
     };
 
-    setThreadContent((prev) => ({
+    setEditedContent((prev) => ({
       ...prev,
       posts: {
         ...prev.posts,
@@ -1749,11 +1761,11 @@ export default function PlayGround({
 
       // Prepare the content for scheduling
       const contentToSchedule: Content = {
-        ...threadContent,
+        ...editedContent,
         scheduledFor: scheduledDate,
         status: "scheduled",
         metadata: {
-          ...threadContent.metadata,
+          ...editedContent.metadata,
           ...metadata, // Include any metadata from scheduler (stagger settings, etc.)
         },
       };
@@ -1787,7 +1799,7 @@ export default function PlayGround({
       // Show success message
       const postType =
         (
-          (threadContent.posts as Record<string, ContentPost[]>)[
+          (editedContent.posts as Record<string, ContentPost[]>)[
             draftType || "twitter"
           ] ?? []
         ).length > 1
@@ -1832,11 +1844,11 @@ export default function PlayGround({
     try {
       // Prepare the content in the new unified format
       const contentToPublish: Content = {
-        ...threadContent,
-        teamId: selectedTeamId || threadContent.teamId,
+        ...editedContent,
+        teamId: selectedTeamId || editedContent.teamId,
         // Ensure we have a valid social account ID
         socialAccountId:
-          threadContent.socialAccountId ||
+          editedContent.socialAccountId ||
           getCurrentSocialAccount?.()?.id ||
           "",
       };
@@ -1920,9 +1932,9 @@ export default function PlayGround({
 
   const handleRepurpose = async () => {
     const newThreadId = `thread-${uuidv4()}`;
-    const threadTeamId = threadContent.teamId || selectedTeamId || undefined;
+    const threadTeamId = editedContent.teamId || selectedTeamId || undefined;
     const repurposePosts: ContentPost[] =
-      (threadContent.posts as Record<string, ContentPost[]>)[
+      (editedContent.posts as Record<string, ContentPost[]>)[
         draftType || "twitter"
       ] ?? [];
     const repurposedPosts = repurposePosts.map(
@@ -1956,7 +1968,7 @@ export default function PlayGround({
   // ================== Render Helpers ==================
 
   // DEBUG: Log threadContent and posts before rendering
-  const postsRaw = (threadContent.posts as Record<string, ContentPost[]>)[
+  const postsRaw = (editedContent.posts as Record<string, ContentPost[]>)[
     draftType || "twitter"
   ];
   const posts: ContentPost[] = Array.isArray(postsRaw) ? postsRaw : [];
@@ -1964,7 +1976,7 @@ export default function PlayGround({
     "[Editor] Rendering posts:",
     posts,
     "threadContent.posts:",
-    threadContent.posts,
+    editedContent.posts,
     "draftType:",
     draftType
   );
@@ -2159,188 +2171,40 @@ export default function PlayGround({
   return (
     <div className="w-full max-w-2xl mx-auto">
       {/* Header Controls */}
-      <div className="flex sm:flex-row justify-between items-center mb-4 gap-2 sm:gap-0">
-        <div className="flex items-center gap-2">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  onClick={() => {
-                    console.log("🔍 Close button clicked, hiding editor");
-                    hideEditor();
-                  }}
-                  className="p-2 hover:bg-gray-800 rounded-full transition-colors duration-200"
-                  aria-label="Close editor"
-                >
-                  <X
-                    size={20}
-                    className="text-gray-400 hover:text-red-500 transition-colors duration-200"
-                  />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">Close draft</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+      <div className="flex sm:flex-row md:justify-end justify-between items-center mb-4 gap-2 sm:gap-0">
+        {/* Mobile sync status */}
+        <div className="md:hidden mt-4 flex justify-center">
+          <SyncStatus
+            {...syncStatus}
+            onRetrySync={triggerSync}
+            onConnectAccount={handleConnectAccount}
+            hasTwitterAccounts={hasTwitterConnected}
+            className="text-xs"
+          />
         </div>
 
         {/* Controls based on active tab */}
-        <div className="flex flex-wrap justify-end items-center gap-2 sm:gap-3 w-full sm:w-auto">
-          {activeTab === "drafts" && (
-            <>
-              {/* Sync Status */}
-              <SyncStatus
-                {...syncStatus}
-                onRetrySync={triggerSync}
-                onConnectAccount={handleConnectAccount}
-                hasTwitterAccounts={hasTwitterConnected}
-                className="hidden sm:flex"
-              />
 
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
               <button
-                className={cn(
-                  "px-3 sm:px-4 py-1.5 rounded-full flex items-center gap-1 sm:gap-2",
-                  "text-gray-400 hover:bg-gray-800 text-sm sm:text-base",
-                  // Add a blue outline border for visibility
-                  "outline outline-1 outline-blue-400",
-                  (!isValidAndAuthorized || threadContent.requiresApproval) &&
-                    "opacity-50 cursor-not-allowed hover:bg-transparent"
-                )}
-                onClick={() =>
-                  isValidAndAuthorized &&
-                  !threadContent.requiresApproval &&
-                  setShowScheduler(true)
-                }
-                disabled={
-                  !isValidAndAuthorized || threadContent.requiresApproval
-                }
-                title={
-                  threadContent.requiresApproval
-                    ? "This draft requires approval and cannot be scheduled."
-                    : !isValidToPublish
-                      ? "Post content exceeds character limit"
-                      : !hasTwitterConnected
-                        ? "Connect your Twitter account to schedule posts"
-                        : !canUserPublish
-                          ? "Only team admins can schedule posts"
-                          : undefined
-                }
+                onClick={() => {
+                  console.log("🔍 Close button clicked, hiding editor");
+                  hideEditor();
+                }}
+                className="p-2 hover:bg-gray-800 rounded-full transition-colors duration-200"
+                aria-label="Close editor"
               >
-                <Clock size={16} className="sm:w-[18px] sm:h-[18px]" />
-                <span>Schedule</span>
+                <X
+                  size={20}
+                  className="text-gray-400 hover:text-red-500 transition-colors duration-200"
+                />
               </button>
-
-              <button
-                onClick={handlePublish}
-                className={cn(
-                  "px-3 sm:px-4 py-1.5 bg-blue-500 text-white rounded-full",
-                  "hover:bg-blue-600 flex items-center gap-1 sm:gap-2 text-sm sm:text-base",
-                  (!isValidAndAuthorized || threadContent.requiresApproval) &&
-                    "opacity-50 cursor-not-allowed hover:bg-blue-500"
-                )}
-                disabled={
-                  !isValidAndAuthorized || threadContent.requiresApproval
-                }
-                title={
-                  threadContent.requiresApproval
-                    ? "This draft requires approval and cannot be published."
-                    : !isValidToPublish
-                      ? "Post content exceeds character limit"
-                      : !hasTwitterConnected
-                        ? "Connect your Twitter account to publish posts"
-                        : !canUserPublish
-                          ? "Only team admins can publish posts"
-                          : undefined
-                }
-              >
-                <Send size={16} className="sm:w-[18px] sm:h-[18px]" />
-                <span>Publish</span>
-              </button>
-
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      className="transition-all duration-200 p-1.5 sm:p-2 rounded-full"
-                      onClick={toggleComments}
-                      aria-label="Toggle comments"
-                    >
-                      <MessageCircle
-                        size={16}
-                        className="sm:w-[18px] sm:h-[18px]"
-                      />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">Comments</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white"
-                      onClick={() => setShowShareModal(true)}
-                      aria-label="Share draft"
-                    >
-                      <svg
-                        className="w-4 h-4 sm:w-[18px] sm:h-[18px]"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
-                      </svg>
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">Share draft</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full"
-                      onClick={toggleMetadataTab}
-                      aria-label="Show metadata"
-                    >
-                      <Info size={16} className="sm:w-[18px] sm:h-[18px]" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">Show metadata</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </>
-          )}
-
-          {activeTab === "scheduled" && (
-            <button
-              onClick={() => setShowPublishConfirmation(true)}
-              className={cn(
-                "px-3 sm:px-4 py-1.5 bg-blue-500 text-white rounded-full",
-                "hover:bg-blue-600 flex items-center gap-1 sm:gap-2 text-sm sm:text-base",
-                (!isValidAndAuthorized || threadContent.requiresApproval) &&
-                  "opacity-50 cursor-not-allowed hover:bg-blue-500"
-              )}
-              disabled={!isValidAndAuthorized || threadContent.requiresApproval}
-              title={
-                threadContent.requiresApproval
-                  ? "This draft requires approval and cannot be published."
-                  : !isValidToPublish
-                    ? "Post content exceeds character limit"
-                    : !hasTwitterConnected
-                      ? "Connect your Twitter account to publish posts"
-                      : !canUserPublish
-                        ? "Only team admins can publish posts"
-                        : undefined
-              }
-            >
-              <Send size={16} className="sm:w-[18px] sm:h-[18px]" />
-              <span>Publish</span>
-            </button>
-          )}
-        </div>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Close draft</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </div>
 
       {/* Post Content */}
@@ -2349,14 +2213,14 @@ export default function PlayGround({
           <div
             key={post.id}
             className={`relative p-2 sm:p-4 ${
-              threadContent.status === "pending_approval" ? "opacity-80" : ""
+              editedContent.status === "pending_approval" ? "opacity-80" : ""
             }`}
           >
             {/* Thread line - only show if more than one post */}
             {isMultiPost &&
               index <
                 (
-                  ((threadContent.posts as Record<string, ContentPost[]>)[
+                  ((editedContent.posts as Record<string, ContentPost[]>)[
                     draftType || "twitter"
                   ] ?? []) as ContentPost[]
                 ).length -
@@ -2431,7 +2295,7 @@ export default function PlayGround({
                 </div>
 
                 {/* Submission status */}
-                {threadContent.status === "pending_approval" && (
+                {editedContent.status === "pending_approval" && (
                   <div className="mt-1 px-2 py-0.5 bg-yellow-900/30 text-yellow-500 text-xs rounded-full inline-block">
                     Pending Approval
                   </div>
@@ -2451,7 +2315,7 @@ export default function PlayGround({
                       index === 0 ? "What's happening?" : "Add to thread..."
                     }
                     className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
-                      threadContent.status === "pending_approval"
+                      editedContent.status === "pending_approval"
                         ? "cursor-not-allowed"
                         : ""
                     }`}
@@ -2472,6 +2336,7 @@ export default function PlayGround({
                       }
                     }}
                     isVerified={teamAwareVerifiedType !== null}
+                    maxLength={getPlatformCharacterLimit()}
                   />
                 )}
                 {currentPlatform === "linkedIn" &&
@@ -2494,7 +2359,7 @@ export default function PlayGround({
                           : "Add to thread..."
                       }
                       className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
-                        threadContent.status === "pending_approval"
+                        editedContent.status === "pending_approval"
                           ? "cursor-not-allowed"
                           : ""
                       }`}
@@ -2505,6 +2370,7 @@ export default function PlayGround({
                           adjustTextareaHeight(el);
                         }
                       }}
+                      maxLength={getPlatformCharacterLimit()}
                     />
                   ))}
                 {currentPlatform === "tiktok" && (
@@ -2522,7 +2388,7 @@ export default function PlayGround({
                         : "Add to thread..."
                     }
                     className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
-                      threadContent.status === "pending_approval"
+                      editedContent.status === "pending_approval"
                         ? "cursor-not-allowed"
                         : ""
                     }`}
@@ -2533,6 +2399,7 @@ export default function PlayGround({
                         adjustTextareaHeight(el);
                       }
                     }}
+                    maxLength={getPlatformCharacterLimit()}
                   />
                 )}
 
@@ -2582,7 +2449,7 @@ export default function PlayGround({
                       totalTweets={
                         (
                           (
-                            threadContent.posts as Record<string, ContentPost[]>
+                            editedContent.posts as Record<string, ContentPost[]>
                           )[draftType || "twitter"] ?? []
                         ).length
                       }
@@ -2590,6 +2457,7 @@ export default function PlayGround({
                     <CharacterCount
                       content={post.content}
                       isVerified={teamAwareVerifiedType !== null}
+                      platform={currentPlatform}
                     />
                     <MediaUpload
                       onUpload={(files) => handleMediaUpload(index, files)}
@@ -2662,65 +2530,12 @@ export default function PlayGround({
         ))}
       </div>
 
-      {/* Bottom controls */}
-      <div className="flex flex-col sm:flex-row justify-between items-center mt-6 gap-3 sm:gap-0">
-        {/* Remove Preview and Save as Draft buttons here */}
-        {/* (No buttons here now) */}
-      </div>
-
       {/* Writing Prompt for empty drafts */}
       {isContentEmpty && activeTab === "drafts" && showBasePrompt && (
         <div className="mt-6">
           <WritingPromptBase onCloseClick={() => setShowBasePrompt(false)} />
         </div>
       )}
-
-      {/* Mobile sync status */}
-      <div className="sm:hidden mt-4 flex justify-center">
-        <SyncStatus
-          {...syncStatus}
-          onRetrySync={triggerSync}
-          onConnectAccount={handleConnectAccount}
-          hasTwitterAccounts={hasTwitterConnected}
-          className="text-xs"
-        />
-      </div>
-
-      {/* Scheduler Modal */}
-      <SchedulePickerModal
-        isOpen={showScheduler}
-        onClose={() => setShowScheduler(false)}
-        onSchedule={handleSchedulePost}
-        teamId={selectedTeamId || currentTeamId || undefined}
-        socialAccountId={
-          threadContent.socialAccountId || getCurrentSocialAccount?.()?.id
-        }
-        currentDraft={threadContent}
-        saveContent={saveDraft}
-      />
-
-      {/* Publish Confirmation Modal */}
-      <PublishConfirmationModal
-        isOpen={showPublishConfirmation}
-        onClose={() => setShowPublishConfirmation(false)}
-        onConfirm={handleConfirmPublish}
-        content={threadContent}
-        isLoading={publishingStatus === "publishing"}
-        hasExtendedCharacters={getCurrentSubscriptionType() !== "None"}
-        platform={draftType || "twitter"}
-      />
-
-      {/* Publishing Modal */}
-      <PublishingModal
-        isOpen={publishingStatus !== null}
-        onClose={() => {
-          setPublishingStatus(null);
-          setPublishingError(null);
-        }}
-        status={publishingStatus || "publishing"}
-        error={publishingError || undefined}
-        isThread={isMultiPost}
-      />
 
       {/* Submission Modal */}
       <SubmissionModal
@@ -2745,13 +2560,6 @@ export default function PlayGround({
           (total: number, post: ContentPost) => total + post.content.length,
           0
         )}
-      />
-
-      {/* Share Draft Modal */}
-      <SharedDraftModal
-        isOpen={showShareModal}
-        onClose={() => setShowShareModal(false)}
-        draftId={threadContent.id}
       />
 
       {/* Context Menu */}

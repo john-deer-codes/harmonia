@@ -44,7 +44,7 @@ import {
 } from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import toast from "react-hot-toast";
-import { draftStorage, TwitterUserDetails } from "@/utils/localStorage";
+import { draftStorage, UserDetails } from "@/utils/localStorage";
 import { ca } from "date-fns/locale";
 import { useUserAccount } from "@/components/editor/context/account";
 import React from "react";
@@ -109,9 +109,7 @@ export default function CampaignApplication({
     followRequirements: false,
   });
   const [errors, setErrors] = useState<FormErrors>({});
-  const [userProfile, setUserProfile] = useState<TwitterUserDetails | null>(
-    null
-  );
+  const [userProfile, setUserProfile] = useState<UserDetails | null>(null);
 
   // Load user profile from localStorage
   useEffect(() => {

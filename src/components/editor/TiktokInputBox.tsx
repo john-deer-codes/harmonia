@@ -1,3 +1,4 @@
+import { TIKTOK_CHARACTER_STANDARD_LIMIT } from "@/types/drafts";
 import React, { useState, useEffect, forwardRef, useRef, JSX } from "react";
 
 interface TiktokInputBoxProps {
@@ -13,7 +14,6 @@ interface TiktokInputBoxProps {
 }
 
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
-const MAX_TIKTOK_LENGTH = 2200; // TikTok caption limit
 
 // TikTok username: 2-24 chars, letters, numbers, underscores, periods, no consecutive periods, cannot start/end with period
 const isValidTiktokUsername = (username: string): boolean => {
@@ -41,7 +41,7 @@ const TiktokInputBox = forwardRef<HTMLTextAreaElement, TiktokInputBoxProps>(
       readOnly = false,
       onFocus,
       onKeyDown,
-      maxLength = MAX_TIKTOK_LENGTH,
+      maxLength = TIKTOK_CHARACTER_STANDARD_LIMIT,
       displayOnly = false,
     },
     ref
