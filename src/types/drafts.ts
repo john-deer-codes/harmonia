@@ -88,6 +88,14 @@ export interface Content {
       enabled: boolean;
       selectedTeams: string[];
     };
+    autoPlugSettings?: {
+      enabled: boolean;
+      selectedTeams: string[];
+    };
+    autoDMSettings?: {
+      enabled: boolean;
+      selectedTeams: string[];
+    };
   };
   mediaContent?: { [postId: string]: string[] }; // Base64 encoded media content by post ID
   createdAt: Date;

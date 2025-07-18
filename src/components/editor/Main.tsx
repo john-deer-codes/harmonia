@@ -43,7 +43,6 @@ import {
   removeMediaFile,
   storeMediaFile,
 } from "../../lib/storage/indexedDB";
-import SchedulePickerModal from "./SchedulePicker";
 import { cn } from "@/utils/ts-merge";
 import PublishingModal from "./PublishingModal";
 import TwitterInputBox from "./TwitterInputBox";
@@ -57,9 +56,7 @@ import { SyncStatus } from "../ui/SyncStatus";
 import { createHash } from "crypto";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
-import PublishConfirmationModal from "./PublishConfirmationModal";
 import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
-import SharedDraftModal from "./SharedDraftModal";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { createPortal } from "react-dom";

@@ -474,6 +474,9 @@ model draft_team_posts {
     // Cancelling
     cancelledAt DateTime?
 
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
     @@id([draftId, teamId])
     @@unique([approvalId])
     @@index([publishedAt])

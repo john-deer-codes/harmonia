@@ -79,6 +79,7 @@ import SchedulePickerModal from "@/components/editor/SchedulePicker";
 import SharedDraftModal from "@/components/editor/SharedDraftModal";
 import { Content, ContentPost } from "@/types/drafts";
 import SubmissionModal from "./SubmissionModal";
+import { format } from "date-fns";
 
 function TwitterEditorContent() {
   // Fix: Move useRef to the top, before any early returns or conditionals
@@ -254,55 +255,56 @@ function TwitterEditorContent() {
         );
       }
 
+      if (!currentDraft) {
+        throw new Error("No content to schedule");
+      }
+
       // // Prepare the content for scheduling
-      // const contentToSchedule: Content = {
-      //   ...editedContent,
-      //   scheduledFor: scheduledDate,
-      //   status: "scheduled",
-      //   metadata: {
-      //     ...editedContent.metadata,
-      //     ...metadata, // Include any metadata from scheduler (stagger settings, etc.)
-      //   },
-      // };
+      const contentToSchedule: Content = {
+        ...currentDraft,
+        scheduledFor: scheduledDate,
+        status: "scheduled",
+        metadata: {
+          ...currentDraft.metadata,
+          ...metadata, // Include any metadata from scheduler (stagger settings, etc.)
+        },
+      };
 
-      // // Call the new Twitter schedule API
-      // const scheduleResponse = await fetch("/api/schedule/twitter", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify(contentToSchedule),
-      // });
+      // // Call the new  schedule API
+      const scheduleResponse = await fetch("/api/schedule/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(contentToSchedule),
+      });
 
-      // if (!scheduleResponse.ok) {
-      //   const errorData = await scheduleResponse.json().catch(() => ({}));
-      //   throw new Error(errorData.error || "Failed to schedule post");
-      // }
+      if (!scheduleResponse.ok) {
+        const errorData = await scheduleResponse.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to schedule post");
+      }
 
-      // const result = await scheduleResponse.json();
-      // console.log("Successfully scheduled:", result);
+      const result = await scheduleResponse.json();
+      console.log("Successfully scheduled:", result);
 
-      // // Update local content with scheduled status
-      // const scheduledThread: Content = {
-      //   ...contentToSchedule,
-      //   status: "scheduled",
-      //   scheduledFor: scheduledDate,
-      // };
+      // Update local content with scheduled status
+      const scheduledThread: Content = {
+        ...contentToSchedule,
+        status: "scheduled",
+        scheduledFor: scheduledDate,
+      };
 
       // // Save to local storage
       // await saveDraft(scheduledThread, true);
       // markContentAsSaved(scheduledThread);
 
       // // Show success message
-      // const postType =
-      //   (
-      //     (editedContent.posts as Record<string, ContentPost[]>)[
-      //       draftType || "twitter"
-      //     ] ?? []
-      //   ).length > 1
-      //     ? "thread"
-      //     : "post";
-      // toast.success(
-      //   `${postType} scheduled successfully for ${format(scheduledDate, "MMM d, h:mm a")}`
-      // );
+      const postType =
+        ((currentDraft.posts as Record<string, ContentPost[]>)["twitter"] ?? [])
+          .length > 1
+          ? "thread"
+          : "post";
+      toast.success(
+        `${postType} scheduled successfully for ${format(scheduledDate, "MMM d, h:mm a")}`
+      );
 
       // Close scheduler and navigate
       setShowScheduler(false);
@@ -1021,7 +1023,7 @@ function TwitterEditorContent() {
                     {/* Schedule Button */}
                     <button
                       className={cn(
-                        "px-3 sm:px-4 py-1.5 rounded-full flex items-center gap-1 sm:gap-2",
+                        "px-2 sm:px-4 py-1.5 rounded-full flex items-center gap-1 sm:gap-2",
                         "text-gray-400 hover:bg-gray-800 text-sm sm:text-base",
                         // Add a blue outline border for visibility
                         "outline outline-1 outline-blue-400"
@@ -1059,7 +1061,7 @@ function TwitterEditorContent() {
                     <button
                       onClick={handlePublish}
                       className={cn(
-                        "px-3 sm:px-4 py-1.5 bg-blue-500 text-white rounded-full",
+                        "px-2 sm:px-4 py-1.5 bg-blue-500 text-white rounded-full",
                         "hover:bg-blue-600 flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
                         // (!isValidAndAuthorized || threadContent.requiresApproval) &&
                         //   "opacity-50 cursor-not-allowed hover:bg-blue-500"
@@ -1491,44 +1493,49 @@ function TwitterEditorContent() {
       />
 
       {/* Scheduler Modal */}
-      <SchedulePickerModal
-        isOpen={showScheduler}
-        onClose={() => setShowScheduler(false)}
-        onSchedule={handleSchedulePost}
-        teamId={currentTeamId || undefined}
-        socialAccountId={
-          currentDraft?.socialAccountId || getCurrentSocialAccount?.()?.id
-        }
-        currentDraft={currentDraft}
-        saveContent={saveDraft}
-      />
+      {currentDraft && (
+        <>
+          <SchedulePickerModal
+            isOpen={showScheduler}
+            onClose={() => setShowScheduler(false)}
+            onSchedule={handleSchedulePost}
+            teamId={currentTeamId || undefined}
+            socialAccountId={
+              currentDraft?.socialAccountId || getCurrentSocialAccount?.()?.id
+            }
+            currentDraft={currentDraft}
+            saveContent={saveDraft}
+          />
 
-      {/* Publish Confirmation Modal */}
-      <PublishConfirmationModal
-        isOpen={showPublishConfirmation}
-        onClose={() => setShowPublishConfirmation(false)}
-        onConfirm={handleConfirmPublish}
-        content={
-          currentDraft ??
-          ({
-            posts: {},
-          } as Content)
-        }
-        isLoading={publishingStatus === "publishing"}
-        platform={editorState.selectedDraftType || "twitter"}
-      />
+          {/* Publish Confirmation Modal */}
 
-      {/* Publishing Modal */}
-      <PublishingModal
-        isOpen={publishingStatus !== null}
-        onClose={() => {
-          setPublishingStatus(null);
-          setPublishingError(null);
-        }}
-        status={publishingStatus || "publishing"}
-        error={publishingError || undefined}
-        isThread={false}
-      />
+          <PublishConfirmationModal
+            isOpen={showPublishConfirmation}
+            onClose={() => setShowPublishConfirmation(false)}
+            onConfirm={handleConfirmPublish}
+            content={
+              currentDraft ??
+              ({
+                posts: {},
+              } as Content)
+            }
+            isLoading={publishingStatus === "publishing"}
+            platform={editorState.selectedDraftType || "twitter"}
+          />
+
+          {/* Publishing Modal */}
+          <PublishingModal
+            isOpen={publishingStatus !== null}
+            onClose={() => {
+              setPublishingStatus(null);
+              setPublishingError(null);
+            }}
+            status={publishingStatus || "publishing"}
+            error={publishingError || undefined}
+            isThread={false}
+          />
+        </>
+      )}
 
       {/* Submission Modal */}
       {/* <SubmissionModal
@@ -1580,7 +1587,7 @@ export default function TwitterEditor() {
 
 const PlatformDropdown = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const { editorState, setDraftType } = useEditor();
+  const { editorState, setDraftType, selectedDraftType } = useEditor();
 
   const platforms = [
     {

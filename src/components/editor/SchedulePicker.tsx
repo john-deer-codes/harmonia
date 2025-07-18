@@ -37,6 +37,8 @@ import type { Slot, Tag } from "@/utils/slotStorage";
 import { format, isAfter, isBefore } from "date-fns";
 import { cn } from "@/utils/ts-merge";
 import { useUserAccount } from "./context/account";
+import { Content } from "@/types/drafts";
+import type { ContentProvider, ContentPost } from "@/types/drafts";
 
 interface SchedulePickerModalProps {
   isOpen: boolean;
@@ -47,11 +49,13 @@ interface SchedulePickerModalProps {
       staggerSettings?: any;
       autoRTSettings?: any;
       crossPostingSettings?: any;
+      autoPlugsSettings?: any;
+      autoDMSettings?: any;
     }
   ) => void;
   teamId?: string; // Make team context available
   socialAccountId?: string; // Current social account context
-  currentDraft?: any; // Current draft to get metadata and save settings
+  currentDraft?: Content; // Current draft to get metadata and save settings
   saveContent?: (content: any, immediate?: boolean) => Promise<void>; // Save function from useDraftStorage
 }
 
@@ -129,7 +133,11 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
           className="flex-1 inline-flex items-center justify-center rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black shadow-md hover:shadow-lg"
           disabled={scheduling}
         >
-          {scheduling ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Check className="w-4 h-4 mr-2" />}
+          {scheduling ? (
+            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+          ) : (
+            <Check className="w-4 h-4 mr-2" />
+          )}
           {scheduling ? "Scheduling..." : "Confirm & Schedule"}
         </button>
       </div>
@@ -1405,6 +1413,10 @@ interface CrossPostingModalProps {
   onClose: () => void;
   onEnable: () => void;
   currentTeamId?: string; // Current team from editor context
+  crossPostingEnabled?: boolean;
+  currentDraft?: any;
+  saveContent?: (content: any, immediate?: boolean) => Promise<void>;
+  onDraftUpdate?: (updatedDraft: any) => void;
 }
 
 const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
@@ -1412,21 +1424,38 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
   onClose,
   onEnable,
   currentTeamId,
+  crossPostingEnabled,
+  currentDraft,
+  saveContent,
+  onDraftUpdate,
 }) => {
   const { socialAccountTeamMemberships } = useUserAccount();
   const [selectedTeams, setSelectedTeams] = useState<Set<string>>(new Set());
   const hasInitialized = useRef(false);
 
-  // Auto-select current team when modal opens
+  // Auto-select current team or restore from draft when modal opens
   useEffect(() => {
-    if (isOpen && currentTeamId && !hasInitialized.current) {
-      setSelectedTeams(new Set([currentTeamId]));
+    if (isOpen && !hasInitialized.current) {
+      // If draft has selected teams, restore them
+      const draftSelectedTeams =
+        currentDraft?.metadata?.crossPostingSettings?.selectedTeams;
+      if (
+        draftSelectedTeams &&
+        Array.isArray(draftSelectedTeams) &&
+        draftSelectedTeams.length > 0
+      ) {
+        setSelectedTeams(new Set(draftSelectedTeams));
+      } else if (currentTeamId) {
+        setSelectedTeams(new Set([currentTeamId]));
+      } else {
+        setSelectedTeams(new Set());
+      }
       hasInitialized.current = true;
     } else if (!isOpen) {
       setSelectedTeams(new Set());
       hasInitialized.current = false;
     }
-  }, [isOpen, currentTeamId]);
+  }, [isOpen, currentTeamId, currentDraft]);
 
   // Helper function to get provider icon
   const getProviderIcon = (provider: string) => {
@@ -1464,7 +1493,25 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
     onClose();
   };
 
-  const handleEnable = () => {
+  const handleEnable = async () => {
+    // Save selected teams to draft metadata
+    if (currentDraft && saveContent) {
+      const crossPostingSettings = {
+        enabled: true,
+        selectedTeams: Array.from(selectedTeams),
+      };
+      const updatedDraft = {
+        ...currentDraft,
+        metadata: {
+          ...currentDraft.metadata,
+          crossPostingSettings,
+        },
+      };
+      await saveContent(updatedDraft, false);
+      if (onDraftUpdate) {
+        onDraftUpdate(updatedDraft);
+      }
+    }
     onEnable();
     onClose();
   };
@@ -1670,7 +1717,9 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
               disabled={selectedTeams.size === 0}
               className="px-6 py-2.5 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Enable cross posting
+              {crossPostingEnabled
+                ? "Save post settings"
+                : "Enable cross posting"}
             </button>
           </div>
         </div>
@@ -1794,16 +1843,28 @@ export default function SchedulePickerModal({
       const autoRTSettings = localDraft.metadata?.autoRTSettings;
       setAutoRT(autoRTSettings?.enabled || false);
 
+      // Initialize cross posting state from metadata
+      const crossPostingSettings = localDraft.metadata?.crossPostingSettings;
+      setCrossPosting(crossPostingSettings?.enabled || false);
+
       // Initialize other states (currently all false/disabled)
-      setCrossPosting(false);
       setAutoPlug(false);
       setAutoDM(false);
     }
   }, [isOpen, localDraft]);
 
+  // When the modal opens, if localDraft.scheduledFor is present, set selectedTime and selectedTimeSource
+  useEffect(() => {
+    if (isOpen && localDraft && localDraft.scheduledFor) {
+      const date = new Date(localDraft.scheduledFor);
+      setSelectedTime(date);
+      setSelectedTimeSource("slot"); // or "custom" if you want to distinguish, but "slot" is fine for default
+    }
+  }, [isOpen, localDraft]);
+
   // Auto-disable staggered posting when post count becomes 1
   useEffect(() => {
-    const postCount = localDraft?.posts?.length || 0;
+    const postCount = localDraft ? getPostsArray(localDraft.posts).length : 0;
     if (postCount <= 1 && staggeredPosting) {
       setStaggeredPosting(false);
 
@@ -1823,7 +1884,7 @@ export default function SchedulePickerModal({
         handleDraftUpdate(updatedDraft);
       }
     }
-  }, [localDraft?.posts?.length, staggeredPosting, localDraft, saveContent]);
+  }, [localDraft?.posts, staggeredPosting, localDraft, saveContent]);
 
   // Fetch slots on open with team context
   useEffect(() => {
@@ -1998,6 +2059,21 @@ export default function SchedulePickerModal({
     setSelectedTime(date);
     setSelectedTimeSource("slot");
     setCustomTimeError("");
+
+    // Persist the selected time to the draft immediately
+    if (
+      localDraft &&
+      saveContent &&
+      !localDraft.campaignId &&
+      !localDraft.slotId
+    ) {
+      const updatedDraft = {
+        ...localDraft,
+        scheduledFor: date,
+      };
+      saveContent(updatedDraft, false);
+      handleDraftUpdate(updatedDraft);
+    }
   };
 
   // Restore scroll position after selection to avoid jump
@@ -2022,7 +2098,14 @@ export default function SchedulePickerModal({
           metadata.autoRTSettings = localDraft.metadata.autoRTSettings;
         }
         if (localDraft.metadata?.crossPostingSettings) {
-          metadata.crossPostingSettings = localDraft.metadata.crossPostingSettings;
+          metadata.crossPostingSettings =
+            localDraft.metadata.crossPostingSettings;
+        }
+        if (localDraft.metadata?.autoPlugSettings) {
+          metadata.autoPlugSettings = localDraft.metadata.autoPlugSettings;
+        }
+        if (localDraft.metadata?.autoDMSettings) {
+          metadata.autoDMSettings = localDraft.metadata.autoDMSettings;
         }
         const updatedDraft = {
           ...localDraft,
@@ -2080,6 +2163,21 @@ export default function SchedulePickerModal({
       setSelectedTime(parsedDate);
       setSelectedTimeSource("custom");
       setCustomTimeError("");
+
+      // Persist the selected time to the draft immediately
+      if (
+        localDraft &&
+        saveContent &&
+        !localDraft.campaignId &&
+        !localDraft.slotId
+      ) {
+        const updatedDraft = {
+          ...localDraft,
+          scheduledFor: parsedDate,
+        };
+        saveContent(updatedDraft, false);
+        handleDraftUpdate(updatedDraft);
+      }
     } catch (error) {
       setCustomTimeError(
         "I couldn't understand that time. Try something like 'tomorrow at 3pm' or 'next Friday 10:30'"
@@ -2166,8 +2264,10 @@ export default function SchedulePickerModal({
   const showTeamInfo = currentTeamId && !loadingSlots;
 
   // Check if staggered posting should be disabled (only 1 post)
-  const isStaggeredPostingDisabled = (localDraft?.posts?.length || 0) <= 1;
-  const postCount = localDraft?.posts?.length || 0;
+  const isStaggeredPostingDisabled = localDraft
+    ? getPostsArray(localDraft.posts).length <= 1
+    : true;
+  const postCount = localDraft ? getPostsArray(localDraft.posts).length : 0;
 
   const handleScheduleClick = () => {
     if (selectedTime) {
@@ -2194,7 +2294,8 @@ export default function SchedulePickerModal({
               : "Choose when to publish your post. All times are in your local timezone."}
             {showTeamInfo && (
               <div className="mt-2 text-xs text-neutral-500">
-                Using team slots • {slots.length} available slots • {tags.length} tags
+                Using team slots • {slots.length} available slots •{" "}
+                {tags.length} tags
               </div>
             )}
           </DialogDescription>
@@ -2850,7 +2951,26 @@ export default function SchedulePickerModal({
           setShowCrossPostingModal(false);
         }}
         currentTeamId={teamId}
+        crossPostingEnabled={crossPosting}
+        currentDraft={localDraft}
+        saveContent={saveContent}
+        onDraftUpdate={handleDraftUpdate}
       />
     </Dialog>
   );
+}
+
+// Helper to get the first available posts array (default to twitter, then fallback)
+function getPostsArray(posts: ContentProvider): ContentPost[] {
+  if (posts.twitter && posts.twitter.length > 0) return posts.twitter;
+  if (posts.linkedIn && posts.linkedIn.length > 0) return posts.linkedIn;
+  if (posts.tiktok && posts.tiktok.length > 0) return posts.tiktok;
+  if (posts.youtube && posts.youtube.length > 0) return posts.youtube;
+  if (posts.bluesky && posts.bluesky.length > 0) return posts.bluesky;
+  if (posts.mastodon && posts.mastodon.length > 0) return posts.mastodon;
+  if (posts.threads && posts.threads.length > 0) return posts.threads;
+  if (posts.instagram && posts.instagram.length > 0) return posts.instagram;
+  if (posts.facebook && posts.facebook.length > 0) return posts.facebook;
+  // fallback: return empty array
+  return [];
 }
