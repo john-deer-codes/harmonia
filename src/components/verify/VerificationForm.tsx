@@ -17,7 +17,7 @@ import {
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 
 interface VerificationResult {
   verified: boolean;

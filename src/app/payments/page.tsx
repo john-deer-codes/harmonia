@@ -65,7 +65,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 
 // Mock data - would come from API
 const transactions = [

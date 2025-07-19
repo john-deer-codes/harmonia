@@ -1,7 +1,7 @@
 // /components/ui/tabs.tsx
 import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 
 const Tabs = TabsPrimitive.Root;
 

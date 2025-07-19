@@ -17,7 +17,7 @@ import {
   MessageCircle,
   Settings,
 } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
 import { useUserAccount } from "./context/account";
 

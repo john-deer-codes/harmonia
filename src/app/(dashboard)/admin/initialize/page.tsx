@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Settings, Loader2, Info, CheckCircle } from "lucide-react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import {
   useHelmProgram,
   useInitializePlatform,

@@ -43,7 +43,7 @@ import CommentsTab from "@/components/editor/CommentsTab";
 import ActionsMenu from "@/components/editor/PowerTab";
 import WelcomeScreen from "./WelcomeScreen";
 import EditorSidebar from "@/components/editor/EditorSideBar";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import {
   useWritingPrompt,
   WritingPromptProvider,

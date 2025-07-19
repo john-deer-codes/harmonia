@@ -14,7 +14,7 @@ import {
   GripVertical,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { useUserAccount } from "@/components/editor/context/account";
 import { draftStorage } from "@/utils/localStorage";
 import { draftSync } from "@/lib/sync/draftSync";

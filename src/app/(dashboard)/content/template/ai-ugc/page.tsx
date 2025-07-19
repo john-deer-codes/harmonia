@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 
 interface UploadedFile {
   file: File;

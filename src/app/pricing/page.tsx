@@ -23,7 +23,7 @@ import {
   Link,
   User,
 } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import Header from "@/components/shared/Header";
 
 interface PricingTier {

@@ -42,7 +42,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 
 interface SocialAccount {
   id: string;
@@ -510,7 +510,7 @@ export default function SocialAccountsSettings({
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={(e) => {
+                        onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                           e.stopPropagation();
                           handleSetDefault(account.id);
                         }}
@@ -534,7 +534,7 @@ export default function SocialAccountsSettings({
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={(e) => {
+                          onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                             e.stopPropagation();
                             setEditingAccount(account);
                             setNewAlias(account.alias || "");
@@ -563,7 +563,9 @@ export default function SocialAccountsSettings({
                             <Input
                               id="alias"
                               value={newAlias}
-                              onChange={(e) => setNewAlias(e.target.value)}
+                              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                                setNewAlias(e.target.value)
+                              }
                               placeholder="e.g., Personal Twitter, Business LinkedIn"
                               className="bg-neutral-900 border-neutral-700 text-white"
                             />
@@ -599,7 +601,9 @@ export default function SocialAccountsSettings({
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(e: React.MouseEvent<HTMLButtonElement>) =>
+                            e.stopPropagation()
+                          }
                           className="border-red-500/50 text-red-400 hover:bg-red-500 hover:text-white"
                         >
                           <X className="h-4 w-4" />

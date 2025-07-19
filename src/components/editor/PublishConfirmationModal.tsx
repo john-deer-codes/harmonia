@@ -21,7 +21,7 @@ import {
   Globe,
 } from "lucide-react";
 import { format } from "date-fns";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { Content, ContentPost } from "@/types/drafts";
 
 interface PublishConfirmationModalProps {

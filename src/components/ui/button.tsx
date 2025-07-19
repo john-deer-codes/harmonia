@@ -2,7 +2,7 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { ButtonProps } from "../product_registration/types";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (

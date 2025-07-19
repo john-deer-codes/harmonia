@@ -45,7 +45,7 @@ import {
   X,
   ArrowUpRight,
 } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import {
   ApplicationData,
   Campaign,

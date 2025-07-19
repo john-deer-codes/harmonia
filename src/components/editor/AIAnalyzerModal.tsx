@@ -21,7 +21,7 @@ import {
   AlertCircle,
   Info,
 } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { Content } from "@/types/drafts";
 import { useUserAccount } from "./context/account";
 

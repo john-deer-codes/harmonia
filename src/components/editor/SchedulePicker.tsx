@@ -35,10 +35,10 @@ import * as chrono from "chrono-node";
 import { SlotApiService } from "@/utils/slotApiService";
 import type { Slot, Tag } from "@/utils/slotStorage";
 import { format, isAfter, isBefore } from "date-fns";
-import { cn } from "@/utils/ts-merge";
 import { useUserAccount } from "./context/account";
 import { Content } from "@/types/drafts";
 import type { ContentProvider, ContentPost } from "@/types/drafts";
+import { cn } from "@/lib/utils";
 
 interface SchedulePickerModalProps {
   isOpen: boolean;

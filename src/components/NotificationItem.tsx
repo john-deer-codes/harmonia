@@ -32,7 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import {
   Notification,
   NotificationType,

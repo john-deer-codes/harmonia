@@ -26,7 +26,7 @@ import {
   Gavel,
 } from "lucide-react";
 import Image from "next/image";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { DraftStatus } from "@prisma/client";
 import { useUserAccount } from "@/components/editor/context/account";
 import SchedulePickerModal from "@/components/editor/SchedulePicker";

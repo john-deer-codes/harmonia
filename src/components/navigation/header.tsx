@@ -1,7 +1,7 @@
 // /components/navigation/header.tsx
 "use client";
 
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import {
   Bell,
   Menu,

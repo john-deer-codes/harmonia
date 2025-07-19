@@ -30,7 +30,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { NotificationItem } from "@/components/NotificationItem";
 import { useNotifications } from "@/hooks/useNotifications";
 import {

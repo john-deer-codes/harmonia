@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { DayPicker, DayPickerProps } from "react-day-picker";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 
 // Define a local button styles function since buttonVariants isn't available
 const getButtonStyles = (variant: "ghost" | "outline" = "outline") => {

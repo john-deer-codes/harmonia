@@ -38,7 +38,7 @@ import { InviteMemberModal } from "@/components/team/InviteMemberModal";
 import { useUserAccount } from "@/components/editor/context/account";
 import { useTeam } from "@/components/editor/context/TeamContext";
 import toast from "react-hot-toast";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { TeamRole } from "@/types/drafts";
 
 interface PendingInvite {

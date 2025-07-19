@@ -27,7 +27,7 @@ import SocialAccountsSettings from "@/components/settings/SocialAccountsSettings
 import Image from "next/image";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletButton } from "@/components/solana/solana-provider";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { Toaster, toast } from "react-hot-toast";
 import { useSearchParams } from "next/navigation";
 import type { WalletContextState } from "@solana/wallet-adapter-react";

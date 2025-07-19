@@ -16,7 +16,7 @@ import {
   DragTarget,
 } from "@/types/calendar";
 import { Card } from "../ui/card";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { useMousePosition } from "./hooks/useMousePosition";
 import { useSlotTypes } from "./hooks/useSlotTypes";
 import { useCalendarSlots } from "./hooks/useCalendarSlots";

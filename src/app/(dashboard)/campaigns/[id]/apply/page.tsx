@@ -35,7 +35,7 @@ import {
   Award,
   FileText,
 } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import {
   useCampaign,
   useApplyToCampaign,

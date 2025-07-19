@@ -1,5 +1,5 @@
 // /lib/utils/jwt.ts
-import { TeamRole } from "@/types/team";
+import { TeamRole } from "@prisma/client";
 import jwt from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET!;

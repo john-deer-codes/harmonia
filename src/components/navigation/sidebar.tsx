@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/utils/ts-merge";
+
 import {
   LayoutGrid,
   Settings,
@@ -26,6 +26,7 @@ import {
 } from "@tabler/icons-react";
 import { configStorage } from "@/utils/configStorage";
 import { useUserAccount } from "@/components/editor/context/account";
+import { cn } from "@/lib/utils";
 
 const navigationItems = [
   {

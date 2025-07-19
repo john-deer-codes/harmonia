@@ -16,9 +16,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TeamRole } from "@/types/team";
 import { Loader2, Mail, AtSign } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
+import { TeamRole } from "@prisma/client";
 
 interface InviteMemberModalProps {
   isOpen: boolean;

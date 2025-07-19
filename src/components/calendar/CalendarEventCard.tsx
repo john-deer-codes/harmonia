@@ -1,7 +1,7 @@
 import { CalendarEvent } from "@/types/calendar";
 import { Calendar as CalendarIcon, Send } from "lucide-react";
 import { Megaphone } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { Card } from "../ui/card";
 import React from "react";
 import DraftPicker from "../ui/DraftPicker";

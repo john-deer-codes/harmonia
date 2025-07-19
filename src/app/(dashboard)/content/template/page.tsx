@@ -18,7 +18,7 @@ import {
   X,
   User,
 } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -124,7 +124,10 @@ export default function TemplatePage() {
               AI UGC Video Creator
             </h2>
             <p className="mt-2 text-sm text-neutral-400">
-              Instantly turn your ideas into authentic UGC-style videos with the help of our AI-powered templates. Whether you want to showcase your product, share a testimonial, or create viral content, we've made it easy for you to get started.
+              Instantly turn your ideas into authentic UGC-style videos with the
+              help of our AI-powered templates. Whether you want to showcase
+              your product, share a testimonial, or create viral content, we've
+              made it easy for you to get started.
             </p>
 
             {/* Meta info */}

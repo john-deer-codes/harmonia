@@ -43,7 +43,7 @@ import {
   removeMediaFile,
   storeMediaFile,
 } from "../../lib/storage/indexedDB";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import PublishingModal from "./PublishingModal";
 import TwitterInputBox from "./TwitterInputBox";
 import LinkedInInputBox from "./LinkedInInputBox";

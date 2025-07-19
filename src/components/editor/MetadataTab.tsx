@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { ContentMetadata, Tag, Content } from "@/types/drafts";
 import { UnifiedChecklist } from "./UnifiedChecklist";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { useTeam } from "./context/TeamContext";
 import { useUserAccount } from "./context/account";
 import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";

@@ -44,7 +44,7 @@ import {
   FeatureHighlight,
 } from "@/types/landing";
 import { useRouter } from "next/navigation";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import Header from "@/components/shared/Header";
 
 const StatCard = ({ value, label, icon: Icon }: StatCardProps) => {

@@ -525,10 +525,34 @@ export class ConfigStorageService {
       }));
       await this.db.transaction("rw", this.db.slotTypes, async () => {
         await this.db.slotTypes.where({ userId, teamId }).delete();
-        await this.db.slotTypes.bulkAdd(dbSlotTypes);
+        await this.db.slotTypes.bulkPut(dbSlotTypes);
       });
     } catch (error) {
       console.error("Error saving slot types:", error);
+      // If there's still a key conflict, try clearing and retrying
+      if (
+        error &&
+        typeof error === "object" &&
+        "name" in error &&
+        error.name === "BulkError"
+      ) {
+        try {
+          console.log(
+            "Attempting to recover from BulkError by clearing slotTypes..."
+          );
+          const userId = await this.ensureUserLoggedIn();
+          await this.db.slotTypes.where({ userId, teamId }).delete();
+          const dbSlotTypes: DBSlotType[] = slotTypes.map((type) => ({
+            ...type,
+            userId,
+            teamId,
+          }));
+          await this.db.slotTypes.bulkPut(dbSlotTypes);
+          console.log("Successfully recovered from BulkError");
+        } catch (retryError) {
+          console.error("Failed to recover from BulkError:", retryError);
+        }
+      }
     }
   }
 
@@ -562,10 +586,35 @@ export class ConfigStorageService {
       }));
       await this.db.transaction("rw", this.db.daySlotConfigs, async () => {
         await this.db.daySlotConfigs.where({ userId, teamId }).delete();
-        await this.db.daySlotConfigs.bulkAdd(dbDayConfigs);
+        await this.db.daySlotConfigs.bulkPut(dbDayConfigs);
       });
     } catch (error) {
       console.error("Error saving day slot configs:", error);
+      // If there's still a key conflict, try clearing and retrying
+      if (
+        error &&
+        typeof error === "object" &&
+        "name" in error &&
+        error.name === "BulkError"
+      ) {
+        try {
+          console.log(
+            "Attempting to recover from BulkError by clearing daySlotConfigs..."
+          );
+          const userId = await this.ensureUserLoggedIn();
+          await this.db.daySlotConfigs.where({ userId, teamId }).delete();
+          const dbDayConfigs: DBDaySlotConfig[] = dayConfigs.map((config) => ({
+            ...config,
+            userId,
+            teamId,
+            id: config.dayOfWeek.toString(),
+          }));
+          await this.db.daySlotConfigs.bulkPut(dbDayConfigs);
+          console.log("Successfully recovered from BulkError");
+        } catch (retryError) {
+          console.error("Failed to recover from BulkError:", retryError);
+        }
+      }
     }
   }
 

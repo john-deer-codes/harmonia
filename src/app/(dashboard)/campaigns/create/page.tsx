@@ -66,7 +66,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import {
   CampaignType,

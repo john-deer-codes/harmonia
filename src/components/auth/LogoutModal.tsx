@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { LogOut, Loader2 } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { draftStorage } from "@/utils/localStorage";
 import { recordLogoutForSync } from "@/utils/sync";
 

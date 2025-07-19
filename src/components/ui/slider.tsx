@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import * as SliderPrimitive from "@radix-ui/react-slider"
-import { cn } from "@/utils/ts-merge"
+import * as React from "react";
+import * as SliderPrimitive from "@radix-ui/react-slider";
+import { cn } from "@/lib/utils";
 
 const Slider = React.forwardRef<
   React.ElementRef<typeof SliderPrimitive.Root>,
@@ -53,7 +53,7 @@ const Slider = React.forwardRef<
           )}
         </SliderPrimitive.Thumb>
       </SliderPrimitive.Root>
-      
+
       {showValue && valueDisplay === "label" && (
         <div className="flex justify-between text-xs text-neutral-400">
           <span>{props.min || 0}</span>

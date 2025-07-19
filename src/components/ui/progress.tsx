@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import * as ProgressPrimitive from "@radix-ui/react-progress";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 
 interface ProgressProps {
   className?: string;
