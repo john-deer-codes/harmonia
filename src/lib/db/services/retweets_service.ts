@@ -2,6 +2,8 @@ import { PrismaClient, RetweetStatus } from "@prisma/client";
 
 export interface RetweetInput {
   draftId: string;
+  teamId: string;
+  createdAtRef: Date;
   scheduledFor: Date;
   status?: RetweetStatus; // scheduled, completed, failed, cancelled
   error?: string;
@@ -16,20 +18,26 @@ export class PrismaRetweetsService {
   }
 
   /**
-   * Create multiple retweet records for a draft from an array of retweet settings
+   * Create multiple retweet records for a draft_team_post from an array of retweet settings
    */
-  async createRetweetsForDraft(
+  async createRetweetsForDraftTeamPost(
     draftId: string,
+    teamId: string,
+    createdAtRef: Date,
     retweets: Array<{
       scheduledFor: Date;
       metadata?: any;
     }>
   ) {
     if (!retweets || retweets.length === 0) return [];
-    // First, delete all existing retweets for this draft
-    await this.prisma.retweets.deleteMany({ where: { draftId } });
+    // First, delete all existing retweets for this draft_team_post
+    await this.prisma.retweets.deleteMany({
+      where: { draftId, teamId, createdAtRef },
+    });
     const records = retweets.map((rt) => ({
       draftId,
+      teamId,
+      createdAtRef,
       scheduledFor: rt.scheduledFor,
       status: RetweetStatus.scheduled,
       metadata: rt.metadata || {},
@@ -38,24 +46,35 @@ export class PrismaRetweetsService {
   }
 
   /**
-   * Add more retweets to an existing draft
+   * Add more retweets to an existing draft_team_post
    */
-  async addRetweetsToDraft(
+  async addRetweetsToDraftTeamPost(
     draftId: string,
+    teamId: string,
+    createdAtRef: Date,
     newRetweets: Array<{
       scheduledFor: Date;
       metadata?: any;
     }>
   ) {
-    return this.createRetweetsForDraft(draftId, newRetweets);
+    return this.createRetweetsForDraftTeamPost(
+      draftId,
+      teamId,
+      createdAtRef,
+      newRetweets
+    );
   }
 
   /**
-   * Get all retweets for a draft
+   * Get all retweets for a draft_team_post
    */
-  async getRetweetsForDraft(draftId: string) {
+  async getRetweetsForDraftTeamPost(
+    draftId: string,
+    teamId: string,
+    createdAtRef: Date
+  ) {
     return this.prisma.retweets.findMany({
-      where: { draftId },
+      where: { draftId, teamId, createdAtRef },
       orderBy: { scheduledFor: "asc" },
     });
   }
@@ -80,8 +99,8 @@ export class PrismaRetweetsService {
   }
 
   /**
-   * Get all pending retweets with draft and team owner social info
-   * Returns: retweet id, draft id, scheduledFor, provider, platformId, team owner tokens
+   * Get all pending retweets with draft, team, and owner social info
+   * Returns: retweet id, draftId, teamId, createdAtRef, scheduledFor, provider, platformPostIds, team owner tokens
    */
   async getPendingRetweetsWithOwnerTokens(time?: Date) {
     const now = time || new Date();
@@ -93,21 +112,12 @@ export class PrismaRetweetsService {
       },
       orderBy: { scheduledFor: "asc" },
       include: {
-        draft: {
-          select: {
-            id: true,
-            provider: true,
-            platformPostIds: true,
+        draft_team_post: {
+          include: {
+            draft: true,
             team: {
-              select: {
-                owner: {
-                  select: {
-                    id: true,
-                    accessToken: true,
-                    refreshToken: true,
-                    provider: true,
-                  },
-                },
+              include: {
+                owner: true,
               },
             },
           },
@@ -125,10 +135,25 @@ export class PrismaRetweetsService {
     // Map to execution payloads
     const executions = pending.map(async (retweet) => {
       const retweetId = retweet.id;
-      const draftId = retweet.draft.id;
-      const provider = retweet.draft.provider;
+      const draft_team_post = retweet.draft_team_post;
+      if (!draft_team_post) {
+        await this.updateRetweetStatus(
+          retweetId,
+          RetweetStatus.failed,
+          new Date(),
+          "Missing draft_team_post relation"
+        );
+        return {
+          retweetId,
+          status: RetweetStatus.failed,
+          error: "Missing draft_team_post relation",
+        };
+      }
+      const draft = draft_team_post.draft;
+      const team = draft_team_post.team;
+      const owner = team?.owner;
       let platformPostId: string | undefined = undefined;
-      const platformPostIds = retweet.draft.platformPostIds;
+      const platformPostIds = draft_team_post.platformPostIds;
       if (platformPostIds != null) {
         if (Array.isArray(platformPostIds) && platformPostIds.length > 0) {
           if (typeof platformPostIds[0] === "string") {
@@ -153,7 +178,6 @@ export class PrismaRetweetsService {
           }
         }
       } // else leave as undefined
-      const owner = retweet.draft.team?.owner;
       // Example: get tokens
       const accessToken = owner?.accessToken;
       const refreshToken = owner?.refreshToken;

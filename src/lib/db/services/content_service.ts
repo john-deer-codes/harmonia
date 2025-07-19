@@ -78,7 +78,9 @@ export class PrismaContentService {
       status: teamPost ? teamPost.status : draft.status,
       slotId: draft.slotId || undefined,
       teamSlotId: draft.teamSlotId || undefined,
-      tags: Array.isArray(teamPost.metadata.tags) ? teamPost.metadata.tags : [],
+      tags: Array.isArray(teamPost?.metadata?.tags)
+        ? teamPost.metadata.tags
+        : [],
       campaignId: draft.campaignId || undefined,
       teamId: draft.teamId || undefined,
       scheduledFor: teamPost
@@ -165,17 +167,30 @@ export class PrismaContentService {
         scheduledFor: content.scheduledFor || null,
         scheduledAt: content.scheduledAt || null,
       };
-      await this.prisma.draft_team_posts.upsert({
-        where: {
-          draftId_teamId: { draftId: content.id, teamId: content.teamId },
-        },
-        update: teamPostData,
-        create: {
-          draftId: content.id,
-          teamId: content.teamId,
-          ...teamPostData,
-        },
-      });
+
+      // Use content.createdAt for the composite key
+      try {
+        await this.prisma.draft_team_posts.update({
+          where: {
+            draftId_teamId_createdAt: {
+              draftId: content.id,
+              teamId: content.teamId,
+              createdAt: content.createdAt,
+            },
+          },
+          data: teamPostData,
+        });
+      } catch (err: any) {
+        // If not found, create new
+        await this.prisma.draft_team_posts.create({
+          data: {
+            draftId: content.id,
+            teamId: content.teamId,
+            createdAt: content.createdAt,
+            ...teamPostData,
+          },
+        });
+      }
     } else {
       // For personal drafts, no workflow fields to update on drafts
       // (all workflow fields are now on draft_team_posts)
@@ -535,7 +550,13 @@ export class PrismaContentService {
     }
     if (content.teamId) {
       await this.prisma.draft_team_posts.update({
-        where: { draftId_teamId: { draftId: id, teamId: content.teamId } },
+        where: {
+          draftId_teamId_createdAt: {
+            draftId: id,
+            teamId: content.teamId,
+            createdAt: content.createdAt,
+          },
+        },
         data: {
           status: DraftStatus.deleted,
         },
@@ -560,7 +581,13 @@ export class PrismaContentService {
     }
     if (content.teamId) {
       await this.prisma.draft_team_posts.update({
-        where: { draftId_teamId: { draftId: id, teamId: content.teamId } },
+        where: {
+          draftId_teamId_createdAt: {
+            draftId: id,
+            teamId: content.teamId,
+            createdAt: content.createdAt,
+          },
+        },
         data: {
           status,
         },

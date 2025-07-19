@@ -12,42 +12,49 @@ export interface StaggerSettings {
 
 export interface StaggeredPost {
   id: string;
-  draftId: string;
+  teamDraftDraftId: string;
+  teamDraftTeamId: string;
+  teamDraftCreatedAt: Date;
   postIndex: number;
-  scheduledFor: Date;
-  status: StaggeredPostStatus;
+  scheduledFor?: Date;
+  status?: StaggeredPostStatus;
   publishedAt?: Date | null;
   platformPostId?: string | null;
   replyToPostId?: string | null;
   error?: string | null;
-  retryCount: number;
+  retryCount?: number | null;
   metadata?: any;
   createdAt: Date;
   updatedAt: Date;
 }
 
 export interface StaggeredPostWithDraft extends StaggeredPost {
-  draft: {
-    id: string;
-    content: any;
-    socialAccountId: string;
-    socialAccount: {
+  draft_team_post: {
+    draftId: string;
+    teamId: string;
+    createdAt: Date;
+    draft: {
       id: string;
-      accessToken: string;
-      refreshToken?: string | null;
-      expiresAt?: Date | null;
-      provider: string;
-    };
-    team?: {
-      id: string;
-      owner: {
+      content: any;
+      socialAccountId: string;
+      socialAccount: {
         id: string;
         accessToken: string;
         refreshToken?: string | null;
         expiresAt?: Date | null;
         provider: string;
       };
-    } | null;
+      team?: {
+        id: string;
+        owner: {
+          id: string;
+          accessToken: string;
+          refreshToken?: string | null;
+          expiresAt?: Date | null;
+          provider: string;
+        };
+      } | null;
+    };
   };
 }
 
@@ -59,33 +66,63 @@ export class StaggeredPostService {
   }
 
   /**
-   * Create staggered post schedule from a draft
+   * Create staggered post schedule for a draft_team_post
    */
   async createStaggeredSchedule(
-    draftId: string,
+    teamDraftDraftId: string,
+    teamDraftTeamId: string,
+    teamDraftCreatedAt: Date,
     firstPostTime: Date,
     staggerSettings: StaggerSettings
   ): Promise<StaggeredPost[]> {
-    // Get the draft and its posts
-    const draft = await this.prisma.drafts.findUnique({
-      where: { id: draftId },
-      select: {
-        id: true,
-        content: true,
-        socialAccountId: true,
-        team: {
+    // Get the draft_team_post and its draft
+    const draftTeamPost = await this.prisma.draft_team_posts.findUnique({
+      where: {
+        draftId_teamId_createdAt: {
+          draftId: teamDraftDraftId,
+          teamId: teamDraftTeamId,
+          createdAt: teamDraftCreatedAt,
+        },
+      },
+      include: {
+        draft: {
           select: {
-            owner: true,
+            id: true,
+            content: true,
+            socialAccountId: true,
+            socialAccount: {
+              select: {
+                id: true,
+                accessToken: true,
+                refreshToken: true,
+                expiresAt: true,
+                provider: true,
+              },
+            },
+            team: {
+              select: {
+                id: true,
+                owner: {
+                  select: {
+                    id: true,
+                    accessToken: true,
+                    refreshToken: true,
+                    expiresAt: true,
+                    provider: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
     });
 
-    if (!draft) {
-      throw new Error(`Draft with id ${draftId} not found`);
+    if (!draftTeamPost) {
+      throw new Error(`Draft team post not found`);
     }
 
-    // Parse the content - it's stored as JSON string in the database
+    const draft = draftTeamPost.draft;
     let posts;
     try {
       if (typeof draft.content === "string") {
@@ -93,61 +130,51 @@ export class StaggeredPostService {
       } else {
         posts = draft.content;
       }
-
-      // Ensure it's an array
       if (!Array.isArray(posts)) {
         posts = [posts];
       }
     } catch (error) {
       console.error("Error parsing draft content:", error);
-      throw new Error(`Invalid draft content format for draft ${draftId}`);
+      throw new Error(`Invalid draft content format for draft ${draft.id}`);
     }
 
     const postCount = posts.length;
-
-    console.log(
-      `StaggeredPostService: Processing draft ${draftId} with ${postCount} posts`
-    );
-
     if (postCount <= 1) {
       throw new Error(
         `Staggered posting requires at least 2 posts in the thread. Found ${postCount} posts.`
       );
     }
 
-    // Calculate individual post times
     const scheduledTimes = this.calculateStaggeredTimes(
       firstPostTime,
       postCount,
       staggerSettings
     );
 
-    // Delete any existing staggered posts for this draft
+    // Delete any existing staggered posts for this draft_team_post
     await this.prisma.staggered_posts.deleteMany({
-      where: { draftId },
+      where: {
+        teamDraftDraftId,
+        teamDraftTeamId,
+        teamDraftCreatedAt,
+      },
     });
 
-    // Create staggered post records
+    // Create staggered post records for second and subsequent posts
     const staggeredPosts: StaggeredPost[] = [];
-
-    for (let i = 0; i < postCount; i++) {
+    for (let i = 1; i < postCount; i++) {
       const staggeredPost = await this.prisma.staggered_posts.create({
         data: {
-          draftId,
-          postIndex: i,
+          teamDraftDraftId,
+          teamDraftTeamId,
+          teamDraftCreatedAt,
+          postIndex: i, // matches the original thread index
           scheduledFor: scheduledTimes[i],
           status: "scheduled",
-          // TODO: seems redundant, but keeping for now
-          // metadata: {
-          // originalSettings: staggerSettings as any,
-          //   postContent: posts[i],
-          // },
         },
       });
-
-      staggeredPosts.push(staggeredPost);
+      staggeredPosts.push(staggeredPost as StaggeredPost);
     }
-
     return staggeredPosts;
   }
 
@@ -246,27 +273,31 @@ export class StaggeredPostService {
         status: "scheduled",
       },
       include: {
-        draft: {
+        draft_team_posts: {
           include: {
-            socialAccount: {
-              select: {
-                id: true,
-                accessToken: true,
-                refreshToken: true,
-                expiresAt: true,
-                provider: true,
-              },
-            },
-            team: {
-              select: {
-                id: true,
-                owner: {
+            draft: {
+              include: {
+                socialAccount: {
                   select: {
                     id: true,
                     accessToken: true,
                     refreshToken: true,
                     expiresAt: true,
                     provider: true,
+                  },
+                },
+                team: {
+                  select: {
+                    id: true,
+                    owner: {
+                      select: {
+                        id: true,
+                        accessToken: true,
+                        refreshToken: true,
+                        expiresAt: true,
+                        provider: true,
+                      },
+                    },
                   },
                 },
               },
@@ -277,7 +308,14 @@ export class StaggeredPostService {
       orderBy: [{ scheduledFor: "asc" }, { postIndex: "asc" }],
     });
 
-    return pendingPosts;
+    // Filter out any results with null composite key fields
+    return pendingPosts.filter(
+      (p) =>
+        p.teamDraftDraftId &&
+        p.teamDraftTeamId &&
+        p.teamDraftCreatedAt &&
+        p.draft_team_posts
+    ) as unknown as StaggeredPostWithDraft[];
   }
 
   /**
@@ -305,22 +343,41 @@ export class StaggeredPostService {
   }
 
   /**
-   * Get staggered posts for a draft
+   * Get staggered posts for a draft_team_post
    */
-  async getStaggeredPostsForDraft(draftId: string): Promise<StaggeredPost[]> {
-    return await this.prisma.staggered_posts.findMany({
-      where: { draftId },
+  async getStaggeredPostsForDraft(
+    teamDraftDraftId: string,
+    teamDraftTeamId: string,
+    teamDraftCreatedAt: Date
+  ): Promise<StaggeredPost[]> {
+    const posts = await this.prisma.staggered_posts.findMany({
+      where: {
+        teamDraftDraftId,
+        teamDraftTeamId,
+        teamDraftCreatedAt,
+      },
       orderBy: { postIndex: "asc" },
     });
+
+    // Filter out any results with null composite key fields
+    return posts.filter(
+      (p) => p.teamDraftDraftId && p.teamDraftTeamId && p.teamDraftCreatedAt
+    ) as unknown as StaggeredPost[];
   }
 
   /**
-   * Cancel all staggered posts for a draft
+   * Cancel all staggered posts for a draft_team_post
    */
-  async cancelStaggeredPosts(draftId: string): Promise<void> {
+  async cancelStaggeredPosts(
+    teamDraftDraftId: string,
+    teamDraftTeamId: string,
+    teamDraftCreatedAt: Date
+  ): Promise<void> {
     await this.prisma.staggered_posts.updateMany({
       where: {
-        draftId,
+        teamDraftDraftId,
+        teamDraftTeamId,
+        teamDraftCreatedAt,
         status: { in: ["scheduled", "pending"] },
       },
       data: {
@@ -353,7 +410,9 @@ export class StaggeredPostService {
    * Get the previous post in a staggered thread for reply chaining
    */
   async getPreviousPostId(
-    draftId: string,
+    teamDraftDraftId: string,
+    teamDraftTeamId: string,
+    teamDraftCreatedAt: Date,
     currentPostIndex: number
   ): Promise<string | null> {
     if (currentPostIndex === 0) {
@@ -362,7 +421,9 @@ export class StaggeredPostService {
 
     const previousPost = await this.prisma.staggered_posts.findFirst({
       where: {
-        draftId,
+        teamDraftDraftId,
+        teamDraftTeamId,
+        teamDraftCreatedAt,
         postIndex: currentPostIndex - 1,
         status: "published",
       },
@@ -380,12 +441,12 @@ export class StaggeredPostService {
    */
   static getPostingSocialAccount(staggeredPost: StaggeredPostWithDraft) {
     // If it's a team draft, use the team owner's social account
-    if (staggeredPost.draft.team?.owner) {
-      return staggeredPost.draft.team.owner;
+    if (staggeredPost.draft_team_post.draft.team?.owner) {
+      return staggeredPost.draft_team_post.draft.team.owner;
     }
 
     // Otherwise, use the draft creator's social account
-    return staggeredPost.draft.socialAccount;
+    return staggeredPost.draft_team_post.draft.socialAccount;
   }
 
   /**
@@ -478,11 +539,19 @@ export class StaggeredPostService {
   }
 
   /**
-   * Get staggered posting statistics for a draft
+   * Get staggered posting statistics for a draft_team_post
    */
-  async getStaggeredPostingStats(draftId: string) {
+  async getStaggeredPostingStats(
+    teamDraftDraftId: string,
+    teamDraftTeamId: string,
+    teamDraftCreatedAt: Date
+  ) {
     const posts = await this.prisma.staggered_posts.findMany({
-      where: { draftId },
+      where: {
+        teamDraftDraftId,
+        teamDraftTeamId,
+        teamDraftCreatedAt,
+      },
       select: {
         status: true,
         scheduledFor: true,
