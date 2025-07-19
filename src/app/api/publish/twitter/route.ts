@@ -7,31 +7,7 @@ import {
 } from "@/lib/twitter";
 import { NextRequest, NextResponse } from "next/server";
 import { prismaDb } from "@/lib/db/prisma_service";
-
-// Define role hierarchy enum since we can't import from Prisma
-enum TeamRole {
-  owner = "owner",
-  manager = "manager",
-  admin = "admin",
-  editor = "editor",
-  reviewer = "reviewer",
-  creator = "creator",
-  viewer = "viewer",
-}
-
-interface TweetMedia {
-  mediaIds?: string[];
-  urls?: string[];
-  descriptions?: { [mediaId: string]: string };
-  taggedUsers?: { [mediaId: string]: any[] };
-}
-
-interface ContentPost {
-  id: string;
-  content: string;
-  media?: TweetMedia;
-  position: number;
-}
+import { ContentPost, TeamRole } from "@/types/drafts";
 
 interface PostRequest {
   content: {

@@ -8,7 +8,7 @@ import {
   StaggeredPostService,
   StaggeredPostWithDraft,
 } from "./staggered_posts_service";
-import { publishSinglePost, publishThread } from "../../twitter/publisher";
+import { publishSinglePost, publishThread } from "../../publisher/twitter";
 
 // Configuration for scheduling priorities and limits
 export interface SchedulingConfig {

@@ -1,7 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
-import { Buffer } from "buffer";
-import { prismaDb } from "@/lib/db/prisma_service";
-import { refreshTikTokToken } from "@/lib/auth/tiktok";
+import { refreshTikTokToken } from "../auth/tiktok";
+import { prismaDb } from "../db/prisma_service";
 
 interface TikTokPostBody {
   socialAccountId: string; // ID from social_accounts table
@@ -122,55 +120,4 @@ async function createTikTokPost(
   }
 
   return res.json();
-}
-
-export async function POST(request: NextRequest) {
-  try {
-    const body = (await request.json()) as TikTokPostBody;
-
-    if (!body.socialAccountId || !body.videoUrl || !body.caption) {
-      return NextResponse.json(
-        { error: "Missing required fields" },
-        { status: 400 }
-      );
-    }
-
-    const { account, accessToken } = await getValidTikTokAccessToken(
-      body.socialAccountId
-    );
-    const openId = account.providerUserId;
-
-    // Fetch video binary data (supports base64 data URL or remote URL)
-    let videoBuffer: Buffer;
-    if (body.videoUrl.startsWith("data:")) {
-      const base64 = body.videoUrl.split(",").pop() || "";
-      videoBuffer = Buffer.from(base64, "base64");
-    } else {
-      const fileRes = await fetch(body.videoUrl);
-      if (!fileRes.ok) {
-        throw new Error("Unable to fetch video from provided URL");
-      }
-      const arrayBuf = await fileRes.arrayBuffer();
-      videoBuffer = Buffer.from(arrayBuf);
-    }
-
-    // Upload video then create post
-    const videoId = await uploadVideoToTikTok(accessToken, openId, videoBuffer);
-    const publishResponse = await createTikTokPost(
-      accessToken,
-      openId,
-      videoId,
-      body.caption
-    );
-
-    // TODO: Optionally log published content via publishedContentService
-
-    return NextResponse.json({ success: true, data: publishResponse });
-  } catch (err: any) {
-    console.error("Error posting to TikTok:", err);
-    return NextResponse.json(
-      { error: err.message || "Failed to post to TikTok" },
-      { status: 500 }
-    );
-  }
 }

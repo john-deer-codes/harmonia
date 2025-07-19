@@ -1,4 +1,4 @@
-// Update to /lib/twitter/publisher.ts
+// Update to /lib/publisher/twitter.ts
 import { ScheduledTweet, ScheduledThread, TokenData } from "../db/schema";
 import { TwitterApi } from "twitter-api-v2";
 import { publishedContentService } from "../db/services";
@@ -319,10 +319,15 @@ export async function publishSinglePost(
 
     // Post single tweet/post
     const response = await v2Client.tweet(postContent, {
-      reply: replyToTweetId ? { in_reply_to_tweet_id: replyToTweetId } : undefined,
-      media: mediaIds.length > 0 ? {
-        media_ids: getMediaIdsTuple(mediaIds.slice(0, 4))?.media_ids,
-      } : undefined,
+      reply: replyToTweetId
+        ? { in_reply_to_tweet_id: replyToTweetId }
+        : undefined,
+      media:
+        mediaIds.length > 0
+          ? {
+              media_ids: getMediaIdsTuple(mediaIds.slice(0, 4))?.media_ids,
+            }
+          : undefined,
     });
 
     return response;

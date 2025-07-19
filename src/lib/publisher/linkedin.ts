@@ -1,5 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
-import { prismaDb } from "@/lib/db/prisma_service";
 import { refreshLinkedInToken } from "@/lib/auth/linkedin";
 
 interface LinkedInPostBody {
@@ -92,40 +90,4 @@ async function createLinkedInPost(
   }
 
   return res.json();
-}
-
-export async function POST(request: NextRequest) {
-  try {
-    const body = (await request.json()) as LinkedInPostBody;
-
-    if (!body.socialAccountId || !body.text) {
-      return NextResponse.json(
-        { error: "Missing required fields" },
-        { status: 400 }
-      );
-    }
-
-    // Get valid token & account
-    const { account, accessToken } = await getValidLinkedInAccessToken(
-      body.socialAccountId
-    );
-
-    const authorUrn = `urn:li:person:${account.providerUserId}`;
-
-    const responseData = await createLinkedInPost(
-      accessToken,
-      authorUrn,
-      body.text
-    );
-
-    // TODO: Optionally log published post via publishedContentService
-
-    return NextResponse.json({ success: true, data: responseData });
-  } catch (err: any) {
-    console.error("Error posting to LinkedIn:", err);
-    return NextResponse.json(
-      { error: err.message || "Failed to post to LinkedIn" },
-      { status: 500 }
-    );
-  }
 }
