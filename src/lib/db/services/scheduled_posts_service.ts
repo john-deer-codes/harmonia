@@ -1,10 +1,11 @@
+import { Content, ContentProvider } from "@/types/drafts";
 import { PrismaClient, DraftStatus } from "@prisma/client";
 
 // Types for scheduled posts
 export interface ScheduledDraft {
   id: string;
   socialAccountId: string;
-  content: any; // JSON content
+  content: ContentProvider; // JSON content
   status: DraftStatus;
   scheduledFor: Date;
   slotId?: string | null;
@@ -60,57 +61,44 @@ export class ScheduledPostsService {
 
   /**
    * Get all drafts that are scheduled for publishing at or before the given time
-   * Excludes staggered posts (handled by StaggeredPostService)
    */
   async getPendingScheduledDrafts(
     currentTime: Date = new Date(),
     limit: number = 50
   ): Promise<ScheduledDraft[]> {
-    const pendingDrafts = await this.prisma.drafts.findMany({
+    const pendingDrafts = await this.prisma.draft_team_posts.findMany({
       where: {
         status: "scheduled",
         scheduledFor: {
           lte: currentTime,
           not: null,
         },
-        // Exclude drafts that have staggered posting enabled
-        OR: [
-          { staggered_posts: { none: {} } }, // No staggered posts
-          {
-            metadata: {
-              path: ["staggerSettings", "enabled"],
-              equals: false,
-            },
-          }, // Stagger settings disabled
-          {
-            metadata: {
-              path: ["staggerSettings"],
-              equals: undefined,
-            },
-          }, // No stagger settings
-        ],
       },
       include: {
-        socialAccount: {
-          select: {
-            id: true,
-            accessToken: true,
-            refreshToken: true,
-            expiresAt: true,
-            provider: true,
-            userId: true,
-          },
-        },
-        team: {
-          select: {
-            id: true,
-            owner: {
+        draft: {
+          include: {
+            socialAccount: {
               select: {
                 id: true,
                 accessToken: true,
                 refreshToken: true,
                 expiresAt: true,
                 provider: true,
+                userId: true,
+              },
+            },
+            team: {
+              select: {
+                id: true,
+                owner: {
+                  select: {
+                    id: true,
+                    accessToken: true,
+                    refreshToken: true,
+                    expiresAt: true,
+                    provider: true,
+                  },
+                },
               },
             },
           },
@@ -120,7 +108,23 @@ export class ScheduledPostsService {
       take: limit,
     });
 
-    return pendingDrafts as ScheduledDraft[];
+    // Transform the data to match ScheduledDraft interface
+    return pendingDrafts.map((draftTeamPost) => ({
+      id: draftTeamPost.draft.id,
+      socialAccountId: draftTeamPost.draft.socialAccountId,
+      content: draftTeamPost.draft.content,
+      status: draftTeamPost.status,
+      scheduledFor: draftTeamPost.scheduledFor!,
+      slotId: draftTeamPost.draft.slotId,
+      campaignId: draftTeamPost.draft.campaignId,
+      teamId: draftTeamPost.teamId,
+      requiresApproval: draftTeamPost.requiresApproval,
+      metadata: draftTeamPost.metadata,
+      createdAt: draftTeamPost.draft.createdAt,
+      updatedAt: draftTeamPost.draft.updatedAt,
+      socialAccount: draftTeamPost.draft.socialAccount,
+      team: draftTeamPost.draft.team,
+    })) as ScheduledDraft[];
   }
 
   /**
@@ -133,37 +137,39 @@ export class ScheduledPostsService {
     const overdueTime = new Date();
     overdueTime.setMinutes(overdueTime.getMinutes() - overdueThresholdMinutes);
 
-    const overdueDrafts = await this.prisma.drafts.findMany({
+    const overdueDrafts = await this.prisma.draft_team_posts.findMany({
       where: {
         status: "scheduled",
         scheduledFor: {
           lte: overdueTime,
-          not: undefined,
+          not: null,
         },
-        // Exclude staggered posts
-        staggered_posts: { none: {} },
       },
       include: {
-        socialAccount: {
-          select: {
-            id: true,
-            accessToken: true,
-            refreshToken: true,
-            expiresAt: true,
-            provider: true,
-            userId: true,
-          },
-        },
-        team: {
-          select: {
-            id: true,
-            owner: {
+        draft: {
+          include: {
+            socialAccount: {
               select: {
                 id: true,
                 accessToken: true,
                 refreshToken: true,
                 expiresAt: true,
                 provider: true,
+                userId: true,
+              },
+            },
+            team: {
+              select: {
+                id: true,
+                owner: {
+                  select: {
+                    id: true,
+                    accessToken: true,
+                    refreshToken: true,
+                    expiresAt: true,
+                    provider: true,
+                  },
+                },
               },
             },
           },
@@ -173,40 +179,30 @@ export class ScheduledPostsService {
       take: limit,
     });
 
-    return overdueDrafts as ScheduledDraft[];
+    // Transform the data to match ScheduledDraft interface
+    return overdueDrafts.map((draftTeamPost) => ({
+      id: draftTeamPost.draft.id,
+      socialAccountId: draftTeamPost.draft.socialAccountId,
+      content: draftTeamPost.draft.content,
+      status: draftTeamPost.status,
+      scheduledFor: draftTeamPost.scheduledFor!,
+      slotId: draftTeamPost.draft.slotId,
+      campaignId: draftTeamPost.draft.campaignId,
+      teamId: draftTeamPost.teamId,
+      requiresApproval: draftTeamPost.requiresApproval,
+      metadata: draftTeamPost.metadata,
+      createdAt: draftTeamPost.draft.createdAt,
+      updatedAt: draftTeamPost.draft.updatedAt,
+      socialAccount: draftTeamPost.draft.socialAccount,
+      team: draftTeamPost.draft.team,
+    })) as ScheduledDraft[];
   }
 
   /**
    * Schedule a draft for future publishing
    */
-  async scheduleDraft(
-    draftId: string,
-    scheduledFor: Date,
-    updateMetadata?: any
-  ): Promise<void> {
-    const updateData: any = {
-      status: "scheduled" as DraftStatus,
-      scheduledFor,
-      scheduledAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    if (updateMetadata) {
-      const existingDraft = await this.prisma.drafts.findUnique({
-        where: { id: draftId },
-        select: { metadata: true },
-      });
-
-      updateData.metadata = {
-        ...((existingDraft?.metadata as any) || {}),
-        ...updateMetadata,
-      };
-    }
-
-    await this.prisma.drafts.update({
-      where: { id: draftId },
-      data: updateData,
-    });
+  async scheduleDraft(content: Content): Promise<void> {
+    // TODO: Implement
   }
 
   /**
@@ -214,6 +210,8 @@ export class ScheduledPostsService {
    */
   async updateDraftAfterPublishing(
     draftId: string,
+    teamId: string,
+    createdAt: Date,
     success: boolean,
     platformPostIds?: string[],
     error?: string
@@ -235,17 +233,9 @@ export class ScheduledPostsService {
       updateData.status = "scheduled" as DraftStatus;
 
       // Get existing errors
-      const existingDraft = await this.prisma.drafts.findUnique({
-        where: { id: draftId },
-        select: { publishError: true },
-      });
-
-      const existingErrors = Array.isArray(existingDraft?.publishError)
-        ? existingDraft.publishError
-        : [];
 
       updateData.publishError = [
-        ...existingErrors,
+        // ...existingErrors,
         {
           error: error || "Unknown publishing error",
           timestamp: new Date().toISOString(),
@@ -256,38 +246,6 @@ export class ScheduledPostsService {
     await this.prisma.drafts.update({
       where: { id: draftId },
       data: updateData,
-    });
-  }
-
-  /**
-   * Cancel a scheduled draft
-   */
-  async cancelScheduledDraft(draftId: string): Promise<void> {
-    await this.prisma.drafts.update({
-      where: { id: draftId },
-      data: {
-        status: "draft" as DraftStatus,
-        scheduledFor: null,
-        scheduledAt: null,
-        cancelledAt: new Date(),
-        updatedAt: new Date(),
-      },
-    });
-  }
-
-  /**
-   * Reschedule a draft to a new time
-   */
-  async rescheduleDraft(draftId: string, newScheduledFor: Date): Promise<void> {
-    await this.prisma.drafts.update({
-      where: { id: draftId },
-      data: {
-        scheduledFor: newScheduledFor,
-        scheduledAt: new Date(),
-        updatedAt: new Date(),
-        // Clear previous publish errors when rescheduling
-        publishError: undefined,
-      },
     });
   }
 
@@ -314,14 +272,14 @@ export class ScheduledPostsService {
 
     const [totalScheduled, published, pending] = await Promise.all([
       // Total that were scheduled
-      this.prisma.drafts.count({
+      this.prisma.draft_team_posts.count({
         where: {
           ...baseWhere,
           scheduledFor: { not: null },
         },
       }),
       // Successfully published
-      this.prisma.drafts.count({
+      this.prisma.draft_team_posts.count({
         where: {
           ...baseWhere,
           status: "published",
@@ -329,7 +287,7 @@ export class ScheduledPostsService {
         },
       }),
       // Still pending
-      this.prisma.drafts.count({
+      this.prisma.draft_team_posts.count({
         where: {
           ...baseWhere,
           status: "scheduled",
@@ -342,7 +300,7 @@ export class ScheduledPostsService {
     const overdueTime = new Date();
     overdueTime.setMinutes(overdueTime.getMinutes() - 15);
 
-    const overdue = await this.prisma.drafts.count({
+    const overdue = await this.prisma.draft_team_posts.count({
       where: {
         status: "scheduled",
         scheduledFor: {
@@ -367,21 +325,26 @@ export class ScheduledPostsService {
    * Get drafts with publish errors for debugging
    */
   async getDraftsWithErrors(limit: number = 20): Promise<any[]> {
-    return this.prisma.drafts.findMany({
+    return this.prisma.draft_team_posts.findMany({
       where: {
         publishError: { not: undefined },
       },
       select: {
-        id: true,
-        socialAccountId: true,
+        draftId: true,
+        teamId: true,
         status: true,
         scheduledFor: true,
         publishError: true,
         updatedAt: true,
-        socialAccount: {
+        draft: {
           select: {
-            provider: true,
-            username: true,
+            socialAccountId: true,
+            socialAccount: {
+              select: {
+                provider: true,
+                username: true,
+              },
+            },
           },
         },
       },
@@ -397,7 +360,7 @@ export class ScheduledPostsService {
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - olderThanDays);
 
-    const result = await this.prisma.drafts.updateMany({
+    const result = await this.prisma.draft_team_posts.updateMany({
       where: {
         publishError: { not: undefined },
         updatedAt: { lte: cutoffDate },
@@ -444,4 +407,3 @@ export class ScheduledPostsService {
 export const scheduledPostsService = new ScheduledPostsService(
   new PrismaClient()
 );
- 

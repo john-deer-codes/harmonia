@@ -9,6 +9,7 @@ import {
   StaggeredPostWithDraft,
 } from "./staggered_posts_service";
 import { publishSinglePost, publishThread } from "../../publisher/twitter";
+import { ContentMetadata, ContentPost, ContentProvider } from "@/types/drafts";
 
 // Configuration for scheduling priorities and limits
 export interface SchedulingConfig {
@@ -83,83 +84,74 @@ export class MasterSchedulingService {
   }
 
   /**
-   * Main scheduling method - processes all pending scheduled content
+   * Process regular scheduled drafts (non-staggered)
    */
-  async processScheduledContent(
-    currentTime: Date = new Date()
-  ): Promise<SchedulingRunResult> {
-    const startTime = Date.now();
-    const result: SchedulingRunResult = {
-      timestamp: currentTime,
-      totalProcessed: 0,
-      successful: 0,
-      failed: 0,
-      regularDrafts: {
+  async processRegularScheduledDrafts(currentTime: Date = new Date()): Promise<{
+    processed: number;
+    successful: number;
+    failed: number;
+    results: Array<{
+      draftId: string;
+      success: boolean;
+      error?: string;
+      platformPostIds?: string[];
+    }>;
+  }> {
+    // Get pending regular drafts
+    const pendingDrafts =
+      await this.scheduledPostsService.getPendingScheduledDrafts(
+        currentTime,
+        this.config.maxDraftsPerRun
+      );
+
+    if (pendingDrafts.length === 0) {
+      return {
         processed: 0,
         successful: 0,
         failed: 0,
         results: [],
-      },
-      staggeredPosts: {
-        processed: 0,
-        successful: 0,
-        failed: 0,
-        results: [],
-      },
-      performance: {
-        durationMs: 0,
-        averageProcessingTimeMs: 0,
-        rateLimitHits: 0,
-      },
-    };
-
-    try {
-      // Get all pending content to process
-      const [pendingDrafts, pendingStaggeredPosts] = await Promise.all([
-        this.scheduledPostsService.getPendingScheduledDrafts(
-          currentTime,
-          this.config.maxDraftsPerRun
-        ),
-        this.staggeredPostService.getPendingStaggeredPosts(currentTime),
-      ]);
-
-      // Process regular drafts first (higher priority for single posts)
-      if (pendingDrafts.length > 0) {
-        const draftResults = await this.processRegularDrafts(pendingDrafts);
-        result.regularDrafts = draftResults;
-        result.totalProcessed += draftResults.processed;
-        result.successful += draftResults.successful;
-        result.failed += draftResults.failed;
-      }
-
-      // Process staggered posts (threads)
-      if (pendingStaggeredPosts.length > 0) {
-        const staggeredResults = await this.processStaggeredPosts(
-          pendingStaggeredPosts
-        );
-        result.staggeredPosts = staggeredResults;
-        result.totalProcessed += staggeredResults.processed;
-        result.successful += staggeredResults.successful;
-        result.failed += staggeredResults.failed;
-      }
-
-      // Calculate performance metrics
-      const endTime = Date.now();
-      result.performance.durationMs = endTime - startTime;
-      result.performance.averageProcessingTimeMs =
-        result.totalProcessed > 0
-          ? result.performance.durationMs / result.totalProcessed
-          : 0;
-    } catch (error) {
-      console.error("Error in master scheduling service:", error);
-      throw error;
+      };
     }
 
-    return result;
+    return await this.processRegularDrafts(pendingDrafts);
   }
 
   /**
-   * Process regular scheduled drafts (non-staggered)
+   * Process staggered scheduled posts
+   */
+  async processStaggeredScheduledPosts(
+    currentTime: Date = new Date()
+  ): Promise<{
+    processed: number;
+    successful: number;
+    failed: number;
+    results: Array<{
+      postId: string;
+      draftId: string;
+      postIndex: number;
+      success: boolean;
+      error?: string;
+      platformPostId?: string;
+    }>;
+  }> {
+    // Get pending staggered posts
+    const pendingStaggeredPosts =
+      await this.staggeredPostService.getPendingStaggeredPosts(currentTime);
+
+    if (pendingStaggeredPosts.length === 0) {
+      return {
+        processed: 0,
+        successful: 0,
+        failed: 0,
+        results: [],
+      };
+    }
+
+    return await this.processStaggeredPosts(pendingStaggeredPosts);
+  }
+
+  /**
+   * Process regular drafts first (higher priority for single posts)
    */
   private async processRegularDrafts(drafts: ScheduledDraft[]): Promise<{
     processed: number;
@@ -188,36 +180,317 @@ export class MasterSchedulingService {
       results.processed++;
 
       try {
-        // Get the appropriate social account for posting
-        const postingSocialAccount =
-          ScheduledPostsService.getPostingSocialAccount(draft);
+        // 1. Check the metadata for the draft
+        const metadata: ContentMetadata = draft.metadata;
+        const allTeamPosts: Array<{
+          id: string;
+          draftId: string;
+          teamId: string;
+          createdAt: Date;
+          scheduledFor?: Date;
+        }> = [];
 
-        // Determine if this is a thread or single post
-        const posts = Array.isArray(draft.content)
-          ? draft.content
-          : [draft.content];
+        // Declare firstPostPlatformId at the beginning so it's available throughout
+        let firstPostPlatformId: string | undefined;
 
-        let platformPostIds: string[] = [];
+        // 2. Handle stagger settings if enabled
+        if (metadata?.staggerSettings?.enabled) {
+          // Get the appropriate social account for posting - use team owner directly
+          const postingSocialAccount = draft.team?.owner || draft.socialAccount;
 
-        if (posts.length === 1) {
-          // Single post
-          const response = await publishSinglePost(
-            posts[0].content,
-            postingSocialAccount
-          );
-          platformPostIds = [response.data.id];
-        } else {
-          // Thread - publish as connected posts
-          const threadResults = await this.publishThread(
-            posts,
-            postingSocialAccount
-          );
-          platformPostIds = threadResults.map((r) => r.data.id);
+          // Parse content to get posts
+          let posts: ContentPost[] = [];
+          try {
+            const content = draft.content as ContentProvider;
+            const provider =
+              postingSocialAccount.provider as keyof ContentProvider;
+            posts = content[provider] || [];
+            if (!Array.isArray(posts)) {
+              posts = [posts];
+            }
+          } catch (error) {
+            throw new Error(
+              `Invalid draft content format for draft ${draft.id}`
+            );
+          }
+
+          // Publish the first post immediately if startImmediately is true
+          if (metadata.staggerSettings.startImmediately && posts.length > 0) {
+            const firstPost = posts[0];
+
+            // TODO: Add support for other providers
+            // TODO: need to include whole content and media
+            const response = await publishSinglePost(
+              firstPost.content,
+              postingSocialAccount
+            );
+            firstPostPlatformId = response.data.id;
+          }
+
+          // Create staggered posts for remaining posts (if more than 1 post)
+          if (posts.length > 1) {
+            const staggerSettings = metadata.staggerSettings;
+            const firstPostTime = new Date();
+
+            // Create staggered schedule for posts 1 to n (skip first if startImmediately)
+            const startIndex = metadata.staggerSettings.startImmediately
+              ? 1
+              : 0;
+            const postCount = posts.length - startIndex;
+
+            if (postCount > 0) {
+              // Create staggered schedule for the main team
+              const mainTeamSchedule = {
+                teamDraftDraftId: draft.id,
+                teamDraftTeamId: draft.teamId!,
+                teamDraftCreatedAt: draft.createdAt,
+                firstPostTime,
+                staggerSettings,
+                posts,
+                includeFirstPost: !metadata.staggerSettings?.startImmediately,
+              };
+
+              await this.staggeredPostService.createBatchStaggeredSchedules([
+                mainTeamSchedule,
+              ]);
+            }
+
+            // Create auto retweets for the first post if enabled
+            if (metadata?.autoRTSettings?.enabled) {
+              const { PrismaRetweetsService } = await import(
+                "./retweets_service"
+              );
+              const retweetsServiceInstance = new PrismaRetweetsService(
+                this.prisma
+              );
+
+              const baseTime = draft.scheduledFor || new Date();
+              const retweetInputs = metadata.autoRTSettings.retweets.map(
+                (rt) => {
+                  let scheduledFor = new Date(baseTime);
+                  if (rt.type === "hours" && rt.value) {
+                    scheduledFor = new Date(
+                      baseTime.getTime() + rt.value * 60 * 60 * 1000
+                    );
+                  } else if (
+                    rt.type === "days-hours" &&
+                    rt.days !== undefined &&
+                    rt.hours !== undefined
+                  ) {
+                    scheduledFor = new Date(
+                      baseTime.getTime() +
+                        (rt.days * 24 + rt.hours) * 60 * 60 * 1000
+                    );
+                  } else if (
+                    rt.type === "days-time" &&
+                    rt.days !== undefined &&
+                    rt.time
+                  ) {
+                    scheduledFor = new Date(
+                      baseTime.getTime() + rt.days * 24 * 60 * 60 * 1000
+                    );
+                    const [h, m] = rt.time.split(":").map(Number);
+                    scheduledFor.setHours(h, m, 0, 0);
+                  }
+                  return {
+                    scheduledFor,
+                    metadata: rt,
+                  };
+                }
+              );
+
+              // If there are cross-posting teams, create all retweets in one batch operation
+              if (
+                metadata?.crossPostingSettings?.enabled &&
+                metadata.crossPostingSettings.selectedTeams
+              ) {
+                const crossTeamIds = metadata.crossPostingSettings.selectedTeams
+                  .filter((team) => team.id !== draft.teamId) // Filter out main team
+                  .map((team) => team.id);
+                const allTeams = [draft.teamId!, ...crossTeamIds];
+                const retweetData = allTeams.map((teamId) => ({
+                  draftId: draft.id,
+                  teamId: teamId,
+                  createdAtRef: draft.createdAt,
+                  retweets: retweetInputs,
+                }));
+
+                await retweetsServiceInstance.createBatchRetweetsForMultipleTeams(
+                  retweetData
+                );
+              } else {
+                // Create retweets for main team only using batch method
+                const retweetData = [
+                  {
+                    draftId: draft.id,
+                    teamId: draft.teamId!,
+                    createdAtRef: draft.createdAt,
+                    retweets: retweetInputs,
+                  },
+                ];
+
+                await retweetsServiceInstance.createBatchRetweetsForMultipleTeams(
+                  retweetData
+                );
+              }
+            }
+
+            // Add main team post to allTeamPosts for cross-posting
+            allTeamPosts.push({
+              id: `${draft.id}_${draft.teamId}`,
+              draftId: draft.id,
+              teamId: draft.teamId!,
+              createdAt: draft.createdAt,
+              scheduledFor: draft.scheduledFor,
+            });
+          }
+        }
+
+        // 3. Handle cross-posting if enabled
+        if (
+          metadata?.crossPostingSettings?.enabled &&
+          metadata.crossPostingSettings.selectedTeams
+        ) {
+          const crossTeamIds = metadata.crossPostingSettings.selectedTeams
+            .filter((team) => team.id !== draft.teamId) // Filter out main team
+            .map((team) => team.id);
+
+          // Create draft_team_posts for cross-posting teams using createMany
+          const teamPostDataArray = crossTeamIds.map((teamId) => ({
+            draftId: draft.id,
+            teamId: teamId,
+            status: "scheduled" as any,
+            metadata: {}, // Strip out metadata for cross-posts
+            createdAt: draft.createdAt,
+            updatedAt: new Date(),
+            ...(draft.scheduledFor && {
+              scheduledFor: new Date(draft.scheduledFor),
+            }),
+          }));
+
+          // Batch create all draft_team_posts
+          await this.prisma.draft_team_posts.createMany({
+            data: teamPostDataArray,
+          });
+
+          // Create staggered posts and auto retweets for all cross-post teams in parallel
+          if (metadata?.staggerSettings?.enabled) {
+            let posts: ContentPost[] = [];
+            try {
+              const content = draft.content as ContentProvider;
+              const postingSocialAccount =
+                draft.team?.owner || draft.socialAccount;
+              const provider =
+                postingSocialAccount.provider as keyof ContentProvider;
+              posts = content[provider] || [];
+              if (!Array.isArray(posts)) {
+                posts = [posts];
+              }
+            } catch (error) {
+              throw new Error(
+                `Invalid draft content format for draft ${draft.id}`
+              );
+            }
+
+            if (posts.length > 1) {
+              const staggerSettings = metadata.staggerSettings;
+              const firstPostTime = new Date();
+
+              // Create staggered schedules for all teams in a single batch operation
+              const schedules = crossTeamIds.map((teamId) => ({
+                teamDraftDraftId: draft.id,
+                teamDraftTeamId: teamId,
+                teamDraftCreatedAt: draft.createdAt,
+                firstPostTime,
+                staggerSettings,
+                posts,
+                includeFirstPost: !metadata.staggerSettings?.startImmediately,
+              }));
+
+              await this.staggeredPostService.createBatchStaggeredSchedules(
+                schedules
+              );
+            }
+
+            // Create auto retweets for all cross-posting teams in a single batch operation
+            if (metadata?.autoRTSettings?.enabled) {
+              const { PrismaRetweetsService } = await import(
+                "./retweets_service"
+              );
+              const retweetsServiceInstance = new PrismaRetweetsService(
+                this.prisma
+              );
+
+              const baseTime = draft.scheduledFor || new Date();
+              const retweetInputs = metadata.autoRTSettings.retweets.map(
+                (rt) => {
+                  let scheduledFor = new Date(baseTime);
+                  if (rt.type === "hours" && rt.value) {
+                    scheduledFor = new Date(
+                      baseTime.getTime() + rt.value * 60 * 60 * 1000
+                    );
+                  } else if (
+                    rt.type === "days-hours" &&
+                    rt.days !== undefined &&
+                    rt.hours !== undefined
+                  ) {
+                    scheduledFor = new Date(
+                      baseTime.getTime() +
+                        (rt.days * 24 + rt.hours) * 60 * 60 * 1000
+                    );
+                  } else if (
+                    rt.type === "days-time" &&
+                    rt.days !== undefined &&
+                    rt.time
+                  ) {
+                    scheduledFor = new Date(
+                      baseTime.getTime() + rt.days * 24 * 60 * 60 * 1000
+                    );
+                    const [h, m] = rt.time.split(":").map(Number);
+                    scheduledFor.setHours(h, m, 0, 0);
+                  }
+                  return {
+                    scheduledFor,
+                    metadata: rt,
+                  };
+                }
+              );
+
+              // Create retweets for all cross-posting teams in a single batch operation
+              const retweetData = crossTeamIds.map((teamId) => ({
+                draftId: draft.id,
+                teamId: teamId,
+                createdAtRef: draft.createdAt,
+                retweets: retweetInputs,
+              }));
+
+              await retweetsServiceInstance.createBatchRetweetsForMultipleTeams(
+                retweetData
+              );
+            }
+
+            // Add cross-post teams to allTeamPosts
+            allTeamPosts.push(
+              ...crossTeamIds.map((teamId) => ({
+                id: `${draft.id}_${teamId}`,
+                draftId: draft.id,
+                teamId: teamId,
+                createdAt: draft.createdAt,
+                scheduledFor: draft.scheduledFor,
+              }))
+            );
+          }
         }
 
         // Update draft as published
+        const platformPostIds =
+          metadata?.staggerSettings?.startImmediately && firstPostPlatformId
+            ? [firstPostPlatformId]
+            : [];
         await this.scheduledPostsService.updateDraftAfterPublishing(
           draft.id,
+          draft.teamId!,
+          draft.createdAt,
           true,
           platformPostIds
         );
@@ -237,6 +510,8 @@ export class MasterSchedulingService {
         // Update draft with error
         await this.scheduledPostsService.updateDraftAfterPublishing(
           draft.id,
+          draft.teamId!,
+          draft.createdAt,
           false,
           undefined,
           error instanceof Error ? error.message : "Unknown error"
@@ -296,10 +571,32 @@ export class MasterSchedulingService {
           "publishing"
         );
 
-        // Get the post content
-        const postContent = Array.isArray(staggeredPost.draft.content)
-          ? staggeredPost.draft.content[staggeredPost.postIndex]?.content
-          : staggeredPost.draft.content?.content;
+        // Get the post content from the draft_team_post's draft
+        let postContent: string | undefined;
+        try {
+          const draftContent = staggeredPost.draft_team_post.draft
+            .content as any;
+          let posts: any[] = [];
+
+          if (typeof draftContent === "string") {
+            const parsed = JSON.parse(draftContent);
+            posts = parsed.posts?.twitter || parsed.posts || parsed;
+          } else {
+            posts =
+              draftContent.posts?.twitter || draftContent.posts || draftContent;
+          }
+
+          if (!Array.isArray(posts)) {
+            posts = [posts];
+          }
+
+          const post = posts[staggeredPost.postIndex];
+          postContent = post?.content;
+        } catch (error) {
+          throw new Error(
+            `Invalid draft content format for draft ${staggeredPost.teamDraftDraftId}`
+          );
+        }
 
         if (!postContent) {
           throw new Error(
@@ -309,7 +606,9 @@ export class MasterSchedulingService {
 
         // Get previous post ID for reply chaining
         const replyToPostId = await this.staggeredPostService.getPreviousPostId(
-          staggeredPost.draftId,
+          staggeredPost.teamDraftDraftId,
+          staggeredPost.teamDraftTeamId,
+          staggeredPost.teamDraftCreatedAt,
           staggeredPost.postIndex
         );
 
@@ -338,7 +637,7 @@ export class MasterSchedulingService {
         results.successful++;
         results.results.push({
           postId: staggeredPost.id,
-          draftId: staggeredPost.draftId,
+          draftId: staggeredPost.teamDraftDraftId,
           postIndex: staggeredPost.postIndex,
           success: true,
           platformPostId: response.data.id,
@@ -358,14 +657,14 @@ export class MasterSchedulingService {
           "failed",
           {
             error: error instanceof Error ? error.message : "Unknown error",
-            retryCount: staggeredPost.retryCount + 1,
+            retryCount: (staggeredPost.retryCount || 0) + 1,
           }
         );
 
         results.failed++;
         results.results.push({
           postId: staggeredPost.id,
-          draftId: staggeredPost.draftId,
+          draftId: staggeredPost.teamDraftDraftId,
           postIndex: staggeredPost.postIndex,
           success: false,
           error: error instanceof Error ? error.message : "Unknown error",
@@ -631,4 +930,3 @@ export class MasterSchedulingService {
 export const masterSchedulingService = new MasterSchedulingService(
   new PrismaClient()
 );
- 

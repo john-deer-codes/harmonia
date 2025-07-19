@@ -18,31 +18,53 @@ export class PrismaRetweetsService {
   }
 
   /**
-   * Create multiple retweet records for a draft_team_post from an array of retweet settings
+   * Create retweets for multiple teams in a single batch operation
    */
-  async createRetweetsForDraftTeamPost(
-    draftId: string,
-    teamId: string,
-    createdAtRef: Date,
-    retweets: Array<{
-      scheduledFor: Date;
-      metadata?: any;
+  async createBatchRetweetsForMultipleTeams(
+    retweetData: Array<{
+      draftId: string;
+      teamId: string;
+      createdAtRef: Date;
+      retweets: Array<{
+        scheduledFor: Date;
+        metadata?: any;
+      }>;
     }>
   ) {
-    if (!retweets || retweets.length === 0) return [];
-    // First, delete all existing retweets for this draft_team_post
-    await this.prisma.retweets.deleteMany({
-      where: { draftId, teamId, createdAtRef },
-    });
-    const records = retweets.map((rt) => ({
-      draftId,
-      teamId,
-      createdAtRef,
-      scheduledFor: rt.scheduledFor,
-      status: RetweetStatus.scheduled,
-      metadata: rt.metadata || {},
-    }));
-    return this.prisma.retweets.createMany({ data: records });
+    if (!retweetData || retweetData.length === 0) return;
+
+    // Collect all retweet data from all teams
+    const allRetweetRecords = [];
+
+    for (const data of retweetData) {
+      const { draftId, teamId, createdAtRef, retweets } = data;
+
+      if (!retweets || retweets.length === 0) continue;
+
+      // Delete existing retweets for this draft_team_post
+      await this.prisma.retweets.deleteMany({
+        where: { draftId, teamId, createdAtRef },
+      });
+
+      // Add retweet records for this team
+      const records = retweets.map((rt) => ({
+        draftId,
+        teamId,
+        createdAtRef,
+        scheduledFor: rt.scheduledFor,
+        status: RetweetStatus.scheduled,
+        metadata: rt.metadata || {},
+      }));
+
+      allRetweetRecords.push(...records);
+    }
+
+    // Create all retweets in a single batch operation
+    if (allRetweetRecords.length > 0) {
+      await this.prisma.retweets.createMany({
+        data: allRetweetRecords,
+      });
+    }
   }
 
   /**
@@ -57,12 +79,16 @@ export class PrismaRetweetsService {
       metadata?: any;
     }>
   ) {
-    return this.createRetweetsForDraftTeamPost(
-      draftId,
-      teamId,
-      createdAtRef,
-      newRetweets
-    );
+    const retweetData = [
+      {
+        draftId,
+        teamId,
+        createdAtRef,
+        retweets: newRetweets,
+      },
+    ];
+
+    return this.createBatchRetweetsForMultipleTeams(retweetData);
   }
 
   /**

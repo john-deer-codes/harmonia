@@ -7,6 +7,17 @@ export const TWITTER_CHARACTER_EXTENDED_LIMIT = 25000; // Twitter Blue
 export const TIKTOK_CHARACTER_STANDARD_LIMIT = 2200; // TikTok default
 export const LINKEDIN_CHARACTER_STANDARD_LIMIT = 3000; // LinkedIn default
 
+export type PlatformKey =
+  | "twitter"
+  | "instagram"
+  | "facebook"
+  | "linkedIn"
+  | "tiktok"
+  | "youtube"
+  | "bluesky"
+  | "mastodon"
+  | "threads";
+
 // Define role hierarchy enum since we can't import from Prisma
 export enum TeamRole {
   owner = "owner",
@@ -46,6 +57,47 @@ export interface ContentProvider {
   facebook?: ContentPost[];
 }
 
+export interface SelectedTeam {
+  id: string;
+  platform: PlatformKey;
+}
+
+export interface ContentMetadata {
+  staggerSettings?: {
+    enabled: boolean;
+    intervalType: "minutes" | "hours" | "days";
+    intervalValue: number;
+    randomizeOffset: boolean;
+    maxOffset: number;
+    startImmediately?: boolean;
+  };
+  autoRTSettings?: {
+    enabled: boolean;
+    retweets: Array<{
+      id: number;
+      type: "hours" | "days-hours" | "days-time";
+      value?: number;
+      days?: number;
+      hours?: number;
+      time?: string;
+      label: string;
+      preview: string;
+    }>;
+  };
+  crossPostingSettings?: {
+    enabled: boolean;
+    selectedTeams: Array<SelectedTeam>;
+  };
+  autoPlugSettings?: {
+    enabled: boolean;
+    selectedTeams: Array<SelectedTeam>;
+  };
+  autoDMSettings?: {
+    enabled: boolean;
+    selectedTeams: Array<SelectedTeam>;
+  };
+}
+
 // Unified content model - everything is a "post" now
 export interface Content {
   id: string;
@@ -62,41 +114,7 @@ export interface Content {
   scheduledAt?: Date;
   requiresApproval: boolean;
   checklist?: ChecklistItem[];
-  metadata?: {
-    staggerSettings?: {
-      enabled: boolean;
-      intervalType: "minutes" | "hours" | "days";
-      intervalValue: number;
-      randomizeOffset: boolean;
-      maxOffset: number;
-      startImmediately?: boolean;
-    };
-    autoRTSettings?: {
-      enabled: boolean;
-      retweets: Array<{
-        id: number;
-        type: "hours" | "days-hours" | "days-time";
-        value?: number;
-        days?: number;
-        hours?: number;
-        time?: string;
-        label: string;
-        preview: string;
-      }>;
-    };
-    crossPostingSettings?: {
-      enabled: boolean;
-      selectedTeams: string[];
-    };
-    autoPlugSettings?: {
-      enabled: boolean;
-      selectedTeams: string[];
-    };
-    autoDMSettings?: {
-      enabled: boolean;
-      selectedTeams: string[];
-    };
-  };
+  metadata?: ContentMetadata;
   mediaContent?: { [postId: string]: string[] }; // Base64 encoded media content by post ID
   createdAt: Date;
   updatedAt: Date;

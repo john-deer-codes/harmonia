@@ -1,5 +1,6 @@
 import { PrismaClient, StaggeredPostStatus } from "@prisma/client";
 import { prismaDb } from "../prisma_service";
+import { ContentPost, ContentProvider } from "@/types/drafts";
 
 export interface StaggerSettings {
   enabled: boolean;
@@ -35,7 +36,7 @@ export interface StaggeredPostWithDraft extends StaggeredPost {
     createdAt: Date;
     draft: {
       id: string;
-      content: any;
+      content: ContentPost;
       socialAccountId: string;
       socialAccount: {
         id: string;
@@ -66,116 +67,75 @@ export class StaggeredPostService {
   }
 
   /**
-   * Create staggered post schedule for a draft_team_post
+   * Create multiple staggered schedules in a single batch operation
    */
-  async createStaggeredSchedule(
-    teamDraftDraftId: string,
-    teamDraftTeamId: string,
-    teamDraftCreatedAt: Date,
-    firstPostTime: Date,
-    staggerSettings: StaggerSettings
-  ): Promise<StaggeredPost[]> {
-    // Get the draft_team_post and its draft
-    const draftTeamPost = await this.prisma.draft_team_posts.findUnique({
-      where: {
-        draftId_teamId_createdAt: {
-          draftId: teamDraftDraftId,
-          teamId: teamDraftTeamId,
-          createdAt: teamDraftCreatedAt,
-        },
-      },
-      include: {
-        draft: {
-          select: {
-            id: true,
-            content: true,
-            socialAccountId: true,
-            socialAccount: {
-              select: {
-                id: true,
-                accessToken: true,
-                refreshToken: true,
-                expiresAt: true,
-                provider: true,
-              },
-            },
-            team: {
-              select: {
-                id: true,
-                owner: {
-                  select: {
-                    id: true,
-                    accessToken: true,
-                    refreshToken: true,
-                    expiresAt: true,
-                    provider: true,
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
+  async createBatchStaggeredSchedules(
+    schedules: Array<{
+      teamDraftDraftId: string;
+      teamDraftTeamId: string;
+      teamDraftCreatedAt: Date;
+      firstPostTime: Date;
+      staggerSettings: StaggerSettings;
+      posts: any[];
+      includeFirstPost: boolean;
+    }>
+  ): Promise<void> {
+    // Collect all staggered post data from all schedules
+    const allStaggeredPostData = [];
 
-    if (!draftTeamPost) {
-      throw new Error(`Draft team post not found`);
-    }
-
-    const draft = draftTeamPost.draft;
-    let posts;
-    try {
-      if (typeof draft.content === "string") {
-        posts = JSON.parse(draft.content);
-      } else {
-        posts = draft.content;
-      }
-      if (!Array.isArray(posts)) {
-        posts = [posts];
-      }
-    } catch (error) {
-      console.error("Error parsing draft content:", error);
-      throw new Error(`Invalid draft content format for draft ${draft.id}`);
-    }
-
-    const postCount = posts.length;
-    if (postCount <= 1) {
-      throw new Error(
-        `Staggered posting requires at least 2 posts in the thread. Found ${postCount} posts.`
-      );
-    }
-
-    const scheduledTimes = this.calculateStaggeredTimes(
-      firstPostTime,
-      postCount,
-      staggerSettings
-    );
-
-    // Delete any existing staggered posts for this draft_team_post
-    await this.prisma.staggered_posts.deleteMany({
-      where: {
+    for (const schedule of schedules) {
+      const {
         teamDraftDraftId,
         teamDraftTeamId,
         teamDraftCreatedAt,
-      },
-    });
+        firstPostTime,
+        staggerSettings,
+        posts,
+        includeFirstPost,
+      } = schedule;
 
-    // Create staggered post records for second and subsequent posts
-    const staggeredPosts: StaggeredPost[] = [];
-    for (let i = 1; i < postCount; i++) {
-      const staggeredPost = await this.prisma.staggered_posts.create({
-        data: {
+      const postCount = posts.length;
+      if (postCount <= 1) {
+        throw new Error(
+          `Staggered posting requires at least 2 posts in the thread. Found ${postCount} posts.`
+        );
+      }
+
+      const scheduledTimes = this.calculateStaggeredTimes(
+        firstPostTime,
+        postCount,
+        staggerSettings
+      );
+
+      // Delete any existing staggered posts for this draft_team_post
+      await this.prisma.staggered_posts.deleteMany({
+        where: {
           teamDraftDraftId,
           teamDraftTeamId,
           teamDraftCreatedAt,
-          postIndex: i, // matches the original thread index
-          scheduledFor: scheduledTimes[i],
-          status: "scheduled",
         },
       });
-      staggeredPosts.push(staggeredPost as StaggeredPost);
+
+      // Add staggered post data for this schedule
+      const startIndex = includeFirstPost ? 0 : 1;
+      for (let i = startIndex; i < postCount; i++) {
+        allStaggeredPostData.push({
+          teamDraftDraftId,
+          teamDraftTeamId,
+          teamDraftCreatedAt,
+          postIndex: i,
+          scheduledFor: scheduledTimes[i],
+          status: StaggeredPostStatus.scheduled,
+        });
+      }
     }
-    return staggeredPosts;
+
+    // Create all staggered posts in a single batch operation
+    if (allStaggeredPostData.length > 0) {
+      await this.prisma.staggered_posts.createMany({
+        data: allStaggeredPostData,
+      });
+    }
   }
 
   /**

@@ -77,7 +77,7 @@ import PublishConfirmationModal from "@/components/editor/PublishConfirmationMod
 import PublishingModal from "@/components/editor/PublishingModal";
 import SchedulePickerModal from "@/components/editor/SchedulePicker";
 import SharedDraftModal from "@/components/editor/SharedDraftModal";
-import { Content, ContentPost } from "@/types/drafts";
+import { Content, ContentMetadata, ContentPost } from "@/types/drafts";
 import SubmissionModal from "./SubmissionModal";
 import { format } from "date-fns";
 
@@ -267,7 +267,7 @@ function TwitterEditorContent() {
         metadata: {
           ...currentDraft.metadata,
           ...metadata, // Include any metadata from scheduler (stagger settings, etc.)
-        },
+        } as ContentMetadata,
       };
 
       // // Call the new  schedule API
@@ -617,7 +617,7 @@ function TwitterEditorContent() {
           checklist: [],
           slotId: undefined,
           campaignId: undefined,
-          metadata: {},
+          metadata: {} as ContentMetadata,
           createdAt: new Date(),
           updatedAt: new Date(),
         };

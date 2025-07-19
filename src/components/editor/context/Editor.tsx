@@ -7,7 +7,7 @@ import React, {
   useCallback,
   useEffect,
 } from "react";
-import { Content } from "@/types/drafts";
+import { Content, ContentMetadata, PlatformKey } from "@/types/drafts";
 import { v4 as uuidv4 } from "uuid";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 import { UserDetails, draftStorage } from "@/utils/localStorage";
@@ -18,17 +18,7 @@ import { useUserAccount } from "./account";
 import { toast } from "react-hot-toast";
 import { DraftStatus } from "@prisma/client";
 
-type PlatformKey =
-  | "twitter"
-  | "instagram"
-  | "facebook"
-  | "linkedIn"
-  | "tiktok"
-  | "youtube"
-  | "bluesky"
-  | "mastodon"
-  | "threads";
-export type { PlatformKey };
+
 
 type EditorState = {
   isVisible: boolean;
@@ -242,7 +232,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
             checklist: [],
             slotId: undefined,
             campaignId: undefined,
-            metadata: {},
+            metadata: {} as ContentMetadata,
             createdAt: creationDate,
             updatedAt: creationDate,
           };
