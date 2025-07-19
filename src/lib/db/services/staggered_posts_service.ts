@@ -1,6 +1,10 @@
 import { PrismaClient, StaggeredPostStatus } from "@prisma/client";
 import { prismaDb } from "../prisma_service";
-import { ContentPost, ContentProvider } from "@/types/drafts";
+import {
+  ContentPost,
+  ContentProvider,
+  ContentMetadata,
+} from "../../../types/drafts";
 
 export interface StaggerSettings {
   enabled: boolean;
@@ -24,7 +28,7 @@ export interface StaggeredPost {
   replyToPostId?: string | null;
   error?: string | null;
   retryCount?: number | null;
-  metadata?: any;
+  metadata?: ContentMetadata;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -76,7 +80,7 @@ export class StaggeredPostService {
       teamDraftCreatedAt: Date;
       firstPostTime: Date;
       staggerSettings: StaggerSettings;
-      posts: any[];
+      posts: ContentPost[];
       includeFirstPost: boolean;
     }>
   ): Promise<void> {
@@ -413,7 +417,7 @@ export class StaggeredPostService {
    * Get stagger settings from draft metadata
    */
   static getStaggerSettingsFromDraft(draft: {
-    metadata?: any;
+    metadata?: ContentMetadata;
   }): StaggerSettings | null {
     if (!draft.metadata?.staggerSettings) {
       return null;
@@ -461,7 +465,9 @@ export class StaggeredPostService {
   /**
    * Check if a draft has staggered posting enabled
    */
-  static isStaggeredPostingEnabled(draft: { metadata?: any }): boolean {
+  static isStaggeredPostingEnabled(draft: {
+    metadata?: ContentMetadata;
+  }): boolean {
     const settings = this.getStaggerSettingsFromDraft(draft);
     return settings?.enabled === true;
   }

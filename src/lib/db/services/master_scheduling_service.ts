@@ -9,7 +9,11 @@ import {
   StaggeredPostWithDraft,
 } from "./staggered_posts_service";
 import { publishSinglePost, publishThread } from "../../publisher/twitter";
-import { ContentMetadata, ContentPost, ContentProvider } from "@/types/drafts";
+import {
+  ContentMetadata,
+  ContentPost,
+  ContentProvider,
+} from "../../../types/drafts";
 
 // Configuration for scheduling priorities and limits
 export interface SchedulingConfig {
@@ -359,7 +363,7 @@ export class MasterSchedulingService {
           const teamPostDataArray = crossTeamIds.map((teamId) => ({
             draftId: draft.id,
             teamId: teamId,
-            status: "scheduled" as any,
+            status: "scheduled" as const,
             metadata: {}, // Strip out metadata for cross-posts
             createdAt: draft.createdAt,
             updatedAt: new Date(),
@@ -561,30 +565,29 @@ export class MasterSchedulingService {
       }>,
     };
 
-    for (const staggeredPost of staggeredPosts) {
+    // Process staggered posts in parallel
+    const processPromises = staggeredPosts.map(async (staggeredPost) => {
       results.processed++;
 
       try {
-        // Mark as publishing
-        await this.staggeredPostService.updateStaggeredPostStatus(
-          staggeredPost.id,
-          "publishing"
-        );
-
         // Get the post content from the draft_team_post's draft
         let postContent: string | undefined;
+
+        // Get the appropriate social account for posting (team owner or draft creator)
+        const postingSocialAccount =
+          staggeredPost.draft_team_post.draft.team?.owner ||
+          staggeredPost.draft_team_post.draft.socialAccount;
+
         try {
           const draftContent = staggeredPost.draft_team_post.draft
-            .content as any;
-          let posts: any[] = [];
+            .content as ContentProvider;
+          let posts: ContentPost[] = [];
 
-          if (typeof draftContent === "string") {
-            const parsed = JSON.parse(draftContent);
-            posts = parsed.posts?.twitter || parsed.posts || parsed;
-          } else {
-            posts =
-              draftContent.posts?.twitter || draftContent.posts || draftContent;
-          }
+          // Use the provider from the social account to dynamically select posts
+          const provider =
+            postingSocialAccount.provider as keyof ContentProvider;
+
+          posts = draftContent[provider] || [];
 
           if (!Array.isArray(posts)) {
             posts = [posts];
@@ -612,10 +615,6 @@ export class MasterSchedulingService {
           staggeredPost.postIndex
         );
 
-        // Get the appropriate social account for posting
-        const postingSocialAccount =
-          StaggeredPostService.getPostingSocialAccount(staggeredPost);
-
         // Publish the individual post
         const response = await publishSinglePost(
           postContent,
@@ -634,17 +633,13 @@ export class MasterSchedulingService {
           }
         );
 
-        results.successful++;
-        results.results.push({
+        return {
           postId: staggeredPost.id,
           draftId: staggeredPost.teamDraftDraftId,
           postIndex: staggeredPost.postIndex,
           success: true,
           platformPostId: response.data.id,
-        });
-
-        // Rate limiting delay
-        await this.delay(this.config.rateLimitDelayMs);
+        };
       } catch (error) {
         console.error(
           `Failed to publish staggered post ${staggeredPost.id}:`,
@@ -661,49 +656,33 @@ export class MasterSchedulingService {
           }
         );
 
-        results.failed++;
-        results.results.push({
+        return {
           postId: staggeredPost.id,
           draftId: staggeredPost.teamDraftDraftId,
           postIndex: staggeredPost.postIndex,
           success: false,
           error: error instanceof Error ? error.message : "Unknown error",
-        });
+        };
       }
+    });
+
+    // Wait for all posts to be processed
+    const processedResults = await Promise.all(processPromises);
+
+    // Aggregate results
+    for (const result of processedResults) {
+      if (result.success) {
+        results.successful++;
+      } else {
+        results.failed++;
+      }
+      results.results.push(result);
     }
 
     return results;
   }
 
-  /**
-   * Publish a thread as connected posts
-   */
-  private async publishThread(
-    posts: any[],
-    socialAccount: { id: string; accessToken: string; provider: string }
-  ): Promise<any[]> {
-    const results = [];
-    let replyToId: string | undefined;
-
-    for (let i = 0; i < posts.length; i++) {
-      const response = await publishSinglePost(
-        posts[i].content,
-        socialAccount,
-        replyToId
-      );
-
-      results.push(response);
-      replyToId = response.data.id;
-
-      // Small delay between posts in a thread
-      if (i < posts.length - 1) {
-        await this.delay(500);
-      }
-    }
-
-    return results;
-  }
-
+ 
   /**
    * Get comprehensive scheduling statistics
    */
@@ -774,7 +753,7 @@ export class MasterSchedulingService {
     pending: number;
     overdue: number;
   }> {
-    const baseWhere: any = {};
+    const baseWhere: { scheduledFor?: { gte?: Date; lte?: Date } } = {};
 
     if (fromDate || toDate) {
       baseWhere.scheduledFor = {};
