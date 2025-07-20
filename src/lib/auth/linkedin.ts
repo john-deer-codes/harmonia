@@ -14,11 +14,12 @@ interface LinkedInTokenResponse {
   refresh_token?: string; // only if offline_access scope granted
 }
 
-// LinkedIn now uses OpenID Connect scopes for new apps
+// LinkedIn OAuth scopes - w_member_social is required for posting content
 export const LINKEDIN_SCOPES = [
   "openid", // indicates OIDC flow
   "profile", // basic profile info
   "email", // primary email address
+  "w_member_social", // Required for posting content to LinkedIn
 ];
 
 function generateState(length: number = 32) {
@@ -141,15 +142,20 @@ export async function handleLinkedInCallback(request: NextRequest) {
     const email = userinfo.email as string | undefined;
     const picture = userinfo.picture as string | undefined;
 
+    // LinkedIn URN format: urn:li:person:{profileId}
+    // We'll construct it from the OIDC sub (which is the LinkedIn person ID)
+    const authorUrn = `urn:li:person:${profileId}`;
+
     // Ensure user is authenticated
     const currentUser = await getCurrentUser();
     if (!currentUser) {
       throw new Error("not_authenticated");
     }
 
-    // Prepare metadata (LinkedIn doesn't provide follower count easily without Marketing API)
+    // Prepare metadata with LinkedIn URN
     const metadata = {
       email,
+      authorUrn, // Store the LinkedIn URN for publishing
     };
 
     await connectSocialAccount({

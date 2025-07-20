@@ -7,6 +7,41 @@ export const TWITTER_CHARACTER_EXTENDED_LIMIT = 25000; // Twitter Blue
 export const TIKTOK_CHARACTER_STANDARD_LIMIT = 2200; // TikTok default
 export const LINKEDIN_CHARACTER_STANDARD_LIMIT = 3000; // LinkedIn default
 
+// Media limits for each platform
+export const TWITTER_MEDIA_LIMIT = 4; // Twitter allows up to 4 media items per tweet
+export const INSTAGRAM_MEDIA_LIMIT = 10; // Instagram allows up to 10 media items per post
+export const FACEBOOK_MEDIA_LIMIT = 10; // Facebook allows up to 10 media items per post
+export const LINKEDIN_MEDIA_LIMIT = 9; // LinkedIn allows up to 9 media items per post
+export const TIKTOK_MEDIA_LIMIT = 1; // TikTok allows 1 video per post
+export const YOUTUBE_MEDIA_LIMIT = 1; // YouTube allows 1 video per post
+export const BLUESKY_MEDIA_LIMIT = 4; // Bluesky allows up to 4 media items per post
+export const MASTODON_MEDIA_LIMIT = 4; // Mastodon allows up to 4 media items per post
+export const THREADS_MEDIA_LIMIT = 10; // Threads allows up to 10 media items per post
+
+// Media file size limits (in MB)
+export const TWITTER_MEDIA_SIZE_LIMIT = 5; // 5MB per media file
+export const TWITTER_EXTENDED_MEDIA_SIZE_LIMIT = 1000 * 8; // 8GB per media file
+export const INSTAGRAM_MEDIA_SIZE_LIMIT = 8; // 8MB per media file
+export const FACEBOOK_MEDIA_SIZE_LIMIT = 4; // 4MB per media file
+export const LINKEDIN_MEDIA_SIZE_LIMIT = 5; // 5MB per media file
+export const TIKTOK_MEDIA_SIZE_LIMIT = 287; // 287MB per video file
+export const YOUTUBE_MEDIA_SIZE_LIMIT = 128; // 128GB per video file
+export const BLUESKY_MEDIA_SIZE_LIMIT = 5; // 5MB per media file
+export const MASTODON_MEDIA_SIZE_LIMIT = 40; // 40MB per media file
+export const THREADS_MEDIA_SIZE_LIMIT = 8; // 8MB per media file
+
+// Video duration limits (in seconds)
+export const TWITTER_VIDEO_DURATION_LIMIT = 140; // 2 minutes 20 seconds
+export const TWITTER_EXTENDED_VIDEO_DURATION_LIMIT = 120 * 60; // 2 hrs
+export const INSTAGRAM_VIDEO_DURATION_LIMIT = 60; // 1 minute for feed posts
+export const FACEBOOK_VIDEO_DURATION_LIMIT = 240; // 4 minutes
+export const LINKEDIN_VIDEO_DURATION_LIMIT = 600; // 10 minutes
+export const TIKTOK_VIDEO_DURATION_LIMIT = 180; // 3 minutes
+export const YOUTUBE_VIDEO_DURATION_LIMIT = 43200; // 12 hours
+export const BLUESKY_VIDEO_DURATION_LIMIT = 140; // 2 minutes 20 seconds
+export const MASTODON_VIDEO_DURATION_LIMIT = 300; // 5 minutes
+export const THREADS_VIDEO_DURATION_LIMIT = 60; // 1 minute
+
 export type PlatformKey =
   | "twitter"
   | "instagram"
