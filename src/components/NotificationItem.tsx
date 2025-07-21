@@ -75,27 +75,27 @@ const typeIcons = {
   system_maintenance: Circle,
 };
 
-// Type colors
+// Type colors with enhanced blue theme
 const typeColors = {
-  mention: "text-blue-400",
+  mention: "text-[#1D9BF0]",
   like: "text-red-400",
-  comment: "text-blue-400",
-  share: "text-green-400",
+  comment: "text-[#1D9BF0]",
+  share: "text-emerald-400",
   follow: "text-purple-400",
-  repost: "text-green-400",
+  repost: "text-emerald-400",
   view: "text-neutral-400",
   click: "text-neutral-400",
-  campaign_approved: "text-green-400",
+  campaign_approved: "text-emerald-400",
   campaign_rejected: "text-red-400",
-  campaign_completed: "text-blue-400",
-  content_approved: "text-green-400",
+  campaign_completed: "text-[#1D9BF0]",
+  content_approved: "text-emerald-400",
   content_rejected: "text-red-400",
-  content_scheduled: "text-blue-400",
-  auction_won: "text-yellow-400",
+  content_scheduled: "text-[#1D9BF0]",
+  auction_won: "text-amber-400",
   auction_outbid: "text-orange-400",
   team_invited: "text-purple-400",
-  team_joined: "text-green-400",
-  team_role_changed: "text-blue-400",
+  team_joined: "text-emerald-400",
+  team_role_changed: "text-[#1D9BF0]",
   system_update: "text-cyan-400",
   system_maintenance: "text-orange-400",
 };
@@ -131,7 +131,6 @@ export const NotificationItem = ({
   };
 
   // Get provider config
-  // Fallback to 'system' if provider is undefined
   const provider = (notification.provider ?? "system") as NotificationProvider;
   const providerInfo = providerConfig[provider];
 
@@ -145,11 +144,10 @@ export const NotificationItem = ({
       ? typeColors[notification.type as keyof typeof typeColors]
       : "text-neutral-400";
 
-  // Actor information - handle both old and new schema
+  // Actor information
   const actorName = notification.actor?.name || notification.actorName;
   const actorUsername =
     notification.actor?.username || notification.actorUsername;
-  // Prefer actor.profileImageUrl, fallback to actorProfileImageUrl, then actorProfileUrl
   const actorProfileImage =
     notification.actor?.profileImageUrl ??
     notification.actorProfileImageUrl ??
@@ -168,14 +166,14 @@ export const NotificationItem = ({
     contextInfo.push({
       icon: Target,
       label: notification.metadata.campaignName,
-      color: "text-blue-400",
+      color: "text-[#1D9BF0]",
     });
   }
   if (notification.metadata?.auctionName) {
     contextInfo.push({
       icon: Crown,
       label: notification.metadata.auctionName,
-      color: "text-yellow-400",
+      color: "text-amber-400",
     });
   }
 
@@ -183,208 +181,257 @@ export const NotificationItem = ({
     <motion.div
       layout
       className={cn(
-        "group relative p-4 transition-all hover:bg-neutral-900/50",
-        !notification.isRead && "bg-blue-950/10 border-l-2 border-l-blue-500"
+        "group relative overflow-hidden rounded-xl transition-all duration-300 hover:shadow-lg",
+        // Base styling with card gradient and backdrop blur
+        "border border-neutral-800 backdrop-blur-md bg-black/60",
+        // Unread notifications get subtle left border
+        !notification.isRead && "border-l-2 border-l-[#1D9BF0]",
+        // Enhanced hover effects
+        "hover:bg-neutral-900/50 hover:border-neutral-700 hover:shadow-xl hover:shadow-black/20"
       )}
     >
-      <div className="flex items-start gap-3">
-        {/* Avatar */}
-        <div className="flex-shrink-0 relative">
-          {actorProfileImage ? (
-            <img
-              src={actorProfileImage}
-              alt={actorName || "User"}
-              className="w-10 h-10 rounded-full ring-2 ring-neutral-800"
-            />
-          ) : (
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-neutral-700 to-neutral-800 flex items-center justify-center ring-2 ring-neutral-800">
-              <User className="h-5 w-5 text-neutral-400" />
-            </div>
-          )}
+      <div className="relative p-4">
+        <div className="flex items-start gap-3">
+          {/* Avatar with enhanced styling */}
+          <div className="flex-shrink-0 relative">
+            {actorProfileImage ? (
+              <img
+                src={actorProfileImage}
+                alt={actorName || "User"}
+                className="w-11 h-11 rounded-full ring-2 ring-neutral-700 hover:ring-[#1D9BF0]/50 transition-all duration-200"
+              />
+            ) : (
+              <div className="w-11 h-11 rounded-full bg-gradient-to-br from-neutral-700 to-neutral-800 flex items-center justify-center ring-2 ring-neutral-700 hover:ring-[#1D9BF0]/50 transition-all duration-200">
+                <User className="h-5 w-5 text-neutral-400" />
+              </div>
+            )}
 
-          {/* Provider badge */}
-          {providerInfo && (
+            {/* Enhanced provider badge */}
+            {providerInfo && (
+              <div
+                className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-lg border-2 border-black"
+                style={{ backgroundColor: providerInfo.color }}
+              >
+                {providerInfo.icon}
+              </div>
+            )}
+
+            {/* Type indicator */}
             <div
-              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-lg"
-              style={{ backgroundColor: providerInfo.color }}
+              className={cn(
+                "absolute -top-1 -left-1 w-5 h-5 rounded-full flex items-center justify-center shadow-lg border-2 border-black",
+                !notification.isRead ? "bg-[#1D9BF0]" : "bg-neutral-700"
+              )}
             >
-              {providerInfo.icon}
-            </div>
-          )}
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            {/* Title */}
-            <h3 className="font-medium text-white text-sm truncate">
-              {notification.title}
-            </h3>
-
-            {/* Badges */}
-            <div className="flex items-center gap-1 ml-auto">
-              {notification.isPinned && (
-                <Pin className="h-3 w-3 text-blue-400" />
-              )}
-              {notification.isImportant && (
-                <Star className="h-3 w-3 text-orange-400 fill-current" />
-              )}
-              {!notification.isRead && (
-                <div className="w-2 h-2 bg-blue-500 rounded-full" />
-              )}
+              <TypeIcon
+                className={cn(
+                  "h-3 w-3",
+                  !notification.isRead ? "text-white" : typeColor
+                )}
+              />
             </div>
           </div>
-
-          {/* Actor info */}
-          {(actorName || actorUsername) && (
-            <div className="flex items-center gap-1 text-xs text-neutral-400 mb-2">
-              {actorName && <span className="font-medium">{actorName}</span>}
-              {actorUsername && <span>@{actorUsername}</span>}
-            </div>
-          )}
 
           {/* Content */}
-          {notification.content ? (
-            <div
-              className="text-sm text-neutral-300 mb-2 line-clamp-2 notification-content-html"
-              dangerouslySetInnerHTML={{
-                __html: DOMPurify.sanitize(notification.content),
-              }}
-            />
-          ) : (
-            <p className="text-sm text-neutral-300 mb-2 line-clamp-2">
-              {notification.content}
-            </p>
-          )}
-
-          {/* Context tags */}
-          {contextInfo.length > 0 && (
+          <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-2">
-              {contextInfo.map((context, index) => (
-                <div key={index} className="flex items-center gap-1 text-xs">
-                  <context.icon className={cn("h-3 w-3", context.color)} />
-                  <span className="text-neutral-500">{context.label}</span>
-                </div>
-              ))}
-            </div>
-          )}
+              {/* Title with enhanced styling */}
+              <h3 className="font-semibold text-white text-sm truncate">
+                {notification.title}
+              </h3>
 
-          {/* Engagement stats */}
-          {showEngagementStats && notification.engagementStats && (
-            <div className="flex items-center gap-4 text-xs text-neutral-500 mb-2">
-              {notification.engagementStats.likes > 0 && (
-                <div className="flex items-center gap-1">
-                  <Heart className="h-3 w-3" />
-                  <span>{notification.engagementStats.likes}</span>
-                </div>
-              )}
-              {notification.engagementStats.comments > 0 && (
-                <div className="flex items-center gap-1">
-                  <MessageSquare className="h-3 w-3" />
-                  <span>{notification.engagementStats.comments}</span>
-                </div>
-              )}
-              {notification.engagementStats.shares > 0 && (
-                <div className="flex items-center gap-1">
-                  <Share className="h-3 w-3" />
-                  <span>{notification.engagementStats.shares}</span>
-                </div>
-              )}
-              {notification.engagementStats.views > 0 && (
-                <div className="flex items-center gap-1">
-                  <Eye className="h-3 w-3" />
-                  <span>{notification.engagementStats.views}</span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Footer */}
-          <div className="flex items-center justify-between text-xs text-neutral-500">
-            <span>
-              {formatDistanceToNow(new Date(notification.createdAt), {
-                addSuffix: true,
-              })}
-            </span>
-
-            {providerInfo && (
-              <span className="text-neutral-600">{providerInfo.name}</span>
-            )}
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 w-8 p-0 text-neutral-400 hover:text-white hover:bg-neutral-800"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="w-48 bg-black border-neutral-800"
-            >
-              <DropdownMenuItem
-                onClick={handleToggleRead}
-                className="text-neutral-300 hover:bg-neutral-900"
-              >
-                {notification.isRead ? (
-                  <>
-                    <Circle className="mr-2 h-4 w-4" />
-                    Mark as unread
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="mr-2 h-4 w-4" />
-                    Mark as read
-                  </>
+              {/* Enhanced badges */}
+              <div className="flex items-center gap-1.5 ml-auto">
+                {notification.isPinned && (
+                  <div className="p-1 rounded-full bg-[#1D9BF0]/20 border border-[#1D9BF0]/30">
+                    <Pin className="h-3 w-3 text-[#1D9BF0]" />
+                  </div>
                 )}
-              </DropdownMenuItem>
+                {notification.isImportant && (
+                  <div className="p-1 rounded-full bg-amber-500/20 border border-amber-500/30">
+                    <Star className="h-3 w-3 text-amber-400 fill-current" />
+                  </div>
+                )}
+                {!notification.isRead && (
+                  <div className="w-2.5 h-2.5 bg-[#1D9BF0] rounded-full shadow-lg shadow-blue-500/30" />
+                )}
+              </div>
+            </div>
 
-              <DropdownMenuItem
-                onClick={handleTogglePin}
-                className="text-neutral-300 hover:bg-neutral-900"
+            {/* Actor info with enhanced styling */}
+            {(actorName || actorUsername) && (
+              <div className="flex items-center gap-2 text-xs mb-2">
+                {actorName && (
+                  <span className="font-semibold text-neutral-200">
+                    {actorName}
+                  </span>
+                )}
+                {actorUsername && (
+                  <span className="font-mono text-[#1D9BF0] bg-[#1D9BF0]/10 border border-[#1D9BF0]/20 px-2.5 py-1 rounded-full backdrop-blur-sm">
+                    @{actorUsername}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Content with better typography */}
+            {notification.content ? (
+              <div
+                className="text-sm text-neutral-300 mb-3 line-clamp-2 notification-content-html leading-relaxed"
+                dangerouslySetInnerHTML={{
+                  __html: DOMPurify.sanitize(notification.content),
+                }}
+              />
+            ) : (
+              <p className="text-sm text-neutral-300 mb-3 line-clamp-2 leading-relaxed">
+                {notification.content}
+              </p>
+            )}
+
+            {/* Enhanced context tags */}
+            {contextInfo.length > 0 && (
+              <div className="flex items-center gap-2 mb-3">
+                {contextInfo.map((context, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center gap-1.5 text-xs bg-black/40 border border-neutral-700 px-2.5 py-1 rounded-full backdrop-blur-sm"
+                  >
+                    <context.icon className={cn("h-3 w-3", context.color)} />
+                    <span className="text-neutral-400 font-medium">
+                      {context.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Enhanced engagement stats */}
+            {showEngagementStats && notification.engagementStats && (
+              <div className="flex items-center gap-4 text-xs text-neutral-500 mb-3 p-2 bg-black/30 border border-neutral-800 rounded-lg backdrop-blur-sm">
+                {notification.engagementStats.likes > 0 && (
+                  <div className="flex items-center gap-1.5 text-red-400">
+                    <Heart className="h-3 w-3" />
+                    <span className="font-medium">
+                      {notification.engagementStats.likes}
+                    </span>
+                  </div>
+                )}
+                {notification.engagementStats.comments > 0 && (
+                  <div className="flex items-center gap-1.5 text-[#1D9BF0]">
+                    <MessageSquare className="h-3 w-3" />
+                    <span className="font-medium">
+                      {notification.engagementStats.comments}
+                    </span>
+                  </div>
+                )}
+                {notification.engagementStats.shares > 0 && (
+                  <div className="flex items-center gap-1.5 text-emerald-400">
+                    <Share className="h-3 w-3" />
+                    <span className="font-medium">
+                      {notification.engagementStats.shares}
+                    </span>
+                  </div>
+                )}
+                {notification.engagementStats.views > 0 && (
+                  <div className="flex items-center gap-1.5 text-neutral-400">
+                    <Eye className="h-3 w-3" />
+                    <span className="font-medium">
+                      {notification.engagementStats.views}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Enhanced footer */}
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-neutral-500 font-medium">
+                {formatDistanceToNow(new Date(notification.createdAt), {
+                  addSuffix: true,
+                })}
+              </span>
+
+              {providerInfo && (
+                <span className="text-neutral-600 font-medium bg-black/30 px-2 py-1 rounded-full border border-neutral-800">
+                  {providerInfo.name}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Enhanced actions menu */}
+          <div className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-all duration-200">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded-full transition-all duration-200 hover:scale-105"
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="w-52 bg-black/90 border-neutral-800 backdrop-blur-md shadow-xl rounded-xl"
               >
-                <Pin
-                  className={cn(
-                    "mr-2 h-4 w-4",
-                    notification.isPinned && "text-blue-400"
+                <DropdownMenuItem
+                  onClick={handleToggleRead}
+                  className="text-neutral-300 hover:bg-neutral-900 rounded-lg mx-1 transition-colors"
+                >
+                  {notification.isRead ? (
+                    <>
+                      <Circle className="mr-2 h-4 w-4" />
+                      Mark as unread
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="mr-2 h-4 w-4 text-[#1D9BF0]" />
+                      Mark as read
+                    </>
                   )}
-                />
-                {notification.isPinned ? "Unpin" : "Pin"}
-              </DropdownMenuItem>
+                </DropdownMenuItem>
 
-              <DropdownMenuItem
-                onClick={handleToggleImportant}
-                className="text-neutral-300 hover:bg-neutral-900"
-              >
-                <Star
-                  className={cn(
-                    "mr-2 h-4 w-4",
-                    notification.isImportant && "text-orange-400"
-                  )}
-                />
-                {notification.isImportant
-                  ? "Remove from important"
-                  : "Mark as important"}
-              </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={handleTogglePin}
+                  className="text-neutral-300 hover:bg-neutral-900 rounded-lg mx-1 transition-colors"
+                >
+                  <Pin
+                    className={cn(
+                      "mr-2 h-4 w-4",
+                      notification.isPinned && "text-[#1D9BF0]"
+                    )}
+                  />
+                  {notification.isPinned ? "Unpin" : "Pin"}
+                </DropdownMenuItem>
 
-              <DropdownMenuSeparator className="bg-neutral-800" />
+                <DropdownMenuItem
+                  onClick={handleToggleImportant}
+                  className="text-neutral-300 hover:bg-neutral-900 rounded-lg mx-1 transition-colors"
+                >
+                  <Star
+                    className={cn(
+                      "mr-2 h-4 w-4",
+                      notification.isImportant && "text-amber-400"
+                    )}
+                  />
+                  {notification.isImportant
+                    ? "Remove from important"
+                    : "Mark as important"}
+                </DropdownMenuItem>
 
-              <DropdownMenuItem
-                onClick={handleDelete}
-                className="text-red-400 hover:bg-red-900/20 hover:text-red-300"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <DropdownMenuSeparator className="bg-neutral-800 mx-1" />
+
+                <DropdownMenuItem
+                  onClick={handleDelete}
+                  className="text-red-400 hover:bg-red-900/20 hover:text-red-300 rounded-lg mx-1 transition-colors"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
     </motion.div>
