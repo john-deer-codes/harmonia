@@ -61,6 +61,7 @@ export async function GET(req: NextRequest) {
       filters
     );
 
+    // console.dir(result, { depth: null });
     return NextResponse.json({
       success: true,
       data: result.data,

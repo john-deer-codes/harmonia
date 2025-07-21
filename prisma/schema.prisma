@@ -108,14 +108,15 @@ model social_accounts {
     engagement_aggregations engagement_aggregations[]
 
     // Notifications triggered by this social account
-    content_approvals     content_approvals[]
-    usage_tracking        usage_tracking[]
-    rate_limit_violations rate_limit_violations[]
-    error_logs            error_logs[]
-    audit_logs            audit_logs[]
-    draft_access_logs     draft_access_logs[]
-    campaign_applications campaign_applications[]
-    campaign_participants campaign_participants[]
+    content_approvals         content_approvals[]
+    usage_tracking            usage_tracking[]
+    rate_limit_violations     rate_limit_violations[]
+    error_logs                error_logs[]
+    audit_logs                audit_logs[]
+    draft_access_logs         draft_access_logs[]
+    campaign_applications     campaign_applications[]
+    campaign_participants     campaign_participants[]
+    actorNotificationMessages notification_messages[] @relation("NotificationMessageActorSocialAccount")
 
     @@unique([provider, providerUserId]) // Each platform account can only be connected once
     @@index([userId])
@@ -162,6 +163,7 @@ model notification_messages {
     // Actor fields
     actorUserId          String?
     actorSocialAccountId String?
+    actorSocialAccount   social_accounts?          @relation("NotificationMessageActorSocialAccount", fields: [actorSocialAccountId], references: [id])
     // Relationships
     recipients           notification_recipients[]
 

@@ -13,6 +13,7 @@ import { SocialAccountTeamService } from "@/lib/db/services/social-team-service"
 import { TeamRole } from "@prisma/client";
 import { createHash } from "crypto";
 import { prismaDb } from "@/lib/db/prisma_service";
+import { NotificationType, NotificationActor } from "@/types/notifications";
 
 /**
  * POST - Submit content for team approval
@@ -152,14 +153,47 @@ export async function POST(req: NextRequest) {
       shareUrl = shareResult.shareUrl;
     }
 
-    // Log notification details (to be implemented later)
-    console.log("[NOTIFY] Content submitted for approval", {
-      teamId,
-      draftId,
-      submitterUserId: session.user.id,
-      shareUrl,
-      sharedDraftToken,
+    // Notify team admins/reviewers
+    const draftLink = `<a href="${shareUrl}">View Draft</a>`;
+    const teamMembers = await prismaDb.team_members.findMany({
+      where: {
+        teamId,
+        OR: [
+          { role: "admin" },
+          { role: "creator" },
+          { canApproveContent: true },
+        ],
+      },
+      select: { socialAccountId: true },
     });
+    // Map socialAccountIds to userIds
+    const socialAccountIds = teamMembers
+      .map((m) => m.socialAccountId)
+      .filter(Boolean);
+    let recipientUserIds: string[] = [];
+    if (socialAccountIds.length > 0) {
+      const socialAccounts = await prismaDb.social_accounts.findMany({
+        where: { id: { in: socialAccountIds } },
+        select: { userId: true },
+      });
+      recipientUserIds = socialAccounts.map((a) => a.userId).filter(Boolean);
+    }
+    if (recipientUserIds.length > 0) {
+      await notificationService.createNotification({
+        userIds: recipientUserIds,
+        type: "content_submitted",
+        title: "Content Submitted for Approval",
+        content: `A new draft has been submitted for team approval. ${draftLink}`,
+        teamId,
+        draftId,
+        actor: {
+          socialAccountId: creatorSocialAccountId,
+          name: session.user.name || "",
+          username: session.user.email || "",
+          provider: "system",
+        },
+      });
+    }
 
     // Return success response
     return NextResponse.json({
@@ -336,7 +370,47 @@ export async function PATCH(req: NextRequest) {
       }
       // Notification stub
       // TODO: Notify creator that content was approved
-      console.log("[NOTIFY] Content approved for draftId:", draftId);
+      // Find the creator's userId (from the approval record or draft)
+      let creatorUserId: string | undefined = undefined;
+      if (approval && approval.socialAccountId) {
+        const creatorAccount = await prismaDb.social_accounts.findUnique({
+          where: { id: approval.socialAccountId },
+          select: { userId: true },
+        });
+        creatorUserId = creatorAccount?.userId;
+      }
+      // Reuse share link logic
+      let shareUrl = "";
+      if (approval) {
+        const sharedDraft = await prismaDb.shared_drafts.findFirst({
+          where: {
+            draftId,
+            restrictedToTeamId: approval.teamId,
+            socialAccountId: approval.socialAccountId,
+            status: "active",
+          },
+        });
+        shareUrl = sharedDraft
+          ? `${process.env.NEXT_PUBLIC_BASE_URL || ""}/shared/${sharedDraft.accessToken}`
+          : "";
+      }
+      const draftLink = shareUrl ? `<a href="${shareUrl}">View Draft</a>` : "";
+      if (creatorUserId) {
+        await notificationService.createNotification({
+          userIds: [creatorUserId],
+          type: "content_approved",
+          title: "Content Approved",
+          content: `Your draft was approved by the team! ${draftLink}`,
+          teamId: approval?.teamId,
+          draftId,
+          actor: {
+            socialAccountId: session.user.id,
+            name: session.user.name || "",
+            username: session.user.email || "",
+            provider: "system",
+          },
+        });
+      }
       return NextResponse.json({
         success: true,
         message: `Content approved successfully`,
@@ -373,12 +447,47 @@ export async function PATCH(req: NextRequest) {
       });
       // Notification stub
       // TODO: Notify creator that content was sent back for revisions
-      console.log(
-        "[NOTIFY] Revision requested for draftId:",
-        draftId,
-        "Reason:",
-        rejectionReason
-      );
+      // Find the creator's userId (from the approval record or draft)
+      let creatorUserId: string | undefined = undefined;
+      if (approval && approval.socialAccountId) {
+        const creatorAccount = await prismaDb.social_accounts.findUnique({
+          where: { id: approval.socialAccountId },
+          select: { userId: true },
+        });
+        creatorUserId = creatorAccount?.userId;
+      }
+      // Reuse share link logic
+      let shareUrl = "";
+      if (approval) {
+        const sharedDraft = await prismaDb.shared_drafts.findFirst({
+          where: {
+            draftId,
+            restrictedToTeamId: approval.teamId,
+            socialAccountId: approval.socialAccountId,
+            status: "active",
+          },
+        });
+        shareUrl = sharedDraft
+          ? `${process.env.NEXT_PUBLIC_BASE_URL || ""}/shared/${sharedDraft.accessToken}`
+          : "";
+      }
+      const draftLink = shareUrl ? `<a href="${shareUrl}">View Draft</a>` : "";
+      if (creatorUserId) {
+        await notificationService.createNotification({
+          userIds: [creatorUserId],
+          type: "revision_requested",
+          title: "Revision Requested",
+          content: `Your draft was sent back for revisions: <b>${rejectionReason || "No reason provided"}</b>. ${draftLink}`,
+          teamId: approval?.teamId,
+          draftId,
+          actor: {
+            socialAccountId: session.user.id,
+            name: session.user.name || "",
+            username: session.user.email || "",
+            provider: "system",
+          },
+        });
+      }
       return NextResponse.json({
         success: true,
         message: `Content sent back for revisions`,

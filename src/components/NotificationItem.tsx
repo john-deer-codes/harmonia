@@ -39,6 +39,7 @@ import {
   NotificationProvider,
   providerConfig,
 } from "@/types/notifications";
+import DOMPurify from "dompurify";
 
 interface NotificationItemProps {
   notification: Notification;
@@ -130,20 +131,29 @@ export const NotificationItem = ({
   };
 
   // Get provider config
-  const provider = notification.provider as NotificationProvider;
+  // Fallback to 'system' if provider is undefined
+  const provider = (notification.provider ?? "system") as NotificationProvider;
   const providerInfo = providerConfig[provider];
 
   // Get type icon and color
-  const TypeIcon = typeIcons[notification.type as NotificationType] || Circle;
+  const TypeIcon =
+    notification.type in typeIcons
+      ? typeIcons[notification.type as keyof typeof typeIcons]
+      : Circle;
   const typeColor =
-    typeColors[notification.type as NotificationType] || "text-neutral-400";
+    notification.type in typeColors
+      ? typeColors[notification.type as keyof typeof typeColors]
+      : "text-neutral-400";
 
   // Actor information - handle both old and new schema
   const actorName = notification.actor?.name || notification.actorName;
   const actorUsername =
     notification.actor?.username || notification.actorUsername;
+  // Prefer actor.profileImageUrl, fallback to actorProfileImageUrl, then actorProfileUrl
   const actorProfileImage =
-    notification.actor?.profileImageUrl || notification.actorProfileImageUrl;
+    notification.actor?.profileImageUrl ??
+    notification.actorProfileImageUrl ??
+    notification.actorProfileUrl;
 
   // Context information
   const contextInfo = [];
@@ -206,9 +216,6 @@ export const NotificationItem = ({
         {/* Content */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            {/* Type icon */}
-            <TypeIcon className={cn("h-4 w-4", typeColor)} />
-
             {/* Title */}
             <h3 className="font-medium text-white text-sm truncate">
               {notification.title}
@@ -237,9 +244,18 @@ export const NotificationItem = ({
           )}
 
           {/* Content */}
-          <p className="text-sm text-neutral-300 mb-2 line-clamp-2">
-            {notification.content}
-          </p>
+          {notification.content ? (
+            <div
+              className="text-sm text-neutral-300 mb-2 line-clamp-2 notification-content-html"
+              dangerouslySetInnerHTML={{
+                __html: DOMPurify.sanitize(notification.content),
+              }}
+            />
+          ) : (
+            <p className="text-sm text-neutral-300 mb-2 line-clamp-2">
+              {notification.content}
+            </p>
+          )}
 
           {/* Context tags */}
           {contextInfo.length > 0 && (

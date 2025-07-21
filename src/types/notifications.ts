@@ -195,6 +195,7 @@ export interface Notification {
   actorName?: string;
   actorUsername?: string;
   actorProfileUrl?: string;
+  actorProfileImageUrl?: string; // alias for compatibility
   actorIsVerified?: boolean;
   actorProvider?: NotificationProvider;
   actorSocialAccountId?: string;
@@ -204,6 +205,15 @@ export interface Notification {
   auctionId?: string;
   draftId?: string;
   slotId?: string;
+  // Engagement stats (optional)
+  engagementStats?: {
+    likes: number;
+    comments: number;
+    shares: number;
+    views: number;
+  };
+  // Provider (optional, for UI convenience)
+  provider?: NotificationProvider;
 }
 
 // Enhanced notification preferences with provider-specific settings

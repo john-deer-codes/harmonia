@@ -1,16 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { nanoid } from "nanoid";
 import { PaginatedResponse, PaginationOptions } from "./common";
-
-// Core notification interfaces
-export interface NotificationActor {
-  socialAccountId: string;
-  name: string;
-  username: string;
-  provider: string;
-  profileImageUrl?: string;
-  isVerified?: boolean;
-}
+import { NotificationActor } from "@/types/notifications";
 
 export interface CreateNotificationData {
   userIds: string[]; // Now supports multiple recipients
@@ -161,7 +152,11 @@ export class PrismaNotificationService {
       this.prisma.notification_recipients.findMany({
         where,
         include: {
-          message: true,
+          message: {
+            include: {
+              actorSocialAccount: true,
+            },
+          },
         },
         orderBy,
         skip,
@@ -397,6 +392,18 @@ export class PrismaNotificationService {
   private transformNotification = (recipient: any): NotificationWithActor => {
     const message = recipient.message;
     const metadata = message.metadata ? message.metadata : undefined;
+    let actor: NotificationActor | undefined = undefined;
+    if (message.actorSocialAccount) {
+      actor = {
+        socialAccountId: message.actorSocialAccount.id,
+        name: message.actorSocialAccount.displayName || "",
+        username: message.actorSocialAccount.username || "",
+        provider: message.actorSocialAccount.provider,
+        profileImageUrl:
+          message.actorSocialAccount.profileImageUrl || undefined,
+        isVerified: message.actorSocialAccount.metadata?.verified || false,
+      };
+    }
     return {
       id: recipient.id,
       userId: recipient.userId,
@@ -411,14 +418,7 @@ export class PrismaNotificationService {
       isImportant: recipient.isImportant,
       createdAt: message.createdAt,
       expiresAt: message.expiresAt || undefined,
-      actor: message.actorSocialAccountId
-        ? {
-            socialAccountId: message.actorSocialAccountId,
-            name: "",
-            username: "",
-            provider: "",
-          }
-        : undefined,
+      actor,
       teamId: message.teamId || undefined,
       campaignId: message.campaignId || undefined,
       auctionId: message.auctionId || undefined,
