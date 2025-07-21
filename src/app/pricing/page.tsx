@@ -32,7 +32,6 @@ interface PricingTier {
   period: string;
   buttonText: string;
   buttonStyle: "primary" | "secondary";
-  yearlyDiscount?: boolean;
   features: {
     category: string;
     items: Array<{
@@ -44,8 +43,8 @@ interface PricingTier {
 }
 
 const PricingPage = () => {
-  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "yearly">(
-    "monthly"
+  const [billingPeriod, setBillingPeriod] = useState<"weekly" | "monthly">(
+    "weekly"
   );
 
   const pricingTiers: PricingTier[] = [
@@ -142,11 +141,10 @@ const PricingPage = () => {
     },
     {
       name: "Creator",
-      price: billingPeriod === "monthly" ? "$10" : "$7",
-      period: "/m",
+      price: billingPeriod === "weekly" ? "$4" : "$10",
+      period: billingPeriod === "weekly" ? "/w" : "/m",
       buttonText: "Try for free",
       buttonStyle: "primary",
-      yearlyDiscount: billingPeriod === "yearly",
       features: [
         {
           category: "Core Features",
@@ -234,11 +232,10 @@ const PricingPage = () => {
     },
     {
       name: "Team",
-      price: billingPeriod === "monthly" ? "$25" : "$20",
-      period: "/m",
+      price: billingPeriod === "weekly" ? "$7" : "$25",
+      period: billingPeriod === "weekly" ? "/w" : "/m",
       buttonText: "Try for free",
       buttonStyle: "primary",
-      yearlyDiscount: billingPeriod === "yearly",
       features: [
         {
           category: "Core Features",
@@ -326,11 +323,10 @@ const PricingPage = () => {
     },
     {
       name: "Agency",
-      price: billingPeriod === "monthly" ? "$70" : "$50",
-      period: "/m",
+      price: billingPeriod === "weekly" ? "$18" : "$70",
+      period: billingPeriod === "weekly" ? "/w" : "/m",
       buttonText: "Try for free",
       buttonStyle: "primary",
-      yearlyDiscount: billingPeriod === "yearly",
       features: [
         {
           category: "Core Features",
@@ -445,6 +441,17 @@ const PricingPage = () => {
         <div className="flex justify-center mb-12">
           <div className="flex items-center bg-neutral-900 rounded-full p-1 border border-neutral-800">
             <button
+              onClick={() => setBillingPeriod("weekly")}
+              className={cn(
+                "px-4 py-2 rounded-full text-sm font-medium transition-all",
+                billingPeriod === "weekly"
+                  ? "bg-neutral-800 text-white"
+                  : "text-neutral-400 hover:text-white"
+              )}
+            >
+              Weekly
+            </button>
+            <button
               onClick={() => setBillingPeriod("monthly")}
               className={cn(
                 "px-4 py-2 rounded-full text-sm font-medium transition-all",
@@ -454,17 +461,6 @@ const PricingPage = () => {
               )}
             >
               Monthly
-            </button>
-            <button
-              onClick={() => setBillingPeriod("yearly")}
-              className={cn(
-                "px-4 py-2 rounded-full text-sm font-medium transition-all",
-                billingPeriod === "yearly"
-                  ? "bg-neutral-800 text-white"
-                  : "text-neutral-400 hover:text-white"
-              )}
-            >
-              Yearly
             </button>
           </div>
         </div>
@@ -487,13 +483,6 @@ const PricingPage = () => {
                     <span className="text-neutral-400 ml-1">{tier.period}</span>
                   )}
                 </div>
-
-                {tier.yearlyDiscount && (
-                  <div className="flex items-center text-sm text-blue-400 mb-4">
-                    <span className="inline-block w-2 h-2 bg-blue-400 rounded-full mr-2"></span>
-                    Save with yearly billing
-                  </div>
-                )}
 
                 <button
                   className={cn(
