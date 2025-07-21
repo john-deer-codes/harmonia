@@ -487,7 +487,7 @@ model draft_team_posts {
     updatedAt DateTime   @updatedAt
     retweets  retweets[]
 
-    @@id([draftId, teamId, createdAt])
+    @@id([draftId, teamId]) // <-- updated primary key
     @@unique([approvalId])
     @@index([publishedAt])
     @@index([cancelledAt])
@@ -522,11 +522,10 @@ enum StaggeredPostStatus {
 
 /// Individual posts within a staggered thread
 model staggered_posts {
-    id                 String    @id @default(cuid())
-    teamDraftDraftId   String?
-    teamDraftTeamId    String?
-    teamDraftCreatedAt DateTime?
-    postIndex          Int
+    id               String  @id @default(cuid())
+    teamDraftDraftId String?
+    teamDraftTeamId  String?
+    postIndex        Int
 
     scheduledFor   DateTime
     status         StaggeredPostStatus
@@ -542,11 +541,11 @@ model staggered_posts {
 
     // relationships
     drafts           drafts[]
-    draft_team_posts draft_team_posts? @relation(fields: [teamDraftDraftId, teamDraftTeamId, teamDraftCreatedAt], references: [draftId, teamId, createdAt], onDelete: SetNull)
+    draft_team_posts draft_team_posts? @relation(fields: [teamDraftDraftId, teamDraftTeamId], references: [draftId, teamId], onDelete: SetNull)
 
     staggered_evergreen_team_posts staggered_evergreen_team_posts[]
 
-    @@unique([teamDraftDraftId, teamDraftTeamId, teamDraftCreatedAt, postIndex, createdAt]) // Ensure unique position per thread
+    @@unique([teamDraftDraftId, teamDraftTeamId, postIndex, createdAt]) // Ensure unique position per thread
     @@map("staggered_posts")
 }
 
@@ -578,8 +577,7 @@ model retweets {
     id              String           @id @default(cuid())
     draftId         String
     teamId          String
-    createdAtRef    DateTime
-    draft_team_post draft_team_posts @relation(fields: [draftId, teamId, createdAtRef], references: [draftId, teamId, createdAt], onDelete: Cascade)
+    draft_team_post draft_team_posts @relation(fields: [draftId, teamId], references: [draftId, teamId], onDelete: Cascade)
 
     scheduledFor DateTime?
     executedAt   DateTime?
@@ -592,7 +590,7 @@ model retweets {
     drafts    drafts?  @relation(fields: [draftsId], references: [id])
     draftsId  String?
 
-    @@index([draftId, teamId, createdAtRef])
+    @@index([draftId, teamId])
 }
 
 enum RetweetStatus {

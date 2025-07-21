@@ -172,10 +172,9 @@ export class PrismaContentService {
       try {
         await this.prisma.draft_team_posts.update({
           where: {
-            draftId_teamId_createdAt: {
+            draftId_teamId: {
               draftId: content.id,
               teamId: content.teamId,
-              createdAt: content.createdAt,
             },
           },
           data: teamPostData,
@@ -186,7 +185,6 @@ export class PrismaContentService {
           data: {
             draftId: content.id,
             teamId: content.teamId,
-            createdAt: content.createdAt,
             ...teamPostData,
           },
         });
@@ -551,10 +549,9 @@ export class PrismaContentService {
     if (content.teamId) {
       await this.prisma.draft_team_posts.update({
         where: {
-          draftId_teamId_createdAt: {
+          draftId_teamId: {
             draftId: id,
             teamId: content.teamId,
-            createdAt: content.createdAt,
           },
         },
         data: {
@@ -582,10 +579,9 @@ export class PrismaContentService {
     if (content.teamId) {
       await this.prisma.draft_team_posts.update({
         where: {
-          draftId_teamId_createdAt: {
+          draftId_teamId: {
             draftId: id,
             teamId: content.teamId,
-            createdAt: content.createdAt,
           },
         },
         data: {

@@ -487,6 +487,17 @@ export async function PATCH(req: NextRequest) {
           select: { userId: true },
         });
         creatorUserId = creatorAccount?.userId;
+        console.log(
+          "[DEBUG] Found creator socialAccountId:",
+          approval.socialAccountId,
+          "userId:",
+          creatorUserId
+        );
+      } else {
+        console.log(
+          "[DEBUG] No approval or approval.socialAccountId missing",
+          approval
+        );
       }
       // Reuse share link logic
       let shareUrl = "";
@@ -502,23 +513,47 @@ export async function PATCH(req: NextRequest) {
         shareUrl = sharedDraft
           ? `${process.env.NEXT_PUBLIC_BASE_URL || ""}/shared/${sharedDraft.accessToken}`
           : "";
+        console.log("[DEBUG] shareUrl for draft:", shareUrl);
       }
       const draftLink = shareUrl ? `<a href="${shareUrl}">View Draft</a>` : "";
+      const editorLink = `<a href=\"/content/editor?content=${draftId}\">Open in Editor</a>`;
       if (creatorUserId) {
-        await notificationService.createNotification({
-          userIds: [creatorUserId],
-          type: "revision_requested",
-          title: "Revision Requested",
-          content: `Your draft was sent back for revisions: <b>${rejectionReason || "No reason provided"}</b>. ${draftLink}`,
-          teamId: approval?.teamId,
+        console.log(
+          "[DEBUG] Sending revision notification to userId:",
+          creatorUserId,
+          "draftId:",
           draftId,
-          actor: {
-            socialAccountId: actorSocialAccountId,
-            name: session.user.name || "",
-            username: session.user.email || "",
-            provider: "system",
-          },
-        });
+          "teamId:",
+          approval?.teamId,
+          "actorSocialAccountId:",
+          actorSocialAccountId
+        );
+        try {
+          await notificationService.createNotification({
+            userIds: [creatorUserId],
+            type: "revision_requested",
+            title: "Revision Requested",
+            content: `Your draft was sent back for revisions: <b>${rejectionReason || "No reason provided"}</b>. ${draftLink} ${editorLink}`,
+            teamId: approval?.teamId,
+            draftId,
+            actor: {
+              socialAccountId: actorSocialAccountId,
+              name: session.user.name || "",
+              username: session.user.email || "",
+              provider: "system",
+            },
+          });
+          console.log("[DEBUG] Revision notification sent successfully");
+        } catch (notifyErr) {
+          console.error(
+            "[DEBUG] Error sending revision notification:",
+            notifyErr
+          );
+        }
+      } else {
+        console.log(
+          "[DEBUG] creatorUserId is undefined, notification not sent"
+        );
       }
       return NextResponse.json({
         success: true,
