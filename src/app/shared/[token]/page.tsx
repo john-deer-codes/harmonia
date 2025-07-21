@@ -579,6 +579,7 @@ export default function SharedDraftPage() {
               campaignId={campaignId ?? undefined}
               teamId={userAccount.currentTeamId ?? undefined}
               participantTeamId={draft?.teamId ?? undefined}
+              actorSocialAccountId={currentSocialAccount?.id} // Pass the acting team member's socialAccountId
               onApprovalComplete={handleApprovalComplete}
               onError={handleApprovalError}
             />

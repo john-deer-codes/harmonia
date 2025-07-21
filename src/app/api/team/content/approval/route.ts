@@ -169,7 +169,7 @@ export async function POST(req: NextRequest) {
     // Map socialAccountIds to userIds
     const socialAccountIds = teamMembers
       .map((m) => m.socialAccountId)
-      .filter(Boolean);
+      .filter((id) => id && id !== creatorSocialAccountId);
     let recipientUserIds: string[] = [];
     if (socialAccountIds.length > 0) {
       const socialAccounts = await prismaDb.social_accounts.findMany({
@@ -230,12 +230,30 @@ export async function PATCH(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { accessToken, approve, sendBackForRevisions, rejectionReason } =
-      body;
+    const {
+      accessToken,
+      approve,
+      sendBackForRevisions,
+      rejectionReason,
+      actorSocialAccountId,
+      teamId,
+    } = body;
 
     if (!accessToken) {
       return NextResponse.json(
         { error: "Missing required field: accessToken" },
+        { status: 400 }
+      );
+    }
+    if (!actorSocialAccountId) {
+      return NextResponse.json(
+        { error: "Missing required field: actorSocialAccountId" },
+        { status: 400 }
+      );
+    }
+    if (!teamId) {
+      return NextResponse.json(
+        { error: "Missing required field: teamId" },
         { status: 400 }
       );
     }
@@ -256,6 +274,7 @@ export async function PATCH(req: NextRequest) {
     const draftId = sharedDraft.draftId;
 
     // Build access context (copied from shared/[token]/route.ts)
+    // Validate that the actorSocialAccountId belongs to the session user and is a member of the team
     let context;
     if (session) {
       const userWithAccounts = await prismaDb.users.findUnique({
@@ -264,11 +283,7 @@ export async function PATCH(req: NextRequest) {
           socialAccounts: {
             where: { isActive: true },
             include: {
-              team_memberships: {
-                include: {
-                  team: { select: { id: true, name: true } },
-                },
-              },
+              team_memberships: true,
             },
           },
         },
@@ -276,6 +291,23 @@ export async function PATCH(req: NextRequest) {
       if (!userWithAccounts || userWithAccounts.socialAccounts.length === 0) {
         return NextResponse.json(
           { error: "No active social accounts found" },
+          { status: 403 }
+        );
+      }
+      // Find the social account for this team
+      const actorAccount = userWithAccounts.socialAccounts.find(
+        (account) =>
+          account.id === actorSocialAccountId &&
+          account.team_memberships.some(
+            (membership) => membership.teamId === teamId
+          )
+      );
+      if (!actorAccount) {
+        return NextResponse.json(
+          {
+            error:
+              "You are not a member of this team with the provided social account",
+          },
           { status: 403 }
         );
       }
@@ -294,10 +326,10 @@ export async function PATCH(req: NextRequest) {
       );
       context = {
         userId: session.user.id,
-        socialAccountId: userWithAccounts.socialAccounts[0].id,
+        socialAccountId: actorSocialAccountId,
         teamMemberships: allTeamMemberships,
-        ipAddress: "api", // Not available in API route
-        userAgent: "api", // Not available in API route
+        ipAddress: "api",
+        userAgent: "api",
       };
     } else {
       context = {
@@ -404,7 +436,7 @@ export async function PATCH(req: NextRequest) {
           teamId: approval?.teamId,
           draftId,
           actor: {
-            socialAccountId: session.user.id,
+            socialAccountId: actorSocialAccountId,
             name: session.user.name || "",
             username: session.user.email || "",
             provider: "system",
@@ -481,7 +513,7 @@ export async function PATCH(req: NextRequest) {
           teamId: approval?.teamId,
           draftId,
           actor: {
-            socialAccountId: session.user.id,
+            socialAccountId: actorSocialAccountId,
             name: session.user.name || "",
             username: session.user.email || "",
             provider: "system",

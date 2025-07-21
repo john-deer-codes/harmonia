@@ -390,7 +390,7 @@ export async function GET(
       revisionInfo,
     };
 
-    console.dir(responseData, { depth: null });
+    // console.dir(responseData, { depth: null });
 
     return NextResponse.json(responseData);
   } catch (error) {

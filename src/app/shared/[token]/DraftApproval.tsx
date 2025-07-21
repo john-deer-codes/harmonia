@@ -19,6 +19,7 @@ interface DraftApprovalProps {
   campaignId?: string;
   teamId?: string;
   participantTeamId?: string; // Add participant team ID for campaign owner actions
+  actorSocialAccountId?: string; // Add actor social account ID for team actions
   onApprovalComplete?: (action: "approved" | "rejected") => void;
   onError?: (error: string) => void;
 }
@@ -32,6 +33,7 @@ const DraftApproval = ({
   campaignId,
   teamId,
   participantTeamId,
+  actorSocialAccountId, // Destructure the new prop
   onApprovalComplete,
   onError,
 }: DraftApprovalProps) => {
@@ -106,7 +108,12 @@ const DraftApproval = ({
       const response = await fetch("/api/team/content/approval", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accessToken, approve: true, teamId }),
+        body: JSON.stringify({
+          accessToken,
+          approve: true,
+          teamId,
+          actorSocialAccountId,
+        }), // Include actorSocialAccountId
       });
       if (!response.ok) {
         const errorData = await response.json();
@@ -193,6 +200,7 @@ const DraftApproval = ({
           sendBackForRevisions: true,
           rejectionReason: reason,
           teamId,
+          actorSocialAccountId, // Include actorSocialAccountId
         }),
       });
       if (!response.ok) {
