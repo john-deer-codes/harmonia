@@ -586,6 +586,18 @@ const NotificationsPage = () => {
                     </label>
                   </div>
                 </div>
+                {/* Add Clear Filters button below quick filters row */}
+                {activeFilterCount > 0 && (
+                  <div className="flex justify-end mt-6">
+                    <Button
+                      onClick={clearAllFilters}
+                      variant="outline"
+                      className="border-blue-500 text-blue-400 hover:bg-blue-900/20"
+                    >
+                      Clear Filters
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
           </motion.div>

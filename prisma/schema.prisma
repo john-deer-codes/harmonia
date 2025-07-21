@@ -37,8 +37,8 @@ model users {
     // Social accounts owned by this user
     socialAccounts social_accounts[]
 
-    // User-level notification preferences (billing, account management, etc.)
-    notification_preferences notification_preferences[]
+    // New notifications system (recipients)
+    notification_recipients notification_recipients[]
 
     // Billing & Subscriptions (user-level only)
     transactions                 transactions[]
@@ -47,11 +47,11 @@ model users {
     payment_methods              payment_methods[]
     financial_monthly_aggregates financial_monthly_aggregates[]
     transaction_disputes         transaction_disputes[]
-    notifications                notifications[]
-    rate_limit_violations        rate_limit_violations[]
     error_logs                   error_logs[]
     audit_logs                   audit_logs[]
     groups                       groups[]
+    notification_preferences     notification_preferences[]
+    rate_limit_violations        rate_limit_violations[]
 
     @@map("users")
 }
@@ -108,15 +108,14 @@ model social_accounts {
     engagement_aggregations engagement_aggregations[]
 
     // Notifications triggered by this social account
-    triggered_notifications notifications[]         @relation("NotificationActor")
-    content_approvals       content_approvals[]
-    usage_tracking          usage_tracking[]
-    rate_limit_violations   rate_limit_violations[]
-    error_logs              error_logs[]
-    audit_logs              audit_logs[]
-    draft_access_logs       draft_access_logs[]
-    campaign_applications   campaign_applications[]
-    campaign_participants   campaign_participants[]
+    content_approvals     content_approvals[]
+    usage_tracking        usage_tracking[]
+    rate_limit_violations rate_limit_violations[]
+    error_logs            error_logs[]
+    audit_logs            audit_logs[]
+    draft_access_logs     draft_access_logs[]
+    campaign_applications campaign_applications[]
+    campaign_participants campaign_participants[]
 
     @@unique([provider, providerUserId]) // Each platform account can only be connected once
     @@index([userId])
@@ -140,52 +139,61 @@ model verification_codes {
 }
 
 /// Stores notification records for users (social account activities roll up to users)
-model notifications {
-    id          String    @id @default(cuid())
-    userId      String // User who receives this notification
-    type        String // Notification type
-    title       String // Short title/summary of notification
-    content     String // Detailed notification content
-    sourceId    String? // ID of related content
-    sourceType  String? // Type of related content
-    metadata    Json? // Additional data as JSON string
-    isRead      Boolean   @default(false)
-    isPinned    Boolean   @default(false)
-    isImportant Boolean   @default(false)
-    createdAt   DateTime  @default(now()) // Creation timestamp
-    expiresAt   DateTime? // Optional expiration timestamp
 
-    // Actor information (who triggered this notification)
-    actorUserId          String? // User who triggered this notification
-    actorSocialAccountId String? // Social account that triggered this
+//==============================================================================
+// NOTIFICATIONS (NEW SYSTEM)
+//==============================================================================
 
-    // Context relationships for fast lookups
-    teamId     String? // Team context if applicable
-    campaignId String? // Campaign context if applicable
-    auctionId  String? // Auction context if applicable
-    bidId      String? // Bid context if applicable
-    draftId    String? // Draft context if applicable
-    slotId     String? // Slot context if applicable
-
+/// Notification message content (shared by all recipients)
+model notification_messages {
+    id                   String                    @id @default(cuid())
+    type                 String
+    title                String
+    content              String
+    metadata             Json?
+    createdAt            DateTime                  @default(now())
+    expiresAt            DateTime?
+    // Context fields
+    teamId               String?
+    campaignId           String?
+    auctionId            String?
+    draftId              String?
+    slotId               String?
+    // Actor fields
+    actorUserId          String?
+    actorSocialAccountId String?
     // Relationships
-    user               users            @relation(fields: [userId], references: [id], onDelete: Cascade)
-    actorSocialAccount social_accounts? @relation("NotificationActor", fields: [actorSocialAccountId], references: [id], onDelete: SetNull)
-    team               teams?           @relation(fields: [teamId], references: [id], onDelete: SetNull)
-    campaign           campaigns?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-    auction            auctions?        @relation(fields: [auctionId], references: [id], onDelete: SetNull)
-    draft              drafts?          @relation(fields: [draftId], references: [id], onDelete: SetNull)
-    slot               slots?           @relation(fields: [slotId], references: [id], onDelete: SetNull)
+    recipients           notification_recipients[]
 
-    @@index([userId])
+    // Indexes for fast querying
     @@index([type])
-    @@index([isRead])
     @@index([createdAt])
-    @@index([actorSocialAccountId])
     @@index([teamId])
     @@index([campaignId])
     @@index([auctionId])
-    @@index([sourceType, sourceId])
-    @@map("notifications")
+    @@index([draftId])
+    @@index([slotId])
+}
+
+/// Join table for notification recipients (user, team, etc.)
+model notification_recipients {
+    id          String   @id @default(cuid())
+    messageId   String
+    userId      String? // For user notifications
+    teamId      String? // For team inboxes or future
+    isRead      Boolean  @default(false)
+    isPinned    Boolean  @default(false)
+    isImportant Boolean  @default(false)
+    deliveredAt DateTime @default(now())
+
+    // Relationships
+    message notification_messages @relation(fields: [messageId], references: [id], onDelete: Cascade)
+    user    users?                @relation(fields: [userId], references: [id], onDelete: Cascade)
+    team    teams?                @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+    @@index([userId])
+    @@index([teamId])
+    @@index([messageId])
 }
 
 //==============================================================================
@@ -229,7 +237,6 @@ model slots {
     auctions           auctions[]
     won_auction_bids   won_auction_bids[]
     shared_drafts      shared_drafts[]
-    notifications      notifications[]
     engagement_metrics engagement_metrics[]
     social_accounts    social_accounts?     @relation(fields: [social_accountsId], references: [id])
     social_accountsId  String?
@@ -415,7 +422,6 @@ model drafts {
     team          teams?          @relation(fields: [teamId], references: [id])
 
     shared_drafts      shared_drafts[]
-    notifications      notifications[]
     engagement_metrics engagement_metrics[]
     evergreen_post     evergreen_posts[]
     staggered_posts    staggered_posts[]
@@ -792,19 +798,17 @@ model teams {
     updatedAt DateTime @updatedAt
 
     // Relationships
-    owner                   social_accounts           @relation(fields: [ownerSocialAccountId], references: [id], onDelete: Cascade)
-    members                 team_members[]
-    invites                 team_invites[]
-    drafts                  drafts[]
-    notifications           notifications[]
-    engagement_aggregations engagement_aggregations[]
-    content_approvals       content_approvals[]
-    usage_tracking          usage_tracking[]
-    error_logs              error_logs[]
-    audit_logs              audit_logs[]
-    slots                   slots[]
-    tags                    tags[]
-    restricted_shares       shared_drafts[]           @relation("RestrictedShares")
+    owner             social_accounts     @relation(fields: [ownerSocialAccountId], references: [id], onDelete: Cascade)
+    members           team_members[]
+    invites           team_invites[]
+    drafts            drafts[]
+    content_approvals content_approvals[]
+    usage_tracking    usage_tracking[]
+    error_logs        error_logs[]
+    audit_logs        audit_logs[]
+    slots             slots[]
+    tags              tags[]
+    restricted_shares shared_drafts[]     @relation("RestrictedShares")
 
     // Auctions  participation
     auctions auctions[] @relation("AuctionCreator")
@@ -823,9 +827,13 @@ model teams {
     evergreen_pools  evergreen_pools[]
     draft_team_posts draft_team_posts[]
 
+    // New notifications system (recipients)
+    notification_recipients notification_recipients[]
+
     team_groups                    team_groups[]
     evergreen_post_team_posts      evergreen_post_team_posts[]
     staggered_evergreen_team_posts staggered_evergreen_team_posts[]
+    engagement_aggregations        engagement_aggregations[]
 
     @@index([ownerSocialAccountId])
     @@map("teams")
@@ -977,7 +985,6 @@ model campaigns {
     applications            campaign_applications[]
     participants            campaign_participants[]
     drafts                  drafts[]
-    notifications           notifications[]
     engagement_metrics      engagement_metrics[]
     engagement_aggregations engagement_aggregations[]
     audit_logs              audit_logs[]
@@ -1082,7 +1089,6 @@ model auctions {
     slot               slots                @relation(fields: [slotId], references: [id], onDelete: Cascade)
     bids               auction_bids[]
     won_auction_bid    won_auction_bids?
-    notifications      notifications[]
     engagement_metrics engagement_metrics[]
 
     @@index([creatorTeamId])

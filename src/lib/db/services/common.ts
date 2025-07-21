@@ -19,6 +19,11 @@ export interface PaginationOptions {
     | "startDate"
     | "endDate"
     | "budget"
-    | "baseFee";
+    | "baseFee"
+    // Notification-specific fields:
+    | "deliveredAt"
+    | "isPinned"
+    | "isImportant"
+    | "expiresAt";
   orderDirection?: "asc" | "desc";
 }
