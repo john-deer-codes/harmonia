@@ -322,7 +322,7 @@ export const useNotifications = (
         const response = await fetch("/api/users/notifications/mark-read", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ notificationIds: ids }),
+          body: JSON.stringify({ ids }),
         });
 
         if (!response.ok) {
@@ -384,7 +384,7 @@ export const useNotifications = (
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action: "pin",
-            notificationIds: ids,
+            id: ids[0], // Only single id allowed for pin
           }),
         });
 
@@ -421,7 +421,7 @@ export const useNotifications = (
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action: "important",
-            notificationIds: ids,
+            id: ids[0], // Only single id allowed for important
           }),
         });
 
@@ -459,7 +459,7 @@ export const useNotifications = (
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action: "delete",
-            notificationIds: ids,
+            ids, // Bulk delete allowed
           }),
         });
 
