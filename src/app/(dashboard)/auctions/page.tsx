@@ -1,4 +1,4 @@
-// File: app/slots/page.tsx
+// File: app/auctions/page.tsx
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -268,7 +268,7 @@ const PremiumSlotMarketplace: React.FC = () => {
           <h1 className="text-3xl font-bold text-white">
             Premium Slot Marketplace
           </h1>
-          <Link href="/slots/create">
+          <Link href="/auctions/create">
             <button className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-full font-medium flex items-center transition-colors">
               <Zap className="mr-2 h-5 w-5" />
               Create Auction
@@ -417,20 +417,17 @@ const PremiumSlotMarketplace: React.FC = () => {
                   <div className="p-6">
                     {/* Creator Info */}
                     <Link
-                      href={`/creator/profile/${auction.creator.replace(
-                        "@",
-                        ""
-                      )}`}
+                      href={`/creator/profile/${auction.creator?.username?.replace("@", "") || ""}`}
                     >
                       <div className="flex items-center mb-4">
                         <img
                           src={auction.creatorImg}
-                          alt={auction.creator}
+                          alt={auction.creator?.username || ""}
                           className="h-10 w-10 rounded-full border border-neutral-700"
                         />
                         <div className="ml-3">
                           <h3 className="text-sm font-medium text-white">
-                            {auction.creator.replace("@", "")}
+                            {auction.creator?.username?.replace("@", "") || ""}
                           </h3>
                           <div className="flex items-center text-xs text-neutral-400">
                             <Users className="h-3 w-3 mr-1" />
@@ -567,7 +564,7 @@ const PremiumSlotMarketplace: React.FC = () => {
                     </div>
 
                     {/* Action Button */}
-                    <Link href={`/slots/${auction.id}`}>
+                    <Link href={`/auctions/${auction.id}`}>
                       <button className="w-full bg-neutral-800 hover:bg-neutral-700 text-white py-2 px-4 rounded-full font-medium flex items-center justify-center transition-colors mb-2">
                         View Details
                       </button>
@@ -621,7 +618,7 @@ const PremiumSlotMarketplace: React.FC = () => {
               <div className="flex items-center mb-6">
                 <img
                   src={selectedAuction.creatorImg}
-                  alt={selectedAuction.creator}
+                  alt={selectedAuction.creator?.username || ""}
                   className="h-12 w-12 rounded-full border border-neutral-700"
                 />
                 <div className="ml-4">
@@ -629,7 +626,7 @@ const PremiumSlotMarketplace: React.FC = () => {
                     {selectedAuction.title}
                   </h3>
                   <p className="text-sm text-neutral-400">
-                    by {selectedAuction.creator}
+                    by {selectedAuction.creator?.username || ""}
                   </p>
                 </div>
               </div>

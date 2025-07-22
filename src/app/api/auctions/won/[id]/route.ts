@@ -206,7 +206,6 @@ export async function PATCH(
 
     // 2. Request revisions by creator team
     if (sendBackForRevisions && teamId === wonBid.creatorTeamId) {
-    
       if (revisionCount >= maxRevisions) {
         console.log(
           `[PATCH /api/auctions/won/${slotId}] Max revisions reached for teamId=${teamId}`
@@ -308,10 +307,19 @@ export async function PATCH(
       });
     }
 
-    // Update drafts if needed
-    if (wonBid.sharedDraft?.draftId && Object.keys(draftUpdate).length > 0) {
-      await prismaDb.drafts.update({
-        where: { id: wonBid.sharedDraft.draftId },
+    // Update draft_team_posts if needed (status, scheduledFor, etc.)
+    if (
+      wonBid.sharedDraft?.draftId &&
+      teamId &&
+      Object.keys(draftUpdate).length > 0
+    ) {
+      await prismaDb.draft_team_posts.update({
+        where: {
+          draftId_teamId: {
+            draftId: wonBid.sharedDraft.draftId,
+            teamId: teamId,
+          },
+        },
         data: draftUpdate,
       });
     }

@@ -46,7 +46,9 @@ function dateTimeToBlockchainFormat(date: string, time: string): BN {
 // Main Component
 const CreatePremiumSlotAuction = () => {
   const router = useRouter();
-  const { publicKey, connected } = useWallet();
+  const {
+    /*connected*/
+  } = useWallet();
   const {
     id,
     currentTeamId,
@@ -128,7 +130,8 @@ const CreatePremiumSlotAuction = () => {
 
   // State for Twitter account
   const [isCheckingAccount, setIsCheckingAccount] = useState(false);
-  const [accountRegistered, setAccountRegistered] = useState(false);
+  // Remove accountRegistered from state
+  // const [accountRegistered, setAccountRegistered] = useState(false);
 
   const { data: twitterAccount, refetch: refetchAccount } = useTwitterAccount({
     twitterId: currentSocialAccount?.id ?? "",
@@ -284,10 +287,11 @@ const CreatePremiumSlotAuction = () => {
       }
 
       // Check if the user's Twitter account is registered
-      if (connected && publicKey && currentSocialAccount) {
+      if (currentSocialAccount) {
         setIsCheckingAccount(true);
 
-        setAccountRegistered(true);
+        // Remove all logic and effects that set or use accountRegistered
+        // setAccountRegistered(true);
         setIsCheckingAccount(false);
       }
 
@@ -295,19 +299,12 @@ const CreatePremiumSlotAuction = () => {
     };
 
     loadUserData();
-  }, [
-    connected,
-    publicKey,
-    currentSocialAccount,
-    currentTeamId,
-    id,
-    socialAccountTeamMemberships,
-  ]);
+  }, [currentSocialAccount, currentTeamId, id, socialAccountTeamMemberships]);
 
   // Add useEffect to fetch available slots
   useEffect(() => {
     const fetchAvailableSlots = async () => {
-      if (!connected || !publicKey || !currentSocialAccount) return;
+      if (!currentSocialAccount) return;
 
       try {
         setLoading(true);
@@ -332,16 +329,11 @@ const CreatePremiumSlotAuction = () => {
       }
     };
 
-    if (accountRegistered) {
-      fetchAvailableSlots();
-    }
-  }, [
-    connected,
-    publicKey,
-    accountRegistered,
-    currentSocialAccount,
-    currentTeamId,
-  ]);
+    // Remove from conditionals
+    // if (accountRegistered) {
+    fetchAvailableSlots();
+    // }
+  }, [currentSocialAccount, currentTeamId]);
 
   // Add handler for selecting a slot
   useEffect(() => {
@@ -363,7 +355,8 @@ const CreatePremiumSlotAuction = () => {
   // Effect to determine suggested price based on user's followers
   useEffect(() => {
     const updateSuggestedPrice = async () => {
-      if (!connected || !publicKey || !accountRegistered) return;
+      // Remove accountRegistered from condition
+      // if (!accountRegistered) return;
 
       try {
         // Determine suggested price based on user's followers count
@@ -387,7 +380,7 @@ const CreatePremiumSlotAuction = () => {
     };
 
     updateSuggestedPrice();
-  }, [connected, publicKey, accountRegistered]);
+  }, []);
 
   // Effect to provide pricing feedback
   useEffect(() => {
@@ -417,7 +410,9 @@ const CreatePremiumSlotAuction = () => {
   // Add this handler function for the form submit
   const handleSelectSlot = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!connected || !publicKey || !accountRegistered) {
+    // Remove accountRegistered from condition
+    // if (!accountRegistered) {
+    if (!currentSocialAccount) {
       setError("Please connect your wallet and register your account first");
       return;
     }
@@ -669,7 +664,9 @@ const CreatePremiumSlotAuction = () => {
 
   const handleCreateAuction = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!connected || !publicKey || !accountRegistered || !createdSlot) {
+    // Remove accountRegistered from condition
+    // if (!accountRegistered || !createdSlot) {
+    if (!currentSocialAccount || !createdSlot) {
       setError(
         "Please connect your wallet, register your account, and create a slot first"
       );
@@ -813,41 +810,10 @@ const CreatePremiumSlotAuction = () => {
     );
   }
 
-  if (!connected || !publicKey) {
-    return (
-      <div className="bg-black min-h-screen text-neutral-200">
-        <header className="border-b border-neutral-800">
-          <div className="max-w-5xl mx-auto px-4 py-4">
-            <div className="flex items-center">
-              <h1 className="text-xl font-bold text-white">
-                Create Premium Slot Auction
-              </h1>
-            </div>
-          </div>
-        </header>
-        <main className="max-w-3xl mx-auto px-4 py-12">
-          <div className="text-center p-8 border border-neutral-800 rounded-xl bg-neutral-900">
-            <AlertTriangle className="h-12 w-12 mx-auto text-yellow-500 mb-4" />
-            <h2 className="text-xl font-bold text-white mb-2">
-              Wallet Connection Required
-            </h2>
-            <p className="text-neutral-400 mb-6">
-              Please connect your Solana wallet to create a premium slot
-              auction.
-            </p>
-            <div className="flex flex-col space-y-4 max-w-md mx-auto">
-              <div className="flex justify-center">
-                <WalletMultiButton className="rounded-full bg-blue-500 px-4 py-2 text-white transition-colors hover:bg-blue-600" />
-              </div>
-            </div>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
   // Show registration required state if no Twitter account is registered
-  if (connected && publicKey && !accountRegistered) {
+  // Remove accountRegistered from condition
+  // if (!accountRegistered) {
+  if (!currentSocialAccount) {
     return (
       <div className="bg-black min-h-screen text-neutral-200">
         <header className="border-b border-neutral-800">
@@ -1165,9 +1131,9 @@ const CreatePremiumSlotAuction = () => {
               <div className="pt-4">
                 <button
                   type="submit"
-                  disabled={submitting || !selectedSlotId || !connected}
+                  disabled={submitting || !selectedSlotId}
                   className={`w-full flex justify-center py-3 px-4 border border-transparent rounded-full shadow-sm text-sm font-medium text-white ${
-                    submitting || !selectedSlotId || !connected
+                    submitting || !selectedSlotId
                       ? "bg-blue-700 cursor-not-allowed opacity-70"
                       : "bg-blue-500 hover:bg-blue-600"
                   } transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 focus:ring-offset-black`}
@@ -1177,8 +1143,6 @@ const CreatePremiumSlotAuction = () => {
                       <Loader className="animate-spin h-4 w-4 mr-2" />
                       Processing...
                     </>
-                  ) : !connected ? (
-                    "Connect Wallet to Continue"
                   ) : !selectedSlotId ? (
                     "Select a Slot to Continue"
                   ) : (
@@ -1737,7 +1701,6 @@ const CreatePremiumSlotAuction = () => {
                   disabled={
                     submitting ||
                     isCreatingAuction ||
-                    !connected ||
                     (auctionFormData.visibility === "invite" &&
                       auctionFormData.nftRequirement === "custom" &&
                       !nftValidation.isValid)
@@ -1745,7 +1708,6 @@ const CreatePremiumSlotAuction = () => {
                   className={`px-6 py-2 rounded-full text-white flex items-center ${
                     submitting ||
                     isCreatingAuction ||
-                    !connected ||
                     (auctionFormData.visibility === "invite" &&
                       auctionFormData.nftRequirement === "custom" &&
                       !nftValidation.isValid)

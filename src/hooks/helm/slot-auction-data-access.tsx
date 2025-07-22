@@ -30,7 +30,12 @@ export type RevisionOption = 1 | 2 | 3 | 5 | 7 | "unlimited";
 
 export interface Auction {
   id: string;
-  creator: string;
+  creator: {
+    creatorTeamId?: string;
+    username?: string;
+    profileImageUrl?: string;
+    followers?: string;
+  };
   creatorImg: string;
   title: string;
   description: string;
@@ -57,6 +62,7 @@ export interface Auction {
   highestBidder?: PublicKey;
   startsAt: number;
   endsAt: number;
+  creatorTeamId?: string; // <-- add this
 }
 
 export interface Bid {
@@ -138,12 +144,15 @@ const mapApiAuctionToUiAuction = (apiAuction: any): Auction => {
 
   // Handle creator data from the new multi-platform structure
   const creator = apiAuction.creator || apiAuction.socialAccount?.user;
-  const socialAccount =
-    apiAuction.socialAccount || apiAuction.slot?.socialAccount;
 
   return {
     id: apiAuction.id,
-    creator: creator?.username,
+    creator: {
+      creatorTeamId: creator?.creatorTeamId,
+      username: creator?.username,
+      profileImageUrl: creator?.profileImageUrl,
+      followers: creator?.followers,
+    },
     creatorImg: creator?.profileImageUrl,
     title: apiAuction.title,
     description: apiAuction.description,
@@ -151,7 +160,7 @@ const mapApiAuctionToUiAuction = (apiAuction: any): Auction => {
     currentBid: (apiAuction.currentPrice || apiAuction.basePrice) / 1_000_000,
     endsIn: calculateTimeRemaining(endDate),
     bidCount: apiAuction.bidCount,
-    followers: creator.followers || "0K",
+    followers: creator?.followers || "0K",
     engagement: apiAuction.expectedEngagement?.toString() + "9%" || "4.5%",
     category: (apiAuction.category as AuctionCategory[]) || "other",
     status: getAuctionStatus(endDate, apiAuction.status),
@@ -178,6 +187,7 @@ const mapApiAuctionToUiAuction = (apiAuction: any): Auction => {
       : undefined,
     startsAt: Math.floor(startDate.getTime() / 1000),
     endsAt: Math.floor(endDate.getTime() / 1000),
+    // REMOVE creatorTeamId from root
   };
 };
 
@@ -354,11 +364,11 @@ export function usePlatformConfig() {
           programId
         );
 
-        const config =
-          await program.account.platformConfig.fetch(platformConfigPDA);
+        // const config =
+        //   await program.account.platformConfig.fetch(platformConfigPDA);
         return {
           publicKey: platformConfigPDA,
-          ...config,
+          // ...config,
         };
       } catch (error) {
         console.error("Failed to fetch platform config:", error);
@@ -398,8 +408,12 @@ export function usePlaceBid() {
       escrowPDA: PublicKey;
       platformConfigPDA: PublicKey;
     }) => {
-      if (!wallet) throw new Error("Wallet not connected");
+      // REMOVE: if (!wallet) throw new Error("Wallet not connected");
       if (!selectedTeamId) throw new Error("No team selected to place bid.");
+
+      // Use a mock wallet public key if wallet is null
+      const effectiveWallet =
+        wallet || new PublicKey("11111111111111111111111111111111");
 
       try {
         // 1. Derive fee vault token account PDA
@@ -428,7 +442,7 @@ export function usePlaceBid() {
           [
             Buffer.from("bid"),
             auctionPDA.toBuffer(),
-            wallet.toBuffer(),
+            effectiveWallet.toBuffer(),
             new BN(currentTimestamp).toArrayLike(Buffer, "le", 8),
           ],
           programId
@@ -535,8 +549,6 @@ export function useCreateAuction() {
       creatorTeamId: string;
       socialAccountId: string; // Add this
     }) => {
-      if (!wallet) throw new Error("Wallet not connected");
-
       try {
         // For now, just create in database during migration
         const response = await fetch("/api/auctions", {

@@ -1,6 +1,12 @@
 import { AuctionStatus, PrismaClient } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
 import DraftAccessService from "@/services/sharing/draft-access-service";
+import { createNotificationService } from "./notification_service";
+import type { PrismaNotificationService } from "./notification_service";
+import type {
+  NotificationType,
+  NotificationActor,
+} from "@/types/notifications";
 
 export interface AuctionWithDetails {
   id: string;
@@ -21,6 +27,7 @@ export interface AuctionWithDetails {
     username?: string;
     profileImageUrl?: string;
     followers?: number;
+    creatorTeamId?: string;
   };
   isNftGated: boolean;
   nftCollectionId?: string;
@@ -92,12 +99,17 @@ function combineToISOString(startTime: string, specificDate: string): string {
 export class PrismaAuctionService {
   private prisma: PrismaClient;
   private contentService: any;
-  // private notificationService: ReturnType<typeof createNotificationService>;
+  private notificationService: PrismaNotificationService;
 
-  constructor(prismaClient: PrismaClient, contentService: any) {
+  constructor(
+    prismaClient: PrismaClient,
+    contentService: any,
+    notificationService?: PrismaNotificationService
+  ) {
     this.prisma = prismaClient;
     this.contentService = contentService;
-    // this.notificationService = createNotificationService(prismaClient);
+    this.notificationService =
+      notificationService || createNotificationService(prismaClient);
   }
 
   /**
@@ -120,6 +132,16 @@ export class PrismaAuctionService {
     auctionTitle: string;
     creatorName: string;
   }) {
+    // Check for existing draft for this slot/team
+    const existingDraft = await this.prisma.drafts.findFirst({
+      where: {
+        slotId,
+        teamId,
+      },
+    });
+    if (existingDraft) {
+      return existingDraft;
+    }
     // Generate a simple checklist
     const now = Date.now();
     const checklist = [
@@ -163,7 +185,7 @@ export class PrismaAuctionService {
       },
       {
         id: `post-${uuidv4()}`,
-        content: `Please don't delete this draft post as it's used to ensure post go out at the right place. \n\nBut you can edit it as you please and within guidelines`,
+        content: `Please don't delete this draft post as it's used to ensure post go out at the right time. \n\nBut you can edit it as you please and within guidelines`,
         media: { mediaIds: [] },
         position: 1,
       },
@@ -276,6 +298,7 @@ export class PrismaAuctionService {
             username: auction.creator.owner.username,
             profileImageUrl: auction.creator.owner.profileImageUrl ?? undefined,
             followers: (auction.creator.owner.metadata as any)?.followerCount,
+            creatorTeamId: auction.creatorTeamId, // <-- move here
           },
           isNftGated: auction.nftRequired,
           nftCollectionId: auction.nftCollectionId || undefined,
@@ -283,6 +306,7 @@ export class PrismaAuctionService {
           blockchainAuctionId: auction.blockchainTxId ?? undefined,
           blockchainSlotId: auction.slot.blockchainSlotId ?? undefined,
           escrowAccount: auction.escrowAccount,
+          // REMOVE creatorTeamId from root
         } as AuctionWithDetails;
       });
     } catch (error) {
@@ -356,6 +380,7 @@ export class PrismaAuctionService {
           username: auction.creator.owner.username ?? undefined,
           profileImageUrl: auction.creator.owner.profileImageUrl ?? undefined,
           followers: (auction.creator.owner.metadata as any)?.followerCount,
+          creatorTeamId: auction.creatorTeamId, // <-- move here
         },
         isNftGated: auction.nftRequired,
         nftCollectionId: auction.nftCollectionId || undefined,
@@ -363,6 +388,7 @@ export class PrismaAuctionService {
         blockchainAuctionId: auction.blockchainTxId ?? undefined,
         blockchainSlotId: auction.slot.blockchainSlotId ?? undefined,
         escrowAccount: auction.escrowAccount ?? undefined,
+        // REMOVE creatorTeamId from root
       };
     } catch (error) {
       console.error(`Error fetching auction ${auctionId}:`, error);
@@ -466,8 +492,6 @@ export class PrismaAuctionService {
           },
         });
 
-        // console.log(" done creating auction ");
-
         // 3. Update the slot status
         await tx.slots.update({
           where: { id: slot.id },
@@ -478,12 +502,44 @@ export class PrismaAuctionService {
           },
         });
 
-        // Once the auction is created, send a notification
-        const auctionDetails = await this.getAuctionById(auction.id);
-        if (auctionDetails) {
-          // await this.notificationService.createAuctionCreatedNotification(
-          //   auctionDetails
-          // );
+        // Notify the auction creator (team owner)
+        const creatorTeam = await tx.teams.findUnique({
+          where: { id: input.creatorTeamId },
+          select: {
+            ownerSocialAccountId: true,
+            name: true,
+            owner: {
+              select: {
+                userId: true,
+                displayName: true,
+                username: true,
+                provider: true,
+                profileImageUrl: true,
+              },
+            },
+          },
+        });
+        if (creatorTeam && creatorTeam.owner) {
+          await this.notificationService.createNotification({
+            userIds: [creatorTeam.owner.userId],
+            type: "auction_created",
+            title: `Auction Created`,
+            content: `Your auction <a href="/auctions/${auction.id}">${auction.title}</a> has been created.`,
+            sourceId: auction.id,
+            sourceType: "auction",
+            auctionId: auction.id,
+            slotId: auction.slotId,
+            actor: {
+              socialAccountId: creatorTeam.ownerSocialAccountId,
+              name: creatorTeam.owner.displayName || creatorTeam.name,
+              username: creatorTeam.owner.username || "",
+              provider:
+                (creatorTeam.owner
+                  .provider as import("@/types/notifications").NotificationProvider) ||
+                ("system" as import("@/types/notifications").NotificationProvider),
+              profileImageUrl: creatorTeam.owner.profileImageUrl || undefined,
+            },
+          });
         }
 
         return auction.id;
@@ -541,7 +597,8 @@ export class PrismaAuctionService {
             highestBidderId: true,
             nftRequired: true,
             nftCollectionId: true,
-            creatorTeamId: true, // Add this to check for conflicts
+            creatorTeamId: true,
+            title: true,
           },
         });
 
@@ -553,14 +610,13 @@ export class PrismaAuctionService {
           throw new Error("Auction is not active");
         }
 
-        // Prevent conflict of interest: teams cannot bid on their own auctions
         if (auction.creatorTeamId === bidderTeamId) {
           throw new Error("Teams cannot bid on their own auctions");
         }
 
         // 2. Validate bid amount
         const minimumBid = auction.currentHighestBid
-          ? auction.currentHighestBid * 1.05 // 5% higher than current highest bid
+          ? auction.currentHighestBid * 1.05
           : auction.basePrice;
 
         if (amount < minimumBid) {
@@ -568,7 +624,6 @@ export class PrismaAuctionService {
         }
 
         // 3. Mark ALL existing active bids for this auction as outbid
-        // This ensures there will be only one active bid at a time
         const previousHighestBidderId = auction.highestBidderId;
         await tx.auction_bids.updateMany({
           where: {
@@ -582,34 +637,70 @@ export class PrismaAuctionService {
 
         const bidderTeam = await tx.teams.findUnique({
           where: { id: bidderTeamId },
-          include: { owner: true },
+          select: {
+            ownerSocialAccountId: true,
+            name: true,
+            owner: {
+              select: {
+                userId: true,
+                displayName: true,
+                username: true,
+                provider: true,
+                profileImageUrl: true,
+              },
+            },
+          },
         });
-
         if (!bidderTeam) {
           throw new Error("Bidder team not found");
         }
 
-        // 4. If there was a previous highest bidder that's not the current bidder,
-        // create an outbid notification for them
+        // 4. If there was a previous highest bidder that's not the current bidder, notify them
         if (
           previousHighestBidderId &&
           previousHighestBidderId !== bidderTeamId
         ) {
-          // Create outbid notification
-          const auctionDetails = await this.getAuctionById(auctionId);
           const previousBidderTeam = await tx.teams.findUnique({
             where: { id: previousHighestBidderId },
-            select: { ownerSocialAccountId: true },
+            select: {
+              ownerSocialAccountId: true,
+              name: true,
+              owner: {
+                select: {
+                  userId: true,
+                  displayName: true,
+                  username: true,
+                  provider: true,
+                  profileImageUrl: true,
+                },
+              },
+            },
           });
-
-          if (auctionDetails && previousBidderTeam) {
-            // TODO:
-            // await this.notificationService.createOutbidNotification(
-            //   auctionDetails,
-            //   previousBidderTeam.ownerSocialAccountId, // Notify the team owner
-            //   amount,
-            //   bidderTeam.owner.username ?? bidderTeam.name
-            // );
+          if (previousBidderTeam && previousBidderTeam.owner) {
+            // Format amount as USDC for notification
+            const usdcAmount = (amount / 1_000_000).toLocaleString("en-US", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            });
+            await this.notificationService.createNotification({
+              userIds: [previousBidderTeam.owner.userId],
+              type: "outbid",
+              title: `Outbid on Auction`,
+              content: `You have been outbid on <a href="/auctions/${auction.id}">${auction.title}</a> by ${bidderTeam.owner.username || bidderTeam.name} for $${usdcAmount}.`,
+              sourceId: auction.id,
+              sourceType: "auction",
+              auctionId: auction.id,
+              actor: {
+                socialAccountId: bidderTeam.ownerSocialAccountId,
+                name: bidderTeam.owner.displayName || bidderTeam.name,
+                username: bidderTeam.owner.username || "",
+                provider:
+                  (bidderTeam.owner
+                    .provider as import("@/types/notifications").NotificationProvider) ||
+                  ("system" as import("@/types/notifications").NotificationProvider),
+                profileImageUrl: bidderTeam.owner.profileImageUrl || undefined,
+              },
+            });
           }
         }
 
@@ -634,25 +725,54 @@ export class PrismaAuctionService {
           },
         });
 
-        // 7. Create a notification for the auction creator
+        // 7. Notify the auction creator (team owner)
         const auctionData = await tx.auctions.findUnique({
           where: { id: auctionId },
           select: {
             creatorTeamId: true,
             title: true,
-            creator: { select: { ownerSocialAccountId: true } },
+            creator: {
+              select: {
+                ownerSocialAccountId: true,
+                name: true,
+                owner: {
+                  select: {
+                    userId: true,
+                    displayName: true,
+                    username: true,
+                    provider: true,
+                    profileImageUrl: true,
+                  },
+                },
+              },
+            },
           },
         });
-
-        if (auctionData && auctionData.creator.ownerSocialAccountId) {
-          // TODO: notification
-          // await this.notificationService.createNewBidNotification(
-          //   auctionData.creator.ownerSocialAccountId,
-          //   auctionId,
-          //   amount,
-          //   auctionData.title,
-          //   bidderTeam.owner.username ?? bidderTeam.name
-          // );
+        if (auctionData && auctionData.creator && auctionData.creator.owner) {
+          // Format amount as USDC for notification
+          const usdcAmount = (amount / 1_000_000).toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          });
+          await this.notificationService.createNotification({
+            userIds: [auctionData.creator.owner.userId],
+            type: "bid_placed",
+            title: `Bid Placed`,
+            content: `A new bid was placed on your auction <a href="/auctions/${auctionId}">${auctionData.title}</a> by ${bidderTeam.owner.username || bidderTeam.name} for $${usdcAmount}.`,
+            sourceId: auctionId,
+            sourceType: "auction",
+            auctionId: auctionId,
+            actor: {
+              socialAccountId: bidderTeam.ownerSocialAccountId,
+              name: bidderTeam.owner.displayName || bidderTeam.name,
+              username: bidderTeam.owner.username || "",
+              provider:
+                (bidderTeam.owner
+                  .provider as import("@/types/notifications").NotificationProvider) ||
+                ("system" as import("@/types/notifications").NotificationProvider),
+              profileImageUrl: bidderTeam.owner.profileImageUrl || undefined,
+            },
+          });
         }
       });
 
@@ -679,6 +799,21 @@ export class PrismaAuctionService {
           where: { id: auctionId },
           include: {
             slot: true,
+            creator: {
+              select: {
+                ownerSocialAccountId: true,
+                name: true,
+                owner: {
+                  select: {
+                    userId: true,
+                    displayName: true,
+                    username: true,
+                    provider: true,
+                    profileImageUrl: true,
+                  },
+                },
+              },
+            },
           },
         });
 
@@ -723,25 +858,54 @@ export class PrismaAuctionService {
           },
         });
 
-        // 5. Create notifications for all bidders
+        // 5. Notify all refunded bidders
         const activeBidders = await tx.auction_bids.findMany({
           where: {
             auctionId,
-            status: "refunded", // Just changed from active to refunded
+            status: "refunded",
           },
           select: {
-            bidder: { select: { ownerSocialAccountId: true } },
+            bidder: {
+              select: {
+                ownerSocialAccountId: true,
+                name: true,
+                owner: {
+                  select: {
+                    userId: true,
+                    displayName: true,
+                    username: true,
+                    provider: true,
+                    profileImageUrl: true,
+                  },
+                },
+              },
+            },
           },
           distinct: ["bidderTeamId"],
         });
-
         for (const bidder of activeBidders) {
-          const auctionDetails = await this.getAuctionById(auctionId);
-          if (auctionDetails && bidder.bidder.ownerSocialAccountId) {
-            // await notificationService.createAuctionCancelledNotification(
-            //   auctionDetails,
-            //   bidder.bidder.ownerSocialAccountId
-            // );
+          if (bidder.bidder && bidder.bidder.owner) {
+            await this.notificationService.createNotification({
+              userIds: [bidder.bidder.owner.userId],
+              type: "auction_canceled",
+              title: `Auction Canceled`,
+              content: `The auction <a href="/auctions/${auction.id}">${auction.title}</a> has been canceled. Your bid has been refunded.`,
+              sourceId: auction.id,
+              sourceType: "auction",
+              auctionId: auction.id,
+              slotId: auction.slotId,
+              actor: {
+                socialAccountId: auction.creator.ownerSocialAccountId,
+                name: auction.creator.owner.displayName || auction.creator.name,
+                username: auction.creator.owner.username || "",
+                provider:
+                  (auction.creator.owner
+                    .provider as import("@/types/notifications").NotificationProvider) ||
+                  ("system" as import("@/types/notifications").NotificationProvider),
+                profileImageUrl:
+                  auction.creator.owner.profileImageUrl || undefined,
+              },
+            });
           }
         }
       });
@@ -828,7 +992,21 @@ export class PrismaAuctionService {
           },
           include: {
             slot: true,
-            creator: { include: { owner: true } },
+            creator: {
+              select: {
+                ownerSocialAccountId: true,
+                name: true,
+                owner: {
+                  select: {
+                    userId: true,
+                    displayName: true,
+                    username: true,
+                    provider: true,
+                    profileImageUrl: true,
+                  },
+                },
+              },
+            },
           },
         });
 
@@ -852,7 +1030,21 @@ export class PrismaAuctionService {
             status: "won",
           },
           include: {
-            bidder: { include: { owner: true } },
+            bidder: {
+              select: {
+                ownerSocialAccountId: true,
+                name: true,
+                owner: {
+                  select: {
+                    userId: true,
+                    displayName: true,
+                    username: true,
+                    provider: true,
+                    profileImageUrl: true,
+                  },
+                },
+              },
+            },
           },
         });
 
@@ -914,7 +1106,7 @@ export class PrismaAuctionService {
             const winningBid = bidsByAuctionId[auction.id][0];
             // Create the draft (only once)
             const draft = await this.createAuctionTemplateDraft({
-              socialAccountId: winningBid.bidder.owner.id,
+              socialAccountId: winningBid.bidder.ownerSocialAccountId, // FIXED: use owner social account ID
               provider: winningBid.bidder.owner.provider,
               teamId: auction.highestBidderId!,
               slotId: auction.slot.id,
@@ -941,14 +1133,14 @@ export class PrismaAuctionService {
             };
             const shareResult = await draftAccessService.createSecureShare(
               draft.id,
-              winningBid.bidder.owner.id,
+              winningBid.bidder.ownerSocialAccountId, // FIXED: use owner social account ID
               shareConfig
             );
 
             // 1. Create content approval record
             const contentApproval = await tx.content_approvals.create({
               data: {
-                socialAccountId: winningBid.bidder.owner.id,
+                socialAccountId: winningBid.bidder.ownerSocialAccountId,
                 draftId: draft.id,
                 teamId: auction.highestBidderId!,
                 requiredApprovals: 1,
@@ -1013,13 +1205,78 @@ export class PrismaAuctionService {
               `Stub: Create ended notification for auction ${auction.id} with winner`
             );
           }
+
+          // 6. Create notification for the winner
+          for (const auction of auctionsWithWinners) {
+            const winningBid = bidsByAuctionId[auction.id][0];
+            const draft = createdDraftsByAuctionId[auction.id];
+            await this.notificationService.createNotification({
+              userIds: [winningBid.bidder.owner.userId],
+              type: "auction_won",
+              title: `Auction Won`,
+              content: `You won the auction for <a href="/auctions/${auction.id}">${auction.title}</a>! <a href="/content/editor?content=${draft.id}">View Content</a>`,
+              sourceId: auction.id,
+              sourceType: "auction",
+              auctionId: auction.id,
+              slotId: auction.slot.id,
+              actor: {
+                socialAccountId: winningBid.bidder.ownerSocialAccountId,
+                name: winningBid.bidder.owner.displayName || "",
+                username: winningBid.bidder.owner.username || "",
+                provider:
+                  (winningBid.bidder.owner
+                    .provider as import("@/types/notifications").NotificationProvider) ||
+                  ("system" as import("@/types/notifications").NotificationProvider),
+                profileImageUrl:
+                  winningBid.bidder.owner.profileImageUrl || undefined,
+              },
+            });
+          }
         }
 
-        // 7. Create stub notifications for auctions without winners
+        // 7. Notify auction creator if no winner
         for (const auction of auctionsWithoutWinners) {
-          console.log(
-            `Stub: Create ended notification for auction ${auction.id} without winner`
-          );
+          if (auction.creatorTeamId) {
+            const creatorTeam = await tx.teams.findUnique({
+              where: { id: auction.creatorTeamId },
+              select: {
+                ownerSocialAccountId: true,
+                name: true,
+                owner: {
+                  select: {
+                    userId: true,
+                    displayName: true,
+                    username: true,
+                    provider: true,
+                    profileImageUrl: true,
+                  },
+                },
+              },
+            });
+            if (creatorTeam && creatorTeam.owner) {
+              await this.notificationService.createNotification({
+                userIds: [creatorTeam.owner.userId],
+                type: "auction_ended",
+                title: `Auction Ended`,
+                content: `Your auction <a href="/auctions/${auction.id}">${auction.title}</a> ended with no winner.`,
+                sourceId: auction.id,
+                sourceType: "auction",
+                auctionId: auction.id,
+                slotId: auction.slotId,
+                actor: {
+                  socialAccountId: creatorTeam.ownerSocialAccountId,
+                  name: creatorTeam.owner.displayName || creatorTeam.name,
+                  username: creatorTeam.owner.username || "",
+                  provider:
+                    (creatorTeam.owner
+                      .provider as import("@/types/notifications").NotificationProvider) ||
+                    ("system" as import("@/types/notifications").NotificationProvider),
+                  profileImageUrl:
+                    creatorTeam.owner.profileImageUrl || undefined,
+                },
+              });
+            }
+          }
         }
 
         return {
@@ -1044,12 +1301,47 @@ export class PrismaAuctionService {
         },
       });
 
-      // Send activation notification
+      // Notify the auction creator (team owner)
       const auctionDetails = await this.getAuctionById(auctionId);
       if (auctionDetails) {
-        // await notificationService.createAuctionActivatedNotification(
-        //   auctionDetails
-        // );
+        const creatorTeam = await this.prisma.teams.findUnique({
+          where: { id: auctionDetails.creator.id },
+          select: {
+            ownerSocialAccountId: true,
+            name: true,
+            owner: {
+              select: {
+                userId: true,
+                displayName: true,
+                username: true,
+                provider: true,
+                profileImageUrl: true,
+              },
+            },
+          },
+        });
+        if (creatorTeam && creatorTeam.owner) {
+          await this.notificationService.createNotification({
+            userIds: [creatorTeam.owner.userId],
+            type: "auction_activated",
+            title: `Auction Activated`,
+            content: `Your auction <a href="/auctions/${auctionDetails.id}">${auctionDetails.title}</a> is now active.`,
+            sourceId: auctionDetails.id,
+            sourceType: "auction",
+            auctionId: auctionDetails.id,
+            slotId: auctionDetails.slotDate,
+            actor: {
+              socialAccountId: creatorTeam.ownerSocialAccountId,
+              name: creatorTeam.owner.displayName || creatorTeam.name,
+              username: creatorTeam.owner.username || "",
+              provider:
+                (creatorTeam.owner
+                  .provider as import("@/types/notifications").NotificationProvider) ||
+                ("system" as import("@/types/notifications").NotificationProvider),
+              profileImageUrl: creatorTeam.owner.profileImageUrl || undefined,
+            },
+          });
+        }
       }
     } catch (error) {
       console.error("Error activating auction:", error);

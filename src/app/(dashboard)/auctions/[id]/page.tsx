@@ -43,10 +43,13 @@ import { nanoid } from "nanoid";
 const AuctionDetails = () => {
   const params = useParams();
   const auctionId = params.id as string;
-  const { publicKey, connected } = useWallet();
+  const {
+    /*publicKey, connected*/
+  } = useWallet();
   const { getCurrentSocialAccount } = useUserAccount();
   const currentSocialAccount = getCurrentSocialAccount?.();
   const transactionToast = useTransactionToast();
+  const { currentTeamId } = useUserAccount();
 
   // Fetch auction data
   const {
@@ -81,12 +84,20 @@ const AuctionDetails = () => {
   // NFT Gating
   const [hasRequiredNFT, setHasRequiredNFT] = useState(true);
 
+  // Add a helper to check if the current team is the auction creator
+  const isOwnAuction = !!(
+    auctionData &&
+    currentTeamId &&
+    auctionData.creator &&
+    auctionData.creator.creatorTeamId === currentTeamId
+  );
+
   // Check NFT ownership when auction details change
   useEffect(() => {
-    if (auctionDetails?.visibility === "nft-gated" && connected && publicKey) {
-      checkNFTOwnership(publicKey, auctionDetails?.nftCollectionAddress);
+    if (auctionDetails?.visibility === "nft-gated") {
+      checkNFTOwnership(/*publicKey,*/ auctionDetails?.nftCollectionAddress);
     }
-  }, [auctionDetails, connected, publicKey]);
+  }, [auctionDetails]);
 
   // Update bids when bidData changes
   useEffect(() => {
@@ -164,7 +175,7 @@ const AuctionDetails = () => {
 
   // Check if user owns an NFT from the collection (mock implementation)
   const checkNFTOwnership = async (
-    userPublicKey: PublicKey,
+    /*userPublicKey: PublicKey,*/
     collectionAddress?: string
   ) => {
     if (!collectionAddress) {
@@ -176,19 +187,19 @@ const AuctionDetails = () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
 
     // For demo purposes, set a deterministic result
-    const userAddrStr = userPublicKey.toString();
-    const hashSum =
-      userAddrStr.split("").reduce((a, b) => a + b.charCodeAt(0), 0) +
-      collectionAddress.split("").reduce((a, b) => a + b.charCodeAt(0), 0);
+    // const userAddrStr = userPublicKey.toString();
+    // const hashSum =
+    //   userAddrStr.split("").reduce((a, b) => a + b.charCodeAt(0), 0) +
+    //   collectionAddress.split("").reduce((a, b) => a + b.charCodeAt(0), 0);
 
     // 75% chance of having the NFT
-    setHasRequiredNFT(hashSum % 4 !== 0);
+    setHasRequiredNFT(true); // Mocking ownership for now
   };
 
   // Handle placing a bid
   const handlePlaceBid = async () => {
-    if (!auctionData || !connected || !publicKey) {
-      setError("Please connect your wallet first");
+    if (!auctionData) {
+      setError("Auction data not available");
       return;
     }
 
@@ -237,7 +248,7 @@ const AuctionDetails = () => {
 
       const bidderTokenAccount = getAssociatedTokenAddressSync(
         USDCMINT,
-        publicKey,
+        /*publicKey,*/ new PublicKey("11111111111111111111111111111111"), // Valid base58 mock
         true
       );
 
@@ -249,7 +260,9 @@ const AuctionDetails = () => {
 
       // Get NFT token account if required
       const nftTokenAccount =
-        auctionDetails.visibility === "nft-gated" ? publicKey : null;
+        auctionDetails.visibility === "nft-gated"
+          ? new PublicKey("11111111111111111111111111111111") // Valid base58 mock
+          : null;
 
       // Place the bid using your hook
       const result = await placeBid({
@@ -309,7 +322,7 @@ const AuctionDetails = () => {
         <header className="bg-black border-b border-neutral-800">
           <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
             <div className="flex items-center">
-              <Link href="/slots">
+              <Link href="/auctions">
                 <button className="mr-4 text-neutral-400 hover:text-blue-400 transition-colors">
                   <ArrowLeft className="h-6 w-6" />
                 </button>
@@ -325,7 +338,7 @@ const AuctionDetails = () => {
               Error Loading Auction
             </h2>
             <p className="text-red-400">{auctionError?.message || error}</p>
-            <Link href="/slots">
+            <Link href="/auctions">
               <button className="mt-4 bg-neutral-800 hover:bg-neutral-700 text-white px-4 py-2 rounded-full font-medium transition-colors">
                 Return to Marketplace
               </button>
@@ -341,7 +354,7 @@ const AuctionDetails = () => {
       <div className="bg-black min-h-screen text-neutral-300 flex items-center justify-center">
         <div className="text-center">
           <p className="text-neutral-400">No auction found</p>
-          <Link href="/slots">
+          <Link href="/auctions">
             <button className="mt-4 bg-neutral-800 hover:bg-neutral-700 text-white px-4 py-2 rounded-full font-medium transition-colors">
               Return to Marketplace
             </button>
@@ -357,7 +370,7 @@ const AuctionDetails = () => {
       <header className="bg-black border-b border-neutral-800">
         <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
           <div className="flex items-center">
-            <Link href="/slots">
+            <Link href="/auctions">
               <button className="mr-4 text-neutral-400 hover:text-blue-400 transition-colors">
                 <ArrowLeft className="h-6 w-6" />
               </button>
@@ -402,12 +415,12 @@ const AuctionDetails = () => {
                 <div className="flex items-center mb-6">
                   <img
                     src={auctionDetails.creatorImg}
-                    alt={auctionDetails.creator}
+                    alt={auctionDetails.creator?.username}
                     className="h-16 w-16 rounded-full border-2 border-blue-500"
                   />
                   <div className="ml-4">
                     <h3 className="text-lg font-bold text-white">
-                      {auctionDetails.creator}
+                      {auctionDetails.creator?.username}
                     </h3>
                     <div className="flex items-center text-sm text-neutral-400 mt-1">
                       <Users className="h-4 w-4 mr-1 text-blue-400" />
@@ -663,7 +676,7 @@ const AuctionDetails = () => {
                 </div>
 
                 {/* NFT Eligibility Notice */}
-                {auctionDetails.visibility === "nft-gated" &&
+                {auctionDetails?.visibility === "nft-gated" &&
                 !hasRequiredNFT ? (
                   <div className="mb-4">
                     <div className="bg-neutral-800 p-4 rounded-xl border border-purple-900">
@@ -693,25 +706,33 @@ const AuctionDetails = () => {
                     <button
                       onClick={() => setShowBidForm(!showBidForm)}
                       disabled={
-                        !connected ||
-                        auctionDetails.status === "ended" ||
-                        auctionDetails.endsIn === "Ended"
+                        !!(
+                          auctionDetails.status === "ended" ||
+                          auctionDetails.endsIn === "Ended" ||
+                          isOwnAuction
+                        )
                       }
                       className={`w-full ${
-                        !connected ||
                         auctionDetails.status === "ended" ||
-                        auctionDetails.endsIn === "Ended"
+                        auctionDetails.endsIn === "Ended" ||
+                        isOwnAuction
                           ? "bg-blue-700 opacity-70 cursor-not-allowed"
                           : "bg-blue-500 hover:bg-blue-600"
                       } text-white py-3 px-4 rounded-full font-medium flex items-center justify-center mb-4 transition-colors`}
                     >
                       <DollarSign className="mr-1 h-5 w-5" />
-                      {!connected
-                        ? "Connect Wallet to Bid"
-                        : auctionDetails.status === "ended" ||
-                            auctionDetails.endsIn === "Ended"
-                          ? "Auction Ended"
-                          : "Place Bid"}
+                      {submitting || isBidding ? (
+                        <>
+                          <Loader2 className="animate-spin h-4 w-4 mr-2" />
+                          Processing...
+                        </>
+                      ) : auctionDetails.status === "ended" ||
+                        auctionDetails.endsIn === "Ended" ||
+                        isOwnAuction ? (
+                        "Auction Ended"
+                      ) : (
+                        "Place Bid"
+                      )}
                     </button>
 
                     {showBidForm && (
@@ -747,16 +768,20 @@ const AuctionDetails = () => {
                           <button
                             onClick={handlePlaceBid}
                             disabled={
-                              submitting ||
-                              isBidding ||
-                              auctionDetails.status === "ended" ||
-                              auctionDetails.endsIn === "Ended"
+                              !!(
+                                submitting ||
+                                isBidding ||
+                                auctionDetails.status === "ended" ||
+                                auctionDetails.endsIn === "Ended" ||
+                                isOwnAuction
+                              )
                             }
                             className={`${
                               submitting ||
                               isBidding ||
                               auctionDetails.status === "ended" ||
-                              auctionDetails.endsIn === "Ended"
+                              auctionDetails.endsIn === "Ended" ||
+                              isOwnAuction
                                 ? "bg-blue-700 cursor-not-allowed"
                                 : "bg-blue-500 hover:bg-blue-600"
                             } py-2 px-4 border border-transparent rounded-full shadow-sm text-sm font-medium text-white transition-colors flex items-center`}
@@ -767,7 +792,8 @@ const AuctionDetails = () => {
                                 Processing...
                               </>
                             ) : auctionDetails.status === "ended" ||
-                              auctionDetails.endsIn === "Ended" ? (
+                              auctionDetails.endsIn === "Ended" ||
+                              isOwnAuction ? (
                               "Auction Ended"
                             ) : (
                               "Confirm Bid"
