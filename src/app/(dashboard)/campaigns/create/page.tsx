@@ -2,7 +2,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useWallet } from "@solana/wallet-adapter-react";
 import { useRouter } from "next/navigation";
 import {
   Card,
@@ -49,6 +48,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { DateRange } from "react-day-picker";
 import { format } from "date-fns";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
@@ -76,12 +76,11 @@ import {
 import { USDCMINT } from "@/utils/helm";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { nanoid } from "nanoid";
-import { draftStorage } from "@/utils/localStorage";
 import toast from "react-hot-toast";
 import { useUserAccount } from "@/components/editor/context/account";
+import { addDays, startOfDay } from "date-fns";
 
 export default function CreateCampaignPage() {
-  const { publicKey, connected } = useWallet();
   const router = useRouter();
   const transactionToast = useTransactionToast();
   const { currentTeamId } = useUserAccount();
@@ -98,8 +97,6 @@ export default function CreateCampaignPage() {
   const [campaignDescription, setCampaignDescription] = useState("");
   const [contentGuidelines, setContentGuidelines] = useState("");
   const [campaignBudget, setCampaignBudget] = useState(1500);
-  const [startDate, setStartDate] = useState<Date>();
-  const [endDate, setEndDate] = useState<Date>();
   const [campaignTags, setCampaignTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState("");
   const [campaignId, setCampaignId] = useState("");
@@ -186,10 +183,6 @@ export default function CreateCampaignPage() {
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [formProgress, setFormProgress] = useState(25);
 
-  // Twitter account ID (needed for campaign creation)
-  const [twitterId, setTwitterId] = useState(""); // This would be populated from user profile or selection
-
-  ///////
   // Add these state variables to your existing useState declarations
   const [prizes, setPrizes] = useState([
     { rank: 1, amount: 250, label: "1st Prize" },
@@ -240,29 +233,38 @@ export default function CreateCampaignPage() {
   };
 
   // Add state for application period
-  const [applicationStartDate, setApplicationStartDate] = useState<Date>();
-  const [applicationEndDate, setApplicationEndDate] = useState<Date>();
+  // Set default application range: today to 5 days from now
+  const today = startOfDay(new Date());
+  const defaultApplicationRange = {
+    from: today,
+    to: addDays(today, 5),
+  };
+  const [applicationRange, setApplicationRange] = useState<
+    DateRange | undefined
+  >(defaultApplicationRange);
   const [applicationDateError, setApplicationDateError] = useState<string>("");
 
   // Add state for budget error
   const [budgetError, setBudgetError] = useState<string>("");
 
+  // Set default campaign range: one day after application end to 2 weeks after that
+  const [campaignRange, setCampaignRange] = useState<DateRange | undefined>({
+    from: addDays(defaultApplicationRange.to!, 1),
+    to: addDays(defaultApplicationRange.to!, 14),
+  });
+  // Update campaign range when application range changes
+  useEffect(() => {
+    if (applicationRange?.to) {
+      setCampaignRange({
+        from: addDays(applicationRange.to, 1),
+        to: addDays(applicationRange.to, 14),
+      });
+    }
+  }, [applicationRange?.to]);
+
   useEffect(() => {
     setCampaignId(nanoid());
   }, []);
-
-  // Generate a unique campaign ID when component mounts
-  useEffect(() => {
-    const fetchUserId = async () => {
-      if (publicKey) {
-        const userId = await draftStorage.getCurrentUserId();
-
-        setTwitterId(userId || "");
-      }
-    };
-
-    fetchUserId();
-  }, [publicKey]);
 
   // Calculate form progress based on active tab
   useEffect(() => {
@@ -281,16 +283,6 @@ export default function CreateCampaignPage() {
         break;
     }
   }, [activeTab]);
-
-  // Redirect if not connected
-  useEffect(() => {
-    if (!connected) {
-      // We'll show a warning in the UI instead of redirecting
-      console.warn(
-        "Wallet not connected. User needs to connect to create a campaign."
-      );
-    }
-  }, [connected, router]);
 
   const handleAddTag = () => {
     if (newTag && !campaignTags.includes(newTag)) {
@@ -346,68 +338,61 @@ export default function CreateCampaignPage() {
       setApplicationDateError("Please enter a campaign description.");
       return;
     }
-    if (!startDate || !endDate) {
+    if (!campaignRange?.from || !campaignRange?.to) {
       setApplicationDateError(
         "Please select both campaign start and end dates."
       );
       return;
     }
-    if (!applicationStartDate || !applicationEndDate) {
+    if (!applicationRange?.from || !applicationRange?.to) {
       setApplicationDateError(
         "Please select both application start and end dates."
       );
       return;
     }
-    if (applicationStartDate >= applicationEndDate) {
+    if (applicationRange?.from >= applicationRange?.to) {
       setApplicationDateError(
         "Application start must be before application end."
       );
       return;
     }
-    if (applicationEndDate > startDate) {
+    if (applicationRange?.to > campaignRange?.to) {
       setApplicationDateError(
-        "Application period must end before or on campaign start date."
+        "Application period must end before or on campaign end date."
       );
       return;
     }
-    if (applicationStartDate >= startDate) {
+    if (applicationRange?.from >= campaignRange?.from) {
       setApplicationDateError(
         "Application period must start before campaign start date."
       );
       return;
     }
-    if (startDate >= endDate) {
+    if (campaignRange?.from >= campaignRange?.to) {
       setApplicationDateError(
         "Campaign start must be before campaign end date."
       );
       return;
     }
     const now = new Date();
-    if (getDateOnly(applicationStartDate) < getDateOnly(now)) {
+    if (getDateOnly(applicationRange?.from) < getDateOnly(now)) {
       setApplicationDateError("Application start must be today or later.");
       return;
     }
     setApplicationDateError("");
-  }, [
-    campaignName,
-    campaignDescription,
-    startDate,
-    endDate,
-    applicationStartDate,
-    applicationEndDate,
-  ]);
+  }, [campaignName, campaignDescription, campaignRange, applicationRange]);
 
   const validateBasicsTab = () => {
     if (!campaignName.trim()) return false;
     if (!campaignDescription.trim()) return false;
-    if (!startDate || !endDate) return false;
-    if (!applicationStartDate || !applicationEndDate) return false;
-    if (applicationStartDate >= applicationEndDate) return false;
-    if (applicationEndDate > startDate) return false; // allow ==
-    if (applicationStartDate >= startDate) return false;
-    if (startDate >= endDate) return false;
+    if (!campaignRange?.from || !campaignRange?.to) return false;
+    if (!applicationRange?.from || !applicationRange?.to) return false;
+    if (applicationRange?.from >= applicationRange?.to) return false;
+    if (applicationRange?.to > campaignRange?.to) return false; // allow ==
+    if (applicationRange?.from >= campaignRange?.from) return false;
+    if (campaignRange?.from >= campaignRange?.to) return false;
     const now = new Date();
-    if (getDateOnly(applicationStartDate) < getDateOnly(now)) return false;
+    if (getDateOnly(applicationRange?.from) < getDateOnly(now)) return false;
     return true;
   };
 
@@ -484,32 +469,22 @@ export default function CreateCampaignPage() {
       toast.error(budgetError);
       return;
     }
-    if (!connected || !publicKey) {
-      toast.error("Please connect your wallet to create a campaign.");
-      return;
-    }
     if (!currentTeamId) {
       toast.error("Please select a team before creating a campaign.");
       return;
     }
-    if (!twitterId || !campaignId) {
-      toast.error("Missing Twitter ID or campaign ID.");
+    if (!campaignId) {
+      toast.error("Missing campaign ID.");
       return;
     }
     setIsSubmitting(true);
     try {
-      const startUnixTime = startDate
-        ? Math.floor(startDate.getTime())
+      const startUnixTime = campaignRange?.from
+        ? Math.floor(campaignRange.from.getTime())
         : Math.floor(Date.now());
-      const endUnixTime = endDate
-        ? Math.floor(endDate.getTime())
+      const endUnixTime = campaignRange?.to
+        ? Math.floor(campaignRange.to.getTime())
         : Math.floor(Date.now()) + 30 * 24 * 60 * 60; // Default 30 days
-
-      const brandTokenAccount = getAssociatedTokenAddressSync(
-        USDCMINT,
-        publicKey,
-        true
-      );
 
       // Convert budget to USDC format (6 decimals)
       const totalBudget = campaignBudget * 1_000_000; // USDC has 6 decimals
@@ -520,7 +495,7 @@ export default function CreateCampaignPage() {
       if (campaignType === "bounty") {
         // For bounty campaigns, use prizes instead of base fee + performance bonus
         campaignData = {
-          ownerId: twitterId,
+          ownerId: currentTeamId,
           campaignId,
           name: campaignName,
           description: campaignDescription,
@@ -557,14 +532,14 @@ export default function CreateCampaignPage() {
             ? allowedContentTypes
             : undefined,
           applicationStartDate:
-            applicationStartDate?.getTime().toString() || "",
-          applicationEndDate: applicationEndDate?.getTime().toString() || "",
+            applicationRange?.from?.getTime().toString() || "",
+          applicationEndDate: applicationRange?.to?.getTime().toString() || "",
           teamId: currentTeamId,
         } as CreateCampaignData;
       } else {
         // For approval and open campaigns, use the existing structure
         campaignData = {
-          ownerId: twitterId,
+          ownerId: currentTeamId,
           campaignId,
           name: campaignName,
           description: campaignDescription,
@@ -603,18 +578,17 @@ export default function CreateCampaignPage() {
             ? allowedContentTypes
             : undefined,
           applicationStartDate:
-            applicationStartDate?.getTime().toString() || "",
-          applicationEndDate: applicationEndDate?.getTime().toString() || "",
+            applicationRange?.from?.getTime().toString() || "",
+          applicationEndDate: applicationRange?.to?.getTime().toString() || "",
           teamId: currentTeamId,
         } as CreateCampaignData;
       }
 
       // Create campaign with escrow using the hook
       const result = await createCampaignWithEscrow({
-        twitterId,
+        twitterId: currentTeamId,
         campaignData,
         usdcMint: USDCMINT,
-        brandTokenAccount: brandTokenAccount,
       });
 
       if (result.signature) {
@@ -643,20 +617,19 @@ export default function CreateCampaignPage() {
       setTimeout(() => {
         const campaignDetails = {
           campaignId,
-          twitterId,
+          ownerId: currentTeamId,
           name: campaignName,
           description: campaignDescription,
           contentGuidelines,
           budget: campaignBudget,
-          startDate,
-          endDate,
+          startDate: campaignRange?.from,
+          endDate: campaignRange?.to,
           tags: campaignTags,
           type: campaignType,
           maxCreators,
-          brandWallet: publicKey?.toString(),
           createdAt: new Date().toISOString(),
-          applicationStartDate,
-          applicationEndDate,
+          applicationStartDate: applicationRange?.from,
+          applicationEndDate: applicationRange?.to,
         };
 
         // Add payment structure based on campaign type
@@ -740,18 +713,6 @@ export default function CreateCampaignPage() {
           your brand
         </p>
       </div>
-      {!connected && (
-        <div className="mb-8 p-4 border border-amber-600/30 bg-amber-900/20 rounded-lg flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 text-amber-500 mt-0.5 flex-shrink-0" />
-          <div>
-            <h3 className="font-medium text-amber-500">Wallet Not Connected</h3>
-            <p className="text-amber-400/80 mt-1">
-              You need to connect your wallet to create a campaign. All campaign
-              data will be stored on the blockchain.
-            </p>
-          </div>
-        </div>
-      )}
       {tabIndicator}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid grid-cols-4 mb-6 bg-neutral-900 p-1 rounded-xl">
@@ -891,7 +852,8 @@ export default function CreateCampaignPage() {
                   </div>
                 )}
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Budget Input */}
                 <div className="space-y-2">
                   <Label htmlFor="campaign-budget" className="text-neutral-300">
                     Total Campaign Budget (USDC)
@@ -911,253 +873,87 @@ export default function CreateCampaignPage() {
                     />
                   </div>
                 </div>
-
+                {/* Application Period Range Picker */}
+                <div className="space-y-2">
+                  <Label className="text-neutral-300">
+                    Application Period <span className="text-red-500">* </span>
+                  </Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal bg-neutral-900 border-neutral-700 text-white hover:bg-neutral-800",
+                          !applicationRange?.from &&
+                            !applicationRange?.to &&
+                            "text-neutral-500"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4 text-blue-400" />
+                        {applicationRange?.from && applicationRange?.to
+                          ? `${format(applicationRange.from, "PPP")} - ${format(applicationRange.to, "PPP")}`
+                          : "Select application period"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0 bg-neutral-900 border border-neutral-700">
+                      <Calendar
+                        mode="range"
+                        selected={applicationRange}
+                        onSelect={setApplicationRange}
+                        numberOfMonths={2}
+                        initialFocus
+                        className="bg-neutral-900 text-white"
+                        disabled={(date) =>
+                          date < new Date(new Date().setHours(0, 0, 0, 0))
+                        }
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+                {/* Campaign Duration Range Picker */}
                 <div className="space-y-2">
                   <Label className="text-neutral-300">
                     Campaign Duration <span className="text-red-500">* </span>
                   </Label>
-
-                  <div className="flex gap-2">
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className={cn(
-                            "w-full justify-start text-left font-normal bg-neutral-900 border-neutral-700 text-white hover:bg-neutral-800",
-                            !startDate && "text-neutral-500"
-                          )}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4 text-blue-400" />
-                          {startDate
-                            ? format(startDate, "PPP")
-                            : "Select start date"}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 bg-neutral-900 border border-neutral-700">
-                        <Calendar
-                          mode="single"
-                          selected={startDate}
-                          onSelect={setStartDate}
-                          initialFocus
-                          className="bg-neutral-900 text-white"
-                        />
-                      </PopoverContent>
-                    </Popover>
-
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className={cn(
-                            "w-full justify-start text-left font-normal bg-neutral-900 border-neutral-700 text-white hover:bg-neutral-800",
-                            !endDate && "text-neutral-500"
-                          )}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4 text-blue-400" />
-                          {endDate ? format(endDate, "PPP") : "Select end date"}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 bg-neutral-900 border border-neutral-700">
-                        <Calendar
-                          mode="single"
-                          selected={endDate}
-                          onSelect={setEndDate}
-                          initialFocus
-                          className="bg-neutral-900 text-white"
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </div>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal bg-neutral-900 border-neutral-700 text-white hover:bg-neutral-800",
+                          !campaignRange?.from &&
+                            !campaignRange?.to &&
+                            "text-neutral-500"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4 text-blue-400" />
+                        {campaignRange?.from && campaignRange?.to
+                          ? `${format(campaignRange.from, "PPP")} - ${format(campaignRange.to, "PPP")}`
+                          : "Select campaign date range"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0 bg-neutral-900 border border-neutral-700">
+                      <Calendar
+                        mode="range"
+                        selected={campaignRange}
+                        onSelect={setCampaignRange}
+                        numberOfMonths={2}
+                        initialFocus
+                        className="bg-neutral-900 text-white"
+                        disabled={(date) =>
+                          date < new Date(new Date().setHours(0, 0, 0, 0))
+                        }
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
-              <div className="space-y-3 border border-neutral-800 rounded-xl p-4 mt-4 bg-neutral-900/50">
-                <Label className="text-base font-medium block text-white">
-                  Campaign Type
-                </Label>
-
-                <RadioGroup
-                  defaultValue={campaignType}
-                  onValueChange={(value) =>
-                    setCampaignType(value as CampaignType)
-                  }
-                  className="space-y-4"
-                >
-                  <div className="flex items-start space-x-3">
-                    <div className="flex items-center h-5">
-                      <RadioGroupItem
-                        value="bounty"
-                        id="bounty"
-                        className="border-blue-400 text-blue-400"
-                      />
-                    </div>
-                    <div>
-                      <Label
-                        htmlFor="bounty"
-                        className="font-medium text-white mb-1 block"
-                      >
-                        Open Campaign (Bounty, Create a Prize Category )
-                      </Label>
-                      <p className="text-sm text-neutral-400">
-                        Any eligible creator can join and compete for ranked
-                        prizes. At the end of the campaign, the best performing
-                        content wins the top rewards you set.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start space-x-3">
-                    <div className="flex items-center h-5">
-                      <RadioGroupItem
-                        value="open"
-                        id="open"
-                        className="border-blue-400 text-blue-400"
-                      />
-                    </div>
-                    <div>
-                      <Label
-                        htmlFor="open"
-                        className="font-medium text-white mb-1 block"
-                      >
-                        Open Campaign (Bounty, Pay Per Performance)
-                      </Label>
-                      <p className="text-sm text-neutral-400">
-                        Any eligible creator can join and earn ongoing rewards
-                        based on their engagement. Payouts are made
-                        automatically as performance milestones are reached, up
-                        to your set limits.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start space-x-3">
-                    <div className="flex items-center h-5">
-                      <RadioGroupItem
-                        value="approval"
-                        id="approval"
-                        className="border-blue-400 text-blue-400"
-                      />
-                    </div>
-                    <div>
-                      <Label
-                        htmlFor="approval"
-                        className="font-medium text-white mb-1 block"
-                      >
-                        Approval-based Campaign
-                      </Label>
-                      <p className="text-sm text-neutral-400">
-                        Creators must apply and be approved before
-                        participating. This campaign type is ideal for curated
-                        selection, brand control, and quality assurance. Only
-                        approved creators can earn rewards, and you have full
-                        control over who participates and how content is
-                        reviewed and approved.
-                      </p>
-                    </div>
-                  </div>
-                </RadioGroup>
-
-                {/* {(campaignType === "approval" || campaignType === "bounty") && ( */}
-                <div className="mt-4 space-y-2">
-                  <div className="flex justify-between items-center">
-                    <Label htmlFor="max-creators" className="text-neutral-300">
-                      Maximum Number of Creators
-                    </Label>
-                    <span className="text-sm font-medium text-blue-400">
-                      {maxCreators}
-                    </span>
-                  </div>
-                  <Slider
-                    id="max-creators"
-                    value={[maxCreators]}
-                    min={1}
-                    max={100}
-                    step={1}
-                    onValueChange={(values) => setMaxCreators(values[0])}
-                    className="py-2"
-                  />
-                  <p className="text-sm text-neutral-400">
-                    Set a limit to control your budget. At max performance
-                    payout, this could cost up to{" "}
-                    <span className="font-medium text-blue-400">
-                      ${(baseFee + maxBonus) * maxCreators} USDC
-                    </span>
-                  </p>
+              {applicationDateError && (
+                <div className="text-sm text-red-400 mt-1 flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4" />
+                  {applicationDateError}
                 </div>
-              </div>
-
-              <div className="mt-4 space-y-4 border-t border-neutral-700 pt-4">
-                <div className="space-y-2">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="space-y-2">
-                      <Label className=" text-neutral-400">
-                        Application Opens
-                      </Label>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant="outline"
-                            className={cn(
-                              "w-full justify-start text-left font-normal bg-neutral-900 border-neutral-700 text-white hover:bg-neutral-800",
-                              !applicationStartDate && "text-neutral-500"
-                            )}
-                          >
-                            <CalendarIcon className="mr-2 h-4 w-4 text-blue-400" />
-                            {applicationStartDate
-                              ? format(applicationStartDate, "PPP")
-                              : "Select start date"}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0 bg-neutral-900 border border-neutral-700">
-                          <Calendar
-                            mode="single"
-                            selected={applicationStartDate}
-                            onSelect={setApplicationStartDate}
-                            initialFocus
-                            className="bg-neutral-900 text-white"
-                          />
-                        </PopoverContent>
-                      </Popover>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label className="text-lg text-neutral-400">
-                        Application Closes
-                      </Label>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant="outline"
-                            className={cn(
-                              "w-full justify-start text-left font-normal bg-neutral-900 border-neutral-700 text-white hover:bg-neutral-800",
-                              !applicationEndDate && "text-neutral-500"
-                            )}
-                          >
-                            <CalendarIcon className="mr-2 h-4 w-4 text-blue-400" />
-                            {applicationEndDate
-                              ? format(applicationEndDate, "PPP")
-                              : "Select end date"}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0 bg-neutral-900 border border-neutral-700">
-                          <Calendar
-                            mode="single"
-                            selected={applicationEndDate}
-                            onSelect={setApplicationEndDate}
-                            initialFocus
-                            className="bg-neutral-900 text-white"
-                          />
-                        </PopoverContent>
-                      </Popover>
-                    </div>
-                  </div>
-                  {applicationDateError && (
-                    <div className="text-sm text-red-400 mt-1 flex items-center gap-2">
-                      <AlertCircle className="h-4 w-4" />
-                      {applicationDateError}
-                    </div>
-                  )}
-                </div>
-              </div>
+              )}
             </CardContent>
 
             <CardContent>
@@ -1197,7 +993,7 @@ export default function CreateCampaignPage() {
                 <Button
                   onClick={handleNext}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-medium w-full"
-                  disabled={!validateBasicsTab() || !connected}
+                  disabled={!validateBasicsTab()}
                 >
                   Next: Payment Structure
                   <ArrowRight className="ml-2 h-4 w-4" />
@@ -1585,7 +1381,6 @@ export default function CreateCampaignPage() {
               <Button
                 onClick={handleNext}
                 className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
-                disabled={!connected}
               >
                 Next: Creator Targeting
                 <ArrowRight className="ml-2 h-4 w-4" />
@@ -1777,7 +1572,6 @@ export default function CreateCampaignPage() {
               <Button
                 onClick={handleNext}
                 className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
-                disabled={!connected}
               >
                 Next: Terms & Conditions
                 <ArrowRight className="ml-2 h-4 w-4" />
@@ -1998,7 +1792,7 @@ export default function CreateCampaignPage() {
                 </Button>
                 <Button
                   onClick={() => setShowConfirmDialog(true)}
-                  disabled={isSubmitting || !connected}
+                  disabled={isSubmitting}
                   className="bg-blue-600 hover:bg-blue-700 text-white"
                 >
                   {isSubmitting ? (
@@ -2011,13 +1805,6 @@ export default function CreateCampaignPage() {
                   )}
                 </Button>
               </div>
-
-              {!connected && (
-                <div className="flex items-center justify-center p-3 bg-neutral-900 border border-neutral-800 rounded-xl text-amber-400 text-sm gap-2">
-                  <AlertCircle className="h-4 w-4" />
-                  <span>Please connect your wallet to create a campaign</span>
-                </div>
-              )}
             </CardFooter>
           </Card>
         </TabsContent>

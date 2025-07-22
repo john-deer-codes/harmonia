@@ -432,14 +432,14 @@ export function useCreateCampaignWithEscrow() {
       twitterId,
       campaignData,
       usdcMint,
-      brandTokenAccount,
+      // brandTokenAccount,
     }: {
       twitterId: string;
       campaignData: CreateCampaignData;
       usdcMint: PublicKey;
-      brandTokenAccount: PublicKey;
+      // brandTokenAccount: PublicKey;
     }) => {
-      if (!wallet) throw new Error("Wallet not connected");
+      // if (!wallet) throw new Error("Wallet not connected");
 
       try {
         // 1. Generate config hash from campaign details

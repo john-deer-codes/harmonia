@@ -527,10 +527,6 @@ export default function CampaignMarketplace() {
     campaignType: CampaignType,
     campaign?: Campaign
   ) => {
-    if (!connected) {
-      toast.error("Please connect your wallet to apply for campaigns");
-      return;
-    }
     const currentSocialAccount =
       getCurrentSocialAccount && getCurrentSocialAccount();
     if (!currentTeamId || !currentSocialAccount) {

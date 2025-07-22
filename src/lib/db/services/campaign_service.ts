@@ -12,6 +12,12 @@ import { v4 as uuidv4 } from "uuid";
 import { PaginatedResponse, PaginationOptions } from "./common";
 import type { ShareConfig } from "@/services/sharing/draft-access-service";
 import type { DraftAccessService } from "@/services/sharing/draft-access-service";
+import { createNotificationService } from "./notification_service";
+import type { PrismaNotificationService } from "./notification_service";
+import type {
+  NotificationType,
+  NotificationActor,
+} from "@/types/notifications";
 
 export interface CampaignFilters {
   // Owner filters - using team-based ownership
@@ -77,17 +83,22 @@ export class PrismaCampaignService {
   private prisma: PrismaClient;
   private draftAccessService?: DraftAccessService;
   private contentService: any;
+  private notificationService: PrismaNotificationService;
 
   constructor(
     prismaClient: PrismaClient,
     dependencies?: {
       draftAccessService?: DraftAccessService;
       contentService?: any;
+      notificationService?: PrismaNotificationService;
     }
   ) {
     this.prisma = prismaClient;
     this.draftAccessService = dependencies?.draftAccessService;
     this.contentService = dependencies?.contentService;
+    this.notificationService =
+      dependencies?.notificationService ||
+      createNotificationService(prismaClient);
     if (!this.contentService) throw new Error("contentService is required");
   }
 
@@ -101,7 +112,20 @@ export class PrismaCampaignService {
       // Validate team exists
       const team = await this.prisma.teams.findUnique({
         where: { id: data.ownerId }, // Interface uses ownerId but it's actually teamId
-        select: { id: true, name: true },
+        select: {
+          id: true,
+          name: true,
+          ownerSocialAccountId: true,
+          owner: {
+            select: {
+              userId: true,
+              displayName: true,
+              username: true,
+              provider: true,
+              profileImageUrl: true,
+            },
+          },
+        },
       });
 
       if (!team) {
@@ -168,6 +192,30 @@ export class PrismaCampaignService {
           updatedAt: now,
         },
       });
+
+      // Notify the creator (team owner user)
+      if (team.owner && team.owner.userId) {
+        await this.notificationService.createNotification({
+          userIds: [team.owner.userId],
+          type: "campaign_created",
+          title: `Campaign Created`,
+          content: `Your campaign <a href="/campaigns/${campaign.id}">${campaign.name}</a> has been created.`,
+          sourceId: campaign.id,
+          sourceType: "campaign",
+          teamId: team.id,
+          campaignId: campaign.id,
+          actor: {
+            socialAccountId: team.ownerSocialAccountId,
+            name: team.owner.displayName || team.name,
+            username: team.owner.username || "",
+            provider:
+              (team.owner
+                .provider as import("@/types/notifications").NotificationProvider) ||
+              ("system" as import("@/types/notifications").NotificationProvider),
+            profileImageUrl: team.owner.profileImageUrl || undefined,
+          },
+        });
+      }
 
       // TODO: Add notification service call
       console.log(`Campaign ${campaign.id} created successfully`);
@@ -450,6 +498,16 @@ export class PrismaCampaignService {
               select: {
                 name: true,
                 id: true,
+                ownerSocialAccountId: true,
+                owner: {
+                  select: {
+                    userId: true,
+                    displayName: true,
+                    username: true,
+                    provider: true,
+                    profileImageUrl: true,
+                  },
+                },
               },
             },
           },
@@ -472,10 +530,15 @@ export class PrismaCampaignService {
         const team = await tx.teams.findUnique({
           where: { id: data.teamId },
           select: {
+            id: true,
             name: true,
+            ownerSocialAccountId: true,
             owner: {
               select: {
+                userId: true,
+                displayName: true,
                 username: true,
+                provider: true,
                 profileImageUrl: true,
               },
             },
@@ -614,6 +677,35 @@ export class PrismaCampaignService {
           );
         }
 
+        // Notify campaign owner (creator) of new application
+        if (
+          campaign.owner &&
+          campaign.owner.owner &&
+          campaign.owner.owner.userId
+        ) {
+         
+          await this.notificationService.createNotification({
+            userIds: [campaign.owner.owner.userId],
+            type: "creator_joined",
+            title: `New Application Received`,
+            content: `A creator has applied to your campaign <a href="/campaigns/${campaign.id}">${campaign.name}</a>.`,
+            sourceId: campaign.id,
+            sourceType: "campaign",
+            teamId: campaign.owner.id,
+            campaignId: campaign.id,
+            actor: {
+              socialAccountId: team.ownerSocialAccountId,
+              name: team.owner?.displayName || team.name,
+              username: team.owner?.username || "",
+              provider:
+                (team.owner
+                  ?.provider as import("@/types/notifications").NotificationProvider) ||
+                ("system" as import("@/types/notifications").NotificationProvider),
+              profileImageUrl: team.owner?.profileImageUrl || undefined,
+            },
+          });
+        }
+
         // TODO: Create notification for campaign owner about new application
         console.log(
           `Stub: Create owner notification for campaign ${campaign.id}, new application from team ${team.name}`
@@ -651,7 +743,18 @@ export class PrismaCampaignService {
           include: {
             team: {
               select: {
+                id: true,
                 name: true,
+                ownerSocialAccountId: true,
+                owner: {
+                  select: {
+                    userId: true,
+                    displayName: true,
+                    username: true,
+                    provider: true,
+                    profileImageUrl: true,
+                  },
+                },
               },
             },
             socialAccount: {
@@ -672,6 +775,22 @@ export class PrismaCampaignService {
                 startDate: true,
                 campaignType: true,
                 baseFee: true,
+                owner: {
+                  select: {
+                    id: true,
+                    name: true,
+                    ownerSocialAccountId: true,
+                    owner: {
+                      select: {
+                        userId: true,
+                        displayName: true,
+                        username: true,
+                        provider: true,
+                        profileImageUrl: true,
+                      },
+                    },
+                  },
+                },
               },
             },
           },
@@ -777,6 +896,40 @@ export class PrismaCampaignService {
             },
           });
 
+          // Notify applicant creator
+          if (
+            application.team &&
+            application.team.owner &&
+            application.team.owner.userId
+          ) {
+            let contentLink = draft
+              ? ` <a href="/content/editor?content=${draft.id}">View Content</a>`
+              : "";
+            await this.notificationService.createNotification({
+              userIds: [application.team.owner.userId],
+              type: "campaign_verified",
+              title: `Application Approved`,
+              content: `Your application to campaign <a href="/campaigns/${application.campaign.id}">${application.campaign.name}</a> has been approved!${contentLink}`,
+              sourceId: application.campaign.id,
+              sourceType: "campaign",
+              teamId: application.team.id,
+              campaignId: application.campaign.id,
+              actor: {
+                socialAccountId: application.socialAccount.id,
+                name:
+                  application.socialAccount.displayName ||
+                  application.team.name,
+                username: application.socialAccount.username || "",
+                provider:
+                  (application.socialAccount
+                    .provider as import("@/types/notifications").NotificationProvider) ||
+                  ("system" as import("@/types/notifications").NotificationProvider),
+                profileImageUrl:
+                  application.socialAccount.profileImageUrl || undefined,
+              },
+            });
+          }
+
           // TODO: Create notification for approved application
           console.log(
             `Stub: Create approved notification for application ${data.applicationId}, team ${application.team.name}, campaign ${application.campaign.name}`
@@ -795,12 +948,67 @@ export class PrismaCampaignService {
           console.log(
             `Stub: Create rejected notification for application ${data.applicationId}, team ${application.team.name}, campaign ${application.campaign.name}, reason: ${data.rejectionReason || "No reason provided"}`
           );
+          // Notify applicant creator
+          if (
+            application.team &&
+            application.team.owner &&
+            application.team.owner.userId
+          ) {
+            await this.notificationService.createNotification({
+              userIds: [application.team.owner.userId],
+              type: "campaign_updated",
+              title: `Application Rejected`,
+              content: `Your application to campaign <a href="/campaigns/${application.campaign.id}">${application.campaign.name}</a> was rejected. Reason: ${data.rejectionReason || "No reason provided"}`,
+              sourceId: application.campaign.id,
+              sourceType: "campaign",
+              teamId: application.team.id,
+              campaignId: application.campaign.id,
+              actor: {
+                socialAccountId: application.socialAccount.id,
+                name:
+                  application.socialAccount.displayName ||
+                  application.team.name,
+                username: application.socialAccount.username || "",
+                provider:
+                  (application.socialAccount
+                    .provider as import("@/types/notifications").NotificationProvider) ||
+                  ("system" as import("@/types/notifications").NotificationProvider),
+                profileImageUrl:
+                  application.socialAccount.profileImageUrl || undefined,
+              },
+            });
+          }
         }
 
-        // TODO: Create notification for campaign owner about application review
-        console.log(
-          `Stub: Create owner notification for campaign ${application.campaign.id}, application ${data.status} by ${data.reviewedBy}`
-        );
+        // Notify campaign owner (creator) about application review
+        if (
+          application.campaign.owner &&
+          application.campaign.owner.owner &&
+          application.campaign.owner.owner.userId
+        ) {
+          await this.notificationService.createNotification({
+            userIds: [application.campaign.owner.owner.userId],
+            type: "campaign_updated",
+            title: `Application Reviewed`,
+            content: `An application for your campaign <a href="/campaigns/${application.campaign.id}">${application.campaign.name}</a> was ${data.status}.`,
+            sourceId: application.campaign.id,
+            sourceType: "campaign",
+            teamId: application.campaign.owner.id,
+            campaignId: application.campaign.id,
+            actor: {
+              socialAccountId: application.socialAccount.id,
+              name:
+                application.socialAccount.displayName || application.team.name,
+              username: application.socialAccount.username || "",
+              provider:
+                (application.socialAccount
+                  .provider as import("@/types/notifications").NotificationProvider) ||
+                ("system" as import("@/types/notifications").NotificationProvider),
+              profileImageUrl:
+                application.socialAccount.profileImageUrl || undefined,
+            },
+          });
+        }
 
         console.log(
           `Application ${data.applicationId} ${data.status} for team ${application.team.name} by ${application.socialAccount.displayName}`
@@ -1435,6 +1643,7 @@ export function createCampaignService(
   dependencies?: {
     draftAccessService?: DraftAccessService;
     contentService?: any;
+    notificationService?: PrismaNotificationService;
   }
 ) {
   const client = prismaClient || new PrismaClient();
