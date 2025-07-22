@@ -3,6 +3,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { ScheduledThread, ScheduledTweet } from "@/lib/db/schema";
+import { createNotificationService } from "@/lib/db/services/notification_service";
+import { createTeamService } from "@/lib/db/services/team-service";
+import type {
+  NotificationType,
+  NotificationActor,
+} from "@/types/notifications";
 export const dynamic = "force-dynamic";
 
 // GET /api/auctions/won/[id] - Get this auction won by the authenticated user
@@ -122,6 +128,9 @@ export async function PATCH(
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
+    const notificationService = createNotificationService();
+    const teamService = createTeamService();
+
     const body = await request.json();
     const {
       isSubmitted,
@@ -202,6 +211,57 @@ export async function PATCH(
       }
       sharedDraftUpdate.status = "active";
       draftUpdate.status = "pending_approval";
+      // Notify creator team owner
+      if (wonBid.creatorTeamId) {
+        const creatorTeam = await teamService.getTeamById(wonBid.creatorTeamId);
+        let creatorUserId: string | undefined = undefined;
+        let creatorActor: NotificationActor | undefined = undefined;
+        if (creatorTeam && creatorTeam.ownerSocialAccount) {
+          // Fetch userId from social_accounts table
+          const creatorOwnerAccount = await prismaDb.social_accounts.findUnique(
+            {
+              where: { id: creatorTeam.ownerSocialAccount.id },
+              select: {
+                userId: true,
+                id: true,
+                displayName: true,
+                username: true,
+                provider: true,
+                profileImageUrl: true,
+              },
+            }
+          );
+          creatorUserId = creatorOwnerAccount?.userId;
+          if (creatorOwnerAccount) {
+            creatorActor = {
+              socialAccountId: creatorOwnerAccount.id,
+              name: creatorOwnerAccount.displayName || "",
+              username: creatorOwnerAccount.username || "",
+              provider:
+                (creatorOwnerAccount.provider as NotificationActor["provider"]) ||
+                "system",
+              profileImageUrl: creatorOwnerAccount.profileImageUrl || undefined,
+            };
+          }
+        }
+        // Build shared draft link if available
+        let sharedDraftLink = "";
+        if (wonBid.sharedDraft?.accessToken) {
+          sharedDraftLink = ` <a href=\"/shared/${wonBid.sharedDraft.accessToken}\">View Submission</a>`;
+        }
+        if (creatorUserId) {
+          await notificationService.createNotification({
+            userIds: [creatorUserId],
+            type: "content_submitted",
+            title: "Content Submitted for Approval",
+            content: `Content for auction <a href=\"/auctions/${wonBid.auction?.id}\">${wonBid.auction?.title}</a> has been submitted for your review.${sharedDraftLink}`,
+            auctionId: wonBid.auction?.id,
+            slotId: wonBid.slot?.id,
+            teamId: wonBid.creatorTeamId,
+            actor: creatorActor,
+          });
+        }
+      }
     }
 
     // 2. Request revisions by creator team
@@ -244,6 +304,54 @@ export async function PATCH(
       }
       sharedDraftUpdate.status = "active";
       draftUpdate.status = "draft";
+      // Notify winner team owner
+      if (wonBid.winnerTeamId) {
+        const winnerTeam = await teamService.getTeamById(wonBid.winnerTeamId);
+        let winnerUserId: string | undefined = undefined;
+        let winnerActor: NotificationActor | undefined = undefined;
+        if (winnerTeam && winnerTeam.ownerSocialAccount) {
+          const winnerOwnerAccount = await prismaDb.social_accounts.findUnique({
+            where: { id: winnerTeam.ownerSocialAccount.id },
+            select: {
+              userId: true,
+              id: true,
+              displayName: true,
+              username: true,
+              provider: true,
+              profileImageUrl: true,
+            },
+          });
+          winnerUserId = winnerOwnerAccount?.userId;
+          if (winnerOwnerAccount) {
+            winnerActor = {
+              socialAccountId: winnerOwnerAccount.id,
+              name: winnerOwnerAccount.displayName || "",
+              username: winnerOwnerAccount.username || "",
+              provider:
+                (winnerOwnerAccount.provider as NotificationActor["provider"]) ||
+                "system",
+              profileImageUrl: winnerOwnerAccount.profileImageUrl || undefined,
+            };
+          }
+        }
+        // Build content editor link if available
+        let contentEditorLink = "";
+        if (wonBid.sharedDraft?.draftId) {
+          contentEditorLink = ` <a href=\"/content/editor?content=${wonBid.sharedDraft.draftId}\">View Content</a>`;
+        }
+        if (winnerUserId) {
+          await notificationService.createNotification({
+            userIds: [winnerUserId],
+            type: "revision_requested",
+            title: "Revision Requested",
+            content: `Your content for auction <a href=\"/auctions/${wonBid.auction?.id}\">${wonBid.auction?.title}</a> was sent back for revisions. Reason: ${rejectionReason || "No reason provided"}.${contentEditorLink}`,
+            auctionId: wonBid.auction?.id,
+            slotId: wonBid.slot?.id,
+            teamId: wonBid.winnerTeamId,
+            actor: winnerActor,
+          });
+        }
+      }
     }
 
     // 3. Approval by creator team
@@ -284,6 +392,54 @@ export async function PATCH(
       if (scheduledDateTime) draftUpdate.scheduledFor = scheduledDateTime;
 
       // TODO:Schedule the draft
+      // Notify winner team owner
+      if (wonBid.winnerTeamId) {
+        const winnerTeam = await teamService.getTeamById(wonBid.winnerTeamId);
+        let winnerUserId: string | undefined = undefined;
+        let winnerActor: NotificationActor | undefined = undefined;
+        if (winnerTeam && winnerTeam.ownerSocialAccount) {
+          const winnerOwnerAccount = await prismaDb.social_accounts.findUnique({
+            where: { id: winnerTeam.ownerSocialAccount.id },
+            select: {
+              userId: true,
+              id: true,
+              displayName: true,
+              username: true,
+              provider: true,
+              profileImageUrl: true,
+            },
+          });
+          winnerUserId = winnerOwnerAccount?.userId;
+          if (winnerOwnerAccount) {
+            winnerActor = {
+              socialAccountId: winnerOwnerAccount.id,
+              name: winnerOwnerAccount.displayName || "",
+              username: winnerOwnerAccount.username || "",
+              provider:
+                (winnerOwnerAccount.provider as NotificationActor["provider"]) ||
+                "system",
+              profileImageUrl: winnerOwnerAccount.profileImageUrl || undefined,
+            };
+          }
+        }
+        // Build content editor link if available
+        let contentEditorLink = "";
+        if (wonBid.sharedDraft?.draftId) {
+          contentEditorLink = ` <a href=\"/content/editor?content=${wonBid.sharedDraft.draftId}\">View Content</a>`;
+        }
+        if (winnerUserId) {
+          await notificationService.createNotification({
+            userIds: [winnerUserId],
+            type: "content_approved",
+            title: "Content Approved and Scheduled",
+            content: `Your content for auction <a href=\"/auctions/${wonBid.auction?.id}\">${wonBid.auction?.title}</a> has been approved and scheduled.${contentEditorLink}`,
+            auctionId: wonBid.auction?.id,
+            slotId: wonBid.slot?.id,
+            teamId: wonBid.winnerTeamId,
+            actor: winnerActor,
+          });
+        }
+      }
     }
 
     // TODO: Send notifications based on the action
@@ -310,14 +466,14 @@ export async function PATCH(
     // Update draft_team_posts if needed (status, scheduledFor, etc.)
     if (
       wonBid.sharedDraft?.draftId &&
-      teamId &&
+      wonBid.winnerTeamId &&
       Object.keys(draftUpdate).length > 0
     ) {
       await prismaDb.draft_team_posts.update({
         where: {
           draftId_teamId: {
             draftId: wonBid.sharedDraft.draftId,
-            teamId: teamId,
+            teamId: wonBid.winnerTeamId,
           },
         },
         data: draftUpdate,
