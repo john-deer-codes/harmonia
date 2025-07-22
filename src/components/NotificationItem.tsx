@@ -23,6 +23,12 @@ import {
   Users,
   Calendar,
   Crown,
+  ArrowUpDown,
+  X,
+  BarChart3,
+  DollarSign,
+  ShieldOff,
+  Edit,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -38,8 +44,11 @@ import {
   NotificationType,
   NotificationProvider,
   providerConfig,
+  notificationTypeToIconMap,
+  NotificationIconType,
 } from "@/types/notifications";
 import DOMPurify from "dompurify";
+import { useMemo } from "react";
 
 interface NotificationItemProps {
   notification: Notification;
@@ -50,29 +59,46 @@ interface NotificationItemProps {
   showEngagementStats?: boolean;
 }
 
-// Type icons mapping
-const typeIcons = {
+// Icon mapping for NotificationIconType
+const iconComponents: Record<NotificationIconType, React.ComponentType<any>> = {
+  content: Eye,
+  submit: ArrowUpDown,
+  approve: CheckCircle2,
+  reject: X,
+  publish: Calendar,
+  metrics: BarChart3,
+  cancel: Trash2,
   mention: MessageSquare,
   like: Heart,
   comment: MessageSquare,
-  share: Repeat2,
+  share: Share,
   follow: UserPlus,
   repost: Repeat2,
-  view: Eye,
-  click: Eye,
-  campaign_approved: CheckCircle2,
-  campaign_rejected: Circle,
-  campaign_completed: Target,
-  content_approved: CheckCircle2,
-  content_rejected: Circle,
-  content_scheduled: Calendar,
-  auction_won: Crown,
-  auction_outbid: Flag,
-  team_invited: Users,
-  team_joined: Users,
-  team_role_changed: Users,
-  system_update: Circle,
-  system_maintenance: Circle,
+  account: User,
+  verify: CheckCircle2,
+  admin: Users,
+  creator: Crown,
+  campaign: Target,
+  update: Circle,
+  payment: DollarSign,
+  bonus: Star,
+  funds: DollarSign,
+  dispute: Flag,
+  resolution: CheckCircle2,
+  slot: Calendar,
+  auction: Crown,
+  activate: Circle,
+  bid: ArrowUpDown,
+  outbid: Flag,
+  ended: Circle,
+  won: Crown,
+  deliver: Share,
+  confirm: CheckCircle2,
+  revision: Edit,
+  complete: CheckCircle2,
+  system: Circle,
+  security: ShieldOff,
+  default: Circle,
 };
 
 // Type colors with enhanced blue theme
@@ -134,11 +160,11 @@ export const NotificationItem = ({
   const provider = (notification.provider ?? "system") as NotificationProvider;
   const providerInfo = providerConfig[provider];
 
-  // Get type icon and color
-  const TypeIcon =
-    notification.type in typeIcons
-      ? typeIcons[notification.type as keyof typeof typeIcons]
-      : Circle;
+  // Get icon by notification type using notificationTypeToIconMap
+  const iconType: NotificationIconType =
+    notificationTypeToIconMap[notification.type as NotificationType] ||
+    "default";
+  const TypeIcon = iconComponents[iconType] || Circle;
   const typeColor =
     notification.type in typeColors
       ? typeColors[notification.type as keyof typeof typeColors]
@@ -177,6 +203,22 @@ export const NotificationItem = ({
     });
   }
 
+  // Ensure all links in notification content open in a new tab
+  const processedContent = useMemo(() => {
+    if (!notification.content) return "";
+    // Sanitize first
+    let html = DOMPurify.sanitize(notification.content);
+    // Replace <a ...> with <a ... target="_blank" rel="noopener noreferrer">
+    html = html.replace(/<a\b([^>]*)>/gi, (match, attrs) => {
+      // If already has target or rel, replace them
+      let newAttrs = attrs
+        .replace(/target=(["'])[^"']*\1/gi, "")
+        .replace(/rel=(["'])[^"']*\1/gi, "");
+      return `<a${newAttrs} target="_blank" rel="noopener noreferrer">`;
+    });
+    return html;
+  }, [notification.content]);
+
   return (
     <motion.div
       layout
@@ -206,34 +248,29 @@ export const NotificationItem = ({
               </div>
             )}
 
-            {/* Enhanced provider badge */}
-            {providerInfo && (
-              <div
-                className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-lg border-2 border-black"
-                style={{ backgroundColor: providerInfo.color }}
-              >
-                {providerInfo.icon}
-              </div>
-            )}
-
-            {/* Type indicator */}
-            <div
-              className={cn(
-                "absolute -top-1 -left-1 w-5 h-5 rounded-full flex items-center justify-center shadow-lg border-2 border-black",
-                !notification.isRead ? "bg-[#1D9BF0]" : "bg-neutral-700"
-              )}
-            >
-              <TypeIcon
-                className={cn(
-                  "h-3 w-3",
-                  !notification.isRead ? "text-white" : typeColor
-                )}
-              />
+            {/* Type badge (dynamic by notification type) */}
+            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center shadow-lg border-2 border-black bg-neutral-900">
+              <TypeIcon className={cn("h-4 w-4", typeColor)} />
             </div>
           </div>
 
           {/* Content */}
           <div className="flex-1 min-w-0">
+            {/* Actor info with enhanced styling - moved above title */}
+            {(actorName || actorUsername) && (
+              <div className="flex items-center gap-2 text-xs mb-1">
+                {actorName && (
+                  <span className="font-extrabold text-neutral-200 text-base">
+                    {actorName}
+                  </span>
+                )}
+                {actorUsername && (
+                  <span className="text-neutral-400 text-sm">
+                    @{actorUsername}
+                  </span>
+                )}
+              </div>
+            )}
             <div className="flex items-center gap-2 mb-2">
               {/* Title with enhanced styling */}
               <h3 className="font-semibold text-white text-sm truncate">
@@ -258,34 +295,26 @@ export const NotificationItem = ({
               </div>
             </div>
 
-            {/* Actor info with enhanced styling */}
-            {(actorName || actorUsername) && (
-              <div className="flex items-center gap-2 text-xs mb-2">
-                {actorName && (
-                  <span className="font-semibold text-neutral-200">
-                    {actorName}
-                  </span>
-                )}
-                {actorUsername && (
-                  <span className="font-mono text-[#1D9BF0] bg-[#1D9BF0]/10 border border-[#1D9BF0]/20 px-2.5 py-1 rounded-full backdrop-blur-sm">
-                    @{actorUsername}
-                  </span>
-                )}
-              </div>
-            )}
-
             {/* Content with better typography */}
             {notification.content ? (
-              <div
-                className="text-sm text-neutral-300 mb-3 line-clamp-2 notification-content-html leading-relaxed"
-                dangerouslySetInnerHTML={{
-                  __html: DOMPurify.sanitize(notification.content),
-                }}
-              />
+              <div className="mb-3">
+                <div className="rounded-lg bg-neutral-900 p-4 border border-neutral-800">
+                  <div
+                    className="text-sm text-neutral-300 notification-content-html leading-relaxed"
+                    dangerouslySetInnerHTML={{
+                      __html: processedContent,
+                    }}
+                  />
+                </div>
+              </div>
             ) : (
-              <p className="text-sm text-neutral-300 mb-3 line-clamp-2 leading-relaxed">
-                {notification.content}
-              </p>
+              <div className="mb-3">
+                <div className="rounded-lg bg-neutral-900 p-4 border border-neutral-800">
+                  <p className="text-sm text-neutral-300 notification-content-html leading-relaxed">
+                    {notification.content}
+                  </p>
+                </div>
+              </div>
             )}
 
             {/* Enhanced context tags */}

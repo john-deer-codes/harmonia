@@ -1,7 +1,7 @@
 // app/(dashboard)/notifications/page.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -39,6 +39,13 @@ import {
   providerConfig,
 } from "@/types/notifications";
 import { useUserAccount } from "@/components/editor/context/account";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 
 const NotificationsPage = () => {
   const router = useRouter();
@@ -98,6 +105,38 @@ const NotificationsPage = () => {
 
   // Track explicit filter clearing
   const [hasExplicitlyCleared, setHasExplicitlyCleared] = useState(false);
+
+  // Multi-select state
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const selectAllRef = useRef<HTMLInputElement>(null);
+
+  const handleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+  const handleSelectAll = () => {
+    if (selectedIds.length === notifications.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(notifications.map((n) => n.id));
+    }
+  };
+  const handleBulkDeleteSelected = () => {
+    if (selectedIds.length > 0 && confirm("Delete selected notifications?")) {
+      deleteNotification(selectedIds);
+      setSelectedIds([]);
+      setSelectMode(false);
+    }
+  };
+  const handleBulkMarkReadSelected = () => {
+    if (selectedIds.length > 0) {
+      toggleRead(selectedIds);
+      setSelectedIds([]);
+      setSelectMode(false);
+    }
+  };
 
   // Auto-select the user's current social account/platform/team when no filters present
   // useEffect(() => {
@@ -619,17 +658,31 @@ const NotificationsPage = () => {
               <CheckCircle className="mr-2 h-4 w-4" />
               Mark all read
             </Button>
-          </div>
-
-          <div className="flex items-center gap-2">
             <Button
-              onClick={() => markAllAsRead()}
-              variant="ghost"
+              onClick={() => setSelectMode((v) => !v)}
+              variant={selectMode ? "default" : "outline"}
               size="sm"
-              className="text-neutral-400 hover:text-white"
+              className={
+                selectMode
+                  ? "bg-blue-500 text-white"
+                  : "text-blue-400 border-blue-500"
+              }
             >
-              <MoreHorizontal className="h-4 w-4" />
+              {selectMode ? "Cancel" : "Select"}
             </Button>
+            {selectMode && (
+              <div className="flex items-center gap-2 ml-2">
+                <input
+                  ref={selectAllRef}
+                  type="checkbox"
+                  checked={selectedIds.length === notifications.length}
+                  onChange={handleSelectAll}
+                  className="accent-blue-500 w-5 h-5 rounded border border-neutral-700 bg-black"
+                  aria-label="Select all notifications"
+                />
+                <span className="text-xs text-neutral-400">All</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -665,29 +718,66 @@ const NotificationsPage = () => {
             )}
           </div>
         ) : (
-          <div className="bg-black/50 border border-neutral-800 rounded-xl overflow-hidden">
-            <div className="divide-y divide-neutral-800">
-              <AnimatePresence>
-                {notifications.map((notification, index) => (
-                  <motion.div
-                    key={notification.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -20 }}
-                    transition={{ duration: 0.2, delay: index * 0.02 }}
-                  >
-                    <NotificationItem
-                      notification={notification}
-                      onToggleRead={toggleRead}
-                      onTogglePin={togglePin}
-                      onToggleImportant={toggleImportant}
-                      onDelete={deleteNotification}
-                      showEngagementStats={true}
-                    />
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </div>
+          <div className="flex flex-col gap-4 py-2">
+            <AnimatePresence>
+              {notifications.map((notification, index) => (
+                <motion.div
+                  key={notification.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  transition={{ duration: 0.2, delay: index * 0.02 }}
+                >
+                  <div className="relative">
+                    {selectMode && (
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(notification.id)}
+                        onChange={() => handleSelect(notification.id)}
+                        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-5 h-5 accent-blue-500 border border-neutral-700 bg-black rounded focus:ring-2 focus:ring-blue-500"
+                        style={{ marginLeft: "-2.5rem" }}
+                        aria-label="Select notification"
+                      />
+                    )}
+                    <div className={selectMode ? "pl-8" : ""}>
+                      <NotificationItem
+                        notification={notification}
+                        onToggleRead={toggleRead}
+                        onTogglePin={togglePin}
+                        onToggleImportant={toggleImportant}
+                        onDelete={deleteNotification}
+                        showEngagementStats={true}
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        )}
+
+        {/* Bulk actions bar for selected notifications */}
+        {selectMode && selectedIds.length > 0 && (
+          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex gap-4 bg-black/80 border border-neutral-800 rounded-xl px-6 py-3 shadow-xl backdrop-blur-md">
+            <span className="text-sm text-neutral-200 font-medium">
+              {selectedIds.length} selected
+            </span>
+            <Button
+              onClick={handleBulkMarkReadSelected}
+              size="sm"
+              className="bg-blue-500 hover:bg-blue-600 text-white"
+            >
+              <CheckCircle className="mr-2 h-4 w-4" />
+              Mark as read
+            </Button>
+            <Button
+              onClick={handleBulkDeleteSelected}
+              size="sm"
+              className="bg-red-500 hover:bg-red-600 text-white"
+            >
+              <X className="mr-2 h-4 w-4" />
+              Delete
+            </Button>
           </div>
         )}
 
