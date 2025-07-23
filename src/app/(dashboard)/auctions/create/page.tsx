@@ -774,7 +774,7 @@ const CreatePremiumSlotAuction = () => {
         //TODO::
         toast.success(result.signature);
         // Redirect to the auction page
-        router.push("/slots");
+        router.push("/auctions");
       }
     } catch (err) {
       console.error("Error creating auction:", err);

@@ -47,7 +47,7 @@ const navigationItems = [
   {
     title: "Auctioned Slots",
     icon: BetweenHorizonalStartIcon,
-    href: "/slots",
+    href: "/auctions",
   },
   {
     title: "Campaigns",
