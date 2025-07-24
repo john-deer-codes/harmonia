@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback } from "react";
 import { DraftStatus, Content, ContentPost } from "@/types/drafts";
 import Image from "next/image";
 import { useUserAccount } from "./context/account";
-import { useTeam } from "./context/TeamContext";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
 
 interface ThreadPreviewProps {
@@ -22,7 +21,7 @@ export default function ThreadPreview({
 }: ThreadPreviewProps) {
   const { getCurrentDisplayName, getCurrentHandle, getAvatar, verifiedType } =
     useUserAccount();
-  const { selectedTeamId, teams } = useTeam();
+  const { selectedTeamId, teams } = useUserAccount();
   const [isMobileView, setIsMobileView] = useState(false);
 
   const getTeamName = () => {

@@ -11,14 +11,11 @@ import { Content, ContentMetadata, PlatformKey } from "@/types/drafts";
 import { v4 as uuidv4 } from "uuid";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 import { UserDetails, draftStorage } from "@/utils/localStorage";
-import { useTeam } from "./TeamContext";
+import { useUserAccount } from "./account";
 import { mapTabToTweetStatus, Tab } from "@/utils/tweetUtils";
 import { userPreferencesManager } from "@/utils/preferencesManager";
-import { useUserAccount } from "./account";
 import { toast } from "react-hot-toast";
 import { DraftStatus } from "@prisma/client";
-
-
 
 type EditorState = {
   isVisible: boolean;
@@ -94,7 +91,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     selectedTeamId,
     setSelectedTeamId,
     isTeamAdmin: checkIsTeamAdmin,
-  } = useTeam();
+  } = useUserAccount();
 
   // Get current social account for content creation
   const { getCurrentSocialAccount } = useUserAccount();

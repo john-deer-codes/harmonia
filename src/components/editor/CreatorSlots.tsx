@@ -3,9 +3,8 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import { useEditor } from "./context/Editor";
-import { useTeam } from "./context/TeamContext";
-import { Calendar, Clock, RefreshCw, User } from "lucide-react";
 import { useUserAccount } from "./context/account";
+import { Calendar, Clock, RefreshCw, User } from "lucide-react";
 import { Content } from "@/types/drafts";
 import { PublicKey } from "@solana/web3.js";
 
@@ -47,7 +46,7 @@ const CreatorSlots: React.FC = () => {
   } = useUserAccount();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { selectedTeamId } = useTeam();
+  const { selectedTeamId } = useUserAccount();
 
   const [isLoading, setIsLoading] = useState(true);
   const [slot, setSlot] = useState<

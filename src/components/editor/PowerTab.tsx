@@ -65,6 +65,7 @@ const ActionsMenu: React.FC = () => {
     useEditor();
   const [draftContent, setDraftContent] = useState<Content | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
 
   const toggleMenu = () => setIsExpanded(!isExpanded);
 
@@ -132,6 +133,38 @@ const ActionsMenu: React.FC = () => {
       return () => window.removeEventListener("keydown", handleKeyDown);
     }
   }, [isEmojiPickerOpen, closeEmojiPicker]);
+
+  useEffect(() => {
+    if (!isEmojiPickerOpen) return;
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        pickerRef.current &&
+        !pickerRef.current.contains(event.target as Node)
+      ) {
+        closeEmojiPicker();
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isEmojiPickerOpen, closeEmojiPicker]);
+
+  useEffect(() => {
+    if (!showPreview) return;
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        previewRef.current &&
+        !previewRef.current.contains(event.target as Node)
+      ) {
+        setShowPreview(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showPreview]);
 
   // Define actions with their handlers
   const actions = [
@@ -243,14 +276,17 @@ const ActionsMenu: React.FC = () => {
       {/* Emoji Picker Modal */}
       {isEmojiPickerOpen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
-          <div className="relative bg-gray-900 rounded-lg overflow-hidden shadow-xl">
+          <div
+            className="relative bg-gray-900 rounded-lg overflow-hidden shadow-xl"
+            ref={pickerRef}
+          >
             <button
               onClick={closeEmojiPicker}
               className="absolute top-2 right-2 z-10 p-1 bg-gray-700 hover:bg-gray-600 rounded-full transition-colors"
             >
               <X className="w-4 h-4 text-gray-300" />
             </button>
-            <div ref={pickerRef} className="emoji-mart-picker" />
+            <div className="emoji-mart-picker" />
           </div>
         </div>
       )}
@@ -261,7 +297,10 @@ const ActionsMenu: React.FC = () => {
         typeof draftContent === "object" &&
         "status" in draftContent && (
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="max-w-2xl w-full max-h-[90vh] overflow-hidden">
+            <div
+              className="max-w-2xl w-full max-h-[90vh] overflow-hidden"
+              ref={previewRef}
+            >
               <ThreadPreview
                 content={draftContent}
                 status={draftContent.status}

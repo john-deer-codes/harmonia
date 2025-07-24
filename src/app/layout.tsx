@@ -4,7 +4,6 @@ import { SolanaProvider } from "@/components/solana/solana-provider";
 import { UiLayout } from "@/components/ui/ui-layout";
 import { ReactQueryProvider } from "./react-query-provider";
 import { UserAccountProvider } from "@/components/editor/context/account";
-import { TeamProvider } from "@/components/editor/context/TeamContext";
 import { Metadata } from "next";
 import AppProviders from "./AppProviders";
 

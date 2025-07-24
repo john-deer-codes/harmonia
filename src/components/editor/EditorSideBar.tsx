@@ -18,7 +18,6 @@ import { useEditor } from "./context/Editor";
 import { SidebarItem } from "./SidebarItem";
 import EditorSideBarBottomOverlay from "./EditorSideBarBottomOverlay";
 import Link from "next/link";
-import { useTeam } from "./context/TeamContext";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 import {
   Tooltip,
@@ -74,7 +73,7 @@ export default function EditorSidebar() {
     setSelectedTeamId,
     isTeamAdmin,
     isLoadingSelectedTeam,
-  } = useTeam();
+  } = useUserAccount();
 
   // Multi-select state
   const [selectionMode, setSelectionMode] = useState(false);

@@ -13,7 +13,6 @@ import {
 import { ContentMetadata, Tag, Content } from "@/types/drafts";
 import { UnifiedChecklist } from "./UnifiedChecklist";
 import { cn } from "@/lib/utils";
-import { useTeam } from "./context/TeamContext";
 import { useUserAccount } from "./context/account";
 import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 import CreatorSlots from "./CreatorSlots";
@@ -132,7 +131,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
     saveDraft,
   } = useEditor();
 
-  const { selectedTeamId, isTeamAdmin, teams } = useTeam();
+  const { selectedTeamId, isTeamAdmin, teams } = useUserAccount();
   const { id: userId } = useUserAccount();
   const { syncStatus } = useDraftStorage();
 

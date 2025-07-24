@@ -1,12 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useTeam } from "../editor/context/TeamContext";
 import { useUserAccount } from "../editor/context/account";
 import { draftStorage } from "@/utils/localStorage";
 import { Content } from "@/types/drafts";
 
 export function TeamAutoSwitchDebug() {
-  const { selectedTeamId, teams } = useTeam();
+  const { selectedTeamId, teams } = useUserAccount();
   const { socialAccounts, id: userId } = useUserAccount();
   const [draftCounts, setDraftCounts] = useState({
     withTeam: 0,

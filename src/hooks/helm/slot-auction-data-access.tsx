@@ -11,7 +11,7 @@ import { useCluster } from "@/components/cluster/cluster-data-access";
 import { useHelmProgram } from "./helm-program-data-access";
 import { USDCMINT } from "@/utils/helm";
 import { nanoid } from "nanoid";
-import { useTeam } from "@/components/editor/context/TeamContext";
+import { useUserAccount } from "../../components/editor/context/account";
 
 // Define types for our domain model
 export type AuctionStatus = "active" | "ending-soon" | "ended" | "cancelled";
@@ -385,7 +385,7 @@ export function usePlaceBid() {
   const { program, programId } = useHelmProgram();
   const queryClient = useQueryClient();
   const { publicKey: wallet } = useWallet();
-  const { selectedTeamId } = useTeam();
+  const { selectedTeamId } = useUserAccount();
 
   return useMutation({
     mutationKey: ["helm", "place-bid", { cluster }],

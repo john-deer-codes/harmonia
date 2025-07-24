@@ -62,7 +62,6 @@ import React from "react";
 import TweetImageCard from "@/components/editor/TweetImageCard";
 import * as htmlToImage from "html-to-image";
 import { createRoot } from "react-dom/client";
-import { useTeam } from "@/components/editor/context/TeamContext";
 import { getMediaFile } from "@/lib/storage/indexedDB";
 import {
   IconBrandLinkedin,
@@ -646,6 +645,32 @@ function TwitterEditorContent() {
     // editorState.selectedDraftId,
   ]);
 
+  // Listen for openShareModal event from SidebarItem and open the share modal for the correct draft
+  useEffect(() => {
+    function handleOpenShareModal(event: CustomEvent) {
+      const { draftId } = event.detail || {};
+      if (!draftId) return;
+      // If the draft is not currently selected, select it first
+      if (editorState.selectedDraftId !== draftId) {
+        showEditor(draftId);
+        // Wait a tick for the editor to load, then open the modal
+        setTimeout(() => setShowShareModal(true), 150);
+      } else {
+        setShowShareModal(true);
+      }
+    }
+    window.addEventListener(
+      "openShareModal",
+      handleOpenShareModal as EventListener
+    );
+    return () => {
+      window.removeEventListener(
+        "openShareModal",
+        handleOpenShareModal as EventListener
+      );
+    };
+  }, [editorState.selectedDraftId, showEditor]);
+
   // Allow loading to complete for both authenticated and unauthenticated users
   if (isLoading) {
     return <LoadingState />;
@@ -822,12 +847,14 @@ function TwitterEditorContent() {
                     "p-1 transition-transform duration-200",
                     isCommentsVisible && "text-blue-500"
                   )}
+                  aria-label="Toggle comments"
                 >
-                  {isCommentsVisible ? (
-                    <X className="w-6 h-6" />
-                  ) : (
-                    <MessageCircle className="w-6 h-6" />
-                  )}
+                  <MessageCircle
+                    className={cn(
+                      "w-6 h-6",
+                      isCommentsVisible ? "text-blue-500" : "text-white"
+                    )}
+                  />
                 </button>
                 <button
                   onClick={toggleMetadataTab}
@@ -835,12 +862,14 @@ function TwitterEditorContent() {
                     "p-1 transition-transform duration-200",
                     isMetadataTabVisible && "text-blue-500"
                   )}
+                  aria-label="Toggle metadata"
                 >
-                  {isMetadataTabVisible ? (
-                    <X className="w-6 h-6" />
-                  ) : (
-                    <Info className="w-6 h-6" />
-                  )}
+                  <Info
+                    className={cn(
+                      "w-6 h-6",
+                      isMetadataTabVisible ? "text-blue-500" : "text-white"
+                    )}
+                  />
                 </button>
               </div>
             </div>
@@ -1089,13 +1118,19 @@ function TwitterEditorContent() {
               </div>
               <div className="flex px-2 justify-end">
                 <button
-                  className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full"
+                  className={cn(
+                    "transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full",
+                    isCommentsVisible && "text-blue-500"
+                  )}
                   onClick={toggleComments}
                   aria-label="Toggle comments"
                 >
                   <MessageCircle
                     size={16}
-                    className="md:block hidden sm:w-[18px] sm:h-[18px]"
+                    className={cn(
+                      "md:block hidden sm:w-[18px] sm:h-[18px]",
+                      isCommentsVisible ? "text-blue-500" : "text-white"
+                    )}
                   />
                 </button>{" "}
                 {/*  */}
@@ -1116,13 +1151,19 @@ function TwitterEditorContent() {
                 </button>{" "}
                 {/*  */}
                 <button
-                  className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full"
+                  className={cn(
+                    "transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full",
+                    isMetadataTabVisible && "text-blue-500"
+                  )}
                   onClick={toggleMetadataTab}
                   aria-label="Show metadata"
                 >
                   <Info
                     size={16}
-                    className="md:block hidden  sm:w-[18px] sm:h-[18px]"
+                    className={cn(
+                      "md:block hidden  sm:w-[18px] sm:h-[18px]",
+                      isMetadataTabVisible ? "text-blue-500" : "text-white"
+                    )}
                   />
                 </button>{" "}
               </div>

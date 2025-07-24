@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import { useEditor } from "./context/Editor";
-import { useTeam } from "./context/TeamContext";
+import { useUserAccount } from "./context/account";
 import {
   ArrowRight,
   Calendar,
@@ -13,7 +13,6 @@ import {
   RefreshCw,
   User,
 } from "lucide-react";
-import { useUserAccount } from "./context/account";
 import { Content } from "@/types/drafts";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 
@@ -41,7 +40,7 @@ const BrandCampaignSlots: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [waitingForApproval, setWaitingForApproval] = useState(false);
 
-  const { selectedTeamId } = useTeam();
+  const { selectedTeamId } = useUserAccount();
 
   const [isLoading, setIsLoading] = useState(true);
   const [campaignSlot, setCampaignSlot] = useState<

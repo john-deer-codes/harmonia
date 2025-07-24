@@ -1,17 +1,7 @@
 "use client";
-import { useTeam } from "../editor/context/TeamContext";
 import { useUserAccount } from "../editor/context/account";
 
 export function TeamSocialAccountDebug() {
-  const {
-    selectedTeamId,
-    teams,
-    getTeamName,
-    getTeamHandle,
-    getCurrentVerificationType,
-    getCurrentSubscriptionType,
-  } = useTeam();
-
   const {
     socialAccountTeamMemberships,
     socialAccounts,
@@ -35,9 +25,19 @@ export function TeamSocialAccountDebug() {
     return null;
   };
 
-  const selectedTeam = teams.find((t) => t.id === selectedTeamId);
-  const teamSocialAccount = selectedTeamId
-    ? getTeamSocialAccount(selectedTeamId)
+  // Find the selected team using currentTeamId
+  let selectedTeam = null;
+  if (currentTeamId && socialAccountTeamMemberships) {
+    for (const membership of socialAccountTeamMemberships) {
+      const team = membership.teams.find((t) => t.id === currentTeamId);
+      if (team) {
+        selectedTeam = team;
+        break;
+      }
+    }
+  }
+  const teamSocialAccount = selectedTeam
+    ? getTeamSocialAccount(selectedTeam.id)
     : null;
   const currentSocialAccount = getCurrentSocialAccount?.();
 
@@ -53,7 +53,7 @@ export function TeamSocialAccountDebug() {
           <h4 className="text-yellow-400 font-bold">Current Selection</h4>
           <div>
             Selected Team ID:{" "}
-            <span className="text-white">{selectedTeamId || "None"}</span>
+            <span className="text-white">{selectedTeam?.id || "None"}</span>
           </div>
           <div>
             Current Social Account ID:{" "}
@@ -71,20 +71,16 @@ export function TeamSocialAccountDebug() {
         <div className="bg-gray-800 p-2 rounded">
           <h4 className="text-blue-400 font-bold">Context Methods Return</h4>
           <div>
-            Team Name: <span className="text-white">{getTeamName()}</span>
+            Team Name: <span className="text-white">N/A</span>
           </div>
           <div>
-            Team Handle: <span className="text-white">{getTeamHandle()}</span>
+            Team Handle: <span className="text-white">N/A</span>
           </div>
           <div>
-            Verification:{" "}
-            <span className="text-white">
-              {getCurrentVerificationType() || "None"}
-            </span>
+            Verification: <span className="text-white">N/A</span>
           </div>
           <div>
-            Subscription:{" "}
-            <span className="text-white">{getCurrentSubscriptionType()}</span>
+            Subscription: <span className="text-white">N/A</span>
           </div>
         </div>
 
@@ -221,7 +217,7 @@ export function TeamSocialAccountDebug() {
                 {membership.teams.map((team) => (
                   <div key={team.id}>
                     {team.name} ({team.role}){" "}
-                    {team.id === selectedTeamId ? "← SELECTED" : ""}
+                    {team.id === selectedTeam?.id ? "← SELECTED" : ""}
                   </div>
                 ))}
               </div>
@@ -253,14 +249,9 @@ export function TeamSocialAccountDebug() {
         {/* Available Teams */}
         <div className="bg-gray-800 p-2 rounded">
           <h4 className="text-pink-400 font-bold">
-            Available Teams in Dropdown ({teams.length})
+            Available Teams in Dropdown (N/A)
           </h4>
-          {teams.map((team) => (
-            <div key={team.id} className="ml-2">
-              {team.name} ({team.role}){" "}
-              {team.id === selectedTeamId ? "← SELECTED" : ""}
-            </div>
-          ))}
+          <div className="text-red-400">No available teams data available.</div>
         </div>
       </div>
     </div>

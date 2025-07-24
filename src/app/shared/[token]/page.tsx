@@ -190,13 +190,20 @@ export default function SharedDraftPage() {
       /*
        * Transform backend draft response into the unified `Content` shape expected by
        * the rest of the editor & viewer components. Backend currently returns the
-       * posts array under `draft.content`, so we remap it to `posts`.
+       * posts array under `draft.content`, so we remap it to `posts` as an object keyed by platform.
+       * Also, filter out empty posts for the selected platform.
        */
+      const filteredContent: Record<string, any[]> = {};
+      for (const platform of Object.keys(data.draft.content || {})) {
+        filteredContent[platform] = (data.draft.content[platform] || []).filter(
+          (post: any) => post.content && post.content.trim() !== ""
+        );
+      }
       const unifiedDraft: Content = {
         id: data.draft.id,
         socialAccountId: data.author?.id || "",
         provider: data.draft.provider,
-        posts: data.draft.content[selectedPlatform] || [],
+        posts: filteredContent, // posts is an object with platform keys
         status: data.draft.status,
         slotId: data.draft.slot?.id,
         tags: data.draft.tags || [],
@@ -220,34 +227,33 @@ export default function SharedDraftPage() {
   };
 
   // When selectedPlatform changes, update draft.posts
-  useEffect(() => {
-    if (
-      sharedDraftData &&
-      sharedDraftData.draft &&
-      sharedDraftData.draft.content
-    ) {
-      setDraft((prev) =>
-        prev
-          ? {
-              ...prev,
-              posts: sharedDraftData.draft.content[selectedPlatform] || [],
-            }
-          : prev
-      );
-    }
-  }, [selectedPlatform, sharedDraftData]);
+  // useEffect(() => {
+  //   if (
+  //     sharedDraftData &&
+  //     sharedDraftData.draft &&
+  //     sharedDraftData.draft.content
+  //   ) {
+  //     setDraft((prev) =>
+  //       prev
+  //         ? {
+  //             ...prev,
+  //             posts: sharedDraftData.draft.content[selectedPlatform] || [],
+  //           }
+  //         : prev
+  //     );
+  //   }
+  // }, [selectedPlatform, sharedDraftData]);
 
-  // Fetch draft when component mounts
-  useEffect(() => {
-    if (params.token) {
-      fetchDraft();
-    }
-  }, []);
-
+  // Update contentRefs to match the number of posts for the selected platform
   useEffect(() => {
     let postCount = 1;
-    if (draft && Array.isArray(draft.posts)) {
-      postCount = draft.posts.length;
+    if (
+      draft &&
+      draft.posts &&
+      (draft.posts as Record<string, any[]>)[selectedPlatform]
+    ) {
+      postCount = (draft.posts as Record<string, any[]>)[selectedPlatform]
+        .length;
     }
     setContentRefs((refs) => {
       if (refs.length !== postCount) {
@@ -257,7 +263,14 @@ export default function SharedDraftPage() {
       }
       return refs;
     });
-  }, [draft]);
+  }, [draft, selectedPlatform]);
+
+  // Fetch draft when component mounts
+  useEffect(() => {
+    if (params.token) {
+      fetchDraft();
+    }
+  }, []);
 
   useEffect(() => {
     const handleSelection = () => {

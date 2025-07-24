@@ -109,7 +109,7 @@ Be concise but thorough. Use markdown in explanations if helpful, but ensure the
       );
     }
 
-    console.log(json);
+    // console.log(json);
 
     return NextResponse.json(json);
   } catch (err: any) {

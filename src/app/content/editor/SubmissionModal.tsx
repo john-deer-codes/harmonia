@@ -2,10 +2,9 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
-import { useTeam } from "@/components/editor/context/TeamContext";
+import { useUserAccount } from "@/components/editor/context/account";
 import { useEditor } from "@/components/editor/context/Editor";
 // import { hashThread, hashTweet } from "@/components/editor/utils";
-import { useUserAccount } from "@/components/editor/context/account";
 import { Content } from "@/types/drafts";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 import { DraftStatus } from "@prisma/client";
@@ -21,7 +20,7 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
   onClose,
   onProceed,
 }) => {
-  const { selectedTeamId } = useTeam();
+  const { selectedTeamId } = useUserAccount();
   const { id: userId } = useUserAccount();
   const { editorState, hideEditor, refreshSidebar, loadDraft, saveDraft } =
     useEditor();

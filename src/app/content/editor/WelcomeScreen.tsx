@@ -1,7 +1,7 @@
 "use client";
 
 import { useEditor } from "@/components/editor/context/Editor";
-import { useTeam } from "@/components/editor/context/TeamContext";
+import { useUserAccount } from "@/components/editor/context/account";
 import { draftStorage } from "@/utils/localStorage";
 import { PenSquare, Users } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -23,7 +23,7 @@ interface LatestDraft {
 
 export default function WelcomeScreen() {
   const { showEditor, selectedTeamId } = useEditor();
-  const { teams } = useTeam();
+  const { teams } = useUserAccount();
 
   const [isClient, setIsClient] = useState(false);
   const [isLoading, setIsLoading] = useState(true);

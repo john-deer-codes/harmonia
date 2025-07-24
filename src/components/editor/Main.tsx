@@ -51,7 +51,6 @@ import LinkedInInputBox from "./LinkedInInputBox";
 import TiktokInputBox from "./TiktokInputBox";
 import SubmissionModal from "@/app/content/editor/SubmissionModal";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
-import { useTeam } from "./context/TeamContext";
 import { WritingPromptBase } from "../WritingPrompt/WritingPromptBase";
 import { SyncStatus } from "../ui/SyncStatus";
 import { createHash } from "crypto";
@@ -160,7 +159,11 @@ export default function PlayGround({
     showEditor,
   } = useEditor();
 
-  const { selectedTeamId, isTeamAdmin, getCurrentSubscriptionType } = useTeam();
+  const {
+    selectedTeamId,
+    isTeamAdmin = () => false,
+    getCurrentSubscriptionType = () => "None",
+  } = useUserAccount();
 
   // Use our new storage hook
   const { syncStatus, triggerSync, forceSyncItem } = useDraftStorage();

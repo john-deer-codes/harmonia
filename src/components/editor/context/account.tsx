@@ -50,6 +50,13 @@ export interface SocialAccount {
   metadata: any;
 }
 
+export interface Team {
+  id: string;
+  name: string;
+  role: string;
+  subscriptionType: string;
+}
+
 export interface SocialAccountTeamMembership {
   socialAccount: SocialAccount;
   teams: {
@@ -115,6 +122,35 @@ export interface UserAccountType {
   getCurrentSubscriptionType?: () => string;
   darkMode: boolean;
   setDarkMode: (value: boolean) => void;
+  // ================== TEAM CONTEXT MERGE START ==================
+  // Team type
+  teams: Team[];
+  selectedTeamId: string | null;
+  setSelectedTeamId: (teamId: string | null) => void;
+  isLoadingSelectedTeam: boolean;
+  // Helper: isPersonalTeam
+  isPersonalTeam: (teamId: string) => boolean;
+  // Helper: getTeamSocialAccount
+  getTeamSocialAccount: (teamId: string) => SocialAccount | null;
+  // Helper: getTeamAvatar
+  getTeamAvatar: (teamId?: string | null) => JSX.Element;
+  // Helper: getTeamHandle
+  getTeamHandle: (teamId?: string | null) => string;
+  // Helper: getTeamName
+  getTeamName: (teamId?: string | null) => string;
+  // Helper: getTeamProfileImageUrl
+  getTeamProfileImageUrl: (teamId?: string | null) => string | null;
+  // Helper: isTeamAdmin
+  isTeamAdmin: (teamId: string) => boolean;
+  // Helper: getTeamSubscriptionType
+  getTeamSubscriptionType: () => string;
+  // Helper: getTeamVerificationType
+  getTeamVerificationType: () => string | null;
+  // Load initial selected team from preferences
+  // Sync with UserAccount context currentTeamId
+  // Custom setSelectedTeamId that syncs with UserAccount context
+  // Build teams list from team memberships
+  // ================== TEAM CONTEXT MERGE END ==================
 }
 
 // Define a separate type for state without the getAvatar function
@@ -222,89 +258,96 @@ export function UserAccountProvider({
         Date.now() - cachedDetails.cachedAt < ONE_DAY_MS
       ) {
         // Check if there's a mismatch in selected social account that might indicate stale cache
-        const selectedAccountId = localStorage.getItem(
-          "selectedSocialAccountId"
-        );
+        let selectedAccountId = localStorage.getItem("selectedSocialAccountId");
         const accountExists = cachedDetails.socialAccounts?.find(
           (account: any) =>
             account.id === selectedAccountId && account.provider !== "google"
         );
-
-        // If user has a selected account that doesn't exist in cache, refresh from API
-        if (selectedAccountId && !accountExists) {
-          console.log(
-            "Detected stale cache - selected account not found, refreshing from API"
-          );
-          // Skip cache and fetch fresh data
-        } else {
-          // Transform team memberships to social account format for new system
-          // For now, assign teams only to the first content account to avoid duplication
-          // Also deduplicate teams by team ID to prevent duplicate entries
+        // If user has a selected account that doesn't exist or is a Google account, pick the first non-Google account
+        if (!accountExists) {
           const firstContentAccount = cachedDetails.socialAccounts?.find(
             (account: any) => account.provider !== "google"
           );
-
-          // Deduplicate teams by team ID
-          const uniqueTeams =
-            cachedDetails.teamMemberships?.reduce(
-              (acc: any[], membership: any) => {
-                const existingTeam = acc.find(
-                  (team: any) => team.id === membership.team.id
-                );
-                if (!existingTeam) {
-                  acc.push({
-                    id: membership.team.id,
-                    name: membership.team.name,
-                    role: membership.role,
-                    joinedAt: new Date().toISOString(),
-                  });
-                }
-                return acc;
-              },
-              []
-            ) || [];
-
-          const socialAccountTeamMemberships = firstContentAccount
-            ? [
-                {
-                  socialAccount: firstContentAccount,
-                  teams: uniqueTeams,
-                },
-              ]
-            : [];
-
-          setUserAccount({
-            id: cachedDetails.id,
-            name: cachedDetails.name,
-            handle: `@${cachedDetails.handle}`,
-            profileImageUrl: cachedDetails.profileImageUrl,
-            verified: cachedDetails.verified,
-            verifiedType: cachedDetails.verifiedType,
-            email: cachedDetails.email,
-            emailVerified: cachedDetails.emailVerified,
-            walletAddress: cachedDetails.walletAddress,
-            timezone: cachedDetails.timezone,
-            contentPreferences: cachedDetails.contentPreferences,
-            teamMemberships: cachedDetails.teamMemberships || [],
-            socialAccounts: cachedDetails.socialAccounts || [],
-            socialAccountTeamMemberships,
-            currentSocialAccountId:
-              localStorage.getItem("selectedSocialAccountId") ||
-              cachedDetails.socialAccounts?.find(
-                (account) => account.provider !== "google"
-              )?.id,
-            currentTeamId: localStorage.getItem("selectedTeamId") ?? undefined,
-            followerCount: cachedDetails.followerCount,
-            engagementRate: cachedDetails.engagementRate,
-            subscriptionType: cachedDetails.subscriptionType,
-            isLoading: false,
-            darkMode,
-          });
-          if (cachedDetails?.id) {
-            await configStorage.setCurrentUserId(cachedDetails.id);
+          if (firstContentAccount) {
+            selectedAccountId = firstContentAccount.id;
+            if (typeof selectedAccountId === "string") {
+              localStorage.setItem(
+                "selectedSocialAccountId",
+                selectedAccountId
+              );
+            }
+          } else {
+            selectedAccountId = null;
+            localStorage.removeItem("selectedSocialAccountId");
           }
-          return;
         }
+
+        // Transform team memberships to social account format for new system
+        // For now, assign teams only to the first content account to avoid duplication
+        // Also deduplicate teams by team ID to prevent duplicate entries
+        const firstContentAccount = cachedDetails.socialAccounts?.find(
+          (account: any) => account.provider !== "google"
+        );
+
+        // Deduplicate teams by team ID
+        const uniqueTeams =
+          cachedDetails.teamMemberships?.reduce(
+            (acc: any[], membership: any) => {
+              const existingTeam = acc.find(
+                (team: any) => team.id === membership.team.id
+              );
+              if (!existingTeam) {
+                acc.push({
+                  id: membership.team.id,
+                  name: membership.team.name,
+                  role: membership.role,
+                  joinedAt: new Date().toISOString(),
+                });
+              }
+              return acc;
+            },
+            []
+          ) || [];
+
+        const socialAccountTeamMemberships = firstContentAccount
+          ? [
+              {
+                socialAccount: firstContentAccount,
+                teams: uniqueTeams,
+              },
+            ]
+          : [];
+
+        setUserAccount({
+          id: cachedDetails.id,
+          name: cachedDetails.name,
+          handle: `@${cachedDetails.handle}`,
+          profileImageUrl: cachedDetails.profileImageUrl,
+          verified: cachedDetails.verified,
+          verifiedType: cachedDetails.verifiedType,
+          email: cachedDetails.email,
+          emailVerified: cachedDetails.emailVerified,
+          walletAddress: cachedDetails.walletAddress,
+          timezone: cachedDetails.timezone,
+          contentPreferences: cachedDetails.contentPreferences,
+          teamMemberships: cachedDetails.teamMemberships || [],
+          socialAccounts: cachedDetails.socialAccounts || [],
+          socialAccountTeamMemberships,
+          currentSocialAccountId:
+            typeof selectedAccountId === "string"
+              ? selectedAccountId
+              : undefined,
+          currentTeamId: localStorage.getItem("selectedTeamId") ?? undefined,
+          followerCount: cachedDetails.followerCount,
+          engagementRate: cachedDetails.engagementRate,
+          subscriptionType: cachedDetails.subscriptionType,
+          isLoading: false,
+          darkMode,
+        });
+        if (cachedDetails?.id) {
+          await configStorage.setCurrentUserId(cachedDetails.id);
+        }
+        return;
       }
 
       // Cache expired, not found, or detected stale data - fetch from API
@@ -369,15 +412,32 @@ export function UserAccountProvider({
         }
       }
 
+      let selectedAccountId = localStorage.getItem("selectedSocialAccountId");
+      const accountExists = userDetails.socialAccounts?.find(
+        (account: any) =>
+          account.id === selectedAccountId && account.provider !== "google"
+      );
+      if (!accountExists) {
+        const firstContentAccount = userDetails.socialAccounts?.find(
+          (account: any) => account.provider !== "google"
+        );
+        if (firstContentAccount) {
+          selectedAccountId = firstContentAccount.id;
+          if (typeof selectedAccountId === "string") {
+            localStorage.setItem("selectedSocialAccountId", selectedAccountId);
+          }
+        } else {
+          selectedAccountId = null;
+          localStorage.removeItem("selectedSocialAccountId");
+        }
+      }
+
       setUserAccount({
         ...userDetails,
         handle: `@${userDetails.handle}`,
         socialAccountTeamMemberships,
         currentSocialAccountId:
-          localStorage.getItem("selectedSocialAccountId") ||
-          userDetails.socialAccounts.find(
-            (account: any) => account.provider !== "google"
-          )?.id,
+          typeof selectedAccountId === "string" ? selectedAccountId : undefined,
         currentTeamId: currentTeamId ?? undefined,
         isLoading: false,
         darkMode,
@@ -465,15 +525,32 @@ export function UserAccountProvider({
         }
       }
 
+      let selectedAccountId = localStorage.getItem("selectedSocialAccountId");
+      const accountExists = userDetails.socialAccounts?.find(
+        (account: any) =>
+          account.id === selectedAccountId && account.provider !== "google"
+      );
+      if (!accountExists) {
+        const firstContentAccount = userDetails.socialAccounts?.find(
+          (account: any) => account.provider !== "google"
+        );
+        if (firstContentAccount) {
+          selectedAccountId = firstContentAccount.id;
+          if (typeof selectedAccountId === "string") {
+            localStorage.setItem("selectedSocialAccountId", selectedAccountId);
+          }
+        } else {
+          selectedAccountId = null;
+          localStorage.removeItem("selectedSocialAccountId");
+        }
+      }
+
       setUserAccount({
         ...userDetails,
         handle: `@${userDetails.handle}`,
         socialAccountTeamMemberships,
         currentSocialAccountId:
-          localStorage.getItem("selectedSocialAccountId") ||
-          userDetails.socialAccounts.find(
-            (account: any) => account.provider !== "google"
-          )?.id,
+          typeof selectedAccountId === "string" ? selectedAccountId : undefined,
         currentTeamId: currentTeamId ?? undefined,
         isLoading: false,
         darkMode,
@@ -666,6 +743,368 @@ export function UserAccountProvider({
     );
   };
 
+  // ================== TEAM CONTEXT MERGE START ==================
+  // Team type
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [isLoadingSelectedTeam, setIsLoadingSelectedTeam] = useState(true);
+
+  // Helper: isPersonalTeam
+  const isPersonalTeam = useCallback(
+    (teamId: string): boolean => {
+      if (
+        !userAccount.socialAccountTeamMemberships ||
+        !userAccount.socialAccounts
+      )
+        return false;
+      const userSocialAccountIds = userAccount.socialAccounts
+        .filter((account) => account.provider !== "google")
+        .map((account) => account.id);
+      if (userSocialAccountIds.length === 0) return false;
+      for (const membership of userAccount.socialAccountTeamMemberships) {
+        const team = membership.teams.find((t) => t.id === teamId);
+        if (team && team.ownerSocialAccount) {
+          return userSocialAccountIds.includes(team.ownerSocialAccount.id);
+        }
+      }
+      return false;
+    },
+    [userAccount.socialAccountTeamMemberships, userAccount.socialAccounts]
+  );
+
+  // Helper: getTeamSocialAccount
+  const getTeamSocialAccount = useCallback(
+    (teamId: string) => {
+      if (isPersonalTeam(teamId)) {
+        return getCurrentSocialAccount?.();
+      }
+      if (userAccount.socialAccountTeamMemberships) {
+        for (const membership of userAccount.socialAccountTeamMemberships) {
+          const team = membership.teams.find((t) => t.id === teamId);
+          if (team) {
+            return membership.socialAccount;
+          }
+        }
+      }
+      return null;
+    },
+    [
+      isPersonalTeam,
+      getCurrentSocialAccount,
+      userAccount.socialAccountTeamMemberships,
+    ]
+  );
+
+  // Helper: getTeamAvatar
+  const getTeamAvatar = useCallback(
+    (teamId?: string | null): JSX.Element => {
+      const targetTeamId = teamId || selectedTeamId;
+      if (!targetTeamId || isPersonalTeam(targetTeamId)) {
+        return getAvatar();
+      }
+      const teamSocialAccount = getTeamSocialAccount(targetTeamId);
+      if (teamSocialAccount?.profileImageUrl) {
+        return (
+          <Image
+            src={teamSocialAccount.profileImageUrl}
+            alt={
+              teamSocialAccount.displayName ||
+              teamSocialAccount.username ||
+              "Team avatar"
+            }
+            width={48}
+            height={48}
+            className="w-12 h-12 rounded-full border-2 border-gray-700 hover:border-blue-500 transition-colors duration-200"
+          />
+        );
+      }
+      // Fallback to legacy team membership data
+      const teamMembership = userAccount.teamMemberships.find(
+        (membership) => membership.team.id === targetTeamId
+      );
+      if (!teamMembership) {
+        return <DefaultAvatar />;
+      }
+      const teamCreator = teamMembership.team.members?.find(
+        (member) => member && member.userId === targetTeamId
+      );
+      if (!teamCreator?.user.profileImageUrl) {
+        return <DefaultAvatar />;
+      }
+      return (
+        <Image
+          src={teamCreator.user.profileImageUrl}
+          alt={teamCreator.user.name}
+          width={48}
+          height={48}
+          className="w-12 h-12 rounded-full border-2 border-gray-700 hover:border-blue-500 transition-colors duration-200"
+        />
+      );
+    },
+    [
+      selectedTeamId,
+      isPersonalTeam,
+      getAvatar,
+      getTeamSocialAccount,
+      userAccount.teamMemberships,
+    ]
+  );
+
+  // Helper: getTeamHandle
+  const getTeamHandle = useCallback(
+    (teamId?: string | null): string => {
+      const targetTeamId = teamId || selectedTeamId;
+      if (!targetTeamId || isPersonalTeam(targetTeamId)) {
+        return getCurrentHandle?.() || userAccount.handle;
+      }
+      const teamSocialAccount = getTeamSocialAccount(targetTeamId);
+      if (teamSocialAccount?.username) {
+        return `@${teamSocialAccount.username}`;
+      }
+      const teamMembership = userAccount.teamMemberships.find(
+        (membership) => membership.team.id === targetTeamId
+      );
+      if (!teamMembership) {
+        return userAccount.handle;
+      }
+      const teamCreator = teamMembership.team.members?.find(
+        (member) => member && member.userId === targetTeamId
+      );
+      return teamCreator?.user.username
+        ? `@${teamCreator.user.username}`
+        : userAccount.handle;
+    },
+    [
+      selectedTeamId,
+      isPersonalTeam,
+      getCurrentHandle,
+      userAccount.handle,
+      getTeamSocialAccount,
+      userAccount.teamMemberships,
+    ]
+  );
+
+  // Helper: getTeamName
+  const getTeamName = useCallback(
+    (teamId?: string | null): string => {
+      const targetTeamId = teamId || selectedTeamId;
+      if (!targetTeamId || isPersonalTeam(targetTeamId)) {
+        return getCurrentDisplayName?.() || userAccount.name;
+      }
+      const teamSocialAccount = getTeamSocialAccount(targetTeamId);
+      if (teamSocialAccount) {
+        return (
+          teamSocialAccount.displayName ||
+          teamSocialAccount.username ||
+          userAccount.name
+        );
+      }
+      const teamMembership = userAccount.teamMemberships.find(
+        (membership) => membership.team.id === targetTeamId
+      );
+      if (!teamMembership) {
+        return userAccount.name;
+      }
+      const teamCreator = teamMembership.team.members?.find(
+        (member) => member && member.userId === targetTeamId
+      );
+      return teamCreator?.user.name || userAccount.name;
+    },
+    [
+      selectedTeamId,
+      isPersonalTeam,
+      getCurrentDisplayName,
+      userAccount.name,
+      getTeamSocialAccount,
+      userAccount.teamMemberships,
+    ]
+  );
+
+  // Helper: getTeamProfileImageUrl
+  const getTeamProfileImageUrl = useCallback(
+    (teamId?: string | null): string | null => {
+      const targetTeamId = teamId || selectedTeamId;
+      if (!targetTeamId || isPersonalTeam(targetTeamId)) {
+        return getCurrentSocialAccount?.()?.profileImageUrl || null;
+      }
+      const teamSocialAccount = getTeamSocialAccount(targetTeamId);
+      if (teamSocialAccount?.profileImageUrl) {
+        return teamSocialAccount.profileImageUrl;
+      }
+      const teamMembership = userAccount.teamMemberships.find(
+        (membership) => membership.team.id === targetTeamId
+      );
+      if (!teamMembership) {
+        return null;
+      }
+      const teamCreator = teamMembership.team.members?.find(
+        (member) => member && member.userId === targetTeamId
+      );
+      return teamCreator?.user.profileImageUrl || null;
+    },
+    [
+      selectedTeamId,
+      isPersonalTeam,
+      getCurrentSocialAccount,
+      getTeamSocialAccount,
+      userAccount.teamMemberships,
+    ]
+  );
+
+  // Helper: isTeamAdmin
+  const isTeamAdmin = (teamId: string): boolean => {
+    if (isPersonalTeam(teamId)) return true;
+    const team = userAccount.teamMemberships?.find(
+      (t) => t && t.team && t.team.id === teamId
+    );
+    return team?.role
+      ? ["owner", "manager", "admin"].includes(team.role)
+      : false;
+  };
+
+  // Helper: getTeamSubscriptionType
+  const getTeamSubscriptionType = useCallback((): string => {
+    if (!selectedTeamId || isPersonalTeam(selectedTeamId)) {
+      return (
+        getCurrentSubscriptionType?.() || userAccount.subscriptionType || "None"
+      );
+    }
+    const teamSocialAccount = getTeamSocialAccount(selectedTeamId);
+    if (teamSocialAccount?.metadata?.subscriptionType) {
+      return teamSocialAccount.metadata.subscriptionType;
+    }
+    if (teamSocialAccount?.metadata?.subscription_type) {
+      return teamSocialAccount.metadata.subscription_type;
+    }
+    const selectedTeam = teams.find((team) => team.id === selectedTeamId);
+    return selectedTeam?.subscriptionType || "None";
+  }, [
+    selectedTeamId,
+    isPersonalTeam,
+    getCurrentSubscriptionType,
+    userAccount.subscriptionType,
+    teams,
+    getTeamSocialAccount,
+  ]);
+
+  // Helper: getTeamVerificationType
+  const getTeamVerificationType = useCallback((): string | null => {
+    if (!selectedTeamId || isPersonalTeam(selectedTeamId)) {
+      return getCurrentVerificationType?.() || userAccount.verifiedType;
+    }
+    const teamSocialAccount = getTeamSocialAccount(selectedTeamId);
+    if (teamSocialAccount?.metadata?.verifiedType) {
+      return teamSocialAccount.metadata.verifiedType;
+    }
+    if (teamSocialAccount?.metadata?.verified_type) {
+      return teamSocialAccount.metadata.verified_type;
+    }
+    const teamMembership = userAccount.teamMemberships.find(
+      (membership) => membership.team.id === selectedTeamId
+    );
+    if (!teamMembership) {
+      return getCurrentVerificationType?.() || userAccount.verifiedType;
+    }
+    return (
+      teamMembership.team.owner?.verifiedType ||
+      getCurrentVerificationType?.() ||
+      userAccount.verifiedType
+    );
+  }, [
+    selectedTeamId,
+    isPersonalTeam,
+    getTeamSocialAccount,
+    userAccount.teamMemberships,
+    getCurrentVerificationType,
+    userAccount.verifiedType,
+  ]);
+
+  // Load initial selected team from preferences
+  useEffect(() => {
+    const loadSelectedTeam = async () => {
+      if (typeof window === "undefined") {
+        setIsLoadingSelectedTeam(false);
+        return;
+      }
+      try {
+        const savedTeamId = await import("@/utils/preferencesManager").then(
+          (m) => m.userPreferencesManager.getSelectedTeam()
+        );
+        setSelectedTeamId(savedTeamId);
+      } catch (error) {
+        setIsLoadingSelectedTeam(false);
+      } finally {
+        setIsLoadingSelectedTeam(false);
+      }
+    };
+    loadSelectedTeam();
+  }, []);
+
+  // Sync with UserAccount context currentTeamId
+  useEffect(() => {
+    if (
+      userAccount.currentTeamId &&
+      userAccount.currentTeamId !== selectedTeamId
+    ) {
+      setSelectedTeamId(userAccount.currentTeamId);
+    }
+  }, [userAccount.currentTeamId, selectedTeamId]);
+
+  // Custom setSelectedTeamId that syncs with UserAccount context
+  const setSelectedTeamIdSynced = useCallback(
+    (teamId: string | null) => {
+      setSelectedTeamId(teamId);
+      if (teamId && userAccount.currentSocialAccountId && switchSocialAccount) {
+        switchSocialAccount(userAccount.currentSocialAccountId, teamId);
+      }
+    },
+    [userAccount.currentSocialAccountId, switchSocialAccount]
+  );
+
+  // Build teams list from team memberships
+  useEffect(() => {
+    const buildTeamsList = () => {
+      const allTeams: Team[] = [];
+      if (
+        userAccount.teamMemberships &&
+        userAccount.teamMemberships.length > 0
+      ) {
+        userAccount.teamMemberships.forEach((membership) => {
+          if (membership?.team) {
+            allTeams.push({
+              id: membership.team.id,
+              name: membership.team.name,
+              role: membership.role,
+              subscriptionType:
+                membership.team.owner?.subscriptionType || "None",
+            });
+          }
+        });
+      }
+      if (
+        userAccount.socialAccountTeamMemberships &&
+        userAccount.socialAccountTeamMemberships.length > 0
+      ) {
+        userAccount.socialAccountTeamMemberships.forEach((membership) => {
+          membership.teams.forEach((team) => {
+            if (!allTeams.find((t) => t.id === team.id)) {
+              allTeams.push({
+                id: team.id,
+                name: team.name,
+                role: team.role,
+                subscriptionType:
+                  team.ownerSocialAccount?.metadata?.subscriptionType || "None",
+              });
+            }
+          });
+        });
+      }
+      setTeams(allTeams);
+    };
+    buildTeamsList();
+  }, [userAccount.teamMemberships, userAccount.socialAccountTeamMemberships]);
+  // ================== TEAM CONTEXT MERGE END ==================
+
   const contextValue: UserAccountType = {
     ...userAccount,
     darkMode,
@@ -680,6 +1119,21 @@ export function UserAccountProvider({
     getCurrentHandle,
     getCurrentVerificationType,
     getCurrentSubscriptionType,
+    // ================== TEAM CONTEXT MERGE START ==================
+    teams,
+    selectedTeamId,
+    setSelectedTeamId: setSelectedTeamIdSynced,
+    isLoadingSelectedTeam,
+    isPersonalTeam,
+    getTeamSocialAccount,
+    getTeamAvatar,
+    getTeamHandle,
+    getTeamName,
+    getTeamProfileImageUrl,
+    isTeamAdmin,
+    getTeamSubscriptionType,
+    getTeamVerificationType,
+    // ================== TEAM CONTEXT MERGE END ==================
   };
 
   return (

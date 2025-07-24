@@ -1,7 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { UserAccountProvider } from "@/components/editor/context/account";
-import { TeamProvider } from "@/components/editor/context/TeamContext";
 import { UiLayout } from "@/components/ui/ui-layout";
 
 const links = [
@@ -22,6 +21,7 @@ const PUBLIC_ROUTES = new Set([
   "/contact",
   "/faq",
   "/features",
+  "/shared",
 ]);
 
 export default function AppProviders({
@@ -39,9 +39,7 @@ export default function AppProviders({
 
   return (
     <UserAccountProvider>
-      <TeamProvider>
-        <UiLayout links={links}>{children}</UiLayout>
-      </TeamProvider>
+      <UiLayout links={links}>{children}</UiLayout>
     </UserAccountProvider>
   );
 }
