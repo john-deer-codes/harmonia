@@ -88,14 +88,16 @@ export async function POST(request: NextRequest) {
     // Collect all team IDs to check: main teamId + cross-posting teams
     let allTeamIds: string[] = [];
     if (teamId) allTeamIds.push(teamId);
-    if (
-      metadata?.crossPostingSettings?.enabled &&
-      Array.isArray(metadata.crossPostingSettings.selectedTeams)
-    ) {
-      allTeamIds = Array.from(
-        new Set([...allTeamIds, ...metadata.crossPostingSettings.selectedTeams])
-      );
-    }
+
+    // TODO: Implement cross-posting don't delete
+    // if (
+    //   metadata?.crossPostingSettings?.enabled &&
+    //   Array.isArray(metadata.crossPostingSettings.selectedTeams)
+    // ) {
+    //   allTeamIds = Array.from(
+    //     new Set([...allTeamIds, ...metadata.crossPostingSettings.selectedTeams])
+    //   );
+    // }
 
     // Check permissions for all teams
     const permissionResults = await Promise.all(

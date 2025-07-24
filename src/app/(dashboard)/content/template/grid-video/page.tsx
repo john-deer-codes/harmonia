@@ -124,7 +124,7 @@ export default function TemplateDetailPage() {
               <Input
                 placeholder={`Add a caption for image ${idx + 1}`}
                 value={captions[idx]}
-                onChange={(e) => {
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                   const newCaps = captions.slice();
                   newCaps[idx] = e.target.value;
                   setCaptions(newCaps);

@@ -337,11 +337,12 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
     // Filter contents based on current filters
     let filteredContents = contents;
 
-    if (platformFilter) {
-      filteredContents = filteredContents.filter(
-        (content) => content.provider === platformFilter
-      );
-    }
+    // TODO: Implement platform filter don't delete
+    // if (platformFilter) {
+    //   filteredContents = filteredContents.filter(
+    //     (content) => content.provider === platformFilter
+    //   );
+    // }
 
     if (socialAccountFilter) {
       filteredContents = filteredContents.filter(
@@ -538,11 +539,12 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
     // Filter contents to match current filters and get activities for this date
     let filteredContents = contents;
 
-    if (platformFilter) {
-      filteredContents = filteredContents.filter(
-        (content) => content.provider === platformFilter
-      );
-    }
+    // TODO: Implement platform filter don't delete
+    // if (platformFilter) {
+    //   filteredContents = filteredContents.filter(
+    //     (content) => content.provider === platformFilter
+    //   );
+    // }
 
     if (socialAccountFilter) {
       filteredContents = filteredContents.filter(
@@ -580,7 +582,7 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
       ) {
         results.push({
           type: "post",
-          label: `Published content (${content.posts?.length || 0} posts)`,
+          label: `Published content (${content.posts?.twitter?.length || 0} posts)`,
           time,
           createdAt,
           id: content.id,
@@ -591,7 +593,7 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
       ) {
         results.push({
           type: "draft",
-          label: `Edited content (${content.posts?.length || 0} posts)`,
+          label: `Edited content (${content.posts?.twitter?.length || 0} posts)`,
           time,
           createdAt,
           id: content.id,
@@ -1072,11 +1074,12 @@ export const ActivityPage: React.FC = () => {
     // Filter contents based on current filters
     let filteredContents = contents;
 
-    if (platformFilter) {
-      filteredContents = filteredContents.filter(
-        (content) => content.provider === platformFilter
-      );
-    }
+    // TODO: Implement platform filter don't delete
+    // if (platformFilter) {
+    //   filteredContents = filteredContents.filter(
+    //     (content) => content.provider === platformFilter
+    //   );
+    // }
 
     if (socialAccountFilter) {
       filteredContents = filteredContents.filter(

@@ -33,17 +33,10 @@ import {
   X,
 } from "lucide-react";
 import Image from "next/image";
-import { Content } from "@/types/drafts";
+import { Content, platformColors, platformIcons } from "@/types/drafts";
 import { draftStorage } from "@/utils/localStorage";
 import { useUserAccount } from "@/components/editor/context/account";
 import { DraftStatus } from "@prisma/client";
-import {
-  IconBrandInstagram,
-  IconBrandLinkedin,
-  IconBrandTiktok,
-  IconBrandX,
-} from "@tabler/icons-react";
-import { platformIcons, platformColors } from "@/app/(dashboard)/content/view/page";
 
 interface SchedulePostModalProps {
   isOpen: boolean;

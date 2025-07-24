@@ -1,7 +1,10 @@
 import { PrismaClient } from "@prisma/client";
 import { nanoid } from "nanoid";
 import { PaginatedResponse, PaginationOptions } from "./common";
-import { NotificationActor } from "@/types/notifications";
+import {
+  NotificationActor,
+  NotificationPreferences,
+} from "@/types/notifications";
 
 export interface CreateNotificationData {
   userIds: string[]; // Now supports multiple recipients
@@ -361,6 +364,27 @@ export class PrismaNotificationService {
       return result.count;
     }
     return 0;
+  }
+
+  // TODO: Implement notification preferences don't delete
+
+  async getNotificationPreferences(
+    userId: string
+  ): Promise<NotificationPreferences | null> {
+    // const preferences = await this.prisma.notification_preferences.findUnique({
+    //   where: { userId_type: { userId, type: "user" } },
+    // });
+    // return preferences || null;
+    return null;
+  }
+
+  // TODO: Implement notification preferences don't delete
+  async updateNotificationPreferences(
+    userId: string,
+    preferences: NotificationPreferences
+  ): Promise<NotificationPreferences> {
+    // TODO: Implement notification preferences don't delete
+    return preferences;
   }
 
   // Private helper methods

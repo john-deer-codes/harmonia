@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
             provider: true,
             isDefault: true,
             metadata: true,
-            contentPreferences: true,
+            // contentPreferences: true,
             timezone: true,
           },
         },
@@ -48,7 +48,6 @@ export async function GET(req: NextRequest) {
     const response = {
       ...user,
       timezone: primarySocialAccount?.timezone || "UTC",
-      contentPreferences: primarySocialAccount?.contentPreferences,
     };
 
     return NextResponse.json(response);
@@ -148,7 +147,6 @@ export async function POST(req: NextRequest) {
             ...(timezone && { timezone }),
           },
           select: {
-            contentPreferences: true,
             timezone: true,
           },
         });
@@ -157,7 +155,7 @@ export async function POST(req: NextRequest) {
 
     // Set onboarding completion cookie if requested
     if (completeOnboarding) {
-      const cookieStore = cookies();
+      const cookieStore = await cookies();
       cookieStore.set("onboarding_complete", "true", {
         path: "/",
         httpOnly: false,
@@ -170,7 +168,6 @@ export async function POST(req: NextRequest) {
       ...updatedUser,
       userId: updatedUser.id, // Legacy field
       timezone: updatedSocialAccount?.timezone || "UTC",
-      contentPreferences: updatedSocialAccount?.contentPreferences,
     };
 
     return NextResponse.json({

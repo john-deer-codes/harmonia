@@ -103,7 +103,10 @@ function initializeServices() {
     retweetsService = createRetweetsService(prismaDb);
   }
   if (!campaignService) {
-    campaignService = createCampaignService(prismaDb, { contentService, draftAccessService });
+    campaignService = createCampaignService(prismaDb, {
+      contentService,
+      draftAccessService,
+    });
   }
 
   // Initialize evergreen services

@@ -80,29 +80,32 @@ export class PrismaEngagementMetricsService {
   ): Promise<Prisma.engagement_metricsWhereInput> {
     const where: Prisma.engagement_metricsWhereInput = {};
 
-    // Always filter for scheduled drafts only
-    where.draft = { status: "scheduled" };
+    // Build draft where clause
+    const draftWhere: Prisma.draftsWhereInput = {};
 
     // Platform/socialAccount/team filters (via joined draft)
     if (filters.socialAccount) {
-      where.draft.socialAccountId = filters.socialAccount;
+      draftWhere.socialAccountId = filters.socialAccount;
     }
     if (filters.team) {
-      where.draft.teamId = filters.team;
+      draftWhere.teamId = filters.team;
     }
     if (filters.campaign) {
-      where.draft.campaignId = filters.campaign;
+      draftWhere.campaignId = filters.campaign;
     }
     if (filters.slotId) {
-      where.draft.slotId = filters.slotId;
+      draftWhere.slotId = filters.slotId;
     }
 
     // Scope filter ("campaign" or "auctions")
     if (filters.scope === "campaign") {
-      where.draft.campaignId = { not: null };
+      draftWhere.campaignId = { not: null };
     } else if (filters.scope === "auctions") {
-      where.draft.slotId = { not: null };
+      draftWhere.slotId = { not: null };
     }
+
+    // Attach draft filter if any filter is set (always at least status)
+    where.draft = { is: draftWhere };
 
     // Time range filter (on fetchedAt or draft.createdAt)
     if (filters.timeRange) {

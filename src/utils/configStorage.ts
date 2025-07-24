@@ -90,6 +90,8 @@ interface DBCurrentUser {
 
 // ===================== DEXIE DATABASE CLASS =====================
 
+const isBrowser = typeof window !== "undefined" && !!window.indexedDB;
+
 class ConfigDatabase extends Dexie {
   // Slot management tables
   slots!: Table<DBSlot>;
@@ -111,6 +113,8 @@ class ConfigDatabase extends Dexie {
   currentUser!: Table<DBCurrentUser>;
 
   constructor() {
+    if (!isBrowser)
+      throw new Error("IndexedDB is not available in this environment");
     // super("HelmConfigDatabase");
     super("HelmDraftDatabase");
 
@@ -167,6 +171,8 @@ export class ConfigStorageService {
   private db: ConfigDatabase;
 
   private constructor() {
+    if (!isBrowser)
+      throw new Error("IndexedDB is not available in this environment");
     this.db = new ConfigDatabase();
   }
 

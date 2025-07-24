@@ -1,6 +1,14 @@
 // src/types/drafts.ts - New Unified Content Model
 
 import { DraftStatus } from "@prisma/client";
+import {
+  IconBrandX,
+  IconBrandLinkedin,
+  IconBrandInstagram,
+  IconBrandTiktok,
+  IconBrandFacebook,
+} from "@tabler/icons-react";
+export { DraftStatus };
 
 export const TWITTER_CHARACTER_STANDARD_LIMIT = 280; // Twitter default
 export const TWITTER_CHARACTER_EXTENDED_LIMIT = 25000; // Twitter Blue
@@ -274,3 +282,20 @@ export interface StoredMedia {
   type: string; // mime type
   lastModified: string;
 }
+
+export const platformIcons = {
+  twitter: IconBrandX,
+  linkedIn: IconBrandLinkedin,
+  instagram: IconBrandInstagram,
+  tiktok: IconBrandTiktok,
+  facebook: IconBrandFacebook,
+  default: IconBrandX,
+};
+
+export const platformColors = {
+  twitter: "text-blue-400",
+  linkedin: "text-blue-600",
+  instagram: "text-pink-500",
+  tiktok: "text-purple-500",
+  default: "text-neutral-400",
+};

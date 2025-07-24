@@ -1,9 +1,10 @@
 // /components/ui/input.tsx
 import * as React from "react";
-import { InputProps } from "../product_registration/types";
+
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {}
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, ...props }, ref) => {
+  ({ className = "", type = "text", ...props }, ref) => {
     return (
       <input
         type={type}

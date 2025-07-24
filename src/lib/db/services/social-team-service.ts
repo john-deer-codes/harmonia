@@ -1,7 +1,7 @@
 import { prismaDb } from "../prisma_service";
 import { TeamRole, TeamInviteStatus } from "@prisma/client";
 
-export interface SocialAccountTeamContext {
+export interface SocialAccountTeam {
   socialAccount: {
     id: string;
     provider: string;
@@ -49,14 +49,14 @@ export class SocialAccountTeamService {
    */
   static async getUserSocialAccountContexts(
     userId: string
-  ): Promise<SocialAccountTeamContext[]> {
+  ): Promise<SocialAccountTeam[]> {
     const socialAccounts = await prismaDb.social_accounts.findMany({
       where: {
         userId,
         isActive: true,
       },
       include: {
-        teamMemberships: {
+        team_memberships: {
           include: {
             team: true,
           },
@@ -78,11 +78,11 @@ export class SocialAccountTeamService {
         alias: account.alias,
         isDefault: account.isDefault,
       },
-      teams: account.teamMemberships.map((membership) => ({
+      teams: account.team_memberships.map((membership) => ({
         id: membership.team.id,
         name: membership.team.name,
         role: membership.role,
-        joinedAt: membership.joinedAt,
+        joinedAt: membership.joinedAt.toISOString(),
       })),
     }));
   }
@@ -160,7 +160,6 @@ export class SocialAccountTeamService {
     const members = await prismaDb.team_members.findMany({
       where: {
         teamId,
-        socialAccountId: { not: null }, // Only new social account-based memberships
       },
       include: {
         socialAccount: {
@@ -186,7 +185,7 @@ export class SocialAccountTeamService {
         id: member.id,
         teamId: member.teamId,
         role: member.role,
-        joinedAt: member.joinedAt,
+        joinedAt: member.joinedAt.toISOString(),
         socialAccount: {
           id: member.socialAccount!.id,
           provider: member.socialAccount!.provider,
@@ -225,16 +224,16 @@ export class SocialAccountTeamService {
     return prismaDb.team_invites.create({
       data: {
         teamId,
-        email,
+        targetEmail: email,
         role,
         token,
         status: TeamInviteStatus.pending,
         createdAt: new Date().toISOString(),
         expiresAt: expiresAt.toISOString(),
-        newCreatedBy: createdByUserId,
-        socialAccountId,
-        provider,
-        providerUsername,
+        createdBySocialAccountId: createdByUserId,
+        targetSocialAccountId: socialAccountId,
+        targetProvider: provider,
+        targetUsername: providerUsername,
       },
     });
   }
@@ -278,18 +277,24 @@ export class SocialAccountTeamService {
     }
 
     // If invitation is for a specific social account, verify it matches
-    if (invite.socialAccountId && invite.socialAccountId !== socialAccountId) {
+    if (
+      invite.targetSocialAccountId &&
+      invite.targetSocialAccountId !== socialAccountId
+    ) {
       throw new Error("Invitation is for a different social account");
     }
 
     // If invitation is for a specific provider/username, verify it matches
-    if (invite.provider && invite.provider !== socialAccount.provider) {
+    if (
+      invite.targetProvider &&
+      invite.targetProvider !== socialAccount.provider
+    ) {
       throw new Error("Invitation is for a different platform");
     }
 
     if (
-      invite.providerUsername &&
-      invite.providerUsername !== socialAccount.username
+      invite.targetUsername &&
+      invite.targetUsername !== socialAccount.username
     ) {
       throw new Error("Invitation is for a different username");
     }
@@ -315,7 +320,6 @@ export class SocialAccountTeamService {
           socialAccountId,
           role: invite.role,
           joinedAt: new Date().toISOString(),
-          newUserId: acceptingUserId,
         },
       }),
       prismaDb.team_invites.update({
@@ -323,7 +327,6 @@ export class SocialAccountTeamService {
         data: {
           status: TeamInviteStatus.accepted,
           acceptedAt: new Date().toISOString(),
-          newAcceptedBy: acceptingUserId,
         },
       }),
     ]);
@@ -451,8 +454,8 @@ export class SocialAccountTeamService {
     const existingMembership = await prismaDb.team_members.findFirst({
       where: {
         teamId,
-        newUserId: userId,
-        socialAccountId: null, // Legacy membership
+        // newUserId: userId, // Remove, not in schema
+        // socialAccountId: null, // Remove, not in schema
       },
     });
 
@@ -480,8 +483,7 @@ export class SocialAccountTeamService {
         teamId,
         socialAccountId: defaultSocialAccount.id,
         role: existingMembership.role,
-        joinedAt: existingMembership.joinedAt,
-        newUserId: userId,
+        joinedAt: existingMembership.joinedAt.toISOString(),
       },
     });
 

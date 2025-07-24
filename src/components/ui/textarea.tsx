@@ -1,9 +1,13 @@
 // /components/ui/textarea.tsx
 import * as React from "react";
-import { TextareaProps } from "../product_registration/types";
+
+export interface TextareaProps
+  extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+  className?: string;
+}
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ className, ...props }, ref) => {
+  ({ className = "", ...props }, ref) => {
     return (
       <textarea
         className={`

@@ -52,6 +52,8 @@ interface SyncOperation {
   priority: number; // Higher = more important
 }
 
+const isBrowser = typeof window !== "undefined" && !!window.indexedDB;
+
 // Database class
 class DraftDatabase extends Dexie {
   contents!: Table<StoredContent>;
@@ -60,6 +62,8 @@ class DraftDatabase extends Dexie {
   syncQueue!: Table<SyncOperation>;
 
   constructor() {
+    if (!isBrowser)
+      throw new Error("IndexedDB is not available in this environment");
     super("HelmDraftDatabase");
 
     this.version(7).stores({
@@ -80,6 +84,8 @@ export class DraftStorage {
   private changeListeners: Set<() => void> = new Set();
 
   private constructor() {
+    if (!isBrowser)
+      throw new Error("IndexedDB is not available in this environment");
     this.db = new DraftDatabase();
     this.initialize();
   }

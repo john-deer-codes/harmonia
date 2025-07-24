@@ -39,7 +39,7 @@ export function TeamSocialAccountDebug() {
   const teamSocialAccount = selectedTeamId
     ? getTeamSocialAccount(selectedTeamId)
     : null;
-  const currentSocialAccount = getCurrentSocialAccount();
+  const currentSocialAccount = getCurrentSocialAccount?.();
 
   return (
     <div className="fixed top-4 right-4 bg-black border border-gray-700 rounded-lg p-4 text-xs max-w-md z-50 max-h-96 overflow-y-auto">

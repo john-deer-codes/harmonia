@@ -55,6 +55,14 @@ export function NotificationIcon({
     metrics: <TrendingUp className={`${className} text-purple-500`} />,
     cancel: <X className={`${className} text-red-500`} />,
 
+    // Social engagement
+    mention: <MessageSquare className={`${className} text-blue-400`} />,
+    like: <ThumbsUp className={`${className} text-pink-500`} />,
+    comment: <MessageSquare className={`${className} text-green-500`} />,
+    share: <Share2 className={`${className} text-blue-400`} />,
+    follow: <Users className={`${className} text-blue-400`} />,
+    repost: <RefreshCw className={`${className} text-purple-400`} />,
+
     // Account related
     account: <Twitter className={`${className} text-blue-400`} />,
     verify: <CheckCircle className={`${className} text-green-500`} />,
@@ -82,6 +90,10 @@ export function NotificationIcon({
     confirm: <ThumbsUp className={`${className} text-green-500`} />,
     revision: <GitPullRequest className={`${className} text-purple-500`} />,
     complete: <CheckCircle className={`${className} text-green-500`} />,
+
+    // System and security
+    system: <Shield className={`${className} text-gray-500`} />,
+    security: <AlertCircle className={`${className} text-red-600`} />,
 
     // Default
     default: <Bell className={`${className} text-blue-400`} />,

@@ -17,6 +17,7 @@ import {
   TIKTOK_CHARACTER_STANDARD_LIMIT,
   LINKEDIN_CHARACTER_STANDARD_LIMIT,
   TaggedUser,
+  ContentMetadata,
 } from "@/types/drafts";
 import MediaUpload from "./media/MediaUpload";
 import MediaPreview from "./media/MediaPreview";
@@ -186,7 +187,7 @@ export default function PlayGround({
     checklist: [],
     slotId: undefined,
     campaignId: undefined,
-    metadata: {},
+    metadata: {} as ContentMetadata,
     createdAt: new Date(),
     updatedAt: new Date(),
   });
@@ -417,7 +418,7 @@ export default function PlayGround({
         checklist: [],
         slotId: undefined,
         campaignId: undefined,
-        metadata: {},
+        metadata: {} as ContentMetadata,
         createdAt: new Date(),
         updatedAt: new Date(),
       });
@@ -543,7 +544,7 @@ export default function PlayGround({
             checklist: [],
             slotId: undefined,
             campaignId: undefined,
-            metadata: {},
+            metadata: {} as ContentMetadata,
             createdAt: new Date(),
             updatedAt: new Date(),
           };
@@ -1764,7 +1765,7 @@ export default function PlayGround({
         metadata: {
           ...editedContent.metadata,
           ...metadata, // Include any metadata from scheduler (stagger settings, etc.)
-        },
+        } as ContentMetadata,
       };
 
       // Call the new Twitter schedule API
@@ -1952,7 +1953,7 @@ export default function PlayGround({
       checklist: [],
       slotId: undefined,
       campaignId: undefined,
-      metadata: {},
+      metadata: {} as ContentMetadata,
       createdAt: new Date(),
       updatedAt: new Date(),
     };

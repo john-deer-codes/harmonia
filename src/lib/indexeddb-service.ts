@@ -16,12 +16,16 @@ export interface CacheMetadata {
   userCount: number;
 }
 
+const isBrowser = typeof window !== "undefined" && !!window.indexedDB;
+
 class TwitterUserIndexedDBService {
   private dbName = "TwitterUserCache";
   private dbVersion = 1;
   private db: IDBDatabase | null = null;
 
   async init(): Promise<void> {
+    if (!isBrowser)
+      throw new Error("IndexedDB is not available in this environment");
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(this.dbName, this.dbVersion);
 
@@ -51,6 +55,8 @@ class TwitterUserIndexedDBService {
   }
 
   async storeUsers(users: TwitterUser[]): Promise<void> {
+    if (!isBrowser)
+      throw new Error("IndexedDB is not available in this environment");
     if (!this.db) throw new Error("Database not initialized");
 
     const transaction = this.db.transaction(["users"], "readwrite");
@@ -68,6 +74,8 @@ class TwitterUserIndexedDBService {
   }
 
   async getUsers(limit?: number): Promise<TwitterUser[]> {
+    if (!isBrowser)
+      throw new Error("IndexedDB is not available in this environment");
     if (!this.db) throw new Error("Database not initialized");
 
     return new Promise((resolve, reject) => {
@@ -87,6 +95,8 @@ class TwitterUserIndexedDBService {
   }
 
   async searchUsers(query: string, limit: number = 50): Promise<TwitterUser[]> {
+    if (!isBrowser)
+      throw new Error("IndexedDB is not available in this environment");
     if (!this.db) throw new Error("Database not initialized");
 
     return new Promise((resolve, reject) => {
@@ -117,6 +127,8 @@ class TwitterUserIndexedDBService {
   }
 
   async updateCacheMetadata(metadata: CacheMetadata): Promise<void> {
+    if (!isBrowser)
+      throw new Error("IndexedDB is not available in this environment");
     if (!this.db) throw new Error("Database not initialized");
 
     return new Promise((resolve, reject) => {
@@ -130,6 +142,8 @@ class TwitterUserIndexedDBService {
   }
 
   async getCacheMetadata(): Promise<CacheMetadata | null> {
+    if (!isBrowser)
+      throw new Error("IndexedDB is not available in this environment");
     if (!this.db) throw new Error("Database not initialized");
 
     return new Promise((resolve, reject) => {
@@ -143,6 +157,8 @@ class TwitterUserIndexedDBService {
   }
 
   async clearCache(): Promise<void> {
+    if (!isBrowser)
+      throw new Error("IndexedDB is not available in this environment");
     if (!this.db) throw new Error("Database not initialized");
 
     const transaction = this.db.transaction(["users", "metadata"], "readwrite");
@@ -162,6 +178,8 @@ class TwitterUserIndexedDBService {
   }
 
   async getUserCount(): Promise<number> {
+    if (!isBrowser)
+      throw new Error("IndexedDB is not available in this environment");
     if (!this.db) throw new Error("Database not initialized");
 
     return new Promise((resolve, reject) => {
@@ -179,6 +197,8 @@ class TwitterUserIndexedDBService {
 let dbService: TwitterUserIndexedDBService | null = null;
 
 export async function getTwitterUserDBService(): Promise<TwitterUserIndexedDBService> {
+  if (!isBrowser)
+    throw new Error("IndexedDB is not available in this environment");
   if (!dbService) {
     dbService = new TwitterUserIndexedDBService();
     await dbService.init();

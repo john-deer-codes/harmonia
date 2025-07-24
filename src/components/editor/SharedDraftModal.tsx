@@ -522,7 +522,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                         type="number"
                         placeholder="Unlimited"
                         value={shareConfig.maxViews || ""}
-                        onChange={(e) =>
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                           setShareConfig((prev) => ({
                             ...prev,
                             maxViews: e.target.value
@@ -543,7 +543,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                         type="number"
                         placeholder="No timeout"
                         value={shareConfig.sessionTimeoutMinutes || ""}
-                        onChange={(e) =>
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                           setShareConfig((prev) => ({
                             ...prev,
                             sessionTimeoutMinutes: e.target.value

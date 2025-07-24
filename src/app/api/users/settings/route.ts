@@ -30,7 +30,6 @@ export async function GET(req: NextRequest) {
         socialAccounts: {
           where: { isActive: true },
           select: {
-            contentPreferences: true,
             timezone: true,
             isDefault: true,
           },
@@ -47,27 +46,28 @@ export async function GET(req: NextRequest) {
       userSettings.socialAccounts.find((account) => account.isDefault) ||
       userSettings.socialAccounts[0];
 
+    // TODO: Implement content preferences don't delete
     // Parse content preferences
-    const contentPreferences = primarySocialAccount?.contentPreferences as {
-      emailNotifications?: boolean;
-      contentTypes?: ContentType[];
-      theme?: "light" | "dark" | "system";
-      timezone?: string;
-    } | null;
+    // const contentPreferences = primarySocialAccount?. as {
+    //   emailNotifications?: boolean;
+    //   contentTypes?: ContentType[];
+    //   theme?: "light" | "dark" | "system";
+    //   timezone?: string;
+    // } | null;
 
     return NextResponse.json({
       email: userSettings.email,
       emailVerified: userSettings.emailVerified,
       walletAddress: userSettings.walletAddress,
-      timezone:
-        primarySocialAccount?.timezone || contentPreferences?.timezone || "UTC",
-      emailNotifications: contentPreferences?.emailNotifications ?? true,
-      contentTypes: contentPreferences?.contentTypes ?? [
-        "tweets",
-        "threads",
-        "scheduled",
-      ],
-      theme: contentPreferences?.theme ?? "system",
+      // timezone:
+      //   primarySocialAccount?.timezone || contentPreferences?.timezone || "UTC",
+      // emailNotifications: contentPreferences?.emailNotifications ?? true,
+      // contentTypes: contentPreferences?.contentTypes ?? [
+      //   "tweets",
+      //   "threads",
+      //   "scheduled",
+      // ],
+      // theme: contentPreferences?.theme ?? "system",
     });
   } catch (error) {
     console.error("Error fetching user settings:", error);
@@ -99,8 +99,8 @@ export async function PATCH(req: NextRequest) {
       },
       select: {
         id: true,
-        contentPreferences: true,
         timezone: true,
+        metadata: true,
       },
     });
 
@@ -111,29 +111,29 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const currentPreferences =
-      (primarySocialAccount.contentPreferences as any) || {};
+    // const currentPreferences =
+    //   (primarySocialAccount.contentPreferences as any) || {};
 
-    // Update content preferences
-    const updatedPreferences = {
-      ...currentPreferences,
-      ...(updates.timezone && { timezone: updates.timezone }),
-      ...(updates.emailNotifications !== undefined && {
-        emailNotifications: updates.emailNotifications,
-      }),
-      ...(updates.contentTypes && { contentTypes: updates.contentTypes }),
-      ...(updates.theme && { theme: updates.theme }),
-    };
+    // // Update content preferences
+    // const updatedPreferences = {
+    //   ...currentPreferences,
+    //   ...(updates.timezone && { timezone: updates.timezone }),
+    //   ...(updates.emailNotifications !== undefined && {
+    //     emailNotifications: updates.emailNotifications,
+    //   }),
+    //   ...(updates.contentTypes && { contentTypes: updates.contentTypes }),
+    //   ...(updates.theme && { theme: updates.theme }),
+    // };
 
     // Update social account settings
     const updatedSocialAccount = await prismaDb.social_accounts.update({
       where: { id: primarySocialAccount.id },
       data: {
-        contentPreferences: updatedPreferences,
+        // contentPreferences: updatedPreferences,
         ...(updates.timezone && { timezone: updates.timezone }),
       },
       select: {
-        contentPreferences: true,
+        // contentPreferences: true,
         timezone: true,
       },
     });
@@ -148,15 +148,15 @@ export async function PATCH(req: NextRequest) {
       },
     });
 
-    const responsePreferences = updatedSocialAccount.contentPreferences as any;
+    // const responsePreferences = updatedSocialAccount.contentPreferences as any;
 
     return NextResponse.json({
       ...userInfo,
-      timezone:
-        updatedSocialAccount.timezone || responsePreferences?.timezone || "UTC",
-      emailNotifications: responsePreferences?.emailNotifications,
-      contentTypes: responsePreferences?.contentTypes,
-      theme: responsePreferences?.theme,
+      // timezone:
+      //   updatedSocialAccount.timezone || responsePreferences?.timezone || "UTC",
+      // emailNotifications: responsePreferences?.emailNotifications,
+      // contentTypes: responsePreferences?.contentTypes,
+      // theme: responsePreferences?.theme,
     });
   } catch (error) {
     console.error("Error updating user settings:", error);

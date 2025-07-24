@@ -5,10 +5,37 @@ import toast from "react-hot-toast";
 import { useEditor } from "./context/Editor";
 import { useTeam } from "./context/TeamContext";
 import { Calendar, Clock, RefreshCw, User } from "lucide-react";
-import { SoldSlotWithMetadata } from "@/lib/db/services/slot_service";
 import { useUserAccount } from "./context/account";
 import { Content } from "@/types/drafts";
-import { useDraftStorage } from "@/hooks/useDraftStorage";
+import { PublicKey } from "@solana/web3.js";
+
+// TODO: look into these types
+export interface SlotWithMeta {
+  id: string;
+  date: string;
+  time: string;
+  expectedEngagement: number;
+  maxRevisions: number;
+  publicKey?: PublicKey;
+  blockchainSlotId?: string;
+  tag?: string;
+}
+
+export interface SoldSlotWithMetadata {
+  id: string;
+  slotDate: string;
+  slotTime: string;
+  expectedEngagement: number;
+  maxRevisions: number;
+  revisionsLeft: number;
+  description: string;
+  blockchainSlotId?: string;
+  buyerId: string;
+  creatorId: string;
+  creatorName: string;
+  creatorImgUrl: string;
+  sharedDraftId?: string;
+}
 
 const CreatorSlots: React.FC = () => {
   const { editorState, setSubmitModalOpen, hideEditor, loadDraft, saveDraft } =

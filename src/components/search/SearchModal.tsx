@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Search, X, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
-import { Content, ContentProvider, ContentPost } from "@/types/drafts";
+import { Content, ContentProvider, ContentPost, PlatformKey } from "@/types/drafts";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 import { useEditor } from "@/components/editor/context/Editor";
 import { useDebounce } from "@/hooks/useDebounce";
-import type { PlatformKey } from "@/components/editor/context/Editor";
 
 interface SearchModalProps {
   isOpen: boolean;

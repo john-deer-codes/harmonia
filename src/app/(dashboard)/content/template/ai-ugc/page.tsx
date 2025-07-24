@@ -84,7 +84,9 @@ export default function AIUGCCreatorPage() {
             <Textarea
               placeholder="text here"
               value={videoText}
-              onChange={(e) => setVideoText(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                setVideoText(e.target.value)
+              }
               className="mb-4 border-neutral-700 bg-neutral-950 placeholder:text-neutral-500"
             />
 

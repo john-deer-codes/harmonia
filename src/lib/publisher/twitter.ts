@@ -120,18 +120,18 @@ export async function publishTweet(tweet: ScheduledTweet) {
           : undefined,
     });
 
-    // Log the published tweet
-    try {
-      await publishedContentService.logPublishedTweet(
-        tweet.id,
-        tweet.userId,
-        response.data.id,
-        tweet.teamId
-      );
-    } catch (logError) {
-      console.error("Error logging published tweet:", logError);
-      // Continue with the function even if logging fails
-    }
+    // // Log the published tweet
+    // try {
+    //   await publishedContentService.logPublishedTweet(
+    //     tweet.id,
+    //     tweet.userId,
+    //     response.data.id,
+    //     tweet.teamId
+    //   );
+    // } catch (logError) {
+    //   console.error("Error logging published tweet:", logError);
+    //   // Continue with the function even if logging fails
+    // }
 
     return response;
   } catch (error) {
@@ -257,19 +257,19 @@ export async function publishThread(
       }
     }
 
-    // All tweets posted successfully - log the published thread
-    try {
-      await publishedContentService.logPublishedThread(
-        thread.id,
-        thread.userId,
-        publishedTwitterIds,
-        tweets.length,
-        thread.teamId
-      );
-    } catch (logError) {
-      console.error("Error logging published thread:", logError);
-      // Continue with the function even if logging fails
-    }
+    // // All tweets posted successfully - log the published thread
+    // try {
+    //   await publishedContentService.logPublishedThread(
+    //     thread.id,
+    //     thread.userId,
+    //     publishedTwitterIds,
+    //     tweets.length,
+    //     thread.teamId
+    //   );
+    // } catch (logError) {
+    //   console.error("Error logging published thread:", logError);
+    //   // Continue with the function even if logging fails
+    // }
 
     return responses;
   } catch (error) {

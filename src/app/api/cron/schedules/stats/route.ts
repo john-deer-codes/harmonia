@@ -90,59 +90,59 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     // Authentication check for config updates
-    const authHeader = request.headers.get("authorization");
-    if (!authHeader || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    // const authHeader = request.headers.get("authorization");
+    // if (!authHeader || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    // }
 
-    const body = await request.json();
-    const { action, config } = body;
+    // const body = await request.json();
+    // const { action, config } = body;
 
-    if (action === "updateConfig" && config) {
-      // Update scheduling configuration
-      masterSchedulingService.updateConfig(config);
+    // if (action === "updateConfig" && config) {
+    //   // Update scheduling configuration
+    //   masterSchedulingService.updateConfig(config);
 
-      return NextResponse.json({
-        success: true,
-        message: "Configuration updated successfully",
-        newConfig: masterSchedulingService.getConfig(),
-        timestamp: new Date().toISOString(),
-      });
-    }
+    //   return NextResponse.json({
+    //     success: true,
+    //     message: "Configuration updated successfully",
+    //     newConfig: masterSchedulingService.getConfig(),
+    //     timestamp: new Date().toISOString(),
+    //   });
+    // }
 
-    if (action === "manualRun") {
-      // Manually trigger a scheduling run
-      const results = await masterSchedulingService.processScheduledContent();
+    // if (action === "manualRun") {
+    //   // Manually trigger a scheduling run
+    //   const results = await masterSchedulingService.processScheduledContent();
 
-      return NextResponse.json({
-        success: true,
-        message: "Manual scheduling run completed",
-        results,
-        timestamp: new Date().toISOString(),
-      });
-    }
+    //   return NextResponse.json({
+    //     success: true,
+    //     message: "Manual scheduling run completed",
+    //     results,
+    //     timestamp: new Date().toISOString(),
+    //   });
+    // }
 
-    if (action === "cleanupErrors") {
-      // Clean up old publish errors
-      const daysOld = body.daysOld || 30;
-      const cleanedCount =
-        await scheduledPostsService.cleanupOldErrors(daysOld);
+    // if (action === "cleanupErrors") {
+    //   // Clean up old publish errors
+    //   const daysOld = body.daysOld || 30;
+    //   const cleanedCount =
+    //     await scheduledPostsService.cleanupOldErrors(daysOld);
 
-      return NextResponse.json({
-        success: true,
-        message: `Cleaned up ${cleanedCount} old error records`,
-        cleanedCount,
-        timestamp: new Date().toISOString(),
-      });
-    }
+    //   return NextResponse.json({
+    //     success: true,
+    //     message: `Cleaned up ${cleanedCount} old error records`,
+    //     cleanedCount,
+    //     timestamp: new Date().toISOString(),
+    //   });
+    // }
 
-    return NextResponse.json(
-      {
-        error:
-          "Invalid action. Supported actions: updateConfig, manualRun, cleanupErrors",
-      },
-      { status: 400 }
-    );
+    // return NextResponse.json(
+    //   {
+    //     error:
+    //       "Invalid action. Supported actions: updateConfig, manualRun, cleanupErrors",
+    //   },
+    //   { status: 400 }
+    // );
   } catch (error) {
     console.error("Error in scheduling stats POST:", error);
 

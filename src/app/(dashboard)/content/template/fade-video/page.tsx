@@ -54,7 +54,9 @@ export default function SingleFadeVideoPage() {
         <Textarea
           placeholder="Write your main caption here..."
           value={caption}
-          onChange={(e) => setCaption(e.target.value)}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+            setCaption(e.target.value)
+          }
           className="border-neutral-700 bg-neutral-950 placeholder:text-neutral-500"
         />
       </div>

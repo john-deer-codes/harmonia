@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { useUserAccount } from "@/components/editor/context/account";
 import { draftStorage } from "@/utils/localStorage";
 import { draftSync } from "@/lib/sync/draftSync";
-import { Content } from "@/types/drafts";
+import { Content, ContentMetadata } from "@/types/drafts";
 import { nanoid } from "nanoid";
 import toast from "react-hot-toast";
 import ThreadPreview from "@/components/editor/ThreadPreview";
@@ -371,7 +371,7 @@ const SearchPage = () => {
       checklist: [],
       slotId: undefined,
       campaignId: undefined,
-      metadata: {},
+      metadata: {} as ContentMetadata,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -577,7 +577,7 @@ const SearchPage = () => {
       checklist: [],
       slotId: undefined,
       campaignId: undefined,
-      metadata: {},
+      metadata: {} as ContentMetadata,
       createdAt: new Date(),
       updatedAt: new Date(),
     };

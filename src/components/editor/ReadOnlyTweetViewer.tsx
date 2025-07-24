@@ -17,20 +17,22 @@ interface ReadOnlyTweetViewerProps {
   hasExtendedCharacters?: boolean;
 }
 
+// LOOk into the whole component explicitly
+
 export default function ReadOnlyTweetViewer({
   content,
   author,
   contentRefs,
   hasExtendedCharacters = true,
 }: ReadOnlyTweetViewerProps) {
-  const isThread = content.posts.length > 1;
+  const isThread = (content.posts.twitter?.length ?? 0) > 1;
 
   return (
     <div className="bg-gray-900 rounded-lg">
-      {content.posts.map((post, index) => (
+      {content.posts.twitter?.map((post, index) => (
         <div key={post.id} className="relative p-2 sm:p-4">
           {/* Thread line - only show if more than one post */}
-          {isThread && index < content.posts.length - 1 && (
+          {isThread && index < (content.posts.twitter?.length ?? 0) - 1 && (
             <div
               className="absolute left-8 sm:left-10 w-0.5 bg-gray-800"
               style={{
@@ -83,10 +85,10 @@ export default function ReadOnlyTweetViewer({
               </div>
 
               {/* Media Preview */}
-              {post.media && post.media.mediaIds?.length > 0 && (
+              {post.media && (post.media.mediaIds?.length ?? 0) > 0 && (
                 <div className="mt-2 w-full">
                   <MediaPreview
-                    mediaIds={post.media.mediaIds}
+                    mediaIds={post.media.mediaIds ?? []}
                     taggedUsers={post.media.taggedUsers || {}}
                     descriptions={post.media.descriptions || {}}
                     isDraft={false}
@@ -107,7 +109,7 @@ export default function ReadOnlyTweetViewer({
                 <div className="flex justify-end items-center gap-1 sm:gap-3">
                   <ThreadPosition
                     position={index + 1}
-                    totalTweets={content.posts.length}
+                    totalTweets={content.posts.twitter?.length ?? 0}
                   />
                 </div>
               </div>

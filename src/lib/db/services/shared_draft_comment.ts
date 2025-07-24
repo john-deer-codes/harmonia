@@ -13,31 +13,24 @@ export class PrismaSharedDraftCommentsService {
     try {
       // If this is a reply, check if the parent already has a reply (optional, for better UX)
       if (comment.parentCommentId) {
-        const existingReply =
-          await this.prisma.shared_draft_comments.findUnique({
-            where: { parentCommentId: comment.parentCommentId },
-          });
+        const existingReply = await this.prisma.draft_comments.findFirst({
+          where: { parentCommentId: comment.parentCommentId },
+        });
         if (existingReply) {
           throw new Error("This comment already has a reply.");
         }
       }
-      await this.prisma.shared_draft_comments.create({
+      await this.prisma.draft_comments.create({
         data: {
           id: comment.id,
           sharedDraftId: comment.sharedDraftId,
           content: comment.content,
-          authorId: comment.authorId,
+          socialAccountId: comment.authorId, // Map authorId to socialAccountId
           authorName: comment.authorName,
           createdAt: comment.createdAt,
           position: comment.position,
-          metadata: JSON.stringify(
-            comment.metadata || {
-              tweetId: "",
-              highlightedContent: "",
-              startOffset: 0,
-              endOffset: 0,
-            }
-          ),
+          metadata:
+            comment.metadata as unknown as import("@prisma/client").Prisma.JsonObject,
           resolved: comment.resolved || false,
           resolvedAt:
             comment.resolvedAt === null ? undefined : comment.resolvedAt,
@@ -55,7 +48,7 @@ export class PrismaSharedDraftCommentsService {
   // Resolve a comment
   async resolveComment(commentId: string, userId: string): Promise<void> {
     try {
-      await this.prisma.shared_draft_comments.update({
+      await this.prisma.draft_comments.update({
         where: { id: commentId },
         data: {
           resolved: true,
@@ -72,7 +65,7 @@ export class PrismaSharedDraftCommentsService {
   // Delete a comment
   async deleteComment(commentId: string): Promise<void> {
     try {
-      await this.prisma.shared_draft_comments.delete({
+      await this.prisma.draft_comments.delete({
         where: { id: commentId },
       });
     } catch (error) {
@@ -84,11 +77,11 @@ export class PrismaSharedDraftCommentsService {
   // Get comments for a shared draft
   async getComments(sharedDraftId: string): Promise<SharedDraftComment[]> {
     try {
-      const comments = await this.prisma.shared_draft_comments.findMany({
+      const comments = await this.prisma.draft_comments.findMany({
         where: { sharedDraftId },
         orderBy: { createdAt: "desc" },
         include: {
-          author: {
+          socialAccount: {
             select: {
               profileImageUrl: true,
             },
@@ -97,9 +90,8 @@ export class PrismaSharedDraftCommentsService {
       });
 
       return comments.map((comment) => {
-        // Parse metadata and ensure it matches CommentMetadata
         const parsedMetadata = comment.metadata
-          ? (JSON.parse(comment.metadata) as CommentMetadata)
+          ? (comment.metadata as unknown as CommentMetadata)
           : {
               tweetId: "",
               highlightedContent: "",
@@ -111,15 +103,18 @@ export class PrismaSharedDraftCommentsService {
           id: comment.id,
           sharedDraftId: comment.sharedDraftId,
           content: comment.content,
-          authorId: comment.authorId,
+          authorId: comment.socialAccountId, // Add authorId for SharedDraftComment
+          socialAccountId: comment.socialAccountId,
           authorName: comment.authorName,
-          authorProfileUrl: comment.author?.profileImageUrl ?? undefined,
-          createdAt: comment.createdAt,
+          authorProfileUrl: comment.socialAccount?.profileImageUrl ?? undefined,
+          createdAt: comment.createdAt.toISOString(),
           position: comment.position || undefined,
           metadata: parsedMetadata,
           resolved: comment.resolved,
           resolvedAt:
-            comment.resolvedAt === null ? undefined : comment.resolvedAt,
+            comment.resolvedAt === null || comment.resolvedAt === undefined
+              ? undefined
+              : comment.resolvedAt.toISOString(),
           resolvedBy:
             comment.resolvedBy === null ? undefined : comment.resolvedBy,
           parentCommentId: comment.parentCommentId || undefined,
@@ -134,14 +129,14 @@ export class PrismaSharedDraftCommentsService {
   // Check if a user can modify a comment
   async canModifyComment(commentId: string, userId: string): Promise<boolean> {
     try {
-      const comment = await this.prisma.shared_draft_comments.findUnique({
+      const comment = await this.prisma.draft_comments.findUnique({
         where: { id: commentId },
         include: { sharedDraft: true },
       });
 
       return comment
-        ? comment.authorId === userId ||
-            comment.sharedDraft.creatorId === userId
+        ? comment.socialAccountId === userId ||
+            comment.sharedDraft?.socialAccountId === userId
         : false;
     } catch (error) {
       console.error("Error checking comment modification permissions:", error);
@@ -151,10 +146,10 @@ export class PrismaSharedDraftCommentsService {
 
   async getCommentById(commentId: string) {
     try {
-      const comment = await this.prisma.shared_draft_comments.findUnique({
+      const comment = await this.prisma.draft_comments.findUnique({
         where: { id: commentId },
         include: {
-          author: {
+          socialAccount: {
             select: {
               profileImageUrl: true,
             },
@@ -164,9 +159,8 @@ export class PrismaSharedDraftCommentsService {
 
       if (!comment) return null;
 
-      // Parse metadata and ensure it matches CommentMetadata
       const parsedMetadata = comment.metadata
-        ? (JSON.parse(comment.metadata) as CommentMetadata)
+        ? (comment.metadata as unknown as CommentMetadata)
         : {
             tweetId: "",
             highlightedContent: "",
@@ -178,9 +172,10 @@ export class PrismaSharedDraftCommentsService {
         id: comment.id,
         sharedDraftId: comment.sharedDraftId,
         content: comment.content,
-        authorId: comment.authorId,
+        authorId: comment.socialAccountId, // Add authorId for SharedDraftComment
+        socialAccountId: comment.socialAccountId,
         authorName: comment.authorName,
-        authorProfileUrl: comment.author?.profileImageUrl ?? undefined,
+        authorProfileUrl: comment.socialAccount?.profileImageUrl ?? undefined,
         createdAt: comment.createdAt,
         position: comment.position || undefined,
         metadata: parsedMetadata,
@@ -204,7 +199,7 @@ export class PrismaSharedDraftCommentsService {
       const sharedDraft = await this.prisma.shared_drafts.findFirst({
         where: {
           draftId,
-          shareState: "active",
+          status: "active",
         },
         orderBy: { createdAt: "desc" },
       });
@@ -214,11 +209,11 @@ export class PrismaSharedDraftCommentsService {
       }
 
       // Get comments for this shared draft
-      const comments = await this.prisma.shared_draft_comments.findMany({
+      const comments = await this.prisma.draft_comments.findMany({
         where: { sharedDraftId: sharedDraft.id },
         orderBy: { createdAt: "asc" }, // Chronological order for better UX
         include: {
-          author: {
+          socialAccount: {
             select: {
               profileImageUrl: true,
             },
@@ -227,9 +222,8 @@ export class PrismaSharedDraftCommentsService {
       });
 
       return comments.map((comment) => {
-        // Parse metadata and ensure it matches CommentMetadata
         const parsedMetadata = comment.metadata
-          ? (JSON.parse(comment.metadata) as CommentMetadata)
+          ? (comment.metadata as unknown as CommentMetadata)
           : {
               tweetId: "",
               highlightedContent: "",
@@ -241,15 +235,18 @@ export class PrismaSharedDraftCommentsService {
           id: comment.id,
           sharedDraftId: comment.sharedDraftId,
           content: comment.content,
-          authorId: comment.authorId,
+          authorId: comment.socialAccountId, // Add authorId for SharedDraftComment
+          socialAccountId: comment.socialAccountId,
           authorName: comment.authorName,
-          authorProfileUrl: comment.author?.profileImageUrl ?? undefined,
-          createdAt: comment.createdAt,
+          authorProfileUrl: comment.socialAccount?.profileImageUrl ?? undefined,
+          createdAt: comment.createdAt.toISOString(),
           position: comment.position || undefined,
           metadata: parsedMetadata,
           resolved: comment.resolved,
           resolvedAt:
-            comment.resolvedAt === null ? undefined : comment.resolvedAt,
+            comment.resolvedAt === null || comment.resolvedAt === undefined
+              ? undefined
+              : comment.resolvedAt.toISOString(),
           resolvedBy:
             comment.resolvedBy === null ? undefined : comment.resolvedBy,
           parentCommentId: comment.parentCommentId || undefined,
@@ -266,14 +263,14 @@ export class PrismaSharedDraftCommentsService {
     id: string;
     accessToken: string;
     canComment: boolean;
-    expiresAt: string;
-    shareState: string;
+    expiresAt: string | null;
+    status: string;
   } | null> {
     try {
       const draft = await this.prisma.shared_drafts.findFirst({
         where: {
           draftId,
-          shareState: "active",
+          status: "active",
         },
         orderBy: { createdAt: "desc" },
         select: {
@@ -281,11 +278,18 @@ export class PrismaSharedDraftCommentsService {
           accessToken: true,
           canComment: true,
           expiresAt: true,
-          shareState: true,
+          status: true,
         },
       });
 
-      return draft;
+      if (!draft) return null;
+      return {
+        id: draft.id,
+        accessToken: draft.accessToken,
+        canComment: draft.canComment,
+        expiresAt: draft.expiresAt ? draft.expiresAt.toISOString() : null,
+        status: String(draft.status),
+      };
     } catch (error) {
       console.error("Error retrieving shared draft info by draft ID:", error);
       throw new Error("Failed to retrieve shared draft info");

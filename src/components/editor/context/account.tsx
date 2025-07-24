@@ -77,6 +77,7 @@ export interface UserAccountType {
   verifiedType: string | null;
   subscriptionType?: string;
   email?: string;
+  bio?: string;
   emailVerified?: boolean;
   walletAddress?: string;
   timezone?: string;

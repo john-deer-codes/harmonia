@@ -8,7 +8,7 @@ import { useNotifications } from "@/hooks/useNotifications";
 
 const NotificationBell = ({ darkMode }: { darkMode?: boolean }) => {
   const router = useRouter();
-  const { count, connected, pollingLoading } = useNotifications();
+  const { count, connected, loading } = useNotifications();
 
   // Delay disconnect popup logic
   const [disconnectStart, setDisconnectStart] = useState<number | null>(null);
@@ -17,7 +17,7 @@ const NotificationBell = ({ darkMode }: { darkMode?: boolean }) => {
   const DISCONNECT_DELAY = 60 * 1000; // 60 seconds (reduced from 150s)
 
   useEffect(() => {
-    if (!connected && !pollingLoading) {
+    if (!connected && !loading) {
       if (disconnectStart === null) {
         setDisconnectStart(Date.now());
         setShowDisconnect(false);
@@ -40,7 +40,7 @@ const NotificationBell = ({ darkMode }: { darkMode?: boolean }) => {
         disconnectTimer.current = null;
       }
     };
-  }, [connected, pollingLoading, disconnectStart]);
+  }, [connected, loading, disconnectStart]);
 
   const handleClick = () => {
     router.push("/notifications");
@@ -59,11 +59,11 @@ const NotificationBell = ({ darkMode }: { darkMode?: boolean }) => {
           darkMode
             ? "text-neutral-300 hover:bg-neutral-900 hover:text-white"
             : "text-gray-500 hover:bg-gray-100 hover:text-gray-900"
-        } ${!connected && !pollingLoading ? "opacity-70" : ""}`}
+        } ${!connected && !loading ? "opacity-70" : ""}`}
         aria-label={`Notifications${count > 0 ? `, ${count} unread` : ""}`}
         onClick={handleClick}
         title={
-          pollingLoading
+          loading
             ? "Loading notifications..."
             : connected
               ? "Connected to notifications"
@@ -73,7 +73,7 @@ const NotificationBell = ({ darkMode }: { darkMode?: boolean }) => {
         <Bell className="h-5 w-5" />
 
         {/* Notification count badge */}
-        {!pollingLoading && count > 0 && (
+        {!loading && count > 0 && (
           <span
             className={`absolute top-0 right-0 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-red-500 rounded-full ${
               connected ? "animate-pulse" : ""
@@ -86,14 +86,14 @@ const NotificationBell = ({ darkMode }: { darkMode?: boolean }) => {
         {/* Connection status indicator */}
         <span
           className={`absolute -bottom-1 -right-1 w-2 h-2 rounded-full transition-colors ${
-            pollingLoading
+            loading
               ? "bg-yellow-400 animate-pulse"
               : connected
                 ? "bg-green-400"
                 : "bg-red-400"
           }`}
           title={
-            pollingLoading
+            loading
               ? "Loading..."
               : connected
                 ? "Up to date"
@@ -103,7 +103,7 @@ const NotificationBell = ({ darkMode }: { darkMode?: boolean }) => {
       </button>
 
       {/* Connection warning tooltip */}
-      {!connected && !pollingLoading && showDisconnect && (
+      {!connected && !loading && showDisconnect && (
         <div className="absolute top-full right-0 mt-2 w-64 p-3 bg-neutral-800 border border-neutral-700 rounded-lg shadow-lg z-50">
           <div className="flex items-start space-x-2">
             <WifiOff className="h-4 w-4 text-red-400 mt-0.5 flex-shrink-0" />

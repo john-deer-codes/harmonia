@@ -133,7 +133,7 @@ export default function ThreadPreview({
       </div>
 
       <div className="px-4 max-h-[80vh] overflow-y-auto">
-        {content.posts.map((post, index) => (
+        {content.posts.twitter?.map((post, index) => (
           <div key={post.id} className="relative rounded-lg py-3">
             <div className="flex gap-3">
               <div
@@ -141,7 +141,8 @@ export default function ThreadPreview({
                 style={{ width: 48 }}
               >
                 {getTeamAvatar()}
-                {index < content.posts.length - 1 && (
+                {/* TODO: look into this */}
+                {index < (content.posts.twitter?.length ?? 0) - 1 && (
                   <div
                     className="absolute w-0.5 bg-gray-800"
                     style={{

@@ -1,6 +1,5 @@
 // /lib/db/services/team_invite.ts
-import { PrismaClient } from "@prisma/client";
-import { TeamRole } from "@/types/team";
+import { PrismaClient, TeamRole } from "@prisma/client";
 import { nanoid } from "nanoid";
 
 export class PrismaTeamInvitesService {

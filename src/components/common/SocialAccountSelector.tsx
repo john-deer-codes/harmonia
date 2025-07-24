@@ -92,7 +92,7 @@ export const SocialAccountSelector: React.FC<SocialAccountSelectorProps> = ({
         // Auto-select the first default account if none is selected
         if (!selectedAccountId && filteredAccounts.length > 0) {
           const defaultAccount =
-            filteredAccounts.find((account) => account.isDefault) ||
+            filteredAccounts.find((account: SocialAccount) => account.isDefault) ||
             filteredAccounts[0];
           onAccountSelect(defaultAccount.id);
         }

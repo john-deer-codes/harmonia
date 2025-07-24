@@ -157,7 +157,6 @@ export async function PUT(
     const updatedContent = {
       ...existingContent,
       socialAccountId: socialAccountId || existingContent.socialAccountId,
-      provider: provider || existingContent.provider,
       posts: postsWithIds,
       status: status || existingContent.status,
       slotId: slotId !== undefined ? slotId : existingContent.slotId,

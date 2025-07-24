@@ -6,6 +6,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  JSX,
 } from "react";
 import { useUserAccount } from "./account";
 import { userPreferencesManager } from "@/utils/preferencesManager";

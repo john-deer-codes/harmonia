@@ -43,7 +43,7 @@ export class PrismaRetweetsService {
 
       // Delete existing retweets for this draft_team_post
       await this.prisma.retweets.deleteMany({
-        where: { draftId, teamId, createdAtRef },
+        where: { draftId, teamId },
       });
 
       // Add retweet records for this team
@@ -100,7 +100,7 @@ export class PrismaRetweetsService {
     createdAtRef: Date
   ) {
     return this.prisma.retweets.findMany({
-      where: { draftId, teamId, createdAtRef },
+      where: { draftId, teamId},
       orderBy: { scheduledFor: "asc" },
     });
   }

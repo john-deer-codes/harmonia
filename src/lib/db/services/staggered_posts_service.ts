@@ -116,7 +116,6 @@ export class StaggeredPostService {
         where: {
           teamDraftDraftId,
           teamDraftTeamId,
-          teamDraftCreatedAt,
         },
       });
 
@@ -274,11 +273,7 @@ export class StaggeredPostService {
 
     // Filter out any results with null composite key fields
     return pendingPosts.filter(
-      (p) =>
-        p.teamDraftDraftId &&
-        p.teamDraftTeamId &&
-        p.teamDraftCreatedAt &&
-        p.draft_team_posts
+      (p) => p.teamDraftDraftId && p.teamDraftTeamId && p.draft_team_posts
     ) as unknown as StaggeredPostWithDraft[];
   }
 
@@ -318,14 +313,13 @@ export class StaggeredPostService {
       where: {
         teamDraftDraftId,
         teamDraftTeamId,
-        teamDraftCreatedAt,
       },
       orderBy: { postIndex: "asc" },
     });
 
     // Filter out any results with null composite key fields
     return posts.filter(
-      (p) => p.teamDraftDraftId && p.teamDraftTeamId && p.teamDraftCreatedAt
+      (p) => p.teamDraftDraftId && p.teamDraftTeamId
     ) as unknown as StaggeredPost[];
   }
 
@@ -341,7 +335,6 @@ export class StaggeredPostService {
       where: {
         teamDraftDraftId,
         teamDraftTeamId,
-        teamDraftCreatedAt,
         status: { in: ["scheduled", "pending"] },
       },
       data: {
@@ -387,7 +380,6 @@ export class StaggeredPostService {
       where: {
         teamDraftDraftId,
         teamDraftTeamId,
-        teamDraftCreatedAt,
         postIndex: currentPostIndex - 1,
         status: "published",
       },
@@ -516,7 +508,6 @@ export class StaggeredPostService {
       where: {
         teamDraftDraftId,
         teamDraftTeamId,
-        teamDraftCreatedAt,
       },
       select: {
         status: true,

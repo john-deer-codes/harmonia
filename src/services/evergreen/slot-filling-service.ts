@@ -146,28 +146,28 @@ export class SlotFillingService {
         continue; // Skip invalid slots
       }
 
-      // Check if there's already content scheduled for this time
-      const existingScheduledPost = await this.prisma.scheduled_posts.findFirst(
-        {
-          where: {
-            slotId: slot.id,
-            scheduledFor: scheduledTime,
-          },
-        }
-      );
+      // // Check if there's already content scheduled for this time
+      // const existingScheduledPost = await this.prisma.scheduled_posts.findFirst(
+      //   {
+      //     where: {
+      //       slotId: slot.id,
+      //       scheduledFor: scheduledTime,
+      //     },
+      //   }
+      // );
 
-      // Check if there's already a draft assigned to this slot
-      const existingDraft = await this.prisma.drafts.findFirst({
-        where: {
-          slotId: slot.id,
-          status: { in: ["draft", "approved", "scheduled"] },
-        },
-      });
+      // // Check if there's already a draft assigned to this slot
+      // const existingDraft = await this.prisma.drafts.findFirst({
+      //   where: {
+      //     slotId: slot.id,
+      //     status: { in: ["draft", "approved", "scheduled"] },
+      //   },
+      // });
 
       // Skip if already has content
-      if (existingScheduledPost || existingDraft) {
-        continue;
-      }
+      // if (existingScheduledPost || existingDraft) {
+      //   continue;
+      // }
 
       // Get social account for this slot/team
       let primarySocialAccount = null;
@@ -272,35 +272,36 @@ export class SlotFillingService {
     }
 
     try {
-      // Create the scheduled post and update tracking in a transaction
-      const result = await this.prisma.$transaction(async (tx) => {
-        // Create scheduled post
-        const scheduledPost = await tx.scheduled_posts.create({
-          data: {
-            socialAccountId: slot.socialAccount!.id,
-            draftId: selectionResult!.selectedPost.draftId,
-            slotId: slot.id,
-            scheduledFor: scheduledTime,
-            status: "scheduled",
-          },
-        });
+      // // Create the scheduled post and update tracking in a transaction
+      // const result = await this.prisma.$transaction(async (tx) => {
+      //   // Create scheduled post
+      //   const scheduledPost = await tx.scheduled_posts.create({
+      //     data: {
+      //       socialAccountId: slot.socialAccount!.id,
+      //       draftId: selectionResult!.selectedPost.draftId,
+      //       slotId: slot.id,
+      //       scheduledFor: scheduledTime,
+      //       status: "scheduled",
+      //     },
+      //   });
 
-        // Update pool and post tracking
-        await this.evergreenSelectionService.commitSelection(
-          selectionResult!.selectedPost.poolId,
-          selectionResult!.selectedPost.id,
-          selectionResult!.updatedPool,
-          selectionResult!.updatedPost,
-          tx // Pass the transaction
-        );
+      //   // Update pool and post tracking
+      //   await this.evergreenSelectionService.commitSelection(
+      //     selectionResult!.selectedPost.poolId,
+      //     selectionResult!.selectedPost.id,
+      //     selectionResult!.updatedPool,
+      //     selectionResult!.updatedPost,
+      //     tx // Pass the transaction
+      //   );
 
-        return scheduledPost;
-      });
+      //   return scheduledPost;
+      // });
 
       return {
         slotId: slot.id,
         selectedPostId: selectionResult.selectedPost.id,
-        scheduledPostId: result.id,
+        // scheduledPostId: result.id,
+        scheduledPostId: "",
         scheduledFor: scheduledTime,
       };
     } catch (error) {

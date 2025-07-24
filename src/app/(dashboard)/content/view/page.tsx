@@ -31,7 +31,7 @@ import { DraftStatus } from "@prisma/client";
 import { useUserAccount } from "@/components/editor/context/account";
 import SchedulePickerModal from "@/components/editor/SchedulePicker";
 import PublishConfirmationModal from "@/components/editor/PublishConfirmationModal";
-import { ContentPost, ContentProvider } from "@/types/drafts";
+import { ContentPost, ContentProvider, platformColors, platformIcons } from "@/types/drafts";
 import {
   IconBrandFacebook,
   IconBrandInstagram,
@@ -109,22 +109,6 @@ const statusColors = {
   deleted: "bg-neutral-700 text-neutral-300",
 };
 
-export const platformIcons = {
-  twitter: IconBrandX,
-  linkedIn: IconBrandLinkedin,
-  instagram: IconBrandInstagram,
-  tiktok: IconBrandTiktok,
-  facebook: IconBrandFacebook,
-  default: IconBrandX,
-};
-
-export const platformColors = {
-  twitter: "text-blue-400",
-  linkedin: "text-blue-600",
-  instagram: "text-pink-500",
-  tiktok: "text-purple-500",
-  default: "text-neutral-400",
-};
 
 const platformLabels = {
   twitter: "X",
@@ -1522,7 +1506,6 @@ const ContentManagementPage = () => {
                 : publishItem.thread.updatedAt,
           }}
           isLoading={false}
-          hasExtendedCharacters={false}
           platform={""}
         />
       )}

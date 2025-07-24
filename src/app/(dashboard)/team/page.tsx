@@ -39,7 +39,7 @@ import { useUserAccount } from "@/components/editor/context/account";
 import { useTeam } from "@/components/editor/context/TeamContext";
 import toast from "react-hot-toast";
 import { cn } from "@/lib/utils";
-import { TeamRole } from "@/types/drafts";
+import { TeamRole } from "@prisma/client";
 
 interface PendingInvite {
   id: string;
@@ -1131,7 +1131,7 @@ export default function TeamManagementPage() {
                             invite.token && handleRevokeInvite(invite.token)
                           }
                           disabled={isRevokingInvite}
-                          className="inline-flex items-center gap-2 rounded-full border border-red-700 bg-red-950 px-3 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-900 hover:text-red-300 disabled:opacity-50"
+                          className="inline-flex items-center gap-2 rounded-full border border-red-700 bg-red-950 px-3 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-900 hover:text-red-300"
                         >
                           {isRevokingInvite ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
