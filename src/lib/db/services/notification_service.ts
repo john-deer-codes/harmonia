@@ -413,10 +413,13 @@ export class PrismaNotificationService {
     return where;
   }
 
-  private transformNotification = (recipient: any): NotificationWithActor => {
+  private transformNotification = (
+    recipient: any
+  ): NotificationWithActor & { provider: string } => {
     const message = recipient.message;
     const metadata = message.metadata ? message.metadata : undefined;
     let actor: NotificationActor | undefined = undefined;
+    let provider: string = "system";
     if (message.actorSocialAccount) {
       actor = {
         socialAccountId: message.actorSocialAccount.id,
@@ -427,6 +430,7 @@ export class PrismaNotificationService {
           message.actorSocialAccount.profileImageUrl || undefined,
         isVerified: message.actorSocialAccount.metadata?.verified || false,
       };
+      provider = message.actorSocialAccount.provider || "system";
     }
     return {
       id: recipient.id,
@@ -448,6 +452,7 @@ export class PrismaNotificationService {
       auctionId: message.auctionId || undefined,
       draftId: message.draftId || undefined,
       slotId: message.slotId || undefined,
+      provider, // <-- add provider at the top level
     };
   };
 }
