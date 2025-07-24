@@ -242,14 +242,18 @@ export default function EditorSidebar() {
       for (const thread of threads || []) {
         if (thread.status !== "draft") continue;
 
-        // Check if all posts in the thread are empty
-        const posts =
-          (thread.posts as Record<string, ContentPost[]>).twitter ?? [];
-        const isEmpty = posts.every(
-          (post: ContentPost) =>
-            !post.content?.trim() &&
-            (!post.media?.mediaIds?.length || post.media.mediaIds.length === 0)
-        );
+        // Check if all posts in all platforms are empty
+        const postsByPlatform = thread.posts as Record<string, ContentPost[]>;
+        const allPlatforms = Object.keys(postsByPlatform);
+        const isEmpty = allPlatforms.every((platform) => {
+          const posts = postsByPlatform[platform] ?? [];
+          return posts.every(
+            (post: ContentPost) =>
+              !post.content?.trim() &&
+              (!post.media?.mediaIds?.length ||
+                post.media.mediaIds.length === 0)
+          );
+        });
 
         if (isEmpty) {
           return thread;

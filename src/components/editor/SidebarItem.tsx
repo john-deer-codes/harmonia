@@ -16,6 +16,7 @@ import {
 } from "../ui/tooltip";
 import { Megaphone, Calendar, Gavel } from "lucide-react";
 import { IconBrandLinkedin, IconBrandX } from "@tabler/icons-react";
+import { IconBrandTiktok, IconBrandInstagram } from "@tabler/icons-react";
 
 interface SidebarItemProps {
   item: Content;
@@ -45,9 +46,38 @@ export function SidebarItem({
   setSelectedIds,
 }: SidebarItemProps) {
   const [showMenu, setShowMenu] = useState(false);
-  const { hideEditor, showEditor } = useEditor();
+  const { hideEditor, showEditor, editorState } = useEditor();
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  const [preview, setPreview] = useState("");
+  // Dynamic preview based on selected platform
+  const getPreviewContent = () => {
+    const platform = editorState.selectedDraftType || "twitter";
+    const postsByPlatform = item.posts as Record<
+      string,
+      import("@/types/drafts").ContentPost[]
+    >;
+    let posts = postsByPlatform[platform];
+    if (!posts || posts.length === 0) {
+      // Fallback to twitter
+      posts = postsByPlatform["twitter"];
+    }
+    if (!posts || posts.length === 0) {
+      // Fallback to first available platform
+      const firstPlatform = Object.keys(postsByPlatform).find(
+        (key) =>
+          Array.isArray(postsByPlatform[key]) && postsByPlatform[key].length > 0
+      );
+      posts = firstPlatform ? postsByPlatform[firstPlatform] : [];
+    }
+    const firstPost = posts && posts[0];
+    return firstPost?.content || "";
+  };
+
+  const preview = getPreviewContent();
+
+  const truncatedPreview = useMemo(
+    () => preview.slice(0, 50) + (preview.length > 50 ? "..." : ""),
+    [preview]
+  );
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Use the new storage hook
@@ -70,44 +100,6 @@ export function SidebarItem({
 
   // Copy-to-team submenu state
   const [showCopyMenu, setShowCopyMenu] = useState(false);
-
-  // Load preview content
-  const loadPreview = async () => {
-    try {
-      // Get the first post's content
-      const content = await getContent(item.id);
-      const posts =
-        (
-          content?.posts as Record<
-            string,
-            import("@/types/drafts").ContentPost[]
-          >
-        ).twitter ?? [];
-      const firstPost = posts[0];
-      const newPreview = firstPost?.content || "";
-
-      // console.log("🔍 SidebarItem loadPreview:", {
-      //   itemId: item.id,
-      //   contentFound: !!content,
-      //   firstPostContent: firstPost?.content?.substring(0, 20),
-      //   newPreview: newPreview.substring(0, 20),
-      // });
-
-      setPreview(newPreview);
-    } catch (error) {
-      console.error("Failed to load preview:", error);
-      setPreview("");
-    }
-  };
-
-  useEffect(() => {
-    loadPreview();
-  }, [item.id, item]);
-
-  const truncatedPreview = useMemo(
-    () => preview.slice(0, 50) + (preview.length > 50 ? "..." : ""),
-    [preview]
-  );
 
   // Close menu when clicking outside (reset copy menu too)
   useEffect(() => {
@@ -588,9 +580,11 @@ export function SidebarItem({
       <div className="absolute bottom-2 right-4 flex gap-2 items-center">
         {Object.entries(item.posts || {}).map(([platform, posts]) => {
           if (!Array.isArray(posts) || posts.length === 0) return null;
-          // Only show if at least one post has content or media
+          // Only show if at least one post has non-empty content or non-empty media
           const hasContent = posts.some(
-            (p) => p.content?.trim() || p.media?.mediaIds?.length > 0
+            (p) =>
+              (p.content && p.content.trim().length > 0) ||
+              (p.media?.mediaIds && p.media.mediaIds.length > 0)
           );
           if (!hasContent) return null;
           if (platform === "twitter")
@@ -602,6 +596,14 @@ export function SidebarItem({
               <IconBrandLinkedin
                 key="linkedIn"
                 title="LinkedIn"
+                className="w-4 h-4"
+              />
+            );
+          if (platform === "tiktok")
+            return (
+              <IconBrandTiktok
+                key="tiktok"
+                title="TikTok"
                 className="w-4 h-4"
               />
             );

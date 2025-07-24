@@ -31,7 +31,12 @@ import { DraftStatus } from "@prisma/client";
 import { useUserAccount } from "@/components/editor/context/account";
 import SchedulePickerModal from "@/components/editor/SchedulePicker";
 import PublishConfirmationModal from "@/components/editor/PublishConfirmationModal";
-import { ContentPost, ContentProvider, platformColors, platformIcons } from "@/types/drafts";
+import {
+  ContentPost,
+  ContentProvider,
+  platformColors,
+  platformIcons,
+} from "@/types/drafts";
 import {
   IconBrandFacebook,
   IconBrandInstagram,
@@ -109,10 +114,9 @@ const statusColors = {
   deleted: "bg-neutral-700 text-neutral-300",
 };
 
-
 const platformLabels = {
   twitter: "X",
-  linkedin: "LinkedIn",
+  linkedIn: "LinkedIn",
   instagram: "Instagram",
   tiktok: "TikTok",
   default: "Other",
@@ -674,7 +678,7 @@ const ContentManagementPage = () => {
                   </option>
                 ))}
                 {/* Show disabled options for non-connected platforms */}
-                {["twitter", "linkedin", "instagram", "tiktok"]
+                {["twitter", "linkedIn", "instagram", "tiktok"]
                   .filter(
                     (platform) => !uniqueConnectedPlatforms.includes(platform)
                   )

@@ -196,7 +196,7 @@ const getCellColor = (
 const getPlatformInfo = (provider: string) => {
   const platformMap = {
     twitter: { name: "Twitter", icon: "🐦" },
-    linkedin: { name: "LinkedIn", icon: "💼" },
+    linkedIn: { name: "LinkedIn", icon: "💼" },
     instagram: { name: "Instagram", icon: "📷" },
     tiktok: { name: "TikTok", icon: "🎵" },
     facebook: { name: "Facebook", icon: "📘" },

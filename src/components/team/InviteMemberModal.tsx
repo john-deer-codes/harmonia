@@ -42,7 +42,7 @@ const getPlatformInfo = (provider: string) => {
       placeholder: "@username",
       label: "Twitter/X Handle",
     },
-    linkedin: {
+    linkedIn: {
       name: "LinkedIn",
       placeholder: "linkedin-profile-url or username",
       label: "LinkedIn Profile",

@@ -181,7 +181,11 @@ export default function PlayGround({
   const [editedContent, setEditedContent] = useState<Content>({
     id: "",
     socialAccountId: "",
-    posts: {}, // <-- Do not default to only current platform
+    posts: {
+      twitter: [],
+      linkedIn: [],
+      tiktok: [],
+    }, // <-- Default all platforms to empty arrays
     status: "draft",
     teamId: selectedTeamId || undefined,
     scheduledFor: undefined,
@@ -412,7 +416,11 @@ export default function PlayGround({
       setEditedContent({
         id: "",
         socialAccountId: "",
-        posts: {}, // <-- Do not default to only current platform
+        posts: {
+          twitter: [],
+          linkedIn: [],
+          tiktok: [],
+        }, // <-- Default all platforms to empty arrays
         status: "draft",
         teamId: selectedTeamId || undefined,
         scheduledFor: undefined,
@@ -489,7 +497,14 @@ export default function PlayGround({
           );
           // Defensive: ensure posts is always an object with a platform key
           if (!loadedDraft.posts || typeof loadedDraft.posts !== "object") {
-            loadedDraft.posts = { [draftType || "twitter"]: [] };
+            loadedDraft.posts = { twitter: [], linkedIn: [], tiktok: [] };
+          } else {
+            // Ensure all platforms are present
+            loadedDraft.posts = {
+              twitter: loadedDraft.posts.twitter || [],
+              linkedIn: loadedDraft.posts.linkedIn || [],
+              tiktok: loadedDraft.posts.tiktok || [],
+            };
           }
 
           setEditedContent((prev) => ({
@@ -538,6 +553,39 @@ export default function PlayGround({
                   position: 0,
                 },
               ],
+              twitter:
+                draftType === "twitter"
+                  ? [
+                      {
+                        id: `post-${uuidv4()}`,
+                        content: "",
+                        media: { mediaIds: [] },
+                        position: 0,
+                      },
+                    ]
+                  : [],
+              linkedIn:
+                draftType === "linkedIn"
+                  ? [
+                      {
+                        id: `post-${uuidv4()}`,
+                        content: "",
+                        media: { mediaIds: [] },
+                        position: 0,
+                      },
+                    ]
+                  : [],
+              tiktok:
+                draftType === "tiktok"
+                  ? [
+                      {
+                        id: `post-${uuidv4()}`,
+                        content: "",
+                        media: { mediaIds: [] },
+                        position: 0,
+                      },
+                    ]
+                  : [],
             },
             status: "draft",
             teamId: selectedTeamId || undefined,
@@ -734,25 +782,9 @@ export default function PlayGround({
 
   // Auto-save functionality
   const autoSave = useCallback(async () => {
-    // Don't save empty content
-    const hasNonEmptyContent = (
-      (editedContent.posts as Record<string, ContentPost[]>)[
-        draftType || "twitter"
-      ] ?? []
-    ).some(
-      (post) =>
-        post.content.trim() ||
-        (post.media?.mediaIds && post.media.mediaIds.length > 0)
-    );
-
     // Don't auto-save if manual save is in progress or no changes made
-    if (
-      !hasNonEmptyContent ||
-      !contentState.hasUserMadeChanges ||
-      saveState.isProcessing
-    ) {
+    if (!contentState.hasUserMadeChanges || saveState.isProcessing) {
       console.log("🔍 Auto-save skipped:", {
-        hasNonEmptyContent,
         hasUserMadeChanges: contentState.hasUserMadeChanges,
         isProcessing: saveState.isProcessing,
       });
@@ -2158,6 +2190,31 @@ export default function PlayGround({
       <span>{label}</span>
     </button>
   );
+
+  // Ensure at least one post exists for the current platform
+  useEffect(() => {
+    const platform = draftType || currentPlatform || "twitter";
+    const postsArr = (editedContent.posts as Record<string, ContentPost[]>)[
+      platform
+    ];
+    if (postsArr == null) {
+      setEditedContent((prev) => ({
+        ...prev,
+        posts: {
+          ...prev.posts,
+          [platform]: [
+            {
+              id: `post-${uuidv4()}`,
+              content: "",
+              media: { mediaIds: [] },
+              position: 0,
+            },
+          ],
+        },
+      }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftType, currentPlatform, editedContent.posts]);
 
   if (isLoading) {
     return (

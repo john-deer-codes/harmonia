@@ -1176,6 +1176,7 @@ function TwitterEditorContent() {
                 <PlayGround
                   draftId={editorState.selectedDraftId}
                   draftType={editorState.selectedDraftType as string | null}
+                  // Ensure draftType is always set and PlayGround can handle all platforms
                 />
               </div>
             </div>
