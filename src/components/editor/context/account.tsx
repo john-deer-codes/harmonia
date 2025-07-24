@@ -11,6 +11,7 @@ import {
 import { User, UserSquare2, Loader2 } from "lucide-react";
 import { draftStorage } from "@/utils/localStorage";
 import { recordLogoutForSync } from "@/utils/sync";
+import { configStorage } from "@/utils/configStorage";
 import Image from "next/image";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -299,6 +300,9 @@ export function UserAccountProvider({
             isLoading: false,
             darkMode,
           });
+          if (cachedDetails?.id) {
+            await configStorage.setCurrentUserId(cachedDetails.id);
+          }
           return;
         }
       }
@@ -308,6 +312,10 @@ export function UserAccountProvider({
       const response = await fetch("/api/users/profile");
       setCount((prev) => prev + 1);
       if (!response.ok) {
+        if (response.status === 404 || response.status === 401) {
+          window.location.href = "/auth/signin";
+          return;
+        }
         throw new Error("Failed to get user profile data");
       }
 
@@ -374,6 +382,9 @@ export function UserAccountProvider({
         isLoading: false,
         darkMode,
       });
+      if (profileData?.userId) {
+        await configStorage.setCurrentUserId(profileData.userId);
+      }
     } catch (error) {
       setUserAccount((prevState) => ({
         ...prevState,
@@ -394,6 +405,10 @@ export function UserAccountProvider({
       const response = await fetch("/api/users/profile?forceRefresh=true");
 
       if (!response.ok) {
+        if (response.status === 404 || response.status === 401) {
+          window.location.href = "/auth/signin";
+          return;
+        }
         throw new Error("Failed to get user profile data");
       }
 
@@ -463,6 +478,9 @@ export function UserAccountProvider({
         isLoading: false,
         darkMode,
       });
+      if (profileData?.userId) {
+        await configStorage.setCurrentUserId(profileData.userId);
+      }
     } catch (error) {
       setUserAccount((prevState) => ({
         ...prevState,

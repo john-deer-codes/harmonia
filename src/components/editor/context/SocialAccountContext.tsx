@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { draftStorage } from "@/utils/localStorage";
 import { recordLogoutForSync } from "@/utils/sync";
+import { configStorage } from "@/utils/configStorage";
 import Image from "next/image";
 import {
   SocialAccountTeamProvider,
@@ -161,12 +162,19 @@ function SocialAccountDataProvider({
           socialAccounts: cachedDetails.socialAccounts || [],
           isLoading: false,
         });
+        if (cachedDetails?.id) {
+          await configStorage.setCurrentUserId(cachedDetails.id);
+        }
         return;
       } else {
         console.log("Cache expired or not found, making request");
         const response = await fetch("/api/users/profile");
 
         if (!response.ok) {
+          if (response.status === 404 || response.status === 401) {
+            window.location.href = "/auth/signin";
+            return;
+          }
           throw new Error("Failed to get user profile data");
         }
 
@@ -205,6 +213,9 @@ function SocialAccountDataProvider({
 
         // Refresh team contexts after user data is loaded
         await refreshContexts();
+        if (profileData?.id) {
+          await configStorage.setCurrentUserId(profileData.id);
+        }
       }
     } catch (error) {
       setUserAccount((prevState) => ({
@@ -226,6 +237,10 @@ function SocialAccountDataProvider({
       const response = await fetch("/api/users/profile?forceRefresh=true");
 
       if (!response.ok) {
+        if (response.status === 404 || response.status === 401) {
+          window.location.href = "/auth/signin";
+          return;
+        }
         throw new Error("Failed to get user profile data");
       }
 
@@ -259,6 +274,9 @@ function SocialAccountDataProvider({
 
       // Refresh team contexts
       await refreshContexts();
+      if (profileData?.id) {
+        await configStorage.setCurrentUserId(profileData.id);
+      }
     } catch (error) {
       setUserAccount((prevState) => ({
         ...prevState,

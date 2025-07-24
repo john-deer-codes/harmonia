@@ -84,8 +84,8 @@ export async function handleGoogleCallback(request: NextRequest) {
     // Create or update user in database
     const user = await createOrUpdateUser(userInfo, tokenData);
 
-    // Create session
-    await createUserSession(user, request);
+    // Create session data
+    const sessionData = await createUserSession(user);
 
     // Redirect to return URL or content page
     const returnUrl = request.cookies.get("returnUrl")?.value || "/content";
@@ -93,6 +93,25 @@ export async function handleGoogleCallback(request: NextRequest) {
     // Clean up return URL cookie
     const response = NextResponse.redirect(new URL(returnUrl, request.url));
     response.cookies.delete("returnUrl");
+
+    // Set the session cookie on the response
+    response.cookies.set("user_session", JSON.stringify(sessionData), {
+      httpOnly: true,
+      expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    });
+
+    // Set onboarding completion cookie if user has completed onboarding
+    if (user.onboardingCompleted) {
+      response.cookies.set("onboarding_complete", "true", {
+        path: "/",
+        httpOnly: false,
+        sameSite: "lax",
+        expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+      });
+    }
 
     return response;
   } catch (error: any) {
@@ -231,10 +250,7 @@ async function createOrUpdateUser(
   return user;
 }
 
-async function createUserSession(user: any, request: NextRequest) {
-  const session = await getSession(request);
-  const cookieStore = await cookies();
-
+async function createUserSession(user: any) {
   // Get the Google social account for token information
   const googleAccount = await prismaDb.social_accounts.findFirst({
     where: {
@@ -263,26 +279,7 @@ async function createUserSession(user: any, request: NextRequest) {
     provider: "google",
   };
 
-  // Set session cookie
-  cookieStore.set("user_session", JSON.stringify(sessionData), {
-    httpOnly: true,
-    expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-  });
-
-  // Set onboarding completion cookie if user has completed onboarding
-  if (user.onboardingCompleted) {
-    cookieStore.set("onboarding_complete", "true", {
-      path: "/",
-      httpOnly: false,
-      sameSite: "lax",
-      expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
-    });
-  }
-
-  await session.update("user_session", JSON.stringify(sessionData));
+  return sessionData;
 }
 
 export async function refreshGoogleToken(refreshToken: string) {

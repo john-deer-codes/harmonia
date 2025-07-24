@@ -3,13 +3,33 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
 
   // Check for both old Twitter session and new user session during migration
-  const twitterSession = request.cookies.get("twitter_session")?.value;
   const userSession = request.cookies.get("user_session")?.value;
-  const isAuthenticated = twitterSession || userSession;
+  let isAuthenticated = false;
+
+  // Validate user_session cookie
+  if (userSession) {
+    try {
+      const sessionData = JSON.parse(userSession);
+      if (sessionData?.user?.id) {
+        let notExpired = true;
+        if (sessionData.tokens?.expiresAt) {
+          const expiresAt = new Date(sessionData.tokens.expiresAt).getTime();
+          if (Date.now() > expiresAt) {
+            notExpired = false;
+          }
+        }
+        if (notExpired) {
+          isAuthenticated = true;
+        }
+      }
+    } catch (e) {
+      // Invalid cookie, treat as unauthenticated
+    }
+  }
 
   // Cache control headers for auth API routes
   if (request.nextUrl.pathname.startsWith("/api/auth")) {
