@@ -2292,13 +2292,12 @@ export default function SchedulePickerModal({
             {showConfirmation
               ? "Review your selected time before scheduling"
               : "Choose when to publish your post. All times are in your local timezone."}
-            {showTeamInfo && (
-              <div className="mt-2 text-xs text-neutral-500">
-                Using team slots • {slots.length} available slots •{" "}
-                {tags.length} tags
-              </div>
-            )}
           </DialogDescription>
+          {showTeamInfo && (
+            <div className="mt-2 text-xs text-neutral-500">
+              Using team slots • {slots.length} available slots • {tags.length} tags
+            </div>
+          )}
         </DialogHeader>
 
         {showConfirmation ? (

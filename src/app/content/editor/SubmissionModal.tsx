@@ -4,9 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
 import { useUserAccount } from "@/components/editor/context/account";
 import { useEditor } from "@/components/editor/context/Editor";
-// import { hashThread, hashTweet } from "@/components/editor/utils";
 import { Content } from "@/types/drafts";
-import { useDraftStorage } from "@/hooks/useDraftStorage";
 import { DraftStatus } from "@prisma/client";
 
 interface SubmissionModalProps {

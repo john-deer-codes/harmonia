@@ -1,10 +1,11 @@
 // src/components/ThreadPreview.tsx
 
 import React, { useState, useEffect, useCallback } from "react";
-import { DraftStatus, Content, ContentPost } from "@/types/drafts";
+import { Content, ContentPost } from "@/types/drafts";
 import Image from "next/image";
 import { useUserAccount } from "./context/account";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
+import { DraftStatus } from "@prisma/client";
 
 interface ThreadPreviewProps {
   content: Content;
