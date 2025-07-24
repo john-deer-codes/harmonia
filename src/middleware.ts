@@ -11,10 +11,6 @@ export function middleware(request: NextRequest) {
   const userSession = request.cookies.get("user_session")?.value;
   const isAuthenticated = twitterSession || userSession;
 
-  // Add a new cookie check for onboarding status
-  const onboardingComplete =
-    request.cookies.get("onboarding_complete")?.value === "true";
-
   // Cache control headers for auth API routes
   if (request.nextUrl.pathname.startsWith("/api/auth")) {
     requestHeaders.set(
@@ -35,12 +31,10 @@ export function middleware(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/system-config") ||
     request.nextUrl.pathname.startsWith("/team");
 
-  // Skip onboarding check for these routes
-  const isAuthOrOnboardingRoute =
-    request.nextUrl.pathname.startsWith("/auth") ||
-    request.nextUrl.pathname.startsWith("/onboarding");
+  // Only skip auth check for /auth routes
+  const isAuthRoute = request.nextUrl.pathname.startsWith("/auth");
 
-  if (!isAuthOrOnboardingRoute) {
+  if (!isAuthRoute) {
     // Handle authentication first
     if (!isAuthenticated && isProtectedRoute) {
       const response = NextResponse.redirect(
@@ -52,24 +46,6 @@ export function middleware(request: NextRequest) {
         httpOnly: false,
         sameSite: "lax",
       });
-
-      return response;
-    }
-
-    // Then handle onboarding for authenticated users
-    if (isAuthenticated && !onboardingComplete && isProtectedRoute) {
-      const response = NextResponse.redirect(
-        new URL("/onboarding", request.url)
-      );
-
-      // Store return URL only if it's not already the onboarding page
-      if (!request.url.includes("/onboarding")) {
-        response.cookies.set("returnUrl", request.url, {
-          path: "/",
-          httpOnly: false,
-          sameSite: "lax",
-        });
-      }
 
       return response;
     }
@@ -110,7 +86,6 @@ export function middleware(request: NextRequest) {
   });
 }
 
-// Update matcher to include onboarding route
 export const config = {
   matcher: [
     // Dashboard group routes
@@ -122,9 +97,8 @@ export const config = {
     "/settings/:path*",
     "/system-config/:path*",
     "/team/:path*",
-    // Auth and onboarding routes
+    // Auth routes only
     "/auth/:path*",
     "/api/auth/:path*",
-    "/onboarding/:path*",
   ],
 };
