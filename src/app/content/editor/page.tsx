@@ -79,6 +79,12 @@ import SharedDraftModal from "@/components/editor/SharedDraftModal";
 import { Content, ContentMetadata, ContentPost } from "@/types/drafts";
 import SubmissionModal from "./SubmissionModal";
 import { format } from "date-fns";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from "@/components/ui/tooltip";
 
 function TwitterEditorContent() {
   // Fix: Move useRef to the top, before any early returns or conditionals
@@ -912,28 +918,6 @@ function TwitterEditorContent() {
               <h1 className="text-lg font-medium">Compose Tweet</h1>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setShowShareModal(true)}
-                  aria-label="Share draft"
-                  className={cn(
-                    "p-1 transition-transform duration-200",
-                    isCommentsVisible && "text-blue-500"
-                  )}
-                >
-                  {isCommentsVisible ? (
-                    <X className="w-6 h-6" />
-                  ) : (
-                    <svg
-                      className="w-4 h-4 sm:w-[18px] sm:h-[18px]"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
-                    </svg>
-                  )}
-                </button>
-                <button
                   onClick={toggleComments}
                   className={cn(
                     "p-1 transition-transform duration-200",
@@ -972,162 +956,44 @@ function TwitterEditorContent() {
           <div className="flex flex-col h-full relative ">
             <div className="flex absolute bg-black w-full p-4 z-50 justify-between">
               <div className="flex  left-2 space-x-1 items-center">
-                <button
-                  onClick={toggleSidebar}
-                  className="p-2 hover:bg-gray-800 rounded-full text-gray-400 group"
-                  title="Toggle sidebar"
-                >
-                  <ChevronLeft
-                    className={cn(
-                      "w-5 h-5 transition-transform duration-200",
-                      isSidebarVisible ? "rotate-[0deg]" : "rotate-[-180deg]"
-                    )}
-                  />
-                </button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      onClick={toggleSidebar}
+                      className="p-2 hover:bg-gray-800 rounded-full text-gray-400 group"
+                      aria-label="Toggle sidebar"
+                    >
+                      <ChevronLeft
+                        className={cn(
+                          "w-5 h-5 transition-transform duration-200",
+                          isSidebarVisible
+                            ? "rotate-[0deg]"
+                            : "rotate-[-180deg]"
+                        )}
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>Toggle sidebar</TooltipContent>
+                </Tooltip>
                 <PlatformDropdown />
 
                 <div className="flex items-center h-full">
-                  <button
-                    className="flex items-center justify-center p-1.5 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors cursor-pointer border border-neutral-700 shadow-sm"
-                    style={{ width: "30px", height: "30px" }}
-                    onClick={openPlatformSwitcher}
-                    type="button"
-                    aria-label="Open Platform Switcher"
-                    title="Platforms"
-                  >
-                    <Menu className="w-5 h-5 text-neutral-300" />
-                  </button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        className="flex items-center justify-center p-1.5 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors cursor-pointer border border-neutral-700 shadow-sm"
+                        style={{ width: "30px", height: "30px" }}
+                        onClick={openPlatformSwitcher}
+                        type="button"
+                        aria-label="Open Platform Switcher"
+                        title="Platforms"
+                      >
+                        <Menu className="w-5 h-5 text-neutral-300" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>Switch platform</TooltipContent>
+                  </Tooltip>
                 </div>
-                <button
-                  title="download tweets"
-                  onClick={async () => {
-                    // Find the current draft
-                    const draftId = editorState.selectedDraftId;
-                    if (!draftId) return;
-                    const draft = await getDraftById(draftId, "content");
-                    if (!draft || !draft.posts || !draft.posts.twitter) return;
-                    // Author info
-                    const authorName =
-                      teamOwnerSocialAccount?.displayName ||
-                      teamOwnerSocialAccount?.username ||
-                      name;
-                    const authorHandle = teamOwnerSocialAccount?.username
-                      ? `@${teamOwnerSocialAccount.username}`
-                      : handle;
-                    const authorAvatar =
-                      teamOwnerSocialAccount?.profileImageUrl ||
-                      profileImageUrl ||
-                      "/logo.png";
-                    let verifiedType =
-                      teamOwnerSocialAccount?.metadata?.verifiedType ||
-                      teamOwnerSocialAccount?.metadata?.verified_type ||
-                      "blue";
-                    // Date/time
-                    const now = new Date();
-                    const dateStr = now.toLocaleString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    });
-                    // Random metrics
-                    function formatK(num: number) {
-                      if (num >= 1000) {
-                        return (
-                          (num / 1000).toFixed(num % 1000 === 0 ? 0 : 1) + "k"
-                        );
-                      }
-                      return num.toString();
-                    }
-                    function getRandomMetrics() {
-                      const retweets = Math.floor(Math.random() * 1901) + 100; // 100-2000
-                      const likes =
-                        retweets + Math.floor(Math.random() * 4901) + 100; // likes > retweets
-                      return {
-                        likes: formatK(likes),
-                        retweets: formatK(retweets),
-                      };
-                    }
-                    // Create a hidden container
-                    const container = document.createElement("div");
-                    container.style.position = "fixed";
-                    container.style.left = "-9999px";
-                    container.style.top = "0";
-                    container.style.pointerEvents = "none";
-                    container.style.display = "none";
-                    document.body.appendChild(container);
-                    // Render each tweet card
-                    const tweetNodes: { node: HTMLElement; root: any }[] = [];
-                    for (let i = 0; i < draft.posts.twitter.length; i++) {
-                      const post = draft.posts.twitter[i];
-                      let mediaUrl = null;
-                      let hasImage = false;
-                      if (
-                        post.media &&
-                        Array.isArray(post.media.mediaIds) &&
-                        post.media.mediaIds.length > 0
-                      ) {
-                        // eslint-disable-next-line no-await-in-loop
-                        mediaUrl = await getMediaFile(post.media.mediaIds[0]);
-                        // Check if it's an image (not video)
-                        if (
-                          mediaUrl &&
-                          /\.(jpg|jpeg|png|gif|webp)$/i.test(mediaUrl)
-                        ) {
-                          hasImage = true;
-                        }
-                      }
-                      const node = document.createElement("div");
-                      container.appendChild(node);
-                      // Render React component into node (React 18+)
-                      const root = createRoot(node);
-                      root.render(
-                        <TweetImageCard
-                          authorName={authorName}
-                          authorHandle={authorHandle}
-                          authorAvatar={authorAvatar}
-                          verifiedType={
-                            verifiedType as import("@/components/editor/VerificationBadge").BadgeVariant
-                          }
-                          content={post.content}
-                          date={dateStr}
-                          metrics={getRandomMetrics()}
-                          mediaUrl={mediaUrl}
-                        />
-                      );
-                      tweetNodes.push({ node, root });
-                    }
-                    // Wait a tick for rendering
-                    await new Promise((r) => setTimeout(r, 100));
-                    // Export each as image
-                    for (let i = 0; i < tweetNodes.length; i++) {
-                      const { node, root } = tweetNodes[i];
-                      // Determine export size based on presence of image
-                      const hasImage = node.querySelector("img[src]") !== null;
-                      const size = hasImage ? 1500 : 1000;
-                      try {
-                        const dataUrl = await htmlToImage.toPng(node, {
-                          width: size,
-                          height: size,
-                          backgroundColor: "#fff",
-                        });
-                        const link = document.createElement("a");
-                        link.href = dataUrl;
-                        link.download = `tweet_${i + 1}.png`;
-                        link.click();
-                      } catch (e) {
-                        toast.error("Failed to export tweet image");
-                      } finally {
-                        root.unmount();
-                      }
-                    }
-                    // Cleanup
-                    document.body.removeChild(container);
-                  }}
-                >
-                  <Download className="w-5 h-5 text-neutral-300" />
-                </button>
               </div>
               <div className="flex space-x-3 ">
                 {/* Sync Status */}
@@ -1209,61 +1075,76 @@ function TwitterEditorContent() {
                 )}
               </div>
               <div className="flex px-2 justify-end">
-                <button
-                  className={cn(
-                    "transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full",
-                    isCommentsVisible && "text-blue-500"
-                  )}
-                  onClick={toggleComments}
-                  aria-label="Toggle comments"
-                >
-                  <MessageCircle
-                    size={16}
-                    className={cn(
-                      "md:block hidden sm:w-[18px] sm:h-[18px]",
-                      isCommentsVisible ? "text-blue-500" : "text-white"
-                    )}
-                  />
-                </button>{" "}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      className={cn(
+                        "transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full",
+                        isCommentsVisible && "text-blue-500"
+                      )}
+                      onClick={toggleComments}
+                      aria-label="Toggle comments"
+                    >
+                      <MessageCircle
+                        size={16}
+                        className={cn(
+                          "md:block hidden sm:w-[18px] sm:h-[18px]",
+                          isCommentsVisible ? "text-blue-500" : "text-white"
+                        )}
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>Show comments</TooltipContent>
+                </Tooltip>{" "}
                 {/*  */}
-                <button
-                  className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white"
-                  onClick={() => setShowShareModal(true)}
-                  aria-label="Share draft"
-                >
-                  <svg
-                    className="w-4 h-4 md:block hidden sm:w-[18px] sm:h-[18px]"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
-                  </svg>
-                </button>{" "}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white"
+                      onClick={() => setShowShareModal(true)}
+                      aria-label="Share draft"
+                    >
+                      <svg
+                        className="w-4 h-4 md:block hidden sm:w-[18px] sm:h-[18px]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
+                      </svg>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>Share draft</TooltipContent>
+                </Tooltip>{" "}
                 {/*  */}
-                <button
-                  className={cn(
-                    "transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full",
-                    isMetadataTabVisible && "text-blue-500"
-                  )}
-                  onClick={toggleMetadataTab}
-                  aria-label="Show metadata"
-                >
-                  <Info
-                    size={16}
-                    className={cn(
-                      "md:block hidden  sm:w-[18px] sm:h-[18px]",
-                      isMetadataTabVisible ? "text-blue-500" : "text-white"
-                    )}
-                  />
-                </button>{" "}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      className={cn(
+                        "transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full",
+                        isMetadataTabVisible && "text-blue-500"
+                      )}
+                      onClick={toggleMetadataTab}
+                      aria-label="Show metadata"
+                    >
+                      <Info
+                        size={16}
+                        className={cn(
+                          "md:block hidden  sm:w-[18px] sm:h-[18px]",
+                          isMetadataTabVisible ? "text-blue-500" : "text-white"
+                        )}
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>Show metadata</TooltipContent>
+                </Tooltip>{" "}
               </div>
             </div>
 
             {/* Scrollable content area */}
             <div className="flex-1 overflow-y-auto">
-              <div className="max-w-4xl mx-auto pt-16 p-4 pb-40">
+              <div className="max-w-4xl mx-auto pt-20 p-4 pb-40">
                 {/* Pass draftType from editorState to PlayGround */}
                 <PlayGround
                   draftId={editorState.selectedDraftId}
@@ -1711,11 +1592,13 @@ function TwitterEditorContent() {
 
 export default function TwitterEditor() {
   return (
-    <WritingPromptProvider>
-      <EmojiProvider>
-        <TwitterEditorContent />
-      </EmojiProvider>
-    </WritingPromptProvider>
+    <TooltipProvider>
+      <WritingPromptProvider>
+        <EmojiProvider>
+          <TwitterEditorContent />
+        </EmojiProvider>
+      </WritingPromptProvider>
+    </TooltipProvider>
   );
 }
 

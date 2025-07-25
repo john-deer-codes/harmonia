@@ -34,6 +34,7 @@ import {
   Sparkles,
   MessageCircle,
   MoreVertical,
+  RefreshCw, // <-- Add this import
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { useUserAccount } from "./context/account";
@@ -1970,7 +1971,7 @@ export default function PlayGround({
     const postsArr = (editedContent.posts as Record<string, ContentPost[]>)[
       platform
     ];
-    if (postsArr == null) {
+    if (!Array.isArray(postsArr) || postsArr.length === 0) {
       setEditedContent((prev) => ({
         ...prev,
         posts: {
@@ -1999,6 +2000,71 @@ export default function PlayGround({
 
   // ================== Render ==================
 
+  // Helper: Sync/collapse all Twitter posts into one for the current platform (including media)
+  const syncFromTwitterToCurrentPlatform = () => {
+    const twitterPosts =
+      (editedContent.posts as Record<string, ContentPost[]>)["twitter"] || [];
+    if (twitterPosts.length === 0) return;
+    // Combine content
+    const combinedContent = twitterPosts.map((p) => p.content).join("\n\n");
+    // Merge all media fields
+    const allMediaIds = twitterPosts.flatMap((p) => p.media?.mediaIds || []);
+    const allUrls = twitterPosts.flatMap((p) => p.media?.urls || []);
+    const allDescriptions = twitterPosts.reduce(
+      (acc, p) => {
+        if (p.media?.descriptions) {
+          Object.entries(p.media.descriptions).forEach(([mediaId, desc]) => {
+            acc[mediaId] = desc;
+          });
+        }
+        return acc;
+      },
+      {} as { [mediaId: string]: string }
+    );
+    const allTaggedUsers = twitterPosts.reduce(
+      (acc, p) => {
+        if (p.media?.taggedUsers) {
+          Object.entries(p.media.taggedUsers).forEach(([mediaId, users]) => {
+            acc[mediaId] = users;
+          });
+        }
+        return acc;
+      },
+      {} as { [mediaId: string]: any[] }
+    );
+    const mergedMedia =
+      allMediaIds.length ||
+      allUrls.length ||
+      Object.keys(allDescriptions).length ||
+      Object.keys(allTaggedUsers).length
+        ? {
+            mediaIds: allMediaIds.length ? allMediaIds : undefined,
+            urls: allUrls.length ? allUrls : undefined,
+            descriptions: Object.keys(allDescriptions).length
+              ? allDescriptions
+              : undefined,
+            taggedUsers: Object.keys(allTaggedUsers).length
+              ? allTaggedUsers
+              : undefined,
+          }
+        : undefined;
+    // Set for current platform
+    setEditedContent((prev) => ({
+      ...prev,
+      posts: {
+        ...prev.posts,
+        [currentPlatform]: [
+          {
+            id: `${currentPlatform}-${twitterPosts[0]?.id || "sync"}`,
+            content: combinedContent,
+            media: mergedMedia,
+            position: 0,
+          },
+        ],
+      },
+    }));
+  };
+
   return (
     <div className="w-full max-w-2xl mx-auto">
       {/* Header Controls */}
@@ -2015,8 +2081,28 @@ export default function PlayGround({
         </div>
 
         {/* Controls based on active tab */}
-
         <TooltipProvider>
+          {/* Sync with Twitter/X button (only if not on twitter) */}
+          {currentPlatform !== "twitter" && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={syncFromTwitterToCurrentPlatform}
+                  className="p-2 hover:bg-gray-800 rounded-full transition-colors duration-200"
+                  aria-label="Sync with Twitter/X"
+                  type="button"
+                
+                >
+                  <RefreshCw
+                    size={20}
+                    className="text-gray-400 hover:text-blue-500 transition-colors duration-200"
+                  />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Sync with Twitter/X</TooltipContent>
+            </Tooltip>
+          )}
+          {/* Close editor button */}
           <Tooltip>
             <TooltipTrigger asChild>
               <button

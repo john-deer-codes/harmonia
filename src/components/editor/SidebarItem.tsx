@@ -17,6 +17,11 @@ import {
 import { Megaphone, Calendar, Gavel } from "lucide-react";
 import { IconBrandLinkedin, IconBrandX } from "@tabler/icons-react";
 import { IconBrandTiktok, IconBrandInstagram } from "@tabler/icons-react";
+import * as htmlToImage from "html-to-image";
+import { getMediaFile } from "@/lib/storage/indexedDB";
+import TweetImageCard from "./TweetImageCard";
+import { createRoot } from "react-dom/client";
+import { SocialAccount } from "./context/account";
 
 interface SidebarItemProps {
   item: Content;
@@ -266,6 +271,156 @@ export function SidebarItem({
     setShowMenu(false);
   };
 
+  const {
+    name: accountName,
+    handle: accountHandle,
+    profileImageUrl: accountProfileImageUrl,
+    getCurrentVerificationType,
+  } = useUserAccount();
+
+  // Helper to get team owner's social account (copied from Main.tsx)
+  const getTeamOwnerSocialAccount = () => {
+    if (!item.teamId || !socialAccountTeamMemberships) {
+      return null;
+    }
+    for (const membership of socialAccountTeamMemberships) {
+      const team = membership.teams.find((t) => t.id === item.teamId);
+      if (team && team.ownerSocialAccount) {
+        return team.ownerSocialAccount;
+      }
+    }
+    return null;
+  };
+
+  async function handleDownloadTweets({
+    draft,
+    teamOwnerSocialAccount,
+    accountName,
+    accountHandle,
+    accountProfileImageUrl,
+    getCurrentVerificationType,
+  }: {
+    draft: Content;
+    teamOwnerSocialAccount: Partial<SocialAccount> | null;
+    accountName: string;
+    accountHandle: string;
+    accountProfileImageUrl: string;
+    getCurrentVerificationType: (() => string | null) | undefined;
+  }) {
+    if (!draft || !draft.posts || !draft.posts.twitter) return;
+    // Author info
+    const authorName =
+      teamOwnerSocialAccount?.displayName ||
+      teamOwnerSocialAccount?.username ||
+      accountName;
+    const authorHandle = teamOwnerSocialAccount?.username
+      ? `@${teamOwnerSocialAccount.username}`
+      : accountHandle;
+    const authorAvatar =
+      teamOwnerSocialAccount?.profileImageUrl ||
+      accountProfileImageUrl ||
+      "/logo.png";
+    let verifiedType =
+      teamOwnerSocialAccount?.metadata?.verifiedType ||
+      teamOwnerSocialAccount?.metadata?.verified_type ||
+      getCurrentVerificationType?.() ||
+      "blue";
+    // Date/time
+    const now = new Date();
+    const dateStr = now.toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    // Random metrics
+    function formatK(num: number) {
+      if (num >= 1000) {
+        return (num / 1000).toFixed(num % 1000 === 0 ? 0 : 1) + "k";
+      }
+      return num.toString();
+    }
+    function getRandomMetrics() {
+      const retweets = Math.floor(Math.random() * 1901) + 100; // 100-2000
+      const likes = retweets + Math.floor(Math.random() * 4901) + 100; // likes > retweets
+      return {
+        likes: formatK(likes),
+        retweets: formatK(retweets),
+      };
+    }
+    // Create a hidden container
+    const container = document.createElement("div");
+    container.style.position = "fixed";
+    container.style.left = "-9999px";
+    container.style.top = "0";
+    container.style.pointerEvents = "none";
+    container.style.display = "none";
+    document.body.appendChild(container);
+    // Render each tweet card
+    const tweetNodes = [];
+    for (let i = 0; i < draft.posts.twitter.length; i++) {
+      const post = draft.posts.twitter[i];
+      let mediaUrl = null;
+      let hasImage = false;
+      if (
+        post.media &&
+        Array.isArray(post.media.mediaIds) &&
+        post.media.mediaIds.length > 0
+      ) {
+        // eslint-disable-next-line no-await-in-loop
+        mediaUrl = await getMediaFile(post.media.mediaIds[0]);
+        // Check if it's an image (not video)
+        if (mediaUrl && /\.(jpg|jpeg|png|gif|webp)$/i.test(mediaUrl)) {
+          hasImage = true;
+        }
+      }
+      const node = document.createElement("div");
+      container.appendChild(node);
+      // Render React component into node (React 18+)
+      const root = createRoot(node);
+      root.render(
+        <TweetImageCard
+          authorName={authorName}
+          authorHandle={authorHandle}
+          authorAvatar={authorAvatar}
+          verifiedType={verifiedType}
+          content={post.content}
+          date={dateStr}
+          metrics={getRandomMetrics()}
+          mediaUrl={mediaUrl}
+        />
+      );
+      tweetNodes.push({ node, root });
+    }
+    // Wait a tick for rendering
+    await new Promise((r) => setTimeout(r, 100));
+    // Export each as image
+    for (let i = 0; i < tweetNodes.length; i++) {
+      const { node, root } = tweetNodes[i];
+      // Determine export size based on presence of image
+      const hasImage = node.querySelector("img[src]") !== null;
+      const size = hasImage ? 1500 : 1000;
+      try {
+        const dataUrl = await htmlToImage.toPng(node, {
+          width: size,
+          height: size,
+          backgroundColor: "#fff",
+        });
+        const link = document.createElement("a");
+        link.href = dataUrl;
+        link.download = `tweet_${i + 1}.png`;
+        link.click();
+      } catch (e) {
+        toast.error("Failed to export tweet image");
+      } finally {
+        root.unmount();
+      }
+    }
+    // Cleanup
+    document.body.removeChild(container);
+  }
+
   return (
     <div
       className={`
@@ -504,6 +659,45 @@ export function SidebarItem({
                     </svg>
                     Preview
                   </button>
+
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            const draft = item;
+                            const teamOwnerSocialAccount =
+                              getTeamOwnerSocialAccount();
+                            await handleDownloadTweets({
+                              draft,
+                              teamOwnerSocialAccount,
+                              accountName,
+                              accountHandle,
+                              accountProfileImageUrl,
+                              getCurrentVerificationType,
+                            });
+                          }}
+                          className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                        >
+                          <svg
+                            className="w-4 h-4"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                          >
+                            <path d="M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            <polyline points="16 10 12 14 8 10" />
+                          </svg>
+                          Download as images
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="left">
+                        Download tweets as images
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
 
                   <TooltipProvider>
                     <Tooltip>
