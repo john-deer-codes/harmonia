@@ -23,6 +23,8 @@ export async function POST(request: NextRequest) {
     }
     // 2. Parse request body and extract content
     const data = await request.json();
+    // console.dir(data, { depth: null });
+
     const {
       content,
       mediaContent,
@@ -93,6 +95,8 @@ export async function POST(request: NextRequest) {
         );
       }
     }
+
+    return;
 
     // 4. For each selected team/platform, run the correct publish logic in parallel
     const publishPromises = selectedTeams.map(async (team: SelectedTeam) => {

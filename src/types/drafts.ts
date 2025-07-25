@@ -65,6 +65,7 @@ export interface SelectedTeam {
 }
 
 export interface ContentMetadata {
+  // Scheduling/cross-posting settings
   staggerSettings?: {
     enabled: boolean;
     intervalType: "minutes" | "hours" | "days";
@@ -98,6 +99,12 @@ export interface ContentMetadata {
     enabled: boolean;
     selectedTeams: Array<SelectedTeam>;
   };
+  // Core metadata fields
+  title: string;
+  createdAt: Date;
+  lastEdited: Date;
+  tags: Tag[];
+  stats: ContentStats;
 }
 
 // Unified content model - everything is a "post" now
@@ -187,15 +194,6 @@ export interface ContentStats {
   characterCount: number;
   readingTime: string;
   postCount: number;
-}
-
-// Content metadata
-export interface ContentMetadata {
-  title: string;
-  createdAt: Date;
-  lastEdited: Date;
-  tags: Tag[];
-  stats: ContentStats;
 }
 
 // Comment system

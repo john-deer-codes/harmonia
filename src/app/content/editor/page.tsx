@@ -235,6 +235,41 @@ function TwitterEditorContent() {
     ]
   );
 
+  const handleRepurpose = async () => {
+    const newThreadId = `thread-${uuidv4()}`;
+    // const threadTeamId = editedContent.teamId || selectedTeamId || undefined;
+    // const repurposePosts: ContentPost[] =
+    //   (editedContent.posts as Record<string, ContentPost[]>)[
+    //     draftType || "twitter"
+    //   ] ?? [];
+    // const repurposedPosts = repurposePosts.map(
+    //   (post: ContentPost, index: number) => ({
+    //     ...post,
+    //     position: index,
+    //   })
+    // );
+    // const repurposedThread: Content = {
+    //   id: newThreadId,
+    //   socialAccountId: "",
+    //   posts: { [draftType || "twitter"]: repurposedPosts },
+    //   status: "draft",
+    //   teamId: threadTeamId,
+    //   scheduledFor: undefined,
+    //   requiresApproval: false,
+    //   tags: [],
+    //   checklist: [],
+    //   slotId: undefined,
+    //   campaignId: undefined,
+    //   metadata: {} as ContentMetadata,
+    //   createdAt: new Date(),
+    //   updatedAt: new Date(),
+    // };
+    // await saveDraft(repurposedThread, true);
+    // hideEditor();
+    // setActiveTab("drafts");
+    // refreshSidebar();
+  };
+
   const handleSchedulePost = async (
     scheduledDate: Date,
     metadata?: {
@@ -348,75 +383,132 @@ function TwitterEditorContent() {
     setPublishingError(null);
 
     try {
-      //   // Prepare the content in the new unified format
-      //   const contentToPublish: Content = {
-      //     ...editedContent,
-      //     teamId: selectedTeamId || editedContent.teamId,
-      //     // Ensure we have a valid social account ID
-      //     socialAccountId:
-      //       editedContent.socialAccountId ||
-      //       getCurrentSocialAccount?.()?.id ||
-      //       "",
-      //   };
+      // Prepare the content in the new unified format
 
-      //   // Prepare media content for each post
-      //   const mediaContent: { [postId: string]: string[] } = {};
+      // 1. Get current teamId and platform
+      const currentTeamId = currentDraft?.teamId;
+      // Use the selected draft type as the platform, fallback to 'twitter'
+      const currentPlatform = editorState.selectedDraftType || "twitter";
+      // 2. Build SelectedTeam object
+      const currentSelectedTeam = currentTeamId
+        ? { id: currentTeamId, platform: currentPlatform }
+        : null;
+      // 3. Get existing selectedTeams (filter out any with same id as current)
+      const prevSelectedTeams = (
+        currentDraft?.metadata?.crossPostingSettings?.selectedTeams || []
+      ).filter((team) => !currentTeamId || team.id !== currentTeamId);
+      // 4. Merge, always include current team if available
+      const mergedSelectedTeams = currentSelectedTeam
+        ? [...prevSelectedTeams, currentSelectedTeam]
+        : prevSelectedTeams;
 
-      //   const publishPosts: ContentPost[] =
-      //     (contentToPublish.posts as Record<string, ContentPost[]>)[
-      //       draftType || "twitter"
-      //     ] ?? [];
-      //   for (const post of publishPosts) {
-      //     if (post.media?.mediaIds && post.media.mediaIds.length > 0) {
-      //       try {
-      //         const mediaData = await Promise.all(
-      //           post.media.mediaIds.map(async (mediaId: string) => {
-      //             const mediaFile = await getMediaFile(mediaId);
-      //             return mediaFile || "";
-      //           })
-      //         );
-      //         // Filter out empty strings (failed loads)
-      //         const validMediaData = mediaData.filter((data) => data.length > 0);
-      //         if (validMediaData.length > 0) {
-      //           mediaContent[post.id] = validMediaData;
-      //         }
-      //       } catch (error) {
-      //         console.error("Error loading media for post:", post.id, error);
-      //         // Continue without media for this post
-      //       }
-      //     }
-      //   }
+      // Build a valid Content object for publishing
+      const contentToPublish: Content = {
+        id: currentDraft?.id || "",
+        socialAccountId: currentDraft?.socialAccountId || "", // always string
+        posts: currentDraft?.posts || {},
+        status: "draft",
+        tags: currentDraft?.tags || [],
+        requiresApproval: currentDraft?.requiresApproval ?? false,
+        createdAt: currentDraft?.createdAt || new Date(),
+        updatedAt: new Date(),
+        groupId: currentDraft?.groupId,
+        slotId: currentDraft?.slotId,
+        teamSlotId: currentDraft?.teamSlotId,
+        campaignId: currentDraft?.campaignId,
+        teamId: currentDraft?.teamId,
+        scheduledFor: currentDraft?.scheduledFor,
+        scheduledAt: currentDraft?.scheduledAt,
+        checklist: currentDraft?.checklist,
+        metadata: {
+          ...currentDraft?.metadata,
+          title: currentDraft?.metadata?.title || "",
+          createdAt: currentDraft?.metadata?.createdAt || new Date(),
+          lastEdited: currentDraft?.metadata?.lastEdited || new Date(),
+          tags: currentDraft?.metadata?.tags || [],
+          stats: currentDraft?.metadata?.stats || {
+            wordCount: 0,
+            characterCount: 0,
+            readingTime: "",
+            postCount: 0,
+          },
+          crossPostingSettings: {
+            enabled:
+              currentDraft?.metadata?.crossPostingSettings?.enabled ?? false,
+            selectedTeams: mergedSelectedTeams,
+          },
+        },
+        mediaContent: undefined,
+        lastSaved: currentDraft?.lastSaved,
+      };
 
-      //   // Post to Twitter API with the new content structure
-      //   const response = await fetch("/api/publish/twitter/", {
-      //     method: "POST",
-      //     headers: { "Content-Type": "application/json" },
-      //     body: JSON.stringify({
-      //       content: contentToPublish,
-      //       mediaContent:
-      //         Object.keys(mediaContent).length > 0 ? mediaContent : undefined,
-      //     }),
-      //   });
+      // Build mediaContent for all platforms and posts
+      const mediaContent: { [postId: string]: string[] } = {};
+      const postsByPlatform = contentToPublish.posts as Record<
+        string,
+        ContentPost[]
+      >;
+      for (const platform of Object.keys(postsByPlatform)) {
+        const posts = postsByPlatform[platform] || [];
+        for (const post of posts) {
+          if (post.media?.mediaIds && post.media.mediaIds.length > 0) {
+            try {
+              // Fetch all media files for this post
+              // eslint-disable-next-line no-await-in-loop
+              const mediaData = await Promise.all(
+                post.media.mediaIds.map(async (mediaId: string) => {
+                  const mediaFile = await getMediaFile(mediaId);
+                  return mediaFile || "";
+                })
+              );
+              // Filter out empty strings (failed loads)
+              const validMediaData = mediaData.filter(
+                (data) => data.length > 0
+              );
+              if (validMediaData.length > 0) {
+                mediaContent[post.id] = validMediaData;
+              }
+            } catch (error) {
+              console.error(
+                `Error loading media for post ${post.id} on platform ${platform}:`,
+                error
+              );
+              // Continue without media for this post
+            }
+          }
+        }
+      }
+      if (Object.keys(mediaContent).length > 0) {
+        contentToPublish.mediaContent = mediaContent;
+      }
 
-      //   if (!response.ok) {
-      //     const errorData = await response.json().catch(() => ({}));
-      //     throw new Error(
-      //       errorData.error || "Failed to post to Twitter/X. Please try again."
-      //     );
-      //   }
+      // Post to publish API with the new content structure
+      const response = await fetch("/api/publish/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content: contentToPublish,
+        }),
+      });
 
-      //   const result = await response.json();
-      //   console.log("Published successfully:", result);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.error || "Failed to post to Twitter/X. Please try again."
+        );
+      }
 
-      //   // Update local storage with published status
-      //   const publishedThread: Content = {
-      //     ...contentToPublish,
-      //     status: "published",
-      //   };
+      const result = await response.json();
+      console.log("Published successfully:", result);
 
-      //   await saveDraft(publishedThread, true);
+      // Update local storage with published status
+      const publishedThread: Content = {
+        ...contentToPublish,
+        status: "published",
+        updatedAt: new Date(),
+      };
 
-      //   markContentAsSaved(publishedThread);
+      await saveDraft(publishedThread, true);
 
       setPublishingStatus("success");
       setTimeout(() => {

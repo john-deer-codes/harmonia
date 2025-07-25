@@ -404,15 +404,15 @@ export default function PlayGround({
 
   // Reset editor content when editor is hidden or draft ID changes
   useEffect(() => {
-    console.log("🔍 Editor visibility/draft change:", {
-      isVisible: editorState.isVisible,
-      selectedDraftId: editorState.selectedDraftId,
-      currentDraftId: draftId,
-    });
+    // console.log("🔍 Editor visibility/draft change:", {
+    //   isVisible: editorState.isVisible,
+    //   selectedDraftId: editorState.selectedDraftId,
+    //   currentDraftId: draftId,
+    // });
 
     // Reset content when editor is hidden
     if (!editorState.isVisible) {
-      console.log("🔍 Editor hidden, resetting content state");
+      // console.log("🔍 Editor hidden, resetting content state");
       setEditedContent({
         id: "",
         socialAccountId: "",
@@ -451,10 +451,10 @@ export default function PlayGround({
       editorState.selectedDraftId &&
       editorState.selectedDraftId !== draftId
     ) {
-      console.log("🔍 Draft ID changed, resetting for new draft:", {
-        from: draftId,
-        to: editorState.selectedDraftId,
-      });
+      // console.log("🔍 Draft ID changed, resetting for new draft:", {
+      //   from: draftId,
+      //   to: editorState.selectedDraftId,
+      // });
       setContentState((prev) => ({
         ...prev,
         hasUserMadeChanges: false,
@@ -480,21 +480,21 @@ export default function PlayGround({
         return;
       isInitializingRef.current = true;
 
-      console.log("�� Initializing draft:", {
-        draftId,
-        editorVisible: editorState.isVisible,
-        selectedDraftId: editorState.selectedDraftId,
-      });
+      // console.log("�� Initializing draft:", {
+      //   draftId,
+      //   editorVisible: editorState.isVisible,
+      //   selectedDraftId: editorState.selectedDraftId,
+      // });
 
       try {
         setIsLoading(true);
         const loadedDraft = await loadDraft();
 
         if (loadedDraft) {
-          console.log(
-            "[DEBUG] Loaded draft in Main.tsx (init):",
-            loadedDraft.posts
-          );
+          // console.log(
+          //   "[DEBUG] Loaded draft in Main.tsx (init):",
+          //   loadedDraft.posts
+          // );
           // Defensive: ensure posts is always an object with a platform key
           if (!loadedDraft.posts || typeof loadedDraft.posts !== "object") {
             loadedDraft.posts = { twitter: [], linkedIn: [], tiktok: [] };
@@ -520,11 +520,11 @@ export default function PlayGround({
             isLoading: false,
           }));
         } else {
-          // No draft found, create a new one for this draftId
-          console.log(
-            "🔍 No draft found, creating default content for:",
-            draftId
-          );
+          // // No draft found, create a new one for this draftId
+          // console.log(
+          //   "🔍 No draft found, creating default content for:",
+          //   draftId
+          // );
 
           // Get current social account ID
           const currentSocialAccount = getCurrentSocialAccount?.();
@@ -600,7 +600,7 @@ export default function PlayGround({
             updatedAt: new Date(),
           };
 
-          console.log("🔍 Created default content:", defaultContent.id);
+          // console.log("🔍 Created default content:", defaultContent.id);
           setEditedContent(defaultContent);
           updateContentHash(defaultContent);
           markContentAsSaved(defaultContent);
@@ -613,7 +613,7 @@ export default function PlayGround({
           // Save the default content
           try {
             await saveDraft(defaultContent, true);
-            console.log("🔍 Saved default content to storage");
+            // console.log("🔍 Saved default content to storage");
           } catch (error) {
             console.error("Error saving default content:", error);
           }
@@ -784,10 +784,10 @@ export default function PlayGround({
   const autoSave = useCallback(async () => {
     // Don't auto-save if manual save is in progress or no changes made
     if (!contentState.hasUserMadeChanges || saveState.isProcessing) {
-      console.log("🔍 Auto-save skipped:", {
-        hasUserMadeChanges: contentState.hasUserMadeChanges,
-        isProcessing: saveState.isProcessing,
-      });
+      // console.log("🔍 Auto-save skipped:", {
+      //   hasUserMadeChanges: contentState.hasUserMadeChanges,
+      //   isProcessing: saveState.isProcessing,
+      // });
       return;
     }
 
@@ -799,11 +799,11 @@ export default function PlayGround({
         teamId: threadTeamId,
       };
 
-      console.log("🔍 Auto-saving content:", {
-        contentId: threadToSave.id,
-        teamId: threadTeamId,
-        // postsCount: threadToSave.posts.length, // Removed, not valid for ContentProvider
-      });
+      // console.log("🔍 Auto-saving content:", {
+      //   contentId: threadToSave.id,
+      //   teamId: threadTeamId,
+      //   // postsCount: threadToSave.posts.length, // Removed, not valid for ContentProvider
+      // });
 
       await saveDraft(threadToSave, false);
 
@@ -812,7 +812,7 @@ export default function PlayGround({
       // Trigger sidebar refresh after auto-save
       refreshSidebar();
 
-      console.log("🔍 Auto-save completed and sidebar refreshed");
+      // console.log("🔍 Auto-save completed and sidebar refreshed");
     } catch (error) {
       console.error("Auto-save failed:", error);
     }
@@ -891,10 +891,10 @@ export default function PlayGround({
   // ================== Content Management ==================
 
   const handlePostChange = async (index: number, newContent: string) => {
-    console.log("🔍 handlePostChange called:", {
-      index,
-      newContent: newContent.substring(0, 20),
-    });
+    // console.log("🔍 handlePostChange called:", {
+    //   index,
+    //   newContent: newContent.substring(0, 20),
+    // });
 
     if (activeTab !== "drafts") return;
 
@@ -959,10 +959,10 @@ export default function PlayGround({
     });
     window.dispatchEvent(characterCountEvent);
 
-    console.log(
-      "🔍 hasUserMadeChanges set to TRUE, total chars:",
-      totalCharacterCount
-    );
+    // console.log(
+    //   "🔍 hasUserMadeChanges set to TRUE, total chars:",
+    //   totalCharacterCount
+    // );
   };
 
   const handleDeletePost = async (index: number) => {
@@ -1771,233 +1771,6 @@ export default function PlayGround({
     }));
   };
 
-  // ================== Publishing Actions ==================
-
-  const handleSchedulePost = async (
-    scheduledDate: Date,
-    metadata?: {
-      staggerSettings?: any;
-      autoRTSettings?: any;
-      crossPostingSettings?: any;
-    }
-  ) => {
-    if (!validatePosts()) return;
-
-    try {
-      // Get current social account
-      const currentSocialAccount = getCurrentSocialAccount?.();
-      if (!currentSocialAccount) {
-        throw new Error(
-          "No social account selected. Please connect a social account."
-        );
-      }
-
-      // Prepare the content for scheduling
-      const contentToSchedule: Content = {
-        ...editedContent,
-        scheduledFor: scheduledDate,
-        status: "scheduled",
-        metadata: {
-          ...editedContent.metadata,
-          ...metadata, // Include any metadata from scheduler (stagger settings, etc.)
-        } as ContentMetadata,
-      };
-
-      // Call the new Twitter schedule API
-      const scheduleResponse = await fetch("/api/schedule/twitter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(contentToSchedule),
-      });
-
-      if (!scheduleResponse.ok) {
-        const errorData = await scheduleResponse.json().catch(() => ({}));
-        throw new Error(errorData.error || "Failed to schedule post");
-      }
-
-      const result = await scheduleResponse.json();
-      console.log("Successfully scheduled:", result);
-
-      // Update local content with scheduled status
-      const scheduledThread: Content = {
-        ...contentToSchedule,
-        status: "scheduled",
-        scheduledFor: scheduledDate,
-      };
-
-      // Save to local storage
-      await saveDraft(scheduledThread, true);
-      markContentAsSaved(scheduledThread);
-
-      // Show success message
-      const postType =
-        (
-          (editedContent.posts as Record<string, ContentPost[]>)[
-            draftType || "twitter"
-          ] ?? []
-        ).length > 1
-          ? "thread"
-          : "post";
-      toast.success(
-        `${postType} scheduled successfully for ${format(scheduledDate, "MMM d, h:mm a")}`
-      );
-
-      // Close scheduler and navigate
-      setShowScheduler(false);
-      hideEditor();
-      setActiveTab("scheduled");
-      refreshSidebar();
-    } catch (error) {
-      console.error("Error scheduling post:", error);
-
-      // Show specific error message
-      let errorMessage = "Failed to schedule post. Please try again.";
-      if (error instanceof Error) {
-        if (error.message.includes("permission")) {
-          errorMessage =
-            "You don't have permission to schedule content for this team.";
-        } else if (error.message.includes("social account")) {
-          errorMessage = "Please connect a Twitter account to schedule posts.";
-        } else if (error.message.includes("authentication")) {
-          errorMessage = "Please log in again to schedule posts.";
-        } else {
-          errorMessage = error.message;
-        }
-      }
-
-      toast.error(errorMessage);
-    }
-  };
-
-  const handleConfirmPublish = async () => {
-    setShowPublishConfirmation(false);
-    setPublishingStatus("publishing");
-    setPublishingError(null);
-
-    try {
-      // Prepare the content in the new unified format
-      const contentToPublish: Content = {
-        ...editedContent,
-        teamId: selectedTeamId || editedContent.teamId,
-        // Ensure we have a valid social account ID
-        socialAccountId:
-          editedContent.socialAccountId ||
-          getCurrentSocialAccount?.()?.id ||
-          "",
-      };
-
-      // Prepare media content for each post
-      const mediaContent: { [postId: string]: string[] } = {};
-
-      const publishPosts: ContentPost[] =
-        (contentToPublish.posts as Record<string, ContentPost[]>)[
-          draftType || "twitter"
-        ] ?? [];
-      for (const post of publishPosts) {
-        if (post.media?.mediaIds && post.media.mediaIds.length > 0) {
-          try {
-            const mediaData = await Promise.all(
-              post.media.mediaIds.map(async (mediaId: string) => {
-                const mediaFile = await getMediaFile(mediaId);
-                return mediaFile || "";
-              })
-            );
-            // Filter out empty strings (failed loads)
-            const validMediaData = mediaData.filter((data) => data.length > 0);
-            if (validMediaData.length > 0) {
-              mediaContent[post.id] = validMediaData;
-            }
-          } catch (error) {
-            console.error("Error loading media for post:", post.id, error);
-            // Continue without media for this post
-          }
-        }
-      }
-
-      // Post to Twitter API with the new content structure
-      const response = await fetch("/api/publish/twitter/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          content: contentToPublish,
-          mediaContent:
-            Object.keys(mediaContent).length > 0 ? mediaContent : undefined,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          errorData.error || "Failed to post to Twitter/X. Please try again."
-        );
-      }
-
-      const result = await response.json();
-      console.log("Published successfully:", result);
-
-      // Update local storage with published status
-      const publishedThread: Content = {
-        ...contentToPublish,
-        status: "published",
-      };
-
-      await saveDraft(publishedThread, true);
-
-      markContentAsSaved(publishedThread);
-
-      setPublishingStatus("success");
-      setTimeout(() => {
-        setPublishingStatus(null);
-        hideEditor();
-        setActiveTab("published");
-        refreshSidebar();
-      }, 2000);
-    } catch (error) {
-      console.error("Error publishing:", error);
-      setPublishingError(
-        error instanceof Error
-          ? error.message
-          : "Failed to publish. Please try again."
-      );
-      setPublishingStatus("error");
-    }
-  };
-
-  const handleRepurpose = async () => {
-    const newThreadId = `thread-${uuidv4()}`;
-    const threadTeamId = editedContent.teamId || selectedTeamId || undefined;
-    const repurposePosts: ContentPost[] =
-      (editedContent.posts as Record<string, ContentPost[]>)[
-        draftType || "twitter"
-      ] ?? [];
-    const repurposedPosts = repurposePosts.map(
-      (post: ContentPost, index: number) => ({
-        ...post,
-        position: index,
-      })
-    );
-    const repurposedThread: Content = {
-      id: newThreadId,
-      socialAccountId: "",
-      posts: { [draftType || "twitter"]: repurposedPosts },
-      status: "draft",
-      teamId: threadTeamId,
-      scheduledFor: undefined,
-      requiresApproval: false,
-      tags: [],
-      checklist: [],
-      slotId: undefined,
-      campaignId: undefined,
-      metadata: {} as ContentMetadata,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-    await saveDraft(repurposedThread, true);
-    hideEditor();
-    setActiveTab("drafts");
-    refreshSidebar();
-  };
-
   // ================== Render Helpers ==================
 
   // DEBUG: Log threadContent and posts before rendering
@@ -2005,14 +1778,14 @@ export default function PlayGround({
     draftType || "twitter"
   ];
   const posts: ContentPost[] = Array.isArray(postsRaw) ? postsRaw : [];
-  console.log(
-    "[Editor] Rendering posts:",
-    posts,
-    "threadContent.posts:",
-    editedContent.posts,
-    "draftType:",
-    draftType
-  );
+  // console.log(
+  //   "[Editor] Rendering posts:",
+  //   posts,
+  //   "threadContent.posts:",
+  //   editedContent.posts,
+  //   "draftType:",
+  //   draftType
+  // );
 
   const postsWithUniqueIds = posts.map((post: ContentPost, index: number) => ({
     ...post,
@@ -2248,7 +2021,6 @@ export default function PlayGround({
             <TooltipTrigger asChild>
               <button
                 onClick={() => {
-                  console.log("🔍 Close button clicked, hiding editor");
                   hideEditor();
                 }}
                 className="p-2 hover:bg-gray-800 rounded-full transition-colors duration-200"
@@ -2397,40 +2169,35 @@ export default function PlayGround({
                     maxLength={getPlatformCharacterLimit()}
                   />
                 )}
-                {currentPlatform === "linkedIn" &&
-                  (console.log(
-                    "[DEBUG] Rendering LinkedInInputBox for post",
-                    post
-                  ),
-                  (
-                    <LinkedInInputBox
-                      value={post.content}
-                      onFocus={() => setCurrentlyEditedPost(index)}
-                      onChange={(value) => {
-                        if (activeTab === "drafts") {
-                          handlePostChange(index, value);
-                        }
-                      }}
-                      placeholder={
-                        index === 0
-                          ? "Write a LinkedIn post..."
-                          : "Add to thread..."
+                {currentPlatform === "linkedIn" && (
+                  <LinkedInInputBox
+                    value={post.content}
+                    onFocus={() => setCurrentlyEditedPost(index)}
+                    onChange={(value) => {
+                      if (activeTab === "drafts") {
+                        handlePostChange(index, value);
                       }
-                      className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
-                        editedContent.status === "pending_approval"
-                          ? "cursor-not-allowed"
-                          : ""
-                      }`}
-                      readOnly={activeTab !== "drafts"}
-                      ref={(el) => {
-                        setTextAreaRef(el, index);
-                        if (el) {
-                          adjustTextareaHeight(el);
-                        }
-                      }}
-                      maxLength={getPlatformCharacterLimit()}
-                    />
-                  ))}
+                    }}
+                    placeholder={
+                      index === 0
+                        ? "Write a LinkedIn post..."
+                        : "Add to thread..."
+                    }
+                    className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
+                      editedContent.status === "pending_approval"
+                        ? "cursor-not-allowed"
+                        : ""
+                    }`}
+                    readOnly={activeTab !== "drafts"}
+                    ref={(el) => {
+                      setTextAreaRef(el, index);
+                      if (el) {
+                        adjustTextareaHeight(el);
+                      }
+                    }}
+                    maxLength={getPlatformCharacterLimit()}
+                  />
+                )}
                 {currentPlatform === "tiktok" && (
                   <TiktokInputBox
                     value={post.content}
