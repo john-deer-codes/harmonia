@@ -525,7 +525,10 @@ export default function EditorSidebar() {
             {(["drafts", "scheduled", "published"] as const).map((tab) => (
               <button
                 key={tab}
-                onClick={() => setActiveTab(tab)}
+                onClick={() => {
+                  hideEditor();
+                  setActiveTab(tab);
+                }}
                 className={`flex-1 py-2 font-medium text-center justify-evenly overflow-x-hidden ${
                   activeTab === tab
                     ? "text-blue-400 border-b-2 border-blue-400 rounded-none"
