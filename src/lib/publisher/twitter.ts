@@ -18,106 +18,9 @@ import { prismaDb } from "../db/prisma_service";
  */
 export async function contentToScheduledThread(
   content: Content,
-  user: any
+  userTokens: TokenData
 ): Promise<{ thread: ScheduledThread; tweets: ScheduledTweet[] }> {
-  // 1. Determine the publishing Twitter account (same logic as before)
-  let publishingTwitterAccount: any;
-  if (content.teamId) {
-    const userSocialAccounts = await prismaDb.social_accounts.findMany({
-      where: {
-        userId: user.user.id,
-        isActive: true,
-        provider: { not: "google" },
-      },
-      select: { id: true },
-    });
-    if (userSocialAccounts.length === 0) {
-      throw new Error(
-        "No social accounts found. Please connect a social account."
-      );
-    }
-    const teamMemberships = await prismaDb.team_members.findMany({
-      where: {
-        teamId: content.teamId,
-        socialAccountId: { in: userSocialAccounts.map((sa: any) => sa.id) },
-      },
-      include: {
-        team: { include: { owner: true } },
-      },
-    });
-    if (teamMemberships.length === 0) {
-      throw new Error("You don't have access to this team.");
-    }
-    const hasPublishPermission = teamMemberships.some((membership: any) => {
-      const roleHierarchy: { [key: string]: number } = {
-        owner: 7,
-        manager: 6,
-        admin: 5,
-        editor: 4,
-        reviewer: 3,
-        creator: 2,
-        viewer: 1,
-      };
-      return (
-        roleHierarchy[membership.role] >= roleHierarchy.creator ||
-        membership.canPublishDirectly
-      );
-    });
-    if (!hasPublishPermission) {
-      throw new Error(
-        "You don't have permission to publish content for this team."
-      );
-    }
-    const team = teamMemberships[0].team;
-    if (!team.owner || team.owner.provider !== "twitter") {
-      throw new Error("Team owner doesn't have a Twitter account connected.");
-    }
-    publishingTwitterAccount = team.owner;
-  } else {
-    if (content.socialAccountId) {
-      const specifiedAccount = await prismaDb.social_accounts.findFirst({
-        where: {
-          id: content.socialAccountId,
-          userId: user.user.id,
-          provider: "twitter",
-          isActive: true,
-        },
-      });
-      if (!specifiedAccount) {
-        throw new Error(
-          "Specified Twitter account not found or access denied."
-        );
-      }
-      publishingTwitterAccount = specifiedAccount;
-    } else {
-      const defaultAccount = await prismaDb.social_accounts.findFirst({
-        where: {
-          userId: user.user.id,
-          provider: "twitter",
-          isDefault: true,
-          isActive: true,
-        },
-      });
-      if (!defaultAccount) {
-        throw new Error(
-          "No default Twitter account found. Please connect Twitter."
-        );
-      }
-      publishingTwitterAccount = defaultAccount;
-    }
-  }
-
-  // 2. Prepare userTokens for publishing
-  const userTokens = {
-    userId: publishingTwitterAccount.userId,
-    accessToken: publishingTwitterAccount.accessToken,
-    refreshToken: publishingTwitterAccount.refreshToken,
-    expiresAt: publishingTwitterAccount.expiresAt,
-    username: publishingTwitterAccount.username,
-    name: publishingTwitterAccount.displayName,
-    profileImageUrl: publishingTwitterAccount.profileImageUrl,
-    subscriptionType: publishingTwitterAccount.subscriptionType || "standard",
-  };
+  // Use the provided userTokens directly
 
   // 3. Map ContentPost[] to ScheduledTweet[]
   const posts = (content.posts.twitter as ContentPost[]).sort(
@@ -139,7 +42,7 @@ export async function contentToScheduledThread(
     position: post.position,
     status: "scheduled",
     createdAt: now,
-    userId: publishingTwitterAccount.userId,
+    userId: userTokens.userId,
     teamId: content.teamId,
     userTokens,
     slotId: content.slotId,
@@ -152,7 +55,7 @@ export async function contentToScheduledThread(
     scheduledFor: content.scheduledFor?.toISOString?.() || now,
     status: "scheduled",
     createdAt: now,
-    userId: publishingTwitterAccount.userId,
+    userId: userTokens.userId,
     teamId: content.teamId,
     userTokens,
     slotId: content.slotId,

@@ -1,5 +1,5 @@
 import { refreshTikTokToken } from "../auth/tiktok";
-import { prismaDb } from "../db/prisma_service";
+import { TokenData } from "../db/schema";
 
 import {
   Content,
@@ -13,34 +13,18 @@ const TIKTOK_INIT_ENDPOINT =
   "https://open.tiktokapis.com/v2/post/publish/inbox/video/init";
 
 // Helper to ensure we have a fresh TikTok access token
-async function getValidTikTokAccessToken(socialAccountId: string) {
-  const account = await prismaDb.social_accounts.findUnique({
-    where: { id: socialAccountId },
-  });
+async function getValidTikTokAccessToken(userTokens: TokenData) {
+  let accessToken = userTokens.accessToken;
+  let refreshToken = userTokens.refreshToken;
+  let expiresAt = userTokens.expiresAt;
+  const account = { providerUserId: userTokens.metadata?.providerUserId };
 
-  if (!account || account.provider !== "tiktok") {
-    throw new Error("TikTok social account not found");
-  }
-
-  let accessToken = account.accessToken;
   const now = Date.now();
-  const expiresAt = account.expiresAt
-    ? new Date(account.expiresAt).getTime()
-    : 0;
-
-  if (expiresAt && expiresAt - now < 60 * 1000 && account.refreshToken) {
+  const expiresAtMs = expiresAt ? new Date(expiresAt).getTime() : 0;
+  if (expiresAtMs && expiresAtMs - now < 60 * 1000 && refreshToken) {
     try {
-      const { accessToken: newAccessToken, expiresIn } =
-        await refreshTikTokToken(account.refreshToken);
-
-      await prismaDb.social_accounts.update({
-        where: { id: socialAccountId },
-        data: {
-          accessToken: newAccessToken,
-          expiresAt: new Date(now + expiresIn * 1000),
-        },
-      });
-
+      const { accessToken: newAccessToken } =
+        await refreshTikTokToken(refreshToken);
       accessToken = newAccessToken;
     } catch (err) {
       console.error("Failed to refresh TikTok token:", err);
@@ -172,6 +156,7 @@ async function uploadChunksToTikTok(
  */
 export async function publishTikTokContent(
   content: Content,
+  userTokens: TokenData,
   mediaContent?: { [postId: string]: string[] }
 ): Promise<{ success: boolean; postId?: string; error?: string }> {
   try {
@@ -195,13 +180,12 @@ export async function publishTikTokContent(
     const videoSize = videoBuffer.length;
 
     // 3. Get valid access token
-    const { account, accessToken } = await getValidTikTokAccessToken(
-      content.socialAccountId
-    );
+    const { account, accessToken } =
+      await getValidTikTokAccessToken(userTokens);
     const openId = account.providerUserId;
     if (!openId) {
       throw new Error(
-        "TikTok openId not found. Please reconnect your TikTok account."
+        "TikTok openId not found in userTokens metadata. Please reconnect your TikTok account."
       );
     }
 

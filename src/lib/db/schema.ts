@@ -70,6 +70,7 @@ export interface TokenData {
   refreshToken: string;
   expiresAt: string;
   userId: string;
+  metadata?: any;
 }
 
 export interface ScheduledTweet {

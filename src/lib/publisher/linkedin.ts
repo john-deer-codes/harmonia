@@ -1,5 +1,4 @@
 import { refreshLinkedInToken } from "@/lib/auth/linkedin";
-import { prismaDb } from "../db/prisma_service";
 import {
   Content,
   LINKEDIN_CHARACTER_STANDARD_LIMIT,
@@ -7,6 +6,7 @@ import {
   LINKEDIN_MEDIA_SIZE_LIMIT,
   LINKEDIN_VIDEO_DURATION_LIMIT,
 } from "@/types/drafts";
+import { TokenData } from "../db/schema";
 
 interface LinkedInMediaAsset {
   media: string; // URN of the uploaded media
@@ -44,37 +44,19 @@ interface LinkedInPostRequest {
   };
 }
 
-// Helper to refresh token if expired and return valid token
-async function getValidLinkedInAccessToken(socialAccountId: string) {
-  const account = await prismaDb.social_accounts.findUnique({
-    where: { id: socialAccountId },
-  });
-
-  if (!account || account.provider !== "linkedin") {
-    throw new Error("LinkedIn social account not found");
-  }
+async function getValidLinkedInAccessToken(userTokens: TokenData) {
+  let accessToken = userTokens.accessToken;
+  let refreshToken = userTokens.refreshToken;
+  let expiresAt = userTokens.expiresAt;
+  const account = { metadata: userTokens.metadata };
 
   // If token expired or expires within the next minute, refresh it
   const now = Date.now();
-  const expiresAt = account.expiresAt
-    ? new Date(account.expiresAt).getTime()
-    : 0;
-  let accessToken = account.accessToken;
-
-  if (expiresAt && expiresAt - now < 60 * 1000 && account.refreshToken) {
+  const expiresAtMs = expiresAt ? new Date(expiresAt).getTime() : 0;
+  if (expiresAtMs && expiresAtMs - now < 60 * 1000 && refreshToken) {
     try {
-      const { accessToken: newAccessToken, expiresIn } =
-        await refreshLinkedInToken(account.refreshToken);
-
-      // Persist updated tokens
-      await prismaDb.social_accounts.update({
-        where: { id: socialAccountId },
-        data: {
-          accessToken: newAccessToken,
-          expiresAt: new Date(now + expiresIn * 1000),
-        },
-      });
-
+      const { accessToken: newAccessToken } =
+        await refreshLinkedInToken(refreshToken);
       accessToken = newAccessToken;
     } catch (err) {
       console.error("Failed to refresh LinkedIn token:", err);
@@ -236,6 +218,7 @@ async function createLinkedInPost(
 // Main LinkedIn publishing function that works with Content type
 export async function publishLinkedInContent(
   content: Content,
+  userTokens: TokenData,
   mediaContent?: { [postId: string]: string[] }
 ): Promise<{ success: boolean; postId?: string; error?: string }> {
   try {
@@ -253,10 +236,8 @@ export async function publishLinkedInContent(
     // Validate content
     validateLinkedInContent(post.content, post.media?.mediaIds?.length || 0);
 
-    // Get valid access token
-    const { account, accessToken } = await getValidLinkedInAccessToken(
-      content.socialAccountId
-    );
+    const { account, accessToken } =
+      await getValidLinkedInAccessToken(userTokens);
 
     // Get author URN from stored metadata
     const metadata = account.metadata as { authorUrn?: string } | null;
