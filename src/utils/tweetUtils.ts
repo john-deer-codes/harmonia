@@ -1,4 +1,4 @@
-import { DraftStatus } from "../types/drafts";
+import { DraftStatus } from "@prisma/client";
 
 export type Tab = "drafts" | "scheduled" | "published";
 

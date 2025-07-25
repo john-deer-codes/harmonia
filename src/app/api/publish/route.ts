@@ -10,6 +10,73 @@ import {
   publishThread,
 } from "@/lib/publisher/twitter";
 import { prismaDb } from "@/lib/db/prisma_service";
+import { ContentProvider } from "@/types/drafts";
+import { TokenData } from "@/lib/db/schema";
+
+// --- Helper Functions ---
+function getUserTokens(
+  teamId: string,
+  ownedTeams: SelectedTeam[],
+  userSocialAccounts: any[],
+  membershipMap: Map<string, any>
+): TokenData {
+  // Check if team is owned
+  const ownedTeam = ownedTeams.find((t) => t.id === teamId);
+  if (ownedTeam) {
+    const ownerTeam = userSocialAccounts
+      .flatMap((sa) => sa.owned_teams)
+      .find((t) => t.id === teamId);
+    if (!ownerTeam || !ownerTeam.owner) {
+      throw new Error("No owner social account found for owned team");
+    }
+    if (
+      !ownerTeam.owner.accessToken ||
+      !ownerTeam.owner.refreshToken ||
+      !ownerTeam.owner.expiresAt
+    ) {
+      throw new Error("Missing credentials for owned team publishing");
+    }
+    return {
+      accessToken: ownerTeam.owner.accessToken,
+      refreshToken: ownerTeam.owner.refreshToken,
+      expiresAt:
+        ownerTeam.owner.expiresAt instanceof Date
+          ? ownerTeam.owner.expiresAt.toISOString()
+          : ownerTeam.owner.expiresAt,
+      userId: ownerTeam.owner.userId,
+      metadata: ownerTeam.owner.metadata,
+    };
+  } else {
+    const membership = membershipMap.get(teamId);
+    if (!membership) {
+      throw new Error("No membership found for non-owned team");
+    }
+    const socialAccount = userSocialAccounts.find(
+      (sa) => sa.id === membership.socialAccountId
+    );
+    if (!socialAccount) {
+      throw new Error("No social account found for non-owned team");
+    }
+    if (
+      !socialAccount.accessToken ||
+      !socialAccount.refreshToken ||
+      !socialAccount.expiresAt
+    ) {
+      throw new Error("Missing credentials for non-owned team publishing");
+    }
+    return {
+      accessToken: socialAccount.accessToken,
+      refreshToken: socialAccount.refreshToken,
+      expiresAt:
+        socialAccount.expiresAt instanceof Date
+          ? socialAccount.expiresAt.toISOString()
+          : socialAccount.expiresAt,
+      userId: socialAccount.userId,
+      metadata: socialAccount.metadata,
+    };
+  }
+}
+// --- End Helper Functions ---
 
 export async function POST(request: NextRequest) {
   try {
@@ -143,11 +210,15 @@ export async function POST(request: NextRequest) {
 
     // 4. For each selected team/platform, run the correct publish logic in parallel
     const publishPromises = selectedTeams.map(async (team: SelectedTeam) => {
-      // 4.1. Determine platform and prepare content for that platform
-      const platform = team.platform;
       let result: any;
       try {
-        switch (platform) {
+        const userTokens = getUserTokens(
+          team.id,
+          ownedTeams,
+          userSocialAccounts,
+          membershipMap
+        );
+        switch (team.platform) {
           case "twitter": {
             if (
               !content.posts.twitter ||
@@ -161,71 +232,6 @@ export async function POST(request: NextRequest) {
               teamId: team.id,
               socialAccountId: content.socialAccountId,
             };
-            // Find the correct TokenData for this team/account
-            let userTokens;
-            // If the team is owned by the user, get from userSocialAccounts
-            const ownedTeam = ownedTeams.find((t) => t.id === team.id);
-            if (ownedTeam) {
-              // Find the owned team and its owner social account
-              const ownerTeam = userSocialAccounts
-                .flatMap((sa) => sa.owned_teams)
-                .find((t) => t.id === team.id);
-              if (!ownerTeam || !ownerTeam.owner) {
-                throw new Error("No owner social account found for owned team");
-              }
-              if (
-                !ownerTeam.owner.accessToken ||
-                !ownerTeam.owner.refreshToken ||
-                !ownerTeam.owner.expiresAt
-              ) {
-                throw new Error(
-                  "Missing credentials for owned team Twitter publishing"
-                );
-              }
-              userTokens = {
-                accessToken: ownerTeam.owner.accessToken,
-                refreshToken: ownerTeam.owner.refreshToken,
-                expiresAt:
-                  ownerTeam.owner.expiresAt instanceof Date
-                    ? ownerTeam.owner.expiresAt.toISOString()
-                    : ownerTeam.owner.expiresAt,
-                userId: ownerTeam.owner.userId,
-                metadata: ownerTeam.owner.metadata,
-              };
-            } else {
-              // For non-owned teams, get the social account by content.socialAccountId
-              const membership = membershipMap.get(team.id);
-              if (!membership) {
-                throw new Error("No membership found for non-owned team");
-              }
-              // Use the pre-fetched social account data from userSocialAccounts
-              // Find the social account in userSocialAccounts
-              const socialAccount = userSocialAccounts.find(
-                (sa) => sa.id === membership.socialAccountId
-              );
-              if (!socialAccount) {
-                throw new Error("No social account found for non-owned team");
-              }
-              if (
-                !socialAccount.accessToken ||
-                !socialAccount.refreshToken ||
-                !socialAccount.expiresAt
-              ) {
-                throw new Error(
-                  "Missing credentials for non-owned team Twitter publishing"
-                );
-              }
-              userTokens = {
-                accessToken: socialAccount.accessToken,
-                refreshToken: socialAccount.refreshToken,
-                expiresAt:
-                  socialAccount.expiresAt instanceof Date
-                    ? socialAccount.expiresAt.toISOString()
-                    : socialAccount.expiresAt,
-                userId: socialAccount.userId,
-                metadata: socialAccount.metadata,
-              };
-            }
             const { thread, tweets } = await contentToScheduledThread(
               twitterContent,
               userTokens
@@ -247,66 +253,6 @@ export async function POST(request: NextRequest) {
               teamId: team.id,
               socialAccountId: content.socialAccountId,
             };
-            // Find the correct TokenData for this team/account
-            let userTokens;
-            const ownedTeam = ownedTeams.find((t) => t.id === team.id);
-            if (ownedTeam) {
-              const ownerTeam = userSocialAccounts
-                .flatMap((sa) => sa.owned_teams)
-                .find((t) => t.id === team.id);
-              if (!ownerTeam || !ownerTeam.owner) {
-                throw new Error("No owner social account found for owned team");
-              }
-              if (
-                !ownerTeam.owner.accessToken ||
-                !ownerTeam.owner.refreshToken ||
-                !ownerTeam.owner.expiresAt
-              ) {
-                throw new Error(
-                  "Missing credentials for owned team LinkedIn publishing"
-                );
-              }
-              userTokens = {
-                accessToken: ownerTeam.owner.accessToken,
-                refreshToken: ownerTeam.owner.refreshToken,
-                expiresAt:
-                  ownerTeam.owner.expiresAt instanceof Date
-                    ? ownerTeam.owner.expiresAt.toISOString()
-                    : ownerTeam.owner.expiresAt,
-                userId: ownerTeam.owner.userId,
-                metadata: ownerTeam.owner.metadata,
-              };
-            } else {
-              const membership = membershipMap.get(team.id);
-              if (!membership) {
-                throw new Error("No membership found for non-owned team");
-              }
-              const socialAccount = userSocialAccounts.find(
-                (sa) => sa.id === membership.socialAccountId
-              );
-              if (!socialAccount) {
-                throw new Error("No social account found for non-owned team");
-              }
-              if (
-                !socialAccount.accessToken ||
-                !socialAccount.refreshToken ||
-                !socialAccount.expiresAt
-              ) {
-                throw new Error(
-                  "Missing credentials for non-owned team LinkedIn publishing"
-                );
-              }
-              userTokens = {
-                accessToken: socialAccount.accessToken,
-                refreshToken: socialAccount.refreshToken,
-                expiresAt:
-                  socialAccount.expiresAt instanceof Date
-                    ? socialAccount.expiresAt.toISOString()
-                    : socialAccount.expiresAt,
-                userId: socialAccount.userId,
-                metadata: socialAccount.metadata,
-              };
-            }
             result = await publishLinkedInContent(
               linkedInContent,
               userTokens,
@@ -327,66 +273,6 @@ export async function POST(request: NextRequest) {
               teamId: team.id,
               socialAccountId: content.socialAccountId,
             };
-            // Find the correct TokenData for this team/account
-            let userTokens;
-            const ownedTeam = ownedTeams.find((t) => t.id === team.id);
-            if (ownedTeam) {
-              const ownerTeam = userSocialAccounts
-                .flatMap((sa) => sa.owned_teams)
-                .find((t) => t.id === team.id);
-              if (!ownerTeam || !ownerTeam.owner) {
-                throw new Error("No owner social account found for owned team");
-              }
-              if (
-                !ownerTeam.owner.accessToken ||
-                !ownerTeam.owner.refreshToken ||
-                !ownerTeam.owner.expiresAt
-              ) {
-                throw new Error(
-                  "Missing credentials for owned team TikTok publishing"
-                );
-              }
-              userTokens = {
-                accessToken: ownerTeam.owner.accessToken,
-                refreshToken: ownerTeam.owner.refreshToken,
-                expiresAt:
-                  ownerTeam.owner.expiresAt instanceof Date
-                    ? ownerTeam.owner.expiresAt.toISOString()
-                    : ownerTeam.owner.expiresAt,
-                userId: ownerTeam.owner.userId,
-                metadata: ownerTeam.owner.metadata,
-              };
-            } else {
-              const membership = membershipMap.get(team.id);
-              if (!membership) {
-                throw new Error("No membership found for non-owned team");
-              }
-              const socialAccount = userSocialAccounts.find(
-                (sa) => sa.id === membership.socialAccountId
-              );
-              if (!socialAccount) {
-                throw new Error("No social account found for non-owned team");
-              }
-              if (
-                !socialAccount.accessToken ||
-                !socialAccount.refreshToken ||
-                !socialAccount.expiresAt
-              ) {
-                throw new Error(
-                  "Missing credentials for non-owned team TikTok publishing"
-                );
-              }
-              userTokens = {
-                accessToken: socialAccount.accessToken,
-                refreshToken: socialAccount.refreshToken,
-                expiresAt:
-                  socialAccount.expiresAt instanceof Date
-                    ? socialAccount.expiresAt.toISOString()
-                    : socialAccount.expiresAt,
-                userId: socialAccount.userId,
-                metadata: socialAccount.metadata,
-              };
-            }
             result = await publishTikTokContent(
               tiktokContent,
               userTokens,
@@ -395,22 +281,21 @@ export async function POST(request: NextRequest) {
             break;
           }
           default: {
-            throw new Error(`Platform ${platform} not supported yet.`);
+            throw new Error(`Platform ${team.platform} not supported yet.`);
           }
         }
       } catch (err: any) {
-        // Fail-fast: throw immediately if any team fails
         throw {
           success: false,
           error: err instanceof Error ? err.message : String(err),
-          platform,
+          platform: team.platform,
           teamId: team.id,
         };
       }
-      return { platform, teamId: team.id, result };
+      return { platform: team.platform, teamId: team.id, result };
     });
 
-    return;
+    // return;
 
     // 5. Wait for all publish operations to complete (fail-fast)
     let results;

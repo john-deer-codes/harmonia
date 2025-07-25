@@ -14,7 +14,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 import { useUserAccount } from "@/components/editor/context/account";
-import { Content, DraftStatus } from "@/types/drafts";
+import { Content } from "@/types/drafts";
+import { DraftStatus } from "@prisma/client";
 
 type ActivityType = "post" | "draft" | "none";
 
