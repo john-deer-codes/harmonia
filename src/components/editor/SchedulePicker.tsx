@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/dialog";
 import {
   Clock,
-  Calendar,
   Plus,
   Loader2,
   AlertCircle,
@@ -30,6 +29,7 @@ import {
   Facebook,
   Repeat2,
   SendIcon,
+  Calendar as CalendarIcon,
 } from "lucide-react";
 import * as chrono from "chrono-node";
 import { SlotApiService } from "@/utils/slotApiService";
@@ -39,6 +39,12 @@ import { useUserAccount } from "./context/account";
 import { Content } from "@/types/drafts";
 import type { ContentProvider, ContentPost } from "@/types/drafts";
 import { cn } from "@/lib/utils";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 
 interface SchedulePickerModalProps {
   isOpen: boolean;
@@ -1262,7 +1268,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
               <div className="bg-neutral-900/50 border border-neutral-700 rounded-lg p-4">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center">
-                    <Clock className="w-4 h-4 text-blue-400" />
+                    <CalendarIcon className="w-4 h-4 text-blue-400" />
                   </div>
                   <div className="flex-1">
                     <p className="text-white font-medium">Preview</p>
@@ -2277,8 +2283,45 @@ export default function SchedulePickerModal({
     }
   };
 
+  // Add state for calendar popover
+  const [calendarPopoverDate, setCalendarPopoverDate] = useState<
+    Date | undefined
+  >(undefined);
+  const [calendarPopoverTime, setCalendarPopoverTime] = useState("");
+  const [showCalendarPopover, setShowCalendarPopover] = useState(false);
+  // Add state for popover open/close
+  const [calendarPopoverOpen, setCalendarPopoverOpen] = useState(false);
+
+  // Update state for calendar popover date/time to initialize from content or 10min from now
+  useEffect(() => {
+    if (calendarPopoverOpen) {
+      let initialDate: Date | undefined = undefined;
+      let initialTime = "";
+      if (localDraft && localDraft.scheduledFor) {
+        initialDate = new Date(localDraft.scheduledFor);
+        initialTime = initialDate ? initialDate.toTimeString().slice(0, 5) : "";
+      } else {
+        const now = new Date();
+        const tenMin = new Date(now.getTime() + 10 * 60 * 1000);
+        initialDate = tenMin;
+        initialTime = tenMin.toTimeString().slice(0, 5);
+      }
+      setCalendarPopoverDate(initialDate);
+      setCalendarPopoverTime(initialTime);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calendarPopoverOpen]);
+
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        // Only close the modal if the popover is not open
+        if (!open && !calendarPopoverOpen) {
+          handleClose();
+        }
+      }}
+    >
       <DialogContent
         className="sm:max-w-lg rounded-xl border border-neutral-800 bg-gradient-to-b from-neutral-900 to-neutral-950 shadow-2xl p-0 overflow-hidden max-h-[80vh] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
         style={{ boxShadow: "0 8px 32px 0 rgba(0,0,0,0.35)" }}
@@ -2295,7 +2338,8 @@ export default function SchedulePickerModal({
           </DialogDescription>
           {showTeamInfo && (
             <div className="mt-2 text-xs text-neutral-500">
-              Using team slots • {slots.length} available slots • {tags.length} tags
+              Using team slots • {slots.length} available slots • {tags.length}{" "}
+              tags
             </div>
           )}
         </DialogHeader>
@@ -2314,43 +2358,130 @@ export default function SchedulePickerModal({
             <div className="px-6 space-y-4 max-h-[60vh] overflow-y-auto pb-6">
               {/* Custom Time Input */}
               <div className="space-y-3">
-                <label className="block text-sm font-medium text-white">
+                <label className="block text-sm font-medium text-white mb-1">
                   Custom time
                 </label>
-                <div className="flex gap-3">
-                  <div className="flex-1">
-                    <input
-                      type="text"
-                      value={customTimeInput}
-                      onChange={(e) => {
-                        setCustomTimeInput(e.target.value);
-                        setCustomTimeError("");
-                        setSelectedTime(null);
-                        setSelectedTimeSource(null);
-                      }}
-                      onKeyDown={handleCustomTimeKeyDown}
-                      placeholder="e.g. tomorrow at 3pm, next Friday 10:30, in 2 hours"
-                      className={cn(
-                        "w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2.5 text-white placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm",
-                        customTimeError && "border-red-500 focus:ring-red-500"
-                      )}
-                      autoFocus
-                    />
-                    {customTimeError && (
-                      <div className="text-red-400 text-sm mt-2 flex items-center gap-2">
-                        <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                        {customTimeError}
-                      </div>
+                <div className="flex gap-3 items-center">
+                  <input
+                    type="text"
+                    value={customTimeInput}
+                    onChange={(e) => {
+                      setCustomTimeInput(e.target.value);
+                      setCustomTimeError("");
+                      setSelectedTime(null);
+                      setSelectedTimeSource(null);
+                    }}
+                    onKeyDown={handleCustomTimeKeyDown}
+                    placeholder="e.g. tomorrow at 3pm, next Friday 10:30, in 2 hours"
+                    className={cn(
+                      "flex-1 bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2.5 text-white placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm",
+                      customTimeError && "border-red-500 focus:ring-red-500"
                     )}
-                  </div>
-                  <button
-                    onClick={handleCustomTimeSubmit}
-                    disabled={!customTimeInput.trim()}
-                    className="inline-flex items-center justify-center rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
+                    autoFocus
+                  />
+                  <Popover
+                    open={calendarPopoverOpen}
+                    onOpenChange={setCalendarPopoverOpen}
                   >
-                    <Check className="w-4 h-4" />
-                  </button>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className="inline-flex items-center justify-center rounded-lg bg-neutral-800 px-3 py-2 text-sm font-medium text-white hover:bg-blue-500/20 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black shadow-md hover:shadow-lg"
+                        aria-label="Pick date and time"
+                      >
+                        <CalendarIcon className="w-5 h-5 text-blue-400" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      side="right"
+                      align="start"
+                      className="w-auto p-4 bg-neutral-900 border border-neutral-700 rounded-lg shadow-xl flex flex-col gap-4 translate-y-[-60px]"
+                      onPointerDown={(e) => e.stopPropagation()}
+                    >
+                      <Calendar
+                        mode="single"
+                        selected={calendarPopoverDate}
+                        onSelect={setCalendarPopoverDate}
+                        disabled={(date) =>
+                          isBefore(date, new Date().setHours(0, 0, 0, 0))
+                        }
+                        initialFocus
+                      />
+                      <input
+                        type="time"
+                        value={calendarPopoverTime}
+                        onChange={(e) => setCalendarPopoverTime(e.target.value)}
+                        className="w-full bg-neutral-800 border border-neutral-700 rounded px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        disabled={
+                          !calendarPopoverDate ||
+                          isBefore(
+                            calendarPopoverDate,
+                            new Date().setHours(0, 0, 0, 0)
+                          )
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="w-full mt-2 rounded bg-blue-500 hover:bg-blue-600 text-white py-2 font-medium"
+                        disabled={
+                          !calendarPopoverDate ||
+                          !calendarPopoverTime ||
+                          isBefore(
+                            calendarPopoverDate,
+                            new Date().setHours(0, 0, 0, 0)
+                          )
+                        }
+                        onClick={() => {
+                          if (
+                            calendarPopoverDate &&
+                            calendarPopoverTime &&
+                            !isBefore(
+                              calendarPopoverDate,
+                              new Date().setHours(0, 0, 0, 0)
+                            )
+                          ) {
+                            const [hours, minutes] = calendarPopoverTime
+                              .split(":")
+                              .map(Number);
+                            const picked = new Date(calendarPopoverDate);
+                            picked.setHours(hours, minutes, 0, 0);
+                            if (isBefore(picked, new Date())) {
+                              setCustomTimeError("Please choose a future time");
+                              return;
+                            }
+                            setSelectedTime(picked);
+                            setSelectedTimeSource("custom");
+                            setCustomTimeInput("");
+                            setCustomTimeError("");
+                            // Persist to draft
+                            if (
+                              localDraft &&
+                              saveContent &&
+                              !localDraft.campaignId &&
+                              !localDraft.slotId
+                            ) {
+                              const updatedDraft = {
+                                ...localDraft,
+                                scheduledFor: picked,
+                              };
+                              saveContent(updatedDraft, false);
+                              handleDraftUpdate(updatedDraft);
+                            }
+                            setCalendarPopoverOpen(false); // Close the popover
+                          }
+                        }}
+                      >
+                        Set Date & Time
+                      </button>
+                    </PopoverContent>
+                  </Popover>
                 </div>
+                {customTimeError && (
+                  <div className="text-red-400 text-sm mt-2 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                    {customTimeError}
+                  </div>
+                )}
               </div>
 
               {/* Quick Options - Collapsible */}
@@ -2408,7 +2539,7 @@ export default function SchedulePickerModal({
                   className="flex items-center justify-between w-full text-left group"
                 >
                   <label className="flex items-center text-sm font-medium text-white group-hover:text-blue-400 transition-colors">
-                    <Calendar className="w-4 h-4 mr-2" />
+                    <CalendarIcon className="w-4 h-4 mr-2" />
                     Available time slots
                     {!currentTeamId && (
                       <span className="text-red-400 text-xs ml-2">
@@ -2458,7 +2589,7 @@ export default function SchedulePickerModal({
                             return (
                               <div key={date.toISOString()}>
                                 <div className="flex items-center gap-2 mb-3 pb-2 border-b border-neutral-800">
-                                  <Calendar className="w-4 h-4 text-blue-400" />
+                                  <CalendarIcon className="w-4 h-4 text-blue-400" />
                                   <span className="text-white font-medium">
                                     {format(date, "EEEE, MMMM d")}
                                   </span>
@@ -2554,7 +2685,7 @@ export default function SchedulePickerModal({
                             (date) => getSlotsForDate(date).length === 0
                           ) && (
                             <div className="text-center py-8 text-neutral-400">
-                              <Calendar className="w-8 h-8 mx-auto mb-3 opacity-50" />
+                              <CalendarIcon className="w-8 h-8 mx-auto mb-3 opacity-50" />
                               <p className="text-sm">
                                 No available time slots found for this team.
                               </p>
