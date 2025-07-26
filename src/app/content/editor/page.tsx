@@ -769,6 +769,36 @@ function TwitterEditorContent() {
     };
   }, [editorState.selectedDraftId, showEditor]);
 
+  // Listen for openSidebarActionModal event from SidebarItem
+  useEffect(() => {
+    function handleOpenSidebarActionModal(event: CustomEvent) {
+      const { draftId, action } = event.detail || {};
+      if (!draftId || !action) return;
+      // If the draft is not currently selected, select it first
+      if (editorState.selectedDraftId !== draftId) {
+        showEditor(draftId);
+        // Wait a tick for the editor to load, then open the modal
+        setTimeout(() => {
+          if (action === "publish") setShowPublishConfirmation(true);
+          if (action === "schedule") setShowScheduler(true);
+        }, 150);
+      } else {
+        if (action === "publish") setShowPublishConfirmation(true);
+        if (action === "schedule") setShowScheduler(true);
+      }
+    }
+    window.addEventListener(
+      "openSidebarActionModal",
+      handleOpenSidebarActionModal as EventListener
+    );
+    return () => {
+      window.removeEventListener(
+        "openSidebarActionModal",
+        handleOpenSidebarActionModal as EventListener
+      );
+    };
+  }, [editorState.selectedDraftId, showEditor]);
+
   // Allow loading to complete for both authenticated and unauthenticated users
   if (isLoading) {
     return <LoadingState />;

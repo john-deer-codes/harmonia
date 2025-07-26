@@ -740,6 +740,55 @@ export function SidebarItem({
                       )}
                     </Tooltip>
                   </TooltipProvider>
+
+                  <button
+                    onClick={() => {
+                      // Trigger schedule modal in editor
+                      window.dispatchEvent(
+                        new CustomEvent("openSidebarActionModal", {
+                          detail: { draftId: item.id, action: "schedule" },
+                        })
+                      );
+                      setShowMenu(false);
+                    }}
+                    className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 6v6l4 2" />
+                    </svg>
+                    Schedule
+                  </button>
+                  <button
+                    onClick={() => {
+                      // Trigger publish modal in editor
+                      window.dispatchEvent(
+                        new CustomEvent("openSidebarActionModal", {
+                          detail: { draftId: item.id, action: "publish" },
+                        })
+                      );
+                      setShowMenu(false);
+                    }}
+                    className="w-full px-4 py-2 text-sm text-left text-blue-400 hover:bg-blue-900 flex items-center gap-2"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path d="M22 2L11 13" />
+                      <path d="M22 2l-7 20-4-9-9-4 20-7z" />
+                    </svg>
+                    Publish
+                  </button>
                 </React.Fragment>
               ) : (
                 <>
