@@ -410,11 +410,20 @@ export class DraftStorage {
       this.db.syncQueue,
       async () => {
         await this.db.contents.put(stored);
-        // Queue for sync
+
+        // Determine the correct sync operation based on content status
+        let operation: "create" | "update" | "delete" = "update";
+        if (content.status === "deleted") {
+          operation = "delete";
+        } else if (!existing) {
+          operation = "create";
+        }
+
+        // Queue for sync with the correct operation
         await this.queueSync(
           content.id,
           "content",
-          "update",
+          operation,
           immediate ? 10 : 1
         );
       }

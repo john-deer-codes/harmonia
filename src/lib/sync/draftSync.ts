@@ -172,6 +172,12 @@ export class DraftSyncService {
         return { success: true }; // Already deleted locally
       }
 
+      // Don't sync deleted content
+      if (content.status === "deleted") {
+        // console.log(`Skipping sync for content ${contentId} - status is deleted`);
+        return { success: true }; // Skip sync, but don't mark as failed
+      }
+
       // Don't sync content without a valid social account ID
       if (!content.socialAccountId || content.socialAccountId.trim() === "") {
         // console.log(
@@ -184,7 +190,7 @@ export class DraftSyncService {
       const allPosts = Object.values(content.posts || {}).flat();
       const hasValidContent = allPosts.some(
         (post: any) =>
-          post.content.trim() ||
+          (post.content && post.content.trim()) ||
           (post.media?.mediaIds && post.media.mediaIds.length > 0)
       );
 

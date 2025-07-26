@@ -91,6 +91,10 @@ export class SyncService {
           params.set("updatedSince", updatedSince.toISOString());
         }
 
+        // Add proper filtering to scope content to user's social accounts and teams
+        // This prevents fetching ALL content from the database
+        params.set("personalOnly", "true"); // Only fetch user's personal content
+
         const response = await fetch(`/api/content?${params.toString()}`);
 
         if (!response.ok) {
@@ -207,8 +211,20 @@ export class SyncService {
         orderDirection: "desc",
       });
 
+      // Add proper filtering based on teamId
       if (teamId) {
-        params.set("teamId", teamId);
+        if (teamId === "personal") {
+          // For personal content, use personalOnly filter
+          params.set("personalOnly", "true");
+        } else {
+          // For team content, use teamId filter
+          // The backend will automatically filter by user's social accounts
+          // unless the user is a team admin (which is determined server-side)
+          params.set("teamId", teamId);
+        }
+      } else {
+        // Default to personal content if no team specified
+        params.set("personalOnly", "true");
       }
 
       console.log(`📥 Loading more content: page ${page}, teamId: ${teamId}`);
