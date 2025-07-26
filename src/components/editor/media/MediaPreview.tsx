@@ -118,18 +118,24 @@ export default function MediaPreview({
   };
 
   const openTagModal = (mediaId: string, index: number) => {
+    if (!mediaId) return;
     setSelectedMediaId(mediaId);
     setSelectedMediaIndex(index);
     setTagModalOpen(true);
   };
 
   const openDescriptionModal = (index: number) => {
+    if (index < 0 || index >= mediaIds.length) return;
     setSelectedMediaIndex(index);
     setDescriptionModalOpen(true);
   };
 
   const handleSaveTaggedUsers = (users: User[]) => {
-    if (selectedMediaId && onUpdateTaggedUsers) {
+    if (
+      selectedMediaId &&
+      onUpdateTaggedUsers &&
+      selectedMediaId.trim() !== ""
+    ) {
       onUpdateTaggedUsers(selectedMediaId, users);
     }
   };
@@ -164,12 +170,12 @@ export default function MediaPreview({
         {mediaUrls.map((url, index) => {
           if (!url && !uploadStatus?.[mediaIds[index]]) return null;
           const mediaId = mediaIds[index];
-          const hasDescription = descriptions[mediaId];
-          const taggedCount = taggedUsers[mediaId]?.length || 0;
-          const status = uploadStatus?.[mediaId];
+          const hasDescription = mediaId ? descriptions[mediaId] : false;
+          const taggedCount = mediaId ? taggedUsers[mediaId]?.length || 0 : 0;
+          const status = mediaId ? uploadStatus?.[mediaId] : undefined;
           const isUploading = status === "uploading";
           const isError = status === "error";
-          const isTempId = mediaId.startsWith("temp-");
+          const isTempId = mediaId?.startsWith("temp-") || false;
 
           // Special case for first item when there are 3 images
           const isFirstOfThree =
@@ -194,7 +200,11 @@ export default function MediaPreview({
                 {url && isImageUrl(url) ? (
                   <img
                     src={url}
-                    alt={descriptions[mediaId] || `Media ${index + 1}`}
+                    alt={
+                      mediaId
+                        ? descriptions[mediaId] || `Media ${index + 1}`
+                        : `Media ${index + 1}`
+                    }
                     className="object-cover w-full h-full"
                   />
                 ) : url ? (
@@ -284,7 +294,9 @@ export default function MediaPreview({
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        openTagModal(mediaId, index);
+                        if (mediaId) {
+                          openTagModal(mediaId, index);
+                        }
                       }}
                       className="p-2 bg-black/70 rounded-full hover:bg-black text-white"
                       title="Tag people"
@@ -341,8 +353,11 @@ export default function MediaPreview({
                 <img
                   src={fullscreenMedia}
                   alt={
-                    descriptions[mediaIds[currentFullscreenIndex]] ||
-                    `Fullscreen media ${currentFullscreenIndex + 1}`
+                    currentFullscreenIndex >= 0 &&
+                    mediaIds[currentFullscreenIndex]
+                      ? descriptions[mediaIds[currentFullscreenIndex]] ||
+                        `Fullscreen media ${currentFullscreenIndex + 1}`
+                      : `Fullscreen media ${currentFullscreenIndex + 1}`
                   }
                   className="max-w-full max-h-[90vh] object-contain"
                 />

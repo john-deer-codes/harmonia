@@ -11,7 +11,10 @@ import debounce from "lodash/debounce";
 import { useEmoji } from "./context/EmojiContext";
 import data from "@emoji-mart/data";
 import { init, SearchIndex } from "emoji-mart";
-import { TWITTER_CHARACTER_STANDARD_LIMIT } from "@/types/drafts";
+import {
+  TWITTER_CHARACTER_STANDARD_LIMIT,
+  getPlatformMediaLimits,
+} from "@/types/drafts";
 
 // Initialize emoji-mart data once
 let isEmojiMartInitialized = false;
@@ -126,6 +129,7 @@ interface MentionInputProps {
   onNavigateDown?: () => void;
   onMergeWithPrevious?: () => void;
   displayOnly?: boolean;
+  platform?: string; // Add platform prop
 }
 
 interface MentionPopup {
@@ -164,6 +168,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       onNavigateDown,
       onMergeWithPrevious,
       displayOnly = false,
+      platform = "twitter",
     },
     ref
   ) => {
@@ -238,9 +243,13 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       let currentLength = 0;
       const retLines = text.split("\n");
       const formattedText: (string | JSX.Element)[] = [];
-      const standardLimit = 280;
-      const extendedLimit = 25000;
-      const effectiveLimit = isVerified ? extendedLimit : standardLimit;
+
+      // Get platform-specific limits
+      const mediaLimits = getPlatformMediaLimits(platform as any);
+      const standardLimit = mediaLimits.characterLimit;
+      const extendedLimit = platform === "twitter" ? 25000 : standardLimit; // Only Twitter has extended limit
+      const effectiveLimit =
+        isVerified && platform === "twitter" ? extendedLimit : standardLimit;
 
       // Regex to match trailing punctuation (comma, period, exclamation, question, colon, semicolon)
       const trailingPunctRegex = /([@#][\w'']+)([.,!?;:]*)$/;

@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import data from "@emoji-mart/data";
 import { init, SearchIndex } from "emoji-mart";
-import { LINKEDIN_CHARACTER_STANDARD_LIMIT } from "@/types/drafts";
+import { LINKEDIN_CHARACTER_STANDARD_LIMIT, getPlatformMediaLimits } from "@/types/drafts";
 
 // Mock user data for LinkedIn
 interface User {
@@ -81,6 +81,7 @@ interface LinkedInInputBoxProps {
   onDrop?: (files: File[]) => void;
   maxLength?: number;
   displayOnly?: boolean;
+  platform?: string; // Add platform prop
 }
 
 const LINKEDIN_BLUE = "text-[#0a66c2]";
@@ -100,6 +101,7 @@ const LinkedInInputBox = forwardRef<HTMLTextAreaElement, LinkedInInputBoxProps>(
       onDrop,
       maxLength = LINKEDIN_CHARACTER_STANDARD_LIMIT,
       displayOnly = false,
+      platform = "linkedIn",
     },
     ref
   ) => {
@@ -149,7 +151,10 @@ const LinkedInInputBox = forwardRef<HTMLTextAreaElement, LinkedInInputBoxProps>(
       // Emojis: just render as-is, since input will have unicode emoji
       let charCount = 0;
       let cutoffReached = false;
-      const CUTOFF = 210;
+      
+      // Get platform-specific limits
+      const mediaLimits = getPlatformMediaLimits(platform as any);
+      const CUTOFF = Math.floor(mediaLimits.characterLimit * 0.7); // Show 70% of limit in preview
       let fadedBuffer: (string | React.ReactNode)[] = [];
       const pushFadedBuffer = () => {
         if (fadedBuffer.length > 0) {

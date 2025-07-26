@@ -18,6 +18,7 @@ import {
   LINKEDIN_CHARACTER_STANDARD_LIMIT,
   TaggedUser,
   ContentMetadata,
+  getPlatformMediaLimits,
 } from "@/types/drafts";
 import MediaUpload from "./media/MediaUpload";
 import MediaPreview from "./media/MediaPreview";
@@ -116,6 +117,12 @@ const PLATFORM_CHARACTER_LIMITS: Record<
   },
   tiktok: { standard: TIKTOK_CHARACTER_STANDARD_LIMIT },
   linkedIn: { standard: LINKEDIN_CHARACTER_STANDARD_LIMIT },
+  instagram: { standard: 2200 },
+  facebook: { standard: 63206 },
+  youtube: { standard: 5000 },
+  bluesky: { standard: 300 },
+  mastodon: { standard: 500 },
+  threads: { standard: 500 },
 };
 
 // Accept any string or null for draftType
@@ -1136,8 +1143,14 @@ export default function PlayGround({
     const currentMedia = post.media?.mediaIds || [];
     const totalFiles = currentMedia.length + files.length;
 
-    if (totalFiles > 4) {
-      toast.error("Maximum 4 media files per post");
+    // Get platform-specific media limits
+    const platform = draftType || "twitter";
+    const mediaLimits = getPlatformMediaLimits(platform as any);
+
+    if (totalFiles > mediaLimits.mediaCount) {
+      toast.error(
+        `Maximum ${mediaLimits.mediaCount} media files per ${platform} post`
+      );
       return;
     }
 
@@ -2262,6 +2275,7 @@ export default function PlayGround({
                     }}
                     isVerified={teamAwareVerifiedType !== null}
                     maxLength={getPlatformCharacterLimit()}
+                    platform={currentPlatform}
                   />
                 )}
                 {currentPlatform === "linkedIn" && (
@@ -2301,6 +2315,7 @@ export default function PlayGround({
                       }
                     }}
                     maxLength={getPlatformCharacterLimit()}
+                    platform={currentPlatform}
                   />
                 )}
                 {currentPlatform === "tiktok" && (
@@ -2340,6 +2355,7 @@ export default function PlayGround({
                       }
                     }}
                     maxLength={getPlatformCharacterLimit()}
+                    platform={currentPlatform}
                   />
                 )}
 
@@ -2401,7 +2417,17 @@ export default function PlayGround({
                     />
                     <MediaUpload
                       onUpload={(files) => handleMediaUpload(index, files)}
-                      maxFiles={4 - (post.media?.mediaIds?.length || 0)}
+                      maxFiles={(() => {
+                        const platform =
+                          draftType || currentPlatform || "twitter";
+                        const mediaLimits = getPlatformMediaLimits(
+                          platform as any
+                        );
+                        return (
+                          mediaLimits.mediaCount -
+                          (post.media?.mediaIds?.length || 0)
+                        );
+                      })()}
                       disabled={activeTab !== "drafts"}
                     />
 

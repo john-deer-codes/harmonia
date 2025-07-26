@@ -13,6 +13,7 @@ interface TiktokInputBoxProps {
   onDrop?: (files: File[]) => void;
   maxLength?: number;
   displayOnly?: boolean;
+  platform?: string; // Add platform prop
 }
 
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
@@ -47,6 +48,7 @@ const TiktokInputBox = forwardRef<HTMLTextAreaElement, TiktokInputBoxProps>(
       onDrop,
       maxLength = TIKTOK_CHARACTER_STANDARD_LIMIT,
       displayOnly = false,
+      platform = "tiktok",
     },
     ref
   ) => {

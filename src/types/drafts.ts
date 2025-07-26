@@ -296,3 +296,65 @@ export const YOUTUBE_VIDEO_DURATION_LIMIT = 43200; // 12 hours
 export const BLUESKY_VIDEO_DURATION_LIMIT = 140; // 2 minutes 20 seconds
 export const MASTODON_VIDEO_DURATION_LIMIT = 300; // 5 minutes
 export const THREADS_VIDEO_DURATION_LIMIT = 60; // 1 minute
+
+// Helper function to get platform-specific media limits
+export const getPlatformMediaLimits = (platform: PlatformKey) => {
+  const limits = {
+    twitter: {
+      mediaCount: TWITTER_MEDIA_LIMIT,
+      mediaSize: TWITTER_MEDIA_SIZE_LIMIT,
+      videoDuration: TWITTER_VIDEO_DURATION_LIMIT,
+      characterLimit: TWITTER_CHARACTER_STANDARD_LIMIT,
+    },
+    linkedIn: {
+      mediaCount: LINKEDIN_MEDIA_LIMIT,
+      mediaSize: LINKEDIN_MEDIA_SIZE_LIMIT,
+      videoDuration: LINKEDIN_VIDEO_DURATION_LIMIT,
+      characterLimit: LINKEDIN_CHARACTER_STANDARD_LIMIT,
+    },
+    tiktok: {
+      mediaCount: TIKTOK_MEDIA_LIMIT,
+      mediaSize: TIKTOK_MEDIA_SIZE_LIMIT,
+      videoDuration: TIKTOK_VIDEO_DURATION_LIMIT,
+      characterLimit: TIKTOK_CHARACTER_STANDARD_LIMIT,
+    },
+    instagram: {
+      mediaCount: INSTAGRAM_MEDIA_LIMIT,
+      mediaSize: INSTAGRAM_MEDIA_SIZE_LIMIT,
+      videoDuration: INSTAGRAM_VIDEO_DURATION_LIMIT,
+      characterLimit: 2200, // Instagram character limit
+    },
+    facebook: {
+      mediaCount: FACEBOOK_MEDIA_LIMIT,
+      mediaSize: FACEBOOK_MEDIA_SIZE_LIMIT,
+      videoDuration: FACEBOOK_VIDEO_DURATION_LIMIT,
+      characterLimit: 63206, // Facebook character limit
+    },
+    youtube: {
+      mediaCount: YOUTUBE_MEDIA_LIMIT,
+      mediaSize: YOUTUBE_MEDIA_SIZE_LIMIT,
+      videoDuration: YOUTUBE_VIDEO_DURATION_LIMIT,
+      characterLimit: 5000, // YouTube description character limit
+    },
+    bluesky: {
+      mediaCount: BLUESKY_MEDIA_LIMIT,
+      mediaSize: BLUESKY_MEDIA_SIZE_LIMIT,
+      videoDuration: BLUESKY_VIDEO_DURATION_LIMIT,
+      characterLimit: 300, // Bluesky character limit
+    },
+    mastodon: {
+      mediaCount: MASTODON_MEDIA_LIMIT,
+      mediaSize: MASTODON_MEDIA_SIZE_LIMIT,
+      videoDuration: MASTODON_VIDEO_DURATION_LIMIT,
+      characterLimit: 500, // Mastodon character limit
+    },
+    threads: {
+      mediaCount: THREADS_MEDIA_LIMIT,
+      mediaSize: THREADS_MEDIA_SIZE_LIMIT,
+      videoDuration: THREADS_VIDEO_DURATION_LIMIT,
+      characterLimit: 500, // Threads character limit
+    },
+  };
+
+  return limits[platform] || limits.twitter; // Default to Twitter limits
+};
