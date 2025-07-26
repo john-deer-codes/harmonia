@@ -250,13 +250,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
           .map((post: import("@/types/drafts").ContentPost) => post.content)
           .join("\n");
         postCount = posts.length;
-        tags =
-          content.tags?.map((tag, idx) => {
-            if (typeof tag === "string") {
-              return { id: `tag-${idx}`, name: tag };
-            }
-            return tag as Tag;
-          }) || [];
+        tags = content.metadata?.tags || [];
         campaignId = content.campaignId;
         slotId = content.slotId;
 
@@ -315,12 +309,21 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
 
         if (!content) return;
 
-        // Convert Tag objects to strings for storage
-        const tagStrings = newTags.map((tag) => tag.name);
-
         const updatedContent: Content = {
           ...content,
-          tags: tagStrings,
+          metadata: {
+            ...content.metadata,
+            title: content.metadata?.title || "",
+            createdAt: content.metadata?.createdAt || new Date(),
+            lastEdited: content.metadata?.lastEdited || new Date(),
+            tags: newTags,
+            stats: content.metadata?.stats || {
+              wordCount: 0,
+              characterCount: 0,
+              readingTime: "",
+              postCount: 0,
+            },
+          },
         };
 
         await saveDraft(updatedContent, true);
@@ -339,13 +342,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
               : await loadDraft();
 
           if (content) {
-            const currentTags =
-              content.tags?.map((tag, idx) => {
-                if (typeof tag === "string") {
-                  return { id: `tag-${idx}`, name: tag };
-                }
-                return tag as Tag;
-              }) || [];
+            const currentTags = content.metadata?.tags || [];
 
             setDraftData((prev) => ({ ...prev, tags: currentTags }));
           }

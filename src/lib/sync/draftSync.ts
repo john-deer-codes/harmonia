@@ -1,8 +1,9 @@
 // /lib/sync/draftSync.ts
 import { draftStorage } from "@/utils/localStorage";
+import { syncService } from "@/utils/sync";
 import { Content } from "@/types/drafts";
 
-interface SyncResult {
+export interface SyncResult {
   success: boolean;
   error?: string;
   needsRefresh?: boolean; // Server has newer version
@@ -22,6 +23,9 @@ export class DraftSyncService {
   private syncInProgress = false;
   private syncTimer: NodeJS.Timeout | null = null;
   private immediateSyncRequested = false;
+  private isRunning = false;
+  private syncQueue: Set<string> = new Set();
+  private processingQueue = false;
 
   // Configurable intervals
   private readonly SYNC_INTERVAL = 30000; // 30 seconds
@@ -83,6 +87,7 @@ export class DraftSyncService {
     }
 
     this.syncInProgress = true;
+    syncService.setIndividualSyncStatus(true); // Notify that individual sync is starting
 
     try {
       const pendingSyncs = await draftStorage.getPendingSyncs();
@@ -108,6 +113,7 @@ export class DraftSyncService {
       // console.error("Sync process failed:", error);
     } finally {
       this.syncInProgress = false;
+      syncService.setIndividualSyncStatus(false); // Notify that individual sync is complete
     }
   }
 
@@ -320,21 +326,66 @@ export class DraftSyncService {
   }
 
   // Force sync specific item
-  async forceSyncItem(id: string): Promise<void> {
+  async forceSyncItem(id: string): Promise<SyncResult> {
     if (!this.isOnline) {
       throw new Error("Cannot sync while offline");
     }
 
-    const syncOp = {
-      id,
-      type: "content" as const,
-      operation: "update" as const,
-      timestamp: Date.now(),
-      attempts: 0,
-      priority: 10, // Highest priority
-    };
+    return await this.syncContent(id);
+  }
 
-    await this.processSyncOperation(syncOp);
+  async queueSync(
+    contentId: string,
+    type: "content" | "media",
+    operation: "create" | "update" | "delete",
+    priority: number = 1
+  ): Promise<void> {
+    // Add to queue with priority
+    this.syncQueue.add(contentId);
+
+    // Process queue if not already processing
+    if (!this.processingQueue) {
+      this.processSyncQueue();
+    }
+  }
+
+  // ================== Queue Processing ==================
+
+  private async processSyncQueue(): Promise<void> {
+    if (this.processingQueue || this.syncQueue.size === 0) {
+      return;
+    }
+
+    this.processingQueue = true;
+    syncService.setIndividualSyncStatus(true); // Notify that individual sync is starting
+
+    try {
+      const itemsToProcess = Array.from(this.syncQueue);
+      this.syncQueue.clear();
+
+      console.log(`🔄 Processing ${itemsToProcess.length} sync items`);
+
+      for (const contentId of itemsToProcess) {
+        try {
+          const result = await this.syncContent(contentId);
+          if (!result.success) {
+            console.error(
+              `❌ Failed to sync content ${contentId}:`,
+              result.error
+            );
+            // Re-add to queue for retry
+            this.syncQueue.add(contentId);
+          }
+        } catch (error) {
+          console.error(`❌ Error syncing content ${contentId}:`, error);
+          // Re-add to queue for retry
+          this.syncQueue.add(contentId);
+        }
+      }
+    } finally {
+      this.processingQueue = false;
+      syncService.setIndividualSyncStatus(false); // Notify that individual sync is complete
+    }
   }
 
   // Clean up resources

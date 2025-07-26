@@ -243,21 +243,21 @@ export function useDraftStorage(): UseDraftStorageReturn {
 
       if (immediate) {
         await draftSync.triggerImmediateSync();
-        // Immediately reload data after sync
-        await loadData(teamFilter);
+        // Don't reload data here - let the storage change listener handle UI updates
+        // The individual sync is sufficient, and the UI will update automatically
       }
     },
-    [teamFilter, loadData]
+    [teamFilter]
   );
 
   const deleteContent = useCallback(
     async (contentId: string) => {
       await draftStorage.deleteContent(contentId);
       await draftSync.triggerImmediateSync(); // Deletes are always immediate
-      // Immediately reload data after delete
-      await loadData(teamFilter);
+      // Don't reload data here - let the storage change listener handle UI updates
+      // The individual sync is sufficient, and the UI will update automatically
     },
-    [teamFilter, loadData]
+    [teamFilter]
   );
 
   const getContent = useCallback(async (contentId: string) => {
@@ -319,18 +319,18 @@ export function useDraftStorage(): UseDraftStorageReturn {
     async (id: string) => {
       await draftSync.forceSyncItem(id);
       await loadSyncStatus();
-      // Reload data after sync
-      await loadData(teamFilter);
+      // Don't reload data here - let the storage change listener handle UI updates
+      // The individual sync is sufficient, and the UI will update automatically
     },
-    [loadSyncStatus, loadData, teamFilter]
+    [loadSyncStatus]
   );
 
   const triggerSync = useCallback(async () => {
     await draftSync.triggerImmediateSync();
     await loadSyncStatus();
-    // Reload data after sync
-    await loadData(teamFilter);
-  }, [loadSyncStatus, loadData, teamFilter]);
+    // Don't reload data here - let the storage change listener handle UI updates
+    // The individual sync is sufficient, and the UI will update automatically
+  }, [loadSyncStatus]);
 
   // ================== Utilities ==================
 

@@ -115,6 +115,8 @@ export const UnifiedChecklist: React.FC = () => {
   const removeItem = (itemId: string) => {
     const updatedItems = items.filter((item) => item.id !== itemId);
     setItems(updatedItems);
+    // Trigger immediate save for deletion
+    saveChecklistItems(updatedItems);
   };
 
   // Count completed items

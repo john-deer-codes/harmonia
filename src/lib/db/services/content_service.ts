@@ -80,7 +80,9 @@ export class PrismaContentService {
       teamSlotId: draft.teamSlotId || undefined,
       tags: Array.isArray(teamPost?.metadata?.tags)
         ? teamPost.metadata.tags
-        : [],
+        : Array.isArray(draft.metadata?.tags)
+          ? draft.metadata.tags
+          : [],
       campaignId: draft.campaignId || undefined,
       teamId: draft.teamId || undefined,
       scheduledFor: teamPost
@@ -139,7 +141,7 @@ export class PrismaContentService {
     if (!content.teamId) {
       draftData.metadata = {
         ...(content.metadata || {}),
-        tags: content.tags || [],
+        tags: content.metadata?.tags || [],
         checklist: content.checklist || [],
       };
     }
@@ -162,6 +164,7 @@ export class PrismaContentService {
         requiresApproval: content.requiresApproval,
         metadata: {
           ...(content.metadata || {}),
+          tags: content.metadata?.tags || [],
           checklist: content.checklist || [],
         },
         scheduledFor: content.scheduledFor || null,
@@ -233,8 +236,10 @@ export class PrismaContentService {
     const skip = (page - 1) * limit;
     const orderBy = options.orderBy || "updatedAt";
     const orderDirection = options.orderDirection || "desc";
+
     // Always join draft_team_posts (may be empty for personal drafts)
     const where = await this.buildWhereClause(filters);
+
     const [drafts, total] = await Promise.all([
       this.prisma.drafts.findMany({
         where,
@@ -242,7 +247,11 @@ export class PrismaContentService {
         take: limit,
         orderBy: { [orderBy]: orderDirection },
         include: {
-          draft_team_posts: true,
+          draft_team_posts: {
+            include: {
+              content_approval: true,
+            },
+          },
           socialAccount: {
             include: {
               user: {
@@ -254,9 +263,31 @@ export class PrismaContentService {
       }),
       this.prisma.drafts.count({ where }),
     ]);
-    const contentWithAuthors = drafts.map((draft) =>
+
+    // Filter by status after fetching (to handle both personal and team drafts)
+    let filteredDrafts = drafts;
+    if (filters.status) {
+      filteredDrafts = drafts.filter((draft) => {
+        // For personal drafts (no teamId), always include if status filter is "draft"
+        if (!draft.teamId) {
+          return filters.status?.includes("draft");
+        }
+
+        // For team drafts, check the draft_team_posts status
+        const teamPost = draft.draft_team_posts?.[0];
+        if (teamPost) {
+          return filters.status?.includes(teamPost.status);
+        }
+
+        // If no team post found, default to draft status
+        return filters.status?.includes("draft");
+      });
+    }
+
+    const contentWithAuthors = filteredDrafts.map((draft) =>
       this.adaptContentWithAuthor(draft)
     );
+
     const totalPages = Math.ceil(total / limit);
     return {
       data: contentWithAuthors,
@@ -445,12 +476,11 @@ export class PrismaContentService {
       where.campaignId = filters.campaignId;
     }
 
+    // Handle status filtering - status is stored in draft_team_posts, not drafts
     if (filters.status) {
-      if (Array.isArray(filters.status)) {
-        where.status = { in: filters.status };
-      } else {
-        where.status = filters.status;
-      }
+      // For status filtering, we need to filter by the related draft_team_posts
+      // This will be handled in the query by filtering the joined draft_team_posts
+      // We'll add this to the include clause instead of the where clause
     }
 
     if (filters.updatedSince) {

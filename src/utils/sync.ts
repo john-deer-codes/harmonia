@@ -26,12 +26,23 @@ export class SyncService {
   private isInitialSyncInProgress = false;
   private isSyncInProgress = false;
   private syncListeners: Set<(progress: SyncProgress) => void> = new Set();
+  private isIndividualSyncInProgress = false; // Track individual content sync
 
   static getInstance(): SyncService {
     if (!SyncService.instance) {
       SyncService.instance = new SyncService();
     }
     return SyncService.instance;
+  }
+
+  // Method to notify when individual sync starts/stops
+  setIndividualSyncStatus(inProgress: boolean): void {
+    this.isIndividualSyncInProgress = inProgress;
+  }
+
+  // Check if individual sync is in progress
+  isIndividualSyncRunning(): boolean {
+    return this.isIndividualSyncInProgress;
   }
 
   // ================== Last Logout Tracking ==================
@@ -84,6 +95,7 @@ export class SyncService {
           limit: "20", // Reasonable batch size
           orderBy: "updatedAt",
           orderDirection: "desc",
+          status: "draft", // Only fetch non-deleted content
         });
 
         // Add updatedSince filter if we have a last logout time
@@ -194,6 +206,12 @@ export class SyncService {
     hasMore: boolean;
     total: number;
   }> {
+    // Skip bulk fetch if individual sync is in progress
+    if (this.isIndividualSyncInProgress) {
+      console.log("📥 Individual sync in progress, skipping bulk fetch");
+      return { content: [], hasMore: false, total: 0 };
+    }
+
     if (this.isSyncInProgress) {
       console.log("📥 Sync in progress, skipping load more");
       return { content: [], hasMore: false, total: 0 };
@@ -209,6 +227,7 @@ export class SyncService {
         limit: "20",
         orderBy: "updatedAt",
         orderDirection: "desc",
+        status: "draft", // Only fetch non-deleted content
       });
 
       // Add proper filtering based on teamId
