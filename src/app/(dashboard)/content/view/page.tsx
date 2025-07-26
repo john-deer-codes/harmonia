@@ -1490,25 +1490,25 @@ const ContentManagementPage = () => {
             setShowPublishModal(false);
             setPublishItem(null);
           }}
-          content={{
-            ...publishItem.thread,
-            posts: {
-              [provider || "twitter"]: getPostsForPlatform(
-                publishItem.thread.posts,
-                provider
-              ),
-            },
-            requiresApproval: publishItem.thread.requiresApproval ?? false,
-            status: publishItem.thread.status as DraftStatus,
-            createdAt:
-              typeof publishItem.thread.createdAt === "string"
-                ? new Date(publishItem.thread.createdAt)
-                : publishItem.thread.createdAt,
-            updatedAt:
-              typeof publishItem.thread.updatedAt === "string"
-                ? new Date(publishItem.thread.updatedAt)
-                : publishItem.thread.updatedAt,
-          }}
+          // content={{
+          //   ...publishItem.thread,
+          //   posts: {
+          //     [provider || "twitter"]: getPostsForPlatform(
+          //       publishItem.thread.posts,
+          //       provider
+          //     ),
+          //   },
+          //   requiresApproval: publishItem.thread.requiresApproval ?? false,
+          //   status: publishItem.thread.status as DraftStatus,
+          //   createdAt:
+          //     typeof publishItem.thread.createdAt === "string"
+          //       ? new Date(publishItem.thread.createdAt)
+          //       : publishItem.thread.createdAt,
+          //   updatedAt:
+          //     typeof publishItem.thread.updatedAt === "string"
+          //       ? new Date(publishItem.thread.updatedAt)
+          //       : publishItem.thread.updatedAt,
+          // }}
           isLoading={false}
           platform={""}
         />

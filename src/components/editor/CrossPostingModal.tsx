@@ -390,24 +390,24 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between p-6 border-t border-neutral-800 bg-neutral-950">
+        <div className="flex items-center justify-between p-4 border-t border-neutral-800 bg-neutral-950">
           <button
             onClick={handleResetDefaults}
-            className="text-neutral-400 hover:text-white transition-colors text-sm font-medium"
+            className="text-neutral-400 hover:text-white transition-colors text-sm font-medium leading-none"
           >
             Clear all
           </button>
-          <div className="flex gap-3">
+          <div className="flex items-center gap-3">
             <button
               onClick={handleCancel}
-              className="px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:text-white"
+              className="px-4 py-3 text-sm font-medium text-neutral-300 transition-colors hover:text-white leading-none"
             >
               Cancel
             </button>
             <button
               onClick={handleEnable}
               disabled={selectedTeams.size === 0}
-              className="px-6 py-2.5 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed leading-none"
             >
               {crossPostingEnabled
                 ? "Save post settings"

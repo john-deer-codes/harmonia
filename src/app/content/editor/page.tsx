@@ -76,7 +76,12 @@ import PublishConfirmationModal from "@/components/editor/PublishConfirmationMod
 import PublishingModal from "@/components/editor/PublishingModal";
 import SchedulePickerModal from "@/components/editor/SchedulePicker";
 import SharedDraftModal from "@/components/editor/SharedDraftModal";
-import { Content, ContentMetadata, ContentPost } from "@/types/drafts";
+import {
+  Content,
+  ContentMetadata,
+  ContentPost,
+  PlatformKey,
+} from "@/types/drafts";
 import SubmissionModal from "./SubmissionModal";
 import { format } from "date-fns";
 import {
@@ -411,8 +416,20 @@ function TwitterEditorContent() {
 
       // 1. Get current teamId and platform
       const currentTeamId = currentDraft?.teamId;
-      // Use the selected draft type as the platform, fallback to 'twitter'
-      const currentPlatform = editorState.selectedDraftType || "twitter";
+
+      // Get the actual platform from the current team's social account
+      let currentPlatform: PlatformKey = "twitter"; // fallback
+      if (currentTeamId && socialAccountTeamMemberships) {
+        for (const membership of socialAccountTeamMemberships) {
+          const team = membership.teams.find((t) => t.id === currentTeamId);
+          if (team) {
+            // Use the social account's provider as the platform
+            currentPlatform = membership.socialAccount.provider as PlatformKey;
+            break;
+          }
+        }
+      }
+
       // 2. Build SelectedTeam object
       const currentSelectedTeam = currentTeamId
         ? { id: currentTeamId, platform: currentPlatform }
@@ -1580,7 +1597,20 @@ function TwitterEditorContent() {
             onClose={() => setShowPublishConfirmation(false)}
             onConfirm={handleConfirmPublish}
             isLoading={publishingStatus === "publishing"}
-            platform={editorState.selectedDraftType || "twitter"}
+            platform={(() => {
+              // Get the actual platform from the current team's social account
+              if (currentTeamId && socialAccountTeamMemberships) {
+                for (const membership of socialAccountTeamMemberships) {
+                  const team = membership.teams.find(
+                    (t) => t.id === currentTeamId
+                  );
+                  if (team) {
+                    return membership.socialAccount.provider;
+                  }
+                }
+              }
+              return "twitter"; // fallback
+            })()}
             teamId={currentTeamId || undefined}
             saveContent={saveDraftAndRefresh}
           />

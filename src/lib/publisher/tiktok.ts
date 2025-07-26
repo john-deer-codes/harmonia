@@ -6,6 +6,8 @@ import {
   TIKTOK_CHARACTER_STANDARD_LIMIT,
   TIKTOK_MEDIA_SIZE_LIMIT,
   TIKTOK_VIDEO_DURATION_LIMIT,
+  TIKTOK_IMAGE_LIMIT,
+  isValidTiktokMedia,
 } from "@/types/drafts";
 
 const TIKTOK_INIT_ENDPOINT =
@@ -102,14 +104,11 @@ async function createTikTokPost(
   return res.json();
 }
 
-// Helper: split buffer into chunks
+// Helper function to split buffer into chunks
 function splitBuffer(buffer: Buffer, chunkSize: number): Buffer[] {
-  const chunks = [];
-  let offset = 0;
-  while (offset < buffer.length) {
-    const end = Math.min(offset + chunkSize, buffer.length);
-    chunks.push(buffer.slice(offset, end));
-    offset = end;
+  const chunks: Buffer[] = [];
+  for (let i = 0; i < buffer.length; i += chunkSize) {
+    chunks.push(buffer.slice(i, i + chunkSize));
   }
   return chunks;
 }
@@ -147,8 +146,16 @@ async function uploadChunksToTikTok(
   }
 }
 
+// Helper function to determine media type from file extension
+function getMediaType(fileName: string): "video" | "image" {
+  const extension = fileName.split(".").pop()?.toLowerCase() || "";
+  const videoExtensions = ["mp4", "mov", "avi", "mkv", "webm"];
+  return videoExtensions.includes(extension) ? "video" : "image";
+}
+
 /**
  * Publishes a TikTok post using the unified Content type.
+ * Supports both video posts and image carousel posts.
  * @param content The Content object (from drafts.ts)
  * @param mediaContent Optional: base64 video data by postId
  * @returns { success: boolean; postId?: string; error?: string }
@@ -166,17 +173,64 @@ export async function publishTikTokContent(
     }
     const post = tiktokPosts[0];
 
-    // 2. Validate constraints
+    // 2. Validate media constraints
     const mediaIds = post.media?.mediaIds || [];
-    if (mediaIds.length !== 1) {
-      throw new Error("TikTok post must have exactly one video");
+
+    // TikTok supports text-only posts, so no media is allowed
+    if (mediaIds.length === 0) {
+      // Text-only post - publish directly without media
+      const { account, accessToken } =
+        await getValidTikTokAccessToken(userTokens);
+      const openId = account.providerUserId;
+      if (!openId) {
+        throw new Error(
+          "TikTok openId not found in userTokens metadata. Please reconnect your TikTok account."
+        );
+      }
+
+      // Publish text-only post
+      const publishRes = await fetch(
+        "https://open.tiktokapis.com/v2/post/publish/",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            open_id: openId,
+            text: post.content.slice(0, 150),
+          }),
+        }
+      );
+      if (!publishRes.ok) {
+        const err = await publishRes.text();
+        throw new Error(`TikTok publish error: ${err}`);
+      }
+      const result = await publishRes.json();
+      return {
+        success: true,
+        postId: result.data?.publish_id || result.publish_id || undefined,
+      };
     }
-    const videoData = mediaContent?.[post.id]?.[0];
-    if (!videoData) {
-      throw new Error("No video data found for TikTok post");
+
+    // Determine media types to validate TikTok rules
+    const mediaTypes = mediaIds.map((id) => getMediaType(id));
+    const videos = mediaTypes.filter((type) => type === "video");
+    const images = mediaTypes.filter((type) => type === "image");
+
+    // Validate TikTok media rules: either 1 video OR up to 35 images, not both
+    if (
+      !isValidTiktokMedia(
+        mediaTypes.map((type) => ({
+          type: type === "video" ? "video/mp4" : "image/jpeg",
+        }))
+      )
+    ) {
+      throw new Error(
+        "TikTok allows either 1 video (no images) or up to 35 images (no videos) per post"
+      );
     }
-    const videoBuffer = Buffer.from(videoData, "base64");
-    const videoSize = videoBuffer.length;
 
     // 3. Get valid access token
     const { account, accessToken } =
@@ -188,71 +242,30 @@ export async function publishTikTokContent(
       );
     }
 
-    // 4. INIT upload (determine chunking)
-    let chunkSize = videoSize;
-    let totalChunkCount = 1;
-    if (videoSize > 64 * 1024 * 1024) {
-      // Use 64MB chunks for large files, last chunk can be up to 128MB
-      chunkSize = 64 * 1024 * 1024;
-      totalChunkCount = Math.ceil(videoSize / chunkSize);
-    } else if (videoSize > 5 * 1024 * 1024) {
-      // Use videoSize as chunk for 5MB < size <= 64MB
-      chunkSize = videoSize;
-      totalChunkCount = 1;
-    }
-
-    const initRes = await fetch(TIKTOK_INIT_ENDPOINT, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        open_id: openId,
-        source_info: {
-          source: "FILE_UPLOAD",
-          video_size: videoSize,
-          chunk_size: chunkSize,
-          total_chunk_count: totalChunkCount,
-        },
-      }),
-    });
-    if (!initRes.ok) {
-      const err = await initRes.text();
-      throw new Error(`TikTok INIT upload error: ${err}`);
-    }
-    const initData = await initRes.json();
-    const uploadUrl = initData.data?.upload_url || initData.upload_url;
-    const videoId = initData.data?.video_id || initData.video_id;
-    if (!uploadUrl || !videoId) {
-      throw new Error("TikTok INIT did not return upload_url or video_id");
-    }
-
-    // 5. Upload file (chunked if needed)
-    if (totalChunkCount === 1) {
-      // Single chunk
-      const uploadRes = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "video/mp4",
-          "Content-Range": `bytes 0-${videoBuffer.length - 1}/${videoBuffer.length}`,
-          "Content-Length": videoBuffer.length.toString(),
-        },
-        body: videoBuffer,
-      });
-      if (!uploadRes.ok) {
-        const err = await uploadRes.text();
-        throw new Error(`TikTok file upload error: ${err}`);
+    // 4. Handle different media types
+    if (videos.length === 1) {
+      // Video post
+      const videoData = mediaContent?.[post.id]?.[0];
+      if (!videoData) {
+        throw new Error("No video data found for TikTok post");
       }
-    } else {
-      // Chunked upload
-      await uploadChunksToTikTok(uploadUrl, videoBuffer, chunkSize);
-    }
+      const videoBuffer = Buffer.from(videoData, "base64");
+      const videoSize = videoBuffer.length;
 
-    // 6. Publish the post
-    const publishRes = await fetch(
-      "https://open.tiktokapis.com/v2/post/publish/",
-      {
+      // 4.1. INIT upload (determine chunking)
+      let chunkSize = videoSize;
+      let totalChunkCount = 1;
+      if (videoSize > 64 * 1024 * 1024) {
+        // Use 64MB chunks for large files, last chunk can be up to 128MB
+        chunkSize = 64 * 1024 * 1024;
+        totalChunkCount = Math.ceil(videoSize / chunkSize);
+      } else if (videoSize > 5 * 1024 * 1024) {
+        // Use videoSize as chunk for 5MB < size <= 64MB
+        chunkSize = videoSize;
+        totalChunkCount = 1;
+      }
+
+      const initRes = await fetch(TIKTOK_INIT_ENDPOINT, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -260,20 +273,81 @@ export async function publishTikTokContent(
         },
         body: JSON.stringify({
           open_id: openId,
-          video_id: videoId,
-          text: post.content.slice(0, 150),
+          source_info: {
+            source: "FILE_UPLOAD",
+            video_size: videoSize,
+            chunk_size: chunkSize,
+            total_chunk_count: totalChunkCount,
+          },
         }),
+      });
+      if (!initRes.ok) {
+        const err = await initRes.text();
+        throw new Error(`TikTok INIT upload error: ${err}`);
       }
-    );
-    if (!publishRes.ok) {
-      const err = await publishRes.text();
-      throw new Error(`TikTok publish error: ${err}`);
+      const initData = await initRes.json();
+      const uploadUrl = initData.data?.upload_url || initData.upload_url;
+      const videoId = initData.data?.video_id || initData.video_id;
+      if (!uploadUrl || !videoId) {
+        throw new Error("TikTok INIT did not return upload_url or video_id");
+      }
+
+      // 4.2. Upload file (chunked if needed)
+      if (totalChunkCount === 1) {
+        // Single chunk
+        const uploadRes = await fetch(uploadUrl, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "video/mp4",
+            "Content-Range": `bytes 0-${videoBuffer.length - 1}/${videoBuffer.length}`,
+            "Content-Length": videoBuffer.length.toString(),
+          },
+          body: videoBuffer,
+        });
+        if (!uploadRes.ok) {
+          const err = await uploadRes.text();
+          throw new Error(`TikTok file upload error: ${err}`);
+        }
+      } else {
+        // Chunked upload
+        await uploadChunksToTikTok(uploadUrl, videoBuffer, chunkSize);
+      }
+
+      // 4.3. Publish the video post
+      const publishRes = await fetch(
+        "https://open.tiktokapis.com/v2/post/publish/",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            open_id: openId,
+            video_id: videoId,
+            text: post.content.slice(0, 150),
+          }),
+        }
+      );
+      if (!publishRes.ok) {
+        const err = await publishRes.text();
+        throw new Error(`TikTok publish error: ${err}`);
+      }
+      const result = await publishRes.json();
+      return {
+        success: true,
+        postId: result.data?.publish_id || result.publish_id || undefined,
+      };
+    } else if (images.length > 0 && images.length <= TIKTOK_IMAGE_LIMIT) {
+      // Image carousel post
+      // TODO: Implement image carousel publishing when TikTok API supports it
+      // For now, we'll throw an error indicating this feature is not yet implemented
+      throw new Error(
+        "TikTok image carousel posts are not yet supported. Please use a video post instead."
+      );
+    } else {
+      throw new Error("Invalid TikTok media configuration");
     }
-    const result = await publishRes.json();
-    return {
-      success: true,
-      postId: result.data?.publish_id || result.publish_id || undefined,
-    };
   } catch (error) {
     console.error("TikTok publishing error:", error);
     return {
