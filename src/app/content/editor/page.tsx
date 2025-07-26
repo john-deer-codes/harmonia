@@ -181,6 +181,23 @@ function TwitterEditorContent() {
     }
   }, [editorState.selectedDraftId]);
 
+  // Callback to refresh currentDraft when changes are saved
+  const refreshCurrentDraft = useCallback(async () => {
+    if (editorState.selectedDraftId) {
+      const draft = await getDraftById(editorState.selectedDraftId, "content");
+      setCurrentDraft(draft);
+    }
+  }, [editorState.selectedDraftId]);
+
+  // Wrapper for saveDraft that also refreshes currentDraft
+  const saveDraftAndRefresh = useCallback(
+    async (content: any, immediate?: boolean) => {
+      await saveDraft(content, immediate);
+      await refreshCurrentDraft();
+    },
+    [saveDraft, refreshCurrentDraft]
+  );
+
   // Update mediaUrl when previewDraft changes
   useEffect(() => {
     async function fetchMedia() {
@@ -1551,7 +1568,7 @@ function TwitterEditorContent() {
               currentDraft?.socialAccountId || getCurrentSocialAccount?.()?.id
             }
             currentDraft={currentDraft}
-            saveContent={saveDraft}
+            saveContent={saveDraftAndRefresh}
           />
 
           {/* Publish Confirmation Modal */}
@@ -1568,6 +1585,8 @@ function TwitterEditorContent() {
             }
             isLoading={publishingStatus === "publishing"}
             platform={editorState.selectedDraftType || "twitter"}
+            teamId={currentTeamId || undefined}
+            saveContent={saveDraftAndRefresh}
           />
 
           {/* Publishing Modal */}
@@ -1633,5 +1652,3 @@ export default function TwitterEditor() {
     </TooltipProvider>
   );
 }
-
-

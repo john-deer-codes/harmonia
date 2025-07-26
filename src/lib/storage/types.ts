@@ -1,7 +1,8 @@
 // src/lib/storage/types.ts
 export interface BaseStorageConfig {
   allowedTypes: string[];
-  maxFileSize: number;
+  maxImageFileSize: number; // in bytes
+  maxVideoFileSize: number; // in bytes
 }
 
 export interface LocalStorageConfig extends BaseStorageConfig {

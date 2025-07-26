@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
     }
     // 2. Parse request body and extract content
     const data = await request.json();
-    // console.dir(data, { depth: null });
+    console.dir(data, { depth: null });
 
     const {
       content,

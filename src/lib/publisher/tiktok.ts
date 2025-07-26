@@ -4,7 +4,6 @@ import { TokenData } from "../db/schema";
 import {
   Content,
   TIKTOK_CHARACTER_STANDARD_LIMIT,
-  TIKTOK_MEDIA_LIMIT,
   TIKTOK_MEDIA_SIZE_LIMIT,
   TIKTOK_VIDEO_DURATION_LIMIT,
 } from "@/types/drafts";

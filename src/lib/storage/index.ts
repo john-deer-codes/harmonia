@@ -32,7 +32,8 @@ const devConfig: LocalStorageConfig = {
     "video/mp4",
     "video/quicktime",
   ],
-  maxFileSize: 5 * 1024 * 1024, // 5MB
+  maxImageFileSize: 5 * 1024 * 1024, // 5MB
+  maxVideoFileSize: 50 * 1024 * 1024, // 50MB
 };
 
 const prodConfig: S3StorageConfig = {
@@ -46,10 +47,10 @@ const prodConfig: S3StorageConfig = {
     "video/mp4",
     "video/quicktime",
   ],
-  maxFileSize: 100 * 1024 * 1024, // 100MB
+  maxImageFileSize: 10 * 1024 * 1024, // 10MB
+  maxVideoFileSize: 100 * 1024 * 1024, // 100MB
 };
 
 export const fileStorage = StorageFactory.createStorage(
   process.env.STORAGE_TYPE === "local" ? devConfig : prodConfig
 );
-

@@ -30,9 +30,13 @@ export class S3Storage implements StorageProvider {
       );
     }
 
-    if (file.length > this.config.maxFileSize) {
+    const isVideo = mimeType.startsWith("video/");
+    const maxSize = isVideo
+      ? this.config.maxVideoFileSize
+      : this.config.maxImageFileSize;
+    if (file.length > maxSize) {
       throw new FileStorageError(
-        `File size exceeds maximum allowed size of ${this.config.maxFileSize} bytes`,
+        `File size exceeds maximum allowed size of ${maxSize} bytes`,
         "FILE_TOO_LARGE"
       );
     }
