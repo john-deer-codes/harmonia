@@ -184,7 +184,7 @@ export class ScheduleApiService {
     switch (provider) {
       case "twitter":
         return this.scheduleTwitterPost(request);
-      case "linkedin":
+      case "linkedIn":
         return this.scheduleLinkedInPost(request);
       case "tiktok":
         return this.scheduleTikTokPost(request);
@@ -364,7 +364,7 @@ export class ScheduleApiService {
       }
     }
 
-    if (provider === "linkedin") {
+    if (provider === "linkedIn") {
       if (!request.content.text?.trim()) {
         return { valid: false, error: "LinkedIn text content is required" };
       }

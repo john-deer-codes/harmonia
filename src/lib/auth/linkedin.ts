@@ -160,7 +160,7 @@ export async function handleLinkedInCallback(request: NextRequest) {
 
     await connectSocialAccount({
       userId: currentUser.user.id,
-      provider: "linkedin",
+      provider: "linkedIn",
       providerUserId: profileId,
       username: email || profileId,
       displayName,

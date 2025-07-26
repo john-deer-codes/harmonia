@@ -42,7 +42,7 @@ export type ErrorLogCategory =
   | "solana"
   | "sui"
   | "helm"
-  | "linkedin"
+  | "linkedIn"
   | "twitter"
   | "tiktok"
   | "instagram"
@@ -244,7 +244,7 @@ export const ALLOWED_CATEGORIES: ErrorLogCategory[] = [
   "solana",
   "sui",
   "helm",
-  "linkedin",
+  "linkedIn",
   "twitter",
   "tiktok",
   "instagram",

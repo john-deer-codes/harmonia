@@ -70,7 +70,7 @@ interface SocialAccountStats {
 
 const PROVIDER_ICONS = {
   twitter: IconBrandX,
-  linkedin: IconBrandLinkedin,
+  linkedIn: IconBrandLinkedin,
   tiktok: IconBrandTiktok,
   instagram: IconBrandInstagram, // Using X icon for Instagram as placeholder
   google: Users,
@@ -78,7 +78,7 @@ const PROVIDER_ICONS = {
 
 const PROVIDER_COLORS = {
   twitter: "bg-black",
-  linkedin: "bg-black",
+  linkedIn: "bg-black",
   tiktok: "bg-black",
   instagram: "bg-black",
   google: "bg-black",
@@ -90,7 +90,7 @@ const PROVIDER_INFO = {
     description: "Connect your Twitter account",
     available: true,
   },
-  linkedin: {
+  linkedIn: {
     name: "LinkedIn",
     description: "Connect your LinkedIn account",
     available: true,

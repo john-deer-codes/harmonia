@@ -420,7 +420,10 @@ function TwitterEditorContent() {
       // 3. Get existing selectedTeams (filter out any with same id as current)
       const prevSelectedTeams = (
         currentDraft?.metadata?.crossPostingSettings?.selectedTeams || []
-      ).filter((team) => !currentTeamId || team.id !== currentTeamId);
+      ).filter((team) => {
+        if (!currentTeamId) return true;
+        return team.id !== currentTeamId;
+      });
       // 4. Merge, always include current team if available
       const mergedSelectedTeams = currentSelectedTeam
         ? [...prevSelectedTeams, currentSelectedTeam]

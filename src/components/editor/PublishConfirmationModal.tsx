@@ -243,8 +243,9 @@ export default function PublishConfirmationModal({
   const getPlatformsWithContent = () => {
     if (!localDraft?.posts)
       return [] as { platform: PlatformKey; posts: ContentPost[] }[];
+
     return Object.entries(localDraft.posts)
-      .filter(([, posts]) => {
+      .filter(([platform, posts]) => {
         // Check if posts array exists and has content
         if (!Array.isArray(posts) || posts.length === 0) return false;
 
@@ -267,7 +268,7 @@ export default function PublishConfirmationModal({
     switch (platform) {
       case "twitter":
         return TWITTER_CHARACTER_STANDARD_LIMIT;
-      case "linkedin":
+      case "linkedIn":
         return LINKEDIN_CHARACTER_STANDARD_LIMIT;
       case "tiktok":
         return TIKTOK_CHARACTER_STANDARD_LIMIT;
@@ -281,7 +282,7 @@ export default function PublishConfirmationModal({
     switch (platform) {
       case "twitter":
         return "Twitter";
-      case "linkedin":
+      case "linkedIn":
         return "LinkedIn";
       case "tiktok":
         return "TikTok";

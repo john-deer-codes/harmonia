@@ -22,7 +22,7 @@ export function SocialAccountDebugPanel() {
     switch (provider) {
       case "twitter":
         return <Twitter className="w-4 h-4" />;
-      case "linkedin":
+      case "linkedIn":
         return <Linkedin className="w-4 h-4" />;
       case "instagram":
         return <Instagram className="w-4 h-4" />;

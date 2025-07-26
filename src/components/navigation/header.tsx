@@ -74,7 +74,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
     switch (provider) {
       case "twitter":
         return <Twitter className={`${iconSize} ${colorClass}`} />;
-      case "linkedin":
+      case "linkedIn":
         return <Linkedin className={`${iconSize} ${colorClass}`} />;
       case "instagram":
         return <Instagram className={`${iconSize} ${colorClass}`} />;
@@ -87,7 +87,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
     switch (provider) {
       case "twitter":
         return "text-blue-400";
-      case "linkedin":
+      case "linkedIn":
         return "text-blue-600";
       case "instagram":
         return "text-pink-400";

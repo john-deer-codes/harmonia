@@ -370,7 +370,7 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
                 const ownerHandle = owner?.username ? `@${owner.username}` : "";
                 const ownerProfileImageUrl = owner?.profileImageUrl;
 
-                // Infer the platform keys from the posts object (e.g., "twitter", "linkedin", etc.)
+                // Infer the platform keys from the posts object (e.g., "twitter", "linkedIn", etc.)
                 const postPlatforms = Object.keys(item.posts).filter(
                   (key) =>
                     Array.isArray(item.posts[key as keyof typeof item.posts]) &&

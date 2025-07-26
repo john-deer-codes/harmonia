@@ -3,7 +3,7 @@
 // Platform providers
 export type NotificationProvider =
   | "twitter"
-  | "linkedin"
+  | "linkedIn"
   | "tiktok"
   | "instagram"
   | "facebook"
@@ -290,7 +290,7 @@ export const providerConfig: Record<
     icon: "𝕏",
     bgColor: "bg-blue-500",
   },
-  linkedin: {
+  linkedIn: {
     name: "LinkedIn",
     color: "#0077B5",
     icon: "in",

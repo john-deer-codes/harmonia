@@ -60,7 +60,7 @@ model users {
 model social_accounts {
     id              String  @id @default(cuid())
     userId          String // User who owns this social account
-    provider        String // 'twitter', 'linkedin', 'tiktok', 'instagram', etc.
+    provider        String // 'twitter', 'linkedIn', 'tiktok', 'instagram', etc.
     providerUserId  String // Provider's user ID
     username        String? // Handle/username on the platform
     displayName     String? // Display name on the platform
@@ -905,7 +905,7 @@ model team_invites {
     createdBySocialAccountId String
     targetEmail              String? // Email for new users
     targetSocialAccountId    String? // Existing social account
-    targetProvider           String? // Platform (twitter, linkedin, etc.)
+    targetProvider           String? // Platform (twitter, linkedIn, etc.)
     targetUsername           String? // Platform username/handle
     role                     TeamRole
     token                    String           @unique
@@ -1222,7 +1222,7 @@ model engagement_aggregations {
     totalClicks      Int @default(0) // URL clicks, profile clicks
 
     // Platform-specific metrics as JSON
-    // Structure: { twitter: {retweets: 50, quotes: 10}, linkedin: {reposts: 20}, tiktok: {saves: 100} }
+    // Structure: { twitter: {retweets: 50, quotes: 10}, linkedIn: {reposts: 20}, tiktok: {saves: 100} }
     platformMetrics Json?
 
     // Calculated averages
@@ -1818,7 +1818,7 @@ model promo_codes {
 /// Stores all platform users in a shared pool for tagging and network analysis
 model platform_users {
     id              String  @id // Platform user ID (Twitter ID, LinkedIn ID, etc.)
-    provider        String // 'twitter', 'linkedin', 'tiktok', etc.
+    provider        String // 'twitter', 'linkedIn', 'tiktok', etc.
     username        String // Platform handle (without @)
     name            String // Display name
     profileImageUrl String? // Profile picture URL
@@ -1897,7 +1897,7 @@ model error_logs {
     resourceType String? // Type of resource (draft, campaign, etc.)
 
     // External API Context
-    externalService   String? // 'twitter', 'linkedin', 'stripe', etc.
+    externalService   String? // 'twitter', 'linkedIn', 'stripe', etc.
     externalErrorCode String? // External service's error code
     externalMessage   String? // External service's error message
 
@@ -2002,7 +2002,7 @@ model system_metrics {
 
     // Context
     category String // 'performance', 'availability', 'errors', 'usage'
-    source   String // 'api_server', 'database', 'twitter_api', 'linkedin_api'
+    source   String // 'api_server', 'database', 'twitter_api', 'linkedIn_api'
     endpoint String? // Specific endpoint if applicable
 
     // Aggregation Level

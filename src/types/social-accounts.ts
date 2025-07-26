@@ -74,7 +74,7 @@ export type ProviderMetadata<T extends string> = T extends "twitter"
   ? TwitterMetadata
   : T extends "google"
     ? GoogleMetadata
-    : T extends "linkedin"
+    : T extends "linkedIn"
       ? LinkedInMetadata
       : T extends "tiktok"
         ? TikTokMetadata

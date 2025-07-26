@@ -33,10 +33,10 @@ interface SocialAccountSelectorProps {
 }
 
 const getProviderIcon = (provider: string) => {
-  switch (provider.toLowerCase()) {
+  switch (provider) {
     case "twitter":
       return <Twitter className="w-4 h-4" />;
-    case "linkedin":
+    case "linkedIn":
       return <Linkedin className="w-4 h-4" />;
     case "instagram":
       return <Instagram className="w-4 h-4" />;
@@ -46,10 +46,10 @@ const getProviderIcon = (provider: string) => {
 };
 
 const getProviderColor = (provider: string) => {
-  switch (provider.toLowerCase()) {
+  switch (provider) {
     case "twitter":
       return "bg-blue-500";
-    case "linkedin":
+    case "linkedIn":
       return "bg-blue-700";
     case "instagram":
       return "bg-pink-500";
@@ -92,8 +92,9 @@ export const SocialAccountSelector: React.FC<SocialAccountSelectorProps> = ({
         // Auto-select the first default account if none is selected
         if (!selectedAccountId && filteredAccounts.length > 0) {
           const defaultAccount =
-            filteredAccounts.find((account: SocialAccount) => account.isDefault) ||
-            filteredAccounts[0];
+            filteredAccounts.find(
+              (account: SocialAccount) => account.isDefault
+            ) || filteredAccounts[0];
           onAccountSelect(defaultAccount.id);
         }
       } catch (err) {

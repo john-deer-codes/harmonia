@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
           quietHoursEnd: "08:00",
           providers: {
             twitter: { enabled: true, important: true },
-            linkedin: { enabled: true, important: true },
+            linkedIn: { enabled: true, important: true },
             tiktok: { enabled: true, important: true },
             instagram: { enabled: true, important: true },
             facebook: { enabled: true, important: true },

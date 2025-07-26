@@ -126,7 +126,7 @@ export const useNotifications = (
     pinned: 0,
     byProvider: {
       twitter: 0,
-      linkedin: 0,
+      linkedIn: 0,
       tiktok: 0,
       instagram: 0,
       facebook: 0,

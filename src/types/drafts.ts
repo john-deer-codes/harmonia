@@ -251,7 +251,7 @@ export const platformIcons = {
 
 export const platformColors = {
   twitter: "text-blue-400",
-  linkedin: "text-blue-600",
+  linkedIn: "text-blue-600",
   instagram: "text-pink-500",
   tiktok: "text-purple-500",
   default: "text-neutral-400",

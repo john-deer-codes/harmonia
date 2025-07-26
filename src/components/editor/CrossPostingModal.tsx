@@ -8,6 +8,7 @@ import {
 } from "@tabler/icons-react";
 import { useState, useRef, useEffect } from "react";
 import { useUserAccount } from "./context/account";
+import { SelectedTeam, PlatformKey } from "@/types/drafts";
 import {
   Dialog,
   DialogContent,
@@ -52,7 +53,9 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
         Array.isArray(draftSelectedTeams) &&
         draftSelectedTeams.length > 0
       ) {
-        setSelectedTeams(new Set(draftSelectedTeams));
+        // Extract team IDs from SelectedTeam objects
+        const teamIds = draftSelectedTeams.map((team: SelectedTeam) => team.id);
+        setSelectedTeams(new Set(teamIds));
       } else if (currentTeamId) {
         setSelectedTeams(new Set([currentTeamId]));
       } else {
@@ -67,10 +70,10 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
 
   // Helper function to get provider icon
   const getProviderIcon = (provider: string) => {
-    switch (provider.toLowerCase()) {
+    switch (provider) {
       case "twitter":
         return <IconBrandX className="w-3 h-3 text-white" />;
-      case "linkedin":
+      case "linkedIn":
         return <IconBrandLinkedin className="w-3 h-3 text-white" />;
       case "instagram":
         return <IconBrandInstagram className="w-3 h-3 text-white" />;
@@ -88,7 +91,7 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
     switch (provider.toLowerCase()) {
       case "twitter":
         return "bg-black";
-      case "linkedin":
+      case "linkedIn":
         return "bg-blue-600";
       case "instagram":
         return "bg-gradient-to-br from-purple-500 to-pink-500";
@@ -108,9 +111,33 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
   const handleEnable = async () => {
     // Save selected teams to draft metadata
     if (currentDraft && saveContent) {
+      // Convert team IDs to SelectedTeam objects with proper platform detection
+      const selectedTeamObjects: SelectedTeam[] = Array.from(selectedTeams).map(
+        (teamId) => {
+          // Find the team in social account team memberships to get the platform
+          let platform: PlatformKey = "twitter"; // fallback
+
+          if (socialAccountTeamMemberships) {
+            for (const membership of socialAccountTeamMemberships) {
+              const team = membership.teams.find((t) => t.id === teamId);
+              if (team) {
+                // Use the social account's provider as the platform
+                platform = membership.socialAccount.provider as PlatformKey;
+                break;
+              }
+            }
+          }
+
+          return {
+            id: teamId,
+            platform,
+          };
+        }
+      );
+
       const crossPostingSettings = {
         enabled: true,
-        selectedTeams: Array.from(selectedTeams),
+        selectedTeams: selectedTeamObjects,
       };
       const updatedDraft = {
         ...currentDraft,
@@ -133,6 +160,12 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
   };
 
   const handleTeamToggle = (teamId: string) => {
+    // Find the team to check if it has content
+    const team = uniqueTeams.find((t) => t.id === teamId);
+    if (team && !teamHasContent(team)) {
+      return; // Don't allow selection if no content
+    }
+
     setSelectedTeams((prev) => {
       const newSet = new Set(prev);
       if (newSet.has(teamId)) {
@@ -161,6 +194,24 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
   const uniqueTeams = availableTeams.filter(
     (team, index, self) => index === self.findIndex((t) => t.id === team.id)
   );
+
+  // Helper function to check if a team has content
+  const teamHasContent = (team: any) => {
+    if (!currentDraft?.posts) return false;
+
+    const provider = team.socialAccount.provider;
+
+    const posts = currentDraft.posts[provider];
+
+    if (!Array.isArray(posts) || posts.length === 0) return false;
+
+    // Check if any post has content (text or media)
+    return posts.some((post: any) => {
+      const hasText = post.content && post.content.trim().length > 0;
+      const hasMedia = post.media?.mediaIds && post.media.mediaIds.length > 0;
+      return hasText || hasMedia;
+    });
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={handleCancel}>
@@ -218,16 +269,23 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
                     const displayAccount = isOwner
                       ? team.socialAccount
                       : team.ownerSocialAccount || team.socialAccount;
+                    const hasContent = teamHasContent(team);
 
                     return (
                       <div
                         key={team.id}
-                        className={`flex items-center justify-between p-4 rounded-lg border transition-all cursor-pointer ${
+                        className={`flex items-center justify-between p-4 rounded-lg border transition-all ${
+                          hasContent
+                            ? "cursor-pointer"
+                            : "cursor-not-allowed opacity-50"
+                        } ${
                           isSelected
                             ? "bg-blue-900/20 border-blue-700/50"
-                            : "bg-neutral-900/50 border-neutral-700 hover:border-neutral-600"
+                            : hasContent
+                              ? "bg-neutral-900/50 border-neutral-700 hover:border-neutral-600"
+                              : "bg-neutral-900/30 border-neutral-800"
                         }`}
-                        onClick={() => handleTeamToggle(team.id)}
+                        onClick={() => hasContent && handleTeamToggle(team.id)}
                       >
                         <div className="flex items-center gap-3">
                           <div className="flex items-center gap-2">
@@ -254,15 +312,22 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
                               <p className="text-white font-medium">
                                 {team.name}
                               </p>
-                              <p className="text-neutral-400 text-sm">
-                                @{displayAccount.username} • {team.role}
-                                {!isOwner && " (via owner)"}
-                              </p>
+                              <div className="text-neutral-400 text-sm">
+                                <p>
+                                  @{displayAccount.username} • {team.role}
+                                  {!isOwner && " (via owner)"}
+                                </p>
+                                {!hasContent && (
+                                  <p className="text-red-400 text-xs mt-0.5">
+                                    No content for {displayAccount.provider}
+                                  </p>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </div>
 
-                        <div className="relative">
+                        <div className="relative group">
                           <input
                             type="checkbox"
                             className="sr-only"
@@ -273,7 +338,9 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
                             className={`w-11 h-6 rounded-full shadow-inner transition-colors duration-200 ease-in-out border ${
                               isSelected
                                 ? "bg-blue-500 border-blue-400"
-                                : "bg-neutral-700 border-neutral-600"
+                                : hasContent
+                                  ? "bg-neutral-700 border-neutral-600"
+                                  : "bg-neutral-600 border-neutral-500"
                             }`}
                           >
                             <div
@@ -282,6 +349,16 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
                               } translate-y-1`}
                             ></div>
                           </div>
+
+                          {/* Tooltip for disabled state */}
+                          {!hasContent && (
+                            <div className="absolute right-0 top-8 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-10">
+                              <div className="bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-2 text-xs text-white whitespace-nowrap shadow-lg">
+                                No content for {displayAccount.provider}
+                                <div className="absolute -top-1 right-4 w-2 h-2 bg-neutral-800 border-l border-t border-neutral-700 transform rotate-45"></div>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
                     );
