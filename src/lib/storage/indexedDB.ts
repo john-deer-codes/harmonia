@@ -72,6 +72,16 @@ class MediaStorageService {
     try {
       const db = this.getDB();
 
+      // Check if already exists (deduplication case)
+      const existing = await db.mediaFiles.get(mediaId);
+      if (existing) {
+        console.log(
+          "[MediaStorage] File already exists in IndexedDB, skipping add:",
+          mediaId
+        );
+        return mediaId;
+      }
+
       // Convert file to base64
       const dataUrl = await this.fileToDataUrl(file);
 

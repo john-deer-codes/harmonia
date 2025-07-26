@@ -37,7 +37,7 @@ const PlatformDropdown = () => {
     <div className="relative">
       {/* Unified container combining platform button and dropdown indicator */}
       <button
-        className="flex items-center bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors cursor-pointer ring-2 ring-inset ring-neutral-700 focus:ring-4 focus:ring-inset focus:ring-blue-500 group"
+        className="flex items-center bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors cursor-pointer ring-2 ring-inset ring-neutral-700 focus:ring-1 focus:ring-inset focus:ring-blue-500 group"
         style={{ height: "36px" }}
         onClick={() => setIsOpen(!isOpen)}
         type="button"

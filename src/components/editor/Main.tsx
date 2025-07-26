@@ -896,6 +896,91 @@ export default function PlayGround({
     }
   };
 
+  // ================== Media Reference Counting ==================
+
+  // Utility function to check if a media file is referenced in any platform posts
+  const isMediaReferencedAcrossPlatforms = useCallback(
+    (mediaId: string): boolean => {
+      if (!editedContent.posts) return false;
+
+      // Check all platforms for references to this media ID
+      const platforms = Object.keys(editedContent.posts) as Array<
+        keyof typeof editedContent.posts
+      >;
+
+      for (const platform of platforms) {
+        const posts = editedContent.posts[platform];
+        if (!Array.isArray(posts)) continue;
+
+        for (const post of posts) {
+          if (post.media?.mediaIds?.includes(mediaId)) {
+            return true; // Found a reference
+          }
+        }
+      }
+
+      return false; // No references found
+    },
+    [editedContent.posts]
+  );
+
+  // Utility function to safely remove media references and delete if no longer referenced
+  const safelyRemoveMediaReference = useCallback(
+    async (mediaId: string) => {
+      if (!mediaId || mediaId.startsWith("temp-")) return;
+
+      try {
+        // Check if this media is still referenced in other platforms
+        const isStillReferenced = isMediaReferencedAcrossPlatforms(mediaId);
+
+        if (!isStillReferenced) {
+          // Only delete from storage if no references remain
+          const socialAccountId =
+            editedContent.socialAccountId ||
+            getCurrentSocialAccount?.()?.id ||
+            "";
+          if (!socialAccountId) {
+            console.error("No social account selected for media removal.");
+            return;
+          }
+
+          // Remove from backend
+          const response = await fetch(
+            `/api/content/media/upload?id=${mediaId}&socialAccountId=${encodeURIComponent(socialAccountId)}`,
+            {
+              method: "DELETE",
+            }
+          );
+
+          if (!response.ok) {
+            throw new Error("Failed to delete media from server");
+          }
+
+          // Remove from IndexedDB
+          await removeMediaFile(mediaId);
+
+          console.log(
+            `[Media] Deleted media file ${mediaId} - no references remaining`
+          );
+        } else {
+          console.log(
+            `[Media] Media file ${mediaId} still referenced elsewhere - not deleting`
+          );
+        }
+      } catch (error) {
+        console.error("Error in safelyRemoveMediaReference:", error);
+        // Don't throw - this is a cleanup operation and shouldn't break the UI
+      }
+    },
+    [
+      editedContent.posts,
+      editedContent.socialAccountId,
+      getCurrentSocialAccount,
+      removeMediaFile,
+      isMediaReferencedAcrossPlatforms,
+    ]
+  );
+
   // ================== Content Management ==================
 
   const handlePostChange = async (index: number, newContent: string) => {
@@ -999,9 +1084,11 @@ export default function PlayGround({
           position: 0,
         };
 
-        // Clean up media
+        // Safely remove media references (only delete if no longer referenced)
         await Promise.allSettled(
-          mediaToDelete.map((mediaId: string) => removeMediaFile(mediaId))
+          mediaToDelete.map((mediaId: string) =>
+            safelyRemoveMediaReference(mediaId)
+          )
         );
 
         const newThreadContent: Content = {
@@ -1029,9 +1116,11 @@ export default function PlayGround({
         // Remove the post at the given index
         newPosts.splice(index, 1);
 
-        // Clean up media
+        // Safely remove media references (only delete if no longer referenced)
         await Promise.allSettled(
-          mediaToDelete.map((mediaId: string) => removeMediaFile(mediaId))
+          mediaToDelete.map((mediaId: string) =>
+            safelyRemoveMediaReference(mediaId)
+          )
         );
 
         // Reindex positions after deletion
@@ -1221,6 +1310,13 @@ export default function PlayGround({
               [tempId]: "success",
             }));
 
+            // Show toast if deduplicated
+            if (data.deduplicated) {
+              toast.success(
+                "This image/video was already uploaded and is being reused."
+              );
+            }
+
             return { tempId, realId: data.id };
           } catch (error) {
             console.error("Error uploading media:", error);
@@ -1250,10 +1346,27 @@ export default function PlayGround({
           draftType || "twitter"
         ] ?? []) as ContentPost[]),
       ];
-      const finalMediaIds = optimisticMediaIds.map((id) => {
-        const match = mediaIds.find((item) => item.tempId === id);
-        return match && match.realId && !match.error ? match.realId : id;
-      });
+
+      // Filter out failed uploads and replace temp IDs with real IDs
+      const finalMediaIds = optimisticMediaIds
+        .filter((id) => {
+          // Keep existing media IDs (not temp IDs)
+          if (!id.startsWith("temp-")) {
+            return true;
+          }
+
+          // For temp IDs, only keep them if they have a successful real ID
+          const match = mediaIds.find((item) => item.tempId === id);
+          return match && match.realId && !match.error;
+        })
+        .map((id) => {
+          // Replace temp IDs with real IDs
+          if (id.startsWith("temp-")) {
+            const match = mediaIds.find((item) => item.tempId === id);
+            return match && match.realId && !match.error ? match.realId : id;
+          }
+          return id;
+        });
 
       finalPosts[postIndex] = {
         ...finalPosts[postIndex],
@@ -1358,30 +1471,7 @@ export default function PlayGround({
 
     if (mediaIdToRemove) {
       try {
-        // Remove from backend
-        const socialAccountId =
-          editedContent.socialAccountId ||
-          getCurrentSocialAccount?.()?.id ||
-          "";
-        if (!socialAccountId) {
-          toast.error("No social account selected for media removal.");
-          return;
-        }
-        const response = await fetch(
-          `/api/content/media/upload?id=${mediaIdToRemove}&socialAccountId=${encodeURIComponent(socialAccountId)}`,
-          {
-            method: "DELETE",
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to delete media from server");
-        }
-
-        // Remove from IndexedDB
-        await removeMediaFile(mediaIdToRemove);
-
-        // Update post
+        // Update post first (remove the reference)
         const updatedMediaIds = post.media.mediaIds.filter(
           (_, i) => i !== mediaIndex
         );
@@ -1418,6 +1508,9 @@ export default function PlayGround({
           ...prev,
           hasUserMadeChanges: prev.isLoading ? false : true,
         }));
+
+        // Now safely remove the media reference (only delete if no longer referenced)
+        await safelyRemoveMediaReference(mediaIdToRemove);
       } catch (error) {
         console.error("Error removing media:", error);
         toast.error("Failed to remove media");
@@ -1470,6 +1563,13 @@ export default function PlayGround({
 
         const data = await response.json();
         await storeMediaFile(data.id, files[0]);
+
+        // Log deduplication if it occurred
+        if (data.deduplicated) {
+          toast.success(
+            "This image/video was already uploaded and is being reused."
+          );
+        }
 
         // Update with real ID
         const newPosts = [
@@ -1546,13 +1646,23 @@ export default function PlayGround({
       ] ?? []) as ContentPost[]),
     ];
 
+    // Get the original post's media
+    const originalPost = newPosts[index];
+    const originalMedia = originalPost.media?.mediaIds || [];
+
     // Update current post with content before cursor
     newPosts[index] = {
       ...newPosts[index],
       content: beforeCursor,
+      // Keep media with the first post (before cursor)
+      media: {
+        mediaIds: originalMedia,
+        taggedUsers: originalPost.media?.taggedUsers || {},
+        descriptions: originalPost.media?.descriptions || {},
+      },
     };
 
-    // Create new post with content after cursor
+    // Create new post with content after cursor (no media initially)
     const newPostId = `post-${uuidv4()}`;
     const newPost: ContentPost = {
       id: newPostId,
@@ -1647,11 +1757,34 @@ export default function PlayGround({
     ];
     const previousContent = newPosts[index - 1].content;
     const currentContent = newPosts[index].content;
+    const currentPost = newPosts[index];
 
-    // Merge content
+    // Get media from both posts
+    const previousMedia = newPosts[index - 1].media?.mediaIds || [];
+    const currentMedia = currentPost.media?.mediaIds || [];
+    const mergedMedia = [...previousMedia, ...currentMedia];
+
+    // Merge tagged users and descriptions
+    const previousTaggedUsers = newPosts[index - 1].media?.taggedUsers || {};
+    const currentTaggedUsers = currentPost.media?.taggedUsers || {};
+    const mergedTaggedUsers = { ...previousTaggedUsers, ...currentTaggedUsers };
+
+    const previousDescriptions = newPosts[index - 1].media?.descriptions || {};
+    const currentDescriptions = currentPost.media?.descriptions || {};
+    const mergedDescriptions = {
+      ...previousDescriptions,
+      ...currentDescriptions,
+    };
+
+    // Merge content and media
     newPosts[index - 1] = {
       ...newPosts[index - 1],
       content: previousContent + currentContent,
+      media: {
+        mediaIds: mergedMedia,
+        taggedUsers: mergedTaggedUsers,
+        descriptions: mergedDescriptions,
+      },
     };
 
     // Remove current post
@@ -2018,9 +2151,11 @@ export default function PlayGround({
     const twitterPosts =
       (editedContent.posts as Record<string, ContentPost[]>)["twitter"] || [];
     if (twitterPosts.length === 0) return;
+
     // Combine content
     const combinedContent = twitterPosts.map((p) => p.content).join("\n\n");
-    // Merge all media fields
+
+    // Merge all media fields (this creates shared references)
     const allMediaIds = twitterPosts.flatMap((p) => p.media?.mediaIds || []);
     const allUrls = twitterPosts.flatMap((p) => p.media?.urls || []);
     const allDescriptions = twitterPosts.reduce(
@@ -2045,6 +2180,7 @@ export default function PlayGround({
       },
       {} as { [mediaId: string]: any[] }
     );
+
     const mergedMedia =
       allMediaIds.length ||
       allUrls.length ||
@@ -2061,7 +2197,8 @@ export default function PlayGround({
               : undefined,
           }
         : undefined;
-    // Set for current platform
+
+    // Set for current platform (this creates shared media references)
     setEditedContent((prev) => ({
       ...prev,
       posts: {
@@ -2076,6 +2213,10 @@ export default function PlayGround({
         ],
       },
     }));
+
+    console.log(
+      `[Sync] Synced ${allMediaIds.length} media files from Twitter to ${currentPlatform}`
+    );
   };
 
   return (

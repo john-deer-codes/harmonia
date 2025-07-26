@@ -98,6 +98,9 @@ model social_accounts {
     shared_drafts  shared_drafts[]
     draft_comments draft_comments[]
 
+    // Media files owned by this social account
+    media_files media_files[]
+
     // Team relationships
     team_memberships team_members[]
     owned_teams      teams[]
@@ -2049,4 +2052,64 @@ enum AuditResult {
     success
     failure
     partial
+}
+
+//==============================================================================
+// MEDIA STORAGE SYSTEM
+//==============================================================================
+
+/// Media files stored across all platforms
+model media_files {
+    id              String @id @default(cuid())
+    socialAccountId String // Owner of the media file
+    fileName        String // Original filename
+    storedFileName  String // Actual filename in storage (with UUID)
+    fileHash        String // SHA-256 hash for deduplication
+    mimeType        String // File MIME type
+    fileSize        Int // File size in bytes
+    filePath        String // Storage path (local or S3 key)
+
+    // Media metadata
+    width       Int? // Image/video width
+    height      Int? // Image/video height
+    duration    Float? // Video duration in seconds
+    aspectRatio Float? // Width/height ratio
+
+    // Platform-specific metadata
+    platformMetadata Json? // Platform-specific data (alt text, tags, etc.)
+
+    // Storage details
+    storageProvider String  @default("local") // 'local', 's3'
+    storageRegion   String? // For S3 storage
+    storageBucket   String? // For S3 storage
+
+    // Status and lifecycle
+    status   MediaFileStatus @default(active)
+    isPublic Boolean         @default(false) // Whether file can be accessed publicly
+
+    // Timestamps
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @updatedAt
+    deletedAt DateTime? // Soft delete
+
+    // Relationships
+    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+
+    // Indexes for efficient queries
+    @@unique([socialAccountId, fileHash]) // Prevent duplicate files per account
+    @@index([socialAccountId])
+    @@index([fileHash])
+    @@index([status])
+    @@index([createdAt])
+    @@index([storageProvider])
+    @@map("media_files")
+}
+
+/// Media file status enum
+enum MediaFileStatus {
+    active // File is available and in use
+    archived // File is archived but preserved
+    deleted // File is marked for deletion
+    corrupted // File is corrupted or inaccessible
+    processing // File is being processed (upload, optimization, etc.)
 }

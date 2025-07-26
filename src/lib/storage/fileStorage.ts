@@ -9,7 +9,10 @@ import { randomUUID } from "crypto";
 const existsAsync = promisify(exists);
 
 export class FileStorageError extends Error {
-  constructor(message: string, public readonly code: string) {
+  constructor(
+    message: string,
+    public readonly code: string
+  ) {
     super(message);
     this.name = "FileStorageError";
   }
@@ -32,19 +35,17 @@ export class FileStorage {
   }
 
   /**
-   * Creates a user-specific directory for storing files
+   * Ensures the user directory exists
    */
   private async ensureUserDirectory(userId: string): Promise<string> {
     const userDir = join(this.config.basePath, userId);
-    try {
+    const userDirExists = await existsAsync(userDir);
+
+    if (!userDirExists) {
       await mkdir(userDir, { recursive: true });
-      return userDir;
-    } catch (error) {
-      throw new FileStorageError(
-        `Failed to create user directory: ${(error as Error).message}`,
-        "DIRECTORY_CREATE_ERROR"
-      );
     }
+
+    return userDir;
   }
 
   /**
@@ -77,6 +78,7 @@ export class FileStorage {
   ): Promise<{ path: string; id: string }> {
     try {
       this.validateFile(file, mimeType);
+
       const userDir = await this.ensureUserDirectory(userId);
 
       const fileId = randomUUID();
@@ -84,14 +86,12 @@ export class FileStorage {
       const storedFileName = fileName
         ? `${fileId}-${fileName}`
         : `${fileId}.${extension}`;
-      // const storedFileName = `${fileId}.${extension}`;
 
       const filePath = join(userDir, storedFileName);
       await writeFile(filePath, file);
 
       return {
         path: filePath,
-        // id: fileId,
         id: storedFileName,
       };
     } catch (error) {

@@ -2,21 +2,18 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
-import { fileStorage } from "@/lib/storage";
-import { FileStorageError } from "@/lib/storage/errors";
 import { getUserSocialAccounts } from "@/lib/social-accounts";
-
-async function getUserId(): Promise<string | null> {
-  const session = await getCurrentUser();
-  return session?.user.id ?? null;
-}
+import { mediaService } from "@/lib/storage/mediaService";
+import sharp from "sharp";
 
 export async function POST(req: NextRequest) {
   try {
-    const userId = await getUserId();
-    if (!userId) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const userId = session.user.id;
 
     // Parse form data
     const formData = await req.formData();
@@ -35,101 +32,74 @@ export async function POST(req: NextRequest) {
 
     // Validate that the socialAccountId belongs to the user
     const userSocialAccounts = await getUserSocialAccounts(userId);
-    const validSocialAccount = userSocialAccounts.find(
-      (acc) => acc.id === socialAccountId
+    const isValidSocialAccount = userSocialAccounts.some(
+      (account: any) => account.id === socialAccountId
     );
-    if (!validSocialAccount) {
+
+    if (!isValidSocialAccount) {
       return NextResponse.json(
-        { error: "Invalid socialAccountId" },
-        { status: 403 }
+        { error: "Invalid social account" },
+        { status: 400 }
       );
     }
 
-    // Convert File to Buffer
+    // Validate file type
+    const allowedTypes = [
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/gif",
+      "image/webp",
+      "video/mp4",
+      "video/mov",
+      "video/avi",
+      "video/webm",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      return NextResponse.json({ error: "Invalid file type" }, { status: 400 });
+    }
+
+    // Validate file size (10MB limit)
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    if (file.size > maxSize) {
+      return NextResponse.json(
+        { error: "File too large. Maximum size is 10MB." },
+        { status: 400 }
+      );
+    }
+
+    // Convert file to buffer
     const buffer = Buffer.from(await file.arrayBuffer());
 
-    // Store the file using socialAccountId
-    const { id, path } = await fileStorage.storeFile(
+    // Extract metadata from file
+    const metadata = await extractMediaMetadata(file, buffer);
+
+    // Store file using MediaService (handles deduplication)
+    const mediaFile = await mediaService.storeMediaFile(
       socialAccountId,
       buffer,
       file.type,
-      file.name
+      file.name,
+      metadata
     );
 
-    // Return the file information
     return NextResponse.json({
-      id,
-      path,
-      type: file.type,
-      name: file.name,
+      id: mediaFile.id,
+      fileName: mediaFile.fileName,
+      storedFileName: mediaFile.storedFileName,
+      mimeType: mediaFile.mimeType,
+      fileSize: mediaFile.fileSize,
+      width: mediaFile.width,
+      height: mediaFile.height,
+      duration: mediaFile.duration,
+      aspectRatio: mediaFile.aspectRatio,
+      deduplicated: mediaFile.deduplicated || false,
     });
   } catch (error) {
-    console.error("Error uploading file:", error);
-
-    if (error instanceof FileStorageError) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
-
+    console.error("Error uploading media:", error);
     return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
-  }
-}
-
-export async function GET(req: NextRequest) {
-  try {
-    const userId = await getUserId();
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const { searchParams } = new URL(req.url);
-    const fileId = searchParams.get("id");
-    const socialAccountId = searchParams.get("socialAccountId");
-
-    if (!fileId) {
-      return NextResponse.json(
-        { error: "No file ID provided" },
-        { status: 400 }
-      );
-    }
-    if (!socialAccountId) {
-      return NextResponse.json(
-        { error: "No socialAccountId provided" },
-        { status: 400 }
-      );
-    }
-
-    // Validate that the socialAccountId belongs to the user
-    const userSocialAccounts = await getUserSocialAccounts(userId);
-    const validSocialAccount = userSocialAccounts.find(
-      (acc) => acc.id === socialAccountId
-    );
-    if (!validSocialAccount) {
-      return NextResponse.json(
-        { error: "Invalid socialAccountId" },
-        { status: 403 }
-      );
-    }
-
-    const fileData = await fileStorage.getFile(socialAccountId, fileId);
-
-    // Create response with appropriate Content-Type
-    return new NextResponse(fileData, {
-      headers: {
-        "Content-Type": "application/octet-stream",
-      },
-    });
-  } catch (error) {
-    console.error("Error retrieving file:", error);
-
-    if (error instanceof FileStorageError) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
-
-    return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Failed to upload media" },
       { status: 500 }
     );
   }
@@ -137,18 +107,19 @@ export async function GET(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const userId = await getUserId();
-    if (!userId) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const userId = session.user.id;
     const { searchParams } = new URL(req.url);
-    const fileId = searchParams.get("id");
+    const mediaId = searchParams.get("id");
     const socialAccountId = searchParams.get("socialAccountId");
 
-    if (!fileId) {
+    if (!mediaId) {
       return NextResponse.json(
-        { error: "No file ID provided" },
+        { error: "No media ID provided" },
         { status: 400 }
       );
     }
@@ -161,29 +132,80 @@ export async function DELETE(req: NextRequest) {
 
     // Validate that the socialAccountId belongs to the user
     const userSocialAccounts = await getUserSocialAccounts(userId);
-    const validSocialAccount = userSocialAccounts.find(
-      (acc) => acc.id === socialAccountId
+    const isValidSocialAccount = userSocialAccounts.some(
+      (account: any) => account.id === socialAccountId
     );
-    if (!validSocialAccount) {
+
+    if (!isValidSocialAccount) {
       return NextResponse.json(
-        { error: "Invalid socialAccountId" },
-        { status: 403 }
+        { error: "Invalid social account" },
+        { status: 400 }
       );
     }
 
-    await fileStorage.deleteFile(socialAccountId, fileId);
+    // Delete the media file
+    await mediaService.deleteMediaFile(mediaId);
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Error deleting file:", error);
-
-    if (error instanceof FileStorageError) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
-
+    console.error("Error deleting media:", error);
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Failed to delete media" },
       { status: 500 }
     );
   }
+}
+
+/**
+ * Extract metadata from media file using Sharp for images
+ */
+async function extractMediaMetadata(file: File, buffer: Buffer) {
+  const metadata: {
+    width?: number;
+    height?: number;
+    duration?: number;
+    platformMetadata?: any;
+  } = {};
+
+  try {
+    // Extract image metadata using Sharp
+    if (file.type.startsWith("image/")) {
+      try {
+        const imageMetadata = await sharp(buffer).metadata();
+        metadata.width = imageMetadata.width || undefined;
+        metadata.height = imageMetadata.height || undefined;
+
+        console.log(
+          `[Media] Extracted image metadata: ${metadata.width}x${metadata.height}`
+        );
+      } catch (sharpError) {
+        console.warn(
+          "Failed to extract image metadata with Sharp:",
+          sharpError
+        );
+      }
+    }
+
+    // For videos, we could extract duration and dimensions
+    // This would require a video processing library like ffmpeg
+    if (file.type.startsWith("video/")) {
+      // TODO: Implement video metadata extraction with ffmpeg
+      // For now, we'll skip video metadata
+      console.log(
+        `[Media] Video metadata extraction not yet implemented for: ${file.type}`
+      );
+    }
+
+    // Add platform-specific metadata
+    metadata.platformMetadata = {
+      originalFileName: file.name,
+      uploadTimestamp: new Date().toISOString(),
+      fileSize: file.size,
+      mimeType: file.type,
+    };
+  } catch (error) {
+    console.warn("Failed to extract media metadata:", error);
+  }
+
+  return metadata;
 }

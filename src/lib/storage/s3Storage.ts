@@ -51,8 +51,13 @@ export class S3Storage implements StorageProvider {
     try {
       this.validateFile(file, mimeType);
 
-      const fileId =
-        fileName || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      // Ensure unique filenames even for same original filename
+      const timestamp = Date.now();
+      const randomSuffix = Math.random().toString(36).slice(2);
+      const fileId = fileName
+        ? `${timestamp}-${randomSuffix}-${fileName}`
+        : `${timestamp}-${randomSuffix}`;
+
       const key = this.getKey(userId, fileId);
 
       const command = new PutObjectCommand({

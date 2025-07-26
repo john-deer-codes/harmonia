@@ -183,7 +183,7 @@ export default function MediaPreview({
 
           return (
             <div
-              key={`index_${mediaIds[index]}`}
+              key={`${index}_${mediaIds[index]}`}
               className={`relative group ${isFirstOfThree ? "col-span-2" : ""}`}
             >
               <div
