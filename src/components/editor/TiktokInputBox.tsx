@@ -9,6 +9,8 @@ interface TiktokInputBoxProps {
   readOnly?: boolean;
   onFocus?: () => void;
   onKeyDown?: (e: React.KeyboardEvent) => void;
+  onPaste?: (files: File[]) => void;
+  onDrop?: (files: File[]) => void;
   maxLength?: number;
   displayOnly?: boolean;
 }
@@ -41,6 +43,8 @@ const TiktokInputBox = forwardRef<HTMLTextAreaElement, TiktokInputBoxProps>(
       readOnly = false,
       onFocus,
       onKeyDown,
+      onPaste,
+      onDrop,
       maxLength = TIKTOK_CHARACTER_STANDARD_LIMIT,
       displayOnly = false,
     },
@@ -49,6 +53,7 @@ const TiktokInputBox = forwardRef<HTMLTextAreaElement, TiktokInputBoxProps>(
     const [formattedContent, setFormattedContent] = useState<
       (string | JSX.Element)[]
     >([]);
+    const [isDragOver, setIsDragOver] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
     // Combine forwarded ref with local ref
     const setRefs = (element: HTMLTextAreaElement) => {
@@ -103,8 +108,92 @@ const TiktokInputBox = forwardRef<HTMLTextAreaElement, TiktokInputBoxProps>(
       formatContent(value);
     }, [value]);
 
+    // Handle clipboard paste events
+    const handlePaste = (e: React.ClipboardEvent) => {
+      if (!onPaste || displayOnly) return;
+
+      const clipboardData = e.clipboardData;
+      if (!clipboardData) return;
+
+      const files: File[] = [];
+
+      // Check for files in clipboard
+      if (clipboardData.files && clipboardData.files.length > 0) {
+        for (let i = 0; i < clipboardData.files.length; i++) {
+          const file = clipboardData.files[i];
+          // Accept image and video files
+          if (
+            file.type.startsWith("image/") ||
+            file.type.startsWith("video/")
+          ) {
+            files.push(file);
+          }
+        }
+      }
+
+      // Check for image/video data in clipboard (for screenshots, etc.)
+      if (files.length === 0) {
+        const items = Array.from(clipboardData.items);
+        for (const item of items) {
+          if (
+            item.type.startsWith("image/") ||
+            item.type.startsWith("video/")
+          ) {
+            const file = item.getAsFile();
+            if (file) {
+              files.push(file);
+            }
+          }
+        }
+      }
+
+      // If we found image files, call the onPaste callback
+      if (files.length > 0) {
+        e.preventDefault(); // Prevent default paste behavior for images
+        onPaste(files);
+      }
+    };
+
+    // Handle drag and drop events
+    const handleDragOver = (e: React.DragEvent) => {
+      if (!onDrop || displayOnly) return;
+      e.preventDefault();
+      setIsDragOver(true);
+    };
+
+    const handleDragLeave = (e: React.DragEvent) => {
+      if (!onDrop || displayOnly) return;
+      e.preventDefault();
+      setIsDragOver(false);
+    };
+
+    const handleDrop = (e: React.DragEvent) => {
+      if (!onDrop || displayOnly) return;
+      e.preventDefault();
+      setIsDragOver(false);
+
+      const files: File[] = [];
+      const droppedFiles = Array.from(e.dataTransfer.files);
+
+      // Filter for image and video files
+      for (const file of droppedFiles) {
+        if (file.type.startsWith("image/") || file.type.startsWith("video/")) {
+          files.push(file);
+        }
+      }
+
+      if (files.length > 0) {
+        onDrop(files);
+      }
+    };
+
     return (
-      <div className="relative w-full">
+      <div
+        className={`relative w-full ${isDragOver ? "ring-2 ring-blue-500 ring-opacity-50 bg-blue-500/10" : ""}`}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
         {!displayOnly && (
           <textarea
             ref={setRefs}
@@ -112,6 +201,7 @@ const TiktokInputBox = forwardRef<HTMLTextAreaElement, TiktokInputBoxProps>(
             onChange={(e) => onChange(e.target.value)}
             onFocus={onFocus}
             onKeyDown={onKeyDown}
+            onPaste={handlePaste}
             placeholder={placeholder}
             className={`w-full bg-transparent border-none resize-none focus:ring-0 focus:outline-none text-transparent caret-white ${className}`}
             readOnly={readOnly}
@@ -133,6 +223,18 @@ const TiktokInputBox = forwardRef<HTMLTextAreaElement, TiktokInputBoxProps>(
                 <span className="text-gray-400">{placeholder}</span>
               )}
         </div>
+
+        {/* Drag and drop overlay */}
+        {isDragOver && !displayOnly && (
+          <div className="absolute inset-0 bg-blue-500/20 border-2 border-dashed border-blue-500 rounded-lg flex items-center justify-center z-10">
+            <div className="text-blue-500 text-center">
+              <div className="text-2xl mb-2">📁</div>
+              <div className="text-sm font-medium">
+                Drop images or videos here
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

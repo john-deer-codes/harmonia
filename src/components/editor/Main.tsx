@@ -2091,7 +2091,6 @@ export default function PlayGround({
                   className="p-2 hover:bg-gray-800 rounded-full transition-colors duration-200"
                   aria-label="Sync with Twitter/X"
                   type="button"
-                
                 >
                   <RefreshCw
                     size={20}
@@ -2227,6 +2226,16 @@ export default function PlayGround({
                         handlePostChange(index, value);
                       }
                     }}
+                    onPaste={(files) => {
+                      if (activeTab === "drafts") {
+                        handleMediaUpload(index, files);
+                      }
+                    }}
+                    onDrop={(files) => {
+                      if (activeTab === "drafts") {
+                        handleMediaUpload(index, files);
+                      }
+                    }}
                     placeholder={
                       index === 0 ? "What's happening?" : "Add to thread..."
                     }
@@ -2264,6 +2273,16 @@ export default function PlayGround({
                         handlePostChange(index, value);
                       }
                     }}
+                    onPaste={(files) => {
+                      if (activeTab === "drafts") {
+                        handleMediaUpload(index, files);
+                      }
+                    }}
+                    onDrop={(files) => {
+                      if (activeTab === "drafts") {
+                        handleMediaUpload(index, files);
+                      }
+                    }}
                     placeholder={
                       index === 0
                         ? "Write a LinkedIn post..."
@@ -2291,6 +2310,16 @@ export default function PlayGround({
                     onChange={(value) => {
                       if (activeTab === "drafts") {
                         handlePostChange(index, value);
+                      }
+                    }}
+                    onPaste={(files) => {
+                      if (activeTab === "drafts") {
+                        handleMediaUpload(index, files);
+                      }
+                    }}
+                    onDrop={(files) => {
+                      if (activeTab === "drafts") {
+                        handleMediaUpload(index, files);
                       }
                     }}
                     placeholder={
