@@ -27,20 +27,24 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Twitter,
-  Linkedin,
   Plus,
   Edit2,
   Trash2,
   Star,
   Users,
   Music,
-  Instagram,
   X,
   AlertTriangle,
   Crown,
   Settings2,
 } from "lucide-react";
+import {
+  IconBrandInstagram,
+  IconBrandLinkedin,
+  IconBrandTiktok,
+  IconBrandTwitter,
+  IconBrandX,
+} from "@tabler/icons-react";
 import { toast } from "react-hot-toast";
 import { cn } from "@/lib/utils";
 
@@ -65,19 +69,19 @@ interface SocialAccountStats {
 }
 
 const PROVIDER_ICONS = {
-  twitter: Twitter,
-  linkedin: Linkedin,
-  tiktok: Music,
-  instagram: Instagram,
+  twitter: IconBrandX,
+  linkedin: IconBrandLinkedin,
+  tiktok: IconBrandTiktok,
+  instagram: IconBrandInstagram, // Using X icon for Instagram as placeholder
   google: Users,
 };
 
 const PROVIDER_COLORS = {
-  twitter: "bg-blue-500",
-  linkedin: "bg-blue-700",
+  twitter: "bg-black",
+  linkedin: "bg-black",
   tiktok: "bg-black",
-  instagram: "bg-pink-500",
-  google: "bg-red-500",
+  instagram: "bg-black",
+  google: "bg-black",
 };
 
 const PROVIDER_INFO = {
@@ -293,7 +297,7 @@ export default function SocialAccountsSettings({
     }
   };
 
-  const getProviderIcon = (provider: string, size = "h-4 w-4") => {
+  const getProviderIcon = (provider: string, size = "h-5 w-5") => {
     const Icon = PROVIDER_ICONS[provider as keyof typeof PROVIDER_ICONS];
     return Icon ? <Icon className={size} /> : <Users className={size} />;
   };
@@ -441,7 +445,7 @@ export default function SocialAccountsSettings({
                 {account.isDefault && (
                   <div className="absolute top-3 right-3 z-10">
                     <div className="bg-blue-500/20 border border-blue-500/30 rounded-full p-1.5">
-                      <Crown className="h-3 w-3 text-blue-400" />
+                      <Crown className="h-4 w-4 text-blue-400" />
                     </div>
                   </div>
                 )}
@@ -458,17 +462,17 @@ export default function SocialAccountsSettings({
                           getProviderColor(account.provider)
                         )}
                       >
-                        {getProviderIcon(account.provider, "h-6 w-6")}
+                        {getProviderIcon(account.provider, "h-7 w-7")}
                       </AvatarFallback>
                     </Avatar>
                     {/* Platform Icon Badge - Bottom Right of Avatar */}
                     <div
                       className={cn(
-                        "absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-neutral-900 flex items-center justify-center",
+                        "absolute -bottom-1 -right-1 w-6 h-6 rounded-full border-2 border-neutral-900 flex items-center justify-center",
                         getProviderColor(account.provider)
                       )}
                     >
-                      {getProviderIcon(account.provider, "h-3 w-3 text-white")}
+                      {getProviderIcon(account.provider, "h-4 w-4 text-white")}
                     </div>
                   </div>
 
@@ -492,7 +496,7 @@ export default function SocialAccountsSettings({
                     {/* Follower Count with Icon */}
                     {account.metadata?.followers_count && (
                       <div className="flex items-center mt-2">
-                        <Users className="h-3 w-3 text-neutral-500 mr-1" />
+                        <Users className="h-4 w-4 text-neutral-500 mr-1" />
                         <span className="text-xs text-neutral-500">
                           {formatFollowerCount(
                             account.metadata.followers_count
@@ -516,7 +520,7 @@ export default function SocialAccountsSettings({
                         }}
                         className="border-neutral-600 text-neutral-300 hover:bg-blue-500 hover:text-white"
                       >
-                        <Crown className="h-4 w-4" />
+                        <Crown className="h-5 w-5" />
                       </Button>
                     )}
 
@@ -542,7 +546,7 @@ export default function SocialAccountsSettings({
                           }}
                           className="border-neutral-600 text-neutral-300 hover:bg-neutral-700 hover:text-white"
                         >
-                          <Settings2 className="h-4 w-4" />
+                          <Settings2 className="h-5 w-5" />
                         </Button>
                       </DialogTrigger>
                       <DialogContent className="bg-black border-neutral-800">
@@ -563,9 +567,9 @@ export default function SocialAccountsSettings({
                             <Input
                               id="alias"
                               value={newAlias}
-                              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                                setNewAlias(e.target.value)
-                              }
+                              onChange={(
+                                e: React.ChangeEvent<HTMLInputElement>
+                              ) => setNewAlias(e.target.value)}
                               placeholder="e.g., Personal Twitter, Business LinkedIn"
                               className="bg-neutral-900 border-neutral-700 text-white"
                             />
@@ -606,7 +610,7 @@ export default function SocialAccountsSettings({
                           }
                           className="border-red-500/50 text-red-400 hover:bg-red-500 hover:text-white"
                         >
-                          <X className="h-4 w-4" />
+                          <X className="h-5 w-5" />
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent className="bg-black border-neutral-800">
@@ -685,7 +689,7 @@ export default function SocialAccountsSettings({
               )}
             >
               <div className="w-12 h-12 bg-blue-500/20 rounded-full flex items-center justify-center mb-3">
-                <Plus className="h-6 w-6 text-blue-400" />
+                <Plus className="h-7 w-7 text-blue-400" />
               </div>
               <p className="font-medium text-white mb-1">Add Account</p>
               <p className="text-sm text-neutral-400">
@@ -698,7 +702,7 @@ export default function SocialAccountsSettings({
           {contentAccounts.length === 0 && (
             <div className="text-center py-12">
               <div className="w-16 h-16 bg-neutral-800 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Users className="h-8 w-8 text-neutral-500" />
+                <Users className="h-9 w-9 text-neutral-500" />
               </div>
               <p className="text-neutral-400 mb-4">
                 No social accounts connected yet.
@@ -707,7 +711,7 @@ export default function SocialAccountsSettings({
                 onClick={() => setShowAddAccountDialog(true)}
                 className="bg-blue-500 hover:bg-blue-600"
               >
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-5 w-5 mr-2" />
                 Connect Your First Account
               </Button>
             </div>
@@ -723,7 +727,7 @@ export default function SocialAccountsSettings({
         <DialogContent className="bg-black border-neutral-800 max-w-md">
           <DialogHeader>
             <DialogTitle className="text-white flex items-center">
-              <Plus className="h-5 w-5 mr-2" />
+              <Plus className="h-6 w-6 mr-2" />
               Connect Social Account
             </DialogTitle>
             <DialogDescription className="text-neutral-400">
@@ -746,11 +750,11 @@ export default function SocialAccountsSettings({
               >
                 <div
                   className={cn(
-                    "w-8 h-8 rounded-full flex items-center justify-center mr-3",
+                    "w-9 h-9 rounded-full flex items-center justify-center mr-3",
                     getProviderColor(provider)
                   )}
                 >
-                  {getProviderIcon(provider, "h-5 w-5 text-white")}
+                  {getProviderIcon(provider, "h-6 w-6 text-white")}
                 </div>
                 <div className="text-left">
                   <div className="font-medium">{info.name}</div>
