@@ -60,11 +60,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid file type" }, { status: 400 });
     }
 
-    // Validate file size (10MB limit)
-    const maxSize = 10 * 1024 * 1024; // 10MB
+    // Validate file size (10MB for images, 250MB for videos)
+    const isVideo = file.type.startsWith("video/");
+    const maxSize = isVideo ? 250 * 1024 * 1024 : 10 * 1024 * 1024; // 250MB for videos, 10MB for images
     if (file.size > maxSize) {
+      const maxSizeMB = isVideo ? 250 : 10;
       return NextResponse.json(
-        { error: "File too large. Maximum size is 10MB." },
+        { error: `File too large. Maximum size is ${maxSizeMB}MB.` },
         { status: 400 }
       );
     }

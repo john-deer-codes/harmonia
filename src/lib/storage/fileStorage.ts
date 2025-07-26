@@ -21,7 +21,8 @@ export class FileStorageError extends Error {
 export interface StorageConfig {
   basePath: string;
   allowedTypes: string[];
-  maxFileSize: number; // in bytes
+  maxImageFileSize: number; // in bytes
+  maxVideoFileSize: number; // in bytes
 }
 
 export class FileStorage {
@@ -59,9 +60,13 @@ export class FileStorage {
       );
     }
 
-    if (file.length > this.config.maxFileSize) {
+    const isVideo = mimeType.startsWith("video/");
+    const maxSize = isVideo
+      ? this.config.maxVideoFileSize
+      : this.config.maxImageFileSize;
+    if (file.length > maxSize) {
       throw new FileStorageError(
-        `File size exceeds maximum allowed size of ${this.config.maxFileSize} bytes`,
+        `File size exceeds maximum allowed size of ${maxSize} bytes`,
         "FILE_TOO_LARGE"
       );
     }
@@ -171,5 +176,6 @@ export const fileStorage = new FileStorage({
     "video/mp4",
     "video/quicktime",
   ],
-  maxFileSize: 5 * 1024 * 1024, // 5MB
+  maxImageFileSize: 10 * 1024 * 1024, // 10MB
+  maxVideoFileSize: 250 * 1024 * 1024, // 250MB
 });

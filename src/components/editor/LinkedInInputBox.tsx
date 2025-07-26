@@ -16,7 +16,13 @@ import {
 } from "lucide-react";
 import data from "@emoji-mart/data";
 import { init, SearchIndex } from "emoji-mart";
-import { LINKEDIN_CHARACTER_STANDARD_LIMIT, getPlatformMediaLimits } from "@/types/drafts";
+import {
+  LINKEDIN_CHARACTER_STANDARD_LIMIT,
+  getPlatformMediaLimits,
+  isValidLinkedInMedia,
+  LINKEDIN_MEDIA_LIMIT,
+} from "@/types/drafts";
+import { getMediaType } from "@/lib/storage/indexedDB";
 
 // Mock user data for LinkedIn
 interface User {
@@ -151,7 +157,7 @@ const LinkedInInputBox = forwardRef<HTMLTextAreaElement, LinkedInInputBoxProps>(
       // Emojis: just render as-is, since input will have unicode emoji
       let charCount = 0;
       let cutoffReached = false;
-      
+
       // Get platform-specific limits
       const mediaLimits = getPlatformMediaLimits(platform as any);
       const CUTOFF = Math.floor(mediaLimits.characterLimit * 0.7); // Show 70% of limit in preview
@@ -809,3 +815,40 @@ const LinkedInInputBox = forwardRef<HTMLTextAreaElement, LinkedInInputBoxProps>(
 LinkedInInputBox.displayName = "LinkedInInputBox";
 
 export default LinkedInInputBox;
+
+// Add this function to enforce LinkedIn media rules
+export async function enforceLinkedInMediaRules(
+  currentMediaIds: string[],
+  newFiles: File[]
+): Promise<boolean> {
+  // Fetch types for all current media
+  const existingTypes: { type: string }[] = [];
+  for (const id of currentMediaIds) {
+    if (id.startsWith("temp-")) continue;
+    const type = await getMediaType(id);
+    if (type) existingTypes.push({ type });
+  }
+  // Add new files' types
+  const allTypes = [
+    ...existingTypes,
+    ...newFiles.map((f) => ({ type: f.type })),
+  ];
+  // Validate using canonical function
+  if (!isValidLinkedInMedia(allTypes)) {
+    alert(
+      `LinkedIn allows either 1 video (no images) or up to 9 images (no videos) per post.`
+    );
+    return false;
+  }
+  // Also block if total images would exceed 9
+  const imagesCount = allTypes.filter((f) =>
+    f.type.startsWith("image/")
+  ).length;
+  if (imagesCount > LINKEDIN_MEDIA_LIMIT) {
+    alert(
+      `LinkedIn allows up to ${LINKEDIN_MEDIA_LIMIT} images per post. You tried to add too many images.`
+    );
+    return false;
+  }
+  return true;
+}

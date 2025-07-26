@@ -19,6 +19,9 @@ import {
   TaggedUser,
   ContentMetadata,
   getPlatformMediaLimits,
+  isValidTiktokMedia,
+  TIKTOK_IMAGE_LIMIT,
+  TIKTOK_VIDEO_LIMIT,
 } from "@/types/drafts";
 import MediaUpload from "./media/MediaUpload";
 import MediaPreview from "./media/MediaPreview";
@@ -45,11 +48,14 @@ import {
   getMediaFile,
   removeMediaFile,
   storeMediaFile,
+  getMediaType,
 } from "../../lib/storage/indexedDB";
 import { cn } from "@/lib/utils";
 import PublishingModal from "./PublishingModal";
 import TwitterInputBox from "./TwitterInputBox";
-import LinkedInInputBox from "./LinkedInInputBox";
+import LinkedInInputBox, {
+  enforceLinkedInMediaRules,
+} from "./LinkedInInputBox";
 import TiktokInputBox from "./TiktokInputBox";
 import SubmissionModal from "@/app/content/editor/SubmissionModal";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
@@ -129,6 +135,93 @@ const PLATFORM_CHARACTER_LIMITS: Record<
 interface UnifiedPostComposerProps {
   draftId: string | null;
   draftType: string | null;
+}
+
+// Add a type guard for mediaCount
+function hasMediaCount(obj: any): obj is { mediaCount: number } {
+  return obj && typeof obj.mediaCount === "number";
+}
+
+// Add a type guard for TikTok media limits
+function isTiktokMediaLimits(
+  obj: any
+): obj is { imageCount: number; videoCount: number } {
+  return (
+    obj &&
+    typeof obj.imageCount === "number" &&
+    typeof obj.videoCount === "number"
+  );
+}
+
+// Add a helper to get media types for TikTok
+async function getTiktokMediaTypes(
+  mediaIds: string[]
+): Promise<{ images: number; videos: number }> {
+  let images = 0;
+  let videos = 0;
+  for (const id of mediaIds) {
+    // getMediaFile returns base64, but we want the type, so fetch from IndexedDB directly
+    // We'll need to expose a getMediaMetaById in indexedDB.ts for this
+    // For now, fallback: if id starts with 'temp-', skip (not uploaded yet)
+    if (id.startsWith("temp-")) continue;
+    try {
+      // @ts-ignore: getMediaMetaById is not yet exported
+      const meta = await window.mediaStorage?.db?.mediaFiles.get(id);
+      if (meta && typeof meta.type === "string") {
+        if (meta.type.startsWith("image/")) images++;
+        else if (meta.type.startsWith("video/")) videos++;
+      }
+    } catch {}
+  }
+  return { images, videos };
+}
+
+// Generic media enforcement for platforms with special rules
+async function enforcePlatformMediaRules(
+  platform: string,
+  currentMedia: string[],
+  newFiles: File[]
+): Promise<{ valid: boolean; error?: string }> {
+  if (platform === "linkedIn") {
+    const valid = await enforceLinkedInMediaRules(currentMedia, newFiles);
+    if (!valid) {
+      return {
+        valid: false,
+        error: `LinkedIn allows either 1 video (no images) or up to 9 images (no videos) per post.`,
+      };
+    }
+    return { valid: true };
+  }
+  if (platform === "tiktok") {
+    // Fetch types for all current media
+    const existingTypes: { type: string }[] = [];
+    for (const id of currentMedia) {
+      if (id.startsWith("temp-")) continue;
+      const type = await getMediaType(id);
+      if (type) existingTypes.push({ type });
+    }
+    const allTypes = [
+      ...existingTypes,
+      ...newFiles.map((f) => ({ type: f.type })),
+    ];
+    if (!isValidTiktokMedia(allTypes)) {
+      return {
+        valid: false,
+        error: `TikTok allows either 1 video (no images) or up to 35 images (no videos) per post.`,
+      };
+    }
+    const imagesCount = allTypes.filter((f) =>
+      f.type.startsWith("image/")
+    ).length;
+    if (imagesCount > TIKTOK_IMAGE_LIMIT) {
+      return {
+        valid: false,
+        error: `TikTok allows up to ${TIKTOK_IMAGE_LIMIT} images per post. You tried to add too many images.`,
+      };
+    }
+    return { valid: true };
+  }
+  return { valid: true };
 }
 
 export default function PlayGround({
@@ -1236,7 +1329,26 @@ export default function PlayGround({
     const platform = draftType || "twitter";
     const mediaLimits = getPlatformMediaLimits(platform as any);
 
-    if (totalFiles > mediaLimits.mediaCount) {
+    // Unified media enforcement for platforms with special rules
+    const enforcement = await enforcePlatformMediaRules(
+      platform,
+      currentMedia,
+      files
+    );
+    if (!enforcement.valid) {
+      toast.error(
+        enforcement.error || "Invalid media selection for this platform."
+      );
+      return;
+    }
+
+    // Non-TikTok/LinkedIn platforms: use existing count-based limit
+    if (
+      platform !== "tiktok" &&
+      platform !== "linkedIn" &&
+      hasMediaCount(mediaLimits) &&
+      totalFiles > mediaLimits.mediaCount
+    ) {
       toast.error(
         `Maximum ${mediaLimits.mediaCount} media files per ${platform} post`
       );
@@ -1299,7 +1411,22 @@ export default function PlayGround({
             });
 
             if (!response.ok) {
-              throw new Error("Failed to upload media");
+              const uploadErrorData = await response
+                .json()
+                .catch(() => ({ error: "Unknown error" }));
+              console.error("Upload failed:", {
+                status: response.status,
+                error: uploadErrorData,
+                file: {
+                  name: file.name,
+                  type: file.type,
+                  size: file.size,
+                  sizeMB: (file.size / (1024 * 1024)).toFixed(2),
+                },
+              });
+              throw new Error(
+                `Upload failed: ${uploadErrorData.error || response.statusText}`
+              );
             }
 
             const data = await response.json();
@@ -1558,7 +1685,22 @@ export default function PlayGround({
         });
 
         if (!response.ok) {
-          throw new Error("Failed to upload media");
+          const retryErrorData = await response
+            .json()
+            .catch(() => ({ error: "Unknown error" }));
+          console.error("Upload failed:", {
+            status: response.status,
+            error: retryErrorData,
+            file: {
+              name: files[0].name,
+              type: files[0].type,
+              size: files[0].size,
+              sizeMB: (files[0].size / (1024 * 1024)).toFixed(2),
+            },
+          });
+          throw new Error(
+            `Upload failed: ${retryErrorData.error || response.statusText}`
+          );
         }
 
         const data = await response.json();
@@ -2136,6 +2278,31 @@ export default function PlayGround({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftType, currentPlatform, editedContent.posts]);
 
+  // Add TikTok media type state
+  const [tiktokMediaCounts, setTiktokMediaCounts] = useState<{
+    images: number;
+    videos: number;
+  }>({ images: 0, videos: 0 });
+
+  // Track TikTok media types when platform or media changes
+  useEffect(() => {
+    const updateTiktokCounts = async () => {
+      if ((draftType || currentPlatform) === "tiktok") {
+        const postsArr =
+          (editedContent.posts as Record<string, ContentPost[]>)[
+            draftType || currentPlatform || "tiktok"
+          ] || [];
+        // Only track for the currently edited post
+        const post = postsArr[currentlyEditedPost] || postsArr[0];
+        const mediaIds = post?.media?.mediaIds || [];
+        const counts = await getTiktokMediaTypes(mediaIds);
+        setTiktokMediaCounts(counts);
+      }
+    };
+    updateTiktokCounts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftType, currentPlatform, editedContent.posts, currentlyEditedPost]);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -2564,12 +2731,31 @@ export default function PlayGround({
                         const mediaLimits = getPlatformMediaLimits(
                           platform as any
                         );
-                        return (
-                          mediaLimits.mediaCount -
-                          (post.media?.mediaIds?.length || 0)
-                        );
+                        if (
+                          platform === "tiktok" &&
+                          isTiktokMediaLimits(mediaLimits)
+                        ) {
+                          // Use stateful counts
+                          const { images, videos } = tiktokMediaCounts;
+                          if (videos > 0) return 0; // Can't add more if a video is present
+                          if (images > 0) return TIKTOK_IMAGE_LIMIT - images; // Only images allowed
+                          return TIKTOK_IMAGE_LIMIT; // No media yet
+                        } else if (hasMediaCount(mediaLimits)) {
+                          return (
+                            mediaLimits.mediaCount -
+                            (post.media?.mediaIds?.length || 0)
+                          );
+                        } else {
+                          return 0;
+                        }
                       })()}
-                      disabled={activeTab !== "drafts"}
+                      disabled={
+                        activeTab !== "drafts" ||
+                        ((draftType || currentPlatform) === "tiktok" &&
+                          (tiktokMediaCounts.videos > 0 ||
+                            (tiktokMediaCounts.images > 0 &&
+                              tiktokMediaCounts.images >= TIKTOK_IMAGE_LIMIT)))
+                      }
                     />
 
                     {activeTab === "drafts" && (

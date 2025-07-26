@@ -266,8 +266,11 @@ export const LINKEDIN_CHARACTER_STANDARD_LIMIT = 3000; // LinkedIn default
 export const TWITTER_MEDIA_LIMIT = 4; // Twitter allows up to 4 media items per tweet
 export const INSTAGRAM_MEDIA_LIMIT = 10; // Instagram allows up to 10 media items per post
 export const FACEBOOK_MEDIA_LIMIT = 10; // Facebook allows up to 10 media items per post
-export const LINKEDIN_MEDIA_LIMIT = 9; // LinkedIn allows up to 9 media items per post
-export const TIKTOK_MEDIA_LIMIT = 1; // TikTok allows 1 video per post
+export const LINKEDIN_MEDIA_LIMIT = 9; // LinkedIn allows up to 9 images per post
+export const LINKEDIN_VIDEO_LIMIT = 1; // LinkedIn allows 1 video per post
+// TikTok: 1 video OR up to 35 images per post (2024/2025)
+export const TIKTOK_IMAGE_LIMIT = 35; // TikTok allows up to 35 images per carousel post
+export const TIKTOK_VIDEO_LIMIT = 1; // TikTok allows 1 video per post
 export const YOUTUBE_MEDIA_LIMIT = 1; // YouTube allows 1 video per post
 export const BLUESKY_MEDIA_LIMIT = 4; // Bluesky allows up to 4 media items per post
 export const MASTODON_MEDIA_LIMIT = 4; // Mastodon allows up to 4 media items per post
@@ -308,12 +311,14 @@ export const getPlatformMediaLimits = (platform: PlatformKey) => {
     },
     linkedIn: {
       mediaCount: LINKEDIN_MEDIA_LIMIT,
+      videoCount: LINKEDIN_VIDEO_LIMIT,
       mediaSize: LINKEDIN_MEDIA_SIZE_LIMIT,
       videoDuration: LINKEDIN_VIDEO_DURATION_LIMIT,
       characterLimit: LINKEDIN_CHARACTER_STANDARD_LIMIT,
     },
     tiktok: {
-      mediaCount: TIKTOK_MEDIA_LIMIT,
+      imageCount: TIKTOK_IMAGE_LIMIT,
+      videoCount: TIKTOK_VIDEO_LIMIT,
       mediaSize: TIKTOK_MEDIA_SIZE_LIMIT,
       videoDuration: TIKTOK_VIDEO_DURATION_LIMIT,
       characterLimit: TIKTOK_CHARACTER_STANDARD_LIMIT,
@@ -358,3 +363,31 @@ export const getPlatformMediaLimits = (platform: PlatformKey) => {
 
   return limits[platform] || limits.twitter; // Default to Twitter limits
 };
+
+// TikTok-specific media validation: either 1 video OR up to 35 images, not both
+export function isValidTiktokMedia(mediaFiles: { type: string }[]): boolean {
+  if (!mediaFiles || mediaFiles.length === 0) return true;
+  const images = mediaFiles.filter((f) => f.type.startsWith("image/"));
+  const videos = mediaFiles.filter((f) => f.type.startsWith("video/"));
+  if (videos.length > 0) {
+    // Only 1 video allowed, and no images
+    return videos.length === 1 && images.length === 0;
+  } else {
+    // Up to 35 images allowed, no videos
+    return images.length > 0 && images.length <= TIKTOK_IMAGE_LIMIT;
+  }
+}
+
+// LinkedIn-specific media validation: either 1 video OR up to 9 images, not both
+export function isValidLinkedInMedia(mediaFiles: { type: string }[]): boolean {
+  if (!mediaFiles || mediaFiles.length === 0) return true;
+  const images = mediaFiles.filter((f) => f.type.startsWith("image/"));
+  const videos = mediaFiles.filter((f) => f.type.startsWith("video/"));
+  if (videos.length > 0) {
+    // Only 1 video allowed, and no images
+    return videos.length === 1 && images.length === 0;
+  } else {
+    // Up to 9 images allowed, no videos
+    return images.length > 0 && images.length <= LINKEDIN_MEDIA_LIMIT;
+  }
+}

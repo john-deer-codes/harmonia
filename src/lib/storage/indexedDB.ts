@@ -181,6 +181,21 @@ class MediaStorageService {
     }
   }
 
+  async getMediaType(mediaId: string): Promise<string | null> {
+    if (!isBrowser) {
+      console.warn("[MediaStorage] Not in browser environment");
+      return Promise.resolve(null);
+    }
+    try {
+      const db = this.getDB();
+      const media = await db.mediaFiles.get(mediaId);
+      return media ? media.type : null;
+    } catch (error) {
+      console.error("[MediaStorage] Error in getMediaType:", error);
+      throw error;
+    }
+  }
+
   private fileToDataUrl(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -218,3 +233,4 @@ export const mediaStorage = new MediaStorageService();
 export const storeMediaFile = mediaStorage.storeMediaFile.bind(mediaStorage);
 export const getMediaFile = mediaStorage.getMediaFile.bind(mediaStorage);
 export const removeMediaFile = mediaStorage.removeMediaFile.bind(mediaStorage);
+export const getMediaType = mediaStorage.getMediaType.bind(mediaStorage);
