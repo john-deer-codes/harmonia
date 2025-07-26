@@ -36,6 +36,7 @@ export const TWITTER_SCOPES = [
   "offline.access",
   "like.read",
   "like.write",
+  "media.write",
 ];
 
 export type SubscriptionType = "Basic" | "Premium" | "PremiumPlus" | "None";

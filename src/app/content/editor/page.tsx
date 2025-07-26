@@ -443,7 +443,9 @@ function TwitterEditorContent() {
       });
       // 4. Merge, always include current team if available
       const mergedSelectedTeams = currentSelectedTeam
-        ? [...prevSelectedTeams, currentSelectedTeam]
+        ? [...prevSelectedTeams, 
+          currentSelectedTeam // TODO: commented out for now 
+        ]
         : prevSelectedTeams;
 
       // Build a valid Content object for publishing

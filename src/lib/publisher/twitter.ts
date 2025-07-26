@@ -70,30 +70,49 @@ export async function refreshTokenIfNeeded(
   const now = Date.now();
   const expiresAt = new Date(userTokens.expiresAt).getTime();
 
+  console.log("🔍 Token refresh debug:", {
+    hasAccessToken: !!userTokens.accessToken,
+    hasRefreshToken: !!userTokens.refreshToken,
+    expiresAt: userTokens.expiresAt,
+    expiresInMinutes: Math.floor((expiresAt - now) / (60 * 1000)),
+    needsRefresh: expiresAt - now < 5 * 60 * 1000,
+  });
+
   // If token expires within 5 minutes, refresh it
   if (expiresAt - now < 5 * 60 * 1000) {
-    const client = new TwitterApi({
-      clientId: process.env.TWITTER_CLIENT_ID!,
-      clientSecret: process.env.TWITTER_CLIENT_SECRET!,
-    });
-
-    const { accessToken, refreshToken, expiresIn } =
-      await client.refreshOAuth2Token(userTokens.refreshToken);
-
-    // Get the Twitter social account to update tokens
-    const twitterAccount = await getDefaultSocialAccount(
-      userTokens.userId,
-      "twitter"
-    );
-    if (twitterAccount) {
-      await updateSocialAccountTokens(twitterAccount.id, {
-        accessToken,
-        refreshToken,
-        expiresAt: new Date(Date.now() + expiresIn * 1000),
-      });
+    if (!userTokens.refreshToken) {
+      console.log("⚠️ No refresh token available, using current access token");
+      return userTokens.accessToken;
     }
 
-    return accessToken;
+    try {
+      const client = new TwitterApi({
+        clientId: process.env.TWITTER_CLIENT_ID!,
+        clientSecret: process.env.TWITTER_CLIENT_SECRET!,
+      });
+
+      const { accessToken, refreshToken, expiresIn } =
+        await client.refreshOAuth2Token(userTokens.refreshToken);
+
+      // Get the Twitter social account to update tokens
+      const twitterAccount = await getDefaultSocialAccount(
+        userTokens.userId,
+        "twitter"
+      );
+      if (twitterAccount) {
+        await updateSocialAccountTokens(twitterAccount.id, {
+          accessToken,
+          refreshToken,
+          expiresAt: new Date(Date.now() + expiresIn * 1000),
+        });
+      }
+
+      return accessToken;
+    } catch (refreshError) {
+      console.error("Error refreshing Twitter token:", refreshError);
+      console.log("⚠️ Using current access token despite refresh failure");
+      return userTokens.accessToken;
+    }
   }
 
   return userTokens.accessToken;
@@ -104,6 +123,10 @@ export async function getTwitterClient(
 ): Promise<TwitterApi> {
   try {
     const accessToken = await refreshTokenIfNeeded(userTokens);
+    console.log("🔍 Twitter auth debug:", {
+      hasAccessToken: !!accessToken,
+      tokenLength: accessToken?.length || 0,
+    });
     return new TwitterApi(accessToken);
   } catch (error) {
     console.error("Error creating Twitter client:", error);
@@ -132,14 +155,17 @@ export async function publishTweet(tweet: ScheduledTweet) {
           const fileExtension = mediaId.split(".").pop()?.toLowerCase() || "";
           const mimeType = getMimeType(fileExtension);
 
-          // Upload to Twitter
-          const mediaResponse = await client.v1.uploadMedia(mediaBuffer, {
-            mimeType: mimeType,
-          });
+          // Upload to Twitter using v2 API
+          const mediaResponse = await client.v2.uploadMedia(
+            mediaBuffer as Buffer,
+            {
+              media_type: mimeType as any,
+            }
+          );
 
           // Add alt text if available
           if (tweet.media?.descriptions?.[mediaId]) {
-            await client.v1.createMediaMetadata(mediaResponse, {
+            await client.v2.createMediaMetadata(mediaResponse, {
               alt_text: { text: tweet.media.descriptions[mediaId] },
             });
           }
@@ -197,7 +223,8 @@ export async function publishTweet(tweet: ScheduledTweet) {
 
 export async function publishThread(
   thread: ScheduledThread,
-  tweets: ScheduledTweet[]
+  tweets: ScheduledTweet[],
+  mediaContent?: { [postId: string]: string[] }
 ) {
   try {
     if (!thread.userTokens) {
@@ -217,34 +244,109 @@ export async function publishThread(
         // Upload media if present
         let mediaIds: string[] = [];
         if (tweet.media && tweet.media.mediaIds.length > 0) {
-          mediaIds = await Promise.all(
-            tweet.media.mediaIds.map(async (mediaId) => {
-              // Get media from fileStorage instead of IndexedDB
-              const mediaBuffer = await fileStorage.getFile(
-                tweet.userId,
-                mediaId
-              );
+          // Get media data from mediaContent instead of fileStorage
+          const mediaData = mediaContent?.[tweet.id] || [];
 
-              // Determine media type from file extension or stored metadata
-              const fileExtension =
-                mediaId.split(".").pop()?.toLowerCase() || "";
-              const mimeType = getMimeType(fileExtension);
+          if (mediaData.length === 0) {
+            console.log(`⚠️ No media data found for tweet: ${tweet.id}`);
+          } else {
+            // console.log(`🔍 Twitter media upload debug:`, {
+            //   tweetId: tweet.id,
+            //   mediaDataLength: mediaData.length,
+            //   mediaIds: tweet.media.mediaIds,
+            // });
 
-              // Upload to Twitter
-              const mediaResponse = await client.v1.uploadMedia(mediaBuffer, {
-                mimeType: mimeType,
-              });
+            mediaIds = await Promise.all(
+              tweet.media.mediaIds.map(async (mediaId, index) => {
+                const mediaDataItem = mediaData[index];
+                if (!mediaDataItem) {
+                  throw new Error(
+                    `No media data found for mediaId: ${mediaId}`
+                  );
+                }
 
-              // Add alt text if available
-              if (tweet.media?.descriptions?.[mediaId]) {
-                await client.v1.createMediaMetadata(mediaResponse, {
-                  alt_text: { text: tweet.media.descriptions[mediaId] },
-                });
-              }
+                // console.log(`🔍 Processing media ${index + 1}:`, {
+                //   mediaId,
+                //   dataLength: mediaDataItem.length,
+                //   startsWithData: mediaDataItem.startsWith("data:"),
+                // });
 
-              return mediaResponse;
-            })
-          );
+                // Remove data URL prefix if present
+                let cleanMediaData = mediaDataItem;
+                if (mediaDataItem.startsWith("data:")) {
+                  const commaIndex = mediaDataItem.indexOf(",");
+                  if (commaIndex !== -1) {
+                    cleanMediaData = mediaDataItem.substring(commaIndex + 1);
+                    // console.log(
+                    //   `🔍 Cleaned media data, removed data URL prefix`
+                    // );
+                  }
+                }
+
+                // Convert base64 to buffer
+                const mediaBuffer = Buffer.from(cleanMediaData, "base64");
+                // console.log(`🔍 Media buffer created:`, {
+                //   bufferLength: mediaBuffer.length,
+                //   bufferSizeKB: Math.round(mediaBuffer.length / 1024),
+                // });
+
+                // Determine media type from data URL or default to jpeg
+                let mimeType = "image/jpeg";
+                if (mediaDataItem.startsWith("data:")) {
+                  const mimeMatch = mediaDataItem.match(/data:([^;]+);/);
+                  if (mimeMatch) {
+                    mimeType = mimeMatch[1];
+                  }
+                }
+                // console.log(`🔍 Determined MIME type: ${mimeType}`);
+
+                try {
+                  // Upload to Twitter
+                  // console.log(`🔍 Uploading media to Twitter...`);
+                  // console.log(`🔍 Using client:`, {
+                  //   hasClient: !!client,
+                  //   hasV1: !!client.v1,
+                  //   hasV2: !!client.v2,
+                  // });
+
+                  // Twitter API v2 media upload using the v2 endpoint
+                  const mediaResponse = await client.v2.uploadMedia(
+                    mediaBuffer as Buffer,
+                    {
+                      media_type: mimeType as any,
+                    }
+                  );
+                  // console.log(`🔍 Media uploaded successfully:`, {
+                  //   mediaId: mediaResponse,
+                  // });
+
+                  // Add alt text if available using v2 API
+                  if (tweet.media?.descriptions?.[mediaId]) {
+                    await client.v2.createMediaMetadata(mediaResponse, {
+                      alt_text: { text: tweet.media.descriptions[mediaId] },
+                    });
+                    // console.log(`🔍 Alt text added for media`);
+                  }
+
+                  return mediaResponse;
+                } catch (uploadError) {
+                  console.error(`🔍 Media upload failed:`, uploadError);
+                  console.dir(uploadError, { depth: null });
+
+                  // Try to get more details about the error
+                  if (
+                    uploadError &&
+                    typeof uploadError === "object" &&
+                    "data" in uploadError
+                  ) {
+                    console.error(`🔍 Error data:`, uploadError.data);
+                  }
+
+                  throw uploadError;
+                }
+              })
+            );
+          }
         }
 
         // Prepare tagged users if available
@@ -260,6 +362,16 @@ export async function publishThread(
             }
           }
         }
+
+        // Debug the tweet content and media
+        // console.log("🔍 Twitter debug:", {
+        //   content: tweet.content,
+        //   contentLength: tweet.content.length,
+        //   hasMedia: mediaIds.length > 0,
+        //   mediaCount: mediaIds.length,
+        //   hasReply: !!previousTweetId,
+        //   replyToId: previousTweetId,
+        // });
 
         // Post tweet
         const response = await v2Client.tweet(tweet.content, {

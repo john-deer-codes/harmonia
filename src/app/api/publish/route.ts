@@ -22,23 +22,26 @@ function getUserTokens(
 ): TokenData {
   // Check if team is owned
   const ownedTeam = ownedTeams.find((t) => t.id === teamId);
+
   if (ownedTeam) {
     const ownerTeam = userSocialAccounts
       .flatMap((sa) => sa.owned_teams)
       .find((t) => t.id === teamId);
+
     if (!ownerTeam || !ownerTeam.owner) {
       throw new Error("No owner social account found for owned team");
     }
-    if (
-      !ownerTeam.owner.accessToken ||
-      !ownerTeam.owner.refreshToken ||
-      !ownerTeam.owner.expiresAt
-    ) {
+    if (!ownerTeam.owner.accessToken || !ownerTeam.owner.expiresAt) {
       throw new Error("Missing credentials for owned team publishing");
+    }
+
+    // LinkedIn doesn't always provide refresh tokens, so make it optional
+    if (!ownerTeam.owner.refreshToken) {
+      console.log("Warning: No refresh token found for team", teamId);
     }
     return {
       accessToken: ownerTeam.owner.accessToken,
-      refreshToken: ownerTeam.owner.refreshToken,
+      refreshToken: ownerTeam.owner.refreshToken || null,
       expiresAt:
         ownerTeam.owner.expiresAt instanceof Date
           ? ownerTeam.owner.expiresAt.toISOString()
@@ -57,16 +60,20 @@ function getUserTokens(
     if (!socialAccount) {
       throw new Error("No social account found for non-owned team");
     }
-    if (
-      !socialAccount.accessToken ||
-      !socialAccount.refreshToken ||
-      !socialAccount.expiresAt
-    ) {
+    if (!socialAccount.accessToken || !socialAccount.expiresAt) {
       throw new Error("Missing credentials for non-owned team publishing");
+    }
+
+    // LinkedIn doesn't always provide refresh tokens, so make it optional
+    if (!socialAccount.refreshToken) {
+      console.log(
+        "Warning: No refresh token found for social account",
+        socialAccount.id
+      );
     }
     return {
       accessToken: socialAccount.accessToken,
-      refreshToken: socialAccount.refreshToken,
+      refreshToken: socialAccount.refreshToken || null,
       expiresAt:
         socialAccount.expiresAt instanceof Date
           ? socialAccount.expiresAt.toISOString()
@@ -90,15 +97,21 @@ export async function POST(request: NextRequest) {
     }
     // 2. Parse request body and extract content
     const data = await request.json();
-    console.dir(data, { depth: null });
+    // console.dir(data, { depth: null });
 
     const {
       content,
-      mediaContent,
     }: {
-      content: Content;
-      mediaContent: { [postId: string]: string[] } | undefined;
+      content: Content & { mediaContent?: { [postId: string]: string[] } };
     } = data;
+
+    const mediaContent = content.mediaContent;
+
+    // console.log("🔍 Route debug:", {
+    //   hasMediaContent: !!mediaContent,
+    //   mediaContentKeys: mediaContent ? Object.keys(mediaContent) : [],
+    //   mediaContentType: typeof mediaContent,
+    // });
 
     // 3. Extract selected teams/platforms from content metadata
     const selectedTeams: SelectedTeam[] =
@@ -130,6 +143,8 @@ export async function POST(request: NextRequest) {
         },
       },
     });
+
+    // Get all teams that the user's social accounts own
     const ownedTeamIds = new Set(
       userSocialAccounts.flatMap((sa: { owned_teams: { id: string }[] }) =>
         sa.owned_teams.map((team) => team.id)
@@ -236,7 +251,11 @@ export async function POST(request: NextRequest) {
               twitterContent,
               userTokens
             );
-            const publishResult = await publishThread(thread, tweets);
+            const publishResult = await publishThread(
+              thread,
+              tweets,
+              mediaContent
+            );
             result = { success: true, publishResult };
             break;
           }
@@ -253,6 +272,10 @@ export async function POST(request: NextRequest) {
               teamId: team.id,
               socialAccountId: content.socialAccountId,
             };
+            console.log("🔍 Route LinkedIn call:", {
+              hasMediaContent: !!mediaContent,
+              mediaContentKeys: mediaContent ? Object.keys(mediaContent) : [],
+            });
             result = await publishLinkedInContent(
               linkedInContent,
               userTokens,
@@ -294,8 +317,6 @@ export async function POST(request: NextRequest) {
       }
       return { platform: team.platform, teamId: team.id, result };
     });
-
-    return;
 
     // 5. Wait for all publish operations to complete (fail-fast)
     let results;
