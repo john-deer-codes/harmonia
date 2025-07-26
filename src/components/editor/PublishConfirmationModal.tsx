@@ -38,12 +38,13 @@ import {
   TIKTOK_CHARACTER_STANDARD_LIMIT,
 } from "@/types/drafts";
 import type { PlatformKey } from "@/types/drafts";
+import { useDraftStorage } from "@/hooks/useDraftStorage";
+import { useEditor } from "./context/Editor";
 
 interface PublishConfirmationModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: () => void;
-  content: Content;
   platform: string;
   isLoading?: boolean;
   teamId?: string; // Add team context
@@ -54,24 +55,50 @@ export default function PublishConfirmationModal({
   isOpen,
   onClose,
   onConfirm,
-  content,
   platform,
   isLoading = false,
   teamId,
   saveContent,
 }: PublishConfirmationModalProps) {
+  const { editorState } = useEditor();
+  const { getContent } = useDraftStorage();
+
+  // Get real-time content from storage
+  const [realTimeContent, setRealTimeContent] = useState<Content | null>(null);
+
+  // Fetch latest content when modal opens or draft changes
+  useEffect(() => {
+    if (isOpen && editorState.selectedDraftId) {
+      const fetchLatestContent = async () => {
+        try {
+          const latestContent = await getContent(editorState.selectedDraftId!);
+          if (latestContent) {
+            setRealTimeContent(latestContent);
+          }
+        } catch (error) {
+          console.error("Failed to fetch latest content:", error);
+        }
+      };
+
+      fetchLatestContent();
+    }
+  }, [isOpen, editorState.selectedDraftId, getContent]);
+
+  // Use real-time content
+  const currentContent = realTimeContent;
+
   const now = new Date();
   const posts: ContentPost[] =
-    (content.posts as Record<string, ContentPost[]>)[platform] ?? [];
+    (currentContent?.posts as Record<string, ContentPost[]>)?.[platform] ?? [];
   const isThread = posts.length > 1;
 
   // Local state to track the current draft (for cache invalidation)
-  const [localDraft, setLocalDraft] = useState(content);
+  const [localDraft, setLocalDraft] = useState(currentContent);
 
-  // Update local draft when prop changes
+  // Update local draft when content changes
   useEffect(() => {
-    setLocalDraft(content);
-  }, [content]);
+    setLocalDraft(currentContent);
+  }, [currentContent]);
 
   // Callback to update local draft state when sub-modals save changes
   const handleDraftUpdate = (updatedDraft: any) => {
@@ -217,7 +244,18 @@ export default function PublishConfirmationModal({
     if (!localDraft?.posts)
       return [] as { platform: PlatformKey; posts: ContentPost[] }[];
     return Object.entries(localDraft.posts)
-      .filter(([, posts]) => Array.isArray(posts) && posts.length > 0)
+      .filter(([, posts]) => {
+        // Check if posts array exists and has content
+        if (!Array.isArray(posts) || posts.length === 0) return false;
+
+        // Check if any post has content (text or media)
+        return posts.some((post: ContentPost) => {
+          const hasText = post.content && post.content.trim().length > 0;
+          const hasMedia =
+            post.media?.mediaIds && post.media.mediaIds.length > 0;
+          return hasText || hasMedia;
+        });
+      })
       .map(([platform, posts]) => ({
         platform: platform as PlatformKey,
         posts: posts as ContentPost[],

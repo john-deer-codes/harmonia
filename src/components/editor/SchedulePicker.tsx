@@ -47,6 +47,8 @@ import { Calendar } from "@/components/ui/calendar";
 import CrossPostingModal from "./CrossPostingModal";
 import StaggeredPostingModal from "./StaggeredPostingModal";
 import AutoRTModal from "./AutoRtSettings";
+import { useEditor } from "./context/Editor";
+import { useDraftStorage } from "@/hooks/useDraftStorage";
 
 interface SchedulePickerModalProps {
   isOpen: boolean;
@@ -63,7 +65,6 @@ interface SchedulePickerModalProps {
   ) => void;
   teamId?: string; // Make team context available
   socialAccountId?: string; // Current social account context
-  currentDraft?: Content; // Current draft to get metadata and save settings
   saveContent?: (content: any, immediate?: boolean) => Promise<void>; // Save function from useDraftStorage
 }
 
@@ -159,8 +160,6 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
   );
 };
 
-
-
 const quickOptions = [
   {
     label: "Next available",
@@ -199,9 +198,35 @@ export default function SchedulePickerModal({
   onSchedule,
   teamId,
   socialAccountId,
-  currentDraft,
   saveContent,
 }: SchedulePickerModalProps) {
+  const { editorState } = useEditor();
+  const { getContent } = useDraftStorage();
+
+  // Get real-time content from storage
+  const [realTimeContent, setRealTimeContent] = useState<Content | null>(null);
+
+  // Fetch latest content when modal opens or draft changes
+  useEffect(() => {
+    if (isOpen && editorState.selectedDraftId) {
+      const fetchLatestContent = async () => {
+        try {
+          const latestContent = await getContent(editorState.selectedDraftId!);
+          if (latestContent) {
+            setRealTimeContent(latestContent);
+          }
+        } catch (error) {
+          console.error("Failed to fetch latest content:", error);
+        }
+      };
+
+      fetchLatestContent();
+    }
+  }, [isOpen, editorState.selectedDraftId, getContent]);
+
+  // Use real-time content
+  const currentContent = realTimeContent;
+
   const [customTimeInput, setCustomTimeInput] = useState("");
   const [customTimeError, setCustomTimeError] = useState("");
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -215,12 +240,12 @@ export default function SchedulePickerModal({
   const [currentTeamId, setCurrentTeamId] = useState<string | null>(null);
 
   // Local state to track the current draft (for cache invalidation)
-  const [localDraft, setLocalDraft] = useState(currentDraft);
+  const [localDraft, setLocalDraft] = useState(currentContent);
 
-  // Update local draft when prop changes
+  // Update local draft when content changes
   useEffect(() => {
-    setLocalDraft(currentDraft);
-  }, [currentDraft]);
+    setLocalDraft(currentContent);
+  }, [currentContent]);
 
   // Callback to update local draft state when sub-modals save changes
   const handleDraftUpdate = (updatedDraft: any) => {

@@ -295,7 +295,7 @@ export async function POST(request: NextRequest) {
       return { platform: team.platform, teamId: team.id, result };
     });
 
-    // return;
+    return;
 
     // 5. Wait for all publish operations to complete (fail-fast)
     let results;

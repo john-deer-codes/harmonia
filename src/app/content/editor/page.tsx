@@ -1567,7 +1567,6 @@ function TwitterEditorContent() {
             socialAccountId={
               currentDraft?.socialAccountId || getCurrentSocialAccount?.()?.id
             }
-            currentDraft={currentDraft}
             saveContent={saveDraftAndRefresh}
           />
 
@@ -1577,12 +1576,6 @@ function TwitterEditorContent() {
             isOpen={showPublishConfirmation}
             onClose={() => setShowPublishConfirmation(false)}
             onConfirm={handleConfirmPublish}
-            content={
-              currentDraft ??
-              ({
-                posts: {},
-              } as Content)
-            }
             isLoading={publishingStatus === "publishing"}
             platform={editorState.selectedDraftType || "twitter"}
             teamId={currentTeamId || undefined}
