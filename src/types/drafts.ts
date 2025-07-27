@@ -276,28 +276,26 @@ export const BLUESKY_MEDIA_LIMIT = 4; // Bluesky allows up to 4 media items per 
 export const MASTODON_MEDIA_LIMIT = 4; // Mastodon allows up to 4 media items per post
 export const THREADS_MEDIA_LIMIT = 10; // Threads allows up to 10 media items per post
 
-// Media file size limits (in MB)
-export const TWITTER_MEDIA_SIZE_LIMIT = 5; // 5MB per media file
-export const TWITTER_EXTENDED_MEDIA_SIZE_LIMIT = 1000 * 8; // 8GB per media file
-export const INSTAGRAM_MEDIA_SIZE_LIMIT = 8; // 8MB per media file
-export const FACEBOOK_MEDIA_SIZE_LIMIT = 4; // 4MB per media file
-export const LINKEDIN_MEDIA_SIZE_LIMIT = 5; // 5MB per media file
-export const TIKTOK_MEDIA_SIZE_LIMIT = 287; // 287MB per video file
-export const YOUTUBE_MEDIA_SIZE_LIMIT = 128; // 128GB per video file
-export const BLUESKY_MEDIA_SIZE_LIMIT = 5; // 5MB per media file
-export const MASTODON_MEDIA_SIZE_LIMIT = 40; // 40MB per media file
-export const THREADS_MEDIA_SIZE_LIMIT = 8; // 8MB per media file
+// Media size limits (in bytes)
+export const TWITTER_MEDIA_SIZE_LIMIT = 5 * 1024 * 1024; // 5MB per media file
+export const LINKEDIN_MEDIA_SIZE_LIMIT = 200 * 1024 * 1024; // 200MB per media file
+export const INSTAGRAM_MEDIA_SIZE_LIMIT = 100 * 1024 * 1024; // 100MB per media file
+export const FACEBOOK_MEDIA_SIZE_LIMIT = 100 * 1024 * 1024; // 100MB per media file
+export const YOUTUBE_MEDIA_SIZE_LIMIT = 256 * 1024 * 1024; // 256MB per media file
+export const BLUESKY_MEDIA_SIZE_LIMIT = 5 * 1024 * 1024; // 5MB per media file
+export const MASTODON_MEDIA_SIZE_LIMIT = 40 * 1024 * 1024; // 40MB per media file
+export const TIKTOK_MEDIA_SIZE_LIMIT = 287 * 1024 * 1024; // 287MB per video file
+export const THREADS_MEDIA_SIZE_LIMIT = 8 * 1024 * 1024; // 8MB per media file
 
 // Video duration limits (in seconds)
 export const TWITTER_VIDEO_DURATION_LIMIT = 140; // 2 minutes 20 seconds
-export const TWITTER_EXTENDED_VIDEO_DURATION_LIMIT = 120 * 60; // 2 hrs
-export const INSTAGRAM_VIDEO_DURATION_LIMIT = 60; // 1 minute for feed posts
-export const FACEBOOK_VIDEO_DURATION_LIMIT = 240; // 4 minutes
 export const LINKEDIN_VIDEO_DURATION_LIMIT = 600; // 10 minutes
-export const TIKTOK_VIDEO_DURATION_LIMIT = 180; // 3 minutes
+export const INSTAGRAM_VIDEO_DURATION_LIMIT = 60; // 1 minute
+export const FACEBOOK_VIDEO_DURATION_LIMIT = 240; // 4 minutes
 export const YOUTUBE_VIDEO_DURATION_LIMIT = 43200; // 12 hours
-export const BLUESKY_VIDEO_DURATION_LIMIT = 140; // 2 minutes 20 seconds
+export const BLUESKY_VIDEO_DURATION_LIMIT = 300; // 5 minutes
 export const MASTODON_VIDEO_DURATION_LIMIT = 300; // 5 minutes
+export const TIKTOK_VIDEO_DURATION_LIMIT = 600; // 10 minutes (API maximum)
 export const THREADS_VIDEO_DURATION_LIMIT = 60; // 1 minute
 
 // Helper function to get platform-specific media limits
