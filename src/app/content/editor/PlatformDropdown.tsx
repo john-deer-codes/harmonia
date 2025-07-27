@@ -1,4 +1,5 @@
 import { useEditor } from "@/components/editor/context/Editor";
+import { useUserAccount } from "@/components/editor/context/account";
 import {
   IconBrandX,
   IconBrandLinkedin,
@@ -10,6 +11,7 @@ import { useState, useEffect, useRef } from "react";
 const PlatformDropdown = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { editorState, setDraftType, selectedDraftType } = useEditor();
+  const { selectedTeamId, getTeamSocialAccount } = useUserAccount();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown when clicking outside
@@ -50,9 +52,41 @@ const PlatformDropdown = () => {
     },
   ];
 
+  // Get the current team's social account provider to determine default platform
+  const getCurrentTeamProvider = () => {
+    if (!selectedTeamId) {
+      return "twitter"; // fallback to twitter if no team selected
+    }
+
+    const teamSocialAccount = getTeamSocialAccount(selectedTeamId);
+
+    if (!teamSocialAccount) {
+      return "twitter"; // fallback to twitter if no social account
+    }
+
+    // Map provider to platform ID (handle case variations)
+    const provider = teamSocialAccount.provider.toLowerCase();
+    let result = "twitter"; // default fallback
+
+    if (provider === "twitter") {
+      result = "twitter";
+    } else if (provider === "linkedin") {
+      result = "linkedIn";
+    } else if (provider === "tiktok") {
+      result = "tiktok";
+    }
+    return result;
+  };
+
+  // Use current team's provider as default if no draft type is selected
+  const defaultPlatform = getCurrentTeamProvider();
+
   const selectedPlatform =
     platforms.find((p) => p.id === editorState.selectedDraftType) ||
+    platforms.find((p) => p.id === defaultPlatform) ||
     platforms[0];
+
+  console.log("🔍 PlatformDropdown - selectedPlatform:", selectedPlatform);
 
   return (
     <div className="relative" ref={dropdownRef}>

@@ -170,16 +170,20 @@ function TwitterEditorContent() {
 
   // Update previewDraft when selectedDraftId changes
   useEffect(() => {
-    const draft = editorState.selectedDraftId
-      ? getDraftById(editorState.selectedDraftId, "content")
-      : null;
+    const loadDraft = async () => {
+      if (editorState.selectedDraftId) {
+        const draft = await getDraftById(
+          editorState.selectedDraftId,
+          "content"
+        );
+        setCurrentDraft(draft);
+      } else {
+        setCurrentDraft(null);
+      }
+    };
 
-    if (draft instanceof Promise) {
-      draft.then(setCurrentDraft);
-    } else {
-      setCurrentDraft(draft);
-    }
-  }, [editorState.selectedDraftId]);
+    loadDraft();
+  }, [editorState.selectedDraftId, getDraftById]);
 
   // Callback to refresh currentDraft when changes are saved
   const refreshCurrentDraft = useCallback(async () => {

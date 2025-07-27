@@ -67,11 +67,57 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
   const [isLoadingPreferences, setIsLoadingPreferences] = useState(true);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
 
+  const {
+    selectedTeamId,
+    setSelectedTeamId,
+    isTeamAdmin: checkIsTeamAdmin,
+    getTeamSocialAccount,
+    getCurrentSocialAccount,
+  } = useUserAccount();
+
+  // Get the current team's social account provider to determine default platform
+  const getCurrentTeamProvider = useCallback(() => {
+    if (!selectedTeamId) {
+      return "twitter"; // fallback to twitter if no team selected
+    }
+
+    const teamSocialAccount = getTeamSocialAccount(selectedTeamId);
+
+    if (!teamSocialAccount) {
+      return "twitter"; // fallback to twitter if no social account
+    }
+
+    // Map provider to platform ID (handle case variations)
+    const provider = teamSocialAccount.provider.toLowerCase();
+    let result: PlatformKey = "twitter"; // default fallback
+
+    if (provider === "twitter") {
+      result = "twitter";
+    } else if (provider === "linkedin") {
+      result = "linkedIn";
+    } else if (provider === "tiktok") {
+      result = "tiktok";
+    }
+
+    return result;
+  }, [selectedTeamId, getTeamSocialAccount]);
+
   const [editorState, setEditorState] = useState<EditorState>({
     isVisible: false,
     selectedDraftId: null,
-    selectedDraftType: "twitter",
+    selectedDraftType: "twitter", // This will be updated in useEffect
   });
+
+  // Update the default draft type when team changes
+  useEffect(() => {
+    const defaultPlatform = getCurrentTeamProvider();
+
+    setEditorState((prev) => ({
+      ...prev,
+      selectedDraftType: defaultPlatform,
+    }));
+  }, [getCurrentTeamProvider]);
+
   const setDraftType = useCallback((type: PlatformKey) => {
     setEditorState((prev) => ({ ...prev, selectedDraftType: type }));
   }, []);
@@ -86,15 +132,6 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     refresh: refreshStorage,
     saveUserDetails,
   } = useDraftStorage();
-
-  const {
-    selectedTeamId,
-    setSelectedTeamId,
-    isTeamAdmin: checkIsTeamAdmin,
-  } = useUserAccount();
-
-  // Get current social account for content creation
-  const { getCurrentSocialAccount } = useUserAccount();
 
   // Load user preferences on mount
   useEffect(() => {
@@ -173,7 +210,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
 
   const showEditor = useCallback(
     async (draftId?: string, platform?: PlatformKey) => {
-      const selectedPlatform = platform || "twitter";
+      const selectedPlatform = platform || getCurrentTeamProvider();
       if (activeTab === "scheduled" || activeTab === "published") {
         if (draftId) {
           setEditorState({
@@ -265,16 +302,18 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
       mapTabToTweetStatus,
       saveContent,
       getCurrentSocialAccount,
+      getCurrentTeamProvider,
     ]
   );
 
   const hideEditor = useCallback(() => {
+    const defaultPlatform = getCurrentTeamProvider();
     setEditorState({
       isVisible: false,
       selectedDraftId: null,
-      selectedDraftType: "twitter",
+      selectedDraftType: defaultPlatform,
     });
-  }, []);
+  }, [getCurrentTeamProvider]);
 
   // ================== Data Loading ==================
 
@@ -419,14 +458,15 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
       activeTab !== "scheduled" &&
       activeTab !== "published"
     ) {
+      const defaultPlatform = getCurrentTeamProvider();
       setEditorState({
         isVisible: false,
         selectedDraftId: null,
-        selectedDraftType: "twitter",
+        selectedDraftType: defaultPlatform,
       });
     }
     // Otherwise, do not reset the platform when opening a draft
-  }, [activeTab]);
+  }, [activeTab, getCurrentTeamProvider]);
 
   // Hide metadata tab if editor is not visible
   useEffect(() => {

@@ -266,6 +266,34 @@ export default function PlayGround({
     getCurrentSubscriptionType = () => "None",
   } = useUserAccount();
 
+  // Get the current team's social account provider to determine default platform
+  const getCurrentTeamProvider = useCallback(() => {
+    if (!selectedTeamId) return "twitter"; // fallback to twitter if no team selected
+
+    if (socialAccountTeamMemberships) {
+      for (const membership of socialAccountTeamMemberships) {
+        const team = membership.teams.find((t) => t.id === selectedTeamId);
+        if (team) {
+          // Map provider to platform ID (handle case variations)
+          const provider = membership.socialAccount.provider.toLowerCase();
+          let result = "twitter"; // default fallback
+
+          if (provider === "twitter") {
+            result = "twitter";
+          } else if (provider === "linkedin") {
+            result = "linkedIn";
+          } else if (provider === "tiktok") {
+            result = "tiktok";
+          }
+
+          return result;
+        }
+      }
+    }
+
+    return "twitter"; // fallback to twitter if no social account found
+  }, [selectedTeamId, socialAccountTeamMemberships]);
+
   // Use our new storage hook
   const { syncStatus, triggerSync, forceSyncItem } = useDraftStorage();
 
@@ -646,7 +674,7 @@ export default function PlayGround({
             id: draftId,
             socialAccountId,
             posts: {
-              [draftType || "twitter"]: [
+              [draftType || getCurrentTeamProvider()]: [
                 {
                   id: `post-${uuidv4()}`,
                   content: "",
@@ -740,6 +768,7 @@ export default function PlayGround({
     saveDraft,
     getCurrentSocialAccount,
     draftType,
+    getCurrentTeamProvider,
   ]);
 
   // Adjust textarea heights when content changes

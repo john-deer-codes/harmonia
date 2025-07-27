@@ -280,15 +280,15 @@ export function useDraftStorage(): UseDraftStorageReturn {
     setPagination((prev) => ({ ...prev, isLoading: true }));
 
     try {
-      console.log("🔍 Loading more content, current count:", contents.length);
+      // console.log("🔍 Loading more content, current count:", contents.length);
 
       const result = await loadMoreDrafts(contents.length, teamFilter);
 
-      console.log("🔍 LoadMore result:", {
-        newContentCount: result.content.length,
-        hasMore: result.hasMore,
-        total: result.total,
-      });
+      // console.log("🔍 LoadMore result:", {
+      //   newContentCount: result.content.length,
+      //   hasMore: result.hasMore,
+      //   total: result.total,
+      // });
 
       // The content is already saved to storage in loadMoreDrafts
       // So we just need to reload from storage to get the updated list

@@ -755,18 +755,32 @@ export function UserAccountProvider({
       if (
         !userAccount.socialAccountTeamMemberships ||
         !userAccount.socialAccounts
-      )
+      ) {
         return false;
-      const userSocialAccountIds = userAccount.socialAccounts
-        .filter((account) => account.provider !== "google")
-        .map((account) => account.id);
-      if (userSocialAccountIds.length === 0) return false;
+      }
+
+      // A team is "personal" only if it's the user's own personal team
+      // This should be determined by checking if the team represents the user's own account
+      // rather than just checking if they own one of the social accounts
+
+      // For now, let's be more conservative and only consider it personal if:
+      // 1. The team has no ownerSocialAccount (indicating it's a personal team)
+      // 2. OR if we have a specific way to identify personal teams
+
       for (const membership of userAccount.socialAccountTeamMemberships) {
         const team = membership.teams.find((t) => t.id === teamId);
-        if (team && team.ownerSocialAccount) {
-          return userSocialAccountIds.includes(team.ownerSocialAccount.id);
+        if (team) {
+          // If the team has no ownerSocialAccount, it's likely a personal team
+          if (!team.ownerSocialAccount) {
+            return true;
+          }
+
+          // For now, let's be conservative and not treat teams with ownerSocialAccount as personal
+          // This prevents the issue where any team where the user owns a social account is treated as personal
+          return false;
         }
       }
+
       return false;
     },
     [userAccount.socialAccountTeamMemberships, userAccount.socialAccounts]
@@ -776,7 +790,8 @@ export function UserAccountProvider({
   const getTeamSocialAccount = useCallback(
     (teamId: string) => {
       if (isPersonalTeam(teamId)) {
-        return getCurrentSocialAccount?.();
+        const currentSocialAccount = getCurrentSocialAccount?.();
+        return currentSocialAccount;
       }
       if (userAccount.socialAccountTeamMemberships) {
         for (const membership of userAccount.socialAccountTeamMemberships) {
