@@ -293,6 +293,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // console.log("socialAccountid", socialAccountId);
+    // console.log("teamId", teamId);
+
     // If teamId is provided, verify user has access to that team
     if (teamId) {
       const teamMembership = await prismaDb.team_members.findFirst({
@@ -301,6 +304,8 @@ export async function POST(req: NextRequest) {
           socialAccountId,
         },
       });
+
+      // console.log("teamMembership", teamMembership);
 
       if (!teamMembership) {
         console.log("You don't have access to this team");

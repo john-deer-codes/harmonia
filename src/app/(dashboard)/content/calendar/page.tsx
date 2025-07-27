@@ -134,7 +134,6 @@ export default function CalendarPage() {
             darkMode={darkMode}
           />
         )}
-        <Toaster position="bottom-right" />
       </div>
     </KeyboardProvider>
   );

@@ -34,11 +34,9 @@ function AuthError() {
           <p className="text-gray-600 mb-4">
             {error === "InitiationFailed"
               ? "Failed to start authentication process"
-              : error === "OAuth1Failed"
-              ? "Failed to complete first authentication step"
               : error === "OAuth2Failed"
-              ? "Failed to complete final authentication step"
-              : "An unknown error occurred"}
+                ? "Failed to complete authentication step"
+                : "An unknown error occurred"}
           </p>
           {message && (
             <div className="mt-2 p-3 bg-gray-100 rounded text-sm text-gray-700 break-all">

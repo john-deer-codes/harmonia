@@ -70,13 +70,13 @@ export async function refreshTokenIfNeeded(
   const now = Date.now();
   const expiresAt = new Date(userTokens.expiresAt).getTime();
 
-  console.log("🔍 Token refresh debug:", {
-    hasAccessToken: !!userTokens.accessToken,
-    hasRefreshToken: !!userTokens.refreshToken,
-    expiresAt: userTokens.expiresAt,
-    expiresInMinutes: Math.floor((expiresAt - now) / (60 * 1000)),
-    needsRefresh: expiresAt - now < 5 * 60 * 1000,
-  });
+  // console.log("🔍 Token refresh debug:", {
+  //   hasAccessToken: !!userTokens.accessToken,
+  //   hasRefreshToken: !!userTokens.refreshToken,
+  //   expiresAt: userTokens.expiresAt,
+  //   expiresInMinutes: Math.floor((expiresAt - now) / (60 * 1000)),
+  //   needsRefresh: expiresAt - now < 5 * 60 * 1000,
+  // });
 
   // If token expires within 5 minutes, refresh it
   if (expiresAt - now < 5 * 60 * 1000) {
@@ -123,10 +123,10 @@ export async function getTwitterClient(
 ): Promise<TwitterApi> {
   try {
     const accessToken = await refreshTokenIfNeeded(userTokens);
-    console.log("🔍 Twitter auth debug:", {
-      hasAccessToken: !!accessToken,
-      tokenLength: accessToken?.length || 0,
-    });
+    // console.log("🔍 Twitter auth debug:", {
+    //   hasAccessToken: !!accessToken,
+    //   tokenLength: accessToken?.length || 0,
+    // });
     return new TwitterApi(accessToken);
   } catch (error) {
     console.error("Error creating Twitter client:", error);

@@ -11,9 +11,6 @@ interface TwitterTokens {
   accessToken: string;
   refreshToken?: string;
   expiresAt?: number;
-  // OAuth 1.0a tokens for media upload
-  oauth1AccessToken?: string;
-  oauth1AccessSecret?: string;
 }
 
 interface TwitterSessionData {
@@ -54,16 +51,8 @@ export async function getTwitterClient(
           );
         }
 
-        // Use OAuth 1.0a for v1 endpoints if available
+        // Use v2Client for all endpoints (OAuth 1.0 is deprecated)
         let v1Client = v2Client;
-        if (tokens.oauth1AccessToken && tokens.oauth1AccessSecret) {
-          v1Client = new TwitterApi({
-            appKey: process.env.TWITTER_API_KEY!,
-            appSecret: process.env.TWITTER_API_SECRET!,
-            accessToken: tokens.oauth1AccessToken,
-            accessSecret: tokens.oauth1AccessSecret,
-          });
-        }
 
         return { v1Client, v2Client };
       } else {
@@ -104,16 +93,8 @@ export async function getTwitterClient(
 
           const v2Client = new TwitterApi(accessToken);
 
-          // Use OAuth 1.0a for v1 endpoints if available
+          // Use v2Client for all endpoints (OAuth 1.0 is deprecated)
           let v1Client = v2Client;
-          if (tokens.oauth1AccessToken && tokens.oauth1AccessSecret) {
-            v1Client = new TwitterApi({
-              appKey: process.env.TWITTER_API_KEY!,
-              appSecret: process.env.TWITTER_API_SECRET!,
-              accessToken: tokens.oauth1AccessToken,
-              accessSecret: tokens.oauth1AccessSecret,
-            });
-          }
 
           return { v1Client, v2Client };
         } catch (refreshError) {
@@ -128,16 +109,8 @@ export async function getTwitterClient(
     // Token is valid, use it directly
     const v2Client = new TwitterApi(tokens.accessToken);
 
-    // Use OAuth 1.0a for v1 endpoints if available
+    // Use v2Client for all endpoints (OAuth 1.0 is deprecated)
     let v1Client = v2Client;
-    if (tokens.oauth1AccessToken && tokens.oauth1AccessSecret) {
-      v1Client = new TwitterApi({
-        appKey: process.env.TWITTER_API_KEY!,
-        appSecret: process.env.TWITTER_API_SECRET!,
-        accessToken: tokens.oauth1AccessToken,
-        accessSecret: tokens.oauth1AccessSecret,
-      });
-    }
 
     return { v1Client, v2Client };
   } catch (error) {

@@ -329,7 +329,13 @@ export class ConfigStorageService {
 
   async setSelectedTeam(teamId: string): Promise<void> {
     try {
-      const userId = await this.ensureUserLoggedIn();
+      const userId = await this.getCurrentUserId();
+      if (!userId) {
+        // If no user is logged in, just return without saving
+        // This prevents errors when components load before user data is available
+        return;
+      }
+
       const existing = await this.db.userPreferences
         .where({ id: "default", userId })
         .first();
@@ -364,7 +370,13 @@ export class ConfigStorageService {
 
   async setMetadataTabVisible(isVisible: boolean): Promise<void> {
     try {
-      const userId = await this.ensureUserLoggedIn();
+      const userId = await this.getCurrentUserId();
+      if (!userId) {
+        // If no user is logged in, just return without saving
+        // This prevents errors when components load before user data is available
+        return;
+      }
+
       const existing = await this.db.userPreferences
         .where({ id: "default", userId })
         .first();
@@ -399,7 +411,13 @@ export class ConfigStorageService {
 
   async setSidebarVisible(isVisible: boolean): Promise<void> {
     try {
-      const userId = await this.ensureUserLoggedIn();
+      const userId = await this.getCurrentUserId();
+      if (!userId) {
+        // If no user is logged in, just return without saving
+        // This prevents errors when the sidebar loads before user data is available
+        return;
+      }
+
       const existing = await this.db.userPreferences
         .where({ id: "default", userId })
         .first();
@@ -434,7 +452,13 @@ export class ConfigStorageService {
 
   async setSidebarCollapsed(collapsed: boolean): Promise<void> {
     try {
-      const userId = await this.ensureUserLoggedIn();
+      const userId = await this.getCurrentUserId();
+      if (!userId) {
+        // If no user is logged in, just return without saving
+        // This prevents errors when the sidebar loads before user data is available
+        return;
+      }
+
       const existing = await this.db.userPreferences
         .where({ id: "default", userId })
         .first();

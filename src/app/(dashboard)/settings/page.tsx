@@ -402,7 +402,6 @@ export default function SettingsPage() {
           </TabsContent>
         </Tabs>
       </div>
-      <Toaster position="top-right" />
     </div>
   );
 }

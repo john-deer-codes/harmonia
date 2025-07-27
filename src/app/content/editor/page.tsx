@@ -707,6 +707,12 @@ function TwitterEditorContent() {
     async function migrateAnyGuestDraft() {
       const twitterConnected = searchParams.get("twitter_connected");
       if (twitterConnected !== "true") return;
+      
+      // Don't show migration toast if user is coming from settings page
+      // (settings page already shows a connection success toast)
+      const isFromSettings = window.location.pathname.includes("/settings") || 
+                           document.referrer.includes("/settings");
+      
       // Find ANY guest draft
       const allDrafts = await draftStorage.getContents();
       const guestDraft = allDrafts.find((d) => d.socialAccountId === "guest");
@@ -761,7 +767,11 @@ function TwitterEditorContent() {
         await saveDraft(newDraft, true);
         showEditor(newDraftId);
         await deleteDraft(guestDraft.id, "content");
-        toast.success("Draft migrated to your Twitter account and team!");
+        
+        // Only show toast if not coming from settings
+        if (!isFromSettings) {
+          toast.success("Draft migrated to your Twitter account and team!");
+        }
       } else {
         // ELSE LOGIC: auto-save any open non-guest draft after Twitter connect
         // Find the currently open draft
@@ -770,7 +780,11 @@ function TwitterEditorContent() {
           const openDraft = await getDraftById(openDraftId, "content");
           if (openDraft && openDraft.socialAccountId !== "guest") {
             await saveDraft(openDraft, true);
-            toast.success("Draft auto-saved after Twitter connect!");
+            
+            // Only show toast if not coming from settings
+            if (!isFromSettings) {
+              toast.success("Draft auto-saved after Twitter connect!");
+            }
           }
         }
       }

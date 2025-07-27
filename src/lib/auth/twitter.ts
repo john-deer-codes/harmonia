@@ -7,8 +7,6 @@ import { prismaDb } from "../db/prisma_service";
 import { connectSocialAccount } from "../social-accounts";
 
 interface OAuth2State {
-  oauth1Token: string;
-  oauth1Secret: string;
   codeVerifier: string;
   state: string;
   returnUrl?: string;
@@ -65,16 +63,6 @@ async function setAuthStateCookie(stateData: OAuth2State) {
 
 export async function initiateTwitterAuth(request: NextRequest) {
   try {
-    const oauth1Client = new TwitterApi({
-      appKey: process.env.TWITTER_API_KEY!,
-      appSecret: process.env.TWITTER_API_SECRET!,
-    });
-
-    const oauth1AuthLink = await oauth1Client.generateAuthLink(
-      `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/twitter/oauth1/callback`,
-      { linkMode: "authorize" }
-    );
-
     const oauth2Client = new TwitterApi({
       clientId: process.env.TWITTER_CLIENT_ID!,
       clientSecret: process.env.TWITTER_CLIENT_SECRET!,
@@ -91,107 +79,28 @@ export async function initiateTwitterAuth(request: NextRequest) {
       }
     );
 
+    // Get returnUrl from query parameters
+    const returnUrl =
+      request.nextUrl.searchParams.get("returnUrl") || "/content/editor";
+
     // Create and store state data
     const stateData: OAuth2State = {
-      oauth1Token: oauth1AuthLink.oauth_token,
-      oauth1Secret: oauth1AuthLink.oauth_token_secret,
       codeVerifier,
       state,
+      returnUrl,
     };
 
     await setAuthStateCookie(stateData);
 
-    // Return the auth URL
+    // Return the OAuth 2.0 URL directly
     return NextResponse.json({
-      url: oauth1AuthLink.url,
+      url: oauth2Url,
     });
   } catch (error) {
     console.error("Error initiating Twitter auth:", error);
     return NextResponse.json(
       { error: "Failed to initiate Twitter authentication" },
       { status: 500 }
-    );
-  }
-}
-
-export async function handleOAuth1Callback(request: NextRequest) {
-  try {
-    const searchParams = request.nextUrl.searchParams;
-    const oauth_token = searchParams.get("oauth_token");
-    const oauth_verifier = searchParams.get("oauth_verifier");
-
-    if (!oauth_token || !oauth_verifier) {
-      throw new Error("Missing OAuth 1.0a tokens");
-    }
-
-    const cookieStore = await cookies();
-    const stateCookie = cookieStore.get("twitter_auth_state");
-
-    if (!stateCookie?.value) {
-      throw new Error("No state data found");
-    }
-
-    const stateData = safeJSONParse(stateCookie.value);
-
-    // console.log(" about to log stuff for issues");
-    // console.dir(stateData, { depth: null });
-    // console.dir(oauth_token, { depth: null });
-
-    if (!stateData || stateData.oauth1Token !== oauth_token) {
-      throw new Error("Invalid state or OAuth1 token mismatch");
-    }
-
-    const oauth1Client = new TwitterApi({
-      appKey: process.env.TWITTER_API_KEY!,
-      appSecret: process.env.TWITTER_API_SECRET!,
-      accessToken: oauth_token,
-      accessSecret: stateData.oauth1Secret,
-    });
-
-    const { accessToken: oauth1AccessToken, accessSecret: oauth1AccessSecret } =
-      await oauth1Client.login(oauth_verifier);
-
-    // Update state data
-    const updatedStateData: OAuth2State = {
-      ...stateData,
-      oauth1Token: oauth1AccessToken,
-      oauth1Secret: oauth1AccessSecret,
-    };
-
-    await setAuthStateCookie(updatedStateData);
-
-    const oauth2Client = new TwitterApi({
-      clientId: process.env.TWITTER_CLIENT_ID!,
-      clientSecret: process.env.TWITTER_CLIENT_SECRET!,
-    });
-
-    // Generate OAuth 2.0 auth link using just the necessary parameters
-    const { url, codeVerifier, state } = oauth2Client.generateOAuth2AuthLink(
-      `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/twitter/oauth2/callback`,
-      {
-        scope: TWITTER_SCOPES,
-        state: stateData.state,
-      }
-    );
-
-    // Store verifier and state in session with enhanced validation
-    const session = await getSession(request);
-    if (!codeVerifier || !state) {
-      throw new Error("Failed to generate authentication parameters");
-    }
-
-    session.set("codeVerifier", codeVerifier);
-    session.set("state", state);
-
-    return NextResponse.redirect(url);
-  } catch (error) {
-    console.error("Error handling OAuth 1.0a callback:", error);
-    return NextResponse.redirect(
-      `${
-        process.env.NEXT_PUBLIC_BASE_URL
-      }/auth/error?error=OAuth1Failed&message=${
-        error instanceof Error ? error.message : "Unknown error"
-      }`
     );
   }
 }
@@ -205,10 +114,21 @@ export async function handleOAuth2Callback(request: NextRequest) {
     const state = searchParams.get("state");
     const code = searchParams.get("code");
 
-    const session = await getSession(request);
+    // Get state data from cookie instead of session
+    const cookieStore = await cookies();
+    const stateCookie = cookieStore.get("twitter_auth_state");
 
-    const codeVerifier = session.get("codeVerifier");
-    const sessionState = session.get("state");
+    if (!stateCookie?.value) {
+      throw new Error("No state data found");
+    }
+
+    const stateData = safeJSONParse(stateCookie.value);
+    if (!stateData) {
+      throw new Error("Invalid state data");
+    }
+
+    const codeVerifier = stateData.codeVerifier;
+    const sessionState = stateData.state;
 
     // We'll get the return URL from the state data later in the flow
     let returnUrl = "/content/editor"; // Default fallback
@@ -241,18 +161,7 @@ export async function handleOAuth2Callback(request: NextRequest) {
       });
     }
 
-    const cookieStore = await cookies();
-    const stateCookie = cookieStore.get("twitter_auth_state");
-
-    if (!stateCookie?.value) {
-      throw new Error("No state data found");
-    }
-
-    const stateData = safeJSONParse(stateCookie.value);
-
-    if (!stateData || stateData.state !== state) {
-      throw new Error("Invalid state");
-    }
+    // State data is already validated above, no need to read cookie again
 
     // Get return URL from state data
     if (stateData.returnUrl) {
@@ -321,8 +230,6 @@ export async function handleOAuth2Callback(request: NextRequest) {
               subscriptionType: userData.subscription_type,
               followerCount: userData.public_metrics?.followers_count,
               followingCount: userData.public_metrics?.following_count,
-              oauth1AccessToken: stateData.oauth1Token,
-              oauth1AccessSecret: stateData.oauth1Secret,
             },
           });
 
@@ -355,8 +262,6 @@ export async function handleOAuth2Callback(request: NextRequest) {
             accessToken: oauth2AccessToken,
             refreshToken: oauth2RefreshToken,
             expiresAt: Date.now() + expiresIn * 1000,
-            oauth1AccessToken: stateData.oauth1Token,
-            oauth1AccessSecret: stateData.oauth1Secret,
           },
           userData,
         };
@@ -371,8 +276,6 @@ export async function handleOAuth2Callback(request: NextRequest) {
           path: "/",
           maxAge: 7 * 24 * 60 * 60,
         });
-
-        await session.update("twitter_session", JSON.stringify(sessionData));
 
         // Clean up state cookie
         cookieStore.delete("twitter_auth_state");
