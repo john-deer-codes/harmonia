@@ -678,9 +678,10 @@ export default function MonthView({
                           teamId,
                           scheduledFor: `${dateStr}T${slot.startTime}:00`,
                         });
-                        // Make sure to set status and teamId
+                        // Make sure to set status and teamId (exclude mediaContent)
+                        const { mediaContent: _, ...contentWithoutMediaContent } = content;
                         const updatedContent = {
-                          ...content,
+                          ...contentWithoutMediaContent,
                           scheduledFor: `${dateStr}T${slot.startTime}:00`,
                           status: "scheduled",
                           teamId, // ensure this is set if your storage uses it

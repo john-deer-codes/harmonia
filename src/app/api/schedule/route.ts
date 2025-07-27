@@ -140,9 +140,9 @@ export async function POST(request: NextRequest) {
       console.error("Error logging scheduled content:", logError);
     }
 
-    // 5. Save the draft
-
-    const draft = await contentService.saveContent(requestBody);
+    // 5. Save the draft (exclude mediaContent)
+    const { mediaContent: _, ...contentWithoutMediaContent } = requestBody;
+    const draft = await contentService.saveContent(contentWithoutMediaContent);
 
     return NextResponse.json({
       success: true,

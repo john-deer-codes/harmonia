@@ -238,7 +238,7 @@ export async function POST(req: NextRequest) {
       metadata,
     } = body;
 
-    // console.dir(body, { depth: null });
+    console.dir(body, { depth: null });
 
     // Validate required fields
     if (
@@ -293,8 +293,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // console.log("socialAccountid", socialAccountId);
-    // console.log("teamId", teamId);
+    console.log("socialAccountid", socialAccountId);
+    console.log("teamId", teamId);
 
     // If teamId is provided, verify user has access to that team
     if (teamId) {
@@ -305,7 +305,7 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      // console.log("teamMembership", teamMembership);
+      console.log("teamMembership", teamMembership);
 
       if (!teamMembership) {
         console.log("You don't have access to this team");
@@ -316,7 +316,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // posts is already a ContentProvider, pass as-is
+    // posts is already a ContentProvider, pass as-is (exclude mediaContent)
+    const { mediaContent: _, ...contentWithoutMediaContent } = body;
     const content: Content = {
       id: id || nanoid(),
       socialAccountId,

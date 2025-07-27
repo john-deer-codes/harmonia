@@ -814,9 +814,11 @@ export default function WeekView({
                                 scheduledFor: `${dateStr}T${slot.startTime}:00`,
                               });
                               try {
+                                // Exclude mediaContent when saving to storage
+                                const { mediaContent: _, ...contentWithoutMediaContent } = content;
                                 await draftStorage.saveContent(
                                   {
-                                    ...content,
+                                    ...contentWithoutMediaContent,
                                     scheduledFor: `${dateStr}T${slot.startTime}:00`,
                                     status: "scheduled",
                                     teamSlotId: slot.id, // persist the team slot id

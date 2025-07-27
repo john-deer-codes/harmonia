@@ -641,6 +641,9 @@ export function UserAccountProvider({
       if (teamId) {
         localStorage.setItem("selectedTeamId", teamId);
       }
+
+      // If no teamId provided, we'll let the team building effect handle auto-selection
+      // This ensures we get the correct teams for the new social account first
     },
     []
   );
@@ -1080,7 +1083,53 @@ export function UserAccountProvider({
   useEffect(() => {
     const buildTeamsList = () => {
       const allTeams: Team[] = [];
+
+      // Get current social account
+      const currentSocialAccount = getCurrentSocialAccount?.();
+
       if (
+        userAccount.socialAccountTeamMemberships &&
+        userAccount.socialAccountTeamMemberships.length > 0
+      ) {
+        // If we have a current social account, only show teams for that account
+        if (currentSocialAccount) {
+          const membership = userAccount.socialAccountTeamMemberships.find(
+            (membership) =>
+              membership.socialAccount.id === currentSocialAccount.id
+          );
+          if (membership) {
+            membership.teams.forEach((team) => {
+              allTeams.push({
+                id: team.id,
+                name: team.name,
+                role: team.role,
+                subscriptionType:
+                  team.ownerSocialAccount?.metadata?.subscriptionType || "None",
+              });
+            });
+          }
+        } else {
+          // If no current social account, show all teams (fallback)
+          userAccount.socialAccountTeamMemberships.forEach((membership) => {
+            membership.teams.forEach((team) => {
+              if (!allTeams.find((t) => t.id === team.id)) {
+                allTeams.push({
+                  id: team.id,
+                  name: team.name,
+                  role: team.role,
+                  subscriptionType:
+                    team.ownerSocialAccount?.metadata?.subscriptionType ||
+                    "None",
+                });
+              }
+            });
+          });
+        }
+      }
+
+      // Fallback to legacy team memberships if no social account teams
+      if (
+        allTeams.length === 0 &&
         userAccount.teamMemberships &&
         userAccount.teamMemberships.length > 0
       ) {
@@ -1096,28 +1145,34 @@ export function UserAccountProvider({
           }
         });
       }
-      if (
-        userAccount.socialAccountTeamMemberships &&
-        userAccount.socialAccountTeamMemberships.length > 0
-      ) {
-        userAccount.socialAccountTeamMemberships.forEach((membership) => {
-          membership.teams.forEach((team) => {
-            if (!allTeams.find((t) => t.id === team.id)) {
-              allTeams.push({
-                id: team.id,
-                name: team.name,
-                role: team.role,
-                subscriptionType:
-                  team.ownerSocialAccount?.metadata?.subscriptionType || "None",
-              });
-            }
-          });
-        });
-      }
+
       setTeams(allTeams);
+
+      // Auto-select first team if no team is selected and we have teams
+      // Also auto-select if current team is not in the new team list
+      if (allTeams.length > 0) {
+        const currentTeamExists =
+          selectedTeamId && allTeams.find((t) => t.id === selectedTeamId);
+        if (!selectedTeamId || !currentTeamExists) {
+          const firstTeam = allTeams[0];
+          setSelectedTeamId(firstTeam.id);
+          localStorage.setItem("selectedTeamId", firstTeam.id);
+
+          // Also update the user account context
+          setUserAccount((prev) => ({
+            ...prev,
+            currentTeamId: firstTeam.id,
+          }));
+        }
+      }
     };
     buildTeamsList();
-  }, [userAccount.teamMemberships, userAccount.socialAccountTeamMemberships]);
+  }, [
+    userAccount.teamMemberships,
+    userAccount.socialAccountTeamMemberships,
+    getCurrentSocialAccount,
+    selectedTeamId,
+  ]);
   // ================== TEAM CONTEXT MERGE END ==================
 
   const contextValue: UserAccountType = {

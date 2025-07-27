@@ -53,6 +53,8 @@ export async function PUT(
 
     const { id } = await params;
     const body = await req.json();
+    // Exclude mediaContent from the request body
+    const { mediaContent: _, ...bodyWithoutMediaContent } = body;
     const {
       socialAccountId,
       provider,
@@ -66,7 +68,7 @@ export async function PUT(
       requiresApproval,
       checklist,
       metadata,
-    } = body;
+    } = bodyWithoutMediaContent;
 
     if (!id) {
       return NextResponse.json(

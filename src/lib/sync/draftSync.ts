@@ -207,10 +207,12 @@ export class DraftSyncService {
         return { success: true }; // Skip sync, but don't mark as failed
       }
 
+      // Exclude mediaContent when syncing to server
+      const { mediaContent: _, ...contentWithoutMediaContent } = content;
       const response = await this.apiCall("/api/content", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(content),
+        body: JSON.stringify(contentWithoutMediaContent),
       });
 
       return this.handleSyncResponse(response);

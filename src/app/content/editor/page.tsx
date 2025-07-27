@@ -547,9 +547,10 @@ function TwitterEditorContent() {
       const result = await response.json();
       console.log("Published successfully:", result);
 
-      // Update local storage with published status
+      // Update local storage with published status (exclude mediaContent)
+      const { mediaContent: _, ...contentWithoutMediaContent } = contentToPublish;
       const publishedThread: Content = {
-        ...contentToPublish,
+        ...contentWithoutMediaContent,
         status: "published",
         updatedAt: new Date(),
       };
