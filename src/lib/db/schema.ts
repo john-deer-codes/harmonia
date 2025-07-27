@@ -71,6 +71,7 @@ export interface TokenData {
   expiresAt: string;
   userId: string;
   metadata?: any;
+  providerUserId?: string;
 }
 
 export interface ScheduledTweet {

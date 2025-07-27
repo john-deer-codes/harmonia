@@ -1,6 +1,6 @@
 // components/editor/media/MediaPreview.tsx
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { UserRound, AlignLeft } from "lucide-react";
 import ImageTaggingModal from "./ImageTaggingModal";
@@ -48,17 +48,111 @@ export default function MediaPreview({
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
   const [selectedMediaIndex, setSelectedMediaIndex] = useState<number>(-1);
   const [selectedMediaId, setSelectedMediaId] = useState<string | null>(null);
+  const [videoThumbnails, setVideoThumbnails] = useState<{
+    [mediaId: string]: string;
+  }>({});
+  const [thumbnailLoading, setThumbnailLoading] = useState<{
+    [mediaId: string]: boolean;
+  }>({});
+  const [fullscreenVideoUrl, setFullscreenVideoUrl] = useState<string | null>(
+    null
+  );
+  const [isLoadingVideo, setIsLoadingVideo] = useState(false);
 
   useEffect(() => {
     const loadMediaUrls = async () => {
+      // Load URLs for images immediately, but not for videos
       const urls = await Promise.all(
-        mediaIds.map((mediaId) => getMediaUrl(mediaId))
+        mediaIds.map(async (mediaId) => {
+          try {
+            const url = await getMediaUrl(mediaId);
+            if (url && isImageUrl(url)) {
+              return url; // Load images immediately
+            }
+            return null; // Don't load videos yet
+          } catch (error) {
+            console.warn("Failed to load media URL:", error);
+            return null;
+          }
+        })
       );
       setMediaUrls(urls);
+
+      // Generate thumbnails for videos
+      mediaIds.forEach(async (mediaId) => {
+        try {
+          setThumbnailLoading((prev) => ({ ...prev, [mediaId]: true }));
+          const url = await getMediaUrl(mediaId);
+          if (url && isVideoUrl(url)) {
+            const thumbnail = await generateVideoThumbnail(url, mediaId);
+            setVideoThumbnails((prev) => ({
+              ...prev,
+              [mediaId]: thumbnail,
+            }));
+          }
+        } catch (error) {
+          console.warn("Failed to generate video thumbnail:", error);
+        } finally {
+          setThumbnailLoading((prev) => ({ ...prev, [mediaId]: false }));
+        }
+      });
     };
 
     loadMediaUrls();
   }, [mediaIds, getMediaUrl]);
+
+  // Cleanup videos when component unmounts
+  useEffect(() => {
+    return () => {
+      const videoElements = document.querySelectorAll("video");
+      videoElements.forEach((video) => {
+        video.pause();
+        video.src = "";
+        video.load();
+      });
+    };
+  }, []);
+
+  // Load video URL only when fullscreen is opened for a video
+  useEffect(() => {
+    if (
+      currentFullscreenIndex >= 0 &&
+      !fullscreenMedia &&
+      !fullscreenVideoUrl &&
+      !isLoadingVideo
+    ) {
+      const mediaId = mediaIds[currentFullscreenIndex];
+      if (mediaId) {
+        const url = mediaUrls[currentFullscreenIndex];
+        if (!url) {
+          // This is a video that needs URL loading
+          setIsLoadingVideo(true);
+          getMediaUrl(mediaId)
+            .then((loadedUrl) => {
+              if (loadedUrl) {
+                setFullscreenVideoUrl(loadedUrl);
+                setFullscreenMedia(loadedUrl);
+              }
+              setIsLoadingVideo(false);
+            })
+            .catch(() => {
+              setIsLoadingVideo(false);
+            });
+        } else {
+          // This is an image, just set it
+          setFullscreenMedia(url);
+        }
+      }
+    }
+  }, [
+    currentFullscreenIndex,
+    fullscreenMedia,
+    fullscreenVideoUrl,
+    isLoadingVideo,
+    mediaIds,
+    mediaUrls,
+    getMediaUrl,
+  ]);
 
   const handleNavigation = (direction: "left" | "right") => {
     setCurrentFullscreenIndex((prev) => {
@@ -79,8 +173,7 @@ export default function MediaPreview({
       if (fullscreenMedia) {
         switch (e.key) {
           case "Escape":
-            setFullscreenMedia(null);
-            setCurrentFullscreenIndex(-1);
+            handleCloseFullscreen();
             break;
           case "ArrowLeft":
             handleNavigation("left");
@@ -96,7 +189,8 @@ export default function MediaPreview({
     return () => window.removeEventListener("keydown", handleKeyboard);
   }, [fullscreenMedia]);
 
-  const isImageUrl = (url: string): boolean => {
+  const isImageUrl = useCallback((url: string): boolean => {
+    if (!url) return false;
     if (url.startsWith("data:image/")) {
       return true;
     }
@@ -110,11 +204,96 @@ export default function MediaPreview({
     } catch (e) {
       return imageExtensions.some((ext) => url.toLowerCase().endsWith(ext));
     }
+  }, []);
+
+  const isVideoUrl = useCallback((url: string): boolean => {
+    if (!url) return false;
+    if (url.startsWith("data:video/")) {
+      return true;
+    }
+
+    const videoExtensions = [".mp4", ".mov", ".avi", ".webm", ".mkv", ".m4v"];
+
+    try {
+      const urlObj = new URL(url);
+      const pathname = urlObj.pathname.toLowerCase();
+      return videoExtensions.some((ext) => pathname.endsWith(ext));
+    } catch (e) {
+      return videoExtensions.some((ext) => url.toLowerCase().endsWith(ext));
+    }
+  }, []);
+
+  const generateVideoThumbnail = async (
+    videoUrl: string,
+    mediaId: string
+  ): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const video = document.createElement("video");
+      video.preload = "metadata";
+      video.muted = true;
+      video.playsInline = true;
+      video.crossOrigin = "anonymous";
+
+      video.onloadedmetadata = () => {
+        try {
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Could not get canvas context"));
+            return;
+          }
+
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+
+          // Seek to 1 second or duration/4, whichever is smaller
+          const seekTime = Math.min(1, video.duration / 4);
+          video.currentTime = seekTime;
+
+          video.onseeked = () => {
+            try {
+              ctx.drawImage(video, 0, 0);
+              const thumbnail = canvas.toDataURL("image/jpeg", 0.8);
+              resolve(thumbnail);
+            } catch (error) {
+              reject(error);
+            }
+          };
+
+          video.onerror = () => {
+            reject(new Error("Failed to seek video for thumbnail generation"));
+          };
+        } catch (error) {
+          reject(error);
+        }
+      };
+
+      video.onerror = () => {
+        reject(new Error("Failed to load video for thumbnail generation"));
+      };
+
+      video.src = videoUrl;
+    });
   };
 
   const handleMediaClick = (url: string, index: number) => {
     setFullscreenMedia(url);
     setCurrentFullscreenIndex(index);
+  };
+
+  const handleCloseFullscreen = () => {
+    // Pause and unload any playing video
+    const videoElements = document.querySelectorAll("video");
+    videoElements.forEach((video) => {
+      video.pause();
+      video.src = "";
+      video.load();
+    });
+
+    setFullscreenMedia(null);
+    setCurrentFullscreenIndex(-1);
+    setFullscreenVideoUrl(null);
+    setIsLoadingVideo(false);
   };
 
   const openTagModal = (mediaId: string, index: number) => {
@@ -164,38 +343,74 @@ export default function MediaPreview({
     }
   };
 
+  // Memoize expensive operations
+  const memoizedGridClasses = useMemo(
+    () => getGridClasses(),
+    [mediaUrls.filter(Boolean).length]
+  );
+
+  const memoizedMediaItems = useMemo(() => {
+    return mediaIds.map((mediaId, index) => {
+      const url = mediaUrls[index];
+      const hasDescription = mediaId ? descriptions[mediaId] : false;
+      const taggedCount = mediaId ? taggedUsers[mediaId]?.length || 0 : 0;
+      const status = mediaId ? uploadStatus?.[mediaId] : undefined;
+      const isUploading = status === "uploading";
+      const isError = status === "error";
+      const isTempId = mediaId?.startsWith("temp-") || false;
+      const isFirstOfThree = index === 0 && mediaIds.length === 3;
+
+      return {
+        mediaId,
+        index,
+        url,
+        hasDescription,
+        taggedCount,
+        isUploading,
+        isError,
+        isTempId,
+        isFirstOfThree,
+      };
+    });
+  }, [mediaIds, mediaUrls, descriptions, taggedUsers, uploadStatus]);
+
   return (
     <>
-      <div className={`grid gap-2 ${getGridClasses()}`}>
-        {mediaUrls.map((url, index) => {
-          if (!url && !uploadStatus?.[mediaIds[index]]) return null;
-          const mediaId = mediaIds[index];
-          const hasDescription = mediaId ? descriptions[mediaId] : false;
-          const taggedCount = mediaId ? taggedUsers[mediaId]?.length || 0 : 0;
-          const status = mediaId ? uploadStatus?.[mediaId] : undefined;
-          const isUploading = status === "uploading";
-          const isError = status === "error";
-          const isTempId = mediaId?.startsWith("temp-") || false;
-
-          // Special case for first item when there are 3 images
-          const isFirstOfThree =
-            index === 0 && mediaUrls.filter(Boolean).length === 3;
+      <div className={`grid gap-2 ${memoizedGridClasses}`}>
+        {memoizedMediaItems.map((item) => {
+          const {
+            mediaId,
+            index,
+            url,
+            hasDescription,
+            taggedCount,
+            isUploading,
+            isError,
+            isTempId,
+            isFirstOfThree,
+          } = item;
 
           return (
             <div
-              key={`${index}_${mediaIds[index]}`}
+              key={`${index}_${mediaId}`}
               className={`relative group ${isFirstOfThree ? "col-span-2" : ""}`}
             >
               <div
                 className={`relative rounded-lg overflow-hidden cursor-pointer aspect-square w-full ${
                   isUploading || isError || isTempId ? "opacity-60" : ""
                 }`}
-                onClick={() =>
-                  !isUploading &&
-                  !isError &&
-                  url &&
-                  handleMediaClick(url, index)
-                }
+                onClick={() => {
+                  if (!isUploading && !isError) {
+                    if (url) {
+                      handleMediaClick(url, index);
+                    } else {
+                      // For videos, just open fullscreen with the mediaId
+                      // The video URL will be loaded only when the modal opens
+                      setFullscreenMedia(null); // Will be set in modal
+                      setCurrentFullscreenIndex(index);
+                    }
+                  }
+                }}
               >
                 {url && isImageUrl(url) ? (
                   <img
@@ -206,13 +421,61 @@ export default function MediaPreview({
                         : `Media ${index + 1}`
                     }
                     className="object-cover w-full h-full"
+                    loading="lazy"
                   />
-                ) : url ? (
-                  <video
-                    src={url}
-                    className="w-full h-full object-cover"
-                    controls={false}
-                  />
+                ) : !url && !isUploading && !isError ? (
+                  // Show video thumbnail or placeholder
+                  <div className="w-full h-full bg-gray-800 flex items-center justify-center relative group">
+                    {videoThumbnails[mediaId] ? (
+                      // Show actual video thumbnail
+                      <img
+                        src={videoThumbnails[mediaId]}
+                        alt={`Video thumbnail ${index + 1}`}
+                        className="object-cover w-full h-full"
+                      />
+                    ) : thumbnailLoading[mediaId] ? (
+                      // Show loading spinner
+                      <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                        <div className="flex flex-col items-center">
+                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mb-2"></div>
+                          <span className="text-white text-xs">
+                            Generating thumbnail...
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      // Show fallback placeholder
+                      <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                        <div className="bg-black/70 rounded-full p-3">
+                          <svg
+                            className="w-8 h-8 text-white animate-pulse"
+                            fill="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path d="M8 5v14l11-7z" />
+                          </svg>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Video duration overlay */}
+                    <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
+                      Video
+                    </div>
+
+                    {/* Hover overlay */}
+                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                      <div className="bg-black/70 rounded-full p-4">
+                        <svg
+                          className="w-10 h-10 text-white"
+                          fill="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
                 ) : (
                   // Placeholder for uploading/error states when no URL yet
                   <div className="w-full h-full bg-gray-800 flex items-center justify-center">
@@ -336,20 +599,22 @@ export default function MediaPreview({
       </div>
 
       {/* Fullscreen Media Modal */}
-      {fullscreenMedia &&
+      {(fullscreenMedia || currentFullscreenIndex >= 0) &&
         createPortal(
           <div
             className="fixed inset-0 bg-black/90 flex items-center justify-center z-50"
-            onClick={() => {
-              setFullscreenMedia(null);
-              setCurrentFullscreenIndex(-1);
-            }}
+            onClick={handleCloseFullscreen}
           >
             <div
               className="max-w-[90vw] max-h-[90vh] relative"
               onClick={(e) => e.stopPropagation()}
             >
-              {isImageUrl(fullscreenMedia) ? (
+              {isLoadingVideo ? (
+                <div className="flex items-center justify-center h-64 text-white">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white"></div>
+                  <span className="ml-3">Loading video...</span>
+                </div>
+              ) : fullscreenMedia && isImageUrl(fullscreenMedia) ? (
                 <img
                   src={fullscreenMedia}
                   alt={
@@ -361,14 +626,22 @@ export default function MediaPreview({
                   }
                   className="max-w-full max-h-[90vh] object-contain"
                 />
-              ) : (
+              ) : fullscreenMedia && isVideoUrl(fullscreenMedia) ? (
+                <video
+                  src={fullscreenMedia}
+                  className="max-w-full max-h-[90vh]"
+                  controls
+                  autoPlay
+                  preload="metadata"
+                />
+              ) : fullscreenMedia ? (
                 <video
                   src={fullscreenMedia}
                   className="max-w-full max-h-[90vh]"
                   controls
                   autoPlay
                 />
-              )}
+              ) : null}
 
               {/* Navigation UI */}
               <div className="absolute top-4 right-4 flex items-center gap-2">
@@ -378,8 +651,7 @@ export default function MediaPreview({
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    setFullscreenMedia(null);
-                    setCurrentFullscreenIndex(-1);
+                    handleCloseFullscreen();
                   }}
                   className="bg-gray-900/50 hover:bg-gray-900 
                          rounded-full p-2 text-white transition-colors"

@@ -48,6 +48,7 @@ function getUserTokens(
           : ownerTeam.owner.expiresAt,
       userId: ownerTeam.owner.userId,
       metadata: ownerTeam.owner.metadata,
+      providerUserId: ownerTeam.owner.providerUserId,
     };
   } else {
     const membership = membershipMap.get(teamId);
@@ -80,6 +81,7 @@ function getUserTokens(
           : socialAccount.expiresAt,
       userId: socialAccount.userId,
       metadata: socialAccount.metadata,
+      providerUserId: socialAccount.providerUserId,
     };
   }
 }
@@ -97,7 +99,7 @@ export async function POST(request: NextRequest) {
     }
     // 2. Parse request body and extract content
     const data = await request.json();
-    // console.dir(data, { depth: null });
+    console.dir(data, { depth: null });
 
     const {
       content,
@@ -137,6 +139,7 @@ export async function POST(request: NextRequest) {
                 expiresAt: true,
                 userId: true,
                 metadata: true,
+                providerUserId: true,
               },
             },
           },
@@ -182,6 +185,7 @@ export async function POST(request: NextRequest) {
                   expiresAt: true,
                   userId: true,
                   metadata: true,
+                  providerUserId: true,
                 },
               },
             },

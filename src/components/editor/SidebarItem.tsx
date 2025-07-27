@@ -121,19 +121,19 @@ export function SidebarItem({
 
   const handleConfirmDelete = async () => {
     try {
-      await deleteContent(item.id);
-
-      // Close editor if this item was selected
+      // Close editor first if this item was selected
       if (isSelected) {
         hideEditor();
       }
+
+      await deleteContent(item.id);
 
       setShowMenu(false);
       setShowConfirmDialog(false);
       onDelete(item.id);
     } catch (error) {
       console.error("Failed to delete:", error);
-      // You might want to show an error message to the user here
+      toast.error("Failed to delete content");
     }
   };
 

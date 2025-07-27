@@ -11,11 +11,13 @@ interface TikTokOAuthState {
   returnUrl?: string;
 }
 
-// TikTok OAuth scopes for Display API
+// TikTok OAuth scopes for Display API and Content Posting
 export const TIKTOK_SCOPES = [
   "user.info.basic",
   "user.info.profile",
   "user.info.stats",
+  "video.publish",
+  "video.upload",
 ];
 
 // Helper function to safely parse JSON

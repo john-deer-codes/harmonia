@@ -171,7 +171,7 @@ export default function SocialAccountsSettings({
     try {
       // Fetch the OAuth URL from the API
       const response = await fetch(
-        `/api/auth/${provider}?returnUrl=/settings`,
+        `/api/auth/${provider.toLowerCase()}?returnUrl=/settings`,
         {
           method: "GET",
           headers: {
