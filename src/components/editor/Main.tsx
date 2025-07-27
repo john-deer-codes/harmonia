@@ -2452,8 +2452,9 @@ export default function PlayGround({
               editedContent.status === "pending_approval" ? "opacity-80" : ""
             }`}
           >
-            {/* Thread line - only show if more than one post */}
+            {/* Thread line - only show if more than one post and platform supports threads */}
             {isMultiPost &&
+              currentPlatform === "twitter" &&
               index <
                 (
                   ((editedContent.posts as Record<string, ContentPost[]>)[
@@ -2608,7 +2609,7 @@ export default function PlayGround({
                     placeholder={
                       index === 0
                         ? "Write a LinkedIn post..."
-                        : "Add to thread..."
+                        : "Write another LinkedIn post..."
                     }
                     className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
                       editedContent.status === "pending_approval"
@@ -2648,7 +2649,7 @@ export default function PlayGround({
                     placeholder={
                       index === 0
                         ? "Write a TikTok caption..."
-                        : "Add to thread..."
+                        : "Write another TikTok caption..."
                     }
                     className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
                       editedContent.status === "pending_approval"
@@ -2708,16 +2709,21 @@ export default function PlayGround({
                         : "hidden"
                     }
                   >
-                    <ThreadPosition
-                      position={index + 1}
-                      totalTweets={
-                        (
+                    {currentPlatform === "twitter" && (
+                      <ThreadPosition
+                        position={index + 1}
+                        totalTweets={
                           (
-                            editedContent.posts as Record<string, ContentPost[]>
-                          )[draftType || "twitter"] ?? []
-                        ).length
-                      }
-                    />
+                            (
+                              editedContent.posts as Record<
+                                string,
+                                ContentPost[]
+                              >
+                            )[draftType || "twitter"] ?? []
+                          ).length
+                        }
+                      />
+                    )}
                     <CharacterCount
                       content={post.content}
                       isVerified={teamAwareVerifiedType !== null}
@@ -2758,17 +2764,18 @@ export default function PlayGround({
                       }
                     />
 
-                    {activeTab === "drafts" && (
-                      <div
-                        className={
-                          currentlyEditedPost === index ? "" : "hidden"
-                        }
-                      >
-                        <AddTweetButton
-                          onClick={() => addPostToThread(index)}
-                        />
-                      </div>
-                    )}
+                    {activeTab === "drafts" &&
+                      currentPlatform === "twitter" && (
+                        <div
+                          className={
+                            currentlyEditedPost === index ? "" : "hidden"
+                          }
+                        >
+                          <AddTweetButton
+                            onClick={() => addPostToThread(index)}
+                          />
+                        </div>
+                      )}
                     {/* Sparkles AI button and menu (restored) */}
                     <button
                       ref={(el) => {
@@ -2899,10 +2906,12 @@ export default function PlayGround({
                   icon={<span>😊</span>}
                   label="Rewrite in a positive tone"
                 />
-                <MenuOption
-                  icon={<span>🧵</span>}
-                  label="Rewrite as thread start"
-                />
+                {currentPlatform === "twitter" && (
+                  <MenuOption
+                    icon={<span>🧵</span>}
+                    label="Rewrite as thread start"
+                  />
+                )}
                 <MenuOption icon={<span>😀</span>} label="Add emoji" />
                 <MenuOption
                   icon={<span>📢</span>}
