@@ -57,7 +57,6 @@ import { draftStorage } from "@/utils/localStorage";
 import ConnectTwitterModal from "@/components/auth/ConnectTwitterModal";
 import { EmojiProvider } from "@/components/editor/context/EmojiContext";
 import { DraftStatus } from "@prisma/client";
-import PlatformSwitcher from "./PlatformSwitcher";
 import React from "react";
 import TweetImageCard from "@/components/editor/TweetImageCard";
 import * as htmlToImage from "html-to-image";
@@ -143,11 +142,7 @@ function TwitterEditorContent() {
     selectPrompt,
   } = useWritingPrompt();
   const searchParams = useSearchParams();
-  const [isPlatformSwitcherOpen, setPlatformSwitcherOpen] = useState(false);
-  const [
-    platformSwitcherInitialPlatforms,
-    setPlatformSwitcherInitialPlatforms,
-  ] = useState<any[]>([]);
+
   const { syncStatus, triggerSync, forceSyncItem } = useDraftStorage();
   const [showShareModal, setShowShareModal] = useState(false);
 
@@ -443,9 +438,10 @@ function TwitterEditorContent() {
       });
       // 4. Merge, always include current team if available
       const mergedSelectedTeams = currentSelectedTeam
-        ? [...prevSelectedTeams, 
-          currentSelectedTeam // TODO: commented out for now 
-        ]
+        ? [
+            ...prevSelectedTeams,
+            currentSelectedTeam, // TODO: commented out for now
+          ]
         : prevSelectedTeams;
 
       // Build a valid Content object for publishing
@@ -844,75 +840,6 @@ function TwitterEditorContent() {
     return <LoadingState />;
   }
 
-  // Handler for platform changes (stub for now)
-  const handlePlatformsChange = (platforms: any) => {
-    // You can handle platform changes here
-  };
-
-  // When opening PlatformSwitcher, compute initialPlatforms
-  const openPlatformSwitcher = () => {
-    const draftId = editorState.selectedDraftId || "";
-    getDraftById(draftId, "content").then((content) => {
-      if (content) {
-        const posts = content.posts || {};
-        const platforms = [
-          {
-            id: "twitter",
-            name: "X/Twitter",
-            icon: <span className="font-bold text-white">𝕏</span>,
-            available:
-              Array.isArray(posts.twitter) &&
-              posts.twitter.some(
-                (p: any) => p && p.content && p.content.trim().length > 0
-              ),
-            hasDropdown: false,
-            dropdownValue: "Everyone",
-          },
-          {
-            id: "linkedIn",
-            name: "LinkedIn",
-            icon: <span className="text-blue-600 font-bold">in</span>,
-            available:
-              Array.isArray(posts.linkedIn) &&
-              posts.linkedIn.some(
-                (p: any) => p && p.content && p.content.trim().length > 0
-              ),
-          },
-          {
-            id: "tiktok",
-            name: "TikTok",
-            icon: <span className="text-pink-500 font-bold">🎵</span>,
-            available:
-              Array.isArray(posts.tiktok) &&
-              posts.tiktok.some(
-                (p: any) => p && p.content && p.content.trim().length > 0
-              ),
-          },
-          {
-            id: "threads",
-            name: "Threads",
-            icon: <span className="text-white">@</span>,
-            available: false,
-          },
-          {
-            id: "bluesky",
-            name: "Bluesky",
-            icon: <span className="text-blue-400">🦋</span>,
-            available: false,
-          },
-          {
-            id: "mastodon",
-            name: "Mastodon",
-            icon: <span className="text-purple-400">🐘</span>,
-            available: false,
-          },
-        ];
-        setPlatformSwitcherInitialPlatforms(platforms);
-      }
-      setPlatformSwitcherOpen(true);
-    });
-  };
-
   // Helper to get team owner's social account (copied from Main.tsx)
   const getTeamOwnerSocialAccount = () => {
     if (
@@ -1046,25 +973,6 @@ function TwitterEditorContent() {
                   <TooltipContent>Toggle sidebar</TooltipContent>
                 </Tooltip>
                 <PlatformDropdown />
-
-                {/* Disabled for now */}
-                {/* <div className="flex items-center h-full">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        className="flex items-center justify-center p-1.5 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors cursor-pointer border border-neutral-700 shadow-sm"
-                        style={{ width: "30px", height: "30px" }}
-                        onClick={openPlatformSwitcher}
-                        type="button"
-                        aria-label="Open Platform Switcher"
-                        title="Platforms"
-                      >
-                        <Menu className="w-5 h-5 text-neutral-300" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>Switch platform</TooltipContent>
-                  </Tooltip>
-                </div> */}
               </div>
               <div className="flex space-x-3 ">
                 {/* Sync Status */}
@@ -1381,201 +1289,6 @@ function TwitterEditorContent() {
         onClose={() => setShowConnectTwitterModal(false)}
         onDontRemindAgain={handleDontRemindAgain}
         characterCount={totalCharacterCount}
-      />
-
-      {/* Platform Switcher Modal */}
-      <PlatformSwitcher
-        isOpen={isPlatformSwitcherOpen}
-        onClose={() => setPlatformSwitcherOpen(false)}
-        onPlatformsChange={handlePlatformsChange}
-        onPlatformEdit={(platformId) => {
-          const draftId = editorState.selectedDraftId || "";
-          const draft = getDraftById(draftId, "content");
-          Promise.resolve(draft).then((content) => {
-            if (content) {
-              const posts = content.posts || {};
-              // Only copy Twitter to LinkedIn if posts.linkedIn is missing or all posts are empty
-              const linkedInEmpty =
-                !Array.isArray(posts.linkedIn) ||
-                posts.linkedIn.length === 0 ||
-                posts.linkedIn.every(
-                  (p) => !p || !p.content || p.content.trim().length === 0
-                );
-              if (
-                platformId === "linkedIn" &&
-                linkedInEmpty &&
-                posts.twitter &&
-                posts.twitter.length > 0
-              ) {
-                // Combine all Twitter post content into one string, separated by two newlines
-                const combinedContent = posts.twitter
-                  .map((post) => post.content)
-                  .join("\n\n");
-                // Merge all media fields from all Twitter posts
-                const allMediaIds = posts.twitter.flatMap(
-                  (post) => post.media?.mediaIds || []
-                );
-                const allUrls = posts.twitter.flatMap(
-                  (post) => post.media?.urls || []
-                );
-                // Merge descriptions and taggedUsers
-                const allDescriptions = posts.twitter.reduce(
-                  (acc, post) => {
-                    if (post.media?.descriptions) {
-                      Object.entries(post.media.descriptions).forEach(
-                        ([mediaId, desc]) => {
-                          acc[mediaId] = desc;
-                        }
-                      );
-                    }
-                    return acc;
-                  },
-                  {} as { [mediaId: string]: string }
-                );
-                const allTaggedUsers = posts.twitter.reduce(
-                  (acc, post) => {
-                    if (post.media?.taggedUsers) {
-                      Object.entries(post.media.taggedUsers).forEach(
-                        ([mediaId, users]) => {
-                          acc[mediaId] = users;
-                        }
-                      );
-                    }
-                    return acc;
-                  },
-                  {} as { [mediaId: string]: any[] }
-                );
-                const mergedMedia =
-                  allMediaIds.length ||
-                  allUrls.length ||
-                  Object.keys(allDescriptions).length ||
-                  Object.keys(allTaggedUsers).length
-                    ? {
-                        mediaIds: allMediaIds.length ? allMediaIds : undefined,
-                        urls: allUrls.length ? allUrls : undefined,
-                        descriptions: Object.keys(allDescriptions).length
-                          ? allDescriptions
-                          : undefined,
-                        taggedUsers: Object.keys(allTaggedUsers).length
-                          ? allTaggedUsers
-                          : undefined,
-                      }
-                    : undefined;
-                posts.linkedIn = [
-                  {
-                    id: `linkedin-${posts.twitter[0].id}`,
-                    content: combinedContent,
-                    media: mergedMedia,
-                    position: 0,
-                  },
-                ];
-                // Save the updated draft
-                saveDraft({ ...content, posts }, true).then(() => {
-                  setTimeout(() => {
-                    getDraftById(draftId, "content").then((reloaded) => {
-                      window.dispatchEvent(
-                        new CustomEvent("reloadEditorDraft", {
-                          detail: { draftId },
-                        })
-                      );
-                    });
-                  }, 200);
-                });
-              }
-              // --- Twitter to TikTok conversion ---
-              const tiktokEmpty =
-                !Array.isArray(posts.tiktok) ||
-                posts.tiktok.length === 0 ||
-                posts.tiktok.every(
-                  (p) => !p || !p.content || p.content.trim().length === 0
-                );
-              if (
-                platformId === "tiktok" &&
-                tiktokEmpty &&
-                posts.twitter &&
-                posts.twitter.length > 0
-              ) {
-                // Combine all Twitter post content into one string, separated by two newlines
-                const combinedContent = posts.twitter
-                  .map((post) => post.content)
-                  .join("\n\n");
-                // Merge all media fields from all Twitter posts
-                const allMediaIds = posts.twitter.flatMap(
-                  (post) => post.media?.mediaIds || []
-                );
-                const allUrls = posts.twitter.flatMap(
-                  (post) => post.media?.urls || []
-                );
-                // Merge descriptions and taggedUsers
-                const allDescriptions = posts.twitter.reduce(
-                  (acc, post) => {
-                    if (post.media?.descriptions) {
-                      Object.entries(post.media.descriptions).forEach(
-                        ([mediaId, desc]) => {
-                          acc[mediaId] = desc;
-                        }
-                      );
-                    }
-                    return acc;
-                  },
-                  {} as { [mediaId: string]: string }
-                );
-                const allTaggedUsers = posts.twitter.reduce(
-                  (acc, post) => {
-                    if (post.media?.taggedUsers) {
-                      Object.entries(post.media.taggedUsers).forEach(
-                        ([mediaId, users]) => {
-                          acc[mediaId] = users;
-                        }
-                      );
-                    }
-                    return acc;
-                  },
-                  {} as { [mediaId: string]: any[] }
-                );
-                const mergedMedia =
-                  allMediaIds.length ||
-                  allUrls.length ||
-                  Object.keys(allDescriptions).length ||
-                  Object.keys(allTaggedUsers).length
-                    ? {
-                        mediaIds: allMediaIds.length ? allMediaIds : undefined,
-                        urls: allUrls.length ? allUrls : undefined,
-                        descriptions: Object.keys(allDescriptions).length
-                          ? allDescriptions
-                          : undefined,
-                        taggedUsers: Object.keys(allTaggedUsers).length
-                          ? allTaggedUsers
-                          : undefined,
-                      }
-                    : undefined;
-                posts.tiktok = [
-                  {
-                    id: `tiktok-${posts.twitter[0].id}`,
-                    content: combinedContent,
-                    media: mergedMedia,
-                    position: 0,
-                  },
-                ];
-                // Save the updated draft
-                saveDraft({ ...content, posts }, true).then(() => {
-                  setTimeout(() => {
-                    getDraftById(draftId, "content").then((reloaded) => {
-                      window.dispatchEvent(
-                        new CustomEvent("reloadEditorDraft", {
-                          detail: { draftId },
-                        })
-                      );
-                    });
-                  }, 200);
-                });
-              }
-            }
-            setDraftType(platformId as any);
-            setPlatformSwitcherOpen(false);
-          });
-        }}
-        initialPlatforms={platformSwitcherInitialPlatforms}
       />
 
       {/* Scheduler Modal */}

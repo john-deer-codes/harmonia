@@ -6,9 +6,6 @@ import {
   Bell,
   Menu,
   ChevronDown,
-  Twitter,
-  Linkedin,
-  Instagram,
   User,
   Users,
   Crown,
@@ -16,6 +13,12 @@ import {
   Moon,
   Sun,
 } from "lucide-react";
+import {
+  IconBrandX,
+  IconBrandLinkedin,
+  IconBrandInstagram,
+  IconBrandTiktok,
+} from "@tabler/icons-react";
 import Image from "next/image";
 import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
@@ -73,11 +76,13 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
 
     switch (provider) {
       case "twitter":
-        return <Twitter className={`${iconSize} ${colorClass}`} />;
+        return <IconBrandX className={`${iconSize} ${colorClass}`} />;
       case "linkedIn":
-        return <Linkedin className={`${iconSize} ${colorClass}`} />;
+        return <IconBrandLinkedin className={`${iconSize} ${colorClass}`} />;
       case "instagram":
-        return <Instagram className={`${iconSize} ${colorClass}`} />;
+        return <IconBrandInstagram className={`${iconSize} ${colorClass}`} />;
+      case "tiktok":
+        return <IconBrandTiktok className={`${iconSize} ${colorClass}`} />;
       default:
         return <User className={`${iconSize} ${colorClass}`} />;
     }
@@ -91,6 +96,8 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
         return "text-blue-600";
       case "instagram":
         return "text-pink-400";
+      case "tiktok":
+        return "text-pink-500";
       default:
         return "text-gray-400";
     }

@@ -2,7 +2,13 @@
 import { useUserAccount } from "../editor/context/account";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Badge } from "../ui/badge";
-import { Twitter, Linkedin, Instagram, User } from "lucide-react";
+import { User } from "lucide-react";
+import {
+  IconBrandInstagram,
+  IconBrandLinkedin,
+  IconBrandTiktok,
+  IconBrandTwitter,
+} from "@tabler/icons-react";
 
 export function SocialAccountDebugPanel() {
   const {
@@ -21,11 +27,13 @@ export function SocialAccountDebugPanel() {
   const getProviderIcon = (provider: string) => {
     switch (provider) {
       case "twitter":
-        return <Twitter className="w-4 h-4" />;
+        return <IconBrandTwitter className="w-4 h-4" />;
       case "linkedIn":
-        return <Linkedin className="w-4 h-4" />;
+        return <IconBrandLinkedin className="w-4 h-4" />;
       case "instagram":
-        return <Instagram className="w-4 h-4" />;
+        return <IconBrandInstagram className="w-4 h-4" />;
+      case "tiktok":
+        return <IconBrandTiktok className="w-4 h-4" />;
       default:
         return <User className="w-4 h-4" />;
     }

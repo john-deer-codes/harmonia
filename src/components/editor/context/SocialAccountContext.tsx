@@ -7,14 +7,7 @@ import {
   JSX,
   useCallback,
 } from "react";
-import {
-  User,
-  UserSquare2,
-  Loader2,
-  Twitter,
-  Linkedin,
-  Instagram,
-} from "lucide-react";
+import { User, UserSquare2, Loader2 } from "lucide-react";
 import { draftStorage } from "@/utils/localStorage";
 import { recordLogoutForSync } from "@/utils/sync";
 import { configStorage } from "@/utils/configStorage";
@@ -31,6 +24,12 @@ import {
   GoogleMetadata,
   getUserContentPreferences,
 } from "@/types/social-accounts";
+import {
+  IconBrandInstagram,
+  IconBrandLinkedin,
+  IconBrandTiktok,
+  IconBrandTwitter,
+} from "@tabler/icons-react";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -403,11 +402,13 @@ export function useCurrentSocialAccountWithUser() {
     getProviderIcon: (provider: string) => {
       switch (provider) {
         case "twitter":
-          return <Twitter className="w-4 h-4" />;
+          return <IconBrandTwitter className="w-4 h-4" />;
         case "linkedIn":
-          return <Linkedin className="w-4 h-4" />;
+          return <IconBrandLinkedin className="w-4 h-4" />;
         case "instagram":
-          return <Instagram className="w-4 h-4" />;
+          return <IconBrandInstagram className="w-4 h-4" />;
+        case "tiktok":
+          return <IconBrandTiktok className="w-4 h-4" />;
         default:
           return <User className="w-4 h-4" />;
       }

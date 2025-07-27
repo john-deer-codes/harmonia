@@ -5,11 +5,32 @@ import {
   IconBrandTiktok,
   IconChevronDown,
 } from "@tabler/icons-react";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 
 const PlatformDropdown = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { editorState, setDraftType, selectedDraftType } = useEditor();
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isOpen]);
 
   const platforms = [
     {
@@ -34,7 +55,7 @@ const PlatformDropdown = () => {
     platforms[0];
 
   return (
-    <div className="relative">
+    <div className="relative" ref={dropdownRef}>
       {/* Unified container combining platform button and dropdown indicator */}
       <button
         className="flex items-center bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors cursor-pointer ring-2 ring-inset ring-neutral-700 focus:ring-1 focus:ring-inset focus:ring-blue-500 group"

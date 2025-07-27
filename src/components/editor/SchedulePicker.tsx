@@ -23,11 +23,6 @@ import {
   ChevronDown,
   ChevronUp,
   Settings,
-  Twitter,
-  Linkedin,
-  Instagram,
-  Facebook,
-  Repeat2,
   SendIcon,
   Calendar as CalendarIcon,
 } from "lucide-react";
