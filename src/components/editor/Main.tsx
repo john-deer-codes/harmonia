@@ -2394,6 +2394,21 @@ export default function PlayGround({
           }
         : undefined;
 
+    const newContent: Content = {
+      ...editedContent,
+      posts: {
+        ...editedContent.posts,
+        [currentPlatform]: [
+          {
+            id: `${currentPlatform}-${twitterPosts[0]?.id || "sync"}`,
+            content: combinedContent,
+            media: mergedMedia,
+            position: 0,
+          },
+        ],
+      },
+    };
+
     // Set for current platform (this creates shared media references)
     setEditedContent((prev) => ({
       ...prev,
@@ -2408,6 +2423,13 @@ export default function PlayGround({
           },
         ],
       },
+    }));
+
+    // Update hash and mark as user-changed to trigger auto-save
+    updateContentHash(newContent);
+    setContentState((prev) => ({
+      ...prev,
+      hasUserMadeChanges: true,
     }));
 
     console.log(
