@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { InviteMemberModal } from "@/components/team/InviteMemberModal";
 import { useUserAccount } from "@/components/editor/context/account";
+import SocialAccountsSettings from "@/components/settings/SocialAccountsSettings";
 import toast from "react-hot-toast";
 import { cn } from "@/lib/utils";
 import { TeamRole } from "@prisma/client";
@@ -472,6 +473,7 @@ export default function TeamManagementPage() {
     getCurrentTeam,
     switchSocialAccount,
     socialAccountTeamMemberships,
+    socialAccounts,
   } = useUserAccount();
   const currentTeam = getCurrentTeam?.();
 
@@ -964,22 +966,42 @@ export default function TeamManagementPage() {
           )}
         </div>
 
-        {/* Show message if no social account or team selected */}
-        {(!currentSocialAccountId || !currentTeam?.id) && (
+        {/* Show SocialAccountsSettings if no social accounts connected, or show message if no social account/team selected */}
+        {!socialAccounts || socialAccounts.length === 0 ? (
           <div className="rounded-xl border border-neutral-800 bg-neutral-950 shadow-lg">
-            <div className="p-8 text-center">
-              <div className="text-neutral-400 mb-2">
-                {!currentSocialAccountId
-                  ? "No Social Account Selected"
-                  : "No Team Selected"}
+            <div className="p-6">
+              <div className="mb-6">
+                <h2 className="text-xl font-semibold text-white mb-2">
+                  Connect Social Accounts
+                </h2>
+                <p className="text-sm text-neutral-400">
+                  Connect your social media accounts to start managing teams and
+                  collaborating with others.
+                </p>
               </div>
-              <div className="text-sm text-neutral-500">
-                {!currentSocialAccountId
-                  ? "Please select a social account from the header to view and manage teams."
-                  : "Please select a team from the header to view and manage team members."}
-              </div>
+              <SocialAccountsSettings
+                hideLoadingStates={true}
+                returnUrl="/team"
+              />
             </div>
           </div>
+        ) : (
+          (!currentSocialAccountId || !currentTeam?.id) && (
+            <div className="rounded-xl border border-neutral-800 bg-neutral-950 shadow-lg">
+              <div className="p-8 text-center">
+                <div className="text-neutral-400 mb-2">
+                  {!currentSocialAccountId
+                    ? "No Social Account Selected"
+                    : "No Team Selected"}
+                </div>
+                <div className="text-sm text-neutral-500">
+                  {!currentSocialAccountId
+                    ? "Please select a social account from the header to view and manage teams."
+                    : "Please select a team from the header to view and manage team members."}
+                </div>
+              </div>
+            </div>
+          )
         )}
 
         {/* Pending Invites Section - Responsive layout */}

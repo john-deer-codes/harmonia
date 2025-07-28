@@ -110,11 +110,13 @@ const PROVIDER_INFO = {
 interface SocialAccountsSettingsProps {
   onLoadingChange?: (loading: boolean) => void;
   hideLoadingStates?: boolean;
+  returnUrl?: string;
 }
 
 export default function SocialAccountsSettings({
   onLoadingChange,
   hideLoadingStates = false,
+  returnUrl = "/settings",
 }: SocialAccountsSettingsProps = {}) {
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [stats, setStats] = useState<SocialAccountStats | null>(null);
@@ -171,7 +173,7 @@ export default function SocialAccountsSettings({
     try {
       // Fetch the OAuth URL from the API
       const response = await fetch(
-        `/api/auth/${provider.toLowerCase()}?returnUrl=/settings`,
+        `/api/auth/${provider.toLowerCase()}?returnUrl=${encodeURIComponent(returnUrl)}`,
         {
           method: "GET",
           headers: {
