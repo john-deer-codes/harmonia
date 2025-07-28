@@ -33,7 +33,7 @@ import { useTwitterAccount } from "@/hooks/helm/helm-data-access";
 import toast from "react-hot-toast";
 import { BN } from "@coral-xyz/anchor";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import { useUserAccount } from "@/components/editor/context/account";
 import { nanoid } from "nanoid";
 

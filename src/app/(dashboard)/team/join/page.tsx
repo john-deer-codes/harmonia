@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 import { useUserAccount } from "@/components/editor/context/account";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 
 interface InviteStatus {
   valid: boolean;

@@ -1,5 +1,5 @@
 // /lib/sync/draftSync.ts
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import { syncService } from "@/utils/sync";
 import { Content } from "@/types/drafts";
 

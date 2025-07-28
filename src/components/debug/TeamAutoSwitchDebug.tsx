@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useUserAccount } from "../editor/context/account";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import { Content } from "@/types/drafts";
 
 export function TeamAutoSwitchDebug() {

@@ -2,7 +2,7 @@
 
 import { useEditor } from "@/components/editor/context/Editor";
 import { useUserAccount } from "@/components/editor/context/account";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import { PenSquare, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Content } from "@/types/drafts";

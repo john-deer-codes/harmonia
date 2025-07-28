@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { draftSync } from "@/lib/sync/draftSync";
 import { Content, ContentPost } from "@/types/drafts";
-import { UserDetails, draftStorage } from "@/utils/localStorage";
+import { UserDetails, draftStorage } from "@/utils/draftStorage";
 import { syncService, loadMoreDrafts } from "@/utils/sync";
 
 interface SyncStatus {

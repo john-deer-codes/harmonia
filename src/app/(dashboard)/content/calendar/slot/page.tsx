@@ -49,7 +49,7 @@ import {
 import { useUserAccount } from "@/components/editor/context/account";
 import DraftPicker from "@/components/ui/DraftPicker";
 import { Content } from "@/types/drafts";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 
 // Sortable Post Item Component
 interface SortablePostItemProps {

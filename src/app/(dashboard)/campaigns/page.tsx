@@ -62,7 +62,7 @@ import {
   useCampaigns,
 } from "@/hooks/helm/campaign-management-data-access";
 import { debounce } from "lodash";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import { differenceInDays } from "date-fns";
 import toast from "react-hot-toast";
 import { useUserAccount } from "@/components/editor/context/account";

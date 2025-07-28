@@ -44,7 +44,7 @@ import {
 } from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import toast from "react-hot-toast";
-import { draftStorage, UserDetails } from "@/utils/localStorage";
+import { draftStorage, UserDetails } from "@/utils/draftStorage";
 import { ca } from "date-fns/locale";
 import { useUserAccount } from "@/components/editor/context/account";
 import React from "react";

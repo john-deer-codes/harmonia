@@ -32,7 +32,7 @@ import CalendarEventCard, {
 import DraftPicker from "../ui/DraftPicker";
 import { Plus } from "lucide-react";
 import { scheduleTwitterDraft } from "@/utils/scheduleApiService";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import toast from "react-hot-toast";
 import { nanoid } from "nanoid";
 
@@ -815,7 +815,10 @@ export default function WeekView({
                               });
                               try {
                                 // Exclude mediaContent when saving to storage
-                                const { mediaContent: _, ...contentWithoutMediaContent } = content;
+                                const {
+                                  mediaContent: _,
+                                  ...contentWithoutMediaContent
+                                } = content;
                                 await draftStorage.saveContent(
                                   {
                                     ...contentWithoutMediaContent,

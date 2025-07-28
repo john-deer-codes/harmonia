@@ -223,7 +223,7 @@ export default function SocialAccountsSettings({
       // Clear editor context cache to ensure disconnected accounts don't show up in editor
       try {
         // Clear IndexedDB cache used by editor context (the actual cache is in IndexedDB, not localStorage)
-        const { draftStorage } = await import("@/utils/localStorage");
+        const { draftStorage } = await import("@/utils/draftStorage");
         const userId = await draftStorage.getCurrentUserId();
         if (userId) {
           // Clear the user details from IndexedDB to force refresh from API

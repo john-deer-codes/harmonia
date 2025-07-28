@@ -34,7 +34,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { Content, platformColors, platformIcons } from "@/types/drafts";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import { useUserAccount } from "@/components/editor/context/account";
 import { DraftStatus } from "@prisma/client";
 

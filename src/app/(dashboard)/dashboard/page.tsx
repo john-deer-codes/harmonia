@@ -56,7 +56,7 @@ import {
   useUserApplications,
   useUserCampaignApplications,
 } from "@/hooks/helm/campaign-management-data-access";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import SocialAccountDebugPanel from "@/components/debug/SocialAccountDebugPanel";
 
 // Creator Mock Data

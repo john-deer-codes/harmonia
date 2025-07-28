@@ -35,7 +35,7 @@ import CalendarEventCard, {
 import DraftPicker from "../ui/DraftPicker";
 import { nanoid } from "nanoid";
 import { scheduleTwitterDraft } from "@/utils/scheduleApiService";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import toast from "react-hot-toast";
 
 const MAX_VISIBLE_EVENTS = 3;
@@ -679,7 +679,10 @@ export default function MonthView({
                           scheduledFor: `${dateStr}T${slot.startTime}:00`,
                         });
                         // Make sure to set status and teamId (exclude mediaContent)
-                        const { mediaContent: _, ...contentWithoutMediaContent } = content;
+                        const {
+                          mediaContent: _,
+                          ...contentWithoutMediaContent
+                        } = content;
                         const updatedContent = {
                           ...contentWithoutMediaContent,
                           scheduledFor: `${dateStr}T${slot.startTime}:00`,

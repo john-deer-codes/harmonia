@@ -10,7 +10,7 @@ import React, {
 import { Content, ContentMetadata, PlatformKey } from "@/types/drafts";
 import { v4 as uuidv4 } from "uuid";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
-import { UserDetails, draftStorage } from "@/utils/localStorage";
+import { UserDetails, draftStorage } from "@/utils/draftStorage";
 import { useUserAccount } from "./account";
 import { mapTabToTweetStatus, Tab } from "@/utils/tweetUtils";
 import { userPreferencesManager } from "@/utils/preferencesManager";

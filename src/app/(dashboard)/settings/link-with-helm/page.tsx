@@ -18,7 +18,7 @@ import {
   useTwitterAccount,
 } from "@/hooks/helm/helm-data-access";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 
 const LinkWithHelmPage = () => {
   const router = useRouter();

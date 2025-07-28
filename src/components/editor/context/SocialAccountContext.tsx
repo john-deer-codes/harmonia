@@ -8,7 +8,7 @@ import {
   useCallback,
 } from "react";
 import { User, UserSquare2, Loader2 } from "lucide-react";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import { recordLogoutForSync } from "@/utils/sync";
 import { configStorage } from "@/utils/configStorage";
 import Image from "next/image";

@@ -16,7 +16,7 @@ import {
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useUserAccount } from "@/components/editor/context/account";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import { draftSync } from "@/lib/sync/draftSync";
 import { Content, ContentMetadata } from "@/types/drafts";
 import { nanoid } from "nanoid";

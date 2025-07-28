@@ -32,7 +32,7 @@ import { CalendarEvent, CalendarViewType } from "@/types/calendar";
 import { useSlotTypes } from "./hooks/useSlotTypes";
 import CurrentTimeIndicator from "./CurrentTimeIndicator";
 import { cn } from "@/lib/utils";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import toast from "react-hot-toast";
 import { Content } from "@/types/drafts";
 

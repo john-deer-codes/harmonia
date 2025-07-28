@@ -48,7 +48,7 @@ import {
   useReviewApplication,
 } from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import toast from "react-hot-toast";
 import { useUserAccount } from "@/components/editor/context/account";
 import { useApplyToCampaign } from "@/hooks/helm/campaign-management-data-access";

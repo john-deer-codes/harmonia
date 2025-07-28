@@ -1,5 +1,5 @@
 import { Content } from "@/types/drafts";
-import { draftStorage } from "./localStorage";
+import { draftStorage } from "./draftStorage";
 
 interface PaginatedSyncResponse {
   data: any[];

@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { LogOut, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import { recordLogoutForSync } from "@/utils/sync";
 
 interface LogoutModalProps {

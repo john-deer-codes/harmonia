@@ -15,7 +15,7 @@ import toast from "react-hot-toast";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import { useCluster } from "@/components/cluster/cluster-data-access";
 import { useHelmProgram } from "./helm-program-data-access";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import { PaginatedResponse } from "@/lib/db/services/common";
 
 // Campaign Types

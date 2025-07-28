@@ -28,7 +28,7 @@ import { usePlatformConfig } from "@/hooks/helm/slot-auction-data-access";
 import { formatDate } from "@/utils/dataTransformers";
 import { USDCMINT } from "@/utils/helm";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import { PublicKey } from "@solana/web3.js";
 
 type TabType = "all" | "ending-soon" | AuctionCategory | "nft-gated";
