@@ -91,7 +91,8 @@ export async function initiateTikTokAuth(request: NextRequest) {
     await setAuthStateCookie(stateData);
 
     // Build TikTok OAuth URL
-    const redirectUri = `https://redirectmeto.com/${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/tiktok/callback`;
+    const redirectUri = `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/tiktok/callback`;
+    // const redirectUri = `https://redirectmeto.com/${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/tiktok/callback`;
 
     const params = new URLSearchParams({
       client_key: process.env.TIKTOK_CLIENT_KEY!,
@@ -160,6 +161,7 @@ export async function handleTikTokCallback(request: NextRequest) {
           code: code,
           grant_type: "authorization_code",
           redirect_uri: `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/tiktok/callback`,
+          // redirect_uri: `https://redirectmeto.com/${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/tiktok/callback`,
           code_verifier: stateData.codeVerifier,
         }),
       }
