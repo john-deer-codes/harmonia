@@ -7,7 +7,6 @@ import { TeamRole } from "@prisma/client";
 import { slotToGoogleEvent } from "@/utils/slotStorage";
 import {
   createGoogleCalendarEvent,
-  refreshGoogleToken,
   updateGoogleCalendarEvent,
   deleteGoogleCalendarEvent,
 } from "@/lib/auth/google";
@@ -152,36 +151,35 @@ export async function PUT(
 
     // Google Calendar sync logic
     let googleEventId = slot.googleEventId;
-    if (user.tokens?.accessToken) {
-      try {
-        const calendarTimeZone = "UTC";
-        const slotForGoogle = {
-          ...slot,
-          ...updateFields,
-          tag: updateData.tag || slot.tagId,
-          googleEventId: slot.googleEventId,
-        };
-        if (slot.googleEventId) {
-          // Update the existing Google Calendar event
-          await updateGoogleCalendarEvent(
-            user.tokens.accessToken,
-            "primary",
-            slot.googleEventId,
-            slotToGoogleEvent(slotForGoogle, calendarTimeZone)
-          );
-        } else {
-          // Create a new Google event and store the ID
-          const googleEvent = await createGoogleCalendarEvent(
-            user.tokens.accessToken,
-            "primary",
-            slotToGoogleEvent(slotForGoogle, calendarTimeZone)
-          );
-          googleEventId = googleEvent.id;
-          updateFields.googleEventId = googleEventId;
-        }
-      } catch (calendarError) {
-        console.error("Error syncing Google Calendar event:", calendarError);
+    try {
+      const calendarTimeZone = "UTC";
+      const slotForGoogle = {
+        ...slot,
+        ...updateFields,
+        tag: updateData.tag || slot.tagId,
+        googleEventId: slot.googleEventId,
+      };
+      if (slot.googleEventId) {
+        // Update the existing Google Calendar event
+        await updateGoogleCalendarEvent(
+          user.user.id,
+          "primary",
+          slot.googleEventId,
+          slotToGoogleEvent(slotForGoogle, calendarTimeZone)
+        );
+      } else {
+        // Create a new Google event and store the ID
+        const googleEvent = await createGoogleCalendarEvent(
+          user.user.id,
+          "primary",
+          slotToGoogleEvent(slotForGoogle, calendarTimeZone)
+        );
+        googleEventId = googleEvent.id;
+        updateFields.googleEventId = googleEventId;
       }
+    } catch (calendarError) {
+      console.error("Error syncing Google Calendar event:", calendarError);
+      // Continue with the update even if Google Calendar sync fails
     }
 
     // Update the slot
@@ -248,15 +246,16 @@ export async function DELETE(
       );
     }
     // Google Calendar event deletion
-    if (user.tokens?.accessToken && slot.googleEventId) {
+    if (slot.googleEventId) {
       try {
         await deleteGoogleCalendarEvent(
-          user.tokens.accessToken,
+          user.user.id,
           "primary",
           slot.googleEventId
         );
       } catch (calendarError) {
         console.error("Error deleting Google Calendar event:", calendarError);
+        // Continue with deletion even if Google Calendar sync fails
       }
     }
     // Delete the slot

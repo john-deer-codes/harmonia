@@ -189,3 +189,54 @@ export async function refreshUserSession() {
 
   return updatedSession;
 }
+
+/**
+ * Refresh user session with updated tokens from database
+ * This is useful after token refresh operations
+ */
+export async function refreshUserSessionWithTokens(
+  userId: string,
+  tokenData: {
+    accessToken: string;
+    refreshToken?: string;
+    expiresIn: number;
+  }
+) {
+  const user = await prismaDb.users.findUnique({
+    where: { id: userId },
+  });
+
+  if (!user) return null;
+
+  // Use provided token data
+  const expiresAt = new Date(Date.now() + tokenData.expiresIn * 1000);
+  const tokens = {
+    accessToken: tokenData.accessToken,
+    refreshToken: tokenData.refreshToken,
+    expiresAt: expiresAt.toISOString(),
+  };
+
+  const updatedSession: UserSession = {
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      profileImageUrl: user.profileImageUrl ?? undefined,
+      emailVerified: user.emailVerified,
+      onboardingCompleted: user.onboardingCompleted,
+    },
+    tokens,
+    provider: "google",
+  };
+
+  const cookieStore = await cookies();
+  cookieStore.set("user_session", JSON.stringify(updatedSession), {
+    httpOnly: true,
+    expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+  });
+
+  return updatedSession;
+}

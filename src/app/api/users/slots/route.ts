@@ -53,20 +53,18 @@ export async function GET(req: NextRequest) {
     // Fetch Google Calendar events for the next 30 days and merge as virtual slots
     let googleSlots: Slot[] = [];
     try {
-      if (user.tokens?.accessToken) {
-        const calendarEvents = await getGoogleCalendarEventsNext30Days(
-          user.tokens.accessToken,
-          "primary"
-        );
-        // Convert Google events to Slot objects
-        const dbGoogleEventIds = new Set(
-          slots.map((s) => s.googleEventId)
-          // .filter(Boolean)
-        );
-        googleSlots = (calendarEvents.items || [])
-          .filter((event: any) => event.id && !dbGoogleEventIds.has(event.id))
-          .map((event: any) => googleEventToSlot(event));
-      }
+      const calendarEvents = await getGoogleCalendarEventsNext30Days(
+        user.user.id,
+        "primary"
+      );
+      // Convert Google events to Slot objects
+      const dbGoogleEventIds = new Set(
+        slots.map((s) => s.googleEventId)
+        // .filter(Boolean)
+      );
+      googleSlots = (calendarEvents.items || [])
+        .filter((event: any) => event.id && !dbGoogleEventIds.has(event.id))
+        .map((event: any) => googleEventToSlot(event));
     } catch (calendarError) {
       console.error("Error fetching Google Calendar events:", calendarError);
     }
@@ -184,34 +182,33 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // If user has Google access token, create Google Calendar event and update slot
+    // Create Google Calendar event and update slot
     let googleEventId: string | undefined = undefined;
-    if (user.tokens?.accessToken) {
-      try {
-        const calendarTimeZone = "UTC"; // You may want to use team or user timezone
-        const slotForGoogle = {
-          ...newSlot,
-          specificDate: newSlot.specificDate
-            ? newSlot.specificDate.toISOString()
-            : undefined,
-          createdAt: newSlot.createdAt?.toISOString() || undefined,
-          updatedAt: newSlot.updatedAt?.toISOString() || undefined,
-          tag: slotData.tag || slotData.tagId,
-        } as Slot;
-        const googleEvent = await createGoogleCalendarEvent(
-          user.tokens.accessToken,
-          "primary",
-          slotToGoogleEvent(slotForGoogle, calendarTimeZone)
-        );
-        googleEventId = googleEvent.id;
-        // Update slot with googleEventId
-        await prismaDb.slots.update({
-          where: { id: newSlot.id },
-          data: { googleEventId },
-        });
-      } catch (calendarError) {
-        console.error("Error creating Google Calendar event:", calendarError);
-      }
+    try {
+      const calendarTimeZone = "UTC"; // You may want to use team or user timezone
+      const slotForGoogle = {
+        ...newSlot,
+        specificDate: newSlot.specificDate
+          ? newSlot.specificDate.toISOString()
+          : undefined,
+        createdAt: newSlot.createdAt?.toISOString() || undefined,
+        updatedAt: newSlot.updatedAt?.toISOString() || undefined,
+        tag: slotData.tag || slotData.tagId,
+      } as Slot;
+      const googleEvent = await createGoogleCalendarEvent(
+        user.user.id,
+        "primary",
+        slotToGoogleEvent(slotForGoogle, calendarTimeZone)
+      );
+      googleEventId = googleEvent.id;
+      // Update slot with googleEventId
+      await prismaDb.slots.update({
+        where: { id: newSlot.id },
+        data: { googleEventId },
+      });
+    } catch (calendarError) {
+      console.error("Error creating Google Calendar event:", calendarError);
+      // Continue with slot creation even if Google Calendar sync fails
     }
 
     // Return slot with googleEventId if available

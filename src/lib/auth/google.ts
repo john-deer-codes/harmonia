@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prismaDb } from "../db/prisma_service";
-import { getSession } from "../session";
+import { getSession, refreshUserSessionWithTokens } from "../session";
 
 interface GoogleTokens {
   accessToken: string;
@@ -319,130 +319,6 @@ export async function refreshGoogleToken(refreshToken: string) {
 }
 
 /**
- * Create a Google Calendar event for the authenticated user
- * @param accessToken - The user's Google access token
- * @param calendarId - The calendar ID (usually 'primary' for main calendar)
- * @param event - The event object (see Google Calendar API docs)
- */
-export async function createGoogleCalendarEvent(
-  accessToken: string,
-  calendarId: string,
-  event: any
-) {
-  const response = await fetch(
-    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(event),
-    }
-  );
-  if (!response.ok) {
-    const errorData = await response.text();
-    throw new Error(`Failed to create calendar event: ${errorData}`);
-  }
-  return response.json();
-}
-
-/**
- * Get Google Calendar events for the next 30 days from now
- * @param accessToken - The user's Google access token
- * @param calendarId - The calendar ID (usually 'primary')
- */
-export async function getGoogleCalendarEventsNext30Days(
-  accessToken: string,
-  calendarId: string
-) {
-  const now = new Date();
-  const in30Days = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-  const timeMin = now.toISOString();
-  const timeMax = in30Days.toISOString();
-
-  const params = new URLSearchParams({
-    timeMin,
-    timeMax,
-    singleEvents: "true",
-    orderBy: "startTime",
-  });
-
-  const response = await fetch(
-    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${params.toString()}`,
-    {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    }
-  );
-  if (!response.ok) {
-    const errorData = await response.text();
-    throw new Error(`Failed to fetch calendar events: ${errorData}`);
-  }
-  return response.json();
-}
-
-/**
- * Update a Google Calendar event by eventId
- * @param accessToken - The user's Google access token
- * @param calendarId - The calendar ID (usually 'primary')
- * @param eventId - The Google Calendar event ID
- * @param event - The event object (see Google Calendar API docs)
- */
-export async function updateGoogleCalendarEvent(
-  accessToken: string,
-  calendarId: string,
-  eventId: string,
-  event: any
-) {
-  const response = await fetch(
-    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
-    {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(event),
-    }
-  );
-  if (!response.ok) {
-    const errorData = await response.text();
-    throw new Error(`Failed to update calendar event: ${errorData}`);
-  }
-  return response.json();
-}
-
-/**
- * Delete a Google Calendar event by eventId
- * @param accessToken - The user's Google access token
- * @param calendarId - The calendar ID (usually 'primary')
- * @param eventId - The Google Calendar event ID
- */
-export async function deleteGoogleCalendarEvent(
-  accessToken: string,
-  calendarId: string,
-  eventId: string
-) {
-  const response = await fetch(
-    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
-    {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    }
-  );
-  if (!response.ok && response.status !== 410 && response.status !== 404) {
-    // 410 Gone and 404 Not Found are considered successful for deletes
-    const errorData = await response.text();
-    throw new Error(`Failed to delete calendar event: ${errorData}`);
-  }
-  return true;
-}
-
-/**
  * Helper function to get user by ID from the new users table
  */
 export async function getUserById(userId: string) {
@@ -481,4 +357,243 @@ export async function checkUserOnboarding(userId: string) {
   });
 
   return user?.onboardingCompleted || false;
+}
+
+/**
+ * Get a valid Google access token, refreshing if necessary
+ * @param userId - The user ID
+ * @param forceRefresh - Force token refresh even if not expired
+ */
+export async function getValidGoogleAccessToken(
+  userId: string,
+  forceRefresh: boolean = false
+): Promise<string> {
+  // Get the Google social account for this user
+  const googleAccount = await prismaDb.social_accounts.findFirst({
+    where: {
+      userId,
+      provider: "google",
+      isActive: true,
+    },
+  });
+
+  if (!googleAccount || !googleAccount.accessToken) {
+    throw new Error("No Google account found or no access token available");
+  }
+
+  const now = Date.now();
+  const expiresAt = googleAccount.expiresAt?.getTime() || 0;
+  const expiresInMinutes = Math.floor((expiresAt - now) / (60 * 1000));
+
+  // Check if token is expired or will expire within 5 minutes
+  const needsRefresh = forceRefresh || expiresAt - now < 5 * 60 * 1000;
+
+  if (needsRefresh) {
+    if (!googleAccount.refreshToken) {
+      console.log("⚠️ No refresh token available, using current access token");
+      return googleAccount.accessToken;
+    }
+
+    try {
+      console.log(
+        `🔄 Refreshing Google token (expires in ${expiresInMinutes} minutes)`
+      );
+
+      const { accessToken, expiresIn } = await refreshGoogleToken(
+        googleAccount.refreshToken
+      );
+
+      // Update the social account with new tokens
+      await prismaDb.social_accounts.update({
+        where: { id: googleAccount.id },
+        data: {
+          accessToken,
+          expiresAt: new Date(Date.now() + expiresIn * 1000),
+          updatedAt: new Date(),
+        },
+      });
+
+      // Refresh the user session with updated tokens
+      await refreshUserSessionWithTokens(userId, {
+        accessToken,
+        refreshToken: googleAccount.refreshToken,
+        expiresIn,
+      });
+
+      console.log("✅ Google token refreshed successfully");
+      return accessToken;
+    } catch (refreshError) {
+      console.error("❌ Error refreshing Google token:", refreshError);
+      console.log("⚠️ Using current access token despite refresh failure");
+      return googleAccount.accessToken;
+    }
+  }
+
+  return googleAccount.accessToken;
+}
+
+/**
+ * Update Google social account tokens in database
+ * @param userId - The user ID
+ * @param tokens - The new token data
+ */
+export async function updateGoogleTokens(
+  userId: string,
+  tokens: {
+    accessToken: string;
+    refreshToken?: string;
+    expiresIn: number;
+  }
+) {
+  const expiresAt = new Date(Date.now() + tokens.expiresIn * 1000);
+
+  await prismaDb.social_accounts.updateMany({
+    where: {
+      userId,
+      provider: "google",
+      isActive: true,
+    },
+    data: {
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      expiresAt,
+      updatedAt: new Date(),
+    },
+  });
+}
+
+/**
+ * Create a Google Calendar event for the authenticated user with automatic token refresh
+ * @param userId - The user ID
+ * @param calendarId - The calendar ID (usually 'primary' for main calendar)
+ * @param event - The event object (see Google Calendar API docs)
+ */
+export async function createGoogleCalendarEvent(
+  userId: string,
+  calendarId: string,
+  event: any
+) {
+  const accessToken = await getValidGoogleAccessToken(userId);
+
+  const response = await fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(event),
+    }
+  );
+
+  if (!response.ok) {
+    const errorData = await response.text();
+    throw new Error(`Failed to create calendar event: ${errorData}`);
+  }
+  return response.json();
+}
+
+/**
+ * Get Google Calendar events for the next 30 days from now with automatic token refresh
+ * @param userId - The user ID
+ * @param calendarId - The calendar ID (usually 'primary')
+ */
+export async function getGoogleCalendarEventsNext30Days(
+  userId: string,
+  calendarId: string
+) {
+  const accessToken = await getValidGoogleAccessToken(userId);
+
+  const now = new Date();
+  const in30Days = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const timeMin = now.toISOString();
+  const timeMax = in30Days.toISOString();
+
+  const params = new URLSearchParams({
+    timeMin,
+    timeMax,
+    singleEvents: "true",
+    orderBy: "startTime",
+  });
+
+  const response = await fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${params.toString()}`,
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    const errorData = await response.text();
+    throw new Error(`Failed to fetch calendar events: ${errorData}`);
+  }
+  return response.json();
+}
+
+/**
+ * Update a Google Calendar event by eventId with automatic token refresh
+ * @param userId - The user ID
+ * @param calendarId - The calendar ID (usually 'primary')
+ * @param eventId - The Google Calendar event ID
+ * @param event - The event object (see Google Calendar API docs)
+ */
+export async function updateGoogleCalendarEvent(
+  userId: string,
+  calendarId: string,
+  eventId: string,
+  event: any
+) {
+  const accessToken = await getValidGoogleAccessToken(userId);
+
+  const response = await fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(event),
+    }
+  );
+
+  if (!response.ok) {
+    const errorData = await response.text();
+    throw new Error(`Failed to update calendar event: ${errorData}`);
+  }
+  return response.json();
+}
+
+/**
+ * Delete a Google Calendar event by eventId with automatic token refresh
+ * @param userId - The user ID
+ * @param calendarId - The calendar ID (usually 'primary')
+ * @param eventId - The Google Calendar event ID
+ */
+export async function deleteGoogleCalendarEvent(
+  userId: string,
+  calendarId: string,
+  eventId: string
+) {
+  const accessToken = await getValidGoogleAccessToken(userId);
+
+  const response = await fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
+    {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+
+  if (!response.ok && response.status !== 410 && response.status !== 404) {
+    // 410 Gone and 404 Not Found are considered successful for deletes
+    const errorData = await response.text();
+    throw new Error(`Failed to delete calendar event: ${errorData}`);
+  }
+  return true;
 }
