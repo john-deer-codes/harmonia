@@ -1,3 +1,4 @@
+"use client";
 // lib/indexeddb-service.ts
 export interface TwitterUser {
   id: string;

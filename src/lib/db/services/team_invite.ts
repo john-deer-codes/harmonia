@@ -1,5 +1,4 @@
 // /lib/db/services/team_invite.ts
-import { notificationService } from "@/lib/db/services";
 import { PrismaClient, TeamRole } from "@prisma/client";
 import { nanoid } from "nanoid";
 
@@ -10,15 +9,15 @@ export class PrismaTeamInvitesService {
     this.prisma = prismaClient;
   }
 
-  // Check if user is already a member of the team
+  // Check if social account is already a member of the team
   private async isExistingMember(
     teamId: string,
-    userId: string
+    socialAccountId: string
   ): Promise<boolean> {
     const membership = await this.prisma.team_members.findFirst({
       where: {
         teamId,
-        userId,
+        socialAccountId,
       },
     });
     return !!membership;
@@ -32,24 +31,125 @@ export class PrismaTeamInvitesService {
     token: string;
     createdBy: string;
     expiresAt: string;
+    handle?: string;
   }): Promise<void> {
     await this.prisma.team_invites.create({
       data: {
         id: nanoid(),
         teamId: invite.teamId,
-        email: invite.email,
+        targetEmail: invite.email,
+        targetUsername: invite.handle,
         role: invite.role,
         token: invite.token,
         status: "pending",
         createdAt: new Date().toISOString(),
         expiresAt: invite.expiresAt,
-        createdBy: invite.createdBy,
+        createdBySocialAccountId: invite.createdBy,
       },
     });
   }
 
-  // Accept invite with multiple team membership handling
-  async acceptInvite(token: string, userId: string): Promise<void> {
+  // Accept invite by email and handle (for new or existing users)
+  async acceptInviteByEmail(
+    token: string,
+    userEmail: string
+  ): Promise<{ requiresAccountSetup: boolean; socialAccountId?: string }> {
+    return await this.prisma.$transaction(async (tx) => {
+      const invite = await tx.team_invites.findUnique({
+        where: { token },
+        include: {
+          team: true,
+        },
+      });
+
+      if (!invite || invite.status !== "pending") {
+        throw new Error("Invalid or expired invite");
+      }
+
+      if (!invite.targetEmail || invite.targetEmail !== userEmail) {
+        throw new Error("Email does not match invite");
+      }
+
+      // Verify the invite token contains the expected handle
+      const { verifyInviteToken } = await import("@/utils/jwt");
+      const tokenPayload = verifyInviteToken(token);
+      if (!tokenPayload || !tokenPayload.handle) {
+        throw new Error("Invalid invite token");
+      }
+
+      const requiredHandle = tokenPayload.handle;
+
+      // Check if user exists with this email
+      const existingUser = await tx.users.findUnique({
+        where: { email: userEmail },
+        include: {
+          socialAccounts: {
+            where: { isActive: true },
+          },
+        },
+      });
+
+      if (!existingUser) {
+        // User doesn't exist - they need to sign up first
+        // Don't accept the invite yet, return info for signup flow
+        return { requiresAccountSetup: true };
+      }
+
+      // User exists - find social account with the required handle (case-insensitive)
+      const targetSocialAccount = existingUser.socialAccounts.find(
+        (acc) =>
+          acc.username?.toLowerCase().trim() ===
+          requiredHandle.toLowerCase().trim()
+      );
+
+      if (!targetSocialAccount) {
+        throw new Error(
+          `You must have a social account with handle "${requiredHandle}" to accept this invite`
+        );
+      }
+
+      // Check if already a member
+      const isExisting = await this.isExistingMember(
+        invite.teamId,
+        targetSocialAccount.id
+      );
+      if (isExisting) {
+        throw new Error("Already a member of this team");
+      }
+
+      // Update invite status
+      await tx.team_invites.update({
+        where: { token },
+        data: {
+          status: "accepted",
+          acceptedAt: new Date().toISOString(),
+          targetSocialAccountId: targetSocialAccount.id,
+        },
+      });
+
+      // Create new team membership
+      await tx.team_members.create({
+        data: {
+          id: nanoid(),
+          teamId: invite.teamId,
+          socialAccountId: targetSocialAccount.id,
+          role: invite.role,
+          joinedAt: new Date().toISOString(),
+        },
+      });
+
+      return {
+        requiresAccountSetup: false,
+        socialAccountId: targetSocialAccount.id,
+      };
+    });
+  }
+
+  // Accept invite with specific social account (for existing users with multiple accounts)
+  async acceptInviteWithSocialAccount(
+    token: string,
+    socialAccountId: string
+  ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const invite = await tx.team_invites.findUnique({
         where: { token },
@@ -62,20 +162,50 @@ export class PrismaTeamInvitesService {
         throw new Error("Invalid or expired invite");
       }
 
-      // Even with multiple team membership allowed, we should check if they're
-      // already a member to avoid duplicate memberships in the same team
-      const isExisting = await this.isExistingMember(invite.teamId, userId);
-      if (isExisting) {
-        throw new Error("Already a member of this team");
+      // Verify the invite token contains the expected handle
+      const { verifyInviteToken } = await import("@/utils/jwt");
+      const tokenPayload = verifyInviteToken(token);
+      if (!tokenPayload || !tokenPayload.handle) {
+        throw new Error("Invalid invite token");
       }
 
-      // Get the user who is accepting the invite
-      const acceptingUser = await tx.user_tokens.findUnique({
-        where: { userId },
+      const requiredHandle = tokenPayload.handle;
+
+      // Get the social account and verify user owns it
+      const acceptingSocialAccount = await tx.social_accounts.findUnique({
+        where: { id: socialAccountId },
+        include: { user: true },
       });
 
-      if (!acceptingUser) {
-        throw new Error("User not found");
+      if (!acceptingSocialAccount) {
+        throw new Error("Social account not found");
+      }
+
+      // Verify email matches if specified
+      if (
+        invite.targetEmail &&
+        acceptingSocialAccount.user.email !== invite.targetEmail
+      ) {
+        throw new Error("Email does not match invite");
+      }
+
+      // Verify the social account has the required handle (case-insensitive)
+      if (
+        acceptingSocialAccount.username?.toLowerCase().trim() !==
+        requiredHandle.toLowerCase().trim()
+      ) {
+        throw new Error(
+          `Social account handle "${acceptingSocialAccount.username}" does not match the invited handle "${requiredHandle}"`
+        );
+      }
+
+      // Check if already a member
+      const isExisting = await this.isExistingMember(
+        invite.teamId,
+        socialAccountId
+      );
+      if (isExisting) {
+        throw new Error("Already a member of this team");
       }
 
       // Update invite status
@@ -84,7 +214,7 @@ export class PrismaTeamInvitesService {
         data: {
           status: "accepted",
           acceptedAt: new Date().toISOString(),
-          acceptedBy: userId,
+          targetSocialAccountId: socialAccountId,
         },
       });
 
@@ -93,26 +223,10 @@ export class PrismaTeamInvitesService {
         data: {
           id: nanoid(),
           teamId: invite.teamId,
-          userId: userId,
+          socialAccountId: socialAccountId,
           role: invite.role,
           joinedAt: new Date().toISOString(),
         },
-      });
-
-      // Send notification to team admin (teamId is the admin's userId)
-      await notificationService.createNotification({
-        userId: invite.teamId, // Team admin's user ID
-        type: "team_joined",
-        title: "New Team Member Joined",
-        content: `<a href='/profile/${acceptingUser.username}'>${acceptingUser.name}</a> has joined ${invite.team.name}.`,
-        sourceId: invite.teamId,
-        sourceType: "team",
-        isRead: false,
-        isPinned: false,
-        isImportant: true,
-        createdAt: new Date().toISOString(),
-        actorId: userId,
-        teamId: invite.teamId,
       });
     });
   }
@@ -124,10 +238,10 @@ export class PrismaTeamInvitesService {
         status: "pending",
       },
       include: {
-        creator: {
+        createdBy: {
           select: {
-            name: true,
             username: true,
+            displayName: true,
             profileImageUrl: true,
           },
         },
@@ -142,31 +256,67 @@ export class PrismaTeamInvitesService {
   async getPendingInvitesByEmail(email: string) {
     return this.prisma.team_invites.findMany({
       where: {
-        email,
+        targetEmail: email,
         status: "pending",
       },
       include: {
         team: true,
-        creator: {
+        createdBy: {
           select: {
-            name: true,
             username: true,
+            displayName: true,
+            profileImageUrl: true,
           },
         },
       },
     });
   }
 
-  // Get invite by token with team details
+  // Get invite by token with team details and user info
   async getInviteByToken(token: string) {
     return this.prisma.team_invites.findUnique({
       where: { token },
       include: {
         team: true,
-        creator: {
+        createdBy: {
           select: {
-            name: true,
             username: true,
+            displayName: true,
+            profileImageUrl: true,
+          },
+        },
+        targetSocialAccount: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+            profileImageUrl: true,
+            user: {
+              select: {
+                email: true,
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  // Check if a user with email exists and get their social accounts
+  async getUserByEmail(email: string) {
+    return this.prisma.users.findUnique({
+      where: { email },
+      include: {
+        socialAccounts: {
+          where: { isActive: true },
+          select: {
+            id: true,
+            provider: true,
+            username: true,
+            displayName: true,
+            profileImageUrl: true,
+            isDefault: true,
           },
         },
       },
@@ -201,10 +351,10 @@ export class PrismaTeamInvitesService {
     return result.count;
   }
 
-  // Get all teams a user is a member of
-  async getUserTeams(userId: string) {
+  // Get all teams a social account is a member of
+  async getSocialAccountTeams(socialAccountId: string) {
     return this.prisma.team_members.findMany({
-      where: { userId },
+      where: { socialAccountId },
       include: {
         team: true,
       },
@@ -216,10 +366,10 @@ export class PrismaTeamInvitesService {
     return this.prisma.team_members.findMany({
       where: { teamId },
       include: {
-        user: {
+        socialAccount: {
           select: {
-            name: true,
             username: true,
+            displayName: true,
             profileImageUrl: true,
           },
         },
@@ -227,13 +377,18 @@ export class PrismaTeamInvitesService {
     });
   }
 
-  // Check if user is a team admin
-  async isTeamAdmin(teamId: string, userId: string): Promise<boolean> {
+  // Check if social account is authorized to perform team management actions
+  async isAuthorized(
+    teamId: string,
+    socialAccountId: string
+  ): Promise<boolean> {
     const member = await this.prisma.team_members.findFirst({
       where: {
         teamId,
-        userId,
-        role: "admin",
+        socialAccountId,
+        role: {
+          in: ["owner", "manager", "admin"],
+        },
       },
     });
     return !!member;
@@ -259,10 +414,10 @@ export class PrismaTeamInvitesService {
     return this.prisma.team_members.findUnique({
       where: { id: memberId },
       include: {
-        user: {
+        socialAccount: {
           select: {
-            name: true,
             username: true,
+            displayName: true,
             profileImageUrl: true,
           },
         },

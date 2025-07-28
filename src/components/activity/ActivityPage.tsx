@@ -7,9 +7,15 @@ import {
   Calendar,
   Filter,
   BarChart3,
+  Users,
+  Globe,
+  User,
 } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
+import { useUserAccount } from "@/components/editor/context/account";
+import { Content } from "@/types/drafts";
+import { DraftStatus } from "@prisma/client";
 
 type ActivityType = "post" | "draft" | "none";
 
@@ -24,6 +30,12 @@ interface ActivityCalendarProps {
   className?: string;
   onTimeRangeChange?: (range: "month" | "3months" | "6months" | "year") => void;
   timeRange: "month" | "3months" | "6months" | "year";
+  platformFilter: string;
+  socialAccountFilter: string;
+  teamFilter: string;
+  onPlatformFilterChange: (platform: string) => void;
+  onSocialAccountFilterChange: (accountId: string) => void;
+  onTeamFilterChange: (teamId: string) => void;
 }
 
 /**
@@ -179,17 +191,121 @@ const getCellColor = (
   return pastelScale[intensity - 1];
 };
 
+/**
+ * Get platform display name and icon
+ */
+const getPlatformInfo = (provider: string) => {
+  const platformMap = {
+    twitter: { name: "Twitter", icon: "🐦" },
+    linkedIn: { name: "LinkedIn", icon: "💼" },
+    instagram: { name: "Instagram", icon: "📷" },
+    tiktok: { name: "TikTok", icon: "🎵" },
+    facebook: { name: "Facebook", icon: "📘" },
+    youtube: { name: "YouTube", icon: "📺" },
+  };
+  return (
+    platformMap[provider as keyof typeof platformMap] || {
+      name: provider,
+      icon: "🌐",
+    }
+  );
+};
+
+/**
+ * Get social account display name
+ */
+const getSocialAccountDisplayName = (account: any) => {
+  return (
+    account.alias ||
+    account.displayName ||
+    account.username ||
+    `${account.provider} Account`
+  );
+};
+
 const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
   activities,
   className,
   onTimeRangeChange,
   timeRange,
+  platformFilter,
+  socialAccountFilter,
+  teamFilter,
+  onPlatformFilterChange,
+  onSocialAccountFilterChange,
+  onTeamFilterChange,
 }) => {
-  const { tweets, threads } = useDraftStorage();
+  const { contents } = useDraftStorage();
+  const {
+    socialAccounts,
+    socialAccountTeamMemberships,
+    currentSocialAccountId,
+    currentTeamId,
+    id: userId,
+  } = useUserAccount();
+
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [activityFilter, setActivityFilter] = useState<
     "all" | "posts" | "drafts"
   >("all");
+
+  // Get available platforms, social accounts, and teams based on user's data
+  const { availablePlatforms, availableSocialAccounts, availableTeams } =
+    useMemo(() => {
+      const platforms = new Set<string>();
+      const accounts: any[] = [];
+      const teams: any[] = [];
+
+      // Get all platforms and social accounts from user's accounts
+      if (socialAccounts) {
+        socialAccounts.forEach((account) => {
+          if (account.provider !== "google") {
+            // Exclude auth accounts
+            platforms.add(account.provider);
+            accounts.push(account);
+          }
+        });
+      }
+
+      // Get all teams from team memberships
+      if (socialAccountTeamMemberships) {
+        socialAccountTeamMemberships.forEach((membership) => {
+          membership.teams.forEach((team) => {
+            const existingTeam = teams.find((t) => t.id === team.id);
+            if (!existingTeam) {
+              teams.push({
+                ...team,
+                socialAccount: membership.socialAccount,
+              });
+            }
+          });
+        });
+      }
+
+      // Add personal team
+      if (userId) {
+        teams.unshift({
+          id: userId,
+          name: "Personal",
+          role: "owner",
+          socialAccount: null,
+        });
+      }
+
+      return {
+        availablePlatforms: Array.from(platforms),
+        availableSocialAccounts: accounts,
+        availableTeams: teams,
+      };
+    }, [socialAccounts, socialAccountTeamMemberships, userId]);
+
+  // Filter social accounts based on platform filter
+  const filteredSocialAccounts = useMemo(() => {
+    if (!platformFilter) return availableSocialAccounts;
+    return availableSocialAccounts.filter(
+      (account) => account.provider === platformFilter
+    );
+  }, [availableSocialAccounts, platformFilter]);
 
   // Calculate max count for scaling intensity
   const maxCount = useMemo(() => {
@@ -211,38 +327,78 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
     return calculateStreak(activities);
   }, [activities]);
 
-  // Get total posts, drafts, scheduled, and active days
-  const { totalPosts, totalDrafts, totalScheduled, activeDays } =
-    useMemo(() => {
-      // Helper to count by status for both tweets and threads
-      const countByStatus = (status: string) => {
-        // const tweetCount = tweets.filter((t) => t.status === status).length;
-        const threadCount = threads.filter((t) => t.status === status).length;
-        return threadCount;
-      };
+  // Get total posts, drafts, scheduled, and active days based on filtered contents
+  const {
+    totalContents,
+    totalDrafts,
+    totalScheduled,
+    totalPublished,
+    activeDays,
+  } = useMemo(() => {
+    // Filter contents based on current filters
+    let filteredContents = contents;
 
-      // Total posts: all tweets and threads (regardless of status)
-      const posts = tweets.length + threads.length;
-      // Total drafts: status === 'draft'
-      const drafts = countByStatus("draft");
-      // Total scheduled: status === 'scheduled'
-      const scheduled = countByStatus("scheduled");
+    // TODO: Implement platform filter don't delete
+    // if (platformFilter) {
+    //   filteredContents = filteredContents.filter(
+    //     (content) => content.provider === platformFilter
+    //   );
+    // }
 
-      // Count unique days with activity
-      const days = new Set<string>();
-      activities.forEach((a) => {
-        if (a.type !== "none" && a.count > 0) {
-          days.add(a.date);
-        }
-      });
+    if (socialAccountFilter) {
+      filteredContents = filteredContents.filter(
+        (content) => content.socialAccountId === socialAccountFilter
+      );
+    }
 
-      return {
-        totalPosts: posts,
-        totalDrafts: drafts,
-        totalScheduled: scheduled,
-        activeDays: days.size,
-      };
-    }, [activities, tweets, threads]);
+    if (teamFilter && teamFilter !== "all") {
+      if (teamFilter === userId) {
+        // Personal team - content without teamId or with teamId === userId
+        filteredContents = filteredContents.filter(
+          (content) => !content.teamId || content.teamId === userId
+        );
+      } else {
+        // Specific team
+        filteredContents = filteredContents.filter(
+          (content) => content.teamId === teamFilter
+        );
+      }
+    }
+
+    const contentsCount = filteredContents.length;
+    const draftsCount = filteredContents.filter(
+      (c) => c.status === "draft"
+    ).length;
+    const scheduledCount = filteredContents.filter(
+      (c) => c.status === "scheduled"
+    ).length;
+    const publishedCount = filteredContents.filter(
+      (c) => c.status === "published"
+    ).length;
+
+    // Count unique days with activity
+    const days = new Set<string>();
+    activities.forEach((a) => {
+      if (a.type !== "none" && a.count > 0) {
+        days.add(a.date);
+      }
+    });
+
+    return {
+      totalContents: contentsCount,
+      totalDrafts: draftsCount,
+      totalScheduled: scheduledCount,
+      totalPublished: publishedCount,
+      activeDays: days.size,
+    };
+  }, [
+    activities,
+    contents,
+    platformFilter,
+    socialAccountFilter,
+    teamFilter,
+    userId,
+  ]);
 
   // Generate calendar grid with WAT dates
   const { calendarData, monthLabels } = useMemo(() => {
@@ -381,37 +537,67 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
       id: string;
     }> = [];
 
-    // Threads
-    threads.forEach((thread) => {
-      const createdAt = new Date(thread.createdAt);
-      const time = thread.lastSaved
-        ? new Date(thread.lastSaved)
-        : (thread as any).updatedAt
-          ? new Date((thread as any).updatedAt)
+    // Filter contents to match current filters and get activities for this date
+    let filteredContents = contents;
+
+    // TODO: Implement platform filter don't delete
+    // if (platformFilter) {
+    //   filteredContents = filteredContents.filter(
+    //     (content) => content.provider === platformFilter
+    //   );
+    // }
+
+    if (socialAccountFilter) {
+      filteredContents = filteredContents.filter(
+        (content) => content.socialAccountId === socialAccountFilter
+      );
+    }
+
+    if (teamFilter && teamFilter !== "all") {
+      if (teamFilter === userId) {
+        // Personal team
+        filteredContents = filteredContents.filter(
+          (content) => !content.teamId || content.teamId === userId
+        );
+      } else {
+        // Specific team
+        filteredContents = filteredContents.filter(
+          (content) => content.teamId === teamFilter
+        );
+      }
+    }
+
+    filteredContents.forEach((content) => {
+      const createdAt = new Date(content.createdAt);
+      const time = content.lastSaved
+        ? new Date(content.lastSaved)
+        : content.updatedAt
+          ? new Date(content.updatedAt)
           : createdAt;
       const thisDateKey = getWATDateString(time);
       if (thisDateKey !== dateKey) return;
+
       if (
-        thread.status === "published" &&
+        content.status === "published" &&
         (activityFilter === "all" || activityFilter === "posts")
       ) {
         results.push({
           type: "post",
-          label: `Published a thread (${thread.tweetIds?.length || 0} tweets)`,
+          label: `Published content (${content.posts?.twitter?.length || 0} posts)`,
           time,
           createdAt,
-          id: thread.id,
+          id: content.id,
         });
       } else if (
-        thread.status === "draft" &&
+        content.status === "draft" &&
         (activityFilter === "all" || activityFilter === "drafts")
       ) {
         results.push({
           type: "draft",
-          label: `Edited a thread (${thread.tweetIds?.length || 0} tweets)`,
+          label: `Edited content (${content.posts?.twitter?.length || 0} posts)`,
           time,
           createdAt,
-          id: thread.id,
+          id: content.id,
         });
       }
     });
@@ -493,22 +679,111 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
         </div>
       </div>
 
+      {/* Filters section */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        {/* Platform Filter */}
+        <div>
+          <label className="block text-sm font-medium text-neutral-300 mb-2 flex items-center">
+            <Globe className="h-4 w-4 mr-1" />
+            Platform
+          </label>
+          <select
+            className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+            value={platformFilter}
+            onChange={(e) => {
+              onPlatformFilterChange(e.target.value);
+              onSocialAccountFilterChange(""); // Reset social account when platform changes
+            }}
+          >
+            <option value="">All Platforms</option>
+            {availablePlatforms.map((platform) => {
+              const platformInfo = getPlatformInfo(platform);
+              return (
+                <option key={platform} value={platform}>
+                  {platformInfo.icon} {platformInfo.name}
+                </option>
+              );
+            })}
+          </select>
+        </div>
+
+        {/* Social Account Filter */}
+        <div>
+          <label className="block text-sm font-medium text-neutral-300 mb-2 flex items-center">
+            <User className="h-4 w-4 mr-1" />
+            Social Account
+          </label>
+          <select
+            className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+            value={socialAccountFilter}
+            onChange={(e) => onSocialAccountFilterChange(e.target.value)}
+            disabled={filteredSocialAccounts.length === 0}
+          >
+            <option value="">
+              {platformFilter
+                ? `All ${getPlatformInfo(platformFilter).name} Accounts`
+                : "All Accounts"}
+            </option>
+            {filteredSocialAccounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {getPlatformInfo(account.provider).icon}{" "}
+                {getSocialAccountDisplayName(account)}
+              </option>
+            ))}
+          </select>
+          {platformFilter && filteredSocialAccounts.length === 0 && (
+            <p className="text-xs text-neutral-500 mt-1">
+              No {getPlatformInfo(platformFilter).name} accounts connected
+            </p>
+          )}
+        </div>
+
+        {/* Team Filter */}
+        <div>
+          <label className="block text-sm font-medium text-neutral-300 mb-2 flex items-center">
+            <Users className="h-4 w-4 mr-1" />
+            Team
+          </label>
+          <select
+            className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+            value={teamFilter}
+            onChange={(e) => onTeamFilterChange(e.target.value)}
+          >
+            <option value="">All Teams</option>
+            {availableTeams.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.id === userId ? "👤 Personal" : `👥 ${team.name}`} (
+                {team.role})
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
       {/* Stats cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-4">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
         <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
           <h2 className="text-sm font-medium text-neutral-400 mb-1">
-            Total Posts
+            Total Content
           </h2>
           <p className="text-2xl font-bold text-white flex items-center">
             <span className="text-blue-400 mr-2">•</span>
-            {totalPosts}
+            {totalContents}
           </p>
         </div>
 
         <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
           <h2 className="text-sm font-medium text-neutral-400 mb-1">
-            Total Drafts
+            Published
           </h2>
+          <p className="text-2xl font-bold text-white flex items-center">
+            <span className="text-green-400 mr-2">•</span>
+            {totalPublished}
+          </p>
+        </div>
+
+        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
+          <h2 className="text-sm font-medium text-neutral-400 mb-1">Drafts</h2>
           <p className="text-2xl font-bold text-white flex items-center">
             <span className="text-purple-400 mr-2">•</span>
             {totalDrafts}
@@ -517,22 +792,11 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
 
         <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
           <h2 className="text-sm font-medium text-neutral-400 mb-1">
-            Total Scheduled
+            Scheduled
           </h2>
           <p className="text-2xl font-bold text-white flex items-center">
             <span className="text-yellow-400 mr-2">•</span>
             {totalScheduled}
-          </p>
-        </div>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 gap-4 mb-6">
-        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
-          <h2 className="text-sm font-medium text-neutral-400 mb-1">
-            Active Days
-          </h2>
-          <p className="text-2xl font-bold text-white flex items-center">
-            <span className="text-green-400 mr-2">•</span>
-            {activeDays}
           </p>
         </div>
 
@@ -618,9 +882,6 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
                   style={{ minWidth: "14px" }}
                 >
                   {week.map((dayActivity, dayIndex) => {
-                    // Each day corresponds to a specific row (day of week)
-                    const dayOfWeek = dayIndex;
-
                     // Parse the date from the activity data
                     const date = new Date(dayActivity.date + "T00:00:00Z");
 
@@ -692,9 +953,9 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
                     {(() => {
                       const activity = getActivitiesForDate(selectedDate)[0];
                       if (activity.type === "post") {
-                        return "Post was published";
+                        return "Content was published";
                       } else if (activity.type === "draft") {
-                        return "Draft was created";
+                        return "Content was created/edited";
                       } else {
                         return "Activity occurred";
                       }
@@ -714,7 +975,7 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
                               : "text-orange-300"
                           }
                         >
-                          {activity.type === "post" ? "Posted" : "Edited"}
+                          {activity.type === "post" ? "Published" : "Edited"}
                         </span>
                         <span className="ml-2 text-neutral-300">
                           {activity.label}
@@ -759,10 +1020,13 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
 };
 
 export const ActivityPage: React.FC = () => {
-  const { tweets, threads, isLoading } = useDraftStorage();
+  const { contents, isLoading } = useDraftStorage();
   const [timeRange, setTimeRange] = useState<
     "month" | "3months" | "6months" | "year"
   >("year");
+  const [platformFilter, setPlatformFilter] = useState("");
+  const [socialAccountFilter, setSocialAccountFilter] = useState("");
+  const [teamFilter, setTeamFilter] = useState("");
 
   // Helper to get the start date for the selected time range
   const getStartDate = (range: typeof timeRange): Date => {
@@ -793,60 +1057,81 @@ export const ActivityPage: React.FC = () => {
     >();
 
     // Helper to add activity for a date
-    const addActivity = (dateStr: string) => {
+    const addActivity = (dateStr: string, status: DraftStatus) => {
       if (!activityMap.has(dateStr)) {
-        activityMap.set(dateStr, { type: "post", count: 0 }); // type is not used for color, so just use "post"
+        const activityType: ActivityType =
+          status === "published" ? "post" : "draft";
+        activityMap.set(dateStr, { type: activityType, count: 0 });
       }
       const entry = activityMap.get(dateStr)!;
       entry.count += 1;
+
+      // Update type to prioritize published content
+      if (status === "published") {
+        entry.type = "post";
+      }
     };
 
-    // Tweets
-    tweets.forEach((tweet) => {
-      const createdDate = new Date(tweet.createdAt);
-      const createdKey = createdDate.toISOString().split("T")[0];
-      if (createdDate >= startDate) {
-        addActivity(createdKey);
-      }
-      const lastActivityDate = tweet.lastSaved
-        ? new Date(tweet.lastSaved)
-        : (tweet as any).updatedAt
-          ? new Date((tweet as any).updatedAt)
-          : createdDate;
-      const lastActivityKey = lastActivityDate.toISOString().split("T")[0];
-      if (lastActivityDate >= startDate && lastActivityKey !== createdKey) {
-        addActivity(lastActivityKey);
-      }
-    });
+    // Filter contents based on current filters
+    let filteredContents = contents;
 
-    // Threads
-    threads.forEach((thread) => {
-      const createdDate = new Date(thread.createdAt);
+    // TODO: Implement platform filter don't delete
+    // if (platformFilter) {
+    //   filteredContents = filteredContents.filter(
+    //     (content) => content.provider === platformFilter
+    //   );
+    // }
+
+    if (socialAccountFilter) {
+      filteredContents = filteredContents.filter(
+        (content) => content.socialAccountId === socialAccountFilter
+      );
+    }
+
+    if (teamFilter && teamFilter !== "all") {
+      if (teamFilter === "personal") {
+        // Personal content - no teamId or teamId === userId
+        filteredContents = filteredContents.filter(
+          (content) =>
+            !content.teamId || content.teamId === content.socialAccountId
+        );
+      } else {
+        // Specific team
+        filteredContents = filteredContents.filter(
+          (content) => content.teamId === teamFilter
+        );
+      }
+    }
+
+    // Process filtered contents
+    filteredContents.forEach((content) => {
+      const createdDate = new Date(content.createdAt);
       const createdKey = createdDate.toISOString().split("T")[0];
       if (createdDate >= startDate) {
-        addActivity(createdKey);
+        addActivity(createdKey, content.status);
       }
-      const lastActivityDate = thread.lastSaved
-        ? new Date(thread.lastSaved)
-        : (thread as any).updatedAt
-          ? new Date((thread as any).updatedAt)
+
+      const lastActivityDate = content.lastSaved
+        ? new Date(content.lastSaved)
+        : content.updatedAt
+          ? new Date(content.updatedAt)
           : createdDate;
       const lastActivityKey = lastActivityDate.toISOString().split("T")[0];
       if (lastActivityDate >= startDate && lastActivityKey !== createdKey) {
-        addActivity(lastActivityKey);
+        addActivity(lastActivityKey, content.status);
       }
     });
 
     // Convert to ActivityData[]
     return Array.from(activityMap.entries()).map(
-      ([date, { count }]) =>
+      ([date, { type, count }]) =>
         ({
           date,
-          type: "post" as ActivityType,
+          type,
           count,
         }) as ActivityData
     );
-  }, [tweets, threads, timeRange]);
+  }, [contents, timeRange, platformFilter, socialAccountFilter, teamFilter]);
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -860,6 +1145,12 @@ export const ActivityPage: React.FC = () => {
             activities={activities}
             timeRange={timeRange}
             onTimeRangeChange={(range) => setTimeRange(range)}
+            platformFilter={platformFilter}
+            socialAccountFilter={socialAccountFilter}
+            teamFilter={teamFilter}
+            onPlatformFilterChange={setPlatformFilter}
+            onSocialAccountFilterChange={setSocialAccountFilter}
+            onTeamFilterChange={setTeamFilter}
           />
         )}
       </div>

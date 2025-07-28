@@ -69,7 +69,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
+import React from "react";
 
 // Helper for rendering summary values
 function renderSummaryValue(value: any) {
@@ -81,12 +82,13 @@ function renderSummaryValue(value: any) {
 export default function EditCampaignPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id: campaignId } = React.use(params);
   const router = useRouter();
   const { publicKey, connected } = useWallet();
   const transactionToast = useTransactionToast();
-  const { data: campaign, isLoading } = useCampaign({ campaignId: params.id });
+  const { data: campaign, isLoading } = useCampaign({ campaignId });
 
   // State for all editable fields (mirroring create page, but prefilled)
   const [campaignName, setCampaignName] = useState("");
@@ -196,7 +198,7 @@ export default function EditCampaignPage({
   // PATCH mutation
   const mutation = useMutation({
     mutationFn: async (updates: any) => {
-      const res = await fetch(`/api/campaigns/${params.id}`, {
+      const res = await fetch(`/api/campaigns/${campaignId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updates),
@@ -209,7 +211,7 @@ export default function EditCampaignPage({
     },
     onSuccess: () => {
       toast.success("Campaign updated!");
-      router.push(`/campaigns/${params.id}`);
+      router.push(`/campaigns/${campaignId}`);
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to update campaign");
@@ -405,7 +407,7 @@ export default function EditCampaignPage({
                 <Input
                   id="campaign-name"
                   value={campaignName}
-                  onChange={(e) => setCampaignName(e.target.value)}
+                  onChange={(e: any) => setCampaignName(e.target.value)}
                   className="bg-neutral-900 border-neutral-700 text-white"
                 />
               </div>
@@ -419,7 +421,9 @@ export default function EditCampaignPage({
                 <Textarea
                   id="campaign-description"
                   value={campaignDescription}
-                  onChange={(e) => setCampaignDescription(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                    setCampaignDescription(e.target.value)
+                  }
                   className="bg-neutral-900 border-neutral-700 text-white resize-none"
                 />
               </div>
@@ -433,7 +437,9 @@ export default function EditCampaignPage({
                 <Textarea
                   id="content-guidelines"
                   value={contentGuidelines}
-                  onChange={(e) => setContentGuidelines(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                    setContentGuidelines(e.target.value)
+                  }
                   className="bg-neutral-900 border-neutral-700 text-white resize-none"
                 />
               </div>
@@ -443,8 +449,10 @@ export default function EditCampaignPage({
                   <Input
                     placeholder="Add a tag..."
                     value={newTag}
-                    onChange={(e) => setNewTag(e.target.value)}
-                    onKeyDown={(e) => {
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      setNewTag(e.target.value)
+                    }
+                    onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
                         if (newTag && !campaignTags.includes(newTag)) {
@@ -505,7 +513,9 @@ export default function EditCampaignPage({
                     type="number"
                     value={campaignBudget}
                     min={original.budget}
-                    onChange={(e) => setCampaignBudget(Number(e.target.value))}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      setCampaignBudget(Number(e.target.value))
+                    }
                     className={cn(
                       "bg-neutral-900 border-neutral-700 text-white",
                       campaignBudget < original.budget && "border-red-500"
@@ -659,7 +669,7 @@ export default function EditCampaignPage({
             <CardFooter className="flex justify-between border-t border-neutral-800 pt-6">
               <Button
                 variant="outline"
-                onClick={() => router.push(`/campaigns/${params.id}`)}
+                onClick={() => router.push(`/campaigns/${campaignId}`)}
                 className="bg-transparent border-neutral-700 text-neutral-300 hover:bg-neutral-800"
               >
                 Cancel
@@ -723,7 +733,7 @@ export default function EditCampaignPage({
                                 type="number"
                                 value={prize.amount}
                                 min={original.prizes[idx]?.amount || 0}
-                                onChange={(e) => {
+                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                                   const val = Number(e.target.value);
                                   setPrizes(
                                     prizes.map((p: any, i: number) =>
@@ -797,7 +807,9 @@ export default function EditCampaignPage({
                       type="number"
                       value={baseFee}
                       min={original.baseFee}
-                      onChange={(e) => setBaseFee(Number(e.target.value))}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        setBaseFee(Number(e.target.value))
+                      }
                       className={cn(
                         "bg-neutral-900 border-neutral-700 text-white",
                         baseFee < original.baseFee && "border-red-500"
@@ -1160,7 +1172,7 @@ export default function EditCampaignPage({
                       id="exclusivity-days"
                       type="number"
                       value={exclusivityDays}
-                      onChange={(e) =>
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                         setExclusivityDays(Number(e.target.value))
                       }
                       className="bg-neutral-900 border-neutral-700 text-white pl-10"

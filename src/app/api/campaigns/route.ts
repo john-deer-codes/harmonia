@@ -1,40 +1,88 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { campaignService } from "@/lib/db/services";
 import { CampaignStatus, CampaignType } from "@prisma/client";
-import {
-  CampaignFilters,
-  PaginationOptions,
-} from "@/lib/db/services/campaign_service";
+import { CampaignFilters } from "@/lib/db/services/campaign_service";
+import { PaginationOptions } from "@/lib/db/services/common";
 
 // POST /api/campaigns - Create a new campaign
 export async function POST(request: NextRequest) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     // Parse request body
-    const { campaignData } = await request.json();
+    const campaignData = await request.json();
 
-    console.dir(campaignData, { depth: null });
+    // Debug log
+    console.log("Incoming campaignData:", campaignData);
 
-    // return;
+    // Require teamId from client
+    if (!campaignData.teamId) {
+      return NextResponse.json(
+        { error: "teamId is required" },
+        { status: 400 }
+      );
+    }
+
+    // Parse and validate dates
+    function parseDate(val: any) {
+      if (!val) return undefined;
+      if (typeof val === "number") return new Date(val);
+      if (typeof val === "string" && !isNaN(Number(val)))
+        return new Date(Number(val));
+      if (typeof val === "string") {
+        const d = new Date(val);
+        if (!isNaN(d.getTime())) return d;
+      }
+      return undefined;
+    }
+    const startDate = parseDate(campaignData.startDate);
+    const endDate = parseDate(campaignData.endDate);
+    const applicationStartDate = parseDate(campaignData.applicationStartDate);
+    const applicationEndDate = parseDate(campaignData.applicationEndDate);
+    if (
+      !startDate ||
+      !endDate ||
+      !applicationStartDate ||
+      !applicationEndDate
+    ) {
+      return NextResponse.json(
+        { error: "Invalid or missing date fields" },
+        { status: 400 }
+      );
+    }
+
+    // Prizes as JSON (do not stringify)
+    let prizes = campaignData.prizes;
+    // If engagementMetrics is present, move it into prizes
+    if (campaignData.engagementMetrics) {
+      if (!prizes || typeof prizes !== "object") prizes = {};
+      prizes.engagementMetrics = campaignData.engagementMetrics;
+      // Remove from top-level
+      delete campaignData.engagementMetrics;
+    }
+    // restrictContentTypes as array
+    const restrictContentTypes = campaignData.restrictContentTypes
+      ? Array.isArray(campaignData.allowedContentTypes)
+        ? campaignData.allowedContentTypes
+        : []
+      : [];
 
     // Create campaign
     const campaignId = await campaignService.createCampaign({
-      ownerId: userData.userId,
+      ownerId: campaignData.teamId, // Use teamId as ownerId
       campaignId: campaignData.campaignId,
       name: campaignData.name,
       description: campaignData.description,
       contentGuidelines: campaignData.contentGuidelines,
       budget: campaignData.budget,
-      startDate: campaignData.startDate,
-      endDate: campaignData.endDate,
-      applicationStartDate: campaignData.applicationStartDate,
-      applicationEndDate: campaignData.applicationEndDate,
+      startDate: startDate.toISOString().split("T")[0],
+      endDate: endDate.toISOString().split("T")[0],
+      applicationStartDate: applicationStartDate.toISOString().split("T")[0],
+      applicationEndDate: applicationEndDate.toISOString().split("T")[0],
       tags: campaignData.tags,
       campaignType: campaignData.campaignType,
       maxCreators: campaignData.maxCreators,
@@ -52,14 +100,14 @@ export async function POST(request: NextRequest) {
       contentApproval: campaignData.contentApproval,
       maxRevisions: campaignData.maxRevisions,
       requireProof: campaignData.requireProof,
-      restrictContentTypes: campaignData.restrictContentTypes,
+      restrictContentTypes,
       allowedContentTypes: (campaignData.restrictContentTypes as boolean)
         ? campaignData.allowedContentTypes
         : ["text", "image", "video", "link", "thread", "poll"],
       configHash: campaignData.configHash,
       blockchainCampaignId: campaignData.blockchainCampaignId,
       teamId: campaignData.teamId,
-      prizes: campaignData.prizes,
+      prizes,
     });
 
     // Return the created campaign
@@ -74,9 +122,8 @@ export async function POST(request: NextRequest) {
 // GET /api/campaigns - Get campaigns with filtering and pagination
 export async function GET(request: NextRequest) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
@@ -86,12 +133,12 @@ export async function GET(request: NextRequest) {
     // Build filters object
     const filters: CampaignFilters = {};
 
-    // Owner filters
-    if (searchParams.get("ownerId")) {
-      filters.ownerId = searchParams.get("ownerId")!;
+    // Team-based owner filters
+    if (searchParams.get("ownerTeamId")) {
+      filters.ownerTeamId = searchParams.get("ownerTeamId")!;
     }
     if (searchParams.get("teamId")) {
-      filters.teamId = searchParams.get("teamId")!;
+      filters.ownerTeamId = searchParams.get("teamId")!;
     }
 
     // Status filters
@@ -132,6 +179,28 @@ export async function GET(request: NextRequest) {
       filters.endDateBefore = searchParams.get("endDateBefore")!;
     }
 
+    // Application date filters
+    if (searchParams.get("applicationStartDateAfter")) {
+      filters.applicationStartDateAfter = searchParams.get(
+        "applicationStartDateAfter"
+      )!;
+    }
+    if (searchParams.get("applicationStartDateBefore")) {
+      filters.applicationStartDateBefore = searchParams.get(
+        "applicationStartDateBefore"
+      )!;
+    }
+    if (searchParams.get("applicationEndDateAfter")) {
+      filters.applicationEndDateAfter = searchParams.get(
+        "applicationEndDateAfter"
+      )!;
+    }
+    if (searchParams.get("applicationEndDateBefore")) {
+      filters.applicationEndDateBefore = searchParams.get(
+        "applicationEndDateBefore"
+      )!;
+    }
+
     // Creator requirement filters
     if (searchParams.get("minFollowers")) {
       filters.minFollowers = parseInt(searchParams.get("minFollowers")!);
@@ -141,21 +210,6 @@ export async function GET(request: NextRequest) {
     }
     if (searchParams.get("verifiedOnly")) {
       filters.verifiedOnly = searchParams.get("verifiedOnly") === "true";
-    }
-    if (searchParams.get("audienceType")) {
-      filters.audienceType = searchParams.get("audienceType")!;
-    }
-
-    // Content filters
-    if (searchParams.get("creatorCategories")) {
-      filters.creatorCategories = searchParams
-        .get("creatorCategories")!
-        .split(",");
-    }
-    if (searchParams.get("allowedContentTypes")) {
-      filters.allowedContentTypes = searchParams
-        .get("allowedContentTypes")!
-        .split(",");
     }
 
     // Payment filters
@@ -177,15 +231,15 @@ export async function GET(request: NextRequest) {
       filters.searchTerm = searchParams.get("searchTerm")!;
     }
 
-    // Availability filters (for creators)
-    if (searchParams.get("hasAvailableSlots") === "true") {
-      filters.hasAvailableSlots = true;
-    }
     if (searchParams.get("excludeApplied")) {
       filters.excludeApplied = searchParams.get("excludeApplied")!;
     }
     if (searchParams.get("excludeOwned")) {
       filters.excludeOwned = searchParams.get("excludeOwned")!;
+    }
+
+    if (searchParams.get("hasAvailableSlots") === "true") {
+      filters.hasAvailableSlots = true;
     }
 
     // Build pagination options
@@ -208,8 +262,6 @@ export async function GET(request: NextRequest) {
 
     // Get campaigns with filters and pagination
     const result = await campaignService.getCampaigns(filters, pagination);
-
-    // console.dir(result, { depth: null });
 
     return NextResponse.json(result);
   } catch (error: any) {

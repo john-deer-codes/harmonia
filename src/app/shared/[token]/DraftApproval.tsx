@@ -14,46 +14,49 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2, CheckCircle, XCircle } from "lucide-react";
 
 interface DraftApprovalProps {
-  draftId: string;
-  contentType: "tweet" | "thread";
+  accessToken: string;
   slotId?: string;
   campaignId?: string;
   teamId?: string;
+  participantTeamId?: string; // Add participant team ID for campaign owner actions
+  actorSocialAccountId?: string; // Add actor social account ID for team actions
   onApprovalComplete?: (action: "approved" | "rejected") => void;
+  onError?: (error: string) => void;
 }
 
 type TxStatus = "idle" | "pending" | "success" | "error";
 type ActionType = "approve" | "requestRevision" | null;
 
 const DraftApproval = ({
-  draftId,
-  contentType,
+  accessToken,
   slotId,
   campaignId,
   teamId,
+  participantTeamId,
+  actorSocialAccountId, // Destructure the new prop
   onApprovalComplete,
+  onError,
 }: DraftApprovalProps) => {
   const [txStatus, setTxStatus] = useState<TxStatus>("idle");
-  const [error, setError] = useState<string | null>(null);
   const [completedAction, setCompletedAction] = useState<ActionType>(null);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [status, setStatus] = useState<string | null>(null);
 
-  // Function to approve content via backend API
+  // Approve content
   const approveContent = async () => {
+    console.log("[DraftApproval] approveContent", {
+      slotId,
+      campaignId,
+      teamId,
+      participantTeamId,
+    });
     try {
       setTxStatus("pending");
-      setError(null);
-
-      //  TODO
-      // 1. Approval for Slot
+      // Slot approval logic (original)
       if (slotId) {
-        // TODO: display a popup
-
         // 1. Let the user know once approved
         //  it will scheduled and published at the appropriate time
-
         const response = await fetch(`/api/auctions/won/${slotId}`, {
           method: "PATCH",
           headers: {
@@ -61,35 +64,24 @@ const DraftApproval = ({
           },
           body: JSON.stringify({
             approve: true,
+            teamId,
             // Do not include isSubmitted or sendBackForRevisions since we're approving
           }),
         });
-
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(errorData.error || "Failed to approve content");
         }
-
         const data = await response.json();
-
-        console.log("data");
+        setTxStatus("success");
+        setCompletedAction("approve");
+        setStatus("approved");
+        onApprovalComplete?.("approved");
         return data;
-        // // Success
-        // setTxStatus("success");
-        // setCompletedAction("approve");
-        // setStatus("approved");
-        // return;
-        // throw "not implemented yet";
       }
-
-      //  TODO
-      // 2. Approval for campaign
+      // Campaign approval logic (updated)
       if (campaignId) {
-        // TODO: display a popup
-
-        // 1. Let the user know once approved
-        //  it will scheduled and published at the appropriate time
-
+        // For campaigns, approval should use the campaign owner team ID as teamId, and participantTeamId for the participant
         const response = await fetch(`/api/campaigns/won/${campaignId}`, {
           method: "PATCH",
           headers: {
@@ -97,71 +89,60 @@ const DraftApproval = ({
           },
           body: JSON.stringify({
             approve: true,
-            // Do not include isSubmitted or sendBackForRevisions since we're approving
+            teamId, // owner team
+            participantTeamId: participantTeamId || teamId, // participant team
           }),
         });
-
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(errorData.error || "Failed to approve content");
         }
-
         const data = await response.json();
-
-        console.log("data");
-        return data;
-      }
-
-      //  TODO Approval for Team
-      // 3.
-      if (teamId) {
-        // Call the backend API to approve content
-        const response = await fetch("/api/team/content/approval", {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            draftId,
-            approve: true,
-            contentType,
-            teamId,
-          }),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || "Failed to approve content");
-        }
-
-        // Success
         setTxStatus("success");
         setCompletedAction("approve");
         setStatus("approved");
         onApprovalComplete?.("approved");
+        return data;
       }
-
-      throw " Can't approve content cos i don't know what to do";
+      // Team approval logic (current focus)
+      const response = await fetch("/api/team/content/approval", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accessToken,
+          approve: true,
+          teamId,
+          actorSocialAccountId,
+        }), // Include actorSocialAccountId
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to approve content");
+      }
+      setTxStatus("success");
+      setCompletedAction("approve");
+      setStatus("approved");
+      onApprovalComplete?.("approved");
     } catch (err) {
-      console.error("Approval failed:", err);
-      setError(
+      onError?.(
         `Failed to approve draft: ${err instanceof Error ? err.message : "Unknown error"}`
       );
       setTxStatus("error");
     }
   };
 
-  // Function to request revision via backend API
+  // Request revision
   const requestRevision = async (reason: string) => {
+    console.log("[DraftApproval] requestRevision", {
+      slotId,
+      campaignId,
+      teamId,
+      participantTeamId,
+    });
     try {
       setTxStatus("pending");
-      setError(null);
-
-      //  TODO
-      // 1. Request Revision for Slot
+      // Slot revision logic (original)
       if (slotId) {
-        //
-        // Creator sends back for revisions (increments revision count)
         const response = await fetch(`/api/auctions/won/${slotId}`, {
           method: "PATCH",
           headers: {
@@ -170,14 +151,13 @@ const DraftApproval = ({
           body: JSON.stringify({
             sendBackForRevisions: true,
             rejectionReason: reason,
+            teamId,
           }),
         });
-
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(errorData.error || "Failed to approve content");
         }
-
         setTxStatus("success");
         setCompletedAction("requestRevision");
         setRejectDialogOpen(false);
@@ -185,15 +165,9 @@ const DraftApproval = ({
         onApprovalComplete?.("rejected");
         return;
       }
-
-      //  TODO
-      // 2. Request Revision for campaign
+      // Campaign revision logic (updated)
       if (campaignId) {
-        //
-        setTxStatus("pending");
-        setError(null);
-
-        // Creator sends back for revisions (increments revision count)
+        // For campaigns, revision should use the campaign owner team ID as teamId, and participantTeamId for the participant
         const response = await fetch(`/api/campaigns/won/${campaignId}`, {
           method: "PATCH",
           headers: {
@@ -202,57 +176,44 @@ const DraftApproval = ({
           body: JSON.stringify({
             sendBackForRevisions: true,
             rejectionReason: reason,
+            teamId, // owner team
+            participantTeamId: participantTeamId || teamId, // participant team
           }),
         });
-
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(errorData.error || "Failed to approve content");
         }
-
         setTxStatus("success");
         setCompletedAction("requestRevision");
         setRejectDialogOpen(false);
         setStatus("requestedRevision");
-        return;
-      }
-
-      //  TODO Request Revision for Team
-      // 3.
-      if (teamId) {
-        //
-        // Call the backend API to reject content
-        const response = await fetch("/api/team/content/approval", {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            draftId,
-            teamId: teamId,
-            contentType,
-            sendBackForRevisions: true,
-            rejectionReason: reason,
-          }),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || "Failed to reject content");
-        }
-
-        // Success
-        setTxStatus("success");
-        setCompletedAction("requestRevision");
-        setRejectDialogOpen(false);
-        setStatus("rejected");
         onApprovalComplete?.("rejected");
         return;
       }
-      throw " Can't request revision cos i don't know what to do";
+      // Team revision logic (current focus)
+      const response = await fetch("/api/team/content/approval", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accessToken,
+          sendBackForRevisions: true,
+          rejectionReason: reason,
+          teamId,
+          actorSocialAccountId, // Include actorSocialAccountId
+        }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to request revision");
+      }
+      setTxStatus("success");
+      setCompletedAction("requestRevision");
+      setRejectDialogOpen(false);
+      setStatus("draft");
+      onApprovalComplete?.("rejected");
     } catch (err) {
-      console.error("Rejection failed:", err);
-      setError(
+      onError?.(
         `Failed to request revision: ${err instanceof Error ? err.message : "Unknown error"}`
       );
       setTxStatus("error");
@@ -272,62 +233,19 @@ const DraftApproval = ({
 
   const handleRequest = async () => {
     if (!rejectReason.trim()) {
-      setError("Please provide a reason for rejection");
+      onError?.("Please provide a reason for rejection");
       return;
     }
 
     await requestRevision(rejectReason);
   };
 
-  // Show success message after approval/revision
-  if (txStatus === "success") {
-    return (
-      <Alert
-        className={
-          completedAction === "approve"
-            ? "bg-blue-900/30 border border-blue-700 text-blue-400"
-            : "bg-gray-800 border border-gray-700 text-gray-300"
-        }
-      >
-        <div className="flex items-center gap-2">
-          {completedAction === "approve" ? (
-            <CheckCircle className="h-5 w-5 text-blue-400" />
-          ) : (
-            <XCircle className="h-5 w-5 text-gray-400" />
-          )}
-          <AlertTitle className="font-bold">
-            {completedAction === "approve"
-              ? "Draft Approved!"
-              : "Draft Rejected"}
-          </AlertTitle>
-        </div>
-        <AlertDescription className="mt-2 text-sm opacity-90">
-          {completedAction === "approve"
-            ? "The draft has been successfully approved and will be scheduled for publishing."
-            : "The draft has been rejected and will be returned to the author with your feedback."}
-        </AlertDescription>
-      </Alert>
-    );
-  }
+  // Do not render a success Alert; parent handles toast and redirect
+  // Always call onApprovalComplete after approval/rejection
 
   return (
     <>
       <div className="mt-6 space-y-4">
-        {error && (
-          <Alert
-            variant="destructive"
-            className="bg-red-900/40 border border-red-800 text-red-300"
-          >
-            <AlertTitle className="font-bold flex items-center gap-2">
-              <XCircle className="h-4 w-4" />
-              Error
-            </AlertTitle>
-            <AlertDescription className="text-sm opacity-90">
-              {error}
-            </AlertDescription>
-          </Alert>
-        )}
-
         <div className="flex gap-4">
           <Button
             onClick={() => handleTransaction("approve")}

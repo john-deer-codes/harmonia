@@ -1,31 +1,49 @@
 // /app/api/team/members/[memberId]/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { teamInvitesService } from "@/lib/db/services";
 import { prismaDb } from "@/lib/db/prisma_service";
 
 // Update member role
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { memberId: string } }
+  { params }: { params: Promise<{ memberId: string }> }
 ) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { memberId } = params;
+    const { memberId } = await params;
     const { role, teamId } = await req.json();
 
-    // Verify that the user making the request is an admin
-    const isAdmin = await teamInvitesService.isTeamAdmin(
-      teamId,
-      userData.userId
-    );
-    if (!isAdmin) {
+    // Get user's social account for this team context
+    const userSocialAccount = await prismaDb.social_accounts.findFirst({
+      where: {
+        userId: session.user.id,
+        isActive: true,
+      },
+    });
+
+    if (!userSocialAccount) {
       return NextResponse.json(
-        { error: "Only team admins can update member roles" },
+        { error: "No active social account found" },
+        { status: 403 }
+      );
+    }
+
+    // Verify that the user making the request is authorized
+    const isAuthorized = await teamInvitesService.isAuthorized(
+      teamId,
+      userSocialAccount.id
+    );
+    if (!isAuthorized) {
+      return NextResponse.json(
+        {
+          error:
+            "Only team owners, managers, and admins can update member roles",
+        },
         { status: 403 }
       );
     }
@@ -44,20 +62,55 @@ export async function PATCH(
 // Remove member from team
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { memberId: string } }
+  { params }: { params: Promise<{ memberId: string }> }
 ) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { memberId } = params;
+    const { searchParams } = new URL(req.url);
+    const socialAccountId = searchParams.get("socialAccountId");
+    const teamId = searchParams.get("teamId");
+
+    if (!socialAccountId) {
+      return NextResponse.json(
+        { error: "Social account ID is required" },
+        { status: 400 }
+      );
+    }
+
+    // Team ID is now required
+    if (!teamId) {
+      return NextResponse.json(
+        { error: "Team ID is required" },
+        { status: 400 }
+      );
+    }
+
+    // Verify the social account belongs to the current user
+    const contentAccount = await prismaDb.social_accounts.findFirst({
+      where: {
+        id: socialAccountId,
+        userId: session.user.id,
+        isActive: true,
+      },
+    });
+
+    if (!contentAccount) {
+      return NextResponse.json(
+        { error: "Social account not found or access denied" },
+        { status: 403 }
+      );
+    }
+
+    const { memberId } = await params;
 
     // First, find the member record to get its teamId
     const memberRecord = await prismaDb.team_members.findUnique({
       where: { id: memberId },
-      select: { teamId: true, userId: true },
+      select: { teamId: true, socialAccountId: true },
     });
 
     if (!memberRecord) {
@@ -67,35 +120,52 @@ export async function DELETE(
       );
     }
 
-    // Verify that the user making the request is an admin of this team
-    const isAdmin = await prismaDb.team_members.findFirst({
+    // Verify the provided teamId matches the member's team
+    if (memberRecord.teamId !== teamId) {
+      return NextResponse.json(
+        { error: "Member does not belong to the specified team" },
+        { status: 400 }
+      );
+    }
+
+    // Verify that the user making the request has permission to remove members
+    // Based on schema: owner, manager, and admin can remove members
+    const userMembership = await prismaDb.team_members.findFirst({
       where: {
         teamId: memberRecord.teamId,
-        userId: userData.userId,
-        role: "admin",
+        socialAccountId: contentAccount.id,
       },
     });
 
-    if (!isAdmin) {
+    const canRemoveMembers =
+      userMembership &&
+      ["owner", "manager", "admin"].includes(userMembership.role);
+
+    if (!canRemoveMembers) {
       return NextResponse.json(
-        { error: "Only team admins can remove members" },
+        { error: "Only team owners, managers, and admins can remove members" },
         { status: 403 }
       );
     }
 
-    // Prevent removing yourself (the last admin)
-    if (memberRecord.userId === userData.userId) {
-      // Check if you're the only admin
-      const adminCount = await prismaDb.team_members.count({
+    // Prevent removing yourself if you're the last person with leadership role
+    if (memberRecord.socialAccountId === contentAccount.id) {
+      // Check if you're the only person with leadership role (owner, manager, admin)
+      const leadershipCount = await prismaDb.team_members.count({
         where: {
           teamId: memberRecord.teamId,
-          role: "admin",
+          role: {
+            in: ["owner", "manager", "admin"],
+          },
         },
       });
 
-      if (adminCount <= 1) {
+      if (leadershipCount <= 1) {
         return NextResponse.json(
-          { error: "Cannot remove yourself as the last admin" },
+          {
+            error:
+              "Cannot remove yourself as the last person with leadership role",
+          },
           { status: 400 }
         );
       }

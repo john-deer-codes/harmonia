@@ -1,21 +1,33 @@
 // src/app/api/campaigns/[id]/content/[contentId]/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
-import { campaignService } from "@/lib/db/services";
+import { getCurrentUser } from "@/lib/session";
+import { campaignService, contentService } from "@/lib/db/services";
+import { SocialAccountTeamService } from "@/lib/db/services/social-team-service";
+import { TeamRole } from "@prisma/client";
 
 // PATCH /api/campaigns/[id]/content/[contentId] - Update content status
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string; contentId: string } }
+  { params }: { params: Promise<{ id: string; contentId: string }> }
 ) {
+  const { id: campaignId, contentId } = await params;
+
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { id: campaignId, contentId } = params;
+    // Parse request body to get teamId
+    const body = await request.json();
+    const { teamId } = body;
+
+    if (!teamId) {
+      return NextResponse.json(
+        { error: "teamId is required" },
+        { status: 400 }
+      );
+    }
 
     // Verify campaign exists
     const campaign = await campaignService.getCampaignById(campaignId);
@@ -35,9 +47,6 @@ export async function PATCH(
       return NextResponse.json({ error: "Content not found" }, { status: 404 });
     }
 
-    // Parse request body
-    const body = await request.json();
-
     // Validate status
     const validStatuses = [
       "approved",
@@ -56,12 +65,30 @@ export async function PATCH(
 
     // Check permissions and business logic based on action
     if (body.status === "approved" || body.status === "rejected") {
-      // Only campaign owner can approve/reject content
-      if (campaign.ownerId !== userData.userId) {
+      // Only campaign owner team can approve/reject content
+      if (campaign.ownerId !== teamId) {
         return NextResponse.json(
           {
             error:
-              "Unauthorized: Only campaign owners can approve or reject content",
+              "Unauthorized: Only campaign owner teams can approve or reject content",
+          },
+          { status: 403 }
+        );
+      }
+
+      // Check if user has admin+ permissions for this team
+      const hasAdminPermission =
+        await SocialAccountTeamService.userHasTeamPermission(
+          session.user.id,
+          teamId,
+          TeamRole.admin
+        );
+
+      if (!hasAdminPermission) {
+        return NextResponse.json(
+          {
+            error:
+              "Unauthorized: You need admin permissions to approve/reject content",
           },
           { status: 403 }
         );
@@ -90,15 +117,12 @@ export async function PATCH(
         );
       }
     } else if (body.status === "published") {
-      // Check if user is the creator or campaign owner
-      if (
-        content.creatorId !== userData.userId &&
-        campaign.ownerId !== userData.userId
-      ) {
+      // Check if team is the content creator or campaign owner
+      if (content.teamId !== teamId && campaign.ownerId !== teamId) {
         return NextResponse.json(
           {
             error:
-              "Unauthorized: Only content creators or campaign owners can publish content",
+              "Unauthorized: Only content creators or campaign owner teams can publish content",
           },
           { status: 403 }
         );
@@ -142,12 +166,12 @@ export async function PATCH(
         }
       }
     } else if (body.status === "pending_approval") {
-      // Only content creator can submit for approval
-      if (content.creatorId !== userData.userId) {
+      // Only content creator team can submit for approval
+      if (content.teamId !== teamId) {
         return NextResponse.json(
           {
             error:
-              "Unauthorized: Only content creators can submit content for approval",
+              "Unauthorized: Only content creator teams can submit content for approval",
           },
           { status: 403 }
         );
@@ -206,12 +230,13 @@ export async function PATCH(
     }
 
     try {
-      // Update content status with additional metadata
-      await campaignService.updateContentStatus({
+      // Update content status with rejection reason if applicable
+      await contentService.updateContentStatus(
         contentId,
-        status: body.status,
-        metadata: body.metadata || {},
-      });
+        body.status,
+        session.user.id,
+        body.rejectionReason?.trim()
+      );
 
       return NextResponse.json({
         success: true,
@@ -230,7 +255,7 @@ export async function PATCH(
     }
   } catch (error: any) {
     console.error(
-      `Error in PATCH /api/campaigns/${params.id}/content/${params.contentId}:`,
+      `Error in PATCH /api/campaigns/${campaignId}/content/${contentId}:`,
       error
     );
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -240,16 +265,25 @@ export async function PATCH(
 // GET /api/campaigns/[id]/content/[contentId] - Get single content item
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string; contentId: string } }
+  { params }: { params: Promise<{ id: string; contentId: string }> }
 ) {
+  const { id: campaignId, contentId } = await params;
+
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { id: campaignId, contentId } = params;
+    const { searchParams } = new URL(request.url);
+    const teamId = searchParams.get("teamId");
+
+    if (!teamId) {
+      return NextResponse.json(
+        { error: "teamId is required" },
+        { status: 400 }
+      );
+    }
 
     // Verify campaign exists
     const campaign = await campaignService.getCampaignById(campaignId);
@@ -269,15 +303,12 @@ export async function GET(
       return NextResponse.json({ error: "Content not found" }, { status: 404 });
     }
 
-    // Check permissions - campaign owner or content creator can view
-    if (
-      campaign.ownerId !== userData.userId &&
-      content.creatorId !== userData.userId
-    ) {
+    // Check permissions - campaign owner team or content creator team can view
+    if (campaign.ownerId !== teamId && content.teamId !== teamId) {
       return NextResponse.json(
         {
           error:
-            "Unauthorized: You can only view your own content or content from your campaigns",
+            "Unauthorized: You can only view your own team's content or content from your team's campaigns",
         },
         { status: 403 }
       );
@@ -287,84 +318,9 @@ export async function GET(
     return NextResponse.json(content);
   } catch (error: any) {
     console.error(
-      `Error in GET /api/campaigns/${params.id}/content/${params.contentId}:`,
+      `Error in GET /api/campaigns/${campaignId}/content/${contentId}:`,
       error
     );
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
-
-// // DELETE /api/campaigns/[id]/content/[contentId] - Delete content (if allowed)
-// export async function DELETE(
-//   request: NextRequest,
-//   { params }: { params: { id: string; contentId: string } }
-// ) {
-//   try {
-//     // Get user data from session
-//     const userData = await getUserData(request);
-//     if (!userData) {
-//       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-//     }
-
-//     const { id: campaignId, contentId } = params;
-
-//     // Verify campaign exists
-//     const campaign = await campaignService.getCampaignById(campaignId);
-//     if (!campaign) {
-//       return NextResponse.json(
-//         { error: "Campaign not found" },
-//         { status: 404 }
-//       );
-//     }
-
-//     // Get campaign content to find the specific content item
-//     const campaignContent =
-//       await campaignService.getCampaignContent(campaignId);
-//     const content = campaignContent.data.find((item) => item.id === contentId);
-
-//     if (!content) {
-//       return NextResponse.json({ error: "Content not found" }, { status: 404 });
-//     }
-
-//     // Only content creator can delete their own content
-//     if (content.creatorId !== userData.userId) {
-//       return NextResponse.json(
-//         {
-//           error: "Unauthorized: You can only delete your own content",
-//         },
-//         { status: 403 }
-//       );
-//     }
-
-//     // Can only delete draft or rejected content
-//     if (!["draft", "rejected"].includes(content.status)) {
-//       return NextResponse.json(
-//         {
-//           error: "Only draft or rejected content can be deleted",
-//         },
-//         { status: 400 }
-//       );
-//     }
-
-//     // Since your service doesn't have a delete method, we'll update to a "deleted" status
-//     await campaignService.updateContentStatus({
-//       contentId,
-//       status: "rejected", // Or you could add a "deleted" status to your enum
-//       metadata: {
-//         // deletedAt: new Date().toISOString(),
-//         // deletedBy: userData.userId,
-//       },
-//     });
-
-//     return NextResponse.json({
-//       success: true,
-//       message: "Content deleted successfully",
-//     });
-//   } catch (error: any) {
-//     console.error(
-//       `Error in DELETE /api/campaigns/${params.id}/content/${params.contentId}:`,
-//       error
-//     );
-//     return NextResponse.json({ error: error.message }, { status: 500 });
-//   }
-// }

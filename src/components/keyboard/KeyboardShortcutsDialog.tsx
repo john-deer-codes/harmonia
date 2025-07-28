@@ -36,8 +36,9 @@ export default function KeyboardShortcutsDialog({
   const shortcuts = [
     // Editor Shortcuts
     { keys: ["⌘/Ctrl", "N"], description: "Create new draft" },
-    { keys: ["⌘/Ctrl", "S"], description: "Schedule current draft" },
-    { keys: ["⌘/Ctrl", "P"], description: "Publish current draft" },
+    { keys: ["⌘/Ctrl", "S"], description: "Save current draft" },
+    { keys: ["⌘/Ctrl", "⇧", "S"], description: "Schedule current draft" },
+    { keys: ["⌘/Ctrl", "⇧", "P"], description: "Publish current draft" },
     { keys: ["⌘/Ctrl", "⇧", "F"], description: "Toggle focus mode" },
     { keys: ["⌘/Ctrl", "⌥", "↑"], description: "Previous draft" },
     { keys: ["⌘/Ctrl", "⌥", "↓"], description: "Next draft" },

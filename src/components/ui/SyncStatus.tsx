@@ -7,6 +7,7 @@ import {
   CheckCircle,
   AlertCircle,
   Clock,
+  UserPlus,
 } from "lucide-react";
 
 interface SyncStatusProps {
@@ -16,6 +17,8 @@ interface SyncStatusProps {
   failed: number;
   lastSync?: number;
   onRetrySync?: () => void;
+  onConnectAccount?: () => void;
+  hasTwitterAccounts?: boolean;
   className?: string;
 }
 
@@ -26,6 +29,8 @@ export function SyncStatus({
   failed,
   lastSync,
   onRetrySync,
+  onConnectAccount,
+  hasTwitterAccounts = true,
   className = "",
 }: SyncStatusProps) {
   const formatLastSync = (timestamp?: number) => {
@@ -42,6 +47,7 @@ export function SyncStatus({
 
   const getStatusColor = () => {
     if (!isOnline) return "text-gray-500";
+    if (!hasTwitterAccounts) return "text-red-500"; // Red for no accounts
     if (failed > 0) return "text-red-500";
     if (pending > 0) return "text-yellow-500";
     return "text-green-500";
@@ -49,6 +55,7 @@ export function SyncStatus({
 
   const getStatusIcon = () => {
     if (!isOnline) return <WifiOff className="w-4 h-4" />;
+    if (!hasTwitterAccounts) return <UserPlus className="w-4 h-4" />;
     if (syncInProgress) return <RefreshCw className="w-4 h-4 animate-spin" />;
     if (failed > 0) return <AlertCircle className="w-4 h-4" />;
     if (pending > 0) return <Clock className="w-4 h-4" />;
@@ -57,13 +64,16 @@ export function SyncStatus({
 
   const getStatusText = () => {
     if (!isOnline) return "Offline";
+    if (!hasTwitterAccounts) return "Connect Account";
     if (syncInProgress) return "Syncing...";
     if (failed > 0) return `${failed} failed`;
     if (pending > 0) return `${pending} pending`;
     return "Synced";
   };
 
-  const shouldShowRetry = failed > 0 && isOnline && !syncInProgress;
+  const shouldShowRetry =
+    failed > 0 && isOnline && !syncInProgress && hasTwitterAccounts;
+  const shouldShowConnect = !hasTwitterAccounts && onConnectAccount;
 
   return (
     <div className={`flex items-center gap-2 text-sm ${className}`}>
@@ -73,11 +83,21 @@ export function SyncStatus({
         <span>{getStatusText()}</span>
       </div>
 
-      {/* Last sync time */}
-      {isOnline && (
+      {/* Last sync time - only show if we have accounts */}
+      {isOnline && hasTwitterAccounts && (
         <span className="text-gray-400 text-xs">
           {formatLastSync(lastSync)}
         </span>
+      )}
+
+      {/* Connect account button */}
+      {shouldShowConnect && (
+        <button
+          onClick={onConnectAccount}
+          className="text-xs px-2 py-1 bg-red-500/20 text-red-400 rounded hover:bg-red-500/30 transition-colors"
+        >
+          Connect Account
+        </button>
       )}
 
       {/* Retry button for failures */}

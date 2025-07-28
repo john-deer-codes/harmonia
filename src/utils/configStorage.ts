@@ -42,14 +42,17 @@ export interface OnboardingState {
 // Database table interfaces
 interface DBSlot extends Slot {
   userId: string;
+  teamId: string;
 }
 
 interface DBTag extends Tag {
   userId: string;
+  teamId: string;
 }
 
 interface DBSlotManagerConfig extends SlotManagerConfig {
   userId: string;
+  teamId: string;
   id: string; // Always "default"
 }
 
@@ -66,10 +69,12 @@ interface DBCollapsibleSections {
 
 interface DBSlotType extends SlotType {
   userId: string;
+  teamId: string;
 }
 
 interface DBDaySlotConfig extends DaySlotConfig {
   userId: string;
+  teamId: string;
   id: string; // dayOfWeek as string
 }
 
@@ -111,17 +116,40 @@ class ConfigDatabase extends Dexie {
 
     this.version(3).stores({
       // Slot management
-      slots: "++id, userId, day, startTime, isRecurring, specificDate",
-      tags: "++id, userId, name, color",
-      slotManagerConfigs: "++id, userId",
+      slots: "++id, userId, teamId, day, startTime, isRecurring, specificDate",
+      tags: "++id, userId, teamId, name, color",
+      slotManagerConfigs: "++id, userId, teamId",
 
       // User preferences
       userPreferences: "++id, userId, [id+userId]",
       collapsibleSections: "++id, userId, [id+userId]",
 
       // Calendar slot types
-      slotTypes: "++id, userId, name",
-      daySlotConfigs: "++id, userId, dayOfWeek",
+      slotTypes: "++id, userId, teamId, name",
+      daySlotConfigs: "++id, userId, teamId, dayOfWeek",
+
+      // Onboarding
+      onboardingStates: "++id, userId",
+
+      // Current user
+      currentUser: "++id",
+    });
+
+    // Version 4: Fix team-aware slot/tag storage with proper key handling
+    this.version(4).stores({
+      // Slot management - use original IDs combined with userId+teamId for uniqueness
+      slots:
+        "[id+userId+teamId], userId, teamId, day, startTime, isRecurring, specificDate",
+      tags: "[id+userId+teamId], userId, teamId, name, color",
+      slotManagerConfigs: "[id+userId+teamId], userId, teamId",
+
+      // User preferences
+      userPreferences: "++id, userId, [id+userId]",
+      collapsibleSections: "++id, userId, [id+userId]",
+
+      // Calendar slot types
+      slotTypes: "[id+userId+teamId], userId, teamId, name",
+      daySlotConfigs: "[id+userId+teamId], userId, teamId, dayOfWeek",
 
       // Onboarding
       onboardingStates: "++id, userId",
@@ -140,6 +168,20 @@ export class ConfigStorageService {
 
   private constructor() {
     this.db = new ConfigDatabase();
+  }
+
+  // Clear slot data to resolve key conflicts (call this manually if needed)
+  async clearSlotData(): Promise<void> {
+    try {
+      console.log("Clearing slot data to resolve conflicts...");
+      await this.db.slots.clear();
+      await this.db.tags.clear();
+      await this.db.slotManagerConfigs.clear();
+      console.log("Slot data cleared successfully");
+    } catch (error) {
+      console.error("Error clearing slot data:", error);
+      throw error;
+    }
   }
 
   static getInstance(): ConfigStorageService {
@@ -179,119 +221,104 @@ export class ConfigStorageService {
 
   // ===================== SLOT MANAGEMENT =====================
 
-  async saveSlots(slots: Slot[]): Promise<void> {
+  async saveSlots(teamId: string, slots: Slot[]): Promise<void> {
     try {
       const userId = await this.ensureUserLoggedIn();
-
-      // Validate slots
       const validSlots = slots
         .map((slot) => this.validateSlot(slot))
         .filter((slot): slot is Slot => slot !== null);
-
-      // Convert to DB format
-      const dbSlots: DBSlot[] = validSlots.map((slot) => ({ ...slot, userId }));
-
-      // Clear existing slots for this user and add new ones
+      const dbSlots: DBSlot[] = validSlots.map((slot) => ({
+        ...slot,
+        userId,
+        teamId,
+      }));
       await this.db.transaction("rw", this.db.slots, async () => {
-        await this.db.slots.where("userId").equals(userId).delete();
-        await this.db.slots.bulkAdd(dbSlots);
+        // Delete existing slots for this team
+        await this.db.slots.where({ userId, teamId }).delete();
+        // Use bulkPut to handle potential duplicate keys
+        await this.db.slots.bulkPut(dbSlots);
       });
     } catch (error) {
       console.error("Error saving slots:", error);
+      throw error; // Re-throw to handle in calling code
     }
   }
 
-  async getSlots(): Promise<Slot[]> {
+  async getSlots(teamId: string): Promise<Slot[]> {
     try {
-      const userId = await this.getCurrentUserId();
-      if (!userId) return [];
-
-      const dbSlots = await this.db.slots
-        .where("userId")
-        .equals(userId)
-        .toArray();
-      return dbSlots.map(({ userId: _, ...slot }) => slot);
+      const userId = await this.ensureUserLoggedIn();
+      const dbSlots = await this.db.slots.where({ userId, teamId }).toArray();
+      return dbSlots;
     } catch (error) {
       console.error("Error getting slots:", error);
       return [];
     }
   }
 
-  async saveTags(tags: Tag[]): Promise<void> {
+  async saveTags(teamId: string, tags: Tag[]): Promise<void> {
     try {
       const userId = await this.ensureUserLoggedIn();
-
-      // Validate tags
       const validTags = tags
         .map((tag) => this.validateTag(tag))
         .filter((tag): tag is Tag => tag !== null);
-
-      // Convert to DB format
-      const dbTags: DBTag[] = validTags.map((tag) => ({ ...tag, userId }));
-
-      // Clear existing tags for this user and add new ones
+      const dbTags: DBTag[] = validTags.map((tag) => ({
+        ...tag,
+        userId,
+        teamId,
+      }));
       await this.db.transaction("rw", this.db.tags, async () => {
-        await this.db.tags.where("userId").equals(userId).delete();
-        await this.db.tags.bulkAdd(dbTags);
+        // Delete existing tags for this team
+        await this.db.tags.where({ userId, teamId }).delete();
+        // Use bulkPut to handle potential duplicate keys
+        await this.db.tags.bulkPut(dbTags);
       });
     } catch (error) {
       console.error("Error saving tags:", error);
+      throw error; // Re-throw to handle in calling code
     }
   }
 
-  async getTags(): Promise<Tag[]> {
+  async getTags(teamId: string): Promise<Tag[]> {
     try {
-      const userId = await this.getCurrentUserId();
-      if (!userId) return [];
-
-      const dbTags = await this.db.tags
-        .where("userId")
-        .equals(userId)
-        .toArray();
-      return dbTags.map(({ userId: _, ...tag }) => tag);
+      const userId = await this.ensureUserLoggedIn();
+      const dbTags = await this.db.tags.where({ userId, teamId }).toArray();
+      return dbTags;
     } catch (error) {
       console.error("Error getting tags:", error);
       return [];
     }
   }
 
-  async saveSlotManagerConfig(config: SlotManagerConfig): Promise<void> {
+  async saveSlotManagerConfig(
+    teamId: string,
+    config: SlotManagerConfig
+  ): Promise<void> {
     try {
       const userId = await this.ensureUserLoggedIn();
-
-      const validConfig: SlotManagerConfig = {
-        timezone: config.timezone || "America > New York",
-        naturalPosting: Boolean(config.naturalPosting),
-      };
-
-      await this.db.slotManagerConfigs.put({
-        id: "default",
+      const dbConfig: DBSlotManagerConfig = {
+        ...config,
         userId,
-        ...validConfig,
-      });
+        teamId,
+        id: "default",
+      };
+      await this.db.slotManagerConfigs.put(dbConfig);
     } catch (error) {
       console.error("Error saving slot manager config:", error);
     }
   }
 
-  async getSlotManagerConfig(): Promise<SlotManagerConfig> {
+  async getSlotManagerConfig(teamId: string): Promise<SlotManagerConfig> {
     try {
-      const userId = await this.getCurrentUserId();
-      if (!userId) {
+      const userId = await this.ensureUserLoggedIn();
+      const dbConfig = await this.db.slotManagerConfigs.get({
+        userId,
+        teamId,
+        id: "default",
+      });
+      if (!dbConfig) {
         return { timezone: "America > New York", naturalPosting: false };
       }
-
-      const config = await this.db.slotManagerConfigs
-        .where({ id: "default", userId })
-        .first();
-      if (!config) {
-        return { timezone: "America > New York", naturalPosting: false };
-      }
-
-      return {
-        timezone: config.timezone,
-        naturalPosting: config.naturalPosting,
-      };
+      return dbConfig;
     } catch (error) {
       console.error("Error getting slot manager config:", error);
       return { timezone: "America > New York", naturalPosting: false };
@@ -302,7 +329,13 @@ export class ConfigStorageService {
 
   async setSelectedTeam(teamId: string): Promise<void> {
     try {
-      const userId = await this.ensureUserLoggedIn();
+      const userId = await this.getCurrentUserId();
+      if (!userId) {
+        // If no user is logged in, just return without saving
+        // This prevents errors when components load before user data is available
+        return;
+      }
+
       const existing = await this.db.userPreferences
         .where({ id: "default", userId })
         .first();
@@ -337,7 +370,13 @@ export class ConfigStorageService {
 
   async setMetadataTabVisible(isVisible: boolean): Promise<void> {
     try {
-      const userId = await this.ensureUserLoggedIn();
+      const userId = await this.getCurrentUserId();
+      if (!userId) {
+        // If no user is logged in, just return without saving
+        // This prevents errors when components load before user data is available
+        return;
+      }
+
       const existing = await this.db.userPreferences
         .where({ id: "default", userId })
         .first();
@@ -372,7 +411,13 @@ export class ConfigStorageService {
 
   async setSidebarVisible(isVisible: boolean): Promise<void> {
     try {
-      const userId = await this.ensureUserLoggedIn();
+      const userId = await this.getCurrentUserId();
+      if (!userId) {
+        // If no user is logged in, just return without saving
+        // This prevents errors when the sidebar loads before user data is available
+        return;
+      }
+
       const existing = await this.db.userPreferences
         .where({ id: "default", userId })
         .first();
@@ -407,7 +452,13 @@ export class ConfigStorageService {
 
   async setSidebarCollapsed(collapsed: boolean): Promise<void> {
     try {
-      const userId = await this.ensureUserLoggedIn();
+      const userId = await this.getCurrentUserId();
+      if (!userId) {
+        // If no user is logged in, just return without saving
+        // This prevents errors when the sidebar loads before user data is available
+        return;
+      }
+
       const existing = await this.db.userPreferences
         .where({ id: "default", userId })
         .first();
@@ -488,85 +539,124 @@ export class ConfigStorageService {
 
   // ===================== SLOT TYPES (CALENDAR) =====================
 
-  async saveSlotTypes(slotTypes: SlotType[]): Promise<void> {
+  async saveSlotTypes(teamId: string, slotTypes: SlotType[]): Promise<void> {
     try {
       const userId = await this.ensureUserLoggedIn();
       const dbSlotTypes: DBSlotType[] = slotTypes.map((type) => ({
         ...type,
         userId,
+        teamId,
       }));
-
       await this.db.transaction("rw", this.db.slotTypes, async () => {
-        await this.db.slotTypes.where("userId").equals(userId).delete();
-        await this.db.slotTypes.bulkAdd(dbSlotTypes);
+        await this.db.slotTypes.where({ userId, teamId }).delete();
+        await this.db.slotTypes.bulkPut(dbSlotTypes);
       });
     } catch (error) {
       console.error("Error saving slot types:", error);
+      // If there's still a key conflict, try clearing and retrying
+      if (
+        error &&
+        typeof error === "object" &&
+        "name" in error &&
+        error.name === "BulkError"
+      ) {
+        try {
+          console.log(
+            "Attempting to recover from BulkError by clearing slotTypes..."
+          );
+          const userId = await this.ensureUserLoggedIn();
+          await this.db.slotTypes.where({ userId, teamId }).delete();
+          const dbSlotTypes: DBSlotType[] = slotTypes.map((type) => ({
+            ...type,
+            userId,
+            teamId,
+          }));
+          await this.db.slotTypes.bulkPut(dbSlotTypes);
+          console.log("Successfully recovered from BulkError");
+        } catch (retryError) {
+          console.error("Failed to recover from BulkError:", retryError);
+        }
+      }
     }
   }
 
-  async getSlotTypes(): Promise<SlotType[]> {
+  async getSlotTypes(teamId: string): Promise<SlotType[]> {
     try {
-      const userId = await this.getCurrentUserId();
-      if (!userId) return this.getDefaultSlotTypes();
-
+      const userId = await this.ensureUserLoggedIn();
       const dbSlotTypes = await this.db.slotTypes
-        .where("userId")
-        .equals(userId)
+        .where({ userId, teamId })
         .toArray();
-
       if (dbSlotTypes.length === 0) {
         return this.getDefaultSlotTypes();
       }
-
-      return dbSlotTypes.map(({ userId: _, ...type }) => type);
+      return dbSlotTypes;
     } catch (error) {
       console.error("Error getting slot types:", error);
       return this.getDefaultSlotTypes();
     }
   }
 
-  async saveDaySlotConfigs(dayConfigs: DaySlotConfig[]): Promise<void> {
+  async saveDaySlotConfigs(
+    teamId: string,
+    dayConfigs: DaySlotConfig[]
+  ): Promise<void> {
     try {
       const userId = await this.ensureUserLoggedIn();
       const dbDayConfigs: DBDaySlotConfig[] = dayConfigs.map((config) => ({
         ...config,
         userId,
+        teamId,
         id: config.dayOfWeek.toString(),
       }));
-
       await this.db.transaction("rw", this.db.daySlotConfigs, async () => {
-        await this.db.daySlotConfigs.where("userId").equals(userId).delete();
-        await this.db.daySlotConfigs.bulkAdd(dbDayConfigs);
+        await this.db.daySlotConfigs.where({ userId, teamId }).delete();
+        await this.db.daySlotConfigs.bulkPut(dbDayConfigs);
       });
     } catch (error) {
       console.error("Error saving day slot configs:", error);
+      // If there's still a key conflict, try clearing and retrying
+      if (
+        error &&
+        typeof error === "object" &&
+        "name" in error &&
+        error.name === "BulkError"
+      ) {
+        try {
+          console.log(
+            "Attempting to recover from BulkError by clearing daySlotConfigs..."
+          );
+          const userId = await this.ensureUserLoggedIn();
+          await this.db.daySlotConfigs.where({ userId, teamId }).delete();
+          const dbDayConfigs: DBDaySlotConfig[] = dayConfigs.map((config) => ({
+            ...config,
+            userId,
+            teamId,
+            id: config.dayOfWeek.toString(),
+          }));
+          await this.db.daySlotConfigs.bulkPut(dbDayConfigs);
+          console.log("Successfully recovered from BulkError");
+        } catch (retryError) {
+          console.error("Failed to recover from BulkError:", retryError);
+        }
+      }
     }
   }
 
-  async getDaySlotConfigs(): Promise<DaySlotConfig[]> {
+  async getDaySlotConfigs(teamId: string): Promise<DaySlotConfig[]> {
     try {
-      const userId = await this.getCurrentUserId();
-      if (!userId) {
-        return Array.from({ length: 7 }, (_, i) => ({
-          dayOfWeek: i,
-          slotTypes: [],
-        }));
-      }
-
+      const userId = await this.ensureUserLoggedIn();
       const dbDayConfigs = await this.db.daySlotConfigs
-        .where("userId")
-        .equals(userId)
+        .where({ userId, teamId })
         .toArray();
-
       if (dbDayConfigs.length === 0) {
         return Array.from({ length: 7 }, (_, i) => ({
           dayOfWeek: i,
           slotTypes: [],
         }));
       }
-
-      return dbDayConfigs.map(({ userId: _, id: __, ...config }) => config);
+      return dbDayConfigs.map(
+        ({ userId: _, teamId: __, id: ___, ...config }) => config
+      );
     } catch (error) {
       console.error("Error getting day slot configs:", error);
       return Array.from({ length: 7 }, (_, i) => ({

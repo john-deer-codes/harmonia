@@ -1,23 +1,42 @@
 // src/app/api/campaigns/[id]/applications/[applicationId]/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { campaignService } from "@/lib/db/services";
+import { SocialAccountTeamService } from "@/lib/db/services/social-team-service";
+import { TeamRole } from "@prisma/client";
+import { prismaDb } from "@/lib/db/prisma_service";
 
 // PATCH /api/campaigns/[id]/applications/[applicationId] - Review an application
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string; applicationId: string } }
+  { params }: { params: Promise<{ id: string; applicationId: string }> }
 ) {
+  const { id: campaignId, applicationId } = await params;
+
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { id: campaignId, applicationId } = params;
+    // Parse request body to get teamId and reviewedBy
+    const body = await request.json();
+    const { teamId, reviewedBy } = body;
 
-    // Verify campaign exists and user owns it
+    if (!teamId) {
+      return NextResponse.json(
+        { error: "teamId is required" },
+        { status: 400 }
+      );
+    }
+    if (!reviewedBy) {
+      return NextResponse.json(
+        { error: "reviewedBy (socialAccountId) is required" },
+        { status: 400 }
+      );
+    }
+
+    // Verify campaign exists and team owns it
     const campaign = await campaignService.getCampaignById(campaignId);
     if (!campaign) {
       return NextResponse.json(
@@ -26,18 +45,51 @@ export async function PATCH(
       );
     }
 
-    if (campaign.ownerId !== userData.userId) {
+    if (campaign.ownerId !== teamId) {
       return NextResponse.json(
         {
           error:
-            "Unauthorized: You can only review applications for your own campaigns",
+            "Unauthorized: You can only review applications for your own team's campaigns",
         },
         { status: 403 }
       );
     }
 
-    // Parse request body
-    const body = await request.json();
+    // Check that reviewedBy social account belongs to the user
+    const socialAccount = await prismaDb.social_accounts.findFirst({
+      where: {
+        id: reviewedBy,
+        userId: session.user.id,
+        isActive: true,
+        provider: { not: "google" },
+      },
+    });
+    if (!socialAccount) {
+      return NextResponse.json(
+        {
+          error:
+            "reviewedBy social account does not belong to user or is not active",
+        },
+        { status: 403 }
+      );
+    }
+
+    // Check if reviewedBy has admin+ permissions for this team
+    const hasAdminPermission =
+      await SocialAccountTeamService.checkSocialAccountTeamPermission(
+        reviewedBy,
+        teamId,
+        TeamRole.admin
+      );
+    if (!hasAdminPermission) {
+      return NextResponse.json(
+        {
+          error:
+            "Unauthorized: reviewedBy social account needs admin permissions to review applications",
+        },
+        { status: 403 }
+      );
+    }
 
     // Validate status
     if (!body.status || !["approved", "rejected"].includes(body.status)) {
@@ -72,28 +124,14 @@ export async function PATCH(
       );
     }
 
-    // Validate agreed base fee if approving
-    if (body.status === "approved" && body.agreedBaseFee !== undefined) {
-      if (typeof body.agreedBaseFee !== "number" || body.agreedBaseFee < 0) {
-        return NextResponse.json(
-          {
-            error: "Agreed base fee must be a positive number",
-          },
-          { status: 400 }
-        );
-      }
-    }
-
     try {
       // Review application
       await campaignService.reviewApplication({
         applicationId,
         status: body.status,
-        reviewedBy: userData.userId,
+        reviewedBy,
         rejectionReason:
           body.status === "rejected" ? body.rejectionReason?.trim() : undefined,
-        agreedBaseFee:
-          body.status === "approved" ? body.agreedBaseFee : undefined,
       });
 
       return NextResponse.json({
@@ -128,7 +166,7 @@ export async function PATCH(
     }
   } catch (error: any) {
     console.error(
-      `Error in PATCH /api/campaigns/${params.id}/applications/${params.applicationId}:`,
+      `Error in PATCH /api/campaigns/${campaignId}/applications/${applicationId}:`,
       error
     );
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -138,18 +176,27 @@ export async function PATCH(
 // GET /api/campaigns/[id]/applications/[applicationId] - Get specific application details
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string; applicationId: string } }
+  { params }: { params: Promise<{ id: string; applicationId: string }> }
 ) {
+  const { id: campaignId, applicationId } = await params;
+
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { id: campaignId, applicationId } = params;
+    const { searchParams } = new URL(request.url);
+    const teamId = searchParams.get("teamId");
 
-    // Verify campaign exists and user owns it
+    if (!teamId) {
+      return NextResponse.json(
+        { error: "teamId is required" },
+        { status: 400 }
+      );
+    }
+
+    // Verify campaign exists and team owns it
     const campaign = await campaignService.getCampaignById(campaignId);
     if (!campaign) {
       return NextResponse.json(
@@ -158,19 +205,20 @@ export async function GET(
       );
     }
 
-    if (campaign.ownerId !== userData.userId) {
+    if (campaign.ownerId !== teamId) {
       return NextResponse.json(
         {
           error:
-            "Unauthorized: You can only view applications for your own campaigns",
+            "Unauthorized: You can only view applications for your own team's campaigns",
         },
         { status: 403 }
       );
     }
 
     // Get all applications for the campaign and find the specific one
-    const applications =
-      await campaignService.getCampaignApplications(campaignId);
+    const applications = await campaignService.listApplications({
+      campaignId,
+    });
     const application = applications.data.find(
       (app) => app.id === applicationId
     );
@@ -185,7 +233,7 @@ export async function GET(
     return NextResponse.json(application);
   } catch (error: any) {
     console.error(
-      `Error in GET /api/campaigns/${params.id}/applications/${params.applicationId}:`,
+      `Error in GET /api/campaigns/${campaignId}/applications/${applicationId}:`,
       error
     );
     return NextResponse.json({ error: error.message }, { status: 500 });

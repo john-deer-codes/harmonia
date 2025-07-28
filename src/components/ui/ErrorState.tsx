@@ -1,6 +1,6 @@
 import { AlertCircle, RefreshCw, Home } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 
 interface ErrorStateProps {
   error: string;

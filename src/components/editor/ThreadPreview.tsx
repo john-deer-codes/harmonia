@@ -1,165 +1,204 @@
 // src/components/ThreadPreview.tsx
 
 import React, { useState, useEffect, useCallback } from "react";
-import { DraftStatus, Tweet } from "@/types/drafts";
+import { Content, ContentPost } from "@/types/drafts";
 import Image from "next/image";
 import { useUserAccount } from "./context/account";
-import { useTeam } from "./context/TeamContext";
 import VerificationBadge, { BadgeVariant } from "./VerificationBadge";
+import { DraftStatus } from "@prisma/client";
 
 interface ThreadPreviewProps {
-  tweets: Tweet[];
+  content: Content;
   status: DraftStatus;
   onClose: () => void;
   getMediaUrl: (id: string) => Promise<string | null>;
 }
 
 export default function ThreadPreview({
-  tweets,
+  content,
   status,
   onClose,
   getMediaUrl,
 }: ThreadPreviewProps) {
-  const [mediaUrls, setMediaUrls] = useState<Record<string, string | null>>({});
-  const {
-    handle: userHandle,
-    getAvatar,
-    name: userName,
-    verifiedType,
-  } = useUserAccount();
+  const { getCurrentDisplayName, getCurrentHandle, getAvatar, verifiedType } =
+    useUserAccount();
+  const { selectedTeamId, teams } = useUserAccount();
+  const [isMobileView, setIsMobileView] = useState(false);
 
-  const { getTeamAvatar, getTeamHandle, getTeamName } = useTeam();
+  const getTeamName = () => {
+    if (!selectedTeamId) return getCurrentDisplayName?.();
+    const team = teams.find((t) => t.id === selectedTeamId);
+    return team?.name || getCurrentDisplayName?.();
+  };
 
-  // Add keyboard event listener for Escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
+  const getTeamHandle = () => {
+    if (!selectedTeamId) return getCurrentHandle?.();
+    const team = teams.find((t) => t.id === selectedTeamId);
+    // Team might not have a handle property, fallback to current user's handle
+    return getCurrentHandle?.();
+  };
 
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [onClose]);
-
-  useEffect(() => {
-    const loadMediaUrls = async () => {
-      const urls: Record<string, string | null> = {};
-      for (const tweet of tweets) {
-        if (tweet.media?.mediaIds && tweet.media?.mediaIds.length > 0) {
-          for (const mediaId of tweet.media?.mediaIds) {
-            urls[mediaId] = await getMediaUrl(mediaId);
-          }
-        }
-      }
-      setMediaUrls(urls);
-    };
-
-    loadMediaUrls();
-  }, [tweets, getMediaUrl]);
-
-  const isImageUrl = (url: string) => {
-    return url.match(/^data:image/);
+  const getTeamAvatar = () => {
+    if (!selectedTeamId) return getAvatar?.();
+    const team = teams.find((t) => t.id === selectedTeamId);
+    // Team might not have an avatar property, fallback to current user's avatar
+    return getAvatar?.();
   };
 
   return (
     <div
-      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50"
-      onClick={onClose}
+      className="bg-gray-900 rounded-lg overflow-hidden"
+      style={{
+        width: isMobileView ? 375 : 600,
+        margin: "0 auto",
+        maxWidth: isMobileView ? 375 : 600,
+        minHeight: 200,
+        transition: "width 0.2s",
+      }}
     >
-      <div
-        className="bg-gray-900 rounded-lg p-6 max-w-lg w-full max-h-[80vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside the preview
-      >
-        <div className="flex justify-between items-center mb-4">
-          <div>
-            <h2 className="text-xl font-bold text-white">Thread Preview</h2>
-            <p className="text-sm text-gray-400">{tweets.length} tweets</p>
-          </div>
+      <div className="flex items-center justify-between p-4 border-b border-gray-800">
+        <div className="flex items-center gap-2">
           <button
-            onClick={onClose}
-            className="p-2 hover:bg-gray-800 rounded-full text-gray-400"
+            onClick={() => setIsMobileView((v) => !v)}
+            className="text-gray-400 hover:text-white transition-colors focus:outline-none"
+            aria-label={
+              isMobileView ? "Switch to desktop view" : "Switch to mobile view"
+            }
           >
-            ✕
+            {isMobileView ? (
+              // Desktop icon
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <rect
+                  x="3"
+                  y="4"
+                  width="18"
+                  height="14"
+                  rx="2"
+                  strokeWidth="2"
+                  stroke="currentColor"
+                />
+                <path
+                  d="M8 20h8"
+                  strokeWidth="2"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : (
+              // Mobile icon
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <rect
+                  x="7"
+                  y="2"
+                  width="10"
+                  height="20"
+                  rx="2"
+                  strokeWidth="2"
+                  stroke="currentColor"
+                />
+                <circle cx="12" cy="18" r="1" fill="currentColor" />
+              </svg>
+            )}
           </button>
+          <h2 className="text-lg font-semibold text-white">Preview</h2>
         </div>
+        <button
+          onClick={onClose}
+          className="text-gray-400 hover:text-white transition-colors"
+        >
+          <svg
+            className="w-6 h-6"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+      </div>
 
-        <div className="space-y-4">
-          {tweets.map((tweet, index) => (
-            <div key={tweet.id} className="relative rounded-lg p-4">
-              {index < tweets.length - 1 && (
-                <div className="absolute left-[38px] top-[36px] w-0.5 h-[calc(100%+16px)] bg-gray-800" />
-              )}
+      <div className="px-4 max-h-[80vh] overflow-y-auto">
+        {content.posts.twitter?.map((post, index) => (
+          <div key={post.id} className="relative rounded-lg py-3">
+            <div className="flex gap-3">
+              <div
+                className="relative flex-shrink-0 pl-0"
+                style={{ width: 48 }}
+              >
+                {getTeamAvatar()}
+                {/* TODO: look into this */}
+                {index < (content.posts.twitter?.length ?? 0) - 1 && (
+                  <div
+                    className="absolute w-0.5 bg-gray-800"
+                    style={{
+                      left: "calc(50% - 4px)",
+                      top: 40,
+                      height: "calc(100% + 16px)",
+                      transform: undefined,
+                      zIndex: 0,
+                    }}
+                  />
+                )}
+              </div>
 
-              <div className="flex items-start space-x-3">
-                <div className="flex-shrink-0">{getTeamAvatar()}</div>
-
-                <div className="flex-1">
-                  <div className="flex justify-between space-x-2">
-                    <div className="flex flex-col">
-                      <div className="flex">
-                        <span className="font-bold text-white">
-                          {getTeamName()}
-                        </span>
-                        <VerificationBadge
-                          variant={verifiedType as BadgeVariant}
-                        />
-                      </div>
-                      <span className="text-gray-500">{getTeamHandle()}</span>
+              <div className="flex-1 pr-3">
+                <div className="flex justify-between space-x-2">
+                  <div className="flex flex-col">
+                    <div className="flex">
+                      <span className="font-bold text-white">
+                        {getTeamName()}
+                      </span>
+                      <VerificationBadge
+                        variant={verifiedType as BadgeVariant}
+                      />
                     </div>
-                    <span className="text-gray-500">{status}</span>
+                    <span className="text-gray-500">{getTeamHandle()}</span>
                   </div>
-
-                  <div className="mt-2 whitespace-pre-wrap text-white">
-                    {tweet.content || "Empty tweet"}
-                  </div>
-
-                  {tweet.media?.mediaIds &&
-                    tweet.media?.mediaIds.length > 0 && (
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        {tweet.media?.mediaIds.map((mediaId, mediaIndex) => {
-                          const url = mediaUrls[mediaId];
-                          if (!url) return null;
-
-                          return (
-                            <div
-                              key={mediaId}
-                              className="aspect-video bg-gray-800 rounded-lg overflow-hidden"
-                            >
-                              {isImageUrl(url) ? (
-                                <Image
-                                  src={url}
-                                  alt={`Media ${mediaIndex + 1}`}
-                                  className="w-full h-full object-cover"
-                                  width={48}
-                                  height={48}
-                                />
-                              ) : (
-                                <video
-                                  src={url}
-                                  className="w-full h-full object-cover"
-                                  controls={false}
-                                />
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                  <div className="mt-3 flex items-center space-x-6 text-gray-500">
-                    <button className="hover:text-blue-400">💬 0</button>
-                    <button className="hover:text-green-400">🔄 0</button>
-                    <button className="hover:text-red-400">❤️ 0</button>
-                    <button className="hover:text-blue-400">📊 0</button>
-                  </div>
+                  <span className="text-gray-500">{status}</span>
                 </div>
+
+                <div className="mt-2 whitespace-pre-wrap text-white">
+                  {post.content || "Empty post"}
+                </div>
+
+                {post.media &&
+                  post.media.mediaIds &&
+                  post.media.mediaIds.length > 0 && (
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {post.media.mediaIds.map((mediaId, mediaIndex) => (
+                        <div
+                          key={mediaId}
+                          className="relative aspect-square rounded-lg overflow-hidden bg-gray-800"
+                        >
+                          <Image
+                            src={mediaId}
+                            alt={`Media ${mediaIndex + 1}`}
+                            layout="fill"
+                            objectFit="cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
               </div>
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     </div>
   );

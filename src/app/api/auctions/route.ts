@@ -1,155 +1,136 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { auctionService } from "@/lib/db/services";
+import {
+  AuctionWithDetails,
+  CreateAuctionInput,
+} from "@/lib/db/services/auction_service";
+import { prismaDb } from "@/lib/db/prisma_service";
 
 // GET /api/auctions - Get all auctions with optional filters
-export async function GET(request: NextRequest) {
+export async function GET(
+  req: NextRequest
+): Promise<NextResponse<AuctionWithDetails[] | { error: string }>> {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
-
-    // Check if we're filtering for specific auctions
-    const searchParams = request.nextUrl.searchParams;
-    const category = searchParams.get("category");
-    const status = searchParams.get("status");
-    const creatorId = searchParams.get("creatorId");
+    const { searchParams } = new URL(req.url);
+    const category = searchParams.get("category") || undefined;
+    const creatorTeamId = searchParams.get("creatorTeamId") || undefined;
     const minPrice = searchParams.get("minPrice")
-      ? Number(searchParams.get("minPrice"))
+      ? parseFloat(searchParams.get("minPrice")!)
       : undefined;
     const maxPrice = searchParams.get("maxPrice")
-      ? Number(searchParams.get("maxPrice"))
+      ? parseFloat(searchParams.get("maxPrice")!)
       : undefined;
-    const isNftGated = searchParams.get("isNftGated") === "true";
+    const isNftGated =
+      searchParams.get("isNftGated") === "true" ? true : undefined;
     const nftCollectionId = searchParams.get("nftCollectionId") || undefined;
     const limit = searchParams.get("limit")
-      ? Number(searchParams.get("limit"))
+      ? parseInt(searchParams.get("limit")!)
       : 10;
     const offset = searchParams.get("offset")
-      ? Number(searchParams.get("offset"))
+      ? parseInt(searchParams.get("offset")!)
       : 0;
 
-    // Get auctions with filters
     const auctions = await auctionService.getActiveAuctions({
-      category: category || undefined,
-      creatorId: creatorId || undefined,
+      category,
+      creatorTeamId,
       minPrice,
       maxPrice,
-      isNftGated: searchParams.has("isNftGated") ? isNftGated : undefined,
+      isNftGated,
       nftCollectionId,
       limit,
       offset,
     });
 
     return NextResponse.json(auctions);
-  } catch (error: any) {
-    console.error("Error in GET /api/auctions:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error("Error fetching auctions:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch auctions" },
+      { status: 500 }
+    );
   }
 }
 
 // POST /api/auctions - Create a new auction
-export async function POST(request: NextRequest) {
+export async function POST(
+  req: NextRequest
+): Promise<NextResponse<{ auctionId: string } | { error: string }>> {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    // Parse request body
-    const { auctionData } = await request.json();
+    const body: CreateAuctionInput & { socialAccountId: string } =
+      await req.json();
 
-    // console.log(" printing auction data");
-    // console.dir(auctionData, { depth: null });
-
-    const startDate = new Date(auctionData.startsAt);
-    const endDate = new Date(startDate);
-    const hours = Math.floor(auctionData.duration);
-    const minutes = Math.round((auctionData.duration - hours) * 60);
-    endDate.setHours(endDate.getHours() + hours);
-    endDate.setMinutes(endDate.getMinutes() + minutes);
-    const endsAtStr = endDate.toISOString();
-
-    // Create auction
-    const auctionId = await auctionService.createAuction({
-      userId: userData.userId,
-      slotId: auctionData.slotId,
-      title: auctionData.title,
-      description: auctionData.description,
-      category: auctionData.category,
-      basePrice: auctionData.basePrice,
-      startsAt: auctionData.startsAt,
-      endsAt: endsAtStr,
-      duration: auctionData.duration,
-      visibility: auctionData.visibility,
-      nftRequired: auctionData.nftRequired,
-      nftCollectionId: auctionData.nftCollectionId,
-      maxRevisions: auctionData.maxRevisions,
-      configHash: auctionData.configHash,
-      blockchainAuctionId: auctionData.blockchainAuctionId,
-      blockchainSlotId: auctionData.blockchainSlotId,
-      escrowAccount: auctionData.escrowAccount,
-    });
-
-    console.log(" auction id", auctionId);
-
-    // Return the created auction
-    const auction = await auctionService.getAuctionById(auctionId);
-    return NextResponse.json(auction);
-  } catch (error: any) {
-    console.error("Error in POST /api/auctions:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-}
-
-// PATCH /api/auctions - Update blockchain auction ID or status
-export async function PATCH(request: NextRequest) {
-  try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    }
-
-    // Parse request body
-    const body = await request.json();
-
-    if (!body.auctionId) {
+    // Basic validation
+    if (
+      !body.creatorTeamId ||
+      !body.slotId ||
+      !body.title ||
+      !body.basePrice ||
+      !body.startsAt ||
+      !body.endsAt ||
+      !body.socialAccountId
+    ) {
       return NextResponse.json(
-        { error: "Auction ID is required" },
+        { error: "Missing required fields" },
         { status: 400 }
       );
     }
 
-    // Check if updating blockchain ID
-    if (body.blockchainAuctionId) {
-      await auctionService.updateBlockchainId(
-        body.auctionId,
-        body.blockchainAuctionId
+    // Validate that the socialAccountId belongs to the current user
+    const socialAccount = await prismaDb.social_accounts.findFirst({
+      where: {
+        id: body.socialAccountId,
+        userId: session.user.id,
+        isActive: true,
+      },
+    });
+    if (!socialAccount) {
+      return NextResponse.json(
+        { error: "Invalid socialAccountId for current user" },
+        { status: 403 }
       );
     }
 
-    // Check if updating escrow account
-    if (body.escrowAccount) {
-      await auctionService.updateEscrowAccount(
-        body.auctionId,
-        body.escrowAccount
+    // Authorization check: is this social account a team member with proper role?
+    const teamMembership = await prismaDb.team_members.findFirst({
+      where: {
+        teamId: body.creatorTeamId,
+        socialAccountId: body.socialAccountId,
+      },
+    });
+
+    if (
+      !teamMembership ||
+      !["owner", "manager", "admin"].includes(teamMembership.role)
+    ) {
+      return NextResponse.json(
+        { error: "Not authorized to create an auction for this team" },
+        { status: 403 }
       );
     }
 
-    // Check if updating status
-    if (body.status) {
-      await auctionService.updateAuctionStatus(body.auctionId, body.status);
-    }
+    // Remove socialAccountId before passing to service (not in DB schema)
+    const { socialAccountId, ...auctionInput } = body;
+    const auctionId = await auctionService.createAuction(auctionInput);
 
-    // Return the updated auction
-    const auction = await auctionService.getAuctionById(body.auctionId);
-    return NextResponse.json(auction);
-  } catch (error: any) {
-    console.error("Error in PATCH /api/auctions:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ auctionId }, { status: 201 });
+  } catch (error) {
+    console.error("Error creating auction:", error);
+    if (error instanceof Error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    return NextResponse.json(
+      { error: "Failed to create auction" },
+      { status: 500 }
+    );
   }
 }

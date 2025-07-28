@@ -62,9 +62,10 @@ import {
   useCampaigns,
 } from "@/hooks/helm/campaign-management-data-access";
 import { debounce } from "lodash";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import { differenceInDays } from "date-fns";
 import toast from "react-hot-toast";
+import { useUserAccount } from "@/components/editor/context/account";
 
 // Categories for filtering
 const categories = [
@@ -118,10 +119,10 @@ const statusLabelMap: Record<string, string> = {
 const isWithinApplicationPeriod = (campaign: Campaign) => {
   const now = Date.now();
   const appStart = campaign.applicationStartDate
-    ? parseInt(campaign.applicationStartDate)
+    ? new Date(campaign.applicationStartDate).getTime()
     : 0;
   const appEnd = campaign.applicationEndDate
-    ? parseInt(campaign.applicationEndDate)
+    ? new Date(campaign.applicationEndDate).getTime()
     : 0;
   return now >= appStart && now <= appEnd;
 };
@@ -130,7 +131,7 @@ const isWithinApplicationPeriod = (campaign: Campaign) => {
 const getApplicationDaysLeft = (campaign: Campaign) => {
   if (!campaign.applicationEndDate) return null;
   const now = new Date();
-  const appEnd = new Date(parseInt(campaign.applicationEndDate));
+  const appEnd = new Date(campaign.applicationEndDate);
   const days = differenceInDays(appEnd, now);
   return days >= 0 ? days : 0;
 };
@@ -144,7 +145,7 @@ const getCampaignAction = (campaign: Campaign) => {
       if (
         Date.now() <
         (campaign.applicationStartDate
-          ? parseInt(campaign.applicationStartDate)
+          ? new Date(campaign.applicationStartDate).getTime()
           : 0)
       ) {
         return { label: "Applications Not Open", enabled: false };
@@ -197,6 +198,8 @@ const getCampaignAction = (campaign: Campaign) => {
 export default function CampaignMarketplace() {
   const router = useRouter();
   const { connected, publicKey } = useWallet();
+  const { currentTeamId, getCurrentTeam, getCurrentSocialAccount } =
+    useUserAccount();
   const {
     isPending: isCampaignApplicationPending,
     data: campaignApplicationData,
@@ -256,38 +259,33 @@ export default function CampaignMarketplace() {
   }, [searchInput, debouncedSetSearchQuery]);
 
   // Load user details from localStorage
-  useEffect(() => {
-    const fetchUserId = async () => {
-      const userId = await draftStorage.getCurrentUserId();
-
-      setCurrentUserId(userId || "");
-    };
-
-    fetchUserId();
-  }, []);
+  // useEffect(() => {
+  //   const fetchUserId = async () => {
+  //     const userId = await draftStorage.getCurrentUserId();
+  //     setCurrentUserId(userId || "");
+  //   };
+  //   fetchUserId();
+  // }, []);
 
   // Build filters for the campaigns hook
   const campaignFilters = useMemo(() => {
     const filters: any = {
-      // TODO:
-      // activeOnly: true,
       activeOnly: false,
       page: currentPage,
       limit: campaignsPerPage,
     };
-
     if (searchQuery) filters.searchTerm = searchQuery;
     if (campaignType !== "all") filters.campaignType = campaignType;
-
-    // TODO: disabled for testing purposes
-    // if (currentUserId) {
-    //   filters.excludeOwned = currentUserId;
-    //   filters.excludeApplied = currentUserId;
-    // }
+    // Use currentTeamId for exclusion/ownership filters
+    if (currentTeamId) {
+      filters.excludeOwned = currentTeamId;
+      filters.excludeApplied = currentTeamId;
+    }
     filters.hasAvailableSlots = true;
-
+    // Only show campaigns whose application end date is in the future
+    filters.applicationEndDateAfter = new Date().toISOString();
     return filters;
-  }, [campaignType, searchQuery, currentPage, currentUserId]);
+  }, [campaignType, searchQuery, currentPage, currentTeamId]);
 
   // Use the campaigns hook
   const {
@@ -529,21 +527,25 @@ export default function CampaignMarketplace() {
     campaignType: CampaignType,
     campaign?: Campaign
   ) => {
-    if (!connected) {
-      toast.error("Please connect your wallet to apply for campaigns");
+    const currentSocialAccount =
+      getCurrentSocialAccount && getCurrentSocialAccount();
+    if (!currentTeamId || !currentSocialAccount) {
+      toast.error("Please select a team and social account to apply.");
       return;
     }
-
     if (campaignType !== "approval") {
       // For open and bounty campaigns
       const response = await applyToCampaign({
         campaignId,
         pitch: "",
         engagementStats: [],
+        teamId: currentTeamId,
+        socialAccountId: currentSocialAccount.id,
+        provider: currentSocialAccount.provider,
       });
-      if (response) {
+      if (response && response.draftId) {
         const contentId = response.draftId;
-        router.push(`/content/editor/twitter?content=${contentId}`);
+        router.push(`/content/editor?content=${contentId}`);
       }
     } else {
       // For approval-based campaigns, go to application form
@@ -1151,16 +1153,19 @@ export default function CampaignMarketplace() {
                   <div className="w-full space-y-2">
                     {(() => {
                       const { label, enabled } = getCampaignAction(campaign);
+                      const isLoading = isCampaignApplicationPending;
+                      const isDisabled = !enabled || isLoading;
+
                       return (
                         <Button
                           className={
-                            enabled
+                            enabled && !isLoading
                               ? "w-full bg-blue-600 hover:bg-blue-700 text-white"
                               : "w-full bg-neutral-700 text-neutral-400 cursor-not-allowed"
                           }
-                          disabled={!enabled}
+                          disabled={isDisabled}
                           onClick={
-                            enabled
+                            enabled && !isLoading
                               ? (e) => {
                                   e.stopPropagation();
                                   handleApply(
@@ -1172,14 +1177,21 @@ export default function CampaignMarketplace() {
                               : undefined
                           }
                           onKeyDown={
-                            enabled
+                            enabled && !isLoading
                               ? (e) => {
                                   e.stopPropagation();
                                 }
                               : undefined
                           }
                         >
-                          {label}
+                          {isLoading ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              Applying...
+                            </>
+                          ) : (
+                            label
+                          )}
                         </Button>
                       );
                     })()}
@@ -1194,13 +1206,13 @@ export default function CampaignMarketplace() {
                         Applications:{" "}
                         {campaign.applicationStartDate
                           ? new Date(
-                              parseInt(campaign.applicationStartDate)
+                              campaign.applicationStartDate
                             ).toLocaleDateString()
                           : "-"}{" "}
                         -{" "}
                         {campaign.applicationEndDate
                           ? new Date(
-                              parseInt(campaign.applicationEndDate)
+                              campaign.applicationEndDate
                             ).toLocaleDateString()
                           : "-"}
                       </span>

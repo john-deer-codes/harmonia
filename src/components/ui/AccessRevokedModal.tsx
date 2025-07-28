@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ShieldOff, Home, CheckCircle, XCircle } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 
 interface AccessRevokedModalProps {
   isOpen: boolean;

@@ -10,10 +10,9 @@ import {
   WandSparkles,
   Loader2,
 } from "lucide-react";
-import { DraftMetadata, Tag } from "@/types/drafts";
+import { ContentMetadata, Tag, Content } from "@/types/drafts";
 import { UnifiedChecklist } from "./UnifiedChecklist";
-import { cn } from "@/utils/ts-merge";
-import { useTeam } from "./context/TeamContext";
+import { cn } from "@/lib/utils";
 import { useUserAccount } from "./context/account";
 import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 import CreatorSlots from "./CreatorSlots";
@@ -129,10 +128,10 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
     refreshCounter,
     hideEditor,
     refreshSidebar,
+    saveDraft,
   } = useEditor();
-  const { saveTweet, saveThread } = useDraftStorage();
 
-  const { selectedTeamId, isTeamAdmin, teams } = useTeam();
+  const { selectedTeamId, isTeamAdmin, teams } = useUserAccount();
   const { id: userId } = useUserAccount();
   const { syncStatus } = useDraftStorage();
 
@@ -144,7 +143,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
     slotId: undefined,
   });
 
-  const [draftData, setDraftData] = useState<DraftMetadata>({
+  const [draftData, setDraftData] = useState<ContentMetadata>({
     title: "Draft title...",
     createdAt: new Date(),
     lastEdited: new Date(),
@@ -153,7 +152,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       wordCount: 0,
       characterCount: 0,
       readingTime: "0s",
-      threadLength: 0,
+      postCount: 0,
     },
   });
 
@@ -162,11 +161,11 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
   const [isLoading, setIsLoading] = useState(true);
 
   const calculateStats = useCallback(
-    (content: string, threadLength: number = 1): DraftMetadata["stats"] => {
+    (content: string, postCount: number = 1): ContentMetadata["stats"] => {
       const trimmedContent = content.trim();
       const words = trimmedContent ? trimmedContent.split(/\s+/).length : 0;
       const chars = content.length;
-      const readingTimeMinutes = Math.ceil(words / 200);
+      const readingTimeMinutes = Math.ceil(words / 250);
       const readingTime =
         readingTimeMinutes < 1
           ? `${Math.ceil(words / 3)}s`
@@ -176,7 +175,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
         wordCount: words,
         characterCount: chars,
         readingTime,
-        threadLength,
+        postCount,
       };
     },
     []
@@ -222,31 +221,41 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       try {
         setIsLoading(true);
 
-        const drafts =
+        const content: Content | null =
           activeTab === "scheduled" || activeTab === "published"
             ? await loadScheduledItem()
             : await loadDraft();
 
-        if (!drafts) {
+        if (!content) {
           setIsLoading(false);
           return;
         }
 
-        let content = "";
-        let threadLength = 1;
+        let contentText = "";
+        let postCount = 1;
         let tags: Tag[] = [];
         let campaignId: string | undefined;
         let slotId: string | undefined;
 
-        //
-        content = drafts.tweets.map((t: any) => t.content).join("\n");
-        threadLength = drafts.tweets.length;
-        tags = drafts.tags || [];
-        campaignId = drafts.campaignId;
-        slotId = drafts.slotId;
+        // Extract content from posts
+        const platform = editorState.selectedDraftType || "twitter";
+        const posts =
+          (
+            content.posts as Record<
+              string,
+              import("@/types/drafts").ContentPost[]
+            >
+          )[platform] ?? [];
+        contentText = posts
+          .map((post: import("@/types/drafts").ContentPost) => post.content)
+          .join("\n");
+        postCount = posts.length;
+        tags = content.metadata?.tags || [];
+        campaignId = content.campaignId;
+        slotId = content.slotId;
 
         // Store the current content for title generation
-        setCurrentContent(content);
+        setCurrentContent(contentText);
 
         // Set extra data for campaign/slot information
         setExtraData({
@@ -254,28 +263,20 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
           slotId,
         });
 
-        const stats = calculateStats(content, threadLength);
+        const stats = calculateStats(contentText, postCount);
 
-        // Process tags - ensure they're Tag objects
-        const processedTags = tags.map((tag, idx) => {
-          if (typeof tag === "string") {
-            return { id: `tag-${idx}`, name: tag };
-          }
-          return tag as Tag;
-        });
-
-        // Use the draft's own lastSaved field, fallback to createdAt
-        const lastEditedTime = drafts.lastSaved
-          ? new Date(drafts.lastSaved)
-          : new Date(drafts.createdAt);
+        // Use the content's own lastSaved field, fallback to createdAt
+        const lastEditedTime = content.lastSaved
+          ? new Date(content.lastSaved)
+          : new Date(content.createdAt);
 
         setDraftData({
           title:
-            content.split(" ").slice(0, 5).join(" ") + "..." ||
+            contentText.split(" ").slice(0, 5).join(" ") + "..." ||
             "Untitled Draft",
-          createdAt: new Date(drafts.createdAt),
+          createdAt: new Date(content.createdAt),
           lastEdited: lastEditedTime,
-          tags: processedTags,
+          tags,
           stats,
         });
       } catch (error) {
@@ -301,32 +302,59 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       // Optimistically update UI
       setDraftData((prev) => ({ ...prev, tags: newTags }));
       try {
-        const content =
+        const content: Content | null =
           activeTab === "scheduled" || activeTab === "published"
             ? await loadScheduledItem()
             : await loadDraft();
 
         if (!content) return;
 
-        await saveThread({ ...content, tags: newTags }, content.tweets, true);
+        const updatedContent: Content = {
+          ...content,
+          metadata: {
+            ...content.metadata,
+            title: content.metadata?.title || "",
+            createdAt: content.metadata?.createdAt || new Date(),
+            lastEdited: content.metadata?.lastEdited || new Date(),
+            tags: newTags,
+            stats: content.metadata?.stats || {
+              wordCount: 0,
+              characterCount: 0,
+              readingTime: "",
+              postCount: 0,
+            },
+          },
+        };
 
-        // Optionally, re-set tags from backend if needed (not strictly necessary)
-        // setDraftData((prev) => ({ ...prev, tags: newTags }));
+        await saveDraft(updatedContent, true);
+
         refreshSidebar();
       } catch (error) {
         // Rollback if save fails
         console.error("Error saving tags:", error);
-        // Optionally, reload tags from backend here
+        toast.error("Failed to save tags");
+
+        // Reload content to get current state
+        try {
+          const content =
+            activeTab === "scheduled" || activeTab === "published"
+              ? await loadScheduledItem()
+              : await loadDraft();
+
+          if (content) {
+            const currentTags = content.metadata?.tags || [];
+
+            setDraftData((prev) => ({ ...prev, tags: currentTags }));
+          }
+        } catch (reloadError) {
+          console.error(
+            "Error reloading content after tag save failure:",
+            reloadError
+          );
+        }
       }
     },
-    [
-      activeTab,
-      loadDraft,
-      loadScheduledItem,
-      saveThread,
-      saveTweet,
-      refreshSidebar,
-    ]
+    [activeTab, loadDraft, loadScheduledItem, saveDraft, refreshSidebar]
   );
 
   return (
@@ -426,16 +454,15 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
             </span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-500">No. of Tweets</span>
+            <span className="text-sm text-gray-500">No. of Posts</span>
             <span className="font-medium text-gray-300">
-              {draftData.stats.threadLength}
+              {draftData.stats.postCount}
             </span>
           </div>
         </div>
       </CollapsibleSection>
 
       {/* Tags Section */}
-      {/* <TagsSection /> */}
       <CollapsibleSection
         id="metadata-tags"
         title="Tags"
@@ -487,164 +514,62 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       </CollapsibleSection>
 
       {/* Submit Button Section - Only show for team content (not personal) */}
-      {selectedTeamId && selectedTeamId !== userId && (
-        <CollapsibleSection
-          id="metadata-review"
-          title="Content Review"
-          defaultExpanded={true}
-        >
-          {editorState.selectedItemStatus === "pending_approval" ? (
-            <div className="p-3 bg-yellow-900/30 rounded-md">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></span>
-                <span className="text-yellow-400 text-sm font-medium">
-                  Pending Review
-                </span>
-              </div>
-              <p className="text-xs text-gray-400 mt-2">
-                This content has been submitted for review and is awaiting
-                approval.
-              </p>
-            </div>
-          ) : editorState.selectedItemStatus === "approved" ? (
-            <div className="p-3 bg-green-900/30 rounded-md">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 bg-green-400 rounded-full"></span>
-                <span className="text-green-400 text-sm font-medium">
-                  Approved
-                </span>
-              </div>
-              <p className="text-xs text-gray-400 mt-2">
-                This content has been approved for publishing.
-              </p>
-            </div>
-          ) : editorState.selectedItemStatus === "rejected" ? (
-            <div className="p-3 bg-red-900/30 rounded-md">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 bg-red-400 rounded-full"></span>
-                <span className="text-red-400 text-sm font-medium">
-                  Rejected
-                </span>
-              </div>
-              <p className="text-xs text-gray-400 mt-2">
-                This content was rejected. Please revise and resubmit.
-              </p>
-            </div>
-          ) : (
-            <button
-              onClick={() => setSubmitModalOpen(true)}
-              className="px-4 py-2 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-colors flex items-center justify-center gap-2 w-full"
-            >
-              <FileCheck size={18} />
-              Submit for review
-            </button>
-          )}
-        </CollapsibleSection>
-      )}
-
-      {/* Approval Actions - Only shown for team admins on pending content */}
       {selectedTeamId &&
-        isTeamAdmin(selectedTeamId) &&
-        editorState.selectedItemStatus === "pending_approval" && (
+        selectedTeamId !== userId &&
+        !isTeamAdmin(selectedTeamId) &&
+        !extraData.campaignId &&
+        !extraData.slotId && (
           <CollapsibleSection
-            id="metadata-admin-actions"
-            title="Admin Actions"
+            id="metadata-review"
+            title="Content Review"
             defaultExpanded={true}
           >
-            <div className="flex gap-3">
+            {editorState.selectedItemStatus === "pending_approval" ? (
+              <div className="p-3 bg-yellow-900/30 rounded-md">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></span>
+                  <span className="text-yellow-400 text-sm font-medium">
+                    Pending Review
+                  </span>
+                </div>
+                <p className="text-xs text-gray-400 mt-2">
+                  This content has been submitted for review and is awaiting
+                  approval.
+                </p>
+              </div>
+            ) : editorState.selectedItemStatus === "approved" ? (
+              <div className="p-3 bg-green-900/30 rounded-md">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-green-400 rounded-full"></span>
+                  <span className="text-green-400 text-sm font-medium">
+                    Approved
+                  </span>
+                </div>
+                <p className="text-xs text-gray-400 mt-2">
+                  This content has been approved for publishing.
+                </p>
+              </div>
+            ) : editorState.selectedItemStatus === "rejected" ? (
+              <div className="p-3 bg-red-900/30 rounded-md">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-red-400 rounded-full"></span>
+                  <span className="text-red-400 text-sm font-medium">
+                    Rejected
+                  </span>
+                </div>
+                <p className="text-xs text-gray-400 mt-2">
+                  This content was rejected. Please revise and resubmit.
+                </p>
+              </div>
+            ) : (
               <button
-                className="px-3 py-2 bg-green-600 text-white rounded-full hover:bg-green-700 transition-colors flex-1"
-                onClick={async () => {
-                  try {
-                    const contentId = editorState.selectedDraftId;
-                    const contentType = editorState.selectedDraftType;
-                    if (!contentId || !contentType || !selectedTeamId) return;
-
-                    const response = await fetch("/api/team/content/approval", {
-                      method: "PATCH",
-                      headers: {
-                        "Content-Type": "application/json",
-                      },
-                      body: JSON.stringify({
-                        action: "approve",
-                        contentId,
-                        contentType,
-                        teamId: selectedTeamId,
-                      }),
-                    });
-
-                    if (!response.ok) {
-                      throw new Error("Failed to approve content");
-                    }
-
-                    toast.success("Content approved successfully");
-                    hideEditor();
-                    refreshSidebar();
-                  } catch (error) {
-                    console.error("Error approving content:", error);
-                    toast.error(
-                      "Failed to approve content: " +
-                        (error instanceof Error
-                          ? error.message
-                          : "Unknown error")
-                    );
-                  }
-                }}
+                onClick={() => setSubmitModalOpen(true)}
+                className="px-4 py-2 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-colors flex items-center justify-center gap-2 w-full"
               >
-                Approve
+                <FileCheck size={18} />
+                Submit for review
               </button>
-              <button
-                className="px-3 py-2 bg-red-600 text-white rounded-full hover:red-700 transition-colors flex-1"
-                onClick={async () => {
-                  try {
-                    const reason = prompt(
-                      "Please provide a reason for rejection:"
-                    );
-                    if (reason === null) return; // User cancelled
-                    if (reason.trim() === "") {
-                      toast.error("A rejection reason is required");
-                      return;
-                    }
-
-                    const contentId = editorState.selectedDraftId;
-                    const contentType = editorState.selectedDraftType;
-                    if (!contentId || !contentType || !selectedTeamId) return;
-
-                    const response = await fetch("/api/team/content/approval", {
-                      method: "PATCH",
-                      headers: {
-                        "Content-Type": "application/json",
-                      },
-                      body: JSON.stringify({
-                        action: "reject",
-                        contentId,
-                        contentType,
-                        teamId: selectedTeamId,
-                        rejectionReason: reason,
-                      }),
-                    });
-
-                    if (!response.ok) {
-                      throw new Error("Failed to reject content");
-                    }
-
-                    toast.success("Content rejected successfully");
-                    hideEditor();
-                    refreshSidebar();
-                  } catch (error) {
-                    console.error("Error rejecting content:", error);
-                    toast.error(
-                      "Failed to reject content: " +
-                        (error instanceof Error
-                          ? error.message
-                          : "Unknown error")
-                    );
-                  }
-                }}
-              >
-                Reject
-              </button>
-            </div>
+            )}
           </CollapsibleSection>
         )}
 
@@ -652,7 +577,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       {extraData.slotId && (
         <CollapsibleSection
           id="metadata-creator-slots"
-          title="Creator Slots"
+          title="Creator Auctioned Slot"
           defaultExpanded={true}
         >
           <CreatorSlots />

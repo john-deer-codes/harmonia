@@ -56,6 +56,7 @@ export async function GET(req: NextRequest) {
       valid: true,
       teamName: team.name,
       role: payload.role,
+      handle: payload.handle,
     });
   } catch (error) {
     console.error("Error verifying invite:", error);

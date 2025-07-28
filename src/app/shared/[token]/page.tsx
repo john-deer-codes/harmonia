@@ -3,13 +3,7 @@
 "use client";
 import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
-import {
-  Tweet,
-  ThreadWithTweets,
-  DraftResponse,
-  CommentMetadata,
-  Comment,
-} from "@/types/drafts";
+import { Content, CommentMetadata, Comment } from "@/types/drafts";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ReadOnlyTweetViewer from "../../../components/editor/ReadOnlyTweetViewer";
@@ -17,28 +11,36 @@ import { CommentList } from "@/components/comments/CommentList";
 import { CommentForm } from "@/components/comments/CommentForm";
 import DraftApproval from "./DraftApproval";
 import { Loader2 } from "lucide-react";
-import { TwitterUserData } from "@/types/twitter";
-import { TeamMembership } from "@/components/editor/context/account";
+import { useUserAccount } from "@/components/editor/context/account";
 import LoadingState from "@/components/ui/LoadingState";
 import ErrorState from "@/components/ui/ErrorState";
 import Header from "@/components/shared/Header";
-import AccessRevokedModal from "@/components/ui/AccessRevokedModal";
 import toast from "react-hot-toast";
+import { EmojiProvider } from "@/components/editor/context/EmojiContext";
+import VerificationBadge, {
+  BadgeVariant,
+} from "@/components/editor/VerificationBadge";
+import { Button } from "@/components/ui/button";
+import { RefreshCw } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 export default function SharedDraftPage() {
   const params = useParams();
-  const [draft, setDraft] = useState<ThreadWithTweets | null>(null);
+  const [draft, setDraft] = useState<Content | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [filter, setFilter] = useState<"all" | "resolved" | "unresolved">(
     "all"
   );
-  const [canComment, setCanComment] = useState(false);
   const [newComment, setNewComment] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [userData, setUserData] = useState<TwitterUserData | null>(null);
   const [author, setAuthor] = useState<{
-    id: string;
+    name: string;
+    handle: string;
+    profileUrl?: string;
+    verifiedType?: string;
+  } | null>(null);
+  const [teamOwner, setTeamOwner] = useState<{
     name: string;
     handle: string;
     profileUrl?: string;
@@ -47,25 +49,26 @@ export default function SharedDraftPage() {
   const [selectedText, setSelectedText] = useState<CommentMetadata | null>(
     null
   );
-  const [selectedTweetPosition, setSelectedTweetPosition] = useState<
+  const [selectedPostPosition, setSelectedPostPosition] = useState<
     number | null
   >(null);
   const [showCommentForm, setShowCommentForm] = useState(false);
   const [activeView, setActiveView] = useState<"draft" | "comments">("draft");
   const [sharedDraftData, setSharedDraftData] = useState<any>();
-  const [hasAuthority, setHasAuthority] = useState(false);
-  const [isLoadingApprovalSection, setIsLoadingApprovalSection] =
-    useState(true);
-  const [teamId, setTeamId] = useState<string | null>(null);
+  const [permissions, setPermissions] = useState({
+    canView: false,
+    canComment: false,
+    canEdit: false,
+    canApprove: false,
+  });
   const [contentRefs, setContentRefs] = useState<
     React.RefObject<HTMLDivElement>[]
   >([]);
   const draftContentRef = useRef<HTMLDivElement>(null);
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
-  const [showAccessRevokedModal, setShowAccessRevokedModal] = useState(false);
-  const [approvalAction, setApprovalAction] = useState<
-    "approved" | "rejected" | null
-  >(null);
+  // Remove AccessRevokedModal state
+  // Use router for redirect
+  const router = useRouter();
   const [expiresAt, setExpiresAt] = useState<Date | null>(null);
   const [creatorId, setCreatorId] = useState<string | null>(null);
   const [buyerId, setBuyerId] = useState<string | null>(null);
@@ -75,6 +78,37 @@ export default function SharedDraftPage() {
   const [campaignCreatorId, setCampaignCreatorId] = useState<string | null>(
     null
   );
+  const [showContextMenu, setShowContextMenu] = useState(false);
+  const [contextMenuPosition, setContextMenuPosition] = useState<{
+    x: number;
+    y: number;
+  }>({
+    x: 0,
+    y: 0,
+  });
+
+  // Add revision state
+  const [revisionInfo, setRevisionInfo] = useState<{
+    revisionsUsed: number;
+    maxRevisions: number;
+  } | null>(null);
+
+  // Platform selection state
+  const [selectedPlatform, setSelectedPlatform] = useState<string>("twitter");
+  const [availablePlatforms, setAvailablePlatforms] = useState<string[]>([
+    "twitter",
+  ]);
+
+  // Grab current user & social-account details from the global context
+  const userAccount = useUserAccount();
+  const currentSocialAccount = userAccount.getCurrentSocialAccount?.();
+  const currentTeam = userAccount.getCurrentTeam?.();
+
+  // Derived helpers (used in comment authoring & permission checks)
+  const currentAccountId = currentSocialAccount?.id || userAccount.id;
+  const currentAccountDisplayName =
+    userAccount.getCurrentDisplayName?.() || userAccount.name || "Anonymous";
+  const currentAccountProfileUrl = currentSocialAccount?.profileImageUrl;
 
   const filteredComments = comments.filter((comment) => {
     if (filter === "all") return true;
@@ -82,27 +116,18 @@ export default function SharedDraftPage() {
     return !comment.resolved;
   });
 
+  // Use revisionInfo from API response
   useEffect(() => {
-    const fetchUserData = async () => {
-      try {
-        const response = await fetch("/api/auth/twitter/user");
-        if (response.ok) {
-          const data = await response.json();
-          setUserData(data);
-        }
-      } catch (err) {
-        console.error("Error fetching user data:", err);
-      }
-    };
-
-    fetchUserData();
-  }, []);
+    if (sharedDraftData?.revisionInfo) {
+      setRevisionInfo(sharedDraftData.revisionInfo);
+    }
+  }, [sharedDraftData]);
 
   const fetchDraft = async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch(`/api/shared-draft/${params.token}`);
+      const response = await fetch(`/api/shared/${params.token}`);
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || "Failed to load draft");
@@ -110,26 +135,94 @@ export default function SharedDraftPage() {
 
       const data = await response.json();
       setSharedDraftData(data);
+      setPermissions(
+        data.permissions || {
+          canView: false,
+          canComment: false,
+          canEdit: false,
+          canApprove: false,
+        }
+      );
 
-      const authorData = {
-        id: data.draft.userId || data.draft.creatorId,
-        name: data.draft.authorName,
-        handle: data.draft.authorHandle,
-        profileUrl: data.draft.authorProfileUrl || undefined,
-        verifiedType: data.draft.authorVerifiedType || "none",
-      };
+      // Use the new API response shape for author
+      setAuthor({
+        name: data.author?.displayName || data.author?.name || "",
+        handle: data.author?.username || "",
+        profileUrl: data.author?.profileImageUrl || undefined,
+        verifiedType: data.author?.verifiedType || undefined,
+      });
 
-      setAuthor(authorData);
+      // Set team owner data if available
+      if (data.team?.owner) {
+        setTeamOwner({
+          name: data.team.owner.displayName || data.team.owner.name || "",
+          handle: data.team.owner.username || "",
+          profileUrl: data.team.owner.profileImageUrl || undefined,
+          verifiedType: data.team.owner.verifiedType || undefined,
+        });
+      }
       setDraft(data.draft);
       setComments(data.comments);
-      setCanComment(data.canComment);
       setExpiresAt(new Date(data.expiresAt));
       setCreatorId(data.creatorId);
       setBuyerId(data.buyerId);
-      setSlotId(data.slotId);
-      setCampaignId(data.campaignId);
+      setSlotId(
+        data.slotId || data.draft?.slotId || data.draft?.slot?.id || null
+      );
+      const extractedCampaignId =
+        data.campaignId ||
+        data.draft?.campaignId ||
+        data.draft?.campaign?.id ||
+        null;
+      setCampaignId(extractedCampaignId);
       setCampaignOwnerId(data.campaignOwnerId);
       setCampaignCreatorId(data.campaignCreatorId);
+
+      // Determine available platforms from content provider keys
+      const platforms = Object.keys(data.draft.content || {});
+      const platformsWithContent = platforms.filter(
+        (platform) => (data.draft.content[platform] || []).length > 0
+      );
+      setAvailablePlatforms(
+        platformsWithContent.length > 0 ? platformsWithContent : ["twitter"]
+      );
+
+      // Auto-select the first platform with content
+      const autoSelectedPlatform =
+        platformsWithContent.length > 0 ? platformsWithContent[0] : "twitter";
+      setSelectedPlatform(autoSelectedPlatform);
+
+      /*
+       * Transform backend draft response into the unified `Content` shape expected by
+       * the rest of the editor & viewer components. Backend currently returns the
+       * posts array under `draft.content`, so we remap it to `posts` as an object keyed by platform.
+       * Also, filter out empty posts for the selected platform.
+       */
+      const filteredContent: Record<string, any[]> = {};
+      for (const platform of Object.keys(data.draft.content || {})) {
+        filteredContent[platform] = (data.draft.content[platform] || []).filter(
+          (post: any) => post.content && post.content.trim() !== ""
+        );
+      }
+      const unifiedDraft: Content = {
+        id: data.draft.id,
+        socialAccountId: data.author?.id || "",
+        provider: data.draft.provider,
+        posts: filteredContent, // posts is an object with platform keys
+        status: data.draft.status,
+        slotId: data.draft.slot?.id,
+        tags: data.draft.tags || [],
+        campaignId: data.draft.campaign?.id,
+        teamId: data.draft.teamId,
+        scheduledFor: undefined,
+        requiresApproval: false,
+        checklist: [],
+        metadata: {},
+        createdAt: new Date(data.draft.createdAt),
+        updatedAt: new Date(data.draft.updatedAt),
+      } as unknown as Content;
+
+      setDraft(unifiedDraft);
     } catch (error) {
       console.error("Error fetching draft:", error);
       setError(error instanceof Error ? error.message : "Failed to load draft");
@@ -138,26 +231,51 @@ export default function SharedDraftPage() {
     }
   };
 
+  // When selectedPlatform changes, update draft.posts
+  // useEffect(() => {
+  //   if (
+  //     sharedDraftData &&
+  //     sharedDraftData.draft &&
+  //     sharedDraftData.draft.content
+  //   ) {
+  //     setDraft((prev) =>
+  //       prev
+  //         ? {
+  //             ...prev,
+  //             posts: sharedDraftData.draft.content[selectedPlatform] || [],
+  //           }
+  //         : prev
+  //     );
+  //   }
+  // }, [selectedPlatform, sharedDraftData]);
+
+  // Update contentRefs to match the number of posts for the selected platform
+  useEffect(() => {
+    let postCount = 1;
+    if (
+      draft &&
+      draft.posts &&
+      (draft.posts as Record<string, any[]>)[selectedPlatform]
+    ) {
+      postCount = (draft.posts as Record<string, any[]>)[selectedPlatform]
+        .length;
+    }
+    setContentRefs((refs) => {
+      if (refs.length !== postCount) {
+        return Array.from({ length: postCount }, () =>
+          React.createRef<HTMLDivElement>()
+        ) as React.RefObject<HTMLDivElement>[];
+      }
+      return refs;
+    });
+  }, [draft, selectedPlatform]);
+
+  // Fetch draft when component mounts
   useEffect(() => {
     if (params.token) {
       fetchDraft();
     }
   }, []);
-
-  useEffect(() => {
-    let tweetCount = 1;
-    if (draft && "tweets" in draft) {
-      tweetCount = draft.tweets.length;
-    }
-    setContentRefs((refs) => {
-      if (refs.length !== tweetCount) {
-        return Array(tweetCount)
-          .fill(null)
-          .map(() => React.createRef<HTMLDivElement>());
-      }
-      return refs;
-    });
-  }, [draft]);
 
   useEffect(() => {
     const handleSelection = () => {
@@ -167,25 +285,39 @@ export default function SharedDraftPage() {
       const range = selection.getRangeAt(0);
       const text = range.toString().trim();
 
-      // Find which tweet content area contains the selection
-      let tweetPosition = -1;
+      // Find which post content area contains the selection
+      let postPosition = -1;
       const containingRef = contentRefs.find((ref, index) => {
         if (ref.current && ref.current.contains(selection.anchorNode)) {
-          tweetPosition = index;
+          postPosition = index;
           return true;
         }
         return false;
       });
 
-      if (text && containingRef && tweetPosition !== -1) {
+      if (text && containingRef && postPosition !== -1) {
+        const postId =
+          draft && Array.isArray(draft.posts)
+            ? draft.posts[postPosition]?.id || ""
+            : "";
         setSelectedText({
-          tweetId: draft?.id || "",
+          postId,
           highlightedContent: text,
           startOffset: range.startOffset,
           endOffset: range.endOffset,
         });
-        setSelectedTweetPosition(tweetPosition);
-        setShowCommentForm(true);
+        setSelectedPostPosition(postPosition);
+
+        // Show context menu near the selected text instead of the full comment form
+        const rect = range.getBoundingClientRect();
+        setContextMenuPosition({
+          x: rect.left + rect.width / 2 + window.scrollX,
+          y: rect.bottom + window.scrollY,
+        });
+        setShowContextMenu(true);
+        setShowCommentForm(false);
+      } else {
+        setShowContextMenu(false);
       }
     };
 
@@ -195,89 +327,20 @@ export default function SharedDraftPage() {
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && showCommentForm) {
-        setShowCommentForm(false);
-        setSelectedText(null);
+      if (e.key === "Escape") {
+        if (showCommentForm) {
+          setShowCommentForm(false);
+          setSelectedText(null);
+        }
+        if (showContextMenu) {
+          setShowContextMenu(false);
+        }
       }
     };
 
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, [showCommentForm]);
-
-  // Get team details for the content and check admin status
-  useEffect(() => {
-    if (!sharedDraftData) return;
-    const checkTeamAndApprovalStatus = async () => {
-      try {
-        setIsLoadingApprovalSection(true);
-        // setStatus(sharedDraftData.draft.status);
-
-        if (!userData) {
-          setHasAuthority(false);
-          setIsLoadingApprovalSection(false);
-          return;
-        }
-
-        // 1.  check if it's a Auctioned Slot Draft
-        if (sharedDraftData.slotId) {
-          if (sharedDraftData.creatorId == userData.id) {
-            setHasAuthority(true);
-          } else {
-            setHasAuthority(false);
-          }
-
-          return;
-        }
-
-        // 2. check if it's a Brand Campaign Slot Draft
-        if (sharedDraftData.campaignId) {
-          if (sharedDraftData.campaignOwnerId == userData.id) {
-            setHasAuthority(true);
-          } else {
-            setHasAuthority(false);
-          }
-
-          return;
-        }
-
-        // 3.  Check if it's a Team Draft
-        if (sharedDraftData.draft.teamId) {
-          // Extract creator ID
-          const creatorId = sharedDraftData.draft.userId;
-
-          // Extract the status and teamId based on content type
-          setTeamId(sharedDraftData.draft.teamId);
-
-          // Only set isAdmin to true if:
-          // 1. The user is a team admin
-          // 2. The user is NOT the creator of the draft
-          const isUserAdmin = userData.id == sharedDraftData.draft.teamId;
-          const isCreator = userData.id === creatorId;
-
-          setHasAuthority(isUserAdmin && !isCreator);
-
-          // console.log("Admin status check:", {
-          //   isUserAdmin,
-          //   isCreator,
-          //   canApprove: isUserAdmin && !isCreator,
-          // });
-
-          return;
-        }
-
-        // 4. If it's a Normal Draft
-        setHasAuthority(false);
-      } catch (err) {
-        console.error("Error checking team and approval status:", err);
-        setHasAuthority(false);
-      } finally {
-        setIsLoadingApprovalSection(false);
-      }
-    };
-
-    checkTeamAndApprovalStatus();
-  }, [sharedDraftData]);
 
   const handleAddComment = async (
     userNewComment: string,
@@ -288,19 +351,20 @@ export default function SharedDraftPage() {
     const commentData: any = {
       content: userNewComment.trim(),
       metadata: selectedText,
-      position: selectedTweetPosition, // Include the tweet position
+      position: selectedPostPosition, // Include the post position
+      socialAccountId: currentAccountId, // Include the specific social account ID
     };
     if (parentCommentId) commentData.parentCommentId = parentCommentId;
 
     const optimisticComment: Comment = {
       id: crypto.randomUUID(),
       content: userNewComment,
-      authorName: userData?.name || "Anonymous",
-      authorId: userData?.id,
-      authorProfileUrl: userData?.profile_image_url,
+      authorName: currentAccountDisplayName,
+      authorId: currentAccountId ?? undefined,
+      authorProfileUrl: currentAccountProfileUrl ?? undefined,
       createdAt: new Date().toISOString(),
       metadata: selectedText || undefined,
-      position: selectedTweetPosition ?? undefined, // Include the tweet position
+      position: selectedPostPosition ?? undefined, // Include the post position
       parentCommentId: parentCommentId,
     };
 
@@ -311,14 +375,14 @@ export default function SharedDraftPage() {
     setReplyTo(null);
 
     try {
-      const response = await fetch(
-        `/api/shared-draft/${params.token}/comment`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(commentData),
-        }
-      );
+      const response = await fetch(`/api/shared/${params.token}/comment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...commentData,
+          authorName: currentAccountDisplayName,
+        }),
+      });
 
       if (!response.ok) throw new Error("Failed to add comment");
 
@@ -334,10 +398,13 @@ export default function SharedDraftPage() {
 
   const handleResolveComment = async (commentId: string) => {
     try {
-      await fetch(`/api/shared-draft/comment/${commentId}`, {
+      await fetch(`/api/shared/${params.token}/comment/${commentId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resolved: true }),
+        body: JSON.stringify({
+          resolved: true,
+          socialAccountId: currentAccountId,
+        }),
       });
 
       setComments((prev) =>
@@ -353,8 +420,12 @@ export default function SharedDraftPage() {
 
   const handleDeleteComment = async (commentId: string) => {
     try {
-      await fetch(`/api/shared-draft/comment/${commentId}`, {
+      await fetch(`/api/shared/${params.token}/comment/${commentId}`, {
         method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          socialAccountId: currentAccountId,
+        }),
       });
 
       setComments((prev) => prev.filter((c) => c.id !== commentId));
@@ -367,23 +438,39 @@ export default function SharedDraftPage() {
   };
 
   const canModifyComment = (comment: Comment) =>
-    userData?.id === author?.id || comment.authorId === userData?.id;
+    currentAccountId === comment.authorId;
 
   const handleReply = (parentComment: Comment) => {
     setReplyTo(parentComment);
     setShowCommentForm(true);
     setSelectedText({
-      tweetId: draft?.id || "",
-      highlightedContent: "",
+      postId: draft?.id || "",
+      highlightedContent: "Replying to: " + parentComment.content,
       startOffset: 0,
       endOffset: 0,
     });
-    setSelectedTweetPosition(parentComment.position ?? null); // Preserve the position from the parent comment
+    setSelectedPostPosition(parentComment.position ?? null);
   };
 
   const handleApprovalComplete = (action: "approved" | "rejected") => {
-    setApprovalAction(action);
-    setShowAccessRevokedModal(true);
+    if (action === "approved") {
+      toast.success("Draft approved successfully!");
+    } else if (action === "rejected") {
+      toast.error("Draft rejected and sent back for revisions.");
+    }
+    setTimeout(() => {
+      router.push("/content");
+    }, 1200);
+  };
+
+  const handleApprovalError = (error: string) => {
+    toast.error(error);
+  };
+
+  // Opens the full comment form after clicking the context menu option
+  const handleOpenCommentForm = () => {
+    setShowContextMenu(false);
+    setShowCommentForm(true);
   };
 
   if (loading) {
@@ -404,61 +491,119 @@ export default function SharedDraftPage() {
     );
   }
 
-  const isThread = draft && "tweetIds" in draft;
+  const isThread =
+    draft && Array.isArray(draft.posts) && draft.posts.length > 1;
 
-  // TODO:
-  /* 1.  / NOTE: We need to also check for "pending_approval"   */
   const showApprovalButtons =
-    hasAuthority && draft?.status === "pending_approval";
-  //
+    permissions.canApprove && draft?.status === "pending_approval";
+
   const DraftContent = () => (
     <Card className="mb-8 lg:sticky lg:top-4">
+      {/* Platform Dropdown */}
+      {availablePlatforms.length > 1 && (
+        <div className="p-4">
+          <label
+            htmlFor="platform-select"
+            className="mr-2 text-sm text-gray-300"
+          >
+            Platform:
+          </label>
+          <select
+            id="platform-select"
+            value={selectedPlatform}
+            onChange={(e) => setSelectedPlatform(e.target.value)}
+            className="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white"
+          >
+            {availablePlatforms.map((platform) => (
+              <option key={platform} value={platform}>
+                {platform.charAt(0).toUpperCase() + platform.slice(1)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div>
         <CardHeader>
           <h1 className="text-xl md:text-2xl font-bold">
-            Shared {isThread ? "Thread" : "Tweet"} Draft
+            Shared {isThread ? "Thread" : "Post"} Draft
           </h1>
+
+          {/* Revision Info for Campaigns, Slots, and Teams */}
+          {revisionInfo && (
+            <div className="mt-2 p-2 bg-blue-950/20 border border-blue-800/30 rounded-lg">
+              <div className="flex items-center gap-2 text-sm text-blue-300">
+                <RefreshCw className="w-4 h-4" />
+                <span>
+                  Revisions:{" "}
+                  {revisionInfo.maxRevisions - revisionInfo.revisionsUsed} of{" "}
+                  {revisionInfo.maxRevisions} remaining
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Author Info Section */}
+          {author && (
+            <div className="mt-4 p-3 bg-gray-800/50 rounded-lg border border-gray-700">
+              <div className="flex items-center gap-3">
+                {author.profileUrl ? (
+                  <img
+                    src={author.profileUrl}
+                    alt={author.name}
+                    className="w-10 h-10 rounded-full"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-gray-700" />
+                )}
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-white">
+                      {author.name}
+                    </span>
+                    {author.verifiedType && (
+                      <VerificationBadge
+                        variant={author.verifiedType as BadgeVariant}
+                      />
+                    )}
+                  </div>
+                  <span className="text-sm text-gray-400">
+                    {teamOwner ? "Content Creator" : "Author"} • @
+                    {author.handle}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
         </CardHeader>
         <CardContent>
-          {draft && author && (
-            <ReadOnlyTweetViewer
-              tweets={
-                isThread ? (draft as ThreadWithTweets).tweets : [draft as Tweet]
-              }
-              isThread={isThread!}
-              author={author}
-              contentRefs={contentRefs}
-              hasExtendedCharacters={true} // For shared drafts, assume extended characters are allowed
-            />
+          {draft && (teamOwner || author) && (
+            <EmojiProvider>
+              <ReadOnlyTweetViewer
+                content={draft as Content}
+                author={teamOwner || author!}
+                contentRefs={contentRefs}
+                hasExtendedCharacters={true}
+                platform={selectedPlatform}
+              />
+            </EmojiProvider>
           )}
         </CardContent>
       </div>
-      {isLoadingApprovalSection ? (
-        <div className="flex flex-col items-center justify-center py-8 space-y-3">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <span className="text-sm text-muted-foreground animate-pulse">
-            Checking approval status...
-          </span>
-        </div>
-      ) : (
-        showApprovalButtons && (
-          <CardContent>
-            <div className="px-4 pb-4">
-              <DraftApproval
-                draftId={
-                  isThread
-                    ? (draft as ThreadWithTweets).id
-                    : (draft as Tweet).id
-                }
-                contentType={isThread ? "thread" : "tweet"}
-                teamId={teamId ?? undefined}
-                slotId={sharedDraftData.slotId}
-                campaignId={sharedDraftData.campaignId}
-                onApprovalComplete={handleApprovalComplete}
-              />
-            </div>
-          </CardContent>
-        )
+      {showApprovalButtons && (
+        <CardContent>
+          <div className="px-4 pb-4">
+            <DraftApproval
+              accessToken={params.token as string}
+              slotId={slotId ?? undefined}
+              campaignId={campaignId ?? undefined}
+              teamId={userAccount.currentTeamId ?? undefined}
+              participantTeamId={draft?.teamId ?? undefined}
+              actorSocialAccountId={currentSocialAccount?.id} // Pass the acting team member's socialAccountId
+              onApprovalComplete={handleApprovalComplete}
+              onError={handleApprovalError}
+            />
+          </div>
+        </CardContent>
       )}
     </Card>
   );
@@ -468,7 +613,7 @@ export default function SharedDraftPage() {
       <CommentList
         comments={[...filteredComments]}
         filter={filter}
-        canComment={canComment}
+        canComment={permissions.canComment}
         onFilterChange={setFilter}
         canModifyComment={canModifyComment}
         onResolveComment={handleResolveComment}
@@ -520,30 +665,59 @@ export default function SharedDraftPage() {
           </div>
         </div>
 
-        {/* Comment Form Modal */}
-        {showCommentForm && selectedText && !replyTo && (
-          <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
-            <div
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-              onClick={() => {
-                setShowCommentForm(false);
-                setSelectedText(null);
-              }}
-            />
-            <div className="relative w-full max-w-lg">
-              <CommentForm
-                selectedText={selectedText}
-                onSubmit={handleAddComment}
-                onCancel={() => {
-                  setShowCommentForm(false);
-                  setSelectedText(null);
+        {/* Context menu for adding a comment (appears after selecting text) */}
+        {showContextMenu && selectedText && permissions.canComment && (
+          <div
+            id="context-menu-add-comment"
+            className="fixed z-50"
+            style={{ top: contextMenuPosition.y, left: contextMenuPosition.x }}
+          >
+            <div className="bg-gray-800 border border-gray-700 rounded shadow-lg p-1">
+              <Button
+                size="sm"
+                variant="secondary"
+                onMouseDown={(e) => {
+                  e.preventDefault(); // Prevent selection change
+                  e.stopPropagation();
+                  handleOpenCommentForm();
                 }}
-              />
+              >
+                Add comment
+              </Button>
             </div>
           </div>
         )}
+
+        {/* Comment Form Modal */}
+        {showCommentForm &&
+          selectedText &&
+          !replyTo &&
+          permissions.canComment && (
+            <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
+              <div
+                className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                onClick={() => {
+                  setShowCommentForm(false);
+                  setSelectedText(null);
+                  setShowContextMenu(false);
+                }}
+              />
+              <div className="relative w-full max-w-lg">
+                <CommentForm
+                  selectedText={selectedText}
+                  onSubmit={handleAddComment}
+                  onCancel={() => {
+                    setShowCommentForm(false);
+                    setSelectedText(null);
+                    setShowContextMenu(false);
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
         {/* Reply Form Modal */}
-        {showCommentForm && replyTo && (
+        {showCommentForm && replyTo && permissions.canComment && (
           <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
             <div
               className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -555,7 +729,7 @@ export default function SharedDraftPage() {
             <div className="relative w-full max-w-lg">
               <CommentForm
                 selectedText={{
-                  tweetId: draft?.id || "",
+                  postId: draft?.id || "",
                   highlightedContent: "Replying to: " + replyTo.content,
                   startOffset: 0,
                   endOffset: 0,
@@ -568,15 +742,6 @@ export default function SharedDraftPage() {
               />
             </div>
           </div>
-        )}
-
-        {/* Access Revoked Modal */}
-        {showAccessRevokedModal && approvalAction && (
-          <AccessRevokedModal
-            isOpen={showAccessRevokedModal}
-            onClose={() => setShowAccessRevokedModal(false)}
-            action={approvalAction}
-          />
         )}
       </div>
     </div>

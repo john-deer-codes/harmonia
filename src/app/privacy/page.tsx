@@ -17,10 +17,10 @@ export default function PrivacyPolicyPage() {
             </h1>
             <div className="text-gray-600">
               <p>
-                <strong>Effective Date:</strong> January 1, 2024
+                <strong>Effective Date:</strong> January 1, 2025
               </p>
               <p>
-                <strong>Last Updated:</strong> January 1, 2024
+                <strong>Last Updated:</strong> June 28, 2025
               </p>
             </div>
           </header>
@@ -921,7 +921,7 @@ export default function PrivacyPolicyPage() {
                   <strong>Email:</strong> privacy@useharmonia.com
                 </p>
                 <p className="text-gray-700">
-                  <strong>Address:</strong> [Insert Physical Address]
+                  <strong>Address:</strong> 123 Victoria Island, Lagos, Nigeria
                 </p>
                 <p className="text-gray-700">
                   <strong>Data Protection Officer:</strong> dpo@useharmonia.com

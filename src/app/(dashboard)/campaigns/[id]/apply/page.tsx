@@ -35,7 +35,7 @@ import {
   Award,
   FileText,
 } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import {
   useCampaign,
   useApplyToCampaign,
@@ -44,8 +44,10 @@ import {
 } from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
 import toast from "react-hot-toast";
-import { draftStorage, TwitterUserDetails } from "@/utils/localStorage";
+import { draftStorage, UserDetails } from "@/utils/draftStorage";
 import { ca } from "date-fns/locale";
+import { useUserAccount } from "@/components/editor/context/account";
+import React from "react";
 
 // Simplified form interface
 interface ApplicationFormData {
@@ -77,11 +79,13 @@ function calculateMaxPerformanceBonus(campaign: Campaign | null): number {
 export default function CampaignApplication({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id: campaignId } = React.use(params);
   const router = useRouter();
   const { connected } = useWallet();
   const transactionToast = useTransactionToast();
+  const userAccount = useUserAccount();
 
   // Hooks for data fetching and mutations
   const {
@@ -89,7 +93,7 @@ export default function CampaignApplication({
     isLoading: isCampaignLoading,
     error: campaignError,
   } = useCampaign({
-    campaignId: params.id,
+    campaignId,
   });
 
   const { mutateAsync: applyToCampaign, isPending: isSubmitting } =
@@ -105,9 +109,7 @@ export default function CampaignApplication({
     followRequirements: false,
   });
   const [errors, setErrors] = useState<FormErrors>({});
-  const [userProfile, setUserProfile] = useState<TwitterUserDetails | null>(
-    null
-  );
+  const [userProfile, setUserProfile] = useState<UserDetails | null>(null);
 
   // Load user profile from localStorage
   useEffect(() => {
@@ -268,25 +270,37 @@ export default function CampaignApplication({
   // Submit application
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!validateForm() || !campaign || !userProfile) {
       return;
     }
-
+    const currentSocialAccount =
+      userAccount.getCurrentSocialAccount &&
+      userAccount.getCurrentSocialAccount();
+    if (
+      !currentSocialAccount ||
+      !currentSocialAccount.id ||
+      !currentSocialAccount.provider
+    ) {
+      toast.error(
+        "No active social account selected. Please select a social account."
+      );
+      return;
+    }
     try {
       // Filter out empty links
       const validMediaLinks = formData.mediaLinks.filter((link) => link.trim());
-
       // Submit application
       await applyToCampaign({
-        campaignId: params.id,
+        campaignId,
         pitch: formData.pitch,
         mediaLinks: validMediaLinks,
         engagementStats: {
           recentPostPerformance: formData.recentPostPerformance,
         },
+        teamId: userAccount.currentTeamId,
+        socialAccountId: currentSocialAccount.id,
+        provider: currentSocialAccount.provider,
       });
-
       toast.success("Application submitted successfully!");
       router.push("/dashboard?tab=applications");
     } catch (error) {
@@ -302,10 +316,10 @@ export default function CampaignApplication({
   // Add helpers
   const now = Date.now();
   const appStart = campaign?.applicationStartDate
-    ? parseInt(campaign.applicationStartDate)
+    ? new Date(campaign.applicationStartDate).getTime()
     : 0;
   const appEnd = campaign?.applicationEndDate
-    ? parseInt(campaign.applicationEndDate)
+    ? new Date(campaign.applicationEndDate).getTime()
     : 0;
   const isBeforeApplication = now < appStart;
   const isAfterApplication = now > appEnd;
@@ -384,7 +398,7 @@ export default function CampaignApplication({
               Campaign owners cannot apply to their own campaigns.
             </p>
             <Button
-              onClick={() => router.push(`/campaigns/${params.id}`)}
+              onClick={() => router.push(`/campaigns/${campaignId}`)}
               className="bg-blue-600 hover:bg-blue-700 text-white"
             >
               Manage Campaign
@@ -424,15 +438,11 @@ export default function CampaignApplication({
                 <>
                   Application window:{" "}
                   <b>
-                    {new Date(
-                      parseInt(campaign.applicationStartDate)
-                    ).toLocaleString()}
+                    {new Date(campaign.applicationStartDate).toLocaleString()}
                   </b>{" "}
                   to{" "}
                   <b>
-                    {new Date(
-                      parseInt(campaign.applicationEndDate)
-                    ).toLocaleString()}
+                    {new Date(campaign.applicationEndDate).toLocaleString()}
                   </b>
                   .
                 </>
@@ -589,14 +599,14 @@ export default function CampaignApplication({
                             {prize.label}:
                           </span>
                           <span className="font-medium text-white">
-                            ${prize.amount}
+                            ${(prize.amount / 1_000_000).toFixed(2)}
                           </span>
                         </div>
                       ))}
                       <div className="flex justify-between text-sm border-t border-neutral-700 pt-2 mt-2">
                         <span className="text-neutral-400">Total Pool:</span>
                         <span className="font-medium text-blue-400">
-                          ${calculateTotalEarnings(campaign)}
+                          ${calculateTotalEarnings(campaign).toFixed(2)}
                         </span>
                       </div>
                     </div>
@@ -619,7 +629,7 @@ export default function CampaignApplication({
                       <div className="flex justify-between border-t border-neutral-700 pt-1 mt-2">
                         <span className="text-neutral-400">Maximum:</span>
                         <span className="font-medium text-blue-400">
-                          ${calculateTotalEarnings(campaign)}
+                          ${calculateTotalEarnings(campaign).toFixed(2)}
                         </span>
                       </div>
                     </div>
@@ -1310,12 +1320,12 @@ export default function CampaignApplication({
                       <div className="h-2 w-2 rounded-full bg-green-500"></div>
                       <div className="text-sm">
                         <span className="text-white font-medium">
-                          Campaign Started:
+                          {new Date(campaign.startDate).getTime() > Date.now()
+                            ? "Campaign Starts:"
+                            : "Campaign Started:"}
                         </span>
                         <span className="text-neutral-400 ml-2">
-                          {new Date(
-                            parseInt(campaign.startDate)
-                          ).toLocaleDateString()}
+                          {new Date(campaign.startDate).toLocaleDateString()}
                         </span>
                       </div>
                     </div>

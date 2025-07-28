@@ -10,6 +10,8 @@ import toast from "react-hot-toast";
 import { useCluster } from "@/components/cluster/cluster-data-access";
 import { useHelmProgram } from "./helm-program-data-access";
 import { USDCMINT } from "@/utils/helm";
+import { nanoid } from "nanoid";
+import { useUserAccount } from "../../components/editor/context/account";
 
 // Define types for our domain model
 export type AuctionStatus = "active" | "ending-soon" | "ended" | "cancelled";
@@ -28,7 +30,12 @@ export type RevisionOption = 1 | 2 | 3 | 5 | 7 | "unlimited";
 
 export interface Auction {
   id: string;
-  creator: string;
+  creator: {
+    creatorTeamId?: string;
+    username?: string;
+    profileImageUrl?: string;
+    followers?: string;
+  };
   creatorImg: string;
   title: string;
   description: string;
@@ -37,9 +44,9 @@ export interface Auction {
   bidCount: number;
   endsIn: string;
   followers: string;
-  creatorEngagement: string;
+  engagement: string;
   requirements?: string[];
-  category: AuctionCategory;
+  category: AuctionCategory[];
   status: AuctionStatus;
   slotDateTime: Date;
   expectedEngagement: string;
@@ -47,12 +54,15 @@ export interface Auction {
   visibility: AuctionVisibility;
   nftCollection?: string;
   nftCollectionAddress?: string;
-  slotPDA: PublicKey;
-  auctionPDA: PublicKey;
-  escrowPDA: PublicKey;
+  nftCollectionSymbol?: string;
+  nftCollectionSize?: number;
+  slotPDA: string;
+  auctionPDA: string;
+  escrowPDA: string;
   highestBidder?: PublicKey;
   startsAt: number;
   endsAt: number;
+  creatorTeamId?: string; // <-- add this
 }
 
 export interface Bid {
@@ -63,6 +73,525 @@ export interface Bid {
   profileImageUrl?: string;
   status: string;
   publicKey?: string;
+}
+
+// Helper functions
+export const calculateTimeRemaining = (endDate: Date): string => {
+  const now = new Date();
+  if (endDate <= now) {
+    return "Ended";
+  }
+
+  const diffMs = endDate.getTime() - now.getTime();
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+
+  return `${diffHours}h ${diffMinutes}m`;
+};
+
+const getAuctionStatus = (endDate: Date, dbStatus: string): AuctionStatus => {
+  if (dbStatus === "cancelled") return "cancelled";
+  if (dbStatus === "ended") return "ended";
+
+  const now = new Date();
+  if (endDate <= now) {
+    return "ended";
+  }
+
+  const diffHours = (endDate.getTime() - now.getTime()) / (1000 * 60 * 60);
+  if (diffHours <= 12) {
+    return "ending-soon";
+  }
+
+  return "active";
+};
+
+const getRelativeTime = (date: Date): string => {
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+
+  const diffMins = Math.floor(diffMs / (1000 * 60));
+  if (diffMins < 60) {
+    return diffMins <= 1 ? "Just now" : `${diffMins} minutes ago`;
+  }
+
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) {
+    return `${diffHours} hours ago`;
+  }
+
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays} days ago`;
+};
+
+// API Data Mappers
+const mapApiAuctionToUiAuction = (apiAuction: any): Auction => {
+  const slotDateTime = new Date(
+    apiAuction.slotDate || apiAuction.slot?.scheduledDate
+  );
+  if (apiAuction.slotTime || apiAuction.slot?.scheduledTime) {
+    const timeStr = apiAuction.slotTime || apiAuction.slot?.scheduledTime;
+    const [hours, minutes] = timeStr.split(":").map(Number);
+    slotDateTime.setHours(hours, minutes);
+  }
+
+  const endDate = new Date(apiAuction.endsAt);
+  const startDate = new Date(apiAuction.startsAt);
+
+  console.log(" api auction data");
+
+  console.dir(apiAuction, { depth: null });
+
+  // Handle creator data from the new multi-platform structure
+  const creator = apiAuction.creator || apiAuction.socialAccount?.user;
+
+  return {
+    id: apiAuction.id,
+    creator: {
+      creatorTeamId: creator?.creatorTeamId,
+      username: creator?.username,
+      profileImageUrl: creator?.profileImageUrl,
+      followers: creator?.followers,
+    },
+    creatorImg: creator?.profileImageUrl,
+    title: apiAuction.title,
+    description: apiAuction.description,
+    basePrice: apiAuction.basePrice / 1_000_000, // Convert from lamports to USDC
+    currentBid: (apiAuction.currentPrice || apiAuction.basePrice) / 1_000_000,
+    endsIn: calculateTimeRemaining(endDate),
+    bidCount: apiAuction.bidCount,
+    followers: creator?.followers || "0K",
+    engagement: apiAuction.expectedEngagement?.toString() + "9%" || "4.5%",
+    category: (apiAuction.category as AuctionCategory[]) || "other",
+    status: getAuctionStatus(endDate, apiAuction.status),
+    slotDateTime: slotDateTime,
+    expectedEngagement:
+      apiAuction.expectedEngagement?.toString() + "%" || "4.5%",
+    maxRevisions:
+      (apiAuction.maxRevisions?.toString() as RevisionOption) || "3",
+    visibility:
+      apiAuction.isNftGated || apiAuction.nftRequired ? "nft-gated" : "public",
+    nftCollection:
+      apiAuction.isNftGated || apiAuction.nftRequired
+        ? apiAuction.nftCollection?.name || "Required NFT Collection"
+        : undefined,
+    nftCollectionAddress: apiAuction.nftCollectionId,
+    nftCollectionSymbol: apiAuction.nftCollection?.symbol,
+    nftCollectionSize: apiAuction.nftCollection?.size,
+    slotPDA: apiAuction.blockchainSlotId || "11111111111111111111111111111111",
+    auctionPDA:
+      apiAuction.blockchainAuctionId || "11111111111111111111111111111111",
+    escrowPDA: apiAuction.escrowAccount || "11111111111111111111111111111111",
+    highestBidder: apiAuction.highestBidderId
+      ? new PublicKey(apiAuction.highestBidderId)
+      : undefined,
+    startsAt: Math.floor(startDate.getTime() / 1000),
+    endsAt: Math.floor(endDate.getTime() / 1000),
+    // REMOVE creatorTeamId from root
+  };
+};
+
+const mapApiBidToUiBid = (apiBid: any): Bid => {
+  // Handle bidder data from the new user structure
+
+  console.log("haha", apiBid);
+  return {
+    id: apiBid.id,
+    bidder: apiBid?.username,
+    amount: apiBid.amount / 1_000_000, // Convert from lamports to USDC
+    time: getRelativeTime(new Date(apiBid.createdAt)),
+    profileImageUrl: apiBid.profileImageUrl,
+    status: apiBid.status || "active",
+    publicKey: apiBid.walletAddress,
+  };
+};
+
+// Hooks
+
+// Fetch a single auction by ID
+export function useAuction({ auctionId }: { auctionId: string }) {
+  return useQuery({
+    queryKey: ["helm", "auction", auctionId],
+    queryFn: async (): Promise<Auction> => {
+      if (!auctionId) {
+        throw new Error("Auction ID is required");
+      }
+
+      try {
+        const response = await fetch(`/api/auctions/${auctionId}`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          if (response.status === 404) {
+            throw new Error("Auction not found");
+          }
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(
+            errorData.error ||
+              `HTTP ${response.status}: Failed to fetch auction`
+          );
+        }
+
+        const data = await response.json();
+        return mapApiAuctionToUiAuction(data);
+      } catch (error) {
+        console.error(`Failed to fetch auction ${auctionId}:`, error);
+        throw error;
+      }
+    },
+    enabled: !!auctionId,
+    retry: (failureCount, error: any) => {
+      // Don't retry on 404 errors
+      if (error?.message?.includes("not found")) {
+        return false;
+      }
+      return failureCount < 3;
+    },
+    staleTime: 30 * 1000, // 30 seconds
+    gcTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+// Fetch all auctions with filters
+export function useAuctions(filters?: {
+  category?: string;
+  status?: string;
+  creatorId?: string;
+  isNftGated?: boolean;
+  platform?: string;
+}) {
+  return useQuery({
+    queryKey: ["helm", "auctions", filters],
+    queryFn: async (): Promise<Auction[]> => {
+      try {
+        const params = new URLSearchParams();
+
+        if (filters?.category) {
+          params.append("category", filters.category);
+        }
+        if (filters?.status) {
+          params.append("status", filters.status);
+        }
+        if (filters?.creatorId) {
+          params.append("creatorId", filters.creatorId);
+        }
+        if (filters?.isNftGated !== undefined) {
+          params.append("isNftGated", filters.isNftGated.toString());
+        }
+        if (filters?.platform) {
+          params.append("platform", filters.platform);
+        }
+
+        const response = await fetch(`/api/auctions?${params.toString()}`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error || "Failed to fetch auctions");
+        }
+
+        const data = await response.json();
+        return data.map(mapApiAuctionToUiAuction);
+      } catch (error) {
+        console.error("Failed to fetch auctions:", error);
+        throw error;
+      }
+    },
+    staleTime: 60 * 1000, // 1 minute
+    gcTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+// Fetch bids for an auction
+export function useAuctionBids({ auctionId }: { auctionId: string }) {
+  return useQuery({
+    queryKey: ["helm", "auction-bids", auctionId],
+    queryFn: async (): Promise<Bid[]> => {
+      if (!auctionId) {
+        throw new Error("Auction ID is required");
+      }
+
+      try {
+        const response = await fetch(`/api/auctions/${auctionId}/bids`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          if (response.status === 404) {
+            return []; // Return empty array if no bids found
+          }
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error || "Failed to fetch bids");
+        }
+
+        const data = await response.json();
+
+        return Array.isArray(data) ? data.map(mapApiBidToUiBid) : [];
+      } catch (error) {
+        console.error(`Failed to fetch bids for auction ${auctionId}:`, error);
+        throw error;
+      }
+    },
+    enabled: !!auctionId,
+    staleTime: 30 * 1000, // 30 seconds
+    gcTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+// Fetch platform config
+export function usePlatformConfig() {
+  const { cluster } = useCluster();
+  const { program, programId } = useHelmProgram();
+
+  return useQuery({
+    queryKey: ["helm", "platform-config", { cluster }],
+    queryFn: async () => {
+      try {
+        // Derive platform config PDA
+        const [platformConfigPDA] = PublicKey.findProgramAddressSync(
+          [Buffer.from("platform-config")],
+          programId
+        );
+
+        // const config =
+        //   await program.account.platformConfig.fetch(platformConfigPDA);
+        return {
+          publicKey: platformConfigPDA,
+          // ...config,
+        };
+      } catch (error) {
+        console.error("Failed to fetch platform config:", error);
+        throw error;
+      }
+    },
+    enabled: !!program && !!programId,
+  });
+}
+
+// Place bid mutation
+export function usePlaceBid() {
+  const { cluster } = useCluster();
+  const { program, programId } = useHelmProgram();
+  const queryClient = useQueryClient();
+  const { publicKey: wallet } = useWallet();
+  const { selectedTeamId } = useUserAccount();
+
+  return useMutation({
+    mutationKey: ["helm", "place-bid", { cluster }],
+    mutationFn: async ({
+      auctionId,
+      auctionPDA,
+      bidAmount,
+      bidderTokenAccount,
+      previousHighestBid,
+      nftTokenAccount,
+      escrowPDA,
+      platformConfigPDA,
+    }: {
+      auctionId: string;
+      auctionPDA: PublicKey;
+      bidAmount: BN;
+      bidderTokenAccount: PublicKey;
+      previousHighestBid: PublicKey | null;
+      nftTokenAccount: PublicKey | null;
+      escrowPDA: PublicKey;
+      platformConfigPDA: PublicKey;
+    }) => {
+      // REMOVE: if (!wallet) throw new Error("Wallet not connected");
+      if (!selectedTeamId) throw new Error("No team selected to place bid.");
+
+      // Use a mock wallet public key if wallet is null
+      const effectiveWallet =
+        wallet || new PublicKey("11111111111111111111111111111111");
+
+      try {
+        // 1. Derive fee vault token account PDA
+        const [feeVaultTokenAccount] = PublicKey.findProgramAddressSync(
+          [Buffer.from("fee-vault")],
+          programId
+        );
+
+        // 2. Derive previous highest bid PDA if needed
+        let previousHighestBidPDA = null;
+        if (previousHighestBid) {
+          [previousHighestBidPDA] = PublicKey.findProgramAddressSync(
+            [
+              Buffer.from("bid"),
+              auctionPDA.toBuffer(),
+              previousHighestBid.toBuffer(),
+            ],
+            programId
+          );
+        }
+
+        const currentTimestamp = Math.floor(Date.now() / 1000);
+
+        // 3. Derive bid PDA
+        const [bidPDA] = PublicKey.findProgramAddressSync(
+          [
+            Buffer.from("bid"),
+            auctionPDA.toBuffer(),
+            effectiveWallet.toBuffer(),
+            new BN(currentTimestamp).toArrayLike(Buffer, "le", 8),
+          ],
+          programId
+        );
+
+        // 4. Place bid on blockchain (commented out for now during migration)
+        const signature = nanoid(); // Temporary until blockchain is ready
+
+        /*
+        const signature = await program.methods
+          .placeBid(bidAmount, new BN(currentTimestamp))
+          .accountsPartial({
+            auction: auctionPDA,
+            bid: bidPDA,
+            escrow: escrowPDA,
+            bidderTokenAccount: bidderTokenAccount,
+            platformConfig: platformConfigPDA,
+            feeVaultTokenAccount: feeVaultTokenAccount,
+            previousHighestBid: previousHighestBidPDA,
+            nftTokenAccount: nftTokenAccount,
+            usdcMint: USDCMINT,
+            bidder: wallet,
+            systemProgram: SystemProgram.programId,
+            tokenProgram: TOKEN_PROGRAM_ID,
+            rent: SYSVAR_RENT_PUBKEY,
+          })
+          .rpc({ skipPreflight: true });
+        */
+
+        // 5. Save bid to database
+        const response = await fetch(`/api/auctions/${auctionId}/bids`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            amount: bidAmount.toNumber(),
+            blockchainBidId: bidPDA.toString(),
+            blockchainTxId: signature,
+            bidderTeamId: selectedTeamId,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error || "Failed to save bid to database");
+        }
+
+        const data = await response.json();
+
+        return {
+          signature,
+          bidPDA,
+          auction: data.auction,
+        };
+      } catch (error) {
+        console.error("Failed to place bid:", error);
+        throw error;
+      }
+    },
+    onSuccess: (result, variables) => {
+      // Invalidate relevant queries to refresh data
+      queryClient.invalidateQueries({
+        queryKey: ["helm", "auction", variables.auctionId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["helm", "auction-bids", variables.auctionId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["helm", "auctions"],
+      });
+
+      toast.success("Bid placed successfully!");
+      return result;
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to place bid: ${error.message}`);
+    },
+  });
+}
+
+// Create auction mutation
+export function useCreateAuction() {
+  const { cluster } = useCluster();
+  const { program, programId } = useHelmProgram();
+  const queryClient = useQueryClient();
+  const { publicKey: wallet } = useWallet();
+
+  return useMutation({
+    mutationKey: ["helm", "create-auction", { cluster }],
+    mutationFn: async (auctionData: {
+      slotId: string;
+      title: string;
+      description: string;
+      category: string[];
+      basePrice: number;
+      startsAt: number;
+      duration: number;
+      endsAt: number;
+      nftRequired: boolean;
+      nftCollection?: PublicKey;
+      maxRevisions: number;
+      visibility: string;
+      creatorTeamId: string;
+      socialAccountId: string; // Add this
+    }) => {
+      try {
+        // For now, just create in database during migration
+        const response = await fetch("/api/auctions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            ...auctionData,
+            basePrice: auctionData.basePrice * 1_000_000, // Convert to lamports
+            startsAt: new Date(auctionData.startsAt * 1000).toISOString(),
+            endsAt: new Date(auctionData.endsAt * 1000).toISOString(),
+            nftCollectionId: auctionData.nftCollection?.toString(),
+            socialAccountId: auctionData.socialAccountId, // Ensure this is sent
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error || "Failed to create auction");
+        }
+
+        const data = await response.json();
+        return {
+          signature: nanoid(),
+          auctionId: data.id,
+          auctionPDA: new PublicKey("11111111111111111111111111111111"),
+          escrowPDA: new PublicKey("11111111111111111111111111111111"),
+          slotPDA: new PublicKey("11111111111111111111111111111111"),
+        };
+      } catch (error) {
+        console.error("Failed to create auction:", error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["helm", "auctions"] });
+      toast.success("Auction created successfully!");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to create auction: ${error.message}`);
+    },
+  });
 }
 
 // Generate auction config hash
@@ -101,123 +630,6 @@ const generateConfigHash = async (auctionData: any): Promise<string> => {
       Math.random().toString(36).substring(2, 15)
     );
   }
-};
-
-// Helper to convert DB auctions to our UI format
-const mapApiAuctionToUiAuction = (apiAuction: any): Auction => {
-  const slotDateTime = new Date(apiAuction.slotDate);
-  if (apiAuction.slotTime) {
-    const [hours, minutes] = apiAuction.slotTime.split(":").map(Number);
-    slotDateTime.setHours(hours, minutes);
-  }
-
-  return {
-    id: apiAuction.id,
-    creator: apiAuction.creatorUsername
-      ? `@${apiAuction.creatorUsername}`
-      : "Unknown",
-    creatorImg:
-      apiAuction.creatorProfileImageUrl ||
-      "https://avatar.iran.liara.run/public",
-    title: apiAuction.title,
-    description: apiAuction.description,
-    basePrice: apiAuction.basePrice,
-    currentBid: apiAuction.currentPrice,
-    bidCount: apiAuction.bidsCount,
-    endsIn: calculateTimeRemaining(new Date(apiAuction.endsAt)),
-    followers: apiAuction.creatorFollowers?.toString() || "10K",
-    creatorEngagement:
-      apiAuction.expectedEngagement?.toString() + "%" || "4.5%",
-    category: apiAuction.category as AuctionCategory,
-    status: getAuctionStatus(new Date(apiAuction.endsAt), apiAuction.status),
-    slotDateTime: slotDateTime,
-    expectedEngagement:
-      apiAuction.expectedEngagement?.toString() + "%" || "4.5%",
-    maxRevisions:
-      (apiAuction.maxRevisions?.toString() as RevisionOption) || "3",
-    visibility: apiAuction.isNftGated ? "nft-gated" : "public",
-    nftCollection: apiAuction.isNftGated
-      ? "Required NFT Collection"
-      : undefined,
-    nftCollectionAddress: apiAuction.nftCollectionId,
-    slotPDA: new PublicKey(
-      apiAuction.blockchainSlotId || "11111111111111111111111111111111"
-    ),
-    auctionPDA: new PublicKey(
-      apiAuction.blockchainAuctionId || "11111111111111111111111111111111"
-    ),
-    escrowPDA: new PublicKey(
-      apiAuction.escrowAccount || "11111111111111111111111111111111"
-    ),
-    highestBidder: apiAuction.highestBidderId
-      ? new PublicKey(apiAuction.highestBidderId)
-      : undefined,
-    startsAt: new Date(apiAuction.startsAt).getTime() / 1000,
-    endsAt: new Date(apiAuction.endsAt).getTime() / 1000,
-  };
-};
-
-// Helper to convert API bids to UI format
-const mapApiBidToUiBid = (apiBid: any): Bid => {
-  return {
-    id: apiBid.id,
-    bidder: apiBid.username,
-    amount: apiBid.amount / 1_000_000,
-    time: getRelativeTime(new Date(apiBid.createdAt)),
-    profileImageUrl: apiBid.profileImageUrl,
-    status: apiBid.status,
-  };
-};
-
-// Helper to calculate time remaining
-export const calculateTimeRemaining = (endDate: Date): string => {
-  const now = new Date();
-  if (endDate <= now) {
-    return "Ended";
-  }
-
-  const diffMs = endDate.getTime() - now.getTime();
-  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-  const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-
-  return `${diffHours}h ${diffMinutes}m`;
-};
-
-// Helper to get auction status based on end time
-const getAuctionStatus = (endDate: Date, dbStatus: string): AuctionStatus => {
-  if (dbStatus === "cancelled") return "cancelled";
-  if (dbStatus === "ended") return "ended";
-
-  const now = new Date();
-  if (endDate <= now) {
-    return "ended";
-  }
-
-  const diffHours = (endDate.getTime() - now.getTime()) / (1000 * 60 * 60);
-  if (diffHours <= 12) {
-    return "ending-soon";
-  }
-
-  return "active";
-};
-
-// Helper to get relative time
-const getRelativeTime = (date: Date): string => {
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-
-  const diffMins = Math.floor(diffMs / (1000 * 60));
-  if (diffMins < 60) {
-    return diffMins <= 1 ? "Just now" : `${diffMins} minutes ago`;
-  }
-
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) {
-    return `${diffHours} hours ago`;
-  }
-
-  const diffDays = Math.floor(diffHours / 24);
-  return `${diffDays} days ago`;
 };
 
 // Fetch slots for a Twitter account
@@ -276,110 +688,6 @@ export function useSlot({ slotPDA }: { slotPDA?: PublicKey }) {
       }
     },
     enabled: !!slotPDA,
-  });
-}
-
-// Fetch a single auction
-export function useAuction({ auctionId }: { auctionId: string }) {
-  return useQuery({
-    queryKey: ["helm", "auction", auctionId],
-    queryFn: async () => {
-      try {
-        console.log(" i'm inside use auction");
-
-        const response = await fetch(`/api/auctions/${auctionId}`);
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch auction");
-        }
-
-        const data = await response.json();
-        console.log(" data from auctions", data);
-
-        return mapApiAuctionToUiAuction(data) as Auction;
-      } catch (error) {
-        console.error(`Failed to fetch auction ${auctionId}:`, error);
-        throw error;
-      }
-    },
-    enabled: !!auctionId,
-  });
-}
-
-// Fetch all auctions with filters
-export function useAuctions(filters?: {
-  category?: string;
-  status?: string;
-  creatorId?: string;
-  isNftGated?: boolean;
-}) {
-  return useQuery({
-    queryKey: ["helm", "auctions", filters],
-    queryFn: async () => {
-      try {
-        // Build query params
-        const params = new URLSearchParams();
-
-        if (filters?.category) {
-          params.append("category", filters.category);
-        }
-
-        if (filters?.status) {
-          params.append("status", filters.status);
-        }
-
-        if (filters?.creatorId) {
-          params.append("creatorId", filters.creatorId);
-        }
-
-        if (filters?.isNftGated !== undefined) {
-          params.append("isNftGated", filters.isNftGated.toString());
-        }
-
-        const response = await fetch(`/api/auctions?${params.toString()}`);
-        if (!response.ok) {
-          throw new Error("Failed to fetch auctions");
-        }
-
-        const data = await response.json();
-
-        console.log(" data from auctions", data);
-        // Map API auctions to UI format
-        return data.map(mapApiAuctionToUiAuction) as Auction[];
-      } catch (error) {
-        console.error("Failed to fetch auctions:", error);
-        throw error;
-      }
-    },
-  });
-}
-
-// Fetch platform config
-export function usePlatformConfig() {
-  const { cluster } = useCluster();
-  const { program, programId } = useHelmProgram();
-
-  return useQuery({
-    queryKey: ["helm", "platform-config", { cluster }],
-    queryFn: async () => {
-      try {
-        // Derive platform config PDA
-        const [platformConfigPDA] = PublicKey.findProgramAddressSync(
-          [Buffer.from("platform-config")],
-          programId
-        );
-
-        const config =
-          await program.account.platformConfig.fetch(platformConfigPDA);
-        return {
-          publicKey: platformConfigPDA,
-          ...config,
-        };
-      } catch (error) {
-        console.error("Failed to fetch platform config:", error);
-        throw error;
-      }
-    },
   });
 }
 
@@ -464,176 +772,6 @@ export function useCreateSlot() {
   });
 }
 
-// Create slot and auction
-export function useCreateAuction() {
-  const { cluster } = useCluster();
-  const { program, programId } = useHelmProgram();
-
-  const queryClient = useQueryClient();
-  const { publicKey: wallet } = useWallet();
-
-  return useMutation({
-    mutationKey: ["helm", "create-auction", { cluster }],
-    mutationFn: async ({
-      slotId,
-      slotPDA,
-      title,
-      description,
-      category,
-      basePrice,
-      startsAt,
-      duration,
-      nftRequired,
-      nftCollection,
-      maxRevisions,
-      visibility,
-    }: {
-      slotId: string;
-      slotPDA: PublicKey;
-      title: string;
-      description: string;
-      category: string;
-      basePrice: number;
-      startsAt: number;
-      duration: number;
-      nftRequired: boolean;
-      nftCollection?: PublicKey;
-      maxRevisions: number;
-      visibility: string;
-    }) => {
-      if (!wallet) throw new Error("Wallet not connected");
-
-      try {
-        // 1. Generate config hash
-        const configHash = await generateConfigHash({
-          title,
-          description,
-          basePrice,
-          slotId,
-          startsAt: new Date(startsAt * 1000).toISOString(),
-          duration,
-          nftRequired,
-          nftCollectionId: nftCollection?.toString(),
-          maxRevisions,
-        });
-
-        // Convert data for blockchain
-        const basePriceBN = new BN(Math.floor(basePrice * 1_000_000)); // USDC has 6 decimals
-        const startsAtBN = new BN(startsAt);
-        const endsAtBN = new BN(startsAt + duration * 3600); // duration in hours -> seconds
-
-        // 2. Derive auction PDA
-        const [auctionPDA] = PublicKey.findProgramAddressSync(
-          [Buffer.from("slot-auction"), slotPDA.toBuffer()],
-          programId
-        );
-
-        // 3. Derive escrow token account PDA
-        const [escrowPDA] = PublicKey.findProgramAddressSync(
-          [Buffer.from("escrow-token-account"), auctionPDA.toBuffer()],
-          programId
-        );
-
-        // 4. Derive platform config PDA
-        const [platformConfigPDA] = PublicKey.findProgramAddressSync(
-          [Buffer.from("platform-config")],
-          programId
-        );
-
-        // const signature = "lmao ";
-        // 5. Create auction on blockchain
-        const signature = await program.methods
-          .createAuction(
-            title,
-            description,
-            category,
-            basePriceBN,
-            startsAtBN,
-            endsAtBN,
-            nftRequired,
-            nftCollection || null
-          )
-          .accountsPartial({
-            slot: slotPDA,
-            auction: auctionPDA,
-            escrow: escrowPDA,
-            platformConfig: platformConfigPDA,
-            usdcMint: USDCMINT,
-            owner: wallet,
-            systemProgram: SystemProgram.programId,
-            tokenProgram: TOKEN_PROGRAM_ID,
-            rent: SYSVAR_RENT_PUBKEY,
-          })
-          .rpc({ skipPreflight: false });
-
-        // clean up duration for something else;
-
-        // 6. Save to database
-        const response = await fetch("/api/auctions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            auctionData: {
-              slotId,
-              title,
-              description,
-              category,
-              basePrice: basePrice * 1_000_000,
-              startsAt: new Date(startsAt * 1000).toISOString(),
-              duration,
-              visibility,
-              nftRequired,
-              nftCollectionId: nftCollection?.toString(),
-              maxRevisions,
-              configHash,
-              blockchainAuctionId: auctionPDA.toString(),
-              blockchainSlotId: slotPDA.toString(),
-              escrowAccount: escrowPDA.toString(),
-            },
-          }),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(
-            errorData.error || "Failed to save auction to database"
-          );
-        }
-
-        const data = await response.json();
-
-        return {
-          signature,
-          auctionId: data.id,
-          auctionPDA,
-          escrowPDA,
-          slotPDA,
-        };
-      } catch (error) {
-        console.error("Failed to create auction:", error);
-        throw error;
-      }
-    },
-    onSuccess: (result) => {
-      // Invalidate slot query
-      queryClient.invalidateQueries({
-        queryKey: ["helm", "slot", { slotPDA: result.slotPDA.toString() }],
-      });
-      // Invalidate auctions query
-      queryClient.invalidateQueries({
-        queryKey: ["helm", "auctions"],
-      });
-      toast.success("Auction created successfully!");
-      return result;
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to create auction: ${error.message}`);
-    },
-  });
-}
-
 // Activate auction
 export function useActivateAuction() {
   const { cluster } = useCluster();
@@ -681,332 +819,6 @@ export function useActivateAuction() {
     },
     onError: (error: Error) => {
       toast.error(`Failed to activate auction: ${error.message}`);
-    },
-  });
-}
-
-// Place bid
-export function usePlaceBid() {
-  const { cluster } = useCluster();
-  const { program, programId } = useHelmProgram();
-  const { connection } = useConnection();
-
-  const queryClient = useQueryClient();
-  const { publicKey: wallet } = useWallet();
-
-  return useMutation({
-    mutationKey: ["helm", "place-bid", { cluster }],
-    mutationFn: async ({
-      auctionId,
-      auctionPDA,
-      bidAmount,
-      bidderTokenAccount,
-      previousHighestBid,
-      nftTokenAccount,
-      escrowPDA,
-      platformConfigPDA,
-    }: {
-      auctionId: string;
-      auctionPDA: PublicKey;
-      bidAmount: BN;
-      bidderTokenAccount: PublicKey;
-      previousHighestBid: PublicKey | null;
-      nftTokenAccount: PublicKey | null;
-      escrowPDA: PublicKey;
-      platformConfigPDA: PublicKey;
-    }) => {
-      if (!wallet) throw new Error("Wallet not connected");
-
-      try {
-        // 1. Derive fee vault token account PDA
-        let [feeVaultTokenAccount] = PublicKey.findProgramAddressSync(
-          [Buffer.from("fee-vault")],
-          programId
-        );
-
-        // 2. Derive previous highest bid PDA if needed
-        let previousHighestBidPDA = null;
-        if (previousHighestBid) {
-          [previousHighestBidPDA] = PublicKey.findProgramAddressSync(
-            [
-              Buffer.from("bid"),
-              auctionPDA.toBuffer(),
-              previousHighestBid.toBuffer(),
-            ],
-            programId
-          );
-        }
-
-        const currentTimestamp = Math.floor(Date.now() / 1000); // Current Unix timestamp in seconds
-
-        // 3. Derive bid PDA
-        const [bidPDA] = PublicKey.findProgramAddressSync(
-          [
-            Buffer.from("bid"),
-            auctionPDA.toBuffer(),
-            wallet.toBuffer(),
-            new BN(currentTimestamp).toArrayLike(Buffer, "le", 8), // Convert timestamp to little-endian bytes
-          ],
-          programId
-        );
-
-        console.log(
-          auctionPDA.toString(),
-          bidPDA.toString(),
-          escrowPDA.toString(),
-          bidderTokenAccount.toString(),
-          platformConfigPDA.toString(),
-          feeVaultTokenAccount.toString(),
-          previousHighestBidPDA ?? "".toString(),
-          nftTokenAccount ?? "".toString(),
-          USDCMINT.toString(),
-          wallet.toString()
-        );
-
-        // 4. Place bid on blockchain
-        // const signature = " hello";
-
-        const signature = await program.methods
-          .placeBid(
-            bidAmount,
-            new BN(currentTimestamp) // Pass the current timestamp as the bid_timestamp parameter
-          )
-          .accountsPartial({
-            auction: auctionPDA,
-            bid: bidPDA,
-            escrow: escrowPDA,
-            bidderTokenAccount: bidderTokenAccount,
-            platformConfig: platformConfigPDA,
-            feeVaultTokenAccount: feeVaultTokenAccount,
-            previousHighestBid: previousHighestBidPDA,
-            nftTokenAccount: nftTokenAccount,
-            usdcMint: USDCMINT,
-            bidder: wallet,
-            systemProgram: SystemProgram.programId,
-            tokenProgram: TOKEN_PROGRAM_ID,
-            rent: SYSVAR_RENT_PUBKEY,
-          })
-          // .rpc({ skipPreflight: false });
-          .rpc({ skipPreflight: true });
-
-        // await connection.confirmTransaction(signature);
-
-        // 5. Save bid to database
-        console.log(" auction id ", auctionId);
-        const response = await fetch(`/api/auctions/${auctionId}/bids`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            amount: bidAmount.toNumber(),
-            blockchainBidId: bidPDA.toString(),
-            blockchainTxId: signature,
-          }),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || "Failed to save bid to database");
-        }
-
-        const data = await response.json();
-
-        return {
-          signature,
-          bidPDA,
-          auction: data.auction,
-        };
-      } catch (error) {
-        console.error("Failed to place bid:", error);
-        throw error;
-      }
-    },
-    onSuccess: (result, variables) => {
-      // Invalidate auction query
-      queryClient.invalidateQueries({
-        queryKey: ["helm", "auctions"],
-        exact: false, // This will match all queries that start with ["helm", "auctions"]
-      });
-
-      // Invalidate specific queries
-      queryClient.invalidateQueries({
-        queryKey: ["helm", "auction", variables.auctionId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["helm", "auction-bids", variables.auctionId],
-      });
-      toast.success("Bid placed successfully!");
-      return result;
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to place bid: ${error.message}`);
-    },
-  });
-}
-
-// // End auction
-export function useEndAuction() {
-  const { cluster } = useCluster();
-  const { program } = useHelmProgram();
-
-  const queryClient = useQueryClient();
-  const { publicKey: wallet } = useWallet();
-
-  return useMutation({
-    mutationKey: ["end-auction", { cluster }],
-    mutationFn: async ({
-      auctionId,
-      auctionPDA,
-      slotPDA,
-      escrowPDA,
-      ownerTokenAccount,
-      winningBidPDA,
-      usdcMint,
-    }: {
-      auctionId: string;
-      auctionPDA: PublicKey;
-      slotPDA: PublicKey;
-      escrowPDA: PublicKey;
-      ownerTokenAccount: PublicKey;
-      winningBidPDA: PublicKey;
-      usdcMint: PublicKey;
-    }) => {
-      if (!wallet) throw new Error("Wallet not connected");
-
-      try {
-        // 1. End auction on blockchain
-        const signature = await program.methods
-          .endAuction()
-          .accountsPartial({
-            auction: auctionPDA,
-            slot: slotPDA,
-            escrow: escrowPDA,
-            ownerTokenAccount: ownerTokenAccount,
-            winningBid: winningBidPDA,
-            usdcMint: usdcMint,
-            owner: wallet,
-            tokenProgram: TOKEN_PROGRAM_ID,
-          })
-          .rpc();
-
-        // 2. Update auction status in database
-        const response = await fetch(`/api/auctions/${auctionId}`, {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            status: "ended",
-            blockchainTxId: signature,
-          }),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(
-            errorData.error || "Failed to update auction status in database"
-          );
-        }
-
-        return {
-          signature,
-          auctionPDA,
-          slotPDA,
-        };
-      } catch (error) {
-        console.error("Failed to end auction:", error);
-        throw error;
-      }
-    },
-    onSuccess: (result, variables) => {
-      // transactionToast(result.signature);
-      // Invalidate queries
-      queryClient.invalidateQueries({
-        queryKey: ["auction", variables.auctionId],
-      });
-      queryClient.invalidateQueries({ queryKey: ["auctions"] });
-      toast.success("Auction ended successfully!");
-      return result;
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to end auction: ${error.message}`);
-    },
-  });
-}
-
-// Cancel auction
-export function useCancelAuction() {
-  const { cluster } = useCluster();
-  const { program } = useHelmProgram();
-
-  const queryClient = useQueryClient();
-  const { publicKey: wallet } = useWallet();
-
-  return useMutation({
-    mutationKey: ["cancel-auction", { cluster }],
-    mutationFn: async ({
-      auctionId,
-      auctionPDA,
-      slotPDA,
-    }: {
-      auctionId: string;
-      auctionPDA: PublicKey;
-      slotPDA: PublicKey;
-    }) => {
-      if (!wallet) throw new Error("Wallet not connected");
-
-      try {
-        // 1. Cancel auction on blockchain
-        const signature = await program.methods
-          .cancelAuction()
-          .accountsPartial({
-            auction: auctionPDA,
-            slot: slotPDA,
-            owner: wallet,
-          })
-          .rpc();
-
-        // 2. Update auction status in database
-        const response = await fetch(`/api/auctions/${auctionId}`, {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            blockchainTxId: signature,
-          }),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(
-            errorData.error || "Failed to cancel auction in database"
-          );
-        }
-
-        return {
-          signature,
-          auctionPDA,
-          slotPDA,
-        };
-      } catch (error) {
-        console.error("Failed to cancel auction:", error);
-        throw error;
-      }
-    },
-    onSuccess: (result, variables) => {
-      // transactionToast(result.signature);
-      // Invalidate queries
-      queryClient.invalidateQueries({
-        queryKey: ["auction", variables.auctionId],
-      });
-      queryClient.invalidateQueries({ queryKey: ["auctions"] });
-      toast.success("Auction cancelled successfully!");
-      return result;
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to cancel auction: ${error.message}`);
     },
   });
 }
@@ -1268,29 +1080,6 @@ export function useCompleteRevision() {
     onError: (error: Error) => {
       toast.error(`Failed to complete revision: ${error.message}`);
     },
-  });
-}
-
-// Fetch bids for an auction
-export function useAuctionBids({ auctionId }: { auctionId: string }) {
-  return useQuery({
-    queryKey: ["auction-bids", auctionId],
-    queryFn: async () => {
-      try {
-        const response = await fetch(`/api/auctions/${auctionId}/bids`);
-        if (!response.ok) {
-          throw new Error("Failed to fetch bids");
-        }
-
-        const data = await response.json();
-        // console.log(" bids data", data);
-        return data.map(mapApiBidToUiBid);
-      } catch (error) {
-        console.error(`Failed to fetch bids for auction ${auctionId}:`, error);
-        throw error;
-      }
-    },
-    enabled: !!auctionId,
   });
 }
 

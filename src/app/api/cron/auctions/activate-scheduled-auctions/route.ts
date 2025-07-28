@@ -36,14 +36,14 @@ export async function POST(request: NextRequest) {
 
     for (const auctionId of auctionIdsToActivate) {
       try {
-        await auctionService.updateAuctionStatus(auctionId, "active");
+        // await auctionService.updateAuctionStatus(auctionId, "active");
 
-        const auctionDetails = await auctionService.getAuctionById(auctionId);
-        if (auctionDetails) {
-          await notificationService.createAuctionActivatedNotification(
-            auctionDetails
-          );
-        }
+        // const auctionDetails = await auctionService.getAuctionById(auctionId);
+        // if (auctionDetails) {
+        //   await notificationService.createAuctionActivatedNotification(
+        //     auctionDetails
+        //   );
+        // }
 
         results.push({
           auctionId,

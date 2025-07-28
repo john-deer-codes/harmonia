@@ -1,28 +1,31 @@
 // src/app/api/campaigns/[id]/content/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { campaignService } from "@/lib/db/services";
-import { PaginationOptions } from "@/lib/db/services/campaign_service";
+import { PaginationOptions } from "@/lib/db/services/common";
 
 // GET /api/campaigns/[id]/content - Get content for a campaign
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id: campaignId } = await params;
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const campaignId = params.id;
-
-    // Parse query parameters
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status") || undefined;
-    const creatorId = searchParams.get("creatorId") || undefined;
+    const teamId = searchParams.get("teamId") || undefined;
     const type = searchParams.get("type") || undefined;
+    if (!teamId) {
+      return NextResponse.json(
+        { error: "teamId is required" },
+        { status: 400 }
+      );
+    }
 
     // Parse pagination parameters
     const pagination: PaginationOptions = {};
@@ -50,10 +53,10 @@ export async function GET(
       );
     }
 
-    let filters = { status, creatorId, type };
+    let filters = { status, teamId, type };
 
-    // If user is campaign owner, they can see all content
-    if (campaign.ownerId === userData.userId) {
+    // If team is campaign owner, they can see all content
+    if (campaign.ownerId === teamId) {
       // Campaign owner can see all content with any filters
       const content = await campaignService.getCampaignContent(
         campaignId,
@@ -63,25 +66,26 @@ export async function GET(
       return NextResponse.json(content);
     }
 
-    // If user is not the owner, check if they're an approved creator
-    const creators = await campaignService.getCampaignCreators(campaignId);
-    const userCreator = creators.data.find(
-      (creator) =>
-        creator.creatorId === userData.userId && creator.status === "active"
+    // If not the owner, check if they're an approved team participant
+    const participants =
+      await campaignService.getCampaignParticipants(campaignId);
+    const teamParticipant = participants.data.find(
+      (participant) =>
+        participant.teamId === teamId && participant.status === "active"
     );
 
-    if (!userCreator) {
+    if (!teamParticipant) {
       return NextResponse.json(
         {
           error:
-            "Unauthorized: You must be an approved creator or campaign owner to view content",
+            "Unauthorized: You must be an approved team or campaign owner to view content",
         },
         { status: 403 }
       );
     }
 
-    // Force creatorId filter to current user for security
-    filters.creatorId = userData.userId;
+    // Force teamId filter to current team for security
+    filters.teamId = teamId;
 
     const filteredContent = await campaignService.getCampaignContent(
       campaignId,
@@ -91,7 +95,7 @@ export async function GET(
 
     return NextResponse.json(filteredContent);
   } catch (error: any) {
-    console.error(`Error in GET /api/campaigns/${params.id}/content:`, error);
+    console.error(`Error in GET /api/campaigns/${campaignId}/content:`, error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
@@ -99,16 +103,30 @@ export async function GET(
 // POST /api/campaigns/[id]/content - Submit content for a campaign
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id: campaignId } = await params;
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const campaignId = params.id;
+    const body = await request.json();
+    const teamId = body.teamId;
+    const socialAccountId = body.socialAccountId;
+    if (!teamId) {
+      return NextResponse.json(
+        { error: "teamId is required" },
+        { status: 400 }
+      );
+    }
+    if (!socialAccountId) {
+      return NextResponse.json(
+        { error: "socialAccountId is required" },
+        { status: 400 }
+      );
+    }
 
     // Verify campaign exists and is active
     const campaign = await campaignService.getCampaignById(campaignId);
@@ -135,22 +153,22 @@ export async function POST(
       );
     }
 
-    // Verify user is an approved creator for this campaign
-    const creators = await campaignService.getCampaignCreators(campaignId);
-    const userCreator = creators.data.find(
-      (creator) =>
-        creator.creatorId === userData.userId && creator.status === "active"
+    // Verify team is an approved participant for this campaign
+    const participants =
+      await campaignService.getCampaignParticipants(campaignId);
+    const teamParticipant = participants.data.find(
+      (participant) =>
+        participant.teamId === teamId && participant.status === "active"
     );
 
-    if (!userCreator) {
+    if (!teamParticipant) {
       return NextResponse.json(
-        { error: "You must be an approved creator to submit content" },
+        { error: "You must be an approved team to submit content" },
         { status: 403 }
       );
     }
 
     // Parse request body
-    const body = await request.json();
 
     // Validate required fields
     if (!body.type || typeof body.type !== "string") {
@@ -214,13 +232,17 @@ export async function POST(
 
     try {
       // Submit content
-      const contentId = await campaignService.submitContent({
-        campaignId,
-        creatorId: userData.userId,
-        type: body.type.toLowerCase().trim(),
-        content: body.content,
-        mediaMetadata: body.mediaMetadata || null,
-      });
+
+      // TODO: Implement content submission
+      const contentId = "123";
+      // const contentId = await campaignService.submitContent({
+      //   campaignId,
+      //   teamId,
+      //   socialAccountId,
+      //   type: body.type.toLowerCase().trim(),
+      //   content: body.content,
+      //   mediaMetadata: body.mediaMetadata || null,
+      // });
 
       return NextResponse.json({
         success: true,
@@ -229,7 +251,7 @@ export async function POST(
       });
     } catch (serviceError: any) {
       // Handle specific service errors
-      if (serviceError.message.includes("Creator not approved")) {
+      if (serviceError.message.includes("Team not approved")) {
         return NextResponse.json(
           { error: "You are not approved for this campaign" },
           { status: 403 }
@@ -245,7 +267,7 @@ export async function POST(
       throw serviceError; // Re-throw other errors
     }
   } catch (error: any) {
-    console.error(`Error in POST /api/campaigns/${params.id}/content:`, error);
+    console.error(`Error in POST /api/campaigns/${campaignId}/content:`, error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

@@ -9,6 +9,7 @@ interface SlotIndicatorProps {
   className?: string;
   showTime?: boolean;
   compact?: boolean;
+  darkMode?: boolean;
 }
 
 export const SlotIndicator: React.FC<SlotIndicatorProps> = ({
@@ -17,6 +18,7 @@ export const SlotIndicator: React.FC<SlotIndicatorProps> = ({
   className = "",
   showTime = true,
   compact = false,
+  darkMode = true,
 }) => {
   if (slots.length === 0) {
     return null;
@@ -29,7 +31,11 @@ export const SlotIndicator: React.FC<SlotIndicatorProps> = ({
         {slots.slice(0, 3).map((slot, index) => (
           <div
             key={slot.id}
-            className="w-2 h-2 rounded-full"
+            className={
+              darkMode
+                ? "w-2 h-2 rounded-full"
+                : "w-2 h-2 rounded-full border border-gray-300"
+            }
             style={{
               backgroundColor: slot.tagInfo?.color || "#6B7280",
             }}
@@ -38,7 +44,11 @@ export const SlotIndicator: React.FC<SlotIndicatorProps> = ({
         ))}
         {slots.length > 3 && (
           <div
-            className="w-2 h-2 rounded-full bg-neutral-400"
+            className={
+              darkMode
+                ? "w-2 h-2 rounded-full bg-neutral-400"
+                : "w-2 h-2 rounded-full bg-gray-400 border border-gray-300"
+            }
             title={`+${slots.length - 3} more slots`}
           />
         )}
@@ -52,14 +62,11 @@ export const SlotIndicator: React.FC<SlotIndicatorProps> = ({
       {slots.map((slot) => (
         <div
           key={slot.id}
-          className={`
-            flex items-center gap-2 p-2 rounded-md border border-dashed
-            ${
-              slot.tagInfo
-                ? "border-opacity-40 bg-opacity-10"
-                : "border-neutral-600 bg-neutral-800/30"
-            }
-          `}
+          className={
+            darkMode
+              ? `flex items-center gap-2 p-2 rounded-md border border-dashed ${slot.tagInfo ? "border-opacity-40 bg-opacity-10" : "border-neutral-600 bg-neutral-800/30"}`
+              : `flex items-center gap-2 p-2 rounded-md border border-dashed ${slot.tagInfo ? "border-gray-300 bg-gray-50" : "border-gray-300 bg-white"}`
+          }
           style={{
             borderColor: slot.tagInfo?.color || "#6B7280",
             backgroundColor: slot.tagInfo?.color
@@ -69,7 +76,13 @@ export const SlotIndicator: React.FC<SlotIndicatorProps> = ({
         >
           {/* Time */}
           {showTime && (
-            <div className="flex items-center gap-1 text-xs text-neutral-400">
+            <div
+              className={
+                darkMode
+                  ? "flex items-center gap-1 text-xs text-neutral-400"
+                  : "flex items-center gap-1 text-xs text-gray-500"
+              }
+            >
               <Clock className="w-3 h-3" />
               <span className="font-mono">{slot.startTime}</span>
             </div>
@@ -78,7 +91,11 @@ export const SlotIndicator: React.FC<SlotIndicatorProps> = ({
           {/* Tag info */}
           {slot.tagInfo ? (
             <div
-              className="flex items-center gap-1 text-xs px-2 py-1 rounded-full"
+              className={
+                darkMode
+                  ? "flex items-center gap-1 text-xs px-2 py-1 rounded-full"
+                  : "flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-gray-100 text-gray-800"
+              }
               style={{
                 backgroundColor: `${slot.tagInfo.color}40`,
                 color: slot.tagInfo.color,
@@ -91,7 +108,13 @@ export const SlotIndicator: React.FC<SlotIndicatorProps> = ({
               <span className="truncate max-w-20">{slot.tagInfo.name}</span>
             </div>
           ) : (
-            <div className="flex items-center gap-1 text-xs text-neutral-500">
+            <div
+              className={
+                darkMode
+                  ? "flex items-center gap-1 text-xs text-neutral-500"
+                  : "flex items-center gap-1 text-xs text-gray-400"
+              }
+            >
               <Tag className="w-3 h-3" />
               <span>Open slot</span>
             </div>
@@ -99,7 +122,13 @@ export const SlotIndicator: React.FC<SlotIndicatorProps> = ({
 
           {/* One-off indicator */}
           {!slot.isRecurring && (
-            <div className="text-xs text-green-400 bg-green-900/30 px-1 py-0.5 rounded">
+            <div
+              className={
+                darkMode
+                  ? "text-xs text-green-400 bg-green-900/30 px-1 py-0.5 rounded"
+                  : "text-xs text-green-600 bg-green-100 px-1 py-0.5 rounded"
+              }
+            >
               One-off
             </div>
           )}

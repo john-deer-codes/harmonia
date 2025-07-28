@@ -1,7 +1,7 @@
 // File: app/campaigns/[id]/page.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -48,23 +48,35 @@ import {
   useReviewApplication,
 } from "@/hooks/helm/campaign-management-data-access";
 import { useTransactionToast } from "@/components/ui/ui-layout";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 import toast from "react-hot-toast";
+import { useUserAccount } from "@/components/editor/context/account";
+import { useApplyToCampaign } from "@/hooks/helm/campaign-management-data-access";
 
 export default function CampaignDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  // Unwrap the params Promise
+  const resolvedParams = use(params);
+  const campaignId = resolvedParams.id;
+
   const router = useRouter();
   const { connected, publicKey } = useWallet();
   const { program, programId } = useHelmProgram();
   const transactionToast = useTransactionToast();
+  const { currentTeamId, getCurrentSocialAccount } = useUserAccount();
+  const {
+    isPending: isCampaignApplicationPending,
+    data: campaignApplicationData,
+    mutateAsync: applyToCampaign,
+  } = useApplyToCampaign();
 
   // Use the campaign hooks from your data access layer
   const [twitterId, setTwitterId] = useState<string>("demo-twitter-account");
   const { data: campaignDetails, isLoading: isLoadingCampaign } = useCampaign({
-    campaignId: params.id,
+    campaignId,
   });
 
   const [activeTab, setActiveTab] = useState("overview");
@@ -76,7 +88,7 @@ export default function CampaignDetailPage({
   const [applicationsPage, setApplicationsPage] = useState(1);
   const { data: applicationsData, isLoading: isLoadingApplications } =
     useCampaignApplications({
-      campaignId: params.id,
+      campaignId,
       page: applicationsPage,
       limit: 10,
     });
@@ -87,7 +99,7 @@ export default function CampaignDetailPage({
   const [creatorsPage, setCreatorsPage] = useState(1);
   const { data: approvedCreatorsData, isLoading: isLoadingCreators } =
     useCampaignApplications({
-      campaignId: params.id,
+      campaignId,
       page: creatorsPage,
       limit: 10,
     });
@@ -134,19 +146,35 @@ export default function CampaignDetailPage({
         setError("Failed to process campaign data");
       }
     }
-  }, [campaignDetails, isLoadingCampaign, params.id]);
+  }, [campaignDetails, isLoadingCampaign, campaignId]);
 
-  // Determine if the current user is the campaign owner
-  const isOwner = twitterId === campaignDetails?.ownerId;
+  // Debug: Log campaignDetails and currentTeamId
+  useEffect(() => {
+    console.log("[DEBUG] campaignDetails:", campaignDetails);
+    console.log("[DEBUG] currentTeamId:", currentTeamId);
+  }, [campaignDetails, currentTeamId]);
+
+  // Determine if the current user is the campaign owner (by twitterId or team)
+  const isOwner =
+    twitterId === campaignDetails?.ownerId ||
+    (typeof campaignDetails?.ownerId === "string" &&
+      currentTeamId &&
+      campaignDetails.ownerId === currentTeamId);
 
   // Check if user can apply/join this campaign
   const canApplyOrJoin =
-    connected && !isOwner && campaignDetails?.status === "active";
+    connected &&
+    !isOwner &&
+    campaignDetails?.status === "accepting_apps" &&
+    (!campaignDetails?.ownerId ||
+      typeof campaignDetails.ownerId !== "string" ||
+      !currentTeamId ||
+      campaignDetails.ownerId !== currentTeamId);
 
   // Handle edit campaign (owner only)
   const handleEditCampaign = () => {
     if (!isOwner) return;
-    router.push(`/campaigns/${params.id}/edit`);
+    router.push(`/campaigns/${campaignId}/edit`);
   };
 
   // Handle apply to campaign (non-owners only)
@@ -155,21 +183,41 @@ export default function CampaignDetailPage({
       toast.error("Please connect your wallet to apply for this campaign");
       return;
     }
-    router.push(`/campaigns/${params.id}/apply`);
+    router.push(`/campaigns/${campaignId}/apply`);
   };
 
   // Handle create content (for open campaigns)
-  const handleCreateContent = () => {
+  const handleCreateContent = async () => {
     if (!canApplyOrJoin) {
       toast.error("Please connect your wallet to create content");
       return;
     }
-    router.push(`/campaigns/${params.id}/create`);
+    const currentSocialAccount =
+      getCurrentSocialAccount && getCurrentSocialAccount();
+    if (!currentTeamId || !currentSocialAccount) {
+      toast.error("Please select a team and social account to start creating.");
+      return;
+    }
+    try {
+      const response = await applyToCampaign({
+        campaignId,
+        pitch: "",
+        engagementStats: [],
+        teamId: currentTeamId,
+        socialAccountId: currentSocialAccount.id,
+        provider: currentSocialAccount.provider,
+      });
+      if (response && response.draftId) {
+        router.push(`/content/editor?content=${response.draftId}`);
+      }
+    } catch (error) {
+      toast.error("Failed to start creating content. Please try again.");
+    }
   };
 
   // Handle share campaign
   const handleShareCampaign = () => {
-    const shareUrl = `${window.location.origin}/campaigns/${params.id}`;
+    const shareUrl = `${window.location.origin}/campaigns/${campaignId}`;
     navigator.clipboard.writeText(shareUrl);
     toast.success("Campaign URL copied to clipboard!");
   };
@@ -286,10 +334,10 @@ export default function CampaignDetailPage({
     if (!campaignDetails) return { isOpen: false, daysLeft: 0 };
     const now = Date.now();
     const appStart = campaignDetails.applicationStartDate
-      ? parseInt(campaignDetails.applicationStartDate)
+      ? new Date(campaignDetails.applicationStartDate).getTime()
       : null;
     const appEnd = campaignDetails.applicationEndDate
-      ? parseInt(campaignDetails.applicationEndDate)
+      ? new Date(campaignDetails.applicationEndDate).getTime()
       : null;
     let isOpen = false;
     let daysLeft = 0;
@@ -315,7 +363,7 @@ export default function CampaignDetailPage({
         days: applicationPeriod.daysLeft,
       };
     } else if (campaignDetails) {
-      const campaignEnd = parseInt(campaignDetails.endDate);
+      const campaignEnd = new Date(campaignDetails.endDate).getTime();
       const now = Date.now();
       const days = Math.max(
         0,
@@ -330,9 +378,7 @@ export default function CampaignDetailPage({
   // Helper: Format date
   const formatDate = (timestamp: string | number | null | undefined) => {
     if (!timestamp) return "-";
-    const date = new Date(
-      typeof timestamp === "string" ? parseInt(timestamp) : timestamp
-    );
+    const date = new Date(timestamp);
     return date.toLocaleDateString();
   };
 
@@ -357,7 +403,10 @@ export default function CampaignDetailPage({
   const calculateAllocated = () => {
     if (campaignDetails?.campaignType === "bounty") {
       // Sum all prizes (convert from micro-units to dollars)
-      return (campaignDetails.prizes || []).reduce(
+      const prizes = Array.isArray(campaignDetails.prizes)
+        ? campaignDetails.prizes
+        : [];
+      return prizes.reduce(
         (sum, prize) => sum + (prize.amount || 0) / 1_000_000,
         0
       );
@@ -444,12 +493,7 @@ export default function CampaignDetailPage({
                 </span>
                 <span className="mx-1">•</span>
                 <Clock className="h-4 w-4" />
-                <span>
-                  Ends{" "}
-                  {new Date(
-                    parseInt(campaignDetails.endDate)
-                  ).toLocaleDateString()}
-                </span>
+                <span>Ends {formatDate(campaignDetails.endDate)}</span>
                 {/* Application period display */}
                 {/* Removed from here: application period and dynamic days left */}
               </div>
@@ -467,27 +511,51 @@ export default function CampaignDetailPage({
               Share
             </Button>
             <span className="mx-2 h-6 w-px bg-neutral-800 inline-block align-middle"></span>
-            <Button
-              className={
-                campaignDetails.status === "accepting_apps"
-                  ? "bg-blue-500 hover:bg-blue-600 text-white"
-                  : "bg-neutral-800 text-neutral-400 cursor-not-allowed border border-neutral-800"
-              }
-              disabled={campaignDetails.status !== "accepting_apps"}
-              onClick={() => {
-                if (campaignDetails.status === "accepting_apps") {
-                  router.push(`/campaigns/${params.id}/apply`);
-                }
-              }}
-            >
-              <Check className="mr-2 h-4 w-4" />
-              {campaignDetails.status === "accepting_apps"
-                ? "Apply Now"
-                : applicationPeriod.appStart &&
-                    Date.now() < applicationPeriod.appStart
-                  ? "Applications Not Started"
-                  : "Applications Closed"}
-            </Button>
+            {/* Only show Apply Now or Start Creating if current team does NOT own the campaign */}
+            {!(currentTeamId && campaignDetails.ownerId === currentTeamId) && (
+              <>
+                {campaignDetails.campaignType === "approval" ? (
+                  <Button
+                    className={
+                      canApplyOrJoin
+                        ? "bg-blue-500 hover:bg-blue-600 text-white"
+                        : "bg-neutral-800 text-neutral-400 cursor-not-allowed border border-neutral-800"
+                    }
+                    disabled={!canApplyOrJoin}
+                    onClick={() => {
+                      if (canApplyOrJoin) {
+                        router.push(`/campaigns/${campaignId}/apply`);
+                      }
+                    }}
+                  >
+                    <Check className="mr-2 h-4 w-4" />
+                    {campaignDetails.status === "accepting_apps"
+                      ? "Apply Now"
+                      : applicationPeriod.appStart &&
+                          Date.now() < applicationPeriod.appStart
+                        ? "Applications Not Started"
+                        : "Applications Closed"}
+                  </Button>
+                ) : (
+                  <Button
+                    className={
+                      canApplyOrJoin
+                        ? "bg-green-500 hover:bg-green-600 text-white"
+                        : "bg-neutral-800 text-neutral-400 cursor-not-allowed border border-neutral-800"
+                    }
+                    disabled={!canApplyOrJoin}
+                    onClick={() => {
+                      if (canApplyOrJoin) {
+                        handleCreateContent();
+                      }
+                    }}
+                  >
+                    <Zap className="mr-2 h-4 w-4" />
+                    Start Creating
+                  </Button>
+                )}
+              </>
+            )}
             {isOwner && (
               <Button
                 className="bg-blue-500 hover:bg-blue-600 text-white"
@@ -497,16 +565,8 @@ export default function CampaignDetailPage({
                 Edit Campaign
               </Button>
             )}
-            {canApplyOrJoin && campaignDetails.campaignType === "open" && (
-              <Button
-                className="bg-green-500 hover:bg-green-600 text-white"
-                onClick={handleCreateContent}
-              >
-                <Zap className="mr-2 h-4 w-4" />
-                Start Creating
-              </Button>
-            )}
-            {!connected && (
+            {/* Remove duplicate Start Creating button below, as it's now handled above */}
+            {/* {!connected && (
               <Button
                 variant="outline"
                 className="bg-transparent border border-neutral-800 text-neutral-400 cursor-not-allowed"
@@ -514,7 +574,7 @@ export default function CampaignDetailPage({
               >
                 Connect Wallet to Join
               </Button>
-            )}
+            )} */}
           </div>
         </div>
 
@@ -770,9 +830,7 @@ export default function CampaignDetailPage({
                           Deadline
                         </h4>
                         <p className="text-neutral-300">
-                          {new Date(
-                            parseInt(campaignDetails.endDate)
-                          ).toLocaleDateString()}
+                          {formatDate(campaignDetails.endDate)}
                         </p>
                       </div>
 
@@ -820,7 +878,7 @@ export default function CampaignDetailPage({
                     {campaignDetails.campaignType === "bounty" ? (
                       // Bounty Campaign Payment Display
                       <div className="space-y-4">
-                        {campaignDetails.prizes &&
+                        {Array.isArray(campaignDetails.prizes) &&
                         campaignDetails.prizes.length > 0 ? (
                           <div className="space-y-3">
                             {campaignDetails.prizes.map((prize, index) => (
@@ -924,7 +982,8 @@ export default function CampaignDetailPage({
                                       >
                                         ${perThousandValue.toFixed(2)}/1,000{" "}
                                         {metric.type} (max $
-                                        {maxBonus.toFixed(2)} at {maxUnits}+{" "}
+                                        {maxBonus.toFixed(2)} at{" "}
+                                        {maxUnits.toLocaleString()}+{" "}
                                         {metric.type})
                                       </p>
                                     );
@@ -2006,17 +2065,25 @@ export default function CampaignDetailPage({
                                     variant="outline"
                                     className="bg-transparent border border-red-600/50 text-red-400 hover:bg-red-950/20"
                                     onClick={() => {
+                                      if (!currentTeamId || !twitterId) {
+                                        toast.error(
+                                          "Reviewer or team information missing. Please try again."
+                                        );
+                                        return;
+                                      }
                                       if (
                                         confirm(
                                           "Are you sure you want to reject this application?"
                                         )
                                       ) {
                                         reviewApplicationMutation.mutate({
-                                          campaignId: params.id,
+                                          campaignId,
                                           applicationId: application.id,
                                           status: "rejected",
                                           rejectionReason:
                                             "Not a good fit for this campaign",
+                                          teamId: currentTeamId,
+                                          reviewedBy: twitterId,
                                         });
                                       }
                                     }}
@@ -2027,13 +2094,19 @@ export default function CampaignDetailPage({
                                     size="sm"
                                     className="bg-blue-500 hover:bg-blue-600 text-white"
                                     onClick={() => {
+                                      if (!currentTeamId || !twitterId) {
+                                        toast.error(
+                                          "Reviewer or team information missing. Please try again."
+                                        );
+                                        return;
+                                      }
                                       reviewApplicationMutation.mutate(
                                         {
-                                          campaignId: params.id,
+                                          campaignId,
                                           applicationId: application.id,
                                           status: "approved",
-                                          agreedBaseFee:
-                                            campaignDetails.baseFee,
+                                          teamId: currentTeamId,
+                                          reviewedBy: twitterId,
                                         },
                                         {
                                           onSuccess: () => {
@@ -2312,7 +2385,7 @@ export default function CampaignDetailPage({
           <div className="text-center sm:text-left">
             <p className="text-neutral-400 text-sm">
               Campaign ID:{" "}
-              <span className="font-mono text-neutral-300">{params.id}</span>
+              <span className="font-mono text-neutral-300">{campaignId}</span>
             </p>
             <p className="text-neutral-400 text-sm">
               Created by {campaignDetails.brandName} •
@@ -2328,7 +2401,7 @@ export default function CampaignDetailPage({
               size="sm"
               className="bg-transparent border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
               onClick={() => {
-                navigator.clipboard.writeText(params.id);
+                navigator.clipboard.writeText(campaignId);
                 toast.success("Campaign ID copied to clipboard!");
               }}
             >

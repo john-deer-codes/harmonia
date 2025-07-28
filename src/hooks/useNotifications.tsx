@@ -1,12 +1,18 @@
 // 4. hooks/useNotifications.tsx
-// React hook for notification functionality with polling instead of SSE
-import { useState, useEffect, useCallback, useRef } from "react";
+// Enhanced React hook for multi-platform notification functionality
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Notification,
   NotificationCategory,
   NotificationFilters,
+  NotificationProvider,
+  NotificationStats,
   NotificationType,
 } from "@/types/notifications";
+import { PaginatedResponse } from "@/lib/db/services";
 
 // Helper function to map notification types to categories
 function getNotificationCategory(type: NotificationType): NotificationCategory {
@@ -56,6 +62,20 @@ interface NotificationsPagination {
   pages: number;
 }
 
+interface NotificationsResponse {
+  success: boolean;
+  data: Notification[];
+  pagination: NotificationsPagination;
+}
+
+interface CountResponse {
+  success: boolean;
+  count: number;
+  timestamp: number;
+  filters: any;
+  stats?: NotificationStats;
+}
+
 // Default filters
 const defaultFilters: NotificationFilters = {
   showUnreadOnly: false,
@@ -64,170 +84,272 @@ const defaultFilters: NotificationFilters = {
   category: "all",
 };
 
-export function useNotifications() {
+interface UseNotificationsOptions {
+  refreshInterval?: number;
+  autoRefresh?: boolean;
+}
+
+interface UseNotificationsReturn {
+  notifications: Notification[];
+  loading: boolean;
+  error: string | null;
+  pagination: {
+    page: number;
+    pages: number;
+    total: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+  };
+  stats: NotificationStats | null;
+  count: number;
+  connected: boolean;
+  refresh: () => Promise<void>;
+  toggleRead: (ids: string[]) => Promise<void>;
+  markAllAsRead: () => Promise<void>;
+  togglePin: (ids: string[]) => Promise<void>;
+  toggleImportant: (ids: string[]) => Promise<void>;
+  deleteNotification: (ids: string[]) => Promise<void>;
+}
+
+export const useNotifications = (
+  options: UseNotificationsOptions = {}
+): UseNotificationsReturn => {
+  const { refreshInterval = 30000, autoRefresh = true } = options;
+
+  const searchParams = useSearchParams();
+
+  // Default stats object to avoid null checks in UI
+  const zeroStats: NotificationStats = {
+    total: 0,
+    unread: 0,
+    important: 0,
+    pinned: 0,
+    byProvider: {
+      twitter: 0,
+      linkedIn: 0,
+      tiktok: 0,
+      instagram: 0,
+      facebook: 0,
+      system: 0,
+    },
+    byCategory: {
+      all: 0,
+      campaigns: 0,
+      content: 0,
+      auctions: 0,
+      teams: 0,
+      social: 0,
+      mentions: 0,
+      system: 0,
+    },
+    recentActivity: {
+      today: 0,
+      thisWeek: 0,
+      thisMonth: 0,
+    },
+  };
+
+  // State
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filters, setFilters] = useState<NotificationFilters>(defaultFilters);
-  const [pagination, setPagination] = useState<NotificationsPagination>({
+  const [pagination, setPagination] = useState({
     page: 1,
-    limit: 10,
+    pages: 1,
     total: 0,
-    pages: 0,
+    hasNext: false,
+    hasPrev: false,
   });
-
-  // Polling related state
+  const [stats, setStats] = useState<NotificationStats>(zeroStats);
   const [count, setCount] = useState(0);
-  const [connected, setConnected] = useState(false);
-  const [pollingLoading, setPollingLoading] = useState(true);
-  const pollingInterval = useRef<NodeJS.Timeout | null>(null);
+  const [connected, setConnected] = useState(true);
 
-  // Fetch notifications based on current filters and pagination
+  // Get current filters from URL params
+  const getCurrentFilters = useCallback(() => {
+    return {
+      provider: searchParams.get("provider") || undefined,
+      socialAccountId: searchParams.get("socialAccountId") || undefined,
+      teamId: searchParams.get("teamId") || undefined,
+      campaignId: searchParams.get("campaignId") || undefined,
+      category: (searchParams.get("category") as NotificationCategory) || "all",
+      unreadOnly: searchParams.get("unreadOnly") === "true",
+      important: searchParams.get("important") === "true",
+      page: parseInt(searchParams.get("page") || "1"),
+      limit: parseInt(searchParams.get("limit") || "20"),
+    };
+  }, [searchParams]);
+
+  // Fetch notifications
   const fetchNotifications = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
     try {
-      const queryParams = new URLSearchParams({
-        page: pagination.page.toString(),
-        limit: pagination.limit.toString(),
-        unreadOnly: filters.showUnreadOnly.toString(),
-        category: filters.category,
-      });
+      setError(null);
 
-      const response = await fetch(`/api/notifications?${queryParams}`);
+      const filters = getCurrentFilters();
+      const params = new URLSearchParams();
+
+      // Add filters to params
+      if (filters.provider) params.set("provider", filters.provider);
+      if (filters.socialAccountId)
+        params.set("socialAccountId", filters.socialAccountId);
+      if (filters.teamId) params.set("teamId", filters.teamId);
+      if (filters.campaignId) params.set("campaignId", filters.campaignId);
+      if (filters.category !== "all") params.set("category", filters.category);
+      if (filters.unreadOnly) params.set("unreadOnly", "true");
+      if (filters.important) params.set("important", "true");
+      params.set("page", filters.page.toString());
+      params.set("limit", filters.limit.toString());
+
+      const response = await fetch(
+        `/api/users/notifications?${params.toString()}`
+      );
 
       if (!response.ok) {
-        throw new Error("Failed to fetch notifications");
+        throw new Error(
+          `Failed to fetch notifications: ${response.statusText}`
+        );
       }
 
-      const data = await response.json();
-      setNotifications(data.notifications);
-      setPagination(data.pagination);
+      const data: PaginatedResponse<Notification> = await response.json();
+
+      setNotifications(data.data);
+      setPagination({
+        page: data.pagination.page,
+        pages: data.pagination.totalPages,
+        total: data.pagination.total,
+        hasNext: data.pagination.hasNext,
+        hasPrev: data.pagination.hasPrev,
+      });
+
+      setConnected(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred");
-      setNotifications([]);
+      console.error("Error fetching notifications:", err);
+      setError(
+        err instanceof Error ? err.message : "Failed to fetch notifications"
+      );
+      setConnected(false);
     } finally {
       setLoading(false);
     }
-  }, [filters, pagination.page, pagination.limit]);
+  }, [getCurrentFilters]);
 
-  // Fetch notification count via polling
-  const fetchNotificationCount = useCallback(async () => {
+  // Fetch notification count
+  const fetchCount = useCallback(async () => {
     try {
-      const response = await fetch("/api/notifications/stream");
+      const filters = getCurrentFilters();
+      const params = new URLSearchParams();
 
-      if (!response.ok) {
-        throw new Error("Failed to fetch notification count");
-      }
+      if (filters.provider) params.set("provider", filters.provider);
+      if (filters.socialAccountId)
+        params.set("socialAccountId", filters.socialAccountId);
+      if (filters.teamId) params.set("teamId", filters.teamId);
+      if (filters.campaignId) params.set("campaignId", filters.campaignId);
+      if (filters.category !== "all") params.set("category", filters.category);
 
-      const data = await response.json();
+      const response = await fetch(
+        `/api/users/notifications/count?${params.toString()}`
+      );
 
-      if (typeof data.count === "number") {
+      if (response.ok) {
+        const data = await response.json();
         setCount(data.count);
-        setConnected(true);
-        setPollingLoading(false);
       }
-    } catch (error) {
-      console.error("Error fetching notification count:", error);
-      setConnected(false);
-      // Don't set loading to false on error to keep trying
+    } catch (err) {
+      console.error("Error fetching notification count:", err);
     }
-  }, []);
+  }, [getCurrentFilters]);
 
-  // Start polling for notification count
-  const startPolling = useCallback(() => {
-    // Initial fetch
-    fetchNotificationCount();
+  // Fetch stats
+  const fetchStats = useCallback(async () => {
+    try {
+      const filters = getCurrentFilters();
+      const params = new URLSearchParams();
 
-    // Set up polling every 30 seconds (or adjust as needed)
-    pollingInterval.current = setInterval(() => {
-      fetchNotificationCount();
-    }, 30000); // 30 seconds
+      if (filters.provider) params.set("provider", filters.provider);
+      if (filters.socialAccountId)
+        params.set("socialAccountId", filters.socialAccountId);
+      if (filters.teamId) params.set("teamId", filters.teamId);
+      if (filters.campaignId) params.set("campaignId", filters.campaignId);
 
-    console.log("Started notification count polling");
-  }, [fetchNotificationCount]);
+      const response = await fetch(
+        `/api/users/notifications/stats?${params.toString()}`
+      );
 
-  // Stop polling
-  const stopPolling = useCallback(() => {
-    if (pollingInterval.current) {
-      clearInterval(pollingInterval.current);
-      pollingInterval.current = null;
-      setConnected(false);
-      console.log("Stopped notification count polling");
+      if (response.ok) {
+        const data = await response.json();
+        // Ensure we always have a fully-defined stats object
+        setStats(
+          data && typeof data.total === "number"
+            ? { ...zeroStats, ...data }
+            : zeroStats
+        );
+      } else {
+        setStats(zeroStats);
+      }
+    } catch (err) {
+      console.error("Error fetching notification stats:", err);
+      setStats(zeroStats);
     }
-  }, []);
+  }, [getCurrentFilters]);
 
-  // Initial load and polling setup
-  useEffect(() => {
-    fetchNotifications();
-    startPolling();
+  // Refresh all data
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    await Promise.all([fetchNotifications(), fetchCount(), fetchStats()]);
+  }, [fetchNotifications, fetchCount, fetchStats]);
 
-    // Cleanup on unmount
-    return () => {
-      stopPolling();
-    };
-  }, [fetchNotifications, startPolling, stopPolling]);
-
-  // Handle filter changes
-  const updateFilters = useCallback(
-    (newFilters: Partial<NotificationFilters>) => {
-      setFilters((prev) => ({ ...prev, ...newFilters }));
-      // Reset to page 1 when filters change
-      setPagination((prev) => ({ ...prev, page: 1 }));
+  // Optimistic updates helper
+  const updateNotificationsOptimistic = useCallback(
+    (ids: string[], updateFn: (notification: Notification) => Notification) => {
+      setNotifications((prevNotifications) =>
+        prevNotifications.map((notification) =>
+          ids.includes(notification.id) ? updateFn(notification) : notification
+        )
+      );
     },
     []
   );
 
-  // Handle pagination
-  const changePage = useCallback((page: number) => {
-    setPagination((prev) => ({ ...prev, page }));
-  }, []);
-
-  // Mark a notification as read/unread
+  // Toggle read status
   const toggleRead = useCallback(
-    async (id: string) => {
+    async (ids: string[]) => {
       try {
-        // Find notification and toggle its read status in UI immediately
-        const notification = notifications.find((n) => n.id === id);
-        if (!notification) return;
+        // Optimistic update
+        updateNotificationsOptimistic(ids, (notification) => ({
+          ...notification,
+          isRead: !notification.isRead,
+        }));
 
-        const newReadStatus = !notification.isRead;
-
-        setNotifications((prev) =>
-          prev.map((n) => (n.id === id ? { ...n, isRead: newReadStatus } : n))
-        );
-
-        // Update on server
-        const response = await fetch("/api/notifications/mark-read", {
+        const response = await fetch("/api/users/notifications/mark-read", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id }),
+          body: JSON.stringify({ ids }),
         });
 
         if (!response.ok) {
-          throw new Error("Failed to update notification");
+          // Revert optimistic update on error
+          updateNotificationsOptimistic(ids, (notification) => ({
+            ...notification,
+            isRead: !notification.isRead,
+          }));
+          throw new Error("Failed to update read status");
         }
 
-        // Fetch updated count after marking as read
-        fetchNotificationCount();
-      } catch (error) {
-        console.error("Error toggling notification read status:", error);
-        // Revert on failure
-        fetchNotifications();
+        // Update count
+        await fetchCount();
+      } catch (err) {
+        console.error("Error toggling read status:", err);
+        setError(
+          err instanceof Error ? err.message : "Failed to update notification"
+        );
       }
     },
-    [notifications, fetchNotifications, fetchNotificationCount]
+    [updateNotificationsOptimistic, fetchCount]
   );
 
-  // Mark all notifications as read
+  // Mark all as read
   const markAllAsRead = useCallback(async () => {
     try {
-      // Update UI immediately
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-
-      // Update on server
-      const response = await fetch("/api/notifications/mark-read", {
+      const response = await fetch("/api/users/notifications/mark-read", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ markAll: true }),
@@ -237,136 +359,160 @@ export function useNotifications() {
         throw new Error("Failed to mark all as read");
       }
 
-      // Fetch updated count after marking all as read
-      fetchNotificationCount();
-    } catch (error) {
-      console.error("Error marking all notifications as read:", error);
-      // Revert on failure
-      fetchNotifications();
+      // Refresh data
+      await refresh();
+    } catch (err) {
+      console.error("Error marking all as read:", err);
+      setError(
+        err instanceof Error ? err.message : "Failed to mark all as read"
+      );
     }
-  }, [fetchNotifications, fetchNotificationCount]);
+  }, [refresh]);
 
   // Toggle pin status
   const togglePin = useCallback(
-    async (id: string) => {
+    async (ids: string[]) => {
       try {
-        // Update UI immediately
-        setNotifications((prev) =>
-          prev.map((n) => (n.id === id ? { ...n, isPinned: !n.isPinned } : n))
-        );
+        // Optimistic update
+        updateNotificationsOptimistic(ids, (notification) => ({
+          ...notification,
+          isPinned: !notification.isPinned,
+        }));
 
-        // Update on server
-        const response = await fetch("/api/notifications/action", {
+        const response = await fetch("/api/users/notifications/action", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, action: "pin" }),
+          body: JSON.stringify({
+            action: "pin",
+            id: ids[0], // Only single id allowed for pin
+          }),
         });
 
         if (!response.ok) {
-          throw new Error("Failed to toggle pin status");
+          // Revert optimistic update on error
+          updateNotificationsOptimistic(ids, (notification) => ({
+            ...notification,
+            isPinned: !notification.isPinned,
+          }));
+          throw new Error("Failed to update pin status");
         }
-
-        // Fetch updated count after pin toggle
-        fetchNotificationCount();
-      } catch (error) {
-        console.error("Error toggling notification pin status:", error);
-        // Revert on failure
-        fetchNotifications();
+      } catch (err) {
+        console.error("Error toggling pin status:", err);
+        setError(
+          err instanceof Error ? err.message : "Failed to update notification"
+        );
       }
     },
-    [fetchNotifications, fetchNotificationCount]
+    [updateNotificationsOptimistic]
   );
 
-  // Toggle importance
+  // Toggle important status
   const toggleImportant = useCallback(
-    async (id: string) => {
+    async (ids: string[]) => {
       try {
-        // Update UI immediately
-        setNotifications((prev) =>
-          prev.map((n) =>
-            n.id === id ? { ...n, isImportant: !n.isImportant } : n
+        // Optimistic update
+        updateNotificationsOptimistic(ids, (notification) => ({
+          ...notification,
+          isImportant: !notification.isImportant,
+        }));
+
+        const response = await fetch("/api/users/notifications/action", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "important",
+            id: ids[0], // Only single id allowed for important
+          }),
+        });
+
+        if (!response.ok) {
+          // Revert optimistic update on error
+          updateNotificationsOptimistic(ids, (notification) => ({
+            ...notification,
+            isImportant: !notification.isImportant,
+          }));
+          throw new Error("Failed to update importance status");
+        }
+      } catch (err) {
+        console.error("Error toggling importance status:", err);
+        setError(
+          err instanceof Error ? err.message : "Failed to update notification"
+        );
+      }
+    },
+    [updateNotificationsOptimistic]
+  );
+
+  // Delete notifications
+  const deleteNotification = useCallback(
+    async (ids: string[]) => {
+      try {
+        // Optimistic update - remove from UI
+        setNotifications((prevNotifications) =>
+          prevNotifications.filter(
+            (notification) => !ids.includes(notification.id)
           )
         );
 
-        // Update on server
-        const response = await fetch("/api/notifications/action", {
+        const response = await fetch("/api/users/notifications/action", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, action: "important" }),
+          body: JSON.stringify({
+            action: "delete",
+            ids, // Bulk delete allowed
+          }),
         });
 
         if (!response.ok) {
-          throw new Error("Failed to toggle importance");
+          // Revert optimistic update on error
+          await fetchNotifications();
+          throw new Error("Failed to delete notifications");
         }
 
-        // Fetch updated count after importance toggle
-        fetchNotificationCount();
-      } catch (error) {
-        console.error("Error toggling notification importance:", error);
-        // Revert on failure
-        fetchNotifications();
+        // Update count and stats
+        await Promise.all([fetchCount(), fetchStats()]);
+      } catch (err) {
+        console.error("Error deleting notifications:", err);
+        setError(
+          err instanceof Error ? err.message : "Failed to delete notifications"
+        );
       }
     },
-    [fetchNotifications, fetchNotificationCount]
+    [fetchNotifications, fetchCount, fetchStats]
   );
 
-  // Delete notification
-  const deleteNotification = useCallback(
-    async (id: string) => {
-      try {
-        // Update UI immediately
-        setNotifications((prev) => prev.filter((n) => n.id !== id));
-        setPagination((prev) => ({
-          ...prev,
-          total: Math.max(0, prev.total - 1),
-        }));
+  // Initial fetch
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
 
-        // Update on server
-        const response = await fetch("/api/notifications/action", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, action: "delete" }),
-        });
+  // Auto-refresh
+  useEffect(() => {
+    if (!autoRefresh) return;
 
-        if (!response.ok) {
-          throw new Error("Failed to delete notification");
-        }
-
-        // Fetch updated count after deletion
-        fetchNotificationCount();
-      } catch (error) {
-        console.error("Error deleting notification:", error);
-        // Revert on failure
+    const interval = setInterval(() => {
+      if (!loading) {
         fetchNotifications();
+        fetchCount();
       }
-    },
-    [fetchNotifications, fetchNotificationCount]
-  );
+    }, refreshInterval);
 
-  // Refresh notifications data
-  const refresh = useCallback(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
+    return () => clearInterval(interval);
+  }, [autoRefresh, refreshInterval, loading, fetchNotifications, fetchCount]);
 
   return {
-    // Original functionality
     notifications,
     loading,
     error,
-    filters,
     pagination,
-    updateFilters,
-    changePage,
+    stats,
+    count,
+    connected,
+    refresh,
     toggleRead,
     markAllAsRead,
     togglePin,
     toggleImportant,
     deleteNotification,
-    refresh,
-
-    // Polling functionality
-    count,
-    connected,
-    pollingLoading,
   };
-}
+};

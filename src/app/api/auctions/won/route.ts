@@ -1,33 +1,88 @@
 // app/api/auctions/won/route.ts
+import { prismaDb } from "@/lib/db/prisma_service";
+import { getCurrentUserWithSocialAccounts } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserData } from "@/lib/session";
-import { slotService } from "@/lib/db/services";
+
 export const dynamic = "force-dynamic";
 
-// GET /api/auctions/won - Get auctions won by the authenticated user
-export async function GET(request: NextRequest) {
+// GET /api/auctions/won - Get auctions won by the authenticated user or by teamId
+export async function GET(req: NextRequest) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const userSession = await getCurrentUserWithSocialAccounts();
+    if (!userSession) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    // Get query parameters
-    const searchParams = request.nextUrl.searchParams;
-    const includeExpired = searchParams.get("includeExpired") === "true";
+    const { searchParams } = new URL(req.url);
+    const teamId = searchParams.get("teamId");
+    const summary = searchParams.get("summary") === "true";
+    const limit = searchParams.get("limit")
+      ? parseInt(searchParams.get("limit")!)
+      : 100;
+    const offset = searchParams.get("offset")
+      ? parseInt(searchParams.get("offset")!)
+      : 0;
 
-    // Get auctions won by the user with the includeExpired parameter
-    const wonAuctions = await slotService.getWonAuctionedSlotsByUser(
-      userData.userId,
-      includeExpired
+    let teamIds: string[] = [];
+    if (teamId) {
+      teamIds = [teamId];
+    } else {
+      const socialAccountIds = userSession.socialAccounts.map((sa) => sa.id);
+      const teamMemberships = await prismaDb.team_members.findMany({
+        where: { socialAccountId: { in: socialAccountIds } },
+        select: { teamId: true },
+      });
+      teamIds = teamMemberships.map((tm) => tm.teamId);
+    }
+
+    if (!teamIds.length) {
+      return NextResponse.json(
+        { error: "No teamId provided and user has no teams" },
+        { status: 400 }
+      );
+    }
+
+    const wonAuctions = await prismaDb.won_auction_bids.findMany({
+      where: {
+        winnerTeamId: { in: teamIds },
+      },
+      include: {
+        auction: {
+          include: summary
+            ? undefined
+            : {
+                creator: {
+                  include: {
+                    owner: true,
+                  },
+                },
+              },
+        },
+        winner: summary ? false : true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: limit,
+      skip: offset,
+    });
+
+    if (summary) {
+      // Only return id, title, and slotId for each auction
+      const result = wonAuctions
+        .map((wa) => wa.auction)
+        .filter((a) => a)
+        .map((a) => ({ id: a.id, title: a.title, slotId: a.slotId }));
+      return NextResponse.json(result);
+    } else {
+      // Full detail (old behavior)
+      return NextResponse.json(wonAuctions);
+    }
+  } catch (error) {
+    console.error("Error fetching won auctions:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch won auctions" },
+      { status: 500 }
     );
-
-    // return NextResponse.json(wonAuctions);
-    // TODO
-    return NextResponse.json([...wonAuctions]);
-  } catch (error: any) {
-    console.error("Error in GET /api/auctions/won:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

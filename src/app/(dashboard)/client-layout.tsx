@@ -5,21 +5,13 @@
 import { useState, useEffect } from "react";
 import Sidebar from "@/components/navigation/sidebar";
 import Header from "@/components/navigation/header";
-import {
-  UserAccountProvider,
-  useUserAccount,
-} from "@/components/editor/context/account";
-import { syncAllDraftsFromServer } from "@/utils/sync";
+import { useUserAccount } from "@/components/editor/context/account";
 import { configStorage } from "@/utils/configStorage";
 
 function ApplicationContainer({ children }: { children: React.ReactNode }) {
-  const userAccount = useUserAccount();
+  const { darkMode } = useUserAccount();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
-  useEffect(() => {
-    syncAllDraftsFromServer();
-  });
 
   // Load sidebar collapsed state from localStorage
   useEffect(() => {
@@ -71,23 +63,19 @@ function ApplicationContainer({ children }: { children: React.ReactNode }) {
         }`}
       >
         {/* Header */}
-        <Header
-          userName={userAccount.name}
-          profile_image_url={userAccount.profileImageUrl}
-          onMenuClick={() => setSidebarOpen(true)}
-        />
+        <Header onMenuClick={() => setSidebarOpen(true)} />
 
         {/* Main Content with its own scrolling */}
-        <main className="flex-1 overflow-y-auto bg-black">{children}</main>
+        <main
+          className={`flex-1 overflow-y-auto ${darkMode ? "bg-black text-white" : "bg-white text-black"}`}
+        >
+          {children}
+        </main>
       </div>
     </div>
   );
 }
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <UserAccountProvider>
-      <ApplicationContainer>{children}</ApplicationContainer>
-    </UserAccountProvider>
-  );
+  return <ApplicationContainer>{children}</ApplicationContainer>;
 }

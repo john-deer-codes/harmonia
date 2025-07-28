@@ -3,14 +3,15 @@
 import { useState } from "react";
 import { Edit3, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { useUserAccount } from "@/components/editor/context/account";
-import { useTeam } from "@/components/editor/context/TeamContext";
-import { draftStorage } from "@/utils/localStorage";
+
+import { draftStorage } from "@/utils/draftStorage";
 import { draftSync } from "@/lib/sync/draftSync";
-import { Thread, Tweet } from "@/types/drafts";
+import { Content, ContentMetadata } from "@/types/drafts";
 import { nanoid } from "nanoid";
 import toast from "react-hot-toast";
+import { useEffect } from "react";
 
 interface TweetTemplate {
   id: string;
@@ -213,8 +214,15 @@ const tweetTemplates: TweetTemplate[] = [
 
 const TweetTemplatesPage = () => {
   const router = useRouter();
-  const userAccount = useUserAccount();
-  const { selectedTeamId } = useTeam();
+  const {
+    id,
+    isLoading,
+    socialAccounts,
+    currentTeamId,
+    getCurrentSocialAccount,
+    getCurrentTeam,
+    socialAccountTeamMemberships,
+  } = useUserAccount();
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
   const [dropdownOpen, setDropdownOpen] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -253,53 +261,70 @@ const TweetTemplatesPage = () => {
     };
   };
 
-  const createThreadFromTemplate = (template: TweetTemplate) => {
-    const threadId = nanoid();
+  const createContentFromTemplate = (template: TweetTemplate) => {
+    const contentId = nanoid();
 
-    // Convert template to Thread and Tweet format
-    const thread: Thread = {
-      id: threadId,
-      userId: userAccount.id || "",
-      tweetIds: template.content.map((_, idx) => `${threadId}-${idx}`),
-      createdAt: new Date(),
+    // Get current social account ID
+    const currentSocialAccount = getCurrentSocialAccount?.();
+    const socialAccountId = currentSocialAccount?.id;
+
+    if (!socialAccountId) {
+      throw new Error(
+        "No social account available. Please connect a social account first."
+      );
+    }
+
+    // Convert template to Content format
+    const content: Content = {
+      id: contentId,
+      socialAccountId,
+      posts: {
+        twitter: template.content.map((text, idx) => ({
+          id: `${contentId}-${idx}`,
+          content: text.trim(),
+          media: { mediaIds: [] },
+          position: idx,
+        })),
+      },
       status: "draft",
-      tags: template.tags.map((tag) => ({ id: tag, name: tag })),
-      teamId: selectedTeamId || undefined,
+      tags: template.tags,
+      teamId: currentTeamId || undefined,
+      scheduledFor: undefined,
+      requiresApproval: false,
+      checklist: [],
+      slotId: undefined,
+      campaignId: undefined,
+      metadata: {} as ContentMetadata,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     };
 
-    const tweets: Tweet[] = template.content.map((content, idx) => ({
-      id: `${threadId}-${idx}`,
-      content,
-      createdAt: new Date(),
-      threadId,
-      position: idx,
-    }));
-
-    return { thread, tweets };
+    return content;
   };
 
   const handleUseTemplate = async (template: TweetTemplate) => {
     try {
       setIsSaving(true);
-      const { thread, tweets } = createThreadFromTemplate(template);
+      const content = createContentFromTemplate(template);
 
       // Debug logging to verify teamId is set correctly
       console.log(
         "Using template with teamId:",
-        thread.teamId,
-        "selectedTeamId:",
-        selectedTeamId
+        content.teamId,
+        "currentTeamId:",
+        currentTeamId
       );
 
       // Save to local storage and trigger immediate sync
-      await draftStorage.saveThread(thread, tweets, true);
-      await draftSync.triggerImmediateSync();
+      await draftStorage.saveContent(content, true);
 
-      // Navigate to compose page with the thread ID
-      router.push(`/content/editor/twitter?content=${thread.id}`);
+      // Navigate to compose page with the content ID
+      router.push(`/content/editor?content=${content.id}`);
     } catch (error) {
       console.error("Failed to save template:", error);
-      toast.error("Failed to save template");
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to save template";
+      toast.error(errorMessage);
     } finally {
       setIsSaving(false);
     }
@@ -308,35 +333,89 @@ const TweetTemplatesPage = () => {
   const handleSaveAsDraft = async (template: TweetTemplate) => {
     try {
       setIsSaving(true);
-      const { thread, tweets } = createThreadFromTemplate(template);
+      const content = createContentFromTemplate(template);
 
       // Debug logging to verify teamId is set correctly
       console.log(
-        "Saving template with teamId:",
-        thread.teamId,
-        "selectedTeamId:",
-        selectedTeamId
+        "Saving template as draft with teamId:",
+        content.teamId,
+        "currentTeamId:",
+        currentTeamId
       );
 
       // Save to local storage and trigger immediate sync
-      await draftStorage.saveThread(thread, tweets, true);
-      await draftSync.triggerImmediateSync();
+      await draftStorage.saveContent(content, true);
 
       // Close dropdown and show success message
       setDropdownOpen(null);
       toast.success("Template saved as draft");
     } catch (error) {
       console.error("Failed to save template:", error);
-      toast.error("Failed to save template");
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to save template";
+      toast.error(errorMessage);
     } finally {
       setIsSaving(false);
     }
   };
 
+  // Get team-aware display info for the preview - using team owner's details when team is selected
+  const currentSocialAccount = getCurrentSocialAccount?.();
+  const currentTeam = getCurrentTeam?.();
+
+  // Helper to get team owner's social account from socialAccountTeamMemberships
+  const getTeamOwnerSocialAccount = () => {
+    if (
+      !currentTeamId ||
+      !socialAccountTeamMemberships ||
+      currentTeamId === id
+    ) {
+      return currentSocialAccount; // Personal team or no team selected
+    }
+
+    // Find the team in socialAccountTeamMemberships to get the owner's social account
+    for (const membership of socialAccountTeamMemberships) {
+      const team = membership.teams.find((t) => t.id === currentTeamId);
+      if (team && team.ownerSocialAccount) {
+        return team.ownerSocialAccount;
+      }
+    }
+
+    return currentSocialAccount; // Fallback to current social account
+  };
+
+  const teamOwnerSocialAccount = getTeamOwnerSocialAccount();
+
+  // Display logic: Use team owner's social account details when team is selected
+  const displayName =
+    teamOwnerSocialAccount?.displayName ||
+    teamOwnerSocialAccount?.username ||
+    "Your Name";
+  const handle = teamOwnerSocialAccount?.username
+    ? `@${teamOwnerSocialAccount.username}`
+    : "@yourhandle";
+  const profileImageUrl = teamOwnerSocialAccount?.profileImageUrl;
+
+  // Get verification status from the team owner's social account
+  const getVerificationStatus = () => {
+    if (!teamOwnerSocialAccount?.metadata?.verified) {
+      return { isVerified: false, verifiedType: null };
+    }
+    return {
+      isVerified: true,
+      verifiedType:
+        teamOwnerSocialAccount.metadata.verifiedType ||
+        teamOwnerSocialAccount.metadata.verified_type ||
+        "blue",
+    };
+  };
+
+  const { isVerified, verifiedType } = getVerificationStatus();
+
   return (
     <div className="min-h-screen bg-black text-white">
       {/* Header */}
-      <div className="sticky top-0 z-[100] border-b border-neutral-800 bg-black/80 backdrop-blur-md">
+      <div className="sticky top-0 z-[20] border-b border-neutral-800 bg-black/80 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 py-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -393,45 +472,51 @@ const TweetTemplatesPage = () => {
                 {/* Tweet Preview */}
                 <div className="mb-6 rounded-xl border border-neutral-700 bg-black/50 p-4">
                   <div className="mb-3 flex items-center gap-3">
-                    {userAccount.profileImageUrl ? (
+                    {profileImageUrl ? (
                       <img
-                        src={userAccount.profileImageUrl}
-                        alt={userAccount.name}
+                        src={profileImageUrl}
+                        alt={displayName}
                         className="w-8 h-8 rounded-full object-cover flex-shrink-0 ring-2 ring-neutral-700"
                       />
                     ) : (
                       <div className="w-8 h-8 rounded-full bg-gray-800/50 border-2 border-gray-700 flex items-center justify-center flex-shrink-0">
                         <span className="text-xs text-gray-600">
-                          {userAccount.name
-                            ? userAccount.name.charAt(0).toUpperCase()
+                          {displayName
+                            ? displayName.charAt(0).toUpperCase()
                             : "?"}
                         </span>
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-white truncate">
-                        {userAccount.isLoading
-                          ? "Loading..."
-                          : userAccount.name || "Your Name"}
-                      </p>
+                      <div className="flex items-center gap-1">
+                        <p className="text-sm font-medium text-white truncate">
+                          {isLoading ? "Loading..." : displayName}
+                        </p>
+                        {isVerified && (
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill={
+                              verifiedType === "blue"
+                                ? "#1DA1F2"
+                                : verifiedType === "business"
+                                  ? "#F5B014"
+                                  : verifiedType === "government"
+                                    ? "#7856FF"
+                                    : "#1DA1F2" // Default blue for verified=true without type
+                            }
+                            stroke="none"
+                            className="flex-shrink-0"
+                          >
+                            <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z" />
+                          </svg>
+                        )}
+                      </div>
                       <p className="text-xs text-neutral-400 truncate">
-                        {userAccount.isLoading
-                          ? "Loading..."
-                          : userAccount.handle || "@yourhandle"}
+                        {isLoading ? "Loading..." : handle}
                       </p>
                     </div>
-                    {userAccount.verified && (
-                      <div className="flex-shrink-0">
-                        <div className="w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center">
-                          <svg
-                            className="w-3 h-3 text-white fill-current"
-                            viewBox="0 0 24 24"
-                          >
-                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                          </svg>
-                        </div>
-                      </div>
-                    )}
                   </div>
                   <p className="text-sm leading-relaxed text-neutral-300 whitespace-pre-line">
                     {template.content[0]}

@@ -3,10 +3,8 @@
 import React, { useState, useRef, KeyboardEvent, useEffect } from "react";
 import { Check, X, Plus, ChevronDown, ChevronRight } from "lucide-react";
 import { useEditor } from "./context/Editor";
-import { useDraftStorage } from "@/hooks/useDraftStorage";
-import { ChecklistItem } from "@/types/drafts";
+import { ChecklistItem, Content } from "@/types/drafts";
 import { v4 as uuidv4 } from "uuid";
-import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
 
 // Debounce utility (copied from TagsSection)
 function debounce<T extends (...args: any[]) => void>(fn: T, delay: number) {
@@ -18,22 +16,24 @@ function debounce<T extends (...args: any[]) => void>(fn: T, delay: number) {
 }
 
 export const UnifiedChecklist: React.FC = () => {
-  const { editorState, loadDraft, activeTab, refreshSidebar } = useEditor();
+  const { editorState, loadDraft, activeTab, refreshSidebar, saveDraft } =
+    useEditor();
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [currentInput, setCurrentInput] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const { saveTweet, saveThread } = useDraftStorage();
 
   const saveChecklistItems = async (updatedItems: ChecklistItem[]) => {
     try {
-      // Always get the latest thread and tweets
-      const content = await loadDraft();
+      // Always get the latest content
+      const content: Content | null = await loadDraft();
       if (!content) return;
-      await saveThread(
-        { ...content, checklist: updatedItems },
-        content.tweets,
-        true // immediate save
-      );
+
+      const updatedContent: Content = {
+        ...content,
+        checklist: updatedItems,
+      };
+
+      await saveDraft(updatedContent, true); // immediate save
       refreshSidebar();
     } catch (error) {
       console.error("Error saving checklist items:", error);
@@ -51,9 +51,30 @@ export const UnifiedChecklist: React.FC = () => {
     const loadChecklistItems = async () => {
       if (editorState.selectedDraftId) {
         try {
-          const content = await loadDraft();
+          const content: Content | null = await loadDraft();
           if (!content) return;
-          const checklist = content.checklist || [];
+
+          // Defensive programming: ensure checklist is always an array
+          let checklist = content.checklist || [];
+
+          // Handle corrupted data: if checklist is an object or array with empty objects
+          if (!Array.isArray(checklist)) {
+            console.warn(
+              "Checklist is not an array, converting to empty array:",
+              checklist
+            );
+            checklist = [];
+          } else {
+            // Filter out any invalid items (empty objects, null, undefined)
+            checklist = checklist.filter(
+              (item) =>
+                item &&
+                typeof item === "object" &&
+                item.id &&
+                typeof item.text === "string"
+            );
+          }
+
           setItems(checklist);
         } catch (error) {
           console.error("Error loading checklist items:", error);
@@ -94,10 +115,12 @@ export const UnifiedChecklist: React.FC = () => {
   const removeItem = (itemId: string) => {
     const updatedItems = items.filter((item) => item.id !== itemId);
     setItems(updatedItems);
+    // Trigger immediate save for deletion
+    saveChecklistItems(updatedItems);
   };
 
   // Count completed items
-  const completedCount = items.filter((item) => item.completed).length;
+  // const completedCount = items.filter((item) => item.completed).length;
 
   // Debounced save effect: always save latest items
   React.useEffect(() => {

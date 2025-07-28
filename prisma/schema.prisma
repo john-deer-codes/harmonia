@@ -1,1801 +1,2115 @@
-// Twitter-like Application Database Schema
-// This schema defines the data models for a Twitter content management application
-// with features for drafting, scheduling, team collaboration, and content approvals.
+// Clean Multi-Platform Social Media Management Database Schema
+// Users handle authentication and billing only
+// Social accounts own all content, campaigns, auctions, collaborations, and notifications
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
 }
 
 generator client {
-  provider = "prisma-client-js"
+    provider = "prisma-client-js"
 }
 
 //==============================================================================
-// USER AUTHENTICATION & PROFILE
+// USER AUTHENTICATION & BILLING
 //==============================================================================
 
-/// Stores email verification codes temporarily
+/// Primary user accounts with Google authentication
+/// Users only handle authentication and subscription billing
+model users {
+    id    String @id @default(cuid())
+    email String @unique // Google email (primary identifier)
+    name  String // Full name from Google
+
+    // Profile
+    profileImageUrl     String?
+    emailVerified       Boolean @default(false)
+    onboardingCompleted Boolean @default(false)
+
+    // Blockchain wallet (user-level for payments)
+    walletAddress String? @unique
+
+    // Timestamps
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Social accounts owned by this user
+    socialAccounts social_accounts[]
+
+    // New notifications system (recipients)
+    notification_recipients notification_recipients[]
+
+    // Billing & Subscriptions (user-level only)
+    transactions                 transactions[]
+    subscriptions                subscriptions[]
+    usage_tracking               usage_tracking[]
+    payment_methods              payment_methods[]
+    financial_monthly_aggregates financial_monthly_aggregates[]
+    transaction_disputes         transaction_disputes[]
+    error_logs                   error_logs[]
+    audit_logs                   audit_logs[]
+    groups                       groups[]
+    notification_preferences     notification_preferences[]
+    rate_limit_violations        rate_limit_violations[]
+
+    @@map("users")
+}
+
+/// Social media account connections - owns all content and activities
+model social_accounts {
+    id              String  @id @default(cuid())
+    userId          String // User who owns this social account
+    provider        String // 'twitter', 'linkedIn', 'tiktok', 'instagram', etc.
+    providerUserId  String // Provider's user ID
+    username        String? // Handle/username on the platform
+    displayName     String? // Display name on the platform
+    profileImageUrl String?
+
+    // OAuth tokens
+    accessToken  String
+    refreshToken String?
+    expiresAt    DateTime?
+
+    // Account settings
+    isDefault Boolean @default(false) // Default account for this provider
+    isActive  Boolean @default(true)
+    alias     String? // User-defined alias (e.g., "Personal Twitter", "Business LinkedIn")
+    timezone  String? @default("UTC")
+
+    // Provider-specific metadata (followers, verification status, verifiedType, SubscriptionType, Audience demography etc.)
+    metadata Json?
+
+    // Content preferences and slot configuration for this account
+    preferences Json?
+    slotConfig  Json? // JSON string of slot configuration settings
+
+    // Timestamps
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    user users @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    // Content ownership
+    slots          slots[]
+    tags           tags[]
+    drafts         drafts[]
+    shared_drafts  shared_drafts[]
+    draft_comments draft_comments[]
+
+    // Media files owned by this social account
+    media_files media_files[]
+
+    // Team relationships
+    team_memberships team_members[]
+    owned_teams      teams[]
+    created_invites  team_invites[] @relation("InviteCreator")
+    received_invites team_invites[] @relation("InviteTarget")
+
+    // Analytics & engagement
+    engagement_aggregations engagement_aggregations[]
+
+    // Notifications triggered by this social account
+    content_approvals         content_approvals[]
+    usage_tracking            usage_tracking[]
+    rate_limit_violations     rate_limit_violations[]
+    error_logs                error_logs[]
+    audit_logs                audit_logs[]
+    draft_access_logs         draft_access_logs[]
+    campaign_applications     campaign_applications[]
+    campaign_participants     campaign_participants[]
+    actorNotificationMessages notification_messages[] @relation("NotificationMessageActorSocialAccount")
+
+    @@unique([provider, providerUserId]) // Each platform account can only be connected once
+    @@index([userId])
+    @@index([provider])
+    @@index([userId, provider, isDefault])
+    @@map("social_accounts")
+}
+
+/// Email verification codes
 model verification_codes {
-  id        String   @id @default(cuid())
-  email     String
-  code      String
-  expiresAt DateTime
-  attempts  Int      @default(0)
-  createdAt DateTime @default(now())
+    id        String   @id @default(cuid())
+    email     String
+    code      String
+    expiresAt DateTime
+    attempts  Int      @default(0)
+    createdAt DateTime @default(now())
 
-  @@unique([email])
-  @@index([email, expiresAt])
+    @@unique([email])
+    @@index([email, expiresAt])
+    @@map("verification_codes")
 }
 
-/// Stores user authentication tokens and profile information
-/// This model is the central user identity for the application
-model user_tokens {
-  userId           String  @id // Twitter user ID
-  accessToken      String  @unique // OAuth 2.0 access token
-  refreshToken     String // OAuth 2.0 refresh token
-  expiresAt        String // Token expiration timestamp
-  username         String // Twitter handle (without @)
-  name             String // Display name
-  profileImageUrl  String? // Profile picture URL
-  verified         Boolean @default(false) // Twitter verification status
-  verifiedType     String? // Verification type (blue, government, etc.)
-  subscriptionType String  @default("None") // Twitter subscription type: Basic, Premium, PremiumPlus, None
-  followerCount    Int     @default(0) @map("followersCount")
-  followingCount   Int     @default(0)
-  createdAt        String?
-  slotConfig       String? // JSON string of slot configuration settings
+/// Stores notification records for users (social account activities roll up to users)
 
-  // User profile settings
-  email               String? @unique // User email address
-  emailVerified       Boolean @default(false) // Email verification status
-  walletAddress       String? @unique // Blockchain wallet address
-  timezone            String? @default("UTC") // User's preferred timezone
-  contentPreferences  Json? // Content preferences as JSON
-  onboardingCompleted Boolean @default(false) // Tracks onboarding completion
+//==============================================================================
+// NOTIFICATIONS (NEW SYSTEM)
+//==============================================================================
 
-  // Metadata Details
-  audienceDemography String[]
+/// Notification message content (shared by all recipients)
+model notification_messages {
+    id                   String                    @id @default(cuid())
+    type                 String
+    title                String
+    content              String
+    metadata             Json?
+    createdAt            DateTime                  @default(now())
+    expiresAt            DateTime?
+    // Context fields
+    teamId               String?
+    campaignId           String?
+    auctionId            String?
+    draftId              String?
+    slotId               String?
+    // Actor fields
+    actorUserId          String?
+    actorSocialAccountId String?
+    actorSocialAccount   social_accounts?          @relation("NotificationMessageActorSocialAccount", fields: [actorSocialAccountId], references: [id])
+    // Relationships
+    recipients           notification_recipients[]
 
-  // Relationships - user's content
-  draftThreads     draft_threads[] // User's draft thread posts
-  scheduledThreads scheduled_threads[] // User's scheduled thread posts
+    // Indexes for fast querying
+    @@index([type])
+    @@index([createdAt])
+    @@index([teamId])
+    @@index([campaignId])
+    @@index([auctionId])
+    @@index([draftId])
+    @@index([slotId])
+}
 
-  // Relationships - collaboration & sharing
-  sharedDraftComments      shared_draft_comments[] // Comments created by user
-  sharedDrafts             shared_drafts[] // Drafts shared by user
-  teamMemberships          team_members[] // Teams user belongs to
-  createdInvites           team_invites[]             @relation("inviteCreator") // Team invites created by user
-  acceptedInvites          team_invites[]             @relation("inviteAcceptor") // Team invites accepted by user
-  published_content        published_content[]
-  user_slots               user_slots[]
-  user_tags                user_tags[]
-  auctions                 auctions[]
-  bids                     bids[]
-  notification_preferences notification_preferences[]
-  notifications            notifications[]
+/// Join table for notification recipients (user, team, etc.)
+model notification_recipients {
+    id          String   @id @default(cuid())
+    messageId   String
+    userId      String? // For user notifications
+    teamId      String? // For team inboxes or future
+    isRead      Boolean  @default(false)
+    isPinned    Boolean  @default(false)
+    isImportant Boolean  @default(false)
+    deliveredAt DateTime @default(now())
 
-  createdSlots                 won_bids[]                     @relation("slotCreator")
-  boughtSlots                  won_bids[]                     @relation("slotBuyer")
-  campaign_applications        campaign_applications[]
-  engagement_metrics           engagement_metrics[]
-  ownedCampaigns               campaigns[]                    @relation("campaignOwner")
-  engagement_aggregations      engagement_aggregations[]
-  ownedCampaignSlots           won_campaign_bids[]            @relation("campaignSlotOwner")
-  creatorCampaignSlots         won_campaign_bids[]            @relation("campaignSlotCreator")
-  campaign_creators            campaign_creators[]            @relation("creatorProfile")
-  actorNotifications           notifications[]                @relation("notificationActor")
-  transactions                 transactions[]
-  subscriptions                subscriptions[]
-  subscription_usage           subscription_usage[]
-  payment_methods              payment_methods[]
-  financial_monthly_aggregates financial_monthly_aggregates[]
-  transaction_disputes         transaction_disputes[]
-  ownedTeam                    teams?                         @relation("teamOwner") // User's own team (team.id = user.userId)
+    // Relationships
+    message notification_messages @relation(fields: [messageId], references: [id], onDelete: Cascade)
+    user    users?                @relation(fields: [userId], references: [id], onDelete: Cascade)
+    team    teams?                @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+    @@index([userId])
+    @@index([teamId])
+    @@index([messageId])
 }
 
 //==============================================================================
-// CONTENT CREATION & MANAGEMENT
+// CONTENT MANAGEMENT
 //==============================================================================
 
-/// Stores draft tweets (single posts) with editing metadata
-model draft_tweets {
-  id            String @id // Unique identifier for draft tweet
-  content       String // Tweet text content
-  mediaMetadata Json? // JSON string of media info (images/videos)
-  createdAt     String // Creation timestamp
-  updatedAt     String // Last update timestamp
-  threadId      String // Parent thread ID if part of thread
-  position      Int    @default(0) // Position in thread (0-based)
+/// Content slots for scheduling posts
+model slots {
+    id                 String     @id @default(cuid())
+    teamId             String
+    day                String // Day of week or specific date
+    startTime          String // Time in 24h format
+    isRecurring        Boolean    @default(true)
+    specificDate       DateTime? // For one-off slots
+    status             SlotStatus @default(available)
+    expectedEngagement Float?
+    maxRevisions       Int        @default(3)
 
-  // Relationships - ownership & thread
-  thread draft_threads? @relation(fields: [threadId], references: [id], onDelete: Cascade)
+    // Optional categorization
+    tagId         String?
+    googleEventId String?
 
-  // New relationship field
-  engagement_metrics engagement_metrics[]
+    // Evergreen post configuration
+    slotBehavior    SlotBehavior @default(regular_only)
+    evergreenPoolId String?
 
-  // Indexes for query optimization
-  @@index([threadId]) // For retrieving thread's tweets
+    // Blockchain integration
+    blockchainSlotId String? @unique
+    auctionId        String?
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    team          teams            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+    tag           tags?            @relation(fields: [tagId], references: [id])
+    evergreenPool evergreen_pools? @relation(fields: [evergreenPoolId], references: [id])
+
+    drafts             drafts[]             @relation("DraftSlot")
+    teamDrafts         drafts[]             @relation("DraftTeamSlot")
+    auctions           auctions[]
+    won_auction_bids   won_auction_bids[]
+    shared_drafts      shared_drafts[]
+    engagement_metrics engagement_metrics[]
+    social_accounts    social_accounts?     @relation(fields: [social_accountsId], references: [id])
+    social_accountsId  String?
+
+    @@index([teamId])
+    @@index([day, startTime])
+    @@index([status])
+    @@index([evergreenPoolId])
+    @@map("slots")
 }
 
-/// Stores draft threads (multiple connected tweets) with metadata
-model draft_threads {
-  id           String      @id // Unique identifier for thread
-  tweetIds     String //  array of tweet IDs in thread
-  createdAt    String // Creation timestamp
-  updatedAt    String // Last update timestamp
-  status       DraftStatus
-  tags         Json? // JSON array of content tags/categories
-  checklist    Json? // JSON array of checklist items
-  slotId       String? // Optional reference to a user_slot
-  scheduledFor String? // ISO date string for auction start
-  campaignId   String? // Optional reference to a campaign
+/// Tags for categorizing content and slots
+model tags {
+    id     String @id @default(cuid())
+    teamId String
+    name   String
+    color  String
 
-  // Relationships - ownership & child tweets
-  userId String // Owner of this thread
-  user   user_tokens    @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  tweets draft_tweets[] // Individual tweets in this thread
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 
-  // Team collaboration fields
-  teamId String? // Team this thread belongs to (if any)
-  team   teams?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
+    // Relationships
+    team              teams            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+    slots             slots[]
+    social_accounts   social_accounts? @relation(fields: [social_accountsId], references: [id])
+    social_accountsId String?
+    draft_tags        draft_tags[]
 
-  // Approval workflow fields
-  approvalId      String? // Reference to content approval record
-  approvedAt      String? // Approval timestamp
-  rejectedAt      String? // Rejection timestamp
-  rejectionReason String? // Reason for rejection
-
-  // Slot relationship
-  slot user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
-
-  // Campaign relationship
-  campaign campaigns? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-
-  // New relationship field
-  scheduledThreads   scheduled_threads[]  @relation("DraftThreadToScheduled")
-  engagement_metrics engagement_metrics[]
-
-  // Indexes for query optimization
-  @@index([teamId]) // For retrieving team's thread drafts
-  @@index([userId]) // For retrieving user's threads
-  @@index([slotId]) // For retrieving threads associated with a slot
-  @@index([campaignId]) // For retrieving threads associated with a campaign
+    @@index([teamId])
+    @@map("tags")
 }
 
-/// Stores scheduled threads for future publication
-model scheduled_threads {
-  id           String         @id // Unique identifier for scheduled thread
-  tweetIds     String // JSON array of tweet IDs in thread
-  scheduledFor String // Publication date/time
-  status       ScheduleStatus
-  createdAt    String // Creation timestamp
-  error        String? // Error message if publication failed
-  slotId       String? // Optional reference to a user_slot
+model groups {
+    id      String @id @default(cuid())
+    ownerId String
+    name    String
 
-  // Relationships - ownership & child tweets
-  userId String // Owner of this scheduled thread
-  user   user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+    owner                      users                        @relation(fields: [ownerId], references: [id])
+    team_groups                team_groups[]
+    draft_groups               draft_groups_posts[]
+    evergreen_post_group_posts evergreen_post_group_posts[]
 
-  // Team field
-  teamId String? // Team that created this scheduled thread
-  team   teams?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
+    @@index([ownerId])
+    @@index([name])
+}
 
-  // New field to link to the original draft thread
-  sourceDraftId String?
-  sourceDraft   draft_threads? @relation("DraftThreadToScheduled", fields: [sourceDraftId], references: [id], onDelete: SetNull)
+//==============================================================================
+// EVERGREEN POSTS SYSTEM
+//==============================================================================
 
-  // Slot relationship
-  slot user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+/// Slot behavior for evergreen posts
+enum SlotBehavior {
+    regular_only
+    evergreen_only
+    regular_or_evergreen
+}
 
-  // Indexes for query optimization
-  @@index([userId]) // For retrieving user's scheduled threads
-  @@index([scheduledFor]) // For finding threads to publish
-  @@index([teamId]) // For team views
-  @@index([slotId]) // For retrieving threads associated with a slot
+/// Selection mode for evergreen pools
+enum EvergreenSelectionMode {
+    sequential
+    random
+    weighted
+    least_used
+}
+
+/// Evergreen content pools for automated posting
+model evergreen_pools {
+    id            String                 @id @default(cuid())
+    teamId        String
+    name          String
+    description   String?
+    selectionMode EvergreenSelectionMode @default(sequential)
+    isActive      Boolean                @default(true)
+
+    // Selection behavior
+    cooldownDays Int @default(30)
+    currentIndex Int @default(0)
+    totalUses    Int @default(0)
+
+    // Metadata
+    metadata Json?
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    team  teams             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+    posts evergreen_posts[]
+    slots slots[]
+
+    @@index([teamId])
+    @@index([isActive])
+    @@map("evergreen_pools")
+}
+
+/// Individual evergreen posts within pools
+model evergreen_posts {
+    id      String @id @default(cuid())
+    poolId  String
+    draftId String
+
+    // Ordering and selection
+    position Int     @default(0)
+    weight   Int     @default(1) // For weighted selection
+    isActive Boolean @default(true)
+
+    // Usage tracking
+    timesUsed  Int       @default(0)
+    lastUsedAt DateTime?
+
+    // Metadata
+    metadata Json?
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    pool                           evergreen_pools                  @relation(fields: [poolId], references: [id], onDelete: Cascade)
+    draft                          drafts                           @relation(fields: [draftId], references: [id])
+    evergreen_post_team_posts      evergreen_post_team_posts[]
+    evergreen_post_group_posts     evergreen_post_group_posts[]
+    staggered_evergreen_team_posts staggered_evergreen_team_posts[]
+
+    @@unique([poolId, draftId])
+    @@index([poolId])
+    @@index([poolId, position])
+    @@index([isActive])
+    @@index([weight])
+    @@index([timesUsed])
+    @@index([lastUsedAt])
+    @@map("evergreen_posts")
+}
+
+model evergreen_post_team_posts {
+    evergreenPostId String
+    teamId          String
+    evergreen_post  evergreen_posts @relation(fields: [evergreenPostId], references: [id])
+    team            teams           @relation(fields: [teamId], references: [id])
+
+    scheduledFor DateTime?
+    status       DraftStatus?
+    publishedAt  DateTime?
+
+    @@id([evergreenPostId, teamId])
+}
+
+model evergreen_post_group_posts {
+    evergreenPostId String
+    groupId         String
+    evergreen_post  evergreen_posts @relation(fields: [evergreenPostId], references: [id])
+    group           groups          @relation(fields: [groupId], references: [id])
+
+    @@id([evergreenPostId, groupId])
+}
+
+//==============================================================================
+// DRAFT CONTENT SYSTEM
+//==============================================================================
+
+/// Draft content
+model drafts {
+    id              String @id @default(cuid())
+    socialAccountId String
+    content         Json // Array of posts/tweets in the thread
+
+    // Collaboration Tags
+    slotId     String?
+    campaignId String?
+    teamId     String?
+    teamSlotId String?
+
+    // Deletion
+    deletedAt DateTime?
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    slot          slots?          @relation("DraftSlot", fields: [slotId], references: [id])
+    teamSlot      slots?          @relation("DraftTeamSlot", fields: [teamSlotId], references: [id])
+    campaign      campaigns?      @relation(fields: [campaignId], references: [id])
+    team          teams?          @relation(fields: [teamId], references: [id])
+
+    shared_drafts      shared_drafts[]
+    engagement_metrics engagement_metrics[]
+    evergreen_post     evergreen_posts[]
+    staggered_posts    staggered_posts[]
+    retweets           retweets[]
+    draft_tags         draft_tags[]
+    draft_team_posts   draft_team_posts[]
+    draft_groups       draft_groups_posts[]
+
+    @@unique([campaignId, teamId])
+    @@unique([slotId, teamId])
+    @@index([socialAccountId])
+    @@index([slotId])
+    @@index([campaignId])
+    @@index([teamId])
+    @@map("drafts")
+}
+
+model draft_tags {
+    draftId String
+    tagId   String
+    draft   drafts @relation(fields: [draftId], references: [id])
+    tag     tags   @relation(fields: [tagId], references: [id])
+
+    @@id([draftId, tagId])
+}
+
+model draft_team_posts {
+    draftId String
+    teamId  String
+    draft   drafts @relation(fields: [draftId], references: [id])
+    team    teams  @relation(fields: [teamId], references: [id])
+
+    status DraftStatus @default(draft)
+
+    // Approval workflow
+    requiresApproval Boolean            @default(false)
+    approvalId       String?
+    content_approval content_approvals? @relation("ContentApproval", fields: [approvalId], references: [id])
+
+    // Metadata
+    metadata Json? // { checklist: [], tags: String[], ... }
+
+    // Scheduling
+    scheduledFor  DateTime?
+    scheduledAt   DateTime?
+    scheduleError Json? // an array of { error: string, timestamp: DateTime }
+
+    // Publishing
+    publishedAt     DateTime?
+    platformPostIds Json? // Array of platform-specific post IDs
+    publishError    Json? // an array of { error: string, timestamp: DateTime }
+
+    // Staggered posting
+
+    staggered_post staggered_posts[]
+
+    // Cancelling
+    cancelledAt DateTime?
+
+    createdAt DateTime   @default(now())
+    updatedAt DateTime   @updatedAt
+    retweets  retweets[]
+
+    @@id([draftId, teamId]) // <-- updated primary key
+    @@unique([approvalId])
+    @@index([publishedAt])
+    @@index([cancelledAt])
+    @@index([scheduledFor])
+    @@index([status])
+}
+
+model draft_groups_posts {
+    draftId String
+    groupId String
+    draft   drafts @relation(fields: [draftId], references: [id])
+    group   groups @relation(fields: [groupId], references: [id])
+
+    @@id([draftId, groupId])
+    @@map("draft_groups")
+}
+
+//==============================================================================
+// STAGGERED POSTING SYSTEM
+//==============================================================================
+
+/// Status of individual staggered posts
+enum StaggeredPostStatus {
+    pending // Waiting to be scheduled
+    scheduled // Scheduled for publishing
+    publishing // Currently being published
+    published // Successfully published
+    failed // Failed to publish
+    cancelled // Cancelled by user
+    skipped // Skipped due to previous failure
+}
+
+/// Individual posts within a staggered thread
+model staggered_posts {
+    id               String  @id @default(cuid())
+    teamDraftDraftId String?
+    teamDraftTeamId  String?
+    postIndex        Int
+
+    scheduledFor   DateTime
+    status         StaggeredPostStatus
+    publishedAt    DateTime?
+    platformPostId String?
+    replyToPostId  String?
+    error          String?
+    retryCount     Int?
+    metadata       Json?
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // relationships
+    drafts           drafts[]
+    draft_team_posts draft_team_posts? @relation(fields: [teamDraftDraftId, teamDraftTeamId], references: [draftId, teamId], onDelete: SetNull)
+
+    staggered_evergreen_team_posts staggered_evergreen_team_posts[]
+
+    @@unique([teamDraftDraftId, teamDraftTeamId, postIndex, createdAt]) // Ensure unique position per thread
+    @@map("staggered_posts")
+}
+
+model staggered_evergreen_team_posts {
+    staggeredPostId String
+    evergreenPostId String
+    staggered_post  staggered_posts @relation(fields: [staggeredPostId], references: [id])
+    evergreen_post  evergreen_posts @relation(fields: [evergreenPostId], references: [id])
+    teamId          String
+    team            teams           @relation(fields: [teamId], references: [id])
+
+    scheduledFor   DateTime?
+    status         StaggeredPostStatus?
+    publishedAt    DateTime?
+    platformPostId String?
+    replyToPostId  String?
+    error          String?
+    retryCount     Int?
+    metadata       Json?
+
+    @@id([staggeredPostId, evergreenPostId, teamId])
+}
+
+//==============================================================================
+// RETWEETING SYSTEM
+//==============================================================================    
+
+model retweets {
+    id              String           @id @default(cuid())
+    draftId         String
+    teamId          String
+    draft_team_post draft_team_posts @relation(fields: [draftId, teamId], references: [draftId, teamId], onDelete: Cascade)
+
+    scheduledFor DateTime?
+    executedAt   DateTime?
+    status       RetweetStatus?
+    error        String?
+    metadata     Json?
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+    drafts    drafts?  @relation(fields: [draftsId], references: [id])
+    draftsId  String?
+
+    @@index([draftId, teamId])
+}
+
+enum RetweetStatus {
+    scheduled
+    completed
+    failed
+    cancelled
 }
 
 //==============================================================================
 // COLLABORATION & SHARING
 //==============================================================================
 
-/// Stores drafts shared for feedback/review
-model shared_drafts {
-  id         String  @id // Unique identifier for shared draft
-  draftId    String // ID of the shared draft tweet/thread
-  createdAt  String // Creation timestamp
-  expiresAt  String // Expiration timestamp
-  canComment Boolean @default(false) // Whether comments are allowed
-
-  status     DraftStatus @default(draft)
-  // LOL
-  slotId     String? // Optional reference to a user_slot
-  campaignId String? // Optional reference to a campaign
-
-  teamId String? // Team that created this shared draft (if any)
-
-  // Access & authentication
-  accessToken String          @unique // Unique token for accessing shared draft
-  shareState  DraftShareState @default(active)
-
-  // Author information
-  creatorId        String // User who created the shared draft
-  authorName       String // Display name of creator
-  authorHandle     String // Twitter handle of creator
-  authorProfileUrl String? // Profile picture URL of creator
-
-  // Relationships
-  comments shared_draft_comments[] // Comments on this shared draft
-  creator  user_tokens             @relation(fields: [creatorId], references: [userId], onDelete: Cascade)
-  won_bids won_bids?
-
-  // Add these two relationship fields:
-  slot     user_slots? @relation(fields: [slotId], references: [id], onDelete: SetNull)
-  campaign campaigns?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-  team     teams?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
-
-  campaignSlot won_campaign_bids?
-
-  // Indexes for query optimization
-  @@index([teamId]) // For retrieving team's shared drafts  @@index([draftId]) // For retrieving shared draft info
-  @@index([accessToken]) // For accessing via token
-  @@index([creatorId]) // For retrieving user's shared drafts
-  @@index([slotId]) // For retrieving shared drafts associated with a slot
-  @@index([campaignId]) // For retrieving shared drafts associated with a campaign
-}
-
-/// Stores comments on shared drafts
-model shared_draft_comments {
-  id            String  @id // Unique identifier for comment
-  sharedDraftId String // ID of the shared draft
-  content       String // Comment text content
-  authorId      String? // User ID of commenter (null if anonymous)
-  authorName    String // Display name of commenter
-  createdAt     String // Creation timestamp
-  position      Int? // Position in thread (for thread comments)
-  metadata      String  @default("{}") // JSON with highlight ranges, etc.
-
-  // New field for parent comment (nullable, only root has null)
-  parentCommentId String? @unique // Only one reply per comment
-
-  // Resolution tracking
-  resolved   Boolean @default(false) // Whether comment has been resolved
-  resolvedAt String? // Resolution timestamp
-  resolvedBy String? // User ID who resolved the comment
-
-  // Relationships
-  author        user_tokens?           @relation(fields: [authorId], references: [userId], onDelete: SetNull)
-  sharedDraft   shared_drafts          @relation(fields: [sharedDraftId], references: [id], onDelete: Cascade)
-  parentComment shared_draft_comments? @relation("CommentReply", fields: [parentCommentId], references: [id], onDelete: SetNull)
-  reply         shared_draft_comments? @relation("CommentReply")
-
-  // Indexes for query optimization
-  @@index([resolved]) // For filtering by resolution status
-  @@index([authorId]) // For retrieving user's comments
-  @@index([sharedDraftId]) // For retrieving comments on a shared draft
-  @@index([parentCommentId]) // For retrieving replies
-}
-
-//==============================================================================
-// APPROVAL WORKFLOW
-//==============================================================================
-
-/// Stores content approval records for team workflows
+/// Content approval workflow for team content moderation
 model content_approvals {
-  id                   String      @id // Unique identifier for approval record
-  contentId            String // ID of the content being approved
-  blockchainId         String // On-chain content identifier (hash)
-  submittedAt          String // Submission timestamp
-  status               DraftStatus
-  requiredApprovals    Int         @default(1) // Number of approvals required
-  currentApprovals     Int // Current approval count
-  approvers            String? // JSON array of approver IDs
-  rejectionReason      String? // Reason for rejection
-  transactionSignature String? // Blockchain transaction signature
+    id              String @id @default(cuid())
+    socialAccountId String // Social account that submitted content  
+    draftId         String // ID of the draft being approved
+    teamId          String // Team requiring approval
 
-  // Indexes for query optimization
-  @@index([contentId]) // For retrieving approval records by content
-  @@index([blockchainId]) // For blockchain verification
+    // Approval configuration
+    requiredApprovals Int @default(1) // Number of approvals required
+    currentApprovals  Int @default(0) // Current approval count
+
+    // Status and workflow
+    status      DraftStatus @default(pending_approval)
+    submittedAt DateTime    @default(now()) // Submission timestamp
+    approvedAt  DateTime? // Final approval timestamp
+    rejections  Json? // Array of { rejectedAt, rejectionReason, rejectedBy }
+
+    // Approvers tracking
+    approvers Json? // Array of {social account IDs who approved, approval timestamp}
+
+    // Content delivery
+    sharedDraftId String?   @unique // Reference to shared draft for collaboration
+    isSubmitted   Boolean   @default(false)
+    deliveredAt   DateTime?
+    revisionsUsed Int       @default(0) // Number of revisions already used
+
+    // Payments
+    agreedBaseFee   Float?         @default(0)
+    paymentStatus   PaymentStatus? @default(pending)
+    paymentType     PaymentType?   @default(campaign_base)
+    contractAddress String? // On-chain contract
+    escrowReleased  Boolean?       @default(false)
+
+    // Blockchain/audit trail
+    blockchainId         String? // On-chain content identifier (hash)
+    transactionSignature String? // Blockchain transaction signature
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    socialAccount       social_accounts        @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    team                teams                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+    draft_team_post     draft_team_posts?      @relation("ContentApproval")
+    wonAuctionBid       won_auction_bids?
+    campaignParticipant campaign_participants?
+
+    @@index([socialAccountId])
+    @@index([teamId, status])
+    @@index([draftId])
+    @@index([status])
+    @@index([blockchainId]) // For blockchain verification
+    @@map("content_approvals")
+}
+
+/// Shared drafts for feedback
+model shared_drafts {
+    id              String  @id @default(cuid())
+    socialAccountId String
+    draftId         String
+    slotId          String?
+    campaignId      String?
+    accessToken     String  @unique
+
+    creatorTeamId String?
+    winnerTeamId  String?
+
+    // Enhanced sharing configuration
+    shareType   ShareType   @default(external)
+    accessLevel AccessLevel @default(view)
+
+    // Privacy and security controls
+    requiresAuth           Boolean @default(false)
+    allowAnonymousComments Boolean @default(true)
+    sessionTimeoutMinutes  Int? // Session timeout in minutes
+    maxViews               Int? // Maximum number of views allowed
+    currentViews           Int     @default(0)
+
+    // Team-specific restrictions
+    restrictedToTeamId String? // If set, only team members can access
+    requiredTeamRole   TeamRole? // Minimum team role required
+    allowedMemberIds   Json? // Array of specific social account IDs allowed
+
+    // Audit and tracking
+    trackViews         Boolean @default(true)
+    logAccess          Boolean @default(false)
+    preventScreenshots Boolean @default(false)
+
+    // Watermark settings
+    watermarkEnabled Boolean @default(false)
+    watermarkText    String?
+    watermarkOpacity Float?  @default(0.3)
+
+    // Legacy fields (keeping for backward compatibility)
+    canComment Boolean          @default(true)
+    status     DraftShareStatus @default(active)
+    expiresAt  DateTime?
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    socialAccount           social_accounts        @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    draft                   drafts                 @relation(fields: [draftId], references: [id], onDelete: Cascade)
+    slot                    slots?                 @relation(fields: [slotId], references: [id])
+    restrictedTeam          teams?                 @relation("RestrictedShares", fields: [restrictedToTeamId], references: [id])
+    comments                draft_comments[]
+    accessLogs              draft_access_logs[]
+    teams                   teams?                 @relation(fields: [teamsId], references: [id])
+    teamsId                 String?
+    won_auction_bids        won_auction_bids?
+    won_campaign_bidsId     String?
+    campaign_participants   campaign_participants? @relation(fields: [campaign_participantsId], references: [id])
+    campaign_participantsId String?
+
+    @@index([accessToken])
+    @@index([socialAccountId])
+    @@index([shareType])
+    @@index([restrictedToTeamId])
+    @@index([expiresAt])
+    @@map("shared_drafts")
+}
+
+/// Access logs for shared drafts (for audit and analytics)
+model draft_access_logs {
+    id              String   @id @default(cuid())
+    sharedDraftId   String
+    socialAccountId String? // Null for anonymous access
+    ipAddress       String?
+    userAgent       String?
+    accessType      String // "view", "comment", "edit", "download"
+    metadata        Json? // Additional context data
+    accessedAt      DateTime @default(now())
+
+    // Relationships
+    sharedDraft   shared_drafts    @relation(fields: [sharedDraftId], references: [id], onDelete: Cascade)
+    socialAccount social_accounts? @relation(fields: [socialAccountId], references: [id])
+
+    @@index([sharedDraftId])
+    @@index([socialAccountId])
+    @@index([accessedAt])
+    @@index([ipAddress])
+    @@map("draft_access_logs")
+}
+
+/// Comments on shared drafts
+model draft_comments {
+    id              String  @id @default(cuid())
+    sharedDraftId   String
+    socialAccountId String?
+    content         String
+    authorName      String // Display name (can be anonymous)
+    position        Int? // Position in content for targeted feedback
+    metadata        Json? // Highlight ranges, etc.
+
+    // Threading
+    parentCommentId String?
+
+    // Resolution
+    resolved   Boolean   @default(false)
+    resolvedAt DateTime?
+    resolvedBy String? // Social account ID
+
+    createdAt DateTime @default(now())
+
+    // Relationships
+    sharedDraft   shared_drafts    @relation(fields: [sharedDraftId], references: [id], onDelete: Cascade)
+    socialAccount social_accounts? @relation(fields: [socialAccountId], references: [id])
+    parentComment draft_comments?  @relation("CommentThread", fields: [parentCommentId], references: [id])
+    replies       draft_comments[] @relation("CommentThread")
+
+    @@index([sharedDraftId])
+    @@index([socialAccountId])
+    @@index([parentCommentId])
+    @@map("draft_comments")
 }
 
 //==============================================================================
 // TEAM COLLABORATION
 //==============================================================================
 
-/// Stores team information
+/// Teams for collaborative content creation
 model teams {
-  id        String @id // Unique identifier for team
-  name      String // Team display name
-  createdAt String // Creation timestamp
-  updatedAt String // Last update timestamp
+    id                   String @id @default(cuid())
+    name                 String
+    ownerSocialAccountId String
 
-  // Relationships - members & content
-  members                      team_members[] // Team members
-  invites                      team_invites[] // Pending team invitations
-  owner                        user_tokens?                   @relation("teamOwner", fields: [id], references: [userId]) // Team owner (team.id = user.userId)
-  draft_threads                draft_threads[] // Team's draft threads
-  scheduled_threads            scheduled_threads[] // Team's scheduled threads
-  published_content            published_content[]
-  campaigns                    campaigns[]
-  notifications                notifications[]
-  engagement_aggregations      engagement_aggregations[]
-  shared_drafts                shared_drafts[]
-  transactions                 transactions[]
-  financial_monthly_aggregates financial_monthly_aggregates[]
+    //  Preferences
+    slotConfig Json? // JSON string of slot configuration settings
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    owner             social_accounts     @relation(fields: [ownerSocialAccountId], references: [id], onDelete: Cascade)
+    members           team_members[]
+    invites           team_invites[]
+    drafts            drafts[]
+    content_approvals content_approvals[]
+    usage_tracking    usage_tracking[]
+    error_logs        error_logs[]
+    audit_logs        audit_logs[]
+    slots             slots[]
+    tags              tags[]
+    restricted_shares shared_drafts[]     @relation("RestrictedShares")
+
+    // Auctions  participation
+    auctions auctions[] @relation("AuctionCreator")
+
+    auction_bids          auction_bids[]
+    won_auction_slots     won_auction_bids[] @relation("AuctionSlotWinner")
+    created_auction_slots won_auction_bids[] @relation("AuctionSlotCreator")
+
+    // Campaign  participation
+    owned_campaigns         campaigns[]             @relation("CampaignOwner")
+    campaign_applications   campaign_applications[]
+    campaign_participations campaign_participants[]
+
+    // Campaign bidding relationships
+    shared_drafts    shared_drafts[]
+    evergreen_pools  evergreen_pools[]
+    draft_team_posts draft_team_posts[]
+
+    // New notifications system (recipients)
+    notification_recipients notification_recipients[]
+
+    team_groups                    team_groups[]
+    evergreen_post_team_posts      evergreen_post_team_posts[]
+    staggered_evergreen_team_posts staggered_evergreen_team_posts[]
+    engagement_aggregations        engagement_aggregations[]
+
+    @@index([ownerSocialAccountId])
+    @@map("teams")
 }
 
-/// Stores team membership information
+model team_groups {
+    teamId  String
+    groupId String
+    team    teams  @relation(fields: [teamId], references: [id])
+    group   groups @relation(fields: [groupId], references: [id])
+
+    @@id([teamId, groupId])
+}
+
+/// Team memberships
 model team_members {
-  id       String   @id // Unique identifier for membership record
-  teamId   String // Team ID
-  userId   String // User ID
-  role     TeamRole
-  joinedAt String // Join timestamp
+    id              String   @id @default(cuid())
+    teamId          String
+    socialAccountId String
+    role            TeamRole
+    joinedAt        DateTime @default(now())
 
-  // Relationships
-  team teams       @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+    // RBAC Enhancements - Quick Wins
+    // Custom permissions override (JSON object with permission flags)
+    // Example: {"can_approve_content": true, "can_view_billing": false, "can_manage_campaigns": true}
+    customPermissions Json?
 
-  // Constraints & indexes
-  @@unique([teamId, userId]) // Ensures unique membership
-  @@index([teamId]) // For retrieving team members
-  @@index([userId]) // For retrieving user's teams
+    // Resource-specific access restrictions (as JSON arrays)
+    restrictedToCampaigns    Json? // Campaign IDs this member can access: ["camp1", "camp2"] (null = all)
+    restrictedToAccounts     Json? // Social account IDs this member can manage: ["acc1", "acc2"] (null = all)
+    restrictedToContentTypes Json? // Content types: ["draft", "scheduled", "published"] (null = all)
+
+    // Access level modifiers
+    canViewAnalytics   Boolean @default(true) // Can view engagement metrics and reports
+    canApproveContent  Boolean @default(false) // Can approve content in approval workflow
+    canManageBilling   Boolean @default(false) // Can access billing and subscription info
+    canInviteMembers   Boolean @default(false) // Can send team invitations
+    canManageCampaigns Boolean @default(false) // Can create/edit campaigns
+    canScheduleContent Boolean @default(true) // Can schedule posts
+    canPublishDirectly Boolean @default(false) // Can publish without approval
+    maxDraftsPerDay    Int? // Daily draft creation limit (null = unlimited)
+
+    // Audit trail
+    invitedBy        String? // Social account ID who invited this member
+    lastActiveAt     DateTime? // Last time member performed an action
+    permissionsSetBy String? // Social account ID who set custom permissions
+    permissionsSetAt DateTime? // When custom permissions were last updated
+
+    // Relationships
+    team          teams           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+
+    @@unique([teamId, socialAccountId])
+    @@index([teamId])
+    @@index([socialAccountId])
+    @@index([role])
+    @@index([canApproveContent]) // For finding approvers
+    @@index([canManageCampaigns]) // For finding campaign managers
+    @@map("team_members")
 }
 
-/// Stores team invitations
+/// Team invitations
 model team_invites {
-  id        String           @id // Unique identifier for invitation
-  teamId    String // Team ID
-  email     String // Invitee's email address
-  role      TeamRole
-  token     String           @unique // Unique invitation token
-  status    TeamInviteStatus
-  createdAt String // Creation timestamp
-  expiresAt String // Expiration timestamp
+    id                       String           @id @default(cuid())
+    teamId                   String
+    createdBySocialAccountId String
+    targetEmail              String? // Email for new users
+    targetSocialAccountId    String? // Existing social account
+    targetProvider           String? // Platform (twitter, linkedIn, etc.)
+    targetUsername           String? // Platform username/handle
+    role                     TeamRole
+    token                    String           @unique
+    status                   TeamInviteStatus @default(pending)
 
-  // Creator & acceptor
-  createdBy  String // User ID who created the invite
-  acceptedAt String? // Acceptance timestamp
-  acceptedBy String? // User ID who accepted the invite
+    createdAt  DateTime  @default(now())
+    expiresAt  DateTime
+    acceptedAt DateTime?
 
-  // Relationships
-  team     teams        @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  creator  user_tokens  @relation(name: "inviteCreator", fields: [createdBy], references: [userId], onDelete: Cascade)
-  acceptor user_tokens? @relation(name: "inviteAcceptor", fields: [acceptedBy], references: [userId], onDelete: SetNull)
+    // Relationships 
+    team                teams            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+    createdBy           social_accounts  @relation("InviteCreator", fields: [createdBySocialAccountId], references: [id])
+    targetSocialAccount social_accounts? @relation("InviteTarget", fields: [targetSocialAccountId], references: [id])
 
-  // Indexes for query optimization
-  @@index([teamId]) // For retrieving team's invites
-  @@index([email]) // For checking existing invites by email
-  @@index([token]) // For retrieving invite by token
-  @@index([status]) // For filtering by status
-  @@index([createdBy]) // For retrieving invites created by user
+    @@index([teamId])
+    @@index([token])
+    @@index([targetEmail])
+    @@index([targetSocialAccountId])
+    @@map("team_invites")
 }
 
-/// Stores records of successfully published content to Twitter
-model published_content {
-  id              String        @id // Unique identifier
-  sourceId        String // Original draft tweet/thread ID
-  publishedAt     String // Publication timestamp (ISO format)
-  twitterIds      String // JSON array of Twitter post IDs
-  transactionHash String? // Blockchain verification hash (if available)
-  status          PublishStatus
-  slotId          String? // Optional reference to a user_slot
+//==============================================================================
+// CAMPAIGNS
+//==============================================================================
 
-  // Relationships - ownership & team
-  userId String // Creator of the content
-  user   user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  teamId String? // Team ID (if posted as part of a team)
-  team   teams?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
-
-  // Slot relationship
-  slot               user_slots?          @relation(fields: [slotId], references: [id], onDelete: SetNull)
-  engagement_metrics engagement_metrics[]
-
-  // Indexes for query optimization
-  @@index([userId]) // For retrieving user's published content
-  @@index([sourceId]) // For lookups by original draft ID
-  @@index([teamId]) // For team content reports
-  @@index([transactionHash]) // For blockchain verification lookups
-  @@index([slotId]) // For retrieving content associated with a slot
-}
-
-/// Stores user slot information for scheduling
-model user_slots {
-  id                 String     @id // Unique identifier
-  userId             String // User who owns this slot
-  day                String // Day of week: Sunday, Monday, etc.
-  startTime          String // Time in 24h format: "09:00", "14:30", etc.
-  tag                String? // Tag ID if assigned
-  isRecurring        Boolean    @default(true) // Whether slot repeats weekly
-  specificDate       String? // ISO date string for one-off slots
-  status             SlotStatus @default(available)
-  auctionId          String? // Blockchain auction ID when applicable
-  blockchainSlotId   String?    @unique // Reference to blockchain content slot if created
-  expectedEngagement Float? // Expected engagement rate for this slot
-  maxRevisions       Int        @default(3) // Maximum number of revisions allowed
-  createdAt          String // Creation timestamp
-  updatedAt          String // Last update timestamp
-
-  // Relationships
-  user              user_tokens          @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  auctions          auctions[]
-  won_bids          won_bids[]
-  draft_threads     draft_threads[] // New relationship to threads
-  scheduled_threads scheduled_threads[] // Updated relationship to include scheduled threads
-  published_content published_content[]
-  engagementMetrics engagement_metrics[]
-  shared_drafts     shared_drafts[]
-
-  // Indexes for query optimization
-  @@index([userId])
-  @@index([day])
-  @@index([isRecurring])
-  @@index([status])
-}
-
-/// Stores user-defined tags for categorizing slots
-model user_tags {
-  id        String @id // Unique identifier
-  userId    String // User who owns this tag
-  name      String // Display name for tag
-  color     String // Color code (hex) for tag
-  createdAt String // Creation timestamp
-  updatedAt String // Last update timestamp
-
-  // Relationships
-  user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
-
-  // Indexes for query optimization
-  @@index([userId])
-}
-
-// Auctions model for content slot auctions
-model auctions {
-  id              String        @id // Blockchain auction ID
-  userId          String // Creator who owns this auction
-  slotId          String // Reference to the slot being auctioned
-  title           String // Auction title
-  description     String // Auction description
-  category        String // Content category
-  basePrice       Float // Base price in USD
-  startsAt        String // ISO date string for auction start
-  endsAt          String? // ISO date string for auction end
-  duration        Float // Duration in hours
-  visibility      String // public or invite
-  nftRequired     Boolean       @default(false) // Whether NFT is required to bid
-  nftCollectionId String? // Blockchain NFT collection ID if required
-  maxRevisions    Int // Maximum number of content revisions
-  highestBid      Float? // Current highest bid amount
-  highestBidderId String? // User ID of highest bidder
-  status          AuctionStatus @default(inactive)
-  blockchainTxId  String? // Blockchain transaction ID for this auction
-  escrowAccount   String? // Escrow account for handling payments
-  createdAt       String // Creation timestamp
-  updatedAt       String // Last update timestamp
-
-  // Relationships
-  user          user_tokens     @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  slot          user_slots      @relation(fields: [slotId], references: [id], onDelete: Cascade)
-  bids          bids[]
-  notifications notifications[]
-  won_bids      won_bids[]
-
-  // Indexes for query optimization
-  @@index([userId])
-  @@index([slotId])
-  @@index([status])
-}
-
-// Bids model to track auction bids
-model bids {
-  id             String    @id // Blockchain bid ID
-  auctionId      String // Reference to the auction
-  userId         String // User who placed the bid
-  amount         Float // Bid amount in USD
-  blockchainTxId String? // Blockchain transaction ID for this bid
-  status         BidStatus // Status: active, outbid, refunded, won
-  createdAt      String // Creation timestamp
-  updatedAt      String // Last update timestamp
-
-  // Relationships 
-  user          user_tokens     @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  auction       auctions        @relation(fields: [auctionId], references: [id], onDelete: Cascade)
-  notifications notifications[]
-  won_bids      won_bids?
-
-  // Indexes for query optimization
-  @@index([userId])
-  @@index([auctionId])
-  @@index([status])
-}
-
-/// Stores campaign information for creator collaborations
+/// Brand campaigns for creator collaborations
 model campaigns {
-  id                     String       @id // Unique identifier (matches campaignId used on-chain)
-  ownerId                String // Twitter ID of the brand/campaign creator @map("twitterId")
-  name                   String // Campaign name
-  description            String // Campaign description
-  contentGuidelines      String? // Additional content guidelines
-  budget                 Float // Total campaign budget in USDC
-  spent                  Float        @default(0) // Total campaign budget in USDC
-  startDate              String // Start date in ISO format
-  endDate                String // End date in ISO format
-  applicationStartDate   String // When applications can begin (ISO format)
-  applicationEndDate     String // When applications must end (ISO format)
-  tags                   String? // JSON array of campaign tags
-  campaignType           CampaignType // "open" or "approval" or "bounty"
-  maxCreators            Int? // Maximum number of creators allowed
-  maxSubmissions         Int // Maximum number of submissions campaign owner can review
-  baseFee                Float // Base payment per creator
-  enablePerformanceBonus Boolean      @default(false) // Whether performance bonuses are enabled
-  engagementMetrics      String? // JSON string of engagement metrics configuration
+    id                String  @id @default(cuid())
+    ownerTeamId       String
+    name              String
+    description       String
+    contentGuidelines String?
+    budget            Float
+    spent             Float   @default(0)
 
-  // Prize structure for bounty campaigns
-  prizes String? // JSON string of prize array for bounty campaigns
+    // Dates
+    startDate            DateTime
+    endDate              DateTime
+    applicationStartDate DateTime
+    applicationEndDate   DateTime
 
-  // Targeting criteria
-  minFollowers      Int // Minimum follower count required
-  audienceType      String? // Target audience type
-  preferredTimezone String? // Preferred creator timezone
-  creatorCategories String? // JSON array of creator categories
-  verifiedOnly      Boolean @default(false) // Whether only verified creators can apply
+    // Campaign settings
+    campaignType           CampaignType
+    maxCreators            Int?
+    maxSubmissions         Int
+    baseFee                Float
+    enablePerformanceBonus Boolean      @default(false)
 
-  // Terms and conditions
-  exclusivity          Boolean @default(false) // Whether exclusivity period is required
-  exclusivityDays      Int? // Exclusivity period in days
-  contentApproval      Boolean @default(true) // Whether content requires pre-approval
-  maxRevisions         Int     @default(0) // Maximum number of revisions allowed
-  requireProof         Boolean @default(true) // Whether performance proof is required
-  restrictContentTypes Boolean @default(false) // Whether content types are restricted
-  allowedContentTypes  String? // JSON array of allowed content types
+    // Requirements
+    minFollowers    Int
+    verifiedOnly    Boolean @default(false)
+    contentApproval Boolean @default(true)
+    maxRevisions    Int     @default(3)
 
-  // Blockchain data
-  blockchainCampaignId String? // On-chain campaign identifier
-  configHash           String // Hash of campaign configuration stored on-chain
+    // Metadata
+    metadata Json // (Tags, targetAudience, preferredTimezones )
+    prizes   Json? // Prize structure for 
 
-  // Status and timestamps
-  status    CampaignStatus @default(draft)
-  createdAt String // Creation timestamp
-  updatedAt String // Last update timestamp
+    // Terms and conditions
+    exclusivityDays      Int? // Exclusivity period in days
+    restrictContentTypes String[] // Restricted Content types
 
-  // for cron jobs
-  hasPendingNotifications Boolean @default(false)
-  pendingUpdateFields     String? //-- JSON string of updated field names
-  reminderSent            Boolean @default(false)
+    // Blockchain
+    blockchainCampaignId String?
+    configHash           String?
 
-  // Relationships - owner & applicants/content
-  owner            user_tokens             @relation("campaignOwner", fields: [ownerId], references: [userId], onDelete: Cascade)
-  applications     campaign_applications[] // Applications to this campaign
-  approvedCreators campaign_creators[] // Approved creators for this campaign
-  draft_threads    draft_threads[] // Draft threads associated with this campaign
+    // Status
+    status CampaignStatus @default(draft)
 
-  // Relationships - team (optional)
-  teamId                  String?
-  team                    teams?                    @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  notifications           notifications[]
-  engagement_metrics      engagement_metrics[]
-  shared_drafts           shared_drafts[]
-  engagement_aggregations engagement_aggregations[]
-  campaignSlots           won_campaign_bids[]
-  transactions            transactions[]
+    // for cron jobs
+    hasPendingNotifications Boolean @default(false)
+    pendingUpdateFields     Json? //-- JSON string of updated field names
+    reminderSent            Boolean @default(false)
 
-  @@index([ownerId])
-  @@index([status])
-  @@index([teamId])
-  @@index([blockchainCampaignId])
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    owner                   teams                     @relation("CampaignOwner", fields: [ownerTeamId], references: [id], onDelete: Cascade)
+    applications            campaign_applications[]
+    participants            campaign_participants[]
+    drafts                  drafts[]
+    engagement_metrics      engagement_metrics[]
+    engagement_aggregations engagement_aggregations[]
+    audit_logs              audit_logs[]
+
+    @@index([ownerTeamId])
+    @@index([status])
+    @@index([startDate, endDate])
+    @@map("campaigns")
 }
 
-/// Stores creator applications to campaigns
+/// Campaign applications
 model campaign_applications {
-  id              String                    @id
-  campaignId      String
-  applicantId     String // Twitter ID of the creator
-  status          CampaignApplicationStatus @default(pending) // Status: pending, approved, rejected
-  pitch           String? // Creator's pitch for the campaign
-  mediaLinks      String? // JSON array of portfolio links
-  engagementStats String? // id  of engagement statistics
-  createdAt       String
-  updatedAt       String
-  reviewedAt      String?
-  rejectionReason String? // Reason if rejected (you display this in UI)
+    id              String                    @id @default(cuid())
+    campaignId      String
+    socialAccountId String
+    teamId          String
+    status          CampaignApplicationStatus @default(pending)
+    pitch           String?
+    portfolioLinks  Json? // Array of links
+    engagementStats Json? // Recent engagement data
 
-  // Relationships
-  campaign campaigns @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+    createdAt       DateTime  @default(now())
+    reviewedAt      DateTime?
+    rejectionReason String?
 
-  engagementMetrics       engagement_metrics[]
-  engagement_aggregations engagement_aggregations[]
+    // Relationships
+    campaign      campaigns       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    team          teams           @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
-  applicant user_tokens        @relation(fields: [applicantId], references: [userId], onDelete: Cascade)
-  wonSlot   won_campaign_bids?
-
-  @@index([campaignId])
-  @@index([applicantId])
-  @@index([status])
+    @@unique([campaignId, teamId])
+    @@index([campaignId])
+    @@index([teamId])
+    @@index([status])
+    @@map("campaign_applications")
 }
 
-/// Stores approved creators for campaigns
-model campaign_creators {
-  id              String        @id
-  campaignId      String
-  creatorId       String // Twitter ID of the creator
-  status          String // Status: active, completed, removed
-  agreedBaseFee   Float // Agreed base fee (may differ from campaign default)
-  contractAddress String? // On-chain creator contract address if applicable
-  paymentStatus   PaymentStatus @default(pending)
-  createdAt       String
-  updatedAt       String
+/// Approved campaign participants
+model campaign_participants {
+    id              String @id @default(cuid())
+    campaignId      String
+    socialAccountId String
+    teamId          String
+    status          String @default("active") // active, completed, removed
 
-  // Relationships
-  campaign campaigns   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  creator  user_tokens @relation("creatorProfile", fields: [creatorId], references: [userId], onDelete: Cascade)
+    // Content approval reference
+    contentApprovalId String?            @unique
+    contentApproval   content_approvals? @relation(fields: [contentApprovalId], references: [id])
 
-  @@index([campaignId])
-  @@index([creatorId])
-  @@index([status])
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    campaign      campaigns       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    teams         teams?          @relation(fields: [teamsId], references: [id])
+    teamsId       String?
+    shared_drafts shared_drafts[]
+
+    @@unique([campaignId, teamId])
+    @@index([campaignId])
+    @@index([teamId])
+    @@map("campaign_participants")
 }
 
-/// Stores all user notifications with metadata and relationships
-model notifications {
-  id          String  @id @default(cuid())
-  userId      String // User who receives this notification
-  type        String // Notification type
-  title       String // Short title/summary of notification
-  content     String // Detailed notification content
-  sourceId    String? // ID of related content
-  sourceType  String? // Type of related content
-  metadata    String? // Additional data as JSON string
-  isRead      Boolean @default(false)
-  isPinned    Boolean @default(false)
-  isImportant Boolean @default(false)
-  createdAt   String // ISO date string
-  expiresAt   String? // Optional expiration timestamp
+//==============================================================================
+// AUCTIONS & MARKETPLACE
+//==============================================================================
 
-  // Replace with proper relationship:
-  actorId String?
-  actor   user_tokens? @relation("notificationActor", fields: [actorId], references: [userId], onDelete: SetNull)
+/// Content slot auctions
+model auctions {
+    id                String   @id @default(cuid())
+    creatorTeamId     String
+    slotId            String // Reference to the slot being auctioned
+    title             String
+    description       String
+    category          String[] // Content category
+    basePrice         Float
+    currentHighestBid Float?
+    highestBidderId   String? // Social account ID
 
-  // Relationships
-  user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+    // Timing
+    startsAt DateTime
+    endsAt   DateTime
 
-  // Optional team context
-  teamId      String?
-  team        teams?     @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  auctions    auctions?  @relation(fields: [auctionsId], references: [id])
-  auctionsId  String?
-  bids        bids?      @relation(fields: [bidsId], references: [id])
-  bidsId      String?
-  campaigns   campaigns? @relation(fields: [campaignsId], references: [id])
-  campaignsId String?
+    // Settings
+    visibility      String  @default("public") // public, invite
+    nftRequired     Boolean @default(false)
+    nftCollectionId String?
+    maxRevisions    Int     @default(3) // Maximum number of content revisions
 
-  // Indexes for efficient queries
-  @@index([userId])
-  @@index([type])
-  @@index([isRead])
-  @@index([isPinned])
-  @@index([isImportant])
-  @@index([createdAt])
-  @@index([sourceType, sourceId])
-  @@index([actorId])
-  @@index([teamId])
+    // Blockchain
+    blockchainTxId String?
+    escrowAccount  String?
+
+    status    AuctionStatus @default(inactive)
+    createdAt DateTime      @default(now())
+    updatedAt DateTime      @updatedAt
+
+    // Relationships
+    creator            teams                @relation("AuctionCreator", fields: [creatorTeamId], references: [id], onDelete: Cascade)
+    slot               slots                @relation(fields: [slotId], references: [id], onDelete: Cascade)
+    bids               auction_bids[]
+    won_auction_bid    won_auction_bids?
+    engagement_metrics engagement_metrics[]
+
+    @@index([creatorTeamId])
+    @@index([slotId])
+    @@index([status])
+    @@index([startsAt, endsAt])
+    @@map("auctions")
 }
 
-/// Stores notification preferences for users
-model notification_preferences {
-  userId             String  @id
-  emailNotifications Boolean @default(true)
-  inAppNotifications Boolean @default(true)
+/// Auction bids
+model auction_bids {
+    id             String    @id @default(cuid())
+    auctionId      String
+    bidderTeamId   String
+    amount         Float
+    blockchainTxId String?
+    status         BidStatus @default(active)
 
-  // Category preferences
-  contentNotifications  Boolean @default(true)
-  campaignNotifications Boolean @default(true)
-  auctionNotifications  Boolean @default(true)
-  teamNotifications     Boolean @default(true)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 
-  // Additional preferences
-  quietHoursEnabled Boolean @default(false)
-  quietHoursStart   String? // Time in 24h format (e.g., "22:00")
-  quietHoursEnd     String? // Time in 24h format (e.g., "07:00")
+    // Relationships
+    auction         auctions          @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+    bidder          teams             @relation(fields: [bidderTeamId], references: [id], onDelete: Cascade)
+    won_auction_bid won_auction_bids?
 
-  // Relationship
-  user user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
+    @@index([auctionId])
+    @@index([bidderTeamId])
+    @@index([status])
+    @@map("bids")
 }
 
-// First, the won_bids model
-model won_bids {
-  id            String  @id // Unique identifier for won bid
-  bidId         String  @unique // Reference to the original bid
-  auctionId     String  @unique // Reference to the auction
-  slotId        String // Reference to the slot
-  creatorId     String // Creator who owns the slot
-  buyerId       String // User who won the bid
-  slotDate      String // Date of the slot (ISO format)
-  slotTime      String // Time of the slot
-  maxRevisions  Int // Maximum number of revisions allowed
-  revisionsUsed Int     @default(0) // Number of revisions already used
-  isSubmitted   Boolean @default(false)
-  sharedDraftId String? @unique // Reference to shared draft for collaboration
-  createdAt     String // Creation timestamp
-  updatedAt     String // Last update timestamp
+/// Won auction slots (renamed for clarity)
+model won_auction_bids {
+    id            String        @id @default(cuid())
+    auctionId     String        @unique
+    bidId         String        @unique
+    slotId        String        @unique
+    winnerTeamId  String
+    creatorTeamId String
+    winningAmount Float
+    paymentStatus PaymentStatus @default(pending)
 
-  // Relationships
-  bid         bids           @relation(fields: [bidId], references: [id], onDelete: Cascade)
-  auction     auctions       @relation(fields: [auctionId], references: [id], onDelete: Cascade)
-  slot        user_slots     @relation(fields: [slotId], references: [id], onDelete: Cascade)
-  creator     user_tokens    @relation("slotCreator", fields: [creatorId], references: [userId], onDelete: Cascade)
-  buyer       user_tokens    @relation("slotBuyer", fields: [buyerId], references: [userId], onDelete: Cascade)
-  sharedDraft shared_drafts? @relation(fields: [sharedDraftId], references: [id])
+    // Content approval reference
+    contentApprovalId String?            @unique
+    contentApproval   content_approvals? @relation(fields: [contentApprovalId], references: [id])
 
-  @@unique([slotId])
-  // Indexes for query optimization
-  @@index([bidId])
-  @@index([auctionId])
-  @@index([slotId])
-  @@index([creatorId])
-  @@index([buyerId])
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    auction       auctions       @relation(fields: [auctionId], references: [id])
+    bid           auction_bids   @relation(fields: [bidId], references: [id])
+    slot          slots          @relation(fields: [slotId], references: [id])
+    winner        teams          @relation("AuctionSlotWinner", fields: [winnerTeamId], references: [id])
+    creator       teams          @relation("AuctionSlotCreator", fields: [creatorTeamId], references: [id])
+    sharedDraft   shared_drafts? @relation(fields: [sharedDraftId], references: [id])
+    sharedDraftId String?        @unique
+
+    @@index([winnerTeamId])
+    @@index([creatorTeamId])
+    @@index([auctionId])
+    @@index([slotId])
+    @@map("won_auction_bids")
 }
 
-// First, the won_bids model
-model won_campaign_bids {
-  id                String      @id // Unique identifier for won campaign slot
-  applicationId     String      @unique // Reference to the campaign application
-  campaignId        String // Reference to the campaign
-  campaignOwnerId   String // Campaign owner (brand) user ID
-  acceptedCreatorId String // Accepted creator user ID
-  maxRevisions      Int // Maximum number of revisions allowed
-  revisionsUsed     Int         @default(0) // Number of revisions already used
-  isSubmitted       Boolean     @default(false) // Whether content has been submitted
-  sharedDraftId     String?     @unique // Reference to shared draft for collaboration
-  status            DraftStatus @default(draft)
-  createdAt         String // Creation timestamp
-  updatedAt         String // Last update timestamp
+//==============================================================================
+// ANALYTICS & ENGAGEMENT
+//==============================================================================
 
-  // Relationships
-  application     campaign_applications @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  campaign        campaigns             @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  campaignOwner   user_tokens           @relation("campaignSlotOwner", fields: [campaignOwnerId], references: [userId], onDelete: Cascade)
-  campaignCreator user_tokens           @relation("campaignSlotCreator", fields: [acceptedCreatorId], references: [userId], onDelete: Cascade)
-  sharedDraft     shared_drafts?        @relation(fields: [sharedDraftId], references: [id], onDelete: SetNull)
-
-  @@unique([campaignId, acceptedCreatorId])
-  @@index([applicationId])
-  @@index([campaignId])
-  @@index([campaignOwnerId])
-  @@index([acceptedCreatorId])
-  @@index([status])
-}
-
+/// Multi-platform engagement metrics stored as adaptable JSON
 model engagement_metrics {
-  id        String @id
-  contentId String // ID of the tweet/thread
-  twitterId String // Actual Twitter post ID
+    id        String @id @default(cuid())
+    contentId String // ID of draft, published post, etc. (optional for platform-only metrics)
 
-  // === PUBLIC METRICS (Available for any tweet) ===
-  likeCount     Int @default(0) // Number of likes on the tweet
-  retweetCount  Int @default(0) // Number of retweets
-  replyCount    Int @default(0) // Number of replies
-  quoteCount    Int @default(0) // Number of quote tweets
-  bookmarkCount Int @default(0) // Number of bookmarks (if available)
+    // Platform-agnostic engagement data as JSON
+    // Structure: { likes: 10, shares: 5, comments: 2, views: 1000, platform_specific: {...} }
+    metricsData Json
 
-  // === NON-PUBLIC METRICS (Only for owned tweets) ===
-  impressionCount   Int? // Number of times tweet was viewed
-  urlLinkClicks     Int? // Clicks on URLs in the tweet
-  userProfileClicks Int? // Clicks on user profile from tweet
+    // Calculated fields for quick queries
+    totalEngagement Int    @default(0) // Sum of major engagement metrics
+    engagementRate  Float? // Calculated engagement rate if impressions available
 
-  // === ORGANIC METRICS (Non-promoted engagement) ===
-  organicImpressionCount   Int? // Organic impressions
-  organicLikeCount         Int? // Organic likes
-  organicRetweetCount      Int? // Organic retweets
-  organicReplyCount        Int? // Organic replies
-  organicQuoteCount        Int? // Organic quotes
-  organicUrlLinkClicks     Int? // Organic URL clicks
-  organicUserProfileClicks Int? // Organic profile clicks
+    // Temporal tracking
+    fetchedAt DateTime @default(now()) // When metrics were last fetched
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 
-  // === PROMOTED METRICS (For promoted tweets) ===
-  promotedImpressionCount   Int? // Promoted impressions
-  promotedLikeCount         Int? // Promoted likes
-  promotedRetweetCount      Int? // Promoted retweets
-  promotedReplyCount        Int? // Promoted replies
-  promotedQuoteCount        Int? // Promoted quotes
-  promotedUrlLinkClicks     Int? // Promoted URL clicks
-  promotedUserProfileClicks Int? // Promoted profile clicks
+    // Optional associations
+    campaignId String?
+    auctionId  String?
+    slotId     String?
 
-  // === VIDEO METRICS (For video content) ===
-  videoViewCount        Int? // Total video views
-  videoPlayback0Count   Int? // 0% quartile playback
-  videoPlayback25Count  Int? // 25% quartile playback
-  videoPlayback50Count  Int? // 50% quartile playback
-  videoPlayback75Count  Int? // 75% quartile playback
-  videoPlayback100Count Int? // 100% quartile playback
+    // Relationships
+    draft    drafts?    @relation(fields: [contentId], references: [id], onDelete: Cascade, map: "engagement_metrics_draft")
+    campaign campaigns? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+    auction  auctions?  @relation(fields: [auctionId], references: [id], onDelete: SetNull)
+    slot     slots?     @relation(fields: [slotId], references: [id], onDelete: SetNull)
 
-  // === CALCULATED METRICS ===
-  totalEngagementCount   Int    @default(0) // Sum of likes + retweets + replies + quotes
-  engagementRate         Float? // (total engagements / impressions) * 100
-  organicEngagementRate  Float? // Organic engagement rate
-  promotedEngagementRate Float? // Promoted engagement rate
-
-  // === ADDITIONAL ENGAGEMENT METRICS ===
-  hashtagClicks      Int? // Clicks on hashtags in the tweet
-  mentionClicks      Int? // Clicks on mentions in the tweet
-  mediaClicks        Int? // Clicks on media (images/videos)
-  mediaViews         Int? // Views of media content
-  emailTweetClicks   Int? // Email shares of the tweet
-  appInstallAttempts Int? // App install attempts from tweet
-  appOpens           Int? // App opens from tweet
-  detailExpands      Int? // Tweet detail expands
-  permalinkClicks    Int? // Clicks on tweet permalink
-  userFollows        Int? // User follows generated from tweet
-
-  // === REACH METRICS ===
-  reachCount     Int? // Unique users who saw the tweet
-  potentialReach Int? // Potential reach based on followers
-
-  // === TEMPORAL TRACKING ===
-  updatedAt     String // Last time metrics were updated
-  createdAt     String // When this metrics record was first created
-  lastFetchedAt DateTime? // Last time data was fetched from API
-
-  // === METADATA ===
-  dataSource   String  @default("twitter_api_v2") // Source of the data
-  apiVersion   String  @default("v2") // API version used
-  hasNonPublic Boolean @default(false) // Whether non-public metrics are available
-  hasOrganic   Boolean @default(false) // Whether organic metrics are available
-  hasPromoted  Boolean @default(false) // Whether promoted metrics are available
-  isOwned      Boolean @default(false) // Whether this is an owned tweet
-
-  // === RELATIONSHIPS ===
-  // Conditional relationship based on contentType
-  tweetId  String?
-  threadId String?
-  tweet    draft_tweets?  @relation(fields: [tweetId], references: [id], onDelete: SetNull)
-  thread   draft_threads? @relation(fields: [threadId], references: [id], onDelete: SetNull)
-
-  // Relationship to published content
-  publishedContentId String?
-  publishedContent   published_content? @relation(fields: [publishedContentId], references: [id], onDelete: SetNull)
-
-  // Connection to user who created the content
-  userId String
-  user   user_tokens @relation(fields: [userId], references: [userId], onDelete: Cascade)
-
-  // Optional campaign relationship
-  campaignId              String?
-  campaign                campaigns?             @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-  campaign_applications   campaign_applications? @relation(fields: [campaign_applicationsId], references: [id])
-  campaign_applicationsId String?
-  user_slotsId            String?
-  user_slots              user_slots?            @relation(fields: [user_slotsId], references: [id])
-
-  // === INDEXES ===
-  @@index([contentId])
-  @@index([twitterId])
-  @@index([userId])
-  @@index([campaignId])
-  @@index([publishedContentId])
-  @@index([tweetId])
-  @@index([threadId])
-  @@index([totalEngagementCount])
-  @@index([engagementRate])
-  @@index([impressionCount])
-  @@index([lastFetchedAt])
-  @@index([isOwned])
-  @@index([dataSource])
+    @@index([contentId])
+    @@index([totalEngagement])
+    @@index([fetchedAt])
+    @@index([campaignId])
+    @@map("engagement_metrics")
 }
 
-// Comprehensive engagement aggregations table for analytics dashboard
+/// Comprehensive aggregated engagement analytics
 model engagement_aggregations {
-  id String @id @default(cuid())
+    id              String               @id @default(cuid())
+    socialAccountId String
+    timeframe       AggregationTimeframe
+    periodStart     DateTime
+    periodEnd       DateTime
+    periodKey       String // "2024-W21", "2024-05", "2024-Q2"
 
-  // === AGGREGATION METADATA ===
-  userId      String
-  timeframe   AggregationTimeframe // "daily", "weekly", "monthly", "quarterly", "yearly"
-  periodStart DateTime // Start of the aggregation period
-  periodEnd   DateTime // End of the aggregation period
-  periodKey   String // Human-readable period identifier (e.g., "2024-W21", "2024-05", "2024-Q2")
+    // Content counts
+    totalPosts  Int @default(0)
+    totalDrafts Int @default(0)
+    totalVideos Int @default(0)
 
-  // Content filters (optional for segmented aggregations)
-  campaignId String? // Specific campaign aggregation
-  teamId     String? // Team-specific aggregation
+    // Core engagement totals (platform-agnostic)
+    totalLikes       Int @default(0)
+    totalShares      Int @default(0) // Retweets, LinkedIn shares, etc.
+    totalComments    Int @default(0)
+    totalViews       Int @default(0) // Video views, post views
+    totalImpressions Int @default(0)
+    totalEngagements Int @default(0) // Sum of all engagement
+    totalClicks      Int @default(0) // URL clicks, profile clicks
 
-  // === CONTENT COUNTS ===
-  totalPosts   Int @default(0) // Total number of posts in this period
-  totalTweets  Int @default(0) // Number of individual tweets
-  totalThreads Int @default(0) // Number of threads
-  totalVideos  Int @default(0) // Number of video posts
+    // Platform-specific metrics as JSON
+    // Structure: { twitter: {retweets: 50, quotes: 10}, linkedIn: {reposts: 20}, tiktok: {saves: 100} }
+    platformMetrics Json?
 
-  // === PUBLIC ENGAGEMENT METRICS ===
-  totalLikes       Int @default(0)
-  totalRetweets    Int @default(0)
-  totalReplies     Int @default(0)
-  totalQuotes      Int @default(0)
-  totalBookmarks   Int @default(0)
-  totalEngagements Int @default(0) // Sum of all engagement types
+    // Calculated averages
+    avgEngagementPerPost Float @default(0)
+    avgEngagementRate    Float @default(0)
+    avgViewsPerPost      Float @default(0)
+    avgClicksPerPost     Float @default(0)
 
-  // === REACH & IMPRESSION METRICS ===
-  totalImpressions    Int @default(0)
-  totalReach          Int @default(0) // Unique users reached
-  totalPotentialReach Int @default(0)
+    // Growth metrics (vs previous period)
+    engagementGrowth  Float? // Percentage growth
+    impressionsGrowth Float?
+    postsGrowth       Float?
+    followersGrowth   Float?
 
-  // === CLICK & CONVERSION METRICS ===
-  totalUrlClicks       Int @default(0)
-  totalProfileClicks   Int @default(0)
-  totalHashtagClicks   Int @default(0)
-  totalMentionClicks   Int @default(0)
-  totalMediaClicks     Int @default(0)
-  totalMediaViews      Int @default(0)
-  totalDetailExpands   Int @default(0)
-  totalPermalinkClicks Int @default(0)
-  totalEmailShares     Int @default(0)
-  totalUserFollows     Int @default(0) // New follows generated
+    // Performance scores (0-100)
+    reachScore       Float @default(0)
+    engagementScore  Float @default(0)
+    consistencyScore Float @default(0)
+    overallScore     Float @default(0)
 
-  // === VIDEO-SPECIFIC METRICS ===
-  totalVideoViews       Int @default(0)
-  totalVideoPlayback0   Int @default(0) // Started watching
-  totalVideoPlayback25  Int @default(0) // 25% completion
-  totalVideoPlayback50  Int @default(0) // 50% completion
-  totalVideoPlayback75  Int @default(0) // 75% completion
-  totalVideoPlayback100 Int @default(0) // 100% completion
+    // Monetization estimates
+    estimatedValue   Float  @default(0) // Estimated sponsored post value
+    monetizationTier String @default("bronze") // bronze, silver, gold, premium
 
-  // === ORGANIC VS PROMOTED BREAKDOWN ===
-  organicImpressions   Int @default(0)
-  organicLikes         Int @default(0)
-  organicRetweets      Int @default(0)
-  organicReplies       Int @default(0)
-  organicQuotes        Int @default(0)
-  organicUrlClicks     Int @default(0)
-  organicProfileClicks Int @default(0)
+    // Optional associations
+    campaignId String?
+    teamId     String?
 
-  promotedImpressions   Int @default(0)
-  promotedLikes         Int @default(0)
-  promotedRetweets      Int @default(0)
-  promotedReplies       Int @default(0)
-  promotedQuotes        Int @default(0)
-  promotedUrlClicks     Int @default(0)
-  promotedProfileClicks Int @default(0)
+    // Metadata
+    computedAt  DateTime @default(now())
+    isComplete  Boolean  @default(false)
+    dataQuality Float    @default(1.0)
 
-  // === AVERAGE METRICS (Per Post) ===
-  avgLikesPerPost       Float @default(0)
-  avgRetweetsPerPost    Float @default(0)
-  avgRepliesPerPost     Float @default(0)
-  avgImpressionsPerPost Float @default(0)
-  avgEngagementsPerPost Float @default(0)
-  avgVideoViewsPerPost  Float @default(0)
-  avgUrlClicksPerPost   Float @default(0)
+    // Relationships
+    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+    campaign      campaigns?      @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+    team          teams?          @relation(fields: [teamId], references: [id], onDelete: SetNull)
 
-  // === ENGAGEMENT RATES ===
-  avgEngagementRate      Float @default(0) // Total engagements / impressions
-  avgLikeRate            Float @default(0) // Likes / impressions
-  avgRetweetRate         Float @default(0) // Retweets / impressions
-  avgReplyRate           Float @default(0) // Replies / impressions
-  avgClickThroughRate    Float @default(0) // URL clicks / impressions
-  avgVideoCompletionRate Float @default(0) // 100% completions / video views
-
-  // === VIDEO QUARTILE RATES ===
-  videoQuartileQ1Rate Float @default(0) // 25% completion rate
-  videoQuartileQ2Rate Float @default(0) // 50% completion rate
-  videoQuartileQ3Rate Float @default(0) // 75% completion rate
-  videoQuartileQ4Rate Float @default(0) // 100% completion rate
-
-  // === GROWTH METRICS (Compared to Previous Period) ===
-  likesGrowth           Float? // Percentage growth from previous period
-  retweetsGrowth        Float?
-  repliesGrowth         Float?
-  impressionsGrowth     Float?
-  engagementGrowth      Float?
-  postsGrowth           Float?
-  videoViewsGrowth      Float?
-  urlClicksGrowth       Float?
-  followersGainedGrowth Float?
-
-  // === PERFORMANCE SCORES (0-100) ===
-  reachScore            Float @default(0) // Based on impressions vs follower count
-  engagementScore       Float @default(0) // Based on engagement rate vs benchmarks
-  influenceScore        Float @default(0) // Based on retweets and amplification
-  conversionScore       Float @default(0) // Based on click-through rates
-  loyaltyScore          Float @default(0) // Based on video completion and repeat engagement
-  consistencyScore      Float @default(0) // Based on posting frequency and engagement stability
-  overallAttentionScore Float @default(0) // Weighted average of all scores
-
-  // === TOP PERFORMING CONTENT ===
-  topPostId              String? // ID of best performing post this period
-  topPostEngagements     Int     @default(0)
-  topPostImpressions     Int     @default(0)
-  topVideoPostId         String? // Best performing video
-  topVideoCompletionRate Float   @default(0)
-
-  // === CONSISTENCY METRICS ===
-  postingFrequency       Float @default(0) // Posts per day
-  engagementVolatility   Float @default(0) // Standard deviation of engagement rates
-  contentDiversityScore  Float @default(0) // Variety in content types/topics
-  avgTimeBetweenPosts    Float @default(0) // Hours between posts
-  scheduleAdherenceScore Float @default(0) // How consistently they post at optimal times
-
-  // === MONETIZATION ESTIMATES ===
-  estimatedSponsoredPostValue Float  @default(0) // Estimated value for sponsored content
-  estimatedMonthlyPotential   Float  @default(0) // Monthly earning potential
-  estimatedVideoPostValue     Float  @default(0) // Video-specific sponsored post value
-  monetizationTier            String @default("bronze") // bronze, silver, gold, premium
-
-  // === AUDIENCE QUALITY METRICS ===
-  audienceAuthenticityScore Float @default(0) // Based on engagement patterns
-  audienceEngagementQuality Float @default(0) // Quality vs quantity of engagement
-  reachQualityScore         Float @default(0) // How effectively content reaches target audience
-
-  // === METADATA ===
-  computedAt  DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  isComplete  Boolean  @default(false) // Whether this period is complete
-  dataQuality Float    @default(1.0) // 0-1 score for data completeness
-
-  // === RELATIONSHIPS ===
-  user                    user_tokens            @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  campaign                campaigns?             @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-  team                    teams?                 @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  campaign_applications   campaign_applications? @relation(fields: [campaign_applicationsId], references: [id])
-  campaign_applicationsId String?
-
-  // === CONSTRAINTS & INDEXES ===
-  @@unique([userId, timeframe, periodKey, campaignId, teamId])
-  // Core query indexes
-  @@index([userId, timeframe])
-  @@index([userId, periodStart])
-  @@index([campaignId, timeframe])
-  @@index([teamId, timeframe])
-  @@index([periodStart, periodEnd])
-  @@index([timeframe, periodKey])
-  @@index([isComplete])
-  // Performance-based indexes
-  @@index([overallAttentionScore])
-  @@index([engagementScore])
-  @@index([reachScore])
-  @@index([monetizationTier])
-  @@index([userId, overallAttentionScore])
-  @@index([avgEngagementRate])
+    @@unique([socialAccountId, timeframe, periodKey, campaignId, teamId])
+    @@index([socialAccountId, timeframe])
+    @@index([periodStart, periodEnd])
+    @@index([overallScore])
+    @@index([isComplete])
+    @@map("engagement_aggregations")
 }
 
 //==============================================================================
-// COMPREHENSIVE FINANCIAL SYSTEM - REVENUE & PAYOUTS
+// NOTIFICATIONS
 //==============================================================================
 
-/// Universal transaction model for all money movements
+/// Notification preferences (user-level only for billing/account notifications)
+model notification_preferences {
+    id     String  @id @default(cuid())
+    userId String
+    type   String // notification type
+    email  Boolean @default(true)
+    push   Boolean @default(true)
+
+    // Relationships
+    user users @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@unique([userId, type])
+    @@map("notification_preferences")
+}
+
+//==============================================================================
+// BILLING & PAYMENTS
+//==============================================================================
+
+/// User transactions
 model transactions {
-  id     String @id
-  userId String
+    id          String               @id @default(cuid())
+    userId      String
+    type        TransactionType
+    direction   TransactionDirection
+    category    TransactionCategory
+    amount      Float
+    currency    String               @default("USD")
+    status      TransactionStatus
+    description String?
+    metadata    Json?
 
-  // Transaction Classification
-  type      TransactionType // subscription, platform_fee, payout, auction_fee, etc.
-  direction TransactionDirection // inbound (revenue), outbound (payout)
-  category  TransactionCategory // recurring, one_time, bonus, penalty, etc.
+    // External references
+    externalId     String? // Stripe, blockchain tx, etc.
+    blockchainTxId String?
 
-  // Financial Details
-  grossAmount   Float // Original amount before any fees
-  netAmount     Float // Final amount after fees/taxes
-  platformFee   Float @default(0) // Platform's cut
-  processingFee Float @default(0) // Payment processor fee
-  taxAmount     Float @default(0) // Tax amount if applicable
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 
-  // Source & Context
-  sourceId   String? // ID of subscription, campaign, auction, etc.
-  sourceType TransactionSource? // subscription, campaign, auction, etc.
+    // Relationships
+    user users @relation(fields: [userId], references: [id])
 
-  // Related Entities (for easier querying)
-  subscriptionId String? // Direct reference to subscription
-  campaignId     String? // Direct reference to campaign
-  auctionId      String? // Direct reference to auction
-  teamId         String? // Team context if applicable
-
-  // Status & Processing
-  status   TransactionStatus
-  priority TransactionPriority @default(normal)
-
-  // Temporal Tracking
-  periodStart  DateTime? // Start of billing/earning period
-  periodEnd    DateTime? // End of billing/earning period
-  scheduledFor DateTime? // When transaction should be processed
-  processedAt  DateTime? // When transaction was initiated
-  completedAt  DateTime? // When transaction was confirmed
-  failsAt      DateTime? // When transaction expires if not processed
-
-  // Payment Processing
-  paymentMethodId String? // Reference to payment method used
-  paymentProvider String? // stripe, paypal, crypto, etc.
-  externalTxId    String? // External payment processor transaction ID
-  stripeInvoiceId String? // Stripe invoice ID for subscriptions
-
-  // Failure & Retry Handling
-  failureReason String? // Reason for transaction failure
-  retryCount    Int       @default(0) // Number of retry attempts
-  maxRetries    Int       @default(3) // Maximum retry attempts
-  nextRetryAt   DateTime? // When to retry failed transaction
-
-  // Currency & Localization
-  currency     String @default("USD") // USD, EUR, etc.
-  exchangeRate Float? // Exchange rate used if currency conversion
-
-  // Metadata
-  description   String // Human-readable description
-  internalNotes String? // Internal admin notes
-  metadata      Json? // Additional structured data
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relationships
-  user          user_tokens      @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  subscription  subscriptions?   @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
-  campaign      campaigns?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-  team          teams?           @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  paymentMethod payment_methods? @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
-
-  // Link to disputes
-  disputes transaction_disputes[]
-
-  // Indexes for efficient queries
-  @@index([userId, direction, status])
-  @@index([userId, type, scheduledFor])
-  @@index([subscriptionId, status])
-  @@index([campaignId, direction])
-  @@index([status, scheduledFor])
-  @@index([type, direction, completedAt])
-  @@index([paymentProvider, externalTxId])
-  // Compound indexes for aggregations
-  @@index([userId, direction, type, completedAt])
-  @@index([type, status, completedAt])
+    @@index([userId])
+    @@index([type])
+    @@index([status])
+    @@index([createdAt])
+    @@index([category])
+    @@map("transactions")
 }
 
-/// User subscription plans and billing
+/// User subscriptions
 model subscriptions {
-  id     String @id
-  userId String
+    id                 String             @id @default(cuid())
+    userId             String
+    planId             String
+    status             SubscriptionStatus
+    currentPeriodStart DateTime
+    currentPeriodEnd   DateTime
+    canceledAt         DateTime?
 
-  // Plan Details
-  planId   String // Reference to subscription plan
-  planName String // Plan name for historical tracking
-  planType SubscriptionType // free, basic, pro, enterprise, etc.
+    // Billing
+    stripeSubscriptionId String?
 
-  // Billing Configuration
-  billingInterval BillingInterval // monthly, quarterly, yearly
-  amount          Float // Base subscription amount
-  currency        String          @default("USD")
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 
-  // Billing Cycle
-  currentPeriodStart DateTime // Start of current billing period
-  currentPeriodEnd   DateTime // End of current billing period
-  nextBillingDate    DateTime? // When next payment is due
+    // Relationships
+    user users              @relation(fields: [userId], references: [id])
+    plan subscription_plans @relation(fields: [planId], references: [id])
 
-  // Status & Lifecycle
-  status             SubscriptionStatus
-  trialEndsAt        DateTime? // When trial period ends
-  canceledAt         DateTime? // When subscription was canceled
-  cancellationReason String? // Why subscription was canceled
-  pausedAt           DateTime? // When subscription was paused
-  resumesAt          DateTime? // When paused subscription resumes
-
-  // Payment Processing
-  defaultPaymentMethodId String? // Default payment method for this subscription
-  lastPaymentDate        DateTime? // Last successful payment
-  lastPaymentAmount      Float? // Amount of last payment
-  failedPaymentCount     Int       @default(0) // Consecutive failed payments
-
-  // Features & Limits
-  features Json? // Enabled features for this subscription
-  limits   Json? // Usage limits (posts per month, team members, etc.)
-  addOns   Json? // Additional purchased features
-
-  // Promo & Discounts
-  promoCode       String? // Applied promo code
-  discountPercent Float? // Discount percentage applied
-  discountAmount  Float? // Fixed discount amount
-  discountEndsAt  DateTime? // When discount expires
-
-  // External Integration
-  stripeCustomerId     String? // Stripe customer ID
-  stripeSubscriptionId String? @unique // Stripe subscription ID
-  paypalSubscriptionId String? @unique // PayPal subscription ID
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relationships
-  user                 user_tokens          @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  plan                 subscription_plans   @relation(fields: [planId], references: [id])
-  defaultPaymentMethod payment_methods?     @relation(fields: [defaultPaymentMethodId], references: [id], onDelete: SetNull)
-  transactions         transactions[] // All billing transactions for this subscription
-  usageRecords         subscription_usage[] // Usage tracking
-
-  @@index([userId, status])
-  @@index([status, nextBillingDate])
-  @@index([planId, status])
-  @@index([stripeSubscriptionId])
-  @@index([paypalSubscriptionId])
+    @@index([userId])
+    @@index([status])
+    @@map("subscriptions")
 }
 
-/// Subscription plan definitions
+/// Subscription plans with built-in rate limits
 model subscription_plans {
-  id String @id
+    id          String          @id @default(cuid())
+    name        String
+    description String?
+    price       Float
+    currency    String          @default("USD")
+    interval    BillingInterval
+    features    Json // Plan features
+    isActive    Boolean         @default(true)
 
-  // Plan Identity
-  name        String // "Basic", "Pro", "Enterprise"
-  slug        String  @unique // "basic", "pro", "enterprise"
-  description String?
+    // Monthly Rate Limits (subscription-level)
+    monthlyDrafts         Int? // Max drafts per month (null = unlimited)
+    monthlyScheduledPosts Int? // Max scheduled posts per month
+    monthlyPublishedPosts Int? // Max published posts per month
+    monthlySharedDrafts   Int? // Max shared drafts per month
+    monthlyCampaigns      Int? // Max campaigns per month
+    monthlyAuctions       Int? // Max auctions per month
+    monthlyTeamInvites    Int? // Max team invites per month
 
-  // Pricing
-  monthlyPrice Float
-  yearlyPrice  Float? // Optional yearly pricing
-  currency     String @default("USD")
+    // Feature-based limits
+    maxSocialAccounts     Int? // Max connected social accounts
+    maxTeamMembers        Int? // Max team members
+    maxTeamsOwned         Int? // Max teams user can own
+    maxDraftCollaborators Int? // Max collaborators per shared draft
 
-  // Plan Features
-  features Json // Available features as JSON
-  limits   Json // Usage limits as JSON
+    // API & Analytics limits
+    monthlyApiCalls        Int? // Max API calls per month
+    analyticsRetentionDays Int  @default(90) // How long to keep analytics data
 
-  // Availability
-  isActive  Boolean @default(true)
-  isPublic  Boolean @default(true) // Whether shown in public pricing
-  sortOrder Int     @default(0) // Display order
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 
-  // Metadata
-  metadata  Json? // Additional plan configuration
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+    // Relationships
+    subscriptions subscriptions[]
 
-  // Relationships
-  subscriptions subscriptions[]
-
-  @@index([isActive, isPublic])
-  @@index([sortOrder])
+    @@map("subscription_plans")
 }
 
-/// Track subscription usage for billing and limits
-model subscription_usage {
-  id             String @id @default(cuid())
-  subscriptionId String
-  userId         String
+/// Comprehensive usage tracking for rate limiting
+model usage_tracking {
+    id              String  @id @default(cuid())
+    userId          String
+    socialAccountId String? // Optional: track per social account
+    teamId          String? // Optional: track per team
 
-  // Usage Period
-  periodStart DateTime
-  periodEnd   DateTime
-  periodKey   String // "2024-03" for easy querying
+    // Action details
+    action       String // 'draft_created', 'post_scheduled', 'campaign_created', etc.
+    resourceId   String? // ID of the created resource
+    resourceType String? // 'draft', 'scheduled_post', 'campaign', etc.
 
-  // Usage Metrics
-  postsCreated     Int @default(0)
-  threadsCreated   Int @default(0)
-  scheduledPosts   Int @default(0)
-  teamMembers      Int @default(0)
-  campaignsCreated Int @default(0)
-  auctionsCreated  Int @default(0)
+    // Time tracking (for different rate limit windows)
+    timestamp DateTime @default(now())
+    dateHour  String // "2024-03-15-14" for hourly limits
+    dateDay   String // "2024-03-15" for daily limits  
+    dateMonth String // "2024-03" for monthly limits
 
-  // Feature Usage
-  aiAssistUsage  Int   @default(0) // AI writing assistant usage
-  analyticsViews Int   @default(0) // Analytics dashboard views
-  apiCalls       Int   @default(0) // API usage
-  storageUsed    Float @default(0) // Storage in MB
+    // Context
+    metadata     Json? // Additional context (IP, user agent, etc.)
+    rateLimitKey String // Composite key for rate limiting (user_action_period)
 
-  // Overage Tracking
-  overageCharges Float @default(0) // Additional charges for usage overages
+    // Relationships
+    user          users            @relation(fields: [userId], references: [id], onDelete: Cascade)
+    socialAccount social_accounts? @relation(fields: [socialAccountId], references: [id], onDelete: SetNull)
+    team          teams?           @relation(fields: [teamId], references: [id], onDelete: SetNull)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relationships
-  subscription subscriptions @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
-  user         user_tokens   @relation(fields: [userId], references: [userId], onDelete: Cascade)
-
-  @@unique([subscriptionId, periodKey])
-  @@index([userId, periodStart])
-  @@index([subscriptionId, periodStart])
+    @@index([userId, action, dateDay]) // For daily limits
+    @@index([userId, action, dateHour]) // For hourly limits  
+    @@index([userId, action, dateMonth]) // For monthly limits
+    @@index([socialAccountId, action, dateDay]) // Per social account limits
+    @@index([rateLimitKey]) // Fast rate limit lookups
+    @@index([timestamp]) // For cleanup of old records
+    @@map("usage_tracking")
 }
 
-/// Enhanced payment methods supporting both revenue and payouts
+/// Rate limit violations and temporary blocks
+model rate_limit_violations {
+    id              String  @id @default(cuid())
+    userId          String
+    socialAccountId String?
+
+    // Violation details
+    action      String // What action was rate limited
+    limitType   String // 'subscription', 'team_role', 'burst', 'social_account'
+    limitValue  Int // What was the limit
+    actualUsage Int // How much they tried to use
+    timeWindow  String // 'minute', 'hour', 'day', 'month'
+
+    // Blocking info
+    blockedUntil DateTime? // When the block expires (for temporary blocks)
+    isActive     Boolean   @default(true) // Whether this violation is still active
+
+    // Context
+    ipAddress String?
+    userAgent String?
+    metadata  Json?
+
+    createdAt  DateTime  @default(now())
+    resolvedAt DateTime? // When violation was resolved
+
+    // Relationships
+    user          users            @relation(fields: [userId], references: [id], onDelete: Cascade)
+    socialAccount social_accounts? @relation(fields: [socialAccountId], references: [id], onDelete: SetNull)
+
+    @@index([userId, isActive])
+    @@index([action, isActive])
+    @@index([blockedUntil])
+    @@index([createdAt])
+    @@map("rate_limit_violations")
+}
+
+/// Payment methods
 model payment_methods {
-  id     String @id
-  userId String
+    id        String            @id @default(cuid())
+    userId    String
+    type      PaymentMethodType
+    isDefault Boolean           @default(false)
+    metadata  Json // Stripe payment method data
 
-  // Method Details
-  type       PaymentMethodType // bank, paypal, stripe, crypto, etc.
-  provider   String // stripe, paypal, coinbase, etc.
-  externalId String? // External provider's ID for this method
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 
-  // Usage Classification
-  canReceivePayouts Boolean @default(false) // Can be used for receiving money
-  canMakePayments   Boolean @default(true) // Can be used for making payments
+    // Relationships
+    user users @relation(fields: [userId], references: [id])
 
-  // Display Info
-  displayName String // User-friendly name
-  lastFour    String? // Last 4 digits for cards/accounts
-  brand       String? // visa, mastercard, etc.
-
-  // Status & Verification
-  isDefault  Boolean @default(false)
-  isVerified Boolean @default(false)
-  isActive   Boolean @default(true)
-
-  // Payment-specific fields
-  cardExpMonth Int? // For credit cards
-  cardExpYear  Int? // For credit cards
-
-  // Payout-specific fields
-  bankName      String? // For bank accounts
-  accountType   String? // checking, savings
-  routingNumber String? // For US bank accounts
-  swiftCode     String? // For international transfers
-
-  // Crypto-specific
-  walletAddress String? // For crypto payments
-  network       String? // ethereum, polygon, etc.
-
-  // Metadata
-  metadata   Json? // Provider-specific data
-  verifiedAt DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-
-  // Relationships
-  user          user_tokens     @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  transactions  transactions[] // All transactions using this method
-  subscriptions subscriptions[] // Subscriptions using this as default method
-
-  @@index([userId, isDefault])
-  @@index([userId, isActive])
-  @@index([type, provider])
-  @@index([canReceivePayouts])
-  @@index([canMakePayments])
+    @@index([userId])
+    @@map("payment_methods")
 }
 
-/// Monthly financial aggregations for efficient reporting
+/// Financial aggregations
 model financial_monthly_aggregates {
-  id     String  @id @default(cuid())
-  userId String?
-  teamId String? // For team-level aggregations
+    id       String   @id @default(cuid())
+    userId   String
+    month    DateTime // First day of the month
+    revenue  Float    @default(0)
+    expenses Float    @default(0)
 
-  // Time Period
-  year      Int
-  month     Int // 1-12
-  periodKey String // "2024-03" for easy querying
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 
-  // === REVENUE (Money Coming In) ===
-  subscriptionRevenue Float @default(0) // Subscription payments
-  platformFeeRevenue  Float @default(0) // Platform fees from transactions
-  auctionFeeRevenue   Float @default(0) // Auction listing/success fees
-  oveargeRevenue      Float @default(0) // Usage overage charges
-  totalRevenue        Float @default(0) // Sum of all revenue
+    // Relationships
+    user users @relation(fields: [userId], references: [id])
 
-  // === PAYOUTS (Money Going Out) ===
-  creatorPayouts Float @default(0) // Payments to creators
-  bonusPayouts   Float @default(0) // Performance bonuses
-  refundsIssued  Float @default(0) // Refunds given
-  totalPayouts   Float @default(0) // Sum of all payouts
-
-  // === NET FINANCIAL POSITION ===
-  netIncome    Float @default(0) // Revenue - Payouts
-  platformFees Float @default(0) // Fees paid to payment processors
-
-  // === TRANSACTION COUNTS ===
-  subscriptionCount Int @default(0) // Number of subscription payments
-  payoutCount       Int @default(0) // Number of creator payouts
-  refundCount       Int @default(0) // Number of refunds
-  totalTransactions Int @default(0) // Total transaction count
-
-  // === SUCCESS METRICS ===
-  successfulRevenue  Float @default(0) // Successfully collected revenue
-  failedRevenue      Float @default(0) // Failed revenue collection
-  successfulPayouts  Float @default(0) // Successfully sent payouts
-  failedPayouts      Float @default(0) // Failed payouts
-  revenueSuccessRate Float @default(0) // % of successful revenue collection
-  payoutSuccessRate  Float @default(0) // % of successful payouts
-
-  // === SUBSCRIPTION METRICS ===
-  newSubscriptions      Int   @default(0) // New subscriptions this month
-  canceledSubscriptions Int   @default(0) // Canceled subscriptions
-  activeSubscriptions   Int   @default(0) // Active subscriptions at month end
-  subscriptionChurnRate Float @default(0) // Churn rate percentage
-  avgRevenuePerUser     Float @default(0) // ARPU
-
-  // === PENDING TRANSACTIONS ===
-  pendingRevenue Float @default(0) // Pending subscription charges
-  pendingPayouts Float @default(0) // Pending creator payouts
-
-  // Metadata
-  computedAt DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  isComplete Boolean  @default(false) // Whether month is finalized
-
-  // Relationships
-  user user_tokens? @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  team teams?       @relation(fields: [teamId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, year, month, teamId])
-  @@index([userId, periodKey])
-  @@index([teamId, periodKey])
-  @@index([year, month])
-  @@index([totalRevenue])
-  @@index([netIncome])
-  @@index([isComplete])
+    @@unique([userId, month])
+    @@index([userId])
+    @@map("financial_monthly_aggregates")
 }
 
-/// Transaction dispute/issue tracking
+/// Transaction disputes
 model transaction_disputes {
-  id            String @id
-  transactionId String
-  userId        String
+    id            String        @id @default(cuid())
+    userId        String
+    transactionId String?
+    type          DisputeType
+    status        DisputeStatus
+    reason        String
+    evidence      Json?
+    resolution    String?
 
-  // Dispute Details
-  type     DisputeType // chargeback, refund_request, billing_dispute, etc.
-  status   DisputeStatus       @default(open)
-  priority TransactionPriority @default(normal)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 
-  // Description
-  reason      String
-  description String?
-  evidence    Json? // Supporting documents/data
+    // Relationships
+    user users @relation(fields: [userId], references: [id])
 
-  // Resolution
-  resolution String?
-  resolvedAt DateTime?
-  resolvedBy String? // Admin user ID
-
-  // Financial Impact
-  disputeAmount    Float
-  resolutionAmount Float? // Final settlement amount
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relationships
-  transaction transactions @relation(fields: [transactionId], references: [id], onDelete: Cascade)
-  user        user_tokens  @relation(fields: [userId], references: [userId], onDelete: Cascade)
-
-  @@index([userId, status])
-  @@index([type, status])
-  @@index([priority, createdAt])
-}
-
-/// Promo codes and discounts
-model promo_codes {
-  id String @id
-
-  // Code Details
-  code        String  @unique // The actual promo code
-  name        String // Internal name
-  description String?
-
-  // Discount Configuration
-  discountType  DiscountType // percentage, fixed_amount, free_trial
-  discountValue Float // Percentage (0-100) or fixed amount
-
-  // Applicability
-  planIds         String[] // Which plans this applies to (empty = all plans)
-  firstTimeOnly   Boolean          @default(false) // Only for first-time subscribers
-  billingInterval BillingInterval? // Specific billing interval (null = any)
-
-  // Usage Limits
-  maxUses        Int? // Maximum number of uses (null = unlimited)
-  currentUses    Int  @default(0) // Current usage count
-  maxUsesPerUser Int  @default(1) // Max uses per user
-
-  // Validity Period
-  validFrom  DateTime? // When code becomes valid
-  validUntil DateTime? // When code expires
-
-  // Status
-  isActive Boolean @default(true)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([code])
-  @@index([isActive, validFrom, validUntil])
+    @@index([userId])
+    @@index([status])
+    @@map("transaction_disputes")
 }
 
 //==============================================================================
-// ENHANCED ENUMS
+// ENUMS
 //==============================================================================
-
-enum TransactionType {
-  // Revenue (Inbound)
-  subscription_fee
-  setup_fee
-  overage_charge
-  platform_fee
-  auction_fee
-  campaign_fee
-
-  // Payouts (Outbound)  
-  creator_payout
-  campaign_payout
-  auction_payout
-  bonus_payout
-  referral_payout
-
-  // Adjustments
-  refund
-  chargeback
-  adjustment
-  penalty
-}
-
-enum TransactionDirection {
-  inbound // Money coming to platform (revenue)
-  outbound // Money leaving platform (payouts)
-}
-
-enum TransactionCategory {
-  recurring // Monthly subscriptions, etc.
-  one_time // Single payments
-  bonus // Performance bonuses
-  penalty // Fees/penalties
-  adjustment // Manual adjustments
-}
-
-enum TransactionStatus {
-  pending // Created but not yet processed
-  processing // Being processed by payment provider
-  completed // Successfully processed
-  failed // Processing failed
-  canceled // Manually canceled
-  refunded // Money returned
-  disputed // Under dispute
-}
-
-enum TransactionPriority {
-  urgent // Process immediately
-  normal // Standard processing
-  low // Can be delayed
-}
-
-enum TransactionSource {
-  subscription
-  campaign
-  auction
-  manual_adjustment
-  platform_fee
-  overage
-}
-
-enum SubscriptionType {
-  free
-  basic
-  pro
-  enterprise
-  custom
-}
-
-enum SubscriptionStatus {
-  active
-  trialing
-  past_due
-  canceled
-  unpaid
-  paused
-  incomplete
-  incomplete_expired
-}
-
-enum BillingInterval {
-  monthly
-  quarterly
-  yearly
-  weekly // For special cases
-}
-
-enum PaymentMethodType {
-  credit_card
-  debit_card
-  bank_account
-  paypal
-  stripe_connect
-  crypto_wallet
-  check
-  wire_transfer
-  apple_pay
-  google_pay
-}
-
-enum DisputeType {
-  chargeback
-  refund_request
-  billing_dispute
-  unauthorized_charge
-  technical_issue
-  service_dispute
-  other
-}
-
-enum DisputeStatus {
-  open
-  under_review
-  pending_evidence
-  escalated
-  resolved
-  closed
-}
-
-enum DiscountType {
-  percentage // 20% off
-  fixed_amount // $10 off
-  free_trial // Extended trial period
-  free_months // Free months
-}
-
-//==============================================================================
-// ADDITIONAL RELATIONSHIPS TO EXISTING MODELS
-//==============================================================================
-
-// Add these to your existing user_tokens model:
-// transactions            transactions[]
-// subscriptions           subscriptions[]
-// subscription_usage      subscription_usage[]
-// payment_methods         payment_methods[]
-// financial_aggregates    financial_monthly_aggregates[]
-// transaction_disputes    transaction_disputes[]
-
-// Add these to your existing teams model:
-// transactions            transactions[]
-// financial_aggregates    financial_monthly_aggregates[]
-
-// Add these to your existing campaigns model:
-// transactions            transactions[]
 
 enum TeamRole {
-  admin
-  creator
+    owner // Full access including billing, team deletion, and member management
+    manager // Campaign management, team oversight, all analytics, can approve content
+    admin // Content management, scheduling, team collaboration, basic analytics
+    editor // Content creation, scheduling, basic analytics, can submit for approval
+    reviewer // Content approval and moderation only, read-only analytics
+    creator // Content creation only, limited scheduling, no analytics
+    viewer // Read-only access to content and basic analytics
 }
 
 enum DraftStatus {
-  draft
-  pending_approval
-  approved
-  rejected
-  scheduled
-  published
-  published_failed
+    draft
+    pending_approval
+    approved
+    rejected
+    scheduled
+    published
+    published_failed
+    deleted
 }
 
-enum DraftShareState {
-  active
-  expired
-  revoked
+enum DraftShareStatus {
+    active
+    expired
+    revoked
+}
+
+enum ShareType {
+    team
+    external
+    personal
+    campaign
+    auction
+}
+
+enum AccessLevel {
+    view
+    comment
+    edit
+    approve
 }
 
 enum TeamInviteStatus {
-  pending
-  accepted
-  expired
-  revoked
-}
-
-enum ScheduleStatus {
-  scheduled
-  published
-  failed
-}
-
-enum PublishStatus {
-  published
-  partial
-  failed
+    pending
+    accepted
+    declined
+    expired
+    revoked
 }
 
 enum SlotStatus {
-  available
-  auctioned
-  filled
-  completed
-  deleted
+    available
+    auctioned
+    filled
+    completed
+    deleted
 }
 
 enum AuctionStatus {
-  inactive
-  active
-  paused
-  cancelled
-  ended
+    inactive
+    active
+    paused
+    cancelled
+    ended
 }
 
 enum BidStatus {
-  active
-  outbid
-  refunded
-  won
+    active
+    outbid
+    refunded
+    won
 }
 
 enum CampaignType {
-  open
-  approval
-  bounty
+    open
+    approval
+    bounty
 }
 
 enum CampaignStatus {
-  draft // Created but not yet published
-  upcoming // Applications not yet open (before applicationStartDate)
-  accepting_apps // Accepting applications (between applicationStartDate and applicationEndDate)
-  reviewing // Applications closed, reviewing/approving creators
-  active // Campaign is running (content creation/publishing phase)
-  paused // Temporarily paused
-  cancelled // Cancelled before completion
-  ended // Successfully completed
+    draft // Created but not yet published
+    upcoming // Applications not yet open (before applicationStartDate)
+    accepting_apps // Accepting applications (between applicationStartDate and applicationEndDate)
+    reviewing // Applications closed, reviewing/approving creators
+    active // Campaign is running (content creation/publishing phase)
+    paused // Temporarily paused
+    cancelled // Cancelled before completion
+    ended // Successfully completed
 }
 
 enum CampaignApplicationStatus {
-  pending
-  approved
-  rejected
+    pending
+    approved
+    rejected
 }
 
 enum PaymentSource {
-  campaign
-  auction
-  token_sale
+    campaign
+    auction
+    token_sale
 }
 
 enum PaymentType {
-  campaign_base
-  campaign_bonus
-  auction
-  token_sale
+    campaign_base
+    campaign_bonus
+    auction
+    token_sale
 }
 
 enum PaymentStatus {
-  pending
-  partial
-  processing
-  completed
+    pending
+    partial
+    processing
+    completed
+    failed
+    refunded
+}
+
+enum TransactionType {
+    // Revenue (Inbound)
+    subscription_fee
+    setup_fee
+    overage_charge
+    platform_fee
+    auction_fee
+    campaign_fee
+
+    // Payouts (Outbound)  
+    creator_payout
+    campaign_payout
+    auction_payout
+    bonus_payout
+    referral_payout
+
+    // Adjustments
+    refund
+    chargeback
+    adjustment
+    penalty
+}
+
+enum TransactionDirection {
+    incoming
+    outgoing
+}
+
+enum TransactionCategory {
+    recurring // Monthly subscriptions, etc.
+    one_time // Single payments
+    bonus // Performance bonuses
+    penalty // Fees/penalties
+    adjustment // Manual adjustments
+}
+
+enum TransactionStatus {
+    pending // Created but not yet processed
+    processing // Being processed by payment provider
+    completed // Successfully processed
+    failed // Processing failed
+    canceled // Manually canceled
+    refunded // Money returned
+    disputed // Under dispute
+}
+
+enum TransactionPriority {
+    urgent // Process immediately
+    normal // Standard processing
+    low // Can be delayed
+}
+
+enum TransactionSource {
+    subscription
+    campaign
+    auction
+    manual_adjustment
+    platform_fee
+    overage
+}
+
+enum SubscriptionType {
+    free
+    basic
+    pro
+    enterprise
+    custom
+}
+
+enum SubscriptionStatus {
+    active
+    trialing
+    past_due
+    canceled
+    unpaid
+    paused
+    incomplete
+    incomplete_expired
+}
+
+enum BillingInterval {
+    monthly
+    yearly
+}
+
+enum PaymentMethodType {
+    credit_card
+    debit_card
+    bank_account
+    paypal
+    stripe_connect
+    crypto_wallet
+    check
+    wire_transfer
+    apple_pay
+    google_pay
+}
+
+enum DisputeType {
+    chargeback
+    refund_request
+    billing_dispute
+    unauthorized_charge
+    technical_issue
+    service_dispute
+    other
+}
+
+enum DiscountType {
+    percentage // 20% off
+    fixed_amount // $10 off
+    free_trial // Extended trial period
+    free_months // Free months
+}
+
+enum DisputeStatus {
+    open
+    under_review
+    resolved
+    closed
 }
 
 enum EngagementMetric {
-  likes
-  comments
-  reposts
-  impressions
+    likes
+    shares
+    comments
+    views
+    clicks
+    impressions
+    reach
+    engagement_rate
 }
 
-// Enhanced enum for comprehensive timeframes
 enum AggregationTimeframe {
-  hourly // For real-time monitoring
-  daily // Daily aggregations
-  weekly // Weekly summaries
-  monthly // Monthly reports
-  quarterly // Quarterly analysis
-  yearly // Annual summaries
-  custom // Custom date ranges
+    hourly // For real-time monitoring
+    daily // Daily aggregations
+    weekly // Weekly summaries
+    monthly // Monthly reports
+    quarterly // Quarterly analysis
+    yearly // Annual summaries
+    custom // Custom date ranges
 }
 
-/// Stores all Twitter users in a shared pool for tagging
-model twitter_users {
-  id                String   @id // Twitter user ID
-  username          String   @unique // Twitter handle (without @)
-  name              String // Display name
-  profile_image_url String? // Profile picture URL
-  verified          Boolean  @default(false) // Twitter verification status
-  verified_type     String? // Verification type (blue, government, etc.)
-  follower_count    Int      @default(0) // Number of followers
-  following_count   Int      @default(0) // Number of following
-  created_at        DateTime @default(now()) // When added to pool
-  updated_at        DateTime @updatedAt // Last updated
+/// Promo codes for discounts and promotions
+model promo_codes {
+    id            String       @id @default(cuid())
+    code          String       @unique // The promo code itself
+    name          String? // Internal name/description
+    discountType  DiscountType
+    discountValue Float // Percentage (0-100) or fixed amount
+    isActive      Boolean      @default(true)
+    usageLimit    Int? // Maximum number of uses (null = unlimited)
+    usageCount    Int          @default(0) // Current usage count
+    validFrom     DateTime // When code becomes valid
+    validUntil    DateTime? // When code expires (null = never)
 
-  // Relationships - users who have this user as follower/following
-  followers_of user_connections[] @relation("ConnectedUser")
+    // Restrictions
+    minOrderAmount    Float? // Minimum order amount required
+    maxDiscountAmount Float? // Maximum discount amount (for percentage discounts)
+    applicableToPlans Json? // Array of plan IDs this applies to
+    firstTimeOnly     Boolean @default(false) // Only for first-time customers
 
-  // Indexes for efficient queries
-  @@index([username]) // For username searches
-  @@index([updated_at]) // For incremental sync
-  @@index([verified]) // For prioritizing verified users
-  @@index([follower_count]) // For sorting by popularity
+    // Metadata
+    createdBy String? // User ID who created this code
+    notes     String? // Internal notes
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@index([code])
+    @@index([isActive])
+    @@index([validFrom, validUntil])
+    @@map("promo_codes")
 }
 
-/// Stores follower/following relationships
+/// Stores all platform users in a shared pool for tagging and network analysis
+model platform_users {
+    id              String  @id // Platform user ID (Twitter ID, LinkedIn ID, etc.)
+    provider        String // 'twitter', 'linkedIn', 'tiktok', etc.
+    username        String // Platform handle (without @)
+    name            String // Display name
+    profileImageUrl String? // Profile picture URL
+    verified        Boolean @default(false) // Platform verification status
+    verifiedType    String? // Verification type (blue, government, etc.)
+    followerCount   Int     @default(0) // Number of followers
+    followingCount  Int     @default(0) // Number of following
+    metadata        Json? // Additional platform-specific data
+
+    createdAt DateTime @default(now()) // When added to pool
+    updatedAt DateTime @updatedAt // Last updated
+
+    // Relationships - users who have this user as follower/following
+    connections user_connections[] @relation("ConnectedUser")
+
+    @@unique([provider, id]) // Each platform user is unique per provider
+    @@index([provider, username]) // For username searches
+    @@index([updatedAt]) // For incremental sync
+    @@index([verified]) // For prioritizing verified users
+    @@index([followerCount]) // For sorting by popularity
+    @@map("platform_users")
+}
+
+/// Stores follower/following relationships and network connections
 model user_connections {
-  id           String   @id @default(cuid())
-  user_id      String // The user who has followers/following
-  connected_id String // The follower/following user ID
-  type         String // "follower" or "following"
-  created_at   DateTime @default(now()) // When connection was established
+    id          String   @id @default(cuid())
+    userId      String // The social account owner
+    connectedId String // The connected platform user ID
+    provider    String // Platform type
+    type        String // "follower" or "following"
+    createdAt   DateTime @default(now()) // When connection was established
 
-  // Relationships
-  connected_user twitter_users @relation("ConnectedUser", fields: [connected_id], references: [id], onDelete: Cascade)
+    // Relationships
+    connectedUser platform_users @relation("ConnectedUser", fields: [connectedId], references: [id], onDelete: Cascade)
 
-  // Ensure unique connections
-  @@unique([user_id, connected_id, type])
-  // Indexes for efficient queries
-  @@index([user_id, type]) // For getting user's followers/following
-  @@index([connected_id]) // For reverse lookups
-  @@index([created_at]) // For chronological ordering
+    // Ensure unique connections
+    @@unique([userId, connectedId, type, provider])
+    @@index([userId, type]) // For getting user's followers/following
+    @@index([connectedId]) // For reverse lookups
+    @@index([createdAt]) // For chronological ordering
+    @@index([provider]) // For platform-specific queries
+    @@map("user_connections")
+}
+
+//==============================================================================
+// ERROR LOGGING & AUDIT SYSTEM
+//==============================================================================
+
+/// Comprehensive error logging for debugging and monitoring
+model error_logs {
+    id String @id @default(cuid())
+
+    // Error Classification
+    level    ErrorLevel // 'debug', 'info', 'warn', 'error', 'fatal'
+    category String // 'api', 'database', 'external_api', 'business_logic', 'auth', 'rate_limit'
+    code     String? // Custom error code (e.g., 'TWITTER_API_RATE_LIMIT', 'CAMPAIGN_CREATION_FAILED')
+    message  String // Human-readable error message
+    stack    String? // Stack trace for debugging
+
+    // Context Information
+    userId          String?
+    socialAccountId String?
+    teamId          String?
+
+    // Request Context
+    requestId  String? // Unique request ID for tracing
+    userAgent  String?
+    ipAddress  String?
+    endpoint   String? // API endpoint that caused error
+    method     String? // HTTP method
+    statusCode Int? // HTTP status code
+
+    // Business Context
+    action       String? // What action was being performed
+    resourceId   String? // ID of resource being acted upon
+    resourceType String? // Type of resource (draft, campaign, etc.)
+
+    // External API Context
+    externalService   String? // 'twitter', 'linkedIn', 'stripe', etc.
+    externalErrorCode String? // External service's error code
+    externalMessage   String? // External service's error message
+
+    // Additional Data
+    metadata    Json? // Additional structured error data
+    environment String @default("production") // 'development', 'staging', 'production'
+
+    // Resolution Tracking
+    isResolved      Boolean   @default(false)
+    resolvedAt      DateTime?
+    resolvedBy      String? // User ID who resolved
+    resolutionNotes String?
+
+    // Timestamps
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relationships
+    user          users?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+    socialAccount social_accounts? @relation(fields: [socialAccountId], references: [id], onDelete: SetNull)
+    team          teams?           @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+    // Indexes for fast querying and alerting
+    @@index([level, createdAt]) // For filtering by severity
+    @@index([category, createdAt]) // For filtering by error type
+    @@index([userId, createdAt]) // For user-specific errors
+    @@index([socialAccountId, createdAt]) // For account-specific errors
+    @@index([externalService, createdAt]) // For external service monitoring
+    @@index([requestId]) // For request tracing
+    @@index([isResolved, level]) // For unresolved critical errors
+    @@index([code, createdAt]) // For specific error code tracking
+    @@map("error_logs")
+}
+
+/// Audit trail for important user actions and system events
+model audit_logs {
+    id String @id @default(cuid())
+
+    // Action Details
+    action   String // 'user_login', 'draft_created', 'campaign_published', 'team_member_added'
+    category AuditCategory // 'auth', 'content', 'campaign', 'team', 'billing', 'admin'
+    result   AuditResult // 'success', 'failure', 'partial'
+
+    // Actor Information
+    userId          String?
+    socialAccountId String?
+    actorType       String  @default("user") // 'user', 'system', 'admin', 'api'
+
+    // Target Information  
+    targetType String? // 'draft', 'campaign', 'user', 'team'
+    targetId   String? // ID of target resource
+    targetData Json? // Snapshot of target before change
+
+    // Change Details
+    changes        Json? // What changed (before/after values)
+    changesSummary String? // Human-readable summary of changes
+
+    // Context
+    requestId String? // Link to error logs
+    userAgent String?
+    ipAddress String?
+    endpoint  String?
+    method    String?
+
+    // Business Context
+    teamId     String? // Team context if applicable
+    campaignId String? // Campaign context if applicable
+
+    // Metadata
+    metadata Json? // Additional context data
+    tags     String[] // Searchable tags
+    severity String   @default("low") // 'low', 'medium', 'high', 'critical'
+
+    // Timestamps
+    createdAt DateTime @default(now())
+
+    // Relationships
+    user          users?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+    socialAccount social_accounts? @relation(fields: [socialAccountId], references: [id], onDelete: SetNull)
+    team          teams?           @relation(fields: [teamId], references: [id], onDelete: SetNull)
+    campaign      campaigns?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+    // Indexes for audit queries and compliance
+    @@index([userId, createdAt]) // User activity timeline
+    @@index([action, createdAt]) // Action-based queries
+    @@index([category, createdAt]) // Category-based filtering
+    @@index([targetType, targetId]) // Target resource history
+    @@index([severity, createdAt]) // High-severity events
+    @@index([requestId]) // Link to error logs
+    @@index([ipAddress, createdAt]) // IP-based investigation
+    @@map("audit_logs")
+}
+
+/// System performance and health metrics
+model system_metrics {
+    id String @id @default(cuid())
+
+    // Metric Details
+    metricName String // 'api_response_time', 'database_query_time', 'external_api_success_rate'
+    value      Float // Numeric value of the metric
+    unit       String // 'ms', 'seconds', 'percent', 'count'
+
+    // Context
+    category String // 'performance', 'availability', 'errors', 'usage'
+    source   String // 'api_server', 'database', 'twitter_api', 'linkedIn_api'
+    endpoint String? // Specific endpoint if applicable
+
+    // Aggregation Level
+    aggregationType String    @default("raw") // 'raw', 'minute', 'hour', 'day'
+    periodStart     DateTime? // Start of aggregation period
+    periodEnd       DateTime? // End of aggregation period
+
+    // Additional Data
+    metadata Json? // Additional metric context
+    tags     String[] // Searchable tags
+
+    // Timestamps
+    timestamp DateTime @default(now())
+
+    // Indexes for performance monitoring
+    @@index([metricName, timestamp]) // Time series queries
+    @@index([category, source, timestamp]) // Category-based monitoring
+    @@index([endpoint, timestamp]) // Endpoint-specific metrics
+    @@index([aggregationType, periodStart]) // Aggregated metrics
+    @@map("system_metrics")
+}
+
+//==============================================================================
+// ADDITIONAL ENUMS FOR ERROR LOGGING
+//==============================================================================
+
+enum ErrorLevel {
+    debug
+    info
+    warn
+    error
+    fatal
+}
+
+enum AuditCategory {
+    auth // Login, logout, authentication
+    content // Draft creation, publishing, editing
+    campaign // Campaign management, applications
+    team // Team management, invitations
+    billing // Payments, subscriptions, transactions
+    admin // Administrative actions
+    system // System-generated events
+    external_api // External service interactions
+}
+
+enum AuditResult {
+    success
+    failure
+    partial
+}
+
+//==============================================================================
+// MEDIA STORAGE SYSTEM
+//==============================================================================
+
+/// Media files stored across all platforms
+model media_files {
+    id              String @id @default(cuid())
+    socialAccountId String // Owner of the media file
+    fileName        String // Original filename
+    storedFileName  String // Actual filename in storage (with UUID)
+    fileHash        String // SHA-256 hash for deduplication
+    mimeType        String // File MIME type
+    fileSize        Int // File size in bytes
+    filePath        String // Storage path (local or S3 key)
+
+    // Media metadata
+    width       Int? // Image/video width
+    height      Int? // Image/video height
+    duration    Float? // Video duration in seconds
+    aspectRatio Float? // Width/height ratio
+
+    // Platform-specific metadata
+    platformMetadata Json? // Platform-specific data (alt text, tags, etc.)
+
+    // Storage details
+    storageProvider String  @default("local") // 'local', 's3'
+    storageRegion   String? // For S3 storage
+    storageBucket   String? // For S3 storage
+
+    // Status and lifecycle
+    status   MediaFileStatus @default(active)
+    isPublic Boolean         @default(false) // Whether file can be accessed publicly
+
+    // Timestamps
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @updatedAt
+    deletedAt DateTime? // Soft delete
+
+    // Relationships
+    socialAccount social_accounts @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+
+    // Indexes for efficient queries
+    @@unique([socialAccountId, fileHash]) // Prevent duplicate files per account
+    @@index([socialAccountId])
+    @@index([fileHash])
+    @@index([status])
+    @@index([createdAt])
+    @@index([storageProvider])
+    @@map("media_files")
+}
+
+/// Media file status enum
+enum MediaFileStatus {
+    active // File is available and in use
+    archived // File is archived but preserved
+    deleted // File is marked for deletion
+    corrupted // File is corrupted or inaccessible
+    processing // File is being processed (upload, optimization, etc.)
 }

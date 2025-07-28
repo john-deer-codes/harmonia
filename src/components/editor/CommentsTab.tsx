@@ -85,7 +85,9 @@ export default function CommentsTab() {
         );
 
         if (!response.ok) {
-          throw new Error("Failed to fetch comments");
+          const errPayload = await response.json().catch(() => null);
+          const message = errPayload?.error || "Failed to load comments";
+          throw new Error(message);
         }
 
         const data: CommentsResponse = await response.json();

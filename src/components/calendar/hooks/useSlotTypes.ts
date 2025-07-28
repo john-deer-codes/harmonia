@@ -13,7 +13,7 @@ export type DaySlotConfig = {
   slotTypes: string[]; // Array of slot type IDs
 };
 
-export const useSlotTypes = () => {
+export const useSlotTypes = (teamId?: string) => {
   const [slotTypes, setSlotTypes] = useState<SlotType[]>([]);
   const [dayConfigs, setDayConfigs] = useState<DaySlotConfig[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -21,13 +21,17 @@ export const useSlotTypes = () => {
   // Load configs from IndexedDB on mount
   useEffect(() => {
     const loadConfigs = async () => {
+      if (!teamId) {
+        setIsLoading(false);
+        return;
+      }
+
       try {
         setIsLoading(true);
         const [loadedSlotTypes, loadedDayConfigs] = await Promise.all([
-          configStorage.getSlotTypes(),
-          configStorage.getDaySlotConfigs(),
+          configStorage.getSlotTypes(teamId),
+          configStorage.getDaySlotConfigs(teamId),
         ]);
-
         setSlotTypes(loadedSlotTypes);
         setDayConfigs(loadedDayConfigs);
       } catch (error) {
@@ -50,27 +54,24 @@ export const useSlotTypes = () => {
         setIsLoading(false);
       }
     };
-
     loadConfigs();
-  }, []);
+  }, [teamId]);
 
   // Save to IndexedDB when configs change
   useEffect(() => {
-    if (isLoading) return; // Don't save during initial load
-
+    if (isLoading || !teamId) return; // Don't save during initial load or without teamId
     const saveConfigs = async () => {
       try {
         await Promise.all([
-          configStorage.saveSlotTypes(slotTypes),
-          configStorage.saveDaySlotConfigs(dayConfigs),
+          configStorage.saveSlotTypes(teamId, slotTypes),
+          configStorage.saveDaySlotConfigs(teamId, dayConfigs),
         ]);
       } catch (error) {
         console.error("Error saving slot type configurations:", error);
       }
     };
-
     saveConfigs();
-  }, [slotTypes, dayConfigs, isLoading]);
+  }, [slotTypes, dayConfigs, isLoading, teamId]);
 
   // Add a new slot type
   const addSlotType = async (slotType: Omit<SlotType, "id">) => {
@@ -98,7 +99,6 @@ export const useSlotTypes = () => {
   const deleteSlotType = async (id: string) => {
     const updatedSlotTypes = slotTypes.filter((type) => type.id !== id);
     setSlotTypes(updatedSlotTypes);
-
     // Also remove this slot type from any day configurations
     const updatedDayConfigs = dayConfigs.map((config) => ({
       ...config,
@@ -121,11 +121,9 @@ export const useSlotTypes = () => {
   const getSlotTypesForDate = (date: Date) => {
     const dayOfWeek = date.getDay();
     const config = dayConfigs.find((c) => c.dayOfWeek === dayOfWeek);
-
     if (!config || config.slotTypes.length === 0) {
       return [];
     }
-
     return config.slotTypes
       .map((typeId) => slotTypes.find((type) => type.id === typeId)!)
       .filter(Boolean);
@@ -134,12 +132,10 @@ export const useSlotTypes = () => {
   // Check if a slot type is valid for a specific date
   const isValidSlotType = (date: Date, slotTypeId: string) => {
     const typesForDate = getSlotTypesForDate(date);
-
     // If no slot types are configured for this day, any type is valid
     if (typesForDate.length === 0) {
       return true;
     }
-
     return typesForDate.some((type) => type.id === slotTypeId);
   };
 

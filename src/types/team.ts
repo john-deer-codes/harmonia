@@ -1,5 +1,6 @@
 // /types/team.ts
-export type TeamRole = "admin" | "creator";
+
+import { TeamRole } from "./drafts";
 
 export interface TeamInvite {
   id: string;
@@ -23,3 +24,4 @@ export interface SendInviteResponse {
   invite?: TeamInvite;
   error?: string;
 }
+

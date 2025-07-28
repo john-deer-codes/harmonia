@@ -1,5 +1,5 @@
-import TwitterSignInPage from "@/components/auth/twitter";
+import GoogleSignInPage from "@/components/auth/google";
 
-export default function TwitterAuthPage() {
-  return <TwitterSignInPage />;
+export default function SignInPage() {
+  return <GoogleSignInPage />;
 }

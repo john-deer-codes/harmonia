@@ -1,8 +1,8 @@
 // File: app/campaigns/[id]/applications/page.tsx
 
-"use client"
+"use client";
 import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
   User,
   Calendar,
@@ -30,20 +30,17 @@ import {
   useCampaignApplications,
   useReviewApplication,
 } from "@/hooks/helm/campaign-management-data-access";
-import { draftStorage } from "@/utils/localStorage";
+import { useUserAccount } from "@/components/editor/context/account";
 
-interface CampaignApplicationsPageProps {
-  params: {
-    id: string;
-  };
-}
-
-const CampaignApplicationsPage = ({
+export default function CampaignApplicationsPage({
   params,
-}: CampaignApplicationsPageProps) => {
-  const campaignId = params.id;
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id: campaignId } = React.use(params);
   const router = useRouter();
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [isOwnershipVerified, setIsOwnershipVerified] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<
@@ -54,6 +51,55 @@ const CampaignApplicationsPage = ({
     null
   );
   const [isReviewing, setIsReviewing] = useState(false);
+
+  // Sync state with URL on mount and when URL changes
+  useEffect(() => {
+    const pageParam = parseInt(searchParams.get("page") || "1", 10);
+    const statusParam = searchParams.get("status") || "all";
+    const searchParam = searchParams.get("search") || "";
+    setCurrentPage(pageParam);
+    setStatusFilter(
+      ["all", "pending", "approved", "rejected"].includes(statusParam)
+        ? (statusParam as any)
+        : "all"
+    );
+    setSearchTerm(searchParam);
+  }, [searchParams]);
+
+  // Update URL when filters change
+  const updateUrl = (
+    newPage = currentPage,
+    newStatus = statusFilter,
+    newSearch = searchTerm
+  ) => {
+    const params = new URLSearchParams();
+    if (newPage > 1) params.set("page", String(newPage));
+    if (newStatus && newStatus !== "all") params.set("status", newStatus);
+    if (newSearch) params.set("search", newSearch);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
+  // Handlers for filter changes
+  const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const value = e.target.value as typeof statusFilter;
+    setStatusFilter(value);
+    setCurrentPage(1);
+    updateUrl(1, value, searchTerm);
+  };
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchTerm(e.target.value);
+    setCurrentPage(1);
+    updateUrl(1, statusFilter, e.target.value);
+  };
+  const handlePageChange = (newPage: number) => {
+    setCurrentPage(newPage);
+    updateUrl(newPage, statusFilter, searchTerm);
+  };
+
+  // Context: get current team from useUserAccount
+  const { currentTeamId, currentSocialAccountId, getCurrentTeam } =
+    useUserAccount();
+  const currentTeam = getCurrentTeam?.();
 
   // Hooks
   const {
@@ -69,30 +115,22 @@ const CampaignApplicationsPage = ({
     campaignId,
     page: currentPage,
     limit: 10,
+    teamId: currentTeamId, // Pass teamId to API
+    status: statusFilter, // Pass status filter to API
+    searchTerm, // Pass search filter to API
   });
   const reviewApplicationMutation = useReviewApplication();
 
-  // Check ownership and user authentication
+  // Check ownership and team authentication
   useEffect(() => {
-    const checkOwnership = async () => {
-      try {
-        const userId = await draftStorage.getCurrentUserId();
-        setCurrentUserId(userId);
-
-        if (campaign && userId) {
-          const isOwner = campaign.ownerId === userId;
-          // ||
-          // (campaign.teamId && campaign.teamId === userId);
-          setIsOwnershipVerified(isOwner);
-        }
-      } catch (error) {
-        console.error("Error checking ownership:", error);
-        setIsOwnershipVerified(false);
-      }
-    };
-
-    checkOwnership();
-  }, [campaign]);
+    if (campaign && currentTeamId) {
+      // Use ownerId or ownerTeamId depending on your campaign object
+      const isOwner = campaign.ownerId === currentTeamId;
+      setIsOwnershipVerified(isOwner);
+    } else {
+      setIsOwnershipVerified(false);
+    }
+  }, [campaign, currentTeamId]);
 
   // Handle application review
   const handleReviewApplication = async (
@@ -100,7 +138,8 @@ const CampaignApplicationsPage = ({
     status: "approved" | "rejected",
     rejectionReason?: string
   ) => {
-    if (!campaignId || isReviewing) return;
+    if (!campaignId || isReviewing || !currentTeamId || !currentSocialAccountId)
+      return;
 
     setIsReviewing(true);
     try {
@@ -109,7 +148,8 @@ const CampaignApplicationsPage = ({
         applicationId,
         status,
         rejectionReason,
-        agreedBaseFee: campaign?.baseFee,
+        teamId: currentTeamId,
+        reviewedBy: currentSocialAccountId,
       });
 
       // Refetch applications
@@ -156,7 +196,7 @@ const CampaignApplicationsPage = ({
   };
 
   // Loading state
-  if (campaignLoading || !currentUserId) {
+  if (campaignLoading || !currentTeamId) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <div className="flex items-center space-x-2 text-white">
@@ -227,7 +267,7 @@ const CampaignApplicationsPage = ({
   return (
     <div className="min-h-screen bg-black">
       {/* Header */}
-      <div className="border-b border-neutral-800 bg-black/80 backdrop-blur-xl sticky top-0 z-50">
+      <div className="border-b border-neutral-800 bg-black/80 backdrop-blur-xl sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -322,7 +362,7 @@ const CampaignApplicationsPage = ({
                 type="text"
                 placeholder="Search by name or username..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={handleSearchChange}
                 className="w-full pl-10 pr-4 py-2 bg-black border border-neutral-700 rounded-full text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
@@ -330,7 +370,7 @@ const CampaignApplicationsPage = ({
             {/* Status Filter */}
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
+              onChange={handleStatusChange}
               className="px-4 py-2 bg-black border border-neutral-700 rounded-full text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="all">All Status</option>
@@ -384,7 +424,7 @@ const CampaignApplicationsPage = ({
 
             <div className="flex items-center space-x-2">
               <button
-                onClick={() => setCurrentPage(pagination.page - 1)}
+                onClick={() => handlePageChange(pagination.page - 1)}
                 disabled={!pagination.hasPrev}
                 className="p-2 border border-neutral-700 rounded-lg hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
@@ -396,7 +436,7 @@ const CampaignApplicationsPage = ({
               </span>
 
               <button
-                onClick={() => setCurrentPage(pagination.page + 1)}
+                onClick={() => handlePageChange(pagination.page + 1)}
                 disabled={!pagination.hasNext}
                 className="p-2 border border-neutral-700 rounded-lg hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
@@ -408,7 +448,7 @@ const CampaignApplicationsPage = ({
       </div>
     </div>
   );
-};
+}
 
 // Application Card Component
 const ApplicationCard = ({
@@ -479,7 +519,17 @@ const ApplicationCard = ({
                   {application.applicant?.name || "Unknown User"}
                 </h3>
                 {application.applicant?.verified && (
-                  <Shield className="h-4 w-4 text-blue-400" />
+                  <svg
+                    className="w-4 h-4 text-blue-500"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
                 )}
               </div>
               <p className="text-neutral-400">
@@ -680,5 +730,3 @@ const ApplicationCard = ({
     </div>
   );
 };
-
-export default CampaignApplicationsPage;

@@ -11,8 +11,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { LogOut, Loader2 } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
-import { draftStorage } from "@/utils/localStorage";
+import { cn } from "@/lib/utils";
+import { draftStorage } from "@/utils/draftStorage";
+import { recordLogoutForSync } from "@/utils/sync";
 
 interface LogoutModalProps {
   isOpen: boolean;
@@ -35,28 +36,55 @@ const LogoutModal = ({ isOpen, onClose, className }: LogoutModalProps) => {
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
       });
 
       if (!response.ok) {
         throw new Error("Logout failed");
       }
 
-      // Clear local storage auth data (but not content)
-      // We're careful to only remove auth-related data
-      const userId = await draftStorage.getCurrentUserId();
+      // Clear all local storage and session storage
+      if (typeof window !== "undefined") {
+        localStorage.clear();
+        sessionStorage.clear();
+      }
 
+      // Clear all cookies manually (same as logout page)
+      if (typeof document !== "undefined") {
+        document.cookie.split(";").forEach((c) => {
+          const eqPos = c.indexOf("=");
+          const name = eqPos > -1 ? c.substr(0, eqPos) : c;
+          document.cookie =
+            name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+          document.cookie =
+            name +
+            "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=" +
+            window.location.hostname;
+        });
+      }
+
+      // Record logout time for sync tracking
+      await recordLogoutForSync();
+
+      // Clear local storage auth data with draftStorage
+      const userId = await draftStorage.getCurrentUserId();
       if (userId) {
         await draftStorage.logout();
       }
 
-      // Redirect to login page
-      router.push("/");
+      // Close modal first
+      onClose();
+
+      // Redirect to signin page
+      router.push("/auth/signin");
       router.refresh();
     } catch (error) {
       console.error("Logout error:", error);
+      // Still redirect even if logout API fails
+      onClose();
+      router.push("/auth/signin");
     } finally {
       setIsLoggingOut(false);
-      onClose();
     }
   };
 

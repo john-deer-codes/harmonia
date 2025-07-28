@@ -18,7 +18,7 @@ import {
   useTwitterAccount,
 } from "@/hooks/helm/helm-data-access";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
 
 const LinkWithHelmPage = () => {
   const router = useRouter();
@@ -377,7 +377,7 @@ const LinkWithHelmPage = () => {
                 Go to Dashboard
               </Link>
               <Link
-                href="/slots/create"
+                href="/auctions/create"
                 className="w-full flex justify-center py-3 px-4 border border-neutral-600 rounded-full text-sm font-medium text-white hover:bg-neutral-800 transition-colors"
               >
                 Create Slot Auction

@@ -2,12 +2,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyInviteToken } from "@/utils/jwt";
 import { teamInvitesService } from "@/lib/db/services";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 
 export async function POST(req: NextRequest) {
   try {
-    const userData = await getUserData(req);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -27,8 +27,22 @@ export async function POST(req: NextRequest) {
     }
 
     try {
-      // Accept invite using the service method
-      await teamInvitesService.acceptInvite(token, userData.userId);
+      // Accept invite by email - the service will automatically find the matching social account by handle
+      const result = await teamInvitesService.acceptInviteByEmail(
+        token,
+        session.user.email
+      );
+
+      if (result.requiresAccountSetup) {
+        return NextResponse.json(
+          {
+            error:
+              "Account setup required. Please connect a social account with the invited handle first.",
+            requiresAccountSetup: true,
+          },
+          { status: 400 }
+        );
+      }
 
       return NextResponse.json({
         success: true,

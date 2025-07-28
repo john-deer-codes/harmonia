@@ -1,5 +1,5 @@
 // /components/calendar/MonthView.tsx
-import React, { memo, useCallback, useState, useEffect } from "react";
+import React, { memo, useCallback, useState, useEffect, useRef } from "react";
 import {
   format,
   startOfMonth,
@@ -14,11 +14,29 @@ import {
 } from "date-fns";
 import { CalendarEvent, ContentType, DragPosition } from "@/types/calendar";
 import { Card } from "../ui/card";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { useMousePosition } from "./hooks/useMousePosition";
 import { useSlotTypes } from "./hooks/useSlotTypes";
 import { useCalendarSlots } from "./hooks/useCalendarSlots";
-import { MessageSquare, Share2, Clock, Calendar } from "lucide-react";
+import {
+  MessageSquare,
+  Share2,
+  Clock,
+  Calendar,
+  CalendarIcon,
+  Plus,
+} from "lucide-react";
+import Image from "next/image";
+import CalendarEventCard, {
+  DRAFT_PASTEL_COLORS,
+  getDraftColorClass,
+  EVENT_TYPE_STYLES,
+} from "./CalendarEventCard";
+import DraftPicker from "../ui/DraftPicker";
+import { nanoid } from "nanoid";
+import { scheduleTwitterDraft } from "@/utils/scheduleApiService";
+import { draftStorage } from "@/utils/draftStorage";
+import toast from "react-hot-toast";
 
 const MAX_VISIBLE_EVENTS = 3;
 
@@ -26,10 +44,17 @@ interface MonthViewProps {
   events: CalendarEvent[];
   currentDate: Date;
   onEventClick: (event: CalendarEvent) => void;
-  onEventDrop: (event: CalendarEvent, start: Date) => void;
+  onEventDrop?: (
+    event: CalendarEvent,
+    start: Date,
+    swapWith?: CalendarEvent,
+    slotId?: string
+  ) => void;
   onSlotClick: (start: Date) => void;
   timezone: string;
   slotTypeManager: ReturnType<typeof useSlotTypes>;
+  teamId?: string;
+  darkMode?: boolean; // <-- add this line
 }
 
 // Types for slot data
@@ -41,6 +66,7 @@ interface SlotInfo {
     name: string;
     color: string;
   };
+  status?: string; // Added status for auctioned slots
 }
 
 interface SlotGroup {
@@ -52,148 +78,104 @@ interface SlotGroup {
   count: number;
 }
 
-// Twitter-inspired color scheme
-const EVENT_TYPE_STYLES: Record<ContentType | string | "default", string> = {
-  default: "bg-[#1D9BF0]/20 border-[#1D9BF0]/40 hover:bg-[#1D9BF0]/30",
-  community: "bg-[#00BA7C]/20 border-[#00BA7C]/40 hover:bg-[#00BA7C]/30",
-  educational: "bg-[#7856FF]/20 border-[#7856FF]/40 hover:bg-[#7856FF]/30",
-  meme: "bg-[#F91880]/20 border-[#F91880]/40 hover:bg-[#F91880]/30",
-  challenge: "bg-[#FFD400]/20 border-[#FFD400]/40 hover:bg-[#FFD400]/30",
-  tweet: "bg-[#1D9BF0]/20 border-[#1D9BF0]/40 hover:bg-[#1D9BF0]/30",
-  thread: "bg-[#7856FF]/20 border-[#7856FF]/40 hover:bg-[#7856FF]/30",
-  published:
-    "bg-neutral-700/20 border-neutral-700/40 hover:bg-neutral-700/30 opacity-75",
-};
-
-// Event card component
-interface EventCardProps {
-  event: CalendarEvent;
-  onClick: (event: CalendarEvent) => void;
-  onDragStart: (event: CalendarEvent, e: React.DragEvent) => void;
-  onDragEnd: () => void;
-  index: number;
-  totalEvents: number;
-}
-
-const EventCard: React.FC<EventCardProps> = ({
-  event,
-  onClick,
-  onDragStart,
-  onDragEnd,
-  index,
-  totalEvents,
-}) => {
-  const isPublished = event.status === "published";
-  const styleKey = isPublished ? "published" : event.type || "default";
-
-  return (
-    <Card
-      key={event.id}
-      draggable={!isPublished}
-      onDragStart={!isPublished ? (e) => onDragStart(event, e) : undefined}
-      onDragEnd={onDragEnd}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick(event);
-      }}
-      className={cn(
-        "absolute inset-x-0 cursor-pointer p-1.5 transition-all duration-150",
-        "hover:z-50 hover:scale-[1.02] shadow-sm hover:shadow-md",
-        "text-gray-100 rounded-lg border overflow-hidden",
-        event.isEmptySlot
-          ? "border-dashed border-neutral-700 bg-neutral-900/50"
-          : EVENT_TYPE_STYLES[styleKey] || EVENT_TYPE_STYLES.default,
-        "group"
-      )}
-      style={{
-        height: "calc(100% - 4px)",
-        transform: totalEvents > 1 ? `translateY(${index * 4}px)` : undefined,
-        zIndex: 10 + index,
-      }}
-    >
-      <div className="flex items-start justify-between">
-        <div className="text-xs font-medium truncate pr-2">
-          {isPublished && <span className="opacity-70">📢 </span>}
-          {event.title}
-        </div>
-
-        <div className="flex items-center space-x-1">
-          {event.type === "thread" && (
-            <MessageSquare className="w-3 h-3 text-[#7856FF]" />
-          )}
-          {event.status === "published" && (
-            <Share2 className="w-3 h-3 text-neutral-500" />
-          )}
-        </div>
-      </div>
-
-      {event.tags && event.tags.length > 0 && (
-        <div className="absolute bottom-1 left-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-          <div className="flex gap-1 flex-wrap">
-            {event.tags.slice(0, 2).map((tag) => (
-              <span
-                key={tag}
-                className="px-1 text-[10px] rounded bg-black/30 text-gray-300"
-              >
-                {tag}
-              </span>
-            ))}
-            {event.tags.length > 2 && (
-              <span className="text-[10px] text-gray-400">
-                +{event.tags.length - 2}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-    </Card>
-  );
-};
-
 interface StackedEventsProps {
   events: CalendarEvent[];
   onEventClick: (event: CalendarEvent) => void;
   onDragStart: (event: CalendarEvent, e: React.DragEvent) => void;
   onDragEnd: () => void;
+  darkMode?: boolean;
 }
 
-const StackedEvents: React.FC<StackedEventsProps> = ({
+const StackedEvents: React.FC<StackedEventsProps & { teamId?: string }> = ({
   events,
   onEventClick,
   onDragStart,
   onDragEnd,
+  darkMode,
+  teamId,
 }) => {
   const [showAll, setShowAll] = useState(false);
   const visibleEvents = showAll ? events : events.slice(0, MAX_VISIBLE_EVENTS);
   const hiddenCount = events.length - MAX_VISIBLE_EVENTS;
 
-  return (
-    <div className="absolute inset-x-1 inset-y-0.5">
-      {visibleEvents.map((event, index) => (
-        <EventCard
-          key={event.id}
-          event={event}
-          onClick={onEventClick}
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
-          index={index}
-          totalEvents={visibleEvents.length}
-        />
-      ))}
+  // Offset values for stacking (in px)
+  const OFFSET_X = 6;
+  const OFFSET_Y = 48;
+  // Scale values for staggered effect
+  const BASE_SCALE = 1;
+  const SCALE_STEP = 0.02;
+  const CARD_HEIGHT = 120;
 
-      {!showAll && hiddenCount > 0 && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowAll(true);
-          }}
-          className="absolute bottom-1 right-1 text-xs bg-neutral-900 px-2 py-0.5 rounded-full
-                     text-[#1D9BF0] hover:text-white font-medium transition-colors
-                     border border-neutral-800 hover:bg-neutral-800 shadow-sm z-50"
-        >
-          +{hiddenCount} more
-        </button>
-      )}
+  // Get teamId from events if available
+  const slotManager = useCalendarSlots(teamId);
+
+  // Helper to merge event tags with slot tag
+  function getMergedTags(event: CalendarEvent) {
+    if (!event || !event.start) return event.tags || [];
+    const slot = slotManager.getSlotForDateTime(
+      new Date(event.start),
+      new Date(event.start).getHours().toString().padStart(2, "0") +
+        ":" +
+        new Date(event.start).getMinutes().toString().padStart(2, "0")
+    );
+    const slotTag = slot?.tagInfo?.name;
+    if (slotTag && !(event.tags || []).includes(slotTag)) {
+      return [...(event.tags || []), slotTag];
+    }
+    return event.tags || [];
+  }
+
+  return (
+    <div className="relative w-full h-full">
+      {visibleEvents.map((event, index) => {
+        const scale =
+          BASE_SCALE - (visibleEvents.length - 1 - index) * SCALE_STEP;
+        return (
+          <CalendarEventCard
+            key={event.id}
+            event={{ ...event, tags: getMergedTags(event) }}
+            onClick={onEventClick}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            index={index}
+            totalEvents={visibleEvents.length}
+            style={{
+              zIndex: 100 + index,
+              transform: `translateY(${index * OFFSET_Y}px) translateX(${index * OFFSET_X}px) scale(${scale})`,
+            }}
+            lightMode={!darkMode}
+          />
+        );
+      })}
+
+      {/* Show "+x more" below the last visible card if there are hidden events */}
+      {!showAll &&
+        hiddenCount > 0 &&
+        (() => {
+          const lastIndex = visibleEvents.length - 1;
+          const lastScale =
+            BASE_SCALE - (visibleEvents.length - 1 - lastIndex) * SCALE_STEP;
+          const lastTop = lastIndex * OFFSET_Y;
+          const lastHeight = CARD_HEIGHT * lastScale;
+          const buttonTop = lastTop + lastHeight + 8; // 8px margin below last card
+          return (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowAll(true);
+              }}
+              className="text-xs text-[#1D9BF0] hover:underline font-medium px-0 py-0 bg-transparent border-none shadow-none rounded-none"
+              style={{
+                position: "absolute",
+                left: `${OFFSET_X + 16}px`,
+                top: `${buttonTop}px`,
+                zIndex: 100 + visibleEvents.length,
+              }}
+            >
+              +{hiddenCount} more
+            </button>
+          );
+        })()}
     </div>
   );
 };
@@ -231,14 +213,31 @@ interface MonthSlotCardProps {
   slots: SlotInfo[];
   hasEvents: boolean;
   onSlotClick: () => void;
+  cellDate: Date; // <-- add this prop
+  darkMode?: boolean;
 }
 
-const MonthSlotCard: React.FC<MonthSlotCardProps> = ({
-  slots,
-  hasEvents,
-  onSlotClick,
-}) => {
+const MonthSlotCard: React.FC<
+  MonthSlotCardProps & { onAddToSlot?: (slot: SlotInfo, content: any) => void }
+> = ({ slots, hasEvents, onSlotClick, onAddToSlot, cellDate, darkMode }) => {
+  const [showPicker, setShowPicker] = React.useState(false);
   if (slots.length === 0) return null;
+
+  // Check if any slot in the group is auction or filled
+  const isUnavailable = slots.some(
+    (slot) => slot.status === "auction" || slot.status === "filled"
+  );
+
+  // Check if the slot is in the past (use cellDate)
+  const now = new Date();
+  // Only compare date part for month view
+  const cellDateDay = new Date(
+    cellDate.getFullYear(),
+    cellDate.getMonth(),
+    cellDate.getDate()
+  );
+  const nowDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const isPastSlot = cellDateDay < nowDay;
 
   // Group slots by tag to reduce redundancy
   const slotsByTag = slots.reduce(
@@ -265,23 +264,67 @@ const MonthSlotCard: React.FC<MonthSlotCardProps> = ({
   return (
     <div className="w-full">
       <div
-        className="bg-gradient-to-br from-neutral-900/90 to-neutral-800/90 backdrop-blur-sm 
-                   border border-neutral-700/50 rounded-lg p-2 shadow-md cursor-pointer
-                   hover:shadow-lg hover:border-neutral-600/60 transition-all duration-200
-                   hover:scale-[1.02] group text-center"
+        className={cn(
+          "rounded-lg p-3 shadow-md cursor-pointer transition-all duration-200 group text-left relative min-w-32 max-w-[220px]",
+          darkMode
+            ? "bg-gradient-to-br from-neutral-900/90 to-neutral-800/90 backdrop-blur-sm border border-neutral-700/50 hover:shadow-lg hover:border-neutral-600/60 hover:scale-[1.02]"
+            : "bg-gray-50 border border-gray-200 hover:shadow-md hover:border-gray-300 hover:scale-[1.02]"
+        )}
         onClick={onSlotClick}
       >
         {/* Compact header */}
-        <div className="flex items-center justify-center gap-1.5 mb-1.5 ">
-          <Calendar className="w-3 h-3 text-blue-400 flex-shrink-0" />
-          <span className="text-xs font-semibold text-neutral-200">
-            {totalSlots}
-          </span>
-          {hasEvents && (
-            <div
-              className="w-1.5 h-1.5 rounded-full bg-green-400 ring-1 ring-green-400/30"
-              title="Has scheduled content"
-            />
+        <div className="flex items-center mb-1.5">
+          <div className="flex items-center gap-1.5 flex-1">
+            <Calendar className="w-3 h-3 text-blue-400 flex-shrink-0" />
+            <span
+              className={cn(
+                "text-xs font-semibold",
+                darkMode ? "text-neutral-200" : "text-gray-700"
+              )}
+            >
+              {totalSlots}
+            </span>
+            {hasEvents && (
+              <div
+                className={cn(
+                  "w-1.5 h-1.5 rounded-full",
+                  darkMode
+                    ? "bg-green-400 ring-1 ring-green-400/30"
+                    : "bg-green-200 ring-1 ring-green-300/40"
+                )}
+                title="Has scheduled content"
+              />
+            )}
+          </div>
+          {/* Add button for available slots */}
+          {!hasEvents && (
+            <button
+              className={cn(
+                "ml-2 p-1 rounded-full border transition-colors",
+                darkMode
+                  ? isUnavailable || isPastSlot
+                    ? "bg-neutral-700 border-neutral-700 text-neutral-300 cursor-not-allowed opacity-50"
+                    : "bg-neutral-800 hover:bg-neutral-700 border-neutral-700 text-neutral-300 hover:text-white"
+                  : isUnavailable || isPastSlot
+                    ? "bg-gray-100 border-gray-200 text-gray-300 cursor-not-allowed opacity-50"
+                    : "bg-white hover:bg-gray-100 border-gray-200 text-gray-500 hover:text-black"
+              )}
+              onClick={(e) => {
+                if (isUnavailable || isPastSlot) return;
+                e.stopPropagation();
+                setShowPicker(true);
+              }}
+              title={
+                isUnavailable
+                  ? "Slot is auctioned or filled"
+                  : isPastSlot
+                    ? "Cannot add to past slot"
+                    : "Add to slot"
+              }
+              disabled={isUnavailable || isPastSlot}
+            >
+              <Plus className="w-4 h-4" />
+            </button>
           )}
         </div>
 
@@ -290,48 +333,111 @@ const MonthSlotCard: React.FC<MonthSlotCardProps> = ({
           {tagGroups.slice(0, 2).map((group, index) => (
             <div
               key={index}
-              className="flex items-center justify-center gap-1.5"
+              className="flex items-center justify-start gap-1.5"
             >
               <div
-                className="w-2 h-2 rounded-full flex-shrink-0 ring-1 ring-white/15"
-                style={{ backgroundColor: group.tagInfo?.color || "#6B7280" }}
+                className={cn(
+                  "w-2 h-2 rounded-full flex-shrink-0 ring-1",
+                  darkMode ? "ring-white/15" : "ring-gray-200 bg-gray-200/60"
+                )}
+                style={{
+                  backgroundColor:
+                    group.tagInfo?.color || (darkMode ? "#6B7280" : "#e5e7eb"),
+                }}
               />
               <span
-                className="text-xs font-medium truncate max-w-[60px]"
-                style={{ color: group.tagInfo?.color || "#9CA3AF" }}
+                className={cn(
+                  "text-xs font-medium truncate max-w-[60px]",
+                  darkMode ? undefined : "text-gray-700"
+                )}
+                style={{
+                  color:
+                    group.tagInfo?.color || (darkMode ? "#9CA3AF" : "#64748b"),
+                }}
                 title={group.tagInfo?.name || "Open"}
               >
                 {group.tagInfo?.name || "Open"}
               </span>
               {group.count > 1 && (
-                <span className="text-xs text-neutral-400">×{group.count}</span>
+                <span
+                  className={cn(
+                    "text-xs",
+                    darkMode ? "text-neutral-400" : "text-gray-400"
+                  )}
+                >
+                  ×{group.count}
+                </span>
               )}
             </div>
           ))}
 
           {/* Show more indicator */}
           {tagGroups.length > 2 && (
-            <div className="text-xs text-neutral-500 font-medium">
+            <div
+              className={cn(
+                "text-xs font-medium",
+                darkMode ? "text-neutral-500" : "text-gray-400"
+              )}
+            >
               +{tagGroups.length - 2} more
             </div>
           )}
         </div>
 
         {/* Status bar */}
-        <div className="mt-1.5 pt-1.5 border-t border-neutral-700/40">
-          <div className="flex items-center justify-center gap-1">
-            <span className="text-xs text-neutral-400">
+        <div
+          className={cn(
+            "mt-1.5 pt-1.5 border-t",
+            darkMode ? "border-neutral-700/40" : "border-gray-200"
+          )}
+        >
+          <div className="flex items-center justify-start gap-1">
+            <span
+              className={cn(
+                "text-xs",
+                darkMode ? "text-neutral-400" : "text-gray-500"
+              )}
+            >
               {hasEvents ? "Scheduled" : "Available"}
             </span>
             {slots.some((slot) => !slot.isRecurring) && (
               <div
-                className="w-1 h-1 rounded-full bg-amber-400 ring-1 ring-amber-400/30"
+                className={cn(
+                  "w-1 h-1 rounded-full",
+                  darkMode
+                    ? "bg-amber-400 ring-1 ring-amber-400/30"
+                    : "bg-amber-200 ring-1 ring-amber-300/40"
+                )}
                 title="Contains one-off slots"
               />
             )}
           </div>
         </div>
       </div>
+      {showPicker && (
+        <DraftPicker
+          isOpen={showPicker}
+          onClose={() => setShowPicker(false)}
+          onSelect={async (content) => {
+            setShowPicker(false);
+            let draftToSchedule = content;
+            if (content.status === "published") {
+              // Duplicate the draft: remove slotId, campaignId, assign new id
+              draftToSchedule = {
+                ...content,
+                id: nanoid(),
+                slotId: undefined,
+                campaignId: undefined,
+                status: "draft",
+                scheduledFor: undefined,
+              };
+            }
+            if (onAddToSlot) onAddToSlot(slots[0], draftToSchedule);
+          }}
+          title="Pick a draft to schedule"
+          includeScheduledInApproved={false}
+        />
+      )}
     </div>
   );
 };
@@ -343,7 +449,15 @@ export default function MonthView({
   onEventDrop,
   onSlotClick,
   slotTypeManager,
-}: MonthViewProps) {
+  teamId,
+  refreshEvents,
+  containerRef,
+  darkMode, // <-- add this line
+}: MonthViewProps & {
+  refreshEvents?: () => void;
+  containerRef?: React.RefObject<HTMLDivElement>;
+  darkMode?: boolean;
+}) {
   const [draggingEvent, setDraggingEvent] = useState<CalendarEvent | null>(
     null
   );
@@ -351,7 +465,12 @@ export default function MonthView({
   const [isDragging, setIsDragging] = useState(false);
   const mousePosition = useMousePosition();
 
-  const { getSlotsForDate, loading: slotsLoading } = useCalendarSlots();
+  const { getSlotsForDate, loading: slotsLoading } = useCalendarSlots(teamId);
+
+  const [localEvents, setLocalEvents] = useState<CalendarEvent[]>(events);
+  useEffect(() => {
+    setLocalEvents(events);
+  }, [events]);
 
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
@@ -375,18 +494,22 @@ export default function MonthView({
 
   const getEventsForDay = useCallback(
     (date: Date) => {
-      return events.filter((event) => isSameDay(new Date(event.start), date));
+      return localEvents.filter((event) =>
+        isSameDay(new Date(event.start), date)
+      );
     },
-    [events]
+    [localEvents]
   );
 
   const handleDragStart = (event: CalendarEvent, e: React.DragEvent) => {
     if (event.status === "published") return;
-
+    if (event.slotId || event.campaignId) {
+      toast.error("Slots or Campaign content can't be rescheduled.");
+      return;
+    }
     setDraggingEvent(event);
     setIsDragging(true);
-
-    const dragImage = new Image();
+    const dragImage: HTMLImageElement = new window.Image();
     dragImage.src =
       "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     e.dataTransfer.setDragImage(dragImage, 0, 0);
@@ -401,18 +524,28 @@ export default function MonthView({
     if (draggingEvent) {
       const originalDate = new Date(draggingEvent.start);
       const newStart = new Date(targetDate);
-
       newStart.setHours(originalDate.getHours());
       newStart.setMinutes(originalDate.getMinutes());
       newStart.setSeconds(originalDate.getSeconds());
 
-      const slotTypes = slotTypeManager.getSlotTypesForDate(newStart);
-      const isCompatible =
-        slotTypes.length === 0 ||
-        slotTypes.some((type) => type.id === draggingEvent.type);
-
-      onEventDrop(draggingEvent, newStart);
-
+      // Check if there is already an event at this date/time
+      const targetEvents = getEventsForDay(newStart).filter(
+        (ev) =>
+          new Date(ev.start).getHours() === newStart.getHours() &&
+          new Date(ev.start).getMinutes() === newStart.getMinutes()
+      );
+      // Find slot for this date/time
+      const slotsForDate = getSlotsForDate(newStart);
+      const slot = slotsForDate.find((s) => {
+        const [h, m] = s.startTime.split(":").map(Number);
+        return h === newStart.getHours() && m === newStart.getMinutes();
+      });
+      const slotId = slot ? slot.id : undefined;
+      if (targetEvents.length > 0) {
+        onEventDrop?.(draggingEvent, newStart, targetEvents[0], slotId);
+      } else {
+        onEventDrop?.(draggingEvent, newStart, undefined, slotId);
+      }
       setDraggingEvent(null);
       setDragTargetDay(null);
       setIsDragging(false);
@@ -425,18 +558,46 @@ export default function MonthView({
     setIsDragging(false);
   };
 
-  return (
-    <div className="flex-1 grid grid-cols-7 grid-rows-6 bg-black border-t border-l border-neutral-800/70">
-      {/* Day headers */}
-      {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-        <div
-          key={day}
-          className="p-2 text-sm font-medium border-b border-r border-neutral-800/70 text-neutral-400"
-        >
-          {day}
-        </div>
-      ))}
+  const todayCellRef = useRef<HTMLDivElement>(null);
+  const hasScrolledRef = useRef(false);
 
+  useEffect(() => {
+    if (
+      containerRef?.current &&
+      todayCellRef.current &&
+      !hasScrolledRef.current &&
+      !slotsLoading &&
+      events.length > 0
+    ) {
+      let frame = 0;
+      function scrollWhenReady() {
+        if (containerRef?.current && todayCellRef.current) {
+          const container = containerRef.current;
+          const cell = todayCellRef.current;
+          container.scrollTo({
+            top: cell.offsetTop - 40,
+            left: cell.offsetLeft - 40,
+            behavior: "smooth",
+          });
+          hasScrolledRef.current = true;
+        } else if (frame < 10) {
+          frame++;
+          requestAnimationFrame(scrollWhenReady);
+        }
+      }
+      requestAnimationFrame(scrollWhenReady);
+    }
+  }, [containerRef, days.length, slotsLoading, events.length]);
+
+  return (
+    <div
+      className={cn(
+        "grid grid-cols-7 grid-rows-6",
+        darkMode
+          ? "bg-black border-l border-neutral-800/70"
+          : "bg-white border-l border-gray-200"
+      )}
+    >
       {/* Calendar grid */}
       {days.map((day, index) => {
         const dayEvents = getEventsForDay(day);
@@ -450,25 +611,45 @@ export default function MonthView({
 
         const isDragTarget = dragTargetDay && isSameDay(day, dragTargetDay);
 
+        // Only show slot card if there is no event at this slot's time
+        const hasEventAtSlot = daySlots.some((slot) => {
+          return dayEvents.length > 0;
+        });
+
         return (
           <div
             key={index}
+            ref={isCurrentDay ? todayCellRef : undefined}
             onClick={() => onSlotClick(day)}
             onDragOver={(e) => handleDragOver(day, e)}
             onDrop={() => handleDrop(day)}
             className={cn(
-              "min-h-[120px] p-2 border-b border-r border-neutral-800/70 relative transition-colors duration-150",
-              !isCurrentMonth && "bg-neutral-900/30 text-neutral-600",
-              isCurrentDay && "bg-[#1D9BF0]/10",
-              isPastDay && !isCurrentDay && "bg-neutral-900/20",
-              isDragTarget && "bg-[#1D9BF0]/20",
-              hasSlotTypes && "border-t-2",
-              "hover:bg-neutral-900/40"
+              "min-h-[120px] p-2 border-b border-r relative transition-colors duration-150",
+              darkMode
+                ? "border-neutral-800/70 hover:bg-neutral-900/40"
+                : "border-gray-200 hover:bg-gray-100",
+              !isCurrentMonth &&
+                (darkMode
+                  ? "bg-neutral-900/30 text-neutral-600"
+                  : "bg-gray-100 text-gray-400"),
+              isCurrentDay && (darkMode ? "bg-[#1D9BF0]/10" : "bg-blue-50"),
+              isPastDay &&
+                !isCurrentDay &&
+                (darkMode ? "bg-neutral-900/20" : "bg-gray-50"),
+              isDragTarget && (darkMode ? "bg-[#1D9BF0]/20" : "bg-blue-100/40"),
+              hasSlotTypes && "border-t-2"
             )}
             style={{
               borderTopColor: hasSlotTypes ? slotTypes[0].color : undefined,
             }}
           >
+            {/* Red line for current day */}
+            {isCurrentDay && (
+              <div
+                className="absolute left-0 right-0 h-0.5 bg-red-500 z-10"
+                style={{ top: "50%" }}
+              />
+            )}
             <div className="flex justify-between items-start mb-2">
               <span
                 className={cn(
@@ -481,12 +662,70 @@ export default function MonthView({
               </span>
 
               {/* New consolidated slot card in top right */}
-              {!slotsLoading && daySlots.length > 0 && (
-                <div className="min-w-16">
+              {!slotsLoading && daySlots.length > 0 && !hasEventAtSlot && (
+                <div className="min-w-32 max-w-[220px]">
                   <MonthSlotCard
                     slots={daySlots}
                     hasEvents={dayEvents.length > 0}
                     onSlotClick={() => onSlotClick(day)}
+                    onAddToSlot={async (slot, content) => {
+                      // Pass the actual date string for this cell
+                      const dateStr = format(day, "yyyy-MM-dd");
+                      try {
+                        await scheduleTwitterDraft({
+                          draft: content,
+                          slot,
+                          teamId,
+                          scheduledFor: `${dateStr}T${slot.startTime}:00`,
+                        });
+                        // Make sure to set status and teamId (exclude mediaContent)
+                        const {
+                          mediaContent: _,
+                          ...contentWithoutMediaContent
+                        } = content;
+                        const updatedContent = {
+                          ...contentWithoutMediaContent,
+                          scheduledFor: `${dateStr}T${slot.startTime}:00`,
+                          status: "scheduled",
+                          teamId, // ensure this is set if your storage uses it
+                          teamSlotId: slot.id, // persist the team slot id
+                          scheduledAt: new Date(),
+                        };
+                        await draftStorage.saveContent(updatedContent, true);
+
+                        // Only now, after save, update local state and refresh
+                        const newEvent = {
+                          id: updatedContent.id,
+                          title:
+                            updatedContent.posts?.[0]?.content?.slice(0, 90) ??
+                            "Content",
+                          start: new Date(updatedContent.scheduledFor),
+                          type: (updatedContent.posts?.length > 1
+                            ? "thread"
+                            : "tweet") as ContentType,
+                          tags: updatedContent.tags || [],
+                          isDeletable: true,
+                          status: "scheduled",
+                          provider: updatedContent.provider,
+                          scheduledFor: updatedContent.scheduledFor,
+                          iconType: undefined,
+                        } as CalendarEvent;
+                        setLocalEvents((prev) => [...prev, newEvent]);
+                        toast.success("Draft scheduled successfully!");
+                        if (typeof refreshEvents === "function") {
+                          refreshEvents();
+                        }
+                        // No page reload
+                      } catch (error) {
+                        toast.error(
+                          error instanceof Error
+                            ? error.message
+                            : "Failed to schedule draft"
+                        );
+                      }
+                    }}
+                    cellDate={day} // <-- pass the cell's date
+                    darkMode={darkMode}
                   />
                 </div>
               )}
@@ -515,6 +754,8 @@ export default function MonthView({
                   onEventClick={onEventClick}
                   onDragStart={handleDragStart}
                   onDragEnd={handleDragEnd}
+                  darkMode={darkMode}
+                  teamId={teamId}
                 />
               )}
             </div>

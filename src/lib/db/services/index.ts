@@ -1,17 +1,5 @@
 import { prismaDb } from "../prisma_service";
-import {
-  createDraftThreadsService,
-  PrismaDraftThreadsService,
-} from "./draft_thread";
-import { createUserTokensService, PrismaUserTokensService } from "./user_token";
-import {
-  createScheduledThreadsService,
-  PrismaScheduledThreadsService,
-} from "./scheduled_threads";
-import {
-  createSharedDraftsService,
-  PrismaSharedDraftsService,
-} from "./shared_draft";
+
 import {
   createSharedDraftCommentsService,
   PrismaSharedDraftCommentsService,
@@ -33,25 +21,36 @@ import {
   PrismaNotificationService,
 } from "./notification_service";
 import { createAuctionService, PrismaAuctionService } from "./auction_service";
-import { createSlotService, PrismaSlotService } from "./slot_service";
 import {
   createCampaignService,
   PrismaCampaignService,
 } from "./campaign_service";
+
+import { PrismaTeamService, createTeamService } from "./team-service";
+import { DraftAccessService } from "@/services/sharing/draft-access-service";
+import { createContentService, PrismaContentService } from "./content_service";
 import {
-  PrismaEngagementAggregationService,
-  createEngagementAggregationService,
-} from "./engagement_aggregation_service";
+  staggeredPostService,
+  StaggeredPostService,
+} from "./staggered_posts_service";
 import {
-  PrismaTwitterUserPoolService,
-  createTwitterUserPoolService,
-} from "./twitter_user_pool_service";
+  scheduledPostsService,
+  ScheduledPostsService,
+} from "./scheduled_posts_service";
+import {
+  masterSchedulingService,
+  MasterSchedulingService,
+} from "./master_scheduling_service";
+import {
+  createRetweetsService,
+  PrismaRetweetsService,
+} from "./retweets_service";
+
+// Evergreen services
+import { EvergreenSelectionService } from "@/services/evergreen/evergreen-selection-service";
+import { SlotFillingService } from "@/services/evergreen/slot-filling-service";
 
 // Service instances
-let draftThreadsService: PrismaDraftThreadsService;
-let userTokensService: PrismaUserTokensService;
-let scheduledThreadsService: PrismaScheduledThreadsService;
-let sharedDraftsService: PrismaSharedDraftsService;
 let sharedDraftCommentsService: PrismaSharedDraftCommentsService;
 let contentApprovalsService: PrismaContentApprovalsService;
 let teamInvitesService: PrismaTeamInvitesService;
@@ -59,25 +58,17 @@ let publishedContentService: PrismaPublishedContentService;
 let campaignService: PrismaCampaignService;
 let notificationService: PrismaNotificationService;
 let auctionService: PrismaAuctionService;
-let slotService: PrismaSlotService;
-let engagementAggregationService: PrismaEngagementAggregationService;
-let twitterUserPoolService: PrismaTwitterUserPoolService;
+let teamService: PrismaTeamService;
+let contentService: PrismaContentService;
+let draftAccessService: DraftAccessService;
+let retweetsService: PrismaRetweetsService;
+
+// Evergreen service instances
+let evergreenSelectionService: EvergreenSelectionService;
+let slotFillingService: SlotFillingService;
 
 // Initialize all services
 function initializeServices() {
-  if (!draftThreadsService) {
-    draftThreadsService = createDraftThreadsService(prismaDb);
-  }
-  if (!userTokensService) {
-    userTokensService = createUserTokensService(prismaDb);
-  }
-
-  if (!scheduledThreadsService) {
-    scheduledThreadsService = createScheduledThreadsService(prismaDb);
-  }
-  if (!sharedDraftsService) {
-    sharedDraftsService = createSharedDraftsService(prismaDb);
-  }
   if (!sharedDraftCommentsService) {
     sharedDraftCommentsService = createSharedDraftCommentsService(prismaDb);
   }
@@ -90,23 +81,40 @@ function initializeServices() {
   if (!publishedContentService) {
     publishedContentService = createPublishedContentService(prismaDb);
   }
-  if (!campaignService) {
-    campaignService = createCampaignService(prismaDb);
-  }
+
   if (!notificationService) {
     notificationService = createNotificationService(prismaDb);
   }
+  if (!contentService) {
+    contentService = createContentService(prismaDb);
+  }
   if (!auctionService) {
-    auctionService = createAuctionService(prismaDb);
+    auctionService = createAuctionService(prismaDb, contentService);
   }
-  if (!slotService) {
-    slotService = createSlotService(prismaDb);
+
+  if (!teamService) {
+    teamService = createTeamService(prismaDb);
   }
-  if (!engagementAggregationService) {
-    engagementAggregationService = createEngagementAggregationService(prismaDb);
+
+  if (!draftAccessService) {
+    draftAccessService = new DraftAccessService();
   }
-  if (!twitterUserPoolService) {
-    twitterUserPoolService = createTwitterUserPoolService(prismaDb);
+  if (!retweetsService) {
+    retweetsService = createRetweetsService(prismaDb);
+  }
+  if (!campaignService) {
+    campaignService = createCampaignService(prismaDb, {
+      contentService,
+      draftAccessService,
+    });
+  }
+
+  // Initialize evergreen services
+  if (!evergreenSelectionService) {
+    evergreenSelectionService = new EvergreenSelectionService(prismaDb);
+  }
+  if (!slotFillingService) {
+    slotFillingService = new SlotFillingService(prismaDb);
   }
 }
 
@@ -115,10 +123,6 @@ initializeServices();
 
 // Export initialized service instances
 export {
-  draftThreadsService,
-  userTokensService,
-  scheduledThreadsService,
-  sharedDraftsService,
   sharedDraftCommentsService,
   contentApprovalsService,
   teamInvitesService,
@@ -126,17 +130,20 @@ export {
   campaignService,
   notificationService,
   auctionService,
-  slotService,
-  engagementAggregationService,
-  twitterUserPoolService,
+  teamService,
+  contentService,
+  draftAccessService,
+  staggeredPostService,
+  scheduledPostsService,
+  masterSchedulingService,
+  retweetsService,
+  // Evergreen services
+  evergreenSelectionService,
+  slotFillingService,
 };
 
 // Types export
 export type {
-  PrismaDraftThreadsService,
-  PrismaUserTokensService,
-  PrismaScheduledThreadsService,
-  PrismaSharedDraftsService,
   PrismaSharedDraftCommentsService,
   PrismaContentApprovalsService,
   PrismaTeamInvitesService,
@@ -144,7 +151,38 @@ export type {
   PrismaCampaignService,
   PrismaNotificationService,
   PrismaAuctionService,
-  PrismaSlotService,
-  PrismaEngagementAggregationService,
-  PrismaTwitterUserPoolService,
+  PrismaTeamService,
+  PrismaRetweetsService,
 };
+
+// Core database services
+export * from "./common";
+
+// User and authentication services
+export * from "./verification_codes";
+
+// Content services
+export * from "./content_service";
+export * from "./published_content";
+export * from "./shared_draft_comment";
+export * from "./content_approval";
+export * from "./staggered_posts_service";
+export * from "./retweets_service";
+
+// Team and collaboration services
+export * from "./team-service";
+export * from "./team_invite";
+export * from "./social-team-service";
+
+// Campaign and auction services
+export * from "./campaign_service";
+export * from "./auction_service";
+
+// Analytics and engagement services
+// export * from "./engagement_aggregation_service";
+
+// Notification services
+export * from "./notification_service";
+
+// Payment services
+export * from "./payment_service";

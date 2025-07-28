@@ -1,6 +1,6 @@
 // app/api/users/settings/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
 import { ContentType } from "@/types/onboarding";
 
@@ -13,24 +13,27 @@ interface SettingsUpdate {
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getSession(req);
-    const twitterSession = session.get("twitter_session");
+    const session = await getCurrentUser();
 
-    if (!twitterSession) {
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { userData } = JSON.parse(twitterSession);
-    const userId = userData.id;
+    const userId = session.user.id;
 
-    const userSettings = await prismaDb.user_tokens.findUnique({
-      where: { userId },
+    const userSettings = await prismaDb.users.findUnique({
+      where: { id: userId },
       select: {
-        contentPreferences: true,
-        timezone: true,
         email: true,
         emailVerified: true,
         walletAddress: true,
+        socialAccounts: {
+          where: { isActive: true },
+          select: {
+            timezone: true,
+            isDefault: true,
+          },
+        },
       },
     });
 
@@ -38,22 +41,33 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
+    // Get content preferences from primary social account
+    const primarySocialAccount =
+      userSettings.socialAccounts.find((account) => account.isDefault) ||
+      userSettings.socialAccounts[0];
+
+    // TODO: Implement content preferences don't delete
     // Parse content preferences
-    const contentPreferences = userSettings.contentPreferences as {
-      emailNotifications?: boolean;
-      contentTypes?: ContentType[];
-      theme?: "light" | "dark" | "system";
-    } | null;
+    // const contentPreferences = primarySocialAccount?. as {
+    //   emailNotifications?: boolean;
+    //   contentTypes?: ContentType[];
+    //   theme?: "light" | "dark" | "system";
+    //   timezone?: string;
+    // } | null;
 
     return NextResponse.json({
-      ...userSettings,
-      emailNotifications: contentPreferences?.emailNotifications ?? true,
-      contentTypes: contentPreferences?.contentTypes ?? [
-        "tweets",
-        "threads",
-        "scheduled",
-      ],
-      theme: contentPreferences?.theme ?? "system",
+      email: userSettings.email,
+      emailVerified: userSettings.emailVerified,
+      walletAddress: userSettings.walletAddress,
+      // timezone:
+      //   primarySocialAccount?.timezone || contentPreferences?.timezone || "UTC",
+      // emailNotifications: contentPreferences?.emailNotifications ?? true,
+      // contentTypes: contentPreferences?.contentTypes ?? [
+      //   "tweets",
+      //   "threads",
+      //   "scheduled",
+      // ],
+      // theme: contentPreferences?.theme ?? "system",
     });
   } catch (error) {
     console.error("Error fetching user settings:", error);
@@ -66,57 +80,83 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const session = await getSession(req);
-    const twitterSession = session.get("twitter_session");
+    const session = await getCurrentUser();
 
-    if (!twitterSession) {
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const { userData } = JSON.parse(twitterSession);
-    const userId = userData.id;
-
+    const userId = session.user.id;
     const body = await req.json();
     const updates: SettingsUpdate = body;
 
-    // Get current settings
-    const currentUser = await prismaDb.user_tokens.findUnique({
-      where: { userId },
+    // Get current social account settings
+    const primarySocialAccount = await prismaDb.social_accounts.findFirst({
+      where: {
+        userId: userId,
+        isActive: true,
+        isDefault: true,
+      },
       select: {
-        contentPreferences: true,
+        id: true,
+        timezone: true,
+        metadata: true,
       },
     });
 
-    const currentPreferences = (currentUser?.contentPreferences as any) || {};
+    if (!primarySocialAccount) {
+      return NextResponse.json(
+        { error: "No active social account found" },
+        { status: 404 }
+      );
+    }
 
-    // Update content preferences
-    const updatedPreferences = {
-      ...currentPreferences,
-      ...(updates.emailNotifications !== undefined && {
-        emailNotifications: updates.emailNotifications,
-      }),
-      ...(updates.contentTypes && { contentTypes: updates.contentTypes }),
-      ...(updates.theme && { theme: updates.theme }),
-    };
+    // const currentPreferences =
+    //   (primarySocialAccount.contentPreferences as any) || {};
 
-    // Update user settings
-    const updatedUser = await prismaDb.user_tokens.update({
-      where: { userId },
+    // // Update content preferences
+    // const updatedPreferences = {
+    //   ...currentPreferences,
+    //   ...(updates.timezone && { timezone: updates.timezone }),
+    //   ...(updates.emailNotifications !== undefined && {
+    //     emailNotifications: updates.emailNotifications,
+    //   }),
+    //   ...(updates.contentTypes && { contentTypes: updates.contentTypes }),
+    //   ...(updates.theme && { theme: updates.theme }),
+    // };
+
+    // Update social account settings
+    const updatedSocialAccount = await prismaDb.social_accounts.update({
+      where: { id: primarySocialAccount.id },
       data: {
+        // contentPreferences: updatedPreferences,
         ...(updates.timezone && { timezone: updates.timezone }),
-        contentPreferences: updatedPreferences,
       },
       select: {
-        contentPreferences: true,
+        // contentPreferences: true,
         timezone: true,
       },
     });
 
+    // Also get user info for response
+    const userInfo = await prismaDb.users.findUnique({
+      where: { id: userId },
+      select: {
+        email: true,
+        emailVerified: true,
+        walletAddress: true,
+      },
+    });
+
+    // const responsePreferences = updatedSocialAccount.contentPreferences as any;
+
     return NextResponse.json({
-      ...updatedUser,
-      emailNotifications: updatedPreferences.emailNotifications,
-      contentTypes: updatedPreferences.contentTypes,
-      theme: updatedPreferences.theme,
+      ...userInfo,
+      // timezone:
+      //   updatedSocialAccount.timezone || responsePreferences?.timezone || "UTC",
+      // emailNotifications: responsePreferences?.emailNotifications,
+      // contentTypes: responsePreferences?.contentTypes,
+      // theme: responsePreferences?.theme,
     });
   } catch (error) {
     console.error("Error updating user settings:", error);

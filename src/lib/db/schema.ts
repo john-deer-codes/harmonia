@@ -1,11 +1,6 @@
 // /lib/db/schema.ts
-import {
-  Tweet,
-  Thread,
-  TaggedUser,
-  ChecklistItem,
-  DraftStatus,
-} from "@/types/drafts";
+import { TaggedUser, ChecklistItem } from "@/types/drafts";
+import { DraftStatus } from "@prisma/client";
 
 export interface SharedDraft {
   id: string;
@@ -58,25 +53,6 @@ export interface SharedDraftComment {
   parentCommentId?: string;
 }
 
-export interface DraftTweet extends Omit<Tweet, "createdAt"> {
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface DraftThread extends Omit<Thread, "createdAt"> {
-  createdAt: string;
-  userId: string;
-  updatedAt: string;
-  teamId?: string; // Add teamId
-  isSubmitted?: boolean; // Add submission status
-  approvalId?: string;
-  approvedAt?: string;
-  rejectedAt?: string;
-  rejectionReason?: string;
-  checklist?: ChecklistItem[];
-  slotId?: string;
-}
-
 export interface UserTokens {
   userId: string;
   accessToken: string;
@@ -94,6 +70,8 @@ export interface TokenData {
   refreshToken: string;
   expiresAt: string;
   userId: string;
+  metadata?: any;
+  providerUserId?: string;
 }
 
 export interface ScheduledTweet {

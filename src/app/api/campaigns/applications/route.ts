@@ -1,37 +1,38 @@
 import { campaignService } from "@/lib/db/services";
-import { getUserData } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
+import { PaginationOptions } from "@/lib/db/services/common";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    // Get user data from session
-    const userData = await getUserData(request);
-    if (!userData) {
+    const session = await getCurrentUser();
+    if (!session) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
-
     const { searchParams } = new URL(request.url);
-
     // Extract query parameters
-    const userId = userData.userId;
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "20");
-    const orderBy = searchParams.get("orderBy") || "createdAt";
-    const orderDirection = (searchParams.get("orderDirection") || "desc") as
-      | "asc"
-      | "desc";
-
-    // Validate required parameters
-    if (!userId) {
+    const teamId = searchParams.get("teamId");
+    if (!teamId) {
       return NextResponse.json(
-        { error: "userId is required" },
+        { error: "teamId is required" },
         { status: 400 }
       );
     }
-
-    // Validate pagination parameters
-    if (page < 1 || limit < 1 || limit > 100) {
+    // Pagination
+    const pagination: PaginationOptions = {
+      page: parseInt(searchParams.get("page") || "1"),
+      limit: parseInt(searchParams.get("limit") || "20"),
+      orderBy: (searchParams.get("orderBy") || "createdAt") as any,
+      orderDirection: (searchParams.get("orderDirection") || "desc") as
+        | "asc"
+        | "desc",
+    };
+    if (
+      pagination.page! < 1 ||
+      pagination.limit! < 1 ||
+      pagination.limit! > 100
+    ) {
       return NextResponse.json(
         {
           error:
@@ -40,20 +41,14 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
-
-    // Create campaign service instance
-
-    // Fetch user applications
-    const result = await campaignService.getUserApplications(userId, {
-      page,
-      limit,
-      orderBy: orderBy as any,
-      orderDirection,
-    });
-
+    // Use unified listApplications method for all team application queries
+    const result = await campaignService.listApplications(
+      { teamId },
+      pagination
+    );
     return NextResponse.json(result);
   } catch (error) {
-    console.error("Error fetching user applications:", error);
+    console.error("Error fetching team applications:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

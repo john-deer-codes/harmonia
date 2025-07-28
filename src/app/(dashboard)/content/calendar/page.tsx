@@ -1,269 +1,138 @@
 // /app/content/calendar/page.tsx
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import CalendarView from "@/components/calendar/CalendarView";
-import { draftStorage } from "@/utils/localStorage";
 import { KeyboardProvider } from "@/contexts/keyboard-context";
-import { CalendarEvent } from "@/types/calendar";
+import { Users } from "lucide-react";
+import { Toaster } from "react-hot-toast";
+import { useUserAccount } from "@/components/editor/context/account";
+import { useCalendarSlots } from "@/components/calendar/hooks/useCalendarSlots";
+import { syncService } from "@/utils/sync";
 import { Loader2 } from "lucide-react";
-import { Tweet, Thread } from "@/types/drafts";
-import { Toast } from "@/components/ui/toast";
-import { useDraftStorage } from "@/hooks/useDraftStorage";
 
 export default function CalendarPage() {
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState<{
-    message: string;
-    type: "success" | "error" | "warning";
+  const [teamTimezone, setTeamTimezone] = useState<string>("UTC");
+  const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncProgress, setSyncProgress] = useState<{
+    synced: number;
+    total: number;
   } | null>(null);
-  const refreshInterval = useRef<NodeJS.Timeout | null>(null);
-  const { saveTweet, saveThread } = useDraftStorage();
 
-  // Load scheduled content and set up auto-refresh
+  const {
+    currentSocialAccountId,
+    currentTeamId,
+    id: userId,
+    darkMode,
+  } = useUserAccount();
+
+  // Get slots and tags for the current team
+
+  // Load team configuration including timezone
   useEffect(() => {
-    const loadScheduledContent = async () => {
+    const loadTeamConfig = async () => {
+      if (!currentTeamId) {
+        setTeamTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+        return;
+      }
+
       try {
-        setLoading(true);
-
-        // // Get standalone scheduled tweets (those without threadId)
-        // const tweets = (await draftStorage.getTweets()).filter(
-        //   (t) => t.scheduledFor && !t.threadId
-        // );
-
-        // Get threads with scheduled dates
-        const threads = (await draftStorage.getThreads()).filter(
-          (t) => t.scheduledFor
+        // Fetch team slot configuration which includes timezone
+        const response = await fetch(
+          `/api/users/slots?teamId=${encodeURIComponent(currentTeamId)}`
         );
-
-        // // Convert standalone tweets to calendar events
-        // const tweetEvents: CalendarEvent[] = tweets.map((tweet) =>
-        //   mapTweetToEvent(tweet)
-        // );
-
-        // Convert threads to calendar events
-        const threadEvents: CalendarEvent[] = await Promise.all(
-          threads.map((thread) => mapThreadToEvent(thread))
-        );
-
-        // Combine all events and sort by date
-        const allEvents = [
-          // ...tweetEvents,
-          ...threadEvents,
-        ].sort(
-          (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime()
-        );
-
-        setEvents(allEvents);
+        if (response.ok) {
+          const data = await response.json();
+          const timezone =
+            data.config?.timezone ||
+            Intl.DateTimeFormat().resolvedOptions().timeZone;
+          setTeamTimezone(timezone);
+        } else {
+          // Fallback to user's system timezone
+          setTeamTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+        }
       } catch (error) {
-        console.error("Error loading scheduled content:", error);
-        setToast({
-          message: "Failed to load scheduled content. Please try again.",
-          type: "error",
-        });
-      } finally {
-        setLoading(false);
+        console.error("Error loading team config:", error);
+        setTeamTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
       }
     };
 
-    // Load content immediately
-    loadScheduledContent();
+    loadTeamConfig();
+  }, [currentTeamId]);
 
-    // Set up refresh every 30 seconds
-    refreshInterval.current = setInterval(loadScheduledContent, 30000);
+  // Sync drafts on mount or when team changes
+  useEffect(() => {
+    if (!currentTeamId) return;
+    setSyncing(true);
+    setSyncError(null);
+    setSyncProgress(null);
+    let unsub: (() => void) | undefined;
 
-    // Clean up on unmount
-    return () => {
-      if (refreshInterval.current) {
-        clearInterval(refreshInterval.current);
+    unsub = syncService.onSyncProgress((progress) => {
+      setSyncProgress({ synced: progress.synced, total: progress.total });
+      if (progress.isComplete) {
+        setSyncing(false);
       }
-    };
-  }, []);
-
-  // // Convert a tweet to a calendar event
-  // const mapTweetToEvent = (tweet: Tweet): CalendarEvent => {
-  //   return {
-  //     id: tweet.id,
-  //     title:
-  //       tweet.content.slice(0, 50) + (tweet.content.length > 50 ? "..." : ""),
-  //     start: new Date(tweet.scheduledFor!),
-  //     type: "tweet",
-  //     tags: tweet.tags?.map((tag) => tag.name) || [],
-  //     isDeletable: true,
-  //     status: tweet.status,
-  //   };
-  // };
-
-  // Convert a thread to a calendar event
-  const mapThreadToEvent = async (thread: Thread): Promise<CalendarEvent> => {
-    const firstTweet = await draftStorage.getThreadPreview(thread.id);
-
-    return {
-      id: thread.id,
-      title: firstTweet
-        ? firstTweet.content.slice(0, 40) +
-          (firstTweet.content.length > 40 ? "..." : "")
-        : `Thread (${thread.tweetIds.length} tweets)`,
-      start: new Date(thread.scheduledFor!),
-      type: "thread",
-      tags: thread.tags?.map((tag) => tag.name) || [],
-      isDeletable: true,
-      status: thread.status,
-    };
-  };
-
-  // Handle event creation (creating an empty slot)
-  const handleEventCreate = (eventData: Partial<CalendarEvent>) => {
-    setToast({
-      message:
-        "Use the composer to create tweets or threads first, then schedule them.",
-      type: "warning",
     });
-  };
 
-  // Handle rescheduling events
-  const handleEventUpdate = async (updatedEvent: CalendarEvent) => {
-    try {
-      const tweets = await draftStorage.getTweets();
-      const threads = await draftStorage.getThreads();
-
-      const tweet = tweets.find((t) => t.id === updatedEvent.id);
-      const thread = threads.find((t) => t.id === updatedEvent.id);
-
-      if (tweet) {
-        const updatedTweet = {
-          ...tweet,
-          scheduledFor: updatedEvent.start,
-        };
-        await saveTweet(updatedTweet, true);
-
-        setToast({
-          message: "Tweet rescheduled successfully",
-          type: "success",
-        });
-      } else if (thread) {
-        const updatedThread = {
-          ...thread,
-          scheduledFor: updatedEvent.start,
-        };
-        const threadTweets = tweets.filter((t) => t.threadId === thread.id);
-        await saveThread(updatedThread, threadTweets, true);
-
-        setToast({
-          message: "Thread rescheduled successfully",
-          type: "success",
-        });
-      }
-
-      setEvents((prev) =>
-        prev.map((event) =>
-          event.id === updatedEvent.id ? updatedEvent : event
-        )
-      );
-    } catch (error) {
-      console.error("Error updating event:", error);
-      setToast({
-        message: "Failed to update scheduled content. Please try again.",
-        type: "error",
+    syncService
+      .syncContentSinceLastLogout()
+      .then((success) => {
+        if (!success) {
+          setSyncError("Failed to sync content. Please try again later.");
+          setSyncing(false);
+        }
+      })
+      .catch((err) => {
+        setSyncError("Sync error: " + (err?.message || err));
+        setSyncing(false);
       });
-    }
-  };
 
-  // Handle drag and drop rescheduling
-  const handleEventDrop = (event: CalendarEvent, start: Date) => {
-    // Create an updated event with the new dates
-    const updatedEvent = {
-      ...event,
-      start,
+    return () => {
+      if (unsub) unsub();
     };
-
-    // Use the update handler to save the change
-    handleEventUpdate(updatedEvent);
-  };
-
-  // Handle unscheduling (removing schedule but keeping as draft)
-  const handleEventDelete = async (eventToDelete: CalendarEvent) => {
-    try {
-      const tweets = await draftStorage.getTweets();
-      const threads = await draftStorage.getThreads();
-
-      const tweet = tweets.find((t) => t.id === eventToDelete.id);
-      const thread = threads.find((t) => t.id === eventToDelete.id);
-
-      if (tweet) {
-        const updatedTweet = {
-          ...tweet,
-          status: "draft" as const,
-          scheduledFor: undefined,
-        };
-        await saveTweet(updatedTweet, true);
-
-        setToast({
-          message: "Tweet unscheduled and moved to drafts",
-          type: "success",
-        });
-      } else if (thread) {
-        const updatedThread = {
-          ...thread,
-          status: "draft" as const,
-          scheduledFor: undefined,
-        };
-        const threadTweets = tweets.filter((t) => t.threadId === thread.id);
-        await saveThread(updatedThread, threadTweets, true);
-
-        setToast({
-          message: "Thread unscheduled and moved to drafts",
-          type: "success",
-        });
-      }
-
-      setEvents((prev) =>
-        prev.filter((event) => event.id !== eventToDelete.id)
-      );
-    } catch (error) {
-      console.error("Error deleting event:", error);
-      setToast({
-        message: "Failed to unschedule content. Please try again.",
-        type: "error",
-      });
-    }
-  };
-
-  // Get user timezone
-  const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  }, [currentTeamId]);
 
   return (
     <KeyboardProvider>
-      <div className="h-screen bg-black text-gray-100 flex flex-col">
-        {loading ? (
+      <div
+        className={
+          darkMode
+            ? "h-screen bg-black text-gray-100 flex flex-col"
+            : "h-screen bg-white text-gray-900 flex flex-col"
+        }
+      >
+        {syncing && (
+          <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/80">
+            <Loader2 className="animate-spin h-8 w-8 text-[#1D9BF0] mb-2" />
+            <p className="text-neutral-300">Syncing content...</p>
+            {syncProgress && (
+              <p className="text-xs text-neutral-500 mt-1">
+                Synced {syncProgress.synced} of {syncProgress.total}
+              </p>
+            )}
+          </div>
+        )}
+        {syncError && (
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-red-700 text-white px-4 py-2 rounded shadow z-50">
+            {syncError}
+          </div>
+        )}
+        {!currentTeamId ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="flex flex-col items-center gap-3">
-              <Loader2 className="h-8 w-8 text-[#1D9BF0] animate-spin" />
+              <Users className="h-8 w-8 text-[#1D9BF0]" />
               <p className="text-neutral-400">
-                Loading your scheduled content...
+                Please select a team to view the calendar
               </p>
             </div>
           </div>
         ) : (
           <CalendarView
-            events={events}
-            onEventCreate={handleEventCreate}
-            onEventUpdate={handleEventUpdate}
-            onEventDrop={handleEventDrop}
-            onEventDelete={handleEventDelete}
-            timezone={userTimezone}
+            teamId={currentTeamId}
+            timezone={teamTimezone}
+            darkMode={darkMode}
           />
-        )}
-
-        {/* Toast notifications */}
-        {toast && (
-          <div className="fixed bottom-4 right-4 z-50">
-            <Toast
-              message={toast.message}
-              type={toast.type}
-              onClose={() => setToast(null)}
-            />
-          </div>
         )}
       </div>
     </KeyboardProvider>

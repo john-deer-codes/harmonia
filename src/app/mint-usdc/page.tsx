@@ -18,7 +18,7 @@ import {
   CheckCircle,
   AlertCircle,
 } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { loadVerificationAuthority } from "@/hooks/helm/helm-program-data-access";
 
 export default function MintUsdc() {

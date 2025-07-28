@@ -1,7 +1,15 @@
 // components/composer/SaveStatus.tsx
 import React from "react";
 import { Check, AlertCircle, Loader2, PenSquare, Send } from "lucide-react";
-import { SaveState } from ".";
+
+export interface SaveState {
+  lastSaveAttempt: Date | null;
+  lastSuccessfulSave: Date | null;
+  pendingOperations: number;
+  errorCount: number;
+  isProcessing: boolean;
+}
+
 
 interface SaveStatusProps {
   saveState: SaveState;

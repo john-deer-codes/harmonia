@@ -1,9 +1,54 @@
 // utils/slotApiService.ts
 import { Slot, Tag, SlotManagerConfig, SlotManagerData } from "./slotStorage";
 
+// Evergreen types
+export interface EvergreenPool {
+  id: string;
+  teamId: string;
+  name: string;
+  description?: string;
+  selectionMode: "sequential" | "random" | "weighted" | "least_used";
+  isActive: boolean;
+  cooldownDays: number;
+  currentIndex: number;
+  totalUses: number;
+  metadata?: any;
+  createdAt: string;
+  updatedAt: string;
+  posts?: EvergreenPost[];
+  _count?: { posts: number };
+}
+
+export interface EvergreenPost {
+  id: string;
+  poolId: string;
+  draftId: string;
+  position: number;
+  weight: number;
+  isActive: boolean;
+  timesUsed: number;
+  lastUsedAt?: string;
+  metadata?: any;
+  createdAt: string;
+  updatedAt: string;
+  draft?: {
+    id: string;
+    content: any;
+    createdAt: string;
+    updatedAt: string;
+  };
+  pool?: {
+    id: string;
+    name: string;
+    selectionMode: string;
+  };
+}
+
 export class SlotApiService {
   private static instance: SlotApiService;
-  private readonly API_BASE_URL = "/api/slots";
+  private readonly API_BASE_URL = "/api/users/slots";
+  private readonly EVERGREEN_POOLS_URL = "/api/users/evergreen-pools";
+  private readonly EVERGREEN_POSTS_URL = "/api/users/evergreen-posts";
 
   private constructor() {}
 
@@ -27,7 +72,11 @@ export class SlotApiService {
       startTime: slot.startTime,
       tag: slot.tag || undefined,
       isRecurring: slot.isRecurring !== false, // Default to true
-      specificDate: slot.specificDate || undefined,
+      specificDate: slot.specificDate
+        ? slot.specificDate.includes("T")
+          ? slot.specificDate.split("T")[0]
+          : slot.specificDate
+        : undefined,
       createdAt: slot.createdAt || now,
       updatedAt: now,
     }));
@@ -55,6 +104,40 @@ export class SlotApiService {
   }
 
   /**
+   * Validates and formats a single slot object from the API
+   */
+  private _validateAndFormatSlot(slot: any): Slot | null {
+    if (!slot || typeof slot !== "object") {
+      return null;
+    }
+
+    const validatedSlot: Slot = {
+      id: slot.id || "",
+      day: slot.day || "Monday",
+      startTime: slot.startTime || "09:00",
+      tag: slot.tagId || slot.tag || undefined,
+      isRecurring: slot.isRecurring !== false,
+      specificDate: slot.specificDate
+        ? slot.specificDate.includes("T")
+          ? slot.specificDate.split("T")[0]
+          : slot.specificDate
+        : undefined,
+      createdAt: slot.createdAt || new Date().toISOString(),
+      updatedAt: slot.updatedAt || new Date().toISOString(),
+      status: slot.status,
+      slotBehavior: slot.slotBehavior,
+      evergreenPoolId: slot.evergreenPoolId,
+      googleEventId: slot.googleEventId || undefined,
+    };
+
+    if (validatedSlot.id && validatedSlot.day && validatedSlot.startTime) {
+      return validatedSlot;
+    }
+
+    return null;
+  }
+
+  /**
    * Validate response data from API
    */
   private validateResponseData(data: any): SlotManagerData | null {
@@ -67,18 +150,8 @@ export class SlotApiService {
       // Validate slots array
       const slots = Array.isArray(data.slots) ? data.slots : [];
       const validSlots: Slot[] = slots
-        .filter((slot: Slot) => slot && typeof slot === "object")
-        .map((slot: Slot) => ({
-          id: slot.id || "",
-          day: slot.day || "Monday",
-          startTime: slot.startTime || "09:00",
-          tag: slot.tag || undefined,
-          isRecurring: slot.isRecurring !== false,
-          specificDate: slot.specificDate || undefined,
-          createdAt: slot.createdAt || new Date().toISOString(),
-          updatedAt: slot.updatedAt || new Date().toISOString(),
-        }))
-        .filter((slot: Slot) => slot.id && slot.day && slot.startTime);
+        .map((slot: any) => this._validateAndFormatSlot(slot))
+        .filter((s: Slot | null): s is Slot => s !== null);
 
       // Validate tags array
       const tags = Array.isArray(data.tags) ? data.tags : [];
@@ -111,14 +184,17 @@ export class SlotApiService {
   }
 
   // Fetch all slot data from the server
-  async fetchSlotData(): Promise<SlotManagerData | null> {
+  async fetchSlotData(teamId: string): Promise<SlotManagerData | null> {
     try {
-      const response = await fetch(`${this.API_BASE_URL}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      const response = await fetch(
+        `${this.API_BASE_URL}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
 
       if (!response.ok) {
         if (response.status === 404) {
@@ -140,18 +216,17 @@ export class SlotApiService {
     }
   }
 
-  // // Save all slot data to the server
-  async saveSlotData(data: SlotManagerData): Promise<boolean> {
+  // Save all slot data to the server
+  async saveSlotData(teamId: string, data: SlotManagerData): Promise<boolean> {
     try {
       // Prepare data with all required fields
       const preparedData = this.prepareDataForSubmission(data);
-
       const response = await fetch(`${this.API_BASE_URL}/all`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(preparedData),
+        body: JSON.stringify({ ...preparedData, teamId }),
       });
 
       if (!response.ok) {
@@ -169,14 +244,17 @@ export class SlotApiService {
   }
 
   // Fetch a single slot
-  async fetchSlot(slotId: string): Promise<Slot | null> {
+  async fetchSlot(teamId: string, slotId: string): Promise<Slot | null> {
     try {
-      const response = await fetch(`${this.API_BASE_URL}/${slotId}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      const response = await fetch(
+        `${this.API_BASE_URL}/${slotId}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to fetch slot: ${response.statusText}`);
@@ -193,11 +271,19 @@ export class SlotApiService {
         id: slot.id,
         day: slot.day,
         startTime: slot.startTime,
-        tag: slot.tag || undefined,
+        tag: slot.tag || slot.tagId || undefined,
         isRecurring: slot.isRecurring !== false,
-        specificDate: slot.specificDate || undefined,
+        specificDate: slot.specificDate
+          ? slot.specificDate.includes("T")
+            ? slot.specificDate.split("T")[0]
+            : slot.specificDate
+          : undefined,
         createdAt: slot.createdAt || new Date().toISOString(),
         updatedAt: slot.updatedAt || new Date().toISOString(),
+        status: slot.status,
+        slotBehavior: slot.slotBehavior,
+        evergreenPoolId: slot.evergreenPoolId,
+        googleEventId: slot.googleEventId || undefined,
       };
     } catch (error) {
       console.error(`Error fetching slot ${slotId}:`, error);
@@ -205,20 +291,20 @@ export class SlotApiService {
     }
   }
 
-  // Update a single slot
-  async updateSlot(slotId: string, slotData: Partial<Slot>): Promise<boolean> {
+  // Update a slot
+  async updateSlot(
+    teamId: string,
+    slotId: string,
+    slotData: Partial<Slot>
+  ): Promise<boolean> {
     try {
-      const updateData = {
-        ...slotData,
-        updatedAt: slotData.updatedAt || new Date().toISOString(),
-      };
-
+      // Optionally, trigger Google Calendar update here if slotData.googleEventId is present
       const response = await fetch(`${this.API_BASE_URL}/${slotId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(updateData),
+        body: JSON.stringify({ ...slotData, teamId }),
       });
 
       if (!response.ok) {
@@ -235,11 +321,15 @@ export class SlotApiService {
     }
   }
 
-  // Delete a single slot
-  async deleteSlot(slotId: string): Promise<boolean> {
+  // Delete a slot
+  async deleteSlot(teamId: string, slotId: string): Promise<boolean> {
     try {
       const response = await fetch(`${this.API_BASE_URL}/${slotId}`, {
         method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ teamId }),
       });
 
       if (!response.ok) {
@@ -253,10 +343,11 @@ export class SlotApiService {
     }
   }
 
-  // Create a new slot
+  // Create a slot
   async createSlot(
+    teamId: string,
     slotData: Omit<Slot, "id" | "createdAt" | "updatedAt">
-  ): Promise<Slot | null> {
+  ): Promise<Slot | { error: { code: number; message: string } } | null> {
     try {
       const now = new Date().toISOString();
       const newSlot = {
@@ -266,23 +357,44 @@ export class SlotApiService {
         updatedAt: now,
       };
 
+      // Google Calendar event creation is handled server-side in the API
       const response = await fetch(`${this.API_BASE_URL}/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(newSlot),
+        body: JSON.stringify({ ...newSlot, teamId }),
       });
 
       if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(
-          `Failed to create slot: ${response.statusText} - ${errorText}`
-        );
+        // Try to parse error JSON
+        let errorMessage = errorText;
+        try {
+          const errorJson = JSON.parse(errorText);
+          errorMessage = errorJson.error || errorText;
+        } catch {}
+        // Return structured error for permission denied
+        if (response.status === 403) {
+          return {
+            error: {
+              code: 403,
+              message:
+                errorMessage ||
+                "You do not have permission to create slots for this team.",
+            },
+          };
+        }
+        return {
+          error: {
+            code: response.status,
+            message: errorMessage || "Failed to create slot",
+          },
+        };
       }
 
       const result = await response.json();
-      return result || newSlot;
+      return this._validateAndFormatSlot(result);
     } catch (error) {
       console.error(`Error creating slot:`, error);
       return null;
@@ -290,14 +402,17 @@ export class SlotApiService {
   }
 
   // Tag-related methods
-  async fetchTag(tagId: string): Promise<Tag | null> {
+  async fetchTag(teamId: string, tagId: string): Promise<Tag | null> {
     try {
-      const response = await fetch(`${this.API_BASE_URL}/tag/${tagId}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      const response = await fetch(
+        `${this.API_BASE_URL}/tag/${tagId}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to fetch tag: ${response.statusText}`);
@@ -324,12 +439,14 @@ export class SlotApiService {
 
   // Create a new tag
   async createTag(
+    teamId: string,
     tagData: Omit<Tag, "id" | "createdAt" | "updatedAt">
   ): Promise<Tag | null> {
     try {
       const now = new Date().toISOString();
       const newTag = {
         ...tagData,
+        teamId, // Include teamId in the request body
         id: `tag_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         createdAt: now,
         updatedAt: now,
@@ -358,20 +475,27 @@ export class SlotApiService {
     }
   }
 
-  async updateTag(tagId: string, tagData: Partial<Tag>): Promise<boolean> {
+  async updateTag(
+    teamId: string,
+    tagId: string,
+    tagData: Partial<Tag>
+  ): Promise<boolean> {
     try {
       const updateData = {
         ...tagData,
         updatedAt: tagData.updatedAt || new Date().toISOString(),
       };
 
-      const response = await fetch(`${this.API_BASE_URL}/tag/${tagId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updateData),
-      });
+      const response = await fetch(
+        `${this.API_BASE_URL}/tag/${tagId}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(updateData),
+        }
+      );
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -387,11 +511,14 @@ export class SlotApiService {
     }
   }
 
-  async deleteTag(tagId: string): Promise<boolean> {
+  async deleteTag(teamId: string, tagId: string): Promise<boolean> {
     try {
-      const response = await fetch(`${this.API_BASE_URL}/tag/${tagId}`, {
-        method: "DELETE",
-      });
+      const response = await fetch(
+        `${this.API_BASE_URL}/tag/${tagId}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "DELETE",
+        }
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to delete tag: ${response.statusText}`);
@@ -405,14 +532,20 @@ export class SlotApiService {
   }
 
   // Save configuration only
-  async saveConfig(config: SlotManagerConfig): Promise<boolean> {
+  async saveConfig(
+    teamId: string,
+    config: SlotManagerConfig
+  ): Promise<boolean> {
     try {
       const response = await fetch(`${this.API_BASE_URL}/config`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(config),
+        body: JSON.stringify({
+          teamId,
+          ...config,
+        }),
       });
 
       if (!response.ok) {
@@ -430,14 +563,14 @@ export class SlotApiService {
   }
 
   // Bulk operations for efficiency
-  async bulkUpdateSlots(slots: Slot[]): Promise<boolean> {
+  async bulkUpdateSlots(teamId: string, slots: Slot[]): Promise<boolean> {
     try {
       const response = await fetch(`${this.API_BASE_URL}/bulk`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ slots }),
+        body: JSON.stringify({ teamId, slots }),
       });
 
       if (!response.ok) {
@@ -451,14 +584,14 @@ export class SlotApiService {
     }
   }
 
-  async bulkDeleteSlots(slotIds: string[]): Promise<boolean> {
+  async bulkDeleteSlots(teamId: string, slotIds: string[]): Promise<boolean> {
     try {
       const response = await fetch(`${this.API_BASE_URL}/bulk`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ slotIds }),
+        body: JSON.stringify({ teamId, slotIds }),
       });
 
       if (!response.ok) {
@@ -469,6 +602,415 @@ export class SlotApiService {
     } catch (error) {
       console.error("Error bulk deleting slots:", error);
       return false;
+    }
+  }
+
+  // ============================================================================
+  // EVERGREEN POOLS METHODS
+  // ============================================================================
+
+  // Fetch all evergreen pools for a team
+  async fetchEvergreenPools(teamId: string): Promise<EvergreenPool[] | null> {
+    try {
+      const response = await fetch(
+        `${this.EVERGREEN_POOLS_URL}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          return [];
+        }
+        throw new Error(
+          `Failed to fetch evergreen pools: ${response.statusText}`
+        );
+      }
+
+      const data = await response.json();
+      return data.pools || [];
+    } catch (error) {
+      console.error("Error fetching evergreen pools:", error);
+      return null;
+    }
+  }
+
+  // Fetch a specific evergreen pool
+  async fetchEvergreenPool(
+    teamId: string,
+    poolId: string
+  ): Promise<EvergreenPool | null> {
+    try {
+      const response = await fetch(
+        `${this.EVERGREEN_POOLS_URL}/${poolId}?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to fetch evergreen pool: ${response.statusText}`
+        );
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error(`Error fetching evergreen pool ${poolId}:`, error);
+      return null;
+    }
+  }
+
+  // Create a new evergreen pool
+  async createEvergreenPool(
+    teamId: string,
+    poolData: Omit<
+      EvergreenPool,
+      "id" | "createdAt" | "updatedAt" | "posts" | "_count"
+    >
+  ): Promise<EvergreenPool | null> {
+    try {
+      const response = await fetch(this.EVERGREEN_POOLS_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...poolData, teamId }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to create evergreen pool: ${response.statusText} - ${errorText}`
+        );
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error("Error creating evergreen pool:", error);
+      return null;
+    }
+  }
+
+  // Update an evergreen pool
+  async updateEvergreenPool(
+    teamId: string,
+    poolId: string,
+    poolData: Partial<EvergreenPool>
+  ): Promise<EvergreenPool | null> {
+    try {
+      const response = await fetch(`${this.EVERGREEN_POOLS_URL}/${poolId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...poolData, teamId }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to update evergreen pool: ${response.statusText} - ${errorText}`
+        );
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error(`Error updating evergreen pool ${poolId}:`, error);
+      return null;
+    }
+  }
+
+  // Delete an evergreen pool
+  async deleteEvergreenPool(teamId: string, poolId: string): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.EVERGREEN_POOLS_URL}/${poolId}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ teamId }),
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to delete evergreen pool: ${response.statusText}`
+        );
+      }
+
+      return true;
+    } catch (error) {
+      console.error(`Error deleting evergreen pool ${poolId}:`, error);
+      return false;
+    }
+  }
+
+  // ============================================================================
+  // EVERGREEN POSTS METHODS
+  // ============================================================================
+
+  // Fetch evergreen posts for a team (optionally filtered by pool)
+  async fetchEvergreenPosts(
+    teamId: string,
+    poolId?: string
+  ): Promise<EvergreenPost[] | null> {
+    try {
+      let url = `${this.EVERGREEN_POSTS_URL}?teamId=${encodeURIComponent(teamId)}`;
+      if (poolId) {
+        url += `&poolId=${encodeURIComponent(poolId)}`;
+      }
+
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          return [];
+        }
+        throw new Error(
+          `Failed to fetch evergreen posts: ${response.statusText}`
+        );
+      }
+
+      const data = await response.json();
+      return data.posts || [];
+    } catch (error) {
+      console.error("Error fetching evergreen posts:", error);
+      return null;
+    }
+  }
+
+  // Fetch posts in a specific pool
+  async fetchEvergreenPostsInPool(
+    teamId: string,
+    poolId: string
+  ): Promise<EvergreenPost[] | null> {
+    try {
+      const response = await fetch(
+        `${this.EVERGREEN_POOLS_URL}/${poolId}/posts?teamId=${encodeURIComponent(teamId)}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          return [];
+        }
+        throw new Error(
+          `Failed to fetch posts in pool: ${response.statusText}`
+        );
+      }
+
+      const data = await response.json();
+      return data.posts || [];
+    } catch (error) {
+      console.error(`Error fetching posts in pool ${poolId}:`, error);
+      return null;
+    }
+  }
+
+  // Add a post to an evergreen pool
+  async addPostToPool(
+    teamId: string,
+    poolId: string,
+    postData: Omit<
+      EvergreenPost,
+      "id" | "createdAt" | "updatedAt" | "draft" | "pool"
+    >
+  ): Promise<
+    EvergreenPost | { error: { code: number; message: string } } | null
+  > {
+    try {
+      const response = await fetch(
+        `${this.EVERGREEN_POOLS_URL}/${poolId}/posts`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ ...postData, teamId }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        let errorMessage = errorText;
+        try {
+          const errorJson = JSON.parse(errorText);
+          errorMessage = errorJson.error || errorText;
+        } catch {}
+        if (response.status === 409) {
+          return {
+            error: {
+              code: 409,
+              message:
+                errorMessage || "This draft is already in the specified pool.",
+            },
+          };
+        }
+        throw new Error(
+          `Failed to add post to pool: ${response.statusText} - ${errorMessage}`
+        );
+      }
+
+      return await response.json();
+    } catch (error: any) {
+      // If error is structured, return it
+      if (error?.error && error?.code) return error;
+      console.error(`Error adding post to pool ${poolId}:`, error);
+      return null;
+    }
+  }
+
+  // Create an evergreen post directly
+  async createEvergreenPost(
+    teamId: string,
+    postData: Omit<
+      EvergreenPost,
+      "id" | "createdAt" | "updatedAt" | "draft" | "pool"
+    >
+  ): Promise<
+    EvergreenPost | { error: { code: number; message: string } } | null
+  > {
+    try {
+      const response = await fetch(this.EVERGREEN_POSTS_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...postData, teamId }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        let errorMessage = errorText;
+        try {
+          const errorJson = JSON.parse(errorText);
+          errorMessage = errorJson.error || errorText;
+        } catch {}
+        if (response.status === 409) {
+          return {
+            error: {
+              code: 409,
+              message:
+                errorMessage || "This draft is already in the specified pool.",
+            },
+          };
+        }
+        throw new Error(
+          `Failed to create evergreen post: ${response.statusText} - ${errorMessage}`
+        );
+      }
+
+      return await response.json();
+    } catch (error: any) {
+      if (error?.error && error?.code) return error;
+      console.error("Error creating evergreen post:", error);
+      return null;
+    }
+  }
+
+  // Update an evergreen post
+  async updateEvergreenPost(
+    teamId: string,
+    postId: string,
+    postData: Partial<EvergreenPost>
+  ): Promise<EvergreenPost | null> {
+    try {
+      const response = await fetch(`${this.EVERGREEN_POSTS_URL}/${postId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...postData, teamId }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to update evergreen post: ${response.statusText} - ${errorText}`
+        );
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error(`Error updating evergreen post ${postId}:`, error);
+      return null;
+    }
+  }
+
+  // Delete an evergreen post
+  async deleteEvergreenPost(teamId: string, postId: string): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.EVERGREEN_POSTS_URL}/${postId}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ teamId }),
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to delete evergreen post: ${response.statusText}`
+        );
+      }
+
+      return true;
+    } catch (error) {
+      console.error(`Error deleting evergreen post ${postId}:`, error);
+      return false;
+    }
+  }
+
+  // Bulk update posts in a pool (for reordering and weight changes)
+  async bulkUpdateEvergreenPosts(
+    teamId: string,
+    poolId: string,
+    posts: Partial<EvergreenPost>[]
+  ): Promise<EvergreenPost[] | null> {
+    try {
+      const response = await fetch(
+        `${this.EVERGREEN_POOLS_URL}/${poolId}/posts`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ teamId, posts }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `Failed to bulk update evergreen posts: ${response.statusText} - ${errorText}`
+        );
+      }
+
+      const data = await response.json();
+      return data.posts || [];
+    } catch (error) {
+      console.error(
+        `Error bulk updating evergreen posts in pool ${poolId}:`,
+        error
+      );
+      return null;
     }
   }
 }

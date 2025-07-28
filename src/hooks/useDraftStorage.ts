@@ -1,8 +1,9 @@
 // /hooks/useDraftStorage.ts
 import { useState, useEffect, useCallback, useRef } from "react";
 import { draftSync } from "@/lib/sync/draftSync";
-import { Tweet, Thread, ThreadWithTweets } from "@/types/drafts";
-import { TwitterUserDetails, draftStorage } from "@/utils/localStorage";
+import { Content, ContentPost } from "@/types/drafts";
+import { UserDetails, draftStorage } from "@/utils/draftStorage";
+import { syncService, loadMoreDrafts } from "@/utils/sync";
 
 interface SyncStatus {
   isOnline: boolean;
@@ -12,33 +13,30 @@ interface SyncStatus {
   lastSync?: number;
 }
 
+interface PaginationInfo {
+  currentPage: number;
+  hasMore: boolean;
+  total: number;
+  isLoading: boolean;
+}
+
 interface UseDraftStorageReturn {
   // Data
-  tweets: Tweet[];
-  threads: Thread[];
+  contents: Content[];
   isLoading: boolean;
+  pagination: PaginationInfo;
 
   // Current user
   currentUserId: string | null;
-  userDetails: TwitterUserDetails | null;
-  setCurrentUser: (
-    userId: string,
-    userDetails: TwitterUserDetails
-  ) => Promise<void>;
-  saveUserDetails: (details: TwitterUserDetails) => Promise<void>;
+  userDetails: UserDetails | null;
+  setCurrentUser: (userId: string, userDetails: UserDetails) => Promise<void>;
+  saveUserDetails: (details: UserDetails) => Promise<void>;
   logout: () => Promise<void>;
 
   // Operations
-  saveTweet: (tweet: Tweet, immediate?: boolean) => Promise<void>;
-  saveThread: (
-    thread: Thread,
-    tweets: Tweet[],
-    immediate?: boolean
-  ) => Promise<void>;
-  deleteTweet: (tweetId: string) => Promise<void>;
-  deleteThread: (threadId: string) => Promise<void>;
-  getTweet: (tweetId: string) => Promise<Tweet | null>;
-  getThreadWithTweets: (threadId: string) => Promise<ThreadWithTweets | null>;
+  saveContent: (content: Content, immediate?: boolean) => Promise<void>;
+  deleteContent: (contentId: string) => Promise<void>;
+  getContent: (contentId: string) => Promise<Content | null>;
 
   // Filtering
   setTeamFilter: (teamId: string | null) => void;
@@ -46,8 +44,11 @@ interface UseDraftStorageReturn {
 
   // Sync
   syncStatus: SyncStatus;
-  forceSyncItem: (id: string, type: "tweet" | "thread") => Promise<void>;
+  forceSyncItem: (id: string) => Promise<void>;
   triggerSync: () => Promise<void>;
+
+  // Pagination
+  loadMore: () => Promise<void>;
 
   // Utilities
   refresh: () => Promise<void>;
@@ -55,13 +56,10 @@ interface UseDraftStorageReturn {
 }
 
 export function useDraftStorage(): UseDraftStorageReturn {
-  const [tweets, setTweets] = useState<Tweet[]>([]);
-  const [threads, setThreads] = useState<Thread[]>([]);
+  const [contents, setContents] = useState<Content[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentUserId, setCurrentUserIdState] = useState<string | null>(null);
-  const [userDetails, setUserDetails] = useState<TwitterUserDetails | null>(
-    null
-  );
+  const [userDetails, setUserDetails] = useState<UserDetails | null>(null);
   const [teamFilter, setTeamFilter] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({
     isOnline: true,
@@ -69,35 +67,56 @@ export function useDraftStorage(): UseDraftStorageReturn {
     pending: 0,
     failed: 0,
   });
+  const [pagination, setPagination] = useState<PaginationInfo>({
+    currentPage: 1,
+    hasMore: true,
+    total: 0,
+    isLoading: false,
+  });
 
   // Use ref to prevent stale closures in event handlers
   const teamFilterRef = useRef(teamFilter);
   teamFilterRef.current = teamFilter;
 
+  // Track initial sync completion
+  const [hasPerformedInitialSync, setHasPerformedInitialSync] = useState(false);
+
   // ================== Data Loading ==================
 
-  const loadData = useCallback(async () => {
-    try {
-      setIsLoading(true);
+  const loadData = useCallback(
+    async (forceTeamFilter?: string | null) => {
+      try {
+        setIsLoading(true);
 
-      const [userId, tweetsData, threadsData, userDetailsData] =
-        await Promise.all([
+        // Use the provided team filter or fall back to current state
+        const filterToUse =
+          forceTeamFilter !== undefined ? forceTeamFilter : teamFilter;
+
+        const [userId, contentsData, userDetailsData] = await Promise.all([
           draftStorage.getCurrentUserId(),
-          draftStorage.getTweets(teamFilterRef.current),
-          draftStorage.getThreads(teamFilterRef.current),
+          draftStorage.getContents(filterToUse),
           draftStorage.getUserDetails(),
         ]);
 
-      setCurrentUserIdState(userId);
-      setTweets(tweetsData);
-      setThreads(threadsData);
-      setUserDetails(userDetailsData);
-    } catch (error) {
-      console.error("Failed to load data:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+        setCurrentUserIdState(userId);
+        setContents(contentsData);
+        setUserDetails(userDetailsData);
+
+        // Reset pagination info when loading new data
+        setPagination((prev) => ({
+          ...prev,
+          currentPage: 1,
+          total: contentsData.length,
+          hasMore: true, // We'll determine this when we try to load more
+        }));
+      } catch (error) {
+        console.error("Failed to load data:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [teamFilter]
+  );
 
   const loadSyncStatus = useCallback(async () => {
     try {
@@ -108,6 +127,25 @@ export function useDraftStorage(): UseDraftStorageReturn {
     }
   }, []);
 
+  // ================== Initial Sync ==================
+
+  const performInitialSync = useCallback(async () => {
+    if (hasPerformedInitialSync || !currentUserId) {
+      return;
+    }
+
+    console.log("🚀 Performing initial sync...");
+    setHasPerformedInitialSync(true);
+
+    try {
+      await syncService.syncContentSinceLastLogout();
+      // Reload data after initial sync
+      await loadData();
+    } catch (error) {
+      console.error("Initial sync failed:", error);
+    }
+  }, [hasPerformedInitialSync, currentUserId, loadData]);
+
   // ================== Effects ==================
 
   // Initial load
@@ -116,18 +154,28 @@ export function useDraftStorage(): UseDraftStorageReturn {
     loadSyncStatus();
   }, [loadData, loadSyncStatus]);
 
-  // Listen for storage changes
+  // Perform initial sync when user is available
+  useEffect(() => {
+    if (currentUserId && !hasPerformedInitialSync) {
+      performInitialSync();
+    }
+  }, [currentUserId, hasPerformedInitialSync, performInitialSync]);
+
+  // Listen for storage changes - use fresh loadData call
   useEffect(() => {
     const unsubscribe = draftStorage.onChange(() => {
-      loadData();
+      // console.log("🔍 Storage changed, reloading data...");
+      // Force reload with current team filter
+      loadData(teamFilter);
     });
 
     return unsubscribe;
-  }, [loadData]);
+  }, [teamFilter, loadData]);
 
   // Reload data when team filter changes
   useEffect(() => {
     if (currentUserId) {
+      console.log("🔍 Team filter changed, reloading data:", teamFilter);
       loadData();
     }
   }, [teamFilter, loadData, currentUserId]);
@@ -141,21 +189,23 @@ export function useDraftStorage(): UseDraftStorageReturn {
   // ================== User Management ==================
 
   const setCurrentUser = useCallback(
-    async (userId: string, userDetails: TwitterUserDetails) => {
+    async (userId: string, userDetails: UserDetails) => {
       await draftStorage.setCurrentUser(userId, userDetails);
       setCurrentUserIdState(userId);
       setUserDetails(userDetails);
+      setHasPerformedInitialSync(false); // Reset so we sync for new user
       await loadData();
     },
     [loadData]
   );
 
   const saveUserDetails = useCallback(
-    async (details: TwitterUserDetails) => {
+    async (details: UserDetails) => {
       await draftStorage.saveUserDetails(details);
       setUserDetails(details);
       if (details.id !== currentUserId) {
         setCurrentUserIdState(details.id);
+        setHasPerformedInitialSync(false); // Reset for new user
         await loadData();
       }
     },
@@ -163,58 +213,114 @@ export function useDraftStorage(): UseDraftStorageReturn {
   );
 
   const logout = useCallback(async () => {
+    // Record logout time for sync tracking
+    await syncService.recordLogout();
+
     await draftStorage.logout();
     setCurrentUserIdState(null);
     setUserDetails(null);
-    setTweets([]);
-    setThreads([]);
+    setContents([]);
+    setHasPerformedInitialSync(false);
+    setPagination({
+      currentPage: 1,
+      hasMore: true,
+      total: 0,
+      isLoading: false,
+    });
   }, []);
 
   // ================== Data Operations ==================
 
-  const saveTweet = useCallback(async (tweet: Tweet, immediate = false) => {
-    await draftStorage.saveTweet(tweet, immediate);
+  const saveContent = useCallback(
+    async (content: Content, immediate = false) => {
+      console.log("🔍 useDraftStorage saveContent called:", {
+        contentId: content.id,
+        immediate,
+        currentTeamFilter: teamFilter,
+      });
 
-    if (immediate) {
-      await draftSync.triggerImmediateSync();
-    }
-  }, []);
-
-  const saveThread = useCallback(
-    async (thread: Thread, tweets: Tweet[], immediate = false) => {
-      await draftStorage.saveThread(thread, tweets, immediate);
+      await draftStorage.saveContent(content, immediate);
 
       if (immediate) {
         await draftSync.triggerImmediateSync();
+        // Don't reload data here - let the storage change listener handle UI updates
+        // The individual sync is sufficient, and the UI will update automatically
       }
     },
-    []
+    [teamFilter]
   );
 
-  const deleteTweet = useCallback(async (tweetId: string) => {
-    await draftStorage.deleteTweet(tweetId);
-    await draftSync.triggerImmediateSync(); // Deletes are always immediate
+  const deleteContent = useCallback(
+    async (contentId: string) => {
+      await draftStorage.deleteContent(contentId);
+      await draftSync.triggerImmediateSync(); // Deletes are always immediate
+      // Don't reload data here - let the storage change listener handle UI updates
+      // The individual sync is sufficient, and the UI will update automatically
+    },
+    [teamFilter]
+  );
+
+  const getContent = useCallback(async (contentId: string) => {
+    return await draftStorage.getContent(contentId);
   }, []);
 
-  const deleteThread = useCallback(async (threadId: string) => {
-    await draftStorage.deleteThread(threadId);
-    await draftSync.triggerImmediateSync(); // Deletes are always immediate
-  }, []);
+  // ================== Pagination ==================
 
-  const getTweet = useCallback(async (tweetId: string) => {
-    return await draftStorage.getTweet(tweetId);
-  }, []);
+  const loadMore = useCallback(async () => {
+    if (pagination.isLoading || !pagination.hasMore) {
+      console.log(
+        "🔍 Skipping loadMore: isLoading =",
+        pagination.isLoading,
+        "hasMore =",
+        pagination.hasMore
+      );
+      return;
+    }
 
-  const getThreadWithTweets = useCallback(async (threadId: string) => {
-    return await draftStorage.getThreadWithTweets(threadId);
-  }, []);
+    setPagination((prev) => ({ ...prev, isLoading: true }));
+
+    try {
+      // console.log("🔍 Loading more content, current count:", contents.length);
+
+      const result = await loadMoreDrafts(contents.length, teamFilter);
+
+      // console.log("🔍 LoadMore result:", {
+      //   newContentCount: result.content.length,
+      //   hasMore: result.hasMore,
+      //   total: result.total,
+      // });
+
+      // The content is already saved to storage in loadMoreDrafts
+      // So we just need to reload from storage to get the updated list
+      await loadData(teamFilter);
+
+      setPagination((prev) => ({
+        ...prev,
+        currentPage: prev.currentPage + 1,
+        hasMore: result.hasMore,
+        total: result.total,
+        isLoading: false,
+      }));
+    } catch (error) {
+      console.error("Failed to load more content:", error);
+      setPagination((prev) => ({ ...prev, isLoading: false }));
+    }
+  }, [
+    pagination.isLoading,
+    pagination.hasMore,
+    contents.length,
+    teamFilter,
+    loadData,
+  ]);
 
   // ================== Sync Operations ==================
 
   const forceSyncItem = useCallback(
-    async (id: string, type: "tweet" | "thread") => {
-      await draftSync.forceSyncItem(id, type);
+    async (id: string) => {
+      await draftSync.forceSyncItem(id);
       await loadSyncStatus();
+      // Don't reload data here - let the storage change listener handle UI updates
+      // The individual sync is sufficient, and the UI will update automatically
     },
     [loadSyncStatus]
   );
@@ -222,31 +328,48 @@ export function useDraftStorage(): UseDraftStorageReturn {
   const triggerSync = useCallback(async () => {
     await draftSync.triggerImmediateSync();
     await loadSyncStatus();
+    // Don't reload data here - let the storage change listener handle UI updates
+    // The individual sync is sufficient, and the UI will update automatically
   }, [loadSyncStatus]);
 
   // ================== Utilities ==================
 
   const refresh = useCallback(async () => {
+    console.log("🔍 useDraftStorage refresh called");
     await loadData();
     await loadSyncStatus();
   }, [loadData, loadSyncStatus]);
 
   const clearAllData = useCallback(async () => {
     await draftStorage.clearUserData();
-    setTweets([]);
-    setThreads([]);
+    setContents([]);
     setCurrentUserIdState(null);
+    setHasPerformedInitialSync(false);
+    setPagination({
+      currentPage: 1,
+      hasMore: true,
+      total: 0,
+      isLoading: false,
+    });
   }, []);
 
   const setTeamFilterWithRefresh = useCallback((teamId: string | null) => {
+    console.log("🔍 Setting team filter:", teamId);
     setTeamFilter(teamId);
+    // Reset pagination when team filter changes
+    setPagination((prev) => ({
+      ...prev,
+      currentPage: 1,
+      hasMore: true,
+      total: 0,
+    }));
   }, []);
 
   return {
     // Data
-    tweets,
-    threads,
+    contents,
     isLoading,
+    pagination,
 
     // Current user
     currentUserId,
@@ -256,12 +379,9 @@ export function useDraftStorage(): UseDraftStorageReturn {
     logout,
 
     // Operations
-    saveTweet,
-    saveThread,
-    deleteTweet,
-    deleteThread,
-    getTweet,
-    getThreadWithTweets,
+    saveContent,
+    deleteContent,
+    getContent,
 
     // Filtering
     setTeamFilter: setTeamFilterWithRefresh,
@@ -271,6 +391,9 @@ export function useDraftStorage(): UseDraftStorageReturn {
     syncStatus,
     forceSyncItem,
     triggerSync,
+
+    // Pagination
+    loadMore,
 
     // Utilities
     refresh,

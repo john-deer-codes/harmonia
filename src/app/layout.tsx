@@ -4,8 +4,8 @@ import { SolanaProvider } from "@/components/solana/solana-provider";
 import { UiLayout } from "@/components/ui/ui-layout";
 import { ReactQueryProvider } from "./react-query-provider";
 import { UserAccountProvider } from "@/components/editor/context/account";
-import { TeamProvider } from "@/components/editor/context/TeamContext";
 import { Metadata } from "next";
+import AppProviders from "./AppProviders";
 
 export const metadata: Metadata = {
   title: {
@@ -101,17 +101,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>
+      <body suppressHydrationWarning={true}>
         <ReactQueryProvider>
           <ClusterProvider>
             <SolanaProvider>
-              {/* <HelmProvider> */}
-              <UserAccountProvider>
-                <TeamProvider>
-                  <UiLayout links={links}>{children}</UiLayout>
-                </TeamProvider>
-              </UserAccountProvider>
-              {/* </HelmProvider> */}
+              <AppProviders>{children}</AppProviders>
             </SolanaProvider>
           </ClusterProvider>
         </ReactQueryProvider>

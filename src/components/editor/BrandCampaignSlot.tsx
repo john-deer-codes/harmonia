@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import { useEditor } from "./context/Editor";
-import { useTeam } from "./context/TeamContext";
+import { useUserAccount } from "./context/account";
 import {
   ArrowRight,
   Calendar,
@@ -13,9 +13,7 @@ import {
   RefreshCw,
   User,
 } from "lucide-react";
-import { draftStorage } from "@/utils/localStorage";
-import { useUserAccount } from "./context/account";
-import { Thread, Tweet } from "@/types/drafts";
+import { Content } from "@/types/drafts";
 import { useDraftStorage } from "@/hooks/useDraftStorage";
 
 export interface CampaignSlotWithMetadata {
@@ -31,37 +29,18 @@ export interface CampaignSlotWithMetadata {
   brandId: string;
   brandName: string;
   brandImgUrl: string;
+  brandUsername: string;
   sharedDraftId?: string;
 }
 
 const BrandCampaignSlots: React.FC = () => {
-  const { editorState, setSubmitModalOpen, hideEditor, loadDraft } =
+  const { editorState, setSubmitModalOpen, hideEditor, loadDraft, saveDraft } =
     useEditor();
-  const { id: userId } = useUserAccount();
+  const { id: userId, currentTeamId } = useUserAccount();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [waitingForApproval, setWaitingForApproval] = useState(false);
 
-  const { selectedTeamId } = useTeam();
-  const [allTweets, setAllTweets] = useState<Tweet[]>([]);
-  const [allThreads, setAllThreads] = useState<Thread[]>([]);
-
-  const { saveTweet, saveThread } = useDraftStorage();
-
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [tweets, threads] = await Promise.all([
-          await draftStorage.getTweets(),
-          await draftStorage.getThreads(),
-        ]);
-        setAllTweets(tweets);
-        setAllThreads(threads);
-      } catch (error) {
-        console.error("Failed to load tweets/threads:", error);
-      }
-    };
-
-    loadData();
-  }, []);
+  const { selectedTeamId } = useUserAccount();
 
   const [isLoading, setIsLoading] = useState(true);
   const [campaignSlot, setCampaignSlot] = useState<
@@ -82,20 +61,16 @@ const BrandCampaignSlots: React.FC = () => {
         // Get the content campaign slot ID based on the selected draft
         let contentCampaignId: string | undefined;
 
-        const drafts = await loadDraft();
-        if (drafts) {
-          contentCampaignId = drafts.campaignId;
+        const content: Content | null = await loadDraft();
+        if (content) {
+          contentCampaignId = content.campaignId;
+          // Set waitingForApproval if draft is pending approval
+          setWaitingForApproval(content.status === "pending_approval");
+        } else {
+          setWaitingForApproval(false);
         }
 
-        // console.log("content campaign slot id", contentCampaignId);
-
-        // Check team permissions
-        if (selectedTeamId !== userId) {
-          // User is not on their own team, handle accordingly
-          setCampaignSlot(null);
-          setIsLoading(false);
-          return;
-        }
+        console.log("content campaign slot id", contentCampaignId);
 
         // If no campaign ID is associated with the content
         if (!contentCampaignId) {
@@ -108,7 +83,7 @@ const BrandCampaignSlots: React.FC = () => {
           // TODO: reduce the number of calls when loaded;
           // Fetch the campaign slot data from the API
           const response = await fetch(
-            `/api/campaigns/won/${contentCampaignId}`
+            `/api/campaigns/won/${contentCampaignId}?teamId=${currentTeamId}`
           );
 
           if (!response.ok) {
@@ -122,28 +97,31 @@ const BrandCampaignSlots: React.FC = () => {
             }
           } else {
             const data = await response.json();
-            // console.log(" data lol lol", data);
+            console.log(" data lol lol", data);
 
             const campaignData = data.campaign;
-            const creatorData = data.campaignOwner;
-            const sharedDraftData = data.sharedDraft;
-            if (campaignData.campaignType != "approval") {
+            const owner = campaignData.owner?.owner;
+            const contentApproval = data.contentApproval;
+            if (campaignData.campaignType !== "approval" || !contentApproval) {
               return;
             }
 
+            const revisionsUsed = contentApproval.revisionsUsed || 0;
             setCampaignSlot({
               id: contentCampaignId,
               startsAt: campaignData.startDate,
               endsAt: campaignData.endDate,
-              expectedEngagement: data.expectedEngagement | 100,
+              expectedEngagement: data.expectedEngagement || 100,
               maxRevisions: campaignData.maxRevisions,
-              revisionsLeft: data.revisionsUsed,
+              revisionsLeft: campaignData.maxRevisions - revisionsUsed,
               title: campaignData.name,
               description: campaignData.description,
-              brandId: creatorData.userId,
-              brandName: creatorData.name,
-              brandImgUrl: creatorData.profileImageUrl,
-              sharedDraftId: sharedDraftData.draftId,
+              buyerId: owner?.id || "",
+              brandId: owner?.id || "",
+              brandName: owner?.displayName || "",
+              brandImgUrl: owner?.profileImageUrl || "",
+              brandUsername: owner?.username || "",
+              sharedDraftId: contentApproval.sharedDraftId,
             } as CampaignSlotWithMetadata & {
               title: string;
             });
@@ -163,7 +141,7 @@ const BrandCampaignSlots: React.FC = () => {
     };
 
     fetchCampaignSlotData();
-  }, [selectedTeamId, editorState.selectedDraftId, allTweets, allThreads]);
+  }, [selectedTeamId, editorState.selectedDraftId, loadDraft, campaignSlot]);
 
   const handleCampaignSlotSubmit = async () => {
     if (!campaignSlot) {
@@ -176,50 +154,30 @@ const BrandCampaignSlots: React.FC = () => {
     try {
       console.log("the content type", editorState.selectedDraftType);
 
-      if (editorState.selectedDraftType === "thread") {
-        const content = allThreads.find(
-          (t) => t.id === editorState.selectedDraftId
-        );
+      const content: Content | null = await loadDraft();
 
-        if (!content) {
-          toast.error("Thread content not found");
-          return;
-        }
-
-        // console.log(" content id ", content.tweetIds);
-
-        const updatedThreadTweets = content.tweetIds.map((eachTweetId) => {
-          const eachTweetInThread = allTweets.find(
-            (t) => t.id === eachTweetId
-          )!;
-          return {
-            ...eachTweetInThread,
-            campaignId: campaignSlot.id,
-            status: "pending_approval",
-            lastSaved: Date.now().toString(),
-          } as Tweet;
-        });
-
-        console.dir(updatedThreadTweets, { depth: null });
-
-        console.log("retrieved campaign slot id", campaignSlot.id);
-
-        await saveThread(
-          {
-            ...content,
-            campaignId: campaignSlot.id,
-            status: "pending_approval",
-            lastSaved: Date.now().toString(),
-          },
-          updatedThreadTweets,
-          true
-        );
+      if (!content) {
+        toast.error("Content not found");
+        return;
       }
+
+      console.log("retrieved campaign slot id", campaignSlot.id);
+
+      // Update content with campaign information and pending approval status
+      const updatedContent: Content = {
+        ...content,
+        campaignId: campaignSlot.id,
+        status: "pending_approval",
+        lastSaved: new Date().toISOString(),
+      };
+
+      // Save the updated content
+      await saveDraft(updatedContent, true);
 
       // User submits content for review
       const response = await fetch(`/api/campaigns/won/${campaignSlot.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ isSubmitted: true }),
+        body: JSON.stringify({ isSubmitted: true, teamId: currentTeamId }),
       });
 
       if (!response.ok) {
@@ -228,6 +186,8 @@ const BrandCampaignSlots: React.FC = () => {
 
       const updatedWonBid = await response.json();
       console.log("Revisions incremented:", updatedWonBid);
+
+      toast.success("Content submitted! Waiting for approval.");
 
       hideEditor();
     } catch (err) {
@@ -278,30 +238,37 @@ const BrandCampaignSlots: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="bg-gray-800/50 p-3 rounded-md space-y-2">
-        <div className="flex items-center gap-4">
+        {/* Campaign Name - Top */}
+        <h4 className="font-semibold text-white text-base mb-1">
+          {campaignSlot.title}
+        </h4>
+
+        {/* Brand Details - 'by' before all */}
+        <div className="flex items-center gap-3 mb-3">
           <img
             src={`${campaignSlot.brandImgUrl}`}
             alt={`${campaignSlot.brandName}'s avatar`}
-            className="w-8 h-8 rounded-full object-cover"
+            className="w-8 h-8 rounded-full object-cover border border-gray-700 flex-shrink-0"
           />
-          <h4 className="font-medium text-gray-300">
-            {campaignSlot.brandName}'s Slot
-          </h4>
+          <div className="flex flex-col justify-center min-w-0">
+            <span className="font-medium text-gray-200 text-sm leading-tight">
+              {campaignSlot.brandName}
+            </span>
+            {campaignSlot.brandUsername && (
+              <span className="text-xs text-gray-500">
+                @{campaignSlot.brandUsername}
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* <div className="flex items-center gap-2 text-gray-300">
-          <Calendar className="w-3 h-3 text-gray-400" />
-          <span>{new Date(parseInt(slot.startsAt)).toLocaleDateString()}</span>
-          <ArrowRight className="w-3 h-3 text-gray-400" />
-          <span>{new Date(parseInt(slot.endsAt)).toLocaleDateString()}</span>
-        </div> */}
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="flex items-center gap-1 text-gray-400">
             <CalendarDays className="w-3 h-3" />
             <span>Starts:</span>
           </div>
           <div className="text-gray-300">
-            {new Date(parseInt(campaignSlot.startsAt)).toLocaleDateString()}
+            {new Date(campaignSlot.startsAt).toLocaleDateString()}
           </div>
 
           <div className="flex items-center gap-1 text-gray-400">
@@ -309,7 +276,7 @@ const BrandCampaignSlots: React.FC = () => {
             <span>Ends:</span>
           </div>
           <div className="text-gray-300">
-            {new Date(parseInt(campaignSlot.endsAt)).toLocaleDateString()}
+            {new Date(campaignSlot.endsAt).toLocaleDateString()}
           </div>
 
           <div className="flex items-center gap-1 text-gray-400">
@@ -317,15 +284,8 @@ const BrandCampaignSlots: React.FC = () => {
             <span>Revisions:</span>
           </div>
           <div className="text-gray-300">
-            {campaignSlot.maxRevisions - campaignSlot.revisionsLeft} of{" "}
-            {campaignSlot.maxRevisions} left
+            {campaignSlot.revisionsLeft} of {campaignSlot.maxRevisions} left
           </div>
-
-          <div className="flex items-center gap-1 text-gray-400">
-            <User className="w-3 h-3" />
-            <span>Brand:</span>
-          </div>
-          <div className="text-gray-300">{campaignSlot.brandName}</div>
         </div>
 
         {campaignSlot.description && (
@@ -340,18 +300,38 @@ const BrandCampaignSlots: React.FC = () => {
             </>
           </div>
         )}
+
+        {/* See Guidelines Link */}
+        <div className="flex justify-end pt-2 border-t border-gray-700/50">
+          <a
+            href={`/campaigns/${campaignSlot.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium text-gray-400 hover:text-gray-200 hover:underline transition-colors"
+          >
+            See Full Guidelines
+            <ArrowRight className="w-3 h-3 text-gray-500" />
+          </a>
+        </div>
       </div>
 
       <button
         onClick={handleCampaignSlotSubmit}
-        disabled={isSubmitting}
+        disabled={isSubmitting || waitingForApproval}
         className="w-full px-4 py-2 rounded-full flex items-center justify-center gap-2 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-400 disabled:cursor-not-allowed text-white transition-colors"
+        title={
+          waitingForApproval
+            ? "Waiting for approval from the brand."
+            : undefined
+        }
       >
         {isSubmitting ? (
           <>
             <RefreshCw className="animate-spin w-4 h-4" />
             Submitting...
           </>
+        ) : waitingForApproval ? (
+          "Waiting for Approval"
         ) : (
           "Submit to Brand's Campaign Slot"
         )}

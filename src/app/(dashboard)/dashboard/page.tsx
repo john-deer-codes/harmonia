@@ -45,7 +45,7 @@ import {
   X,
   ArrowUpRight,
 } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import {
   ApplicationData,
   Campaign,
@@ -56,7 +56,8 @@ import {
   useUserApplications,
   useUserCampaignApplications,
 } from "@/hooks/helm/campaign-management-data-access";
-import { draftStorage } from "@/utils/localStorage";
+import { draftStorage } from "@/utils/draftStorage";
+import SocialAccountDebugPanel from "@/components/debug/SocialAccountDebugPanel";
 
 // Creator Mock Data
 const creatorEarningsSummary = {
@@ -422,13 +423,18 @@ export default function UnifiedDashboard() {
             </TabsTrigger>
           </TabsList>
 
+          {/* Debug Panel for Social Account Context */}
+          {/* <div className="mb-6">
+            <SocialAccountDebugPanel />
+          </div> */}
+
           {/* CREATOR ROLE CONTENT */}
           <TabsContent value="creator" className="mt-0">
             {/* Creator Quick Actions */}
             <div className="flex gap-2 md:gap-4 w-full mb-6">
               <Button
                 variant="outline"
-                onClick={() => router.push("/content/editor/twitter")}
+                onClick={() => router.push("/content/editor")}
                 className="gap-2 text-xs sm:text-sm flex-1 sm:flex-initial justify-center border-neutral-700 bg-black text-neutral-300 hover:bg-neutral-900 hover:text-white"
               >
                 <Twitter className="w-3 h-3 md:w-4 md:h-4" />
@@ -713,7 +719,7 @@ export default function UnifiedDashboard() {
                                         className="rounded-full bg-blue-500 hover:bg-blue-600 text-white transition-all"
                                         onClick={() =>
                                           router.push(
-                                            `/content/editor/twitter?content=${application.campaign.draftId}`
+                                            `/content/editor?content=${application.campaign.draftId}`
                                           )
                                         }
                                       >
@@ -1765,6 +1771,16 @@ export default function UnifiedDashboard() {
                                   <Button
                                     variant="outline"
                                     onClick={() => {
+                                      // Use empty string as fallback if teamId does not exist
+                                      const teamId =
+                                        (application.campaign as any)?.teamId ||
+                                        "";
+                                      if (!currentUserId) {
+                                        alert(
+                                          "Reviewer information missing. Please try again."
+                                        );
+                                        return;
+                                      }
                                       if (
                                         confirm(
                                           "Are you sure you want to reject this application?"
@@ -1777,6 +1793,8 @@ export default function UnifiedDashboard() {
                                             status: "rejected",
                                             rejectionReason:
                                               "Not a good fit for this campaign",
+                                            teamId,
+                                            reviewedBy: currentUserId,
                                           },
                                           {
                                             onSuccess: () => {
@@ -1803,13 +1821,23 @@ export default function UnifiedDashboard() {
                                   </Button>
                                   <Button
                                     onClick={() => {
+                                      // Use empty string as fallback if teamId does not exist
+                                      const teamId =
+                                        (application.campaign as any)?.teamId ||
+                                        "";
+                                      if (!currentUserId) {
+                                        alert(
+                                          "Reviewer information missing. Please try again."
+                                        );
+                                        return;
+                                      }
                                       reviewApplicationMutation.mutate(
                                         {
                                           campaignId: application.campaignId,
                                           applicationId: application.id,
                                           status: "approved",
-                                          agreedBaseFee:
-                                            application.campaign.baseFee,
+                                          teamId,
+                                          reviewedBy: currentUserId,
                                         },
                                         {
                                           onSuccess: () => {

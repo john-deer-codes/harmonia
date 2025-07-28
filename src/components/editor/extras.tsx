@@ -1,24 +1,49 @@
 import React from "react";
+import {
+  TWITTER_CHARACTER_STANDARD_LIMIT,
+  TWITTER_CHARACTER_EXTENDED_LIMIT,
+  TIKTOK_CHARACTER_STANDARD_LIMIT,
+  LINKEDIN_CHARACTER_STANDARD_LIMIT,
+} from "@/types/drafts";
 interface CharacterCountProps {
   content: string;
   maxLength?: number;
   isVerified?: boolean;
+  platform?: string; // e.g., 'twitter', 'tiktok', 'linkedIn'
 }
 
 const CharacterCount: React.FC<CharacterCountProps> = ({
   content,
   maxLength: propMaxLength,
   isVerified = false,
+  platform = "twitter",
 }) => {
-  const standardLimit = 280;
-  const extendedLimit = 25000;
-  const maxLength = isVerified ? extendedLimit : standardLimit;
+  let standardLimit = TWITTER_CHARACTER_STANDARD_LIMIT;
+  let extendedLimit = TWITTER_CHARACTER_EXTENDED_LIMIT;
+  let maxLength = propMaxLength;
+
+  if (!maxLength) {
+    if (platform === "twitter") {
+      standardLimit = TWITTER_CHARACTER_STANDARD_LIMIT;
+      extendedLimit = TWITTER_CHARACTER_EXTENDED_LIMIT;
+      maxLength = isVerified ? extendedLimit : standardLimit;
+    } else if (platform === "tiktok") {
+      maxLength = TIKTOK_CHARACTER_STANDARD_LIMIT;
+    } else if (platform === "linkedIn") {
+      maxLength = LINKEDIN_CHARACTER_STANDARD_LIMIT;
+    } else {
+      maxLength = standardLimit;
+    }
+  }
 
   const remainingChars = maxLength - content.length;
   const isOverLimit = remainingChars < 0;
   const isNearLimit =
-    !isVerified && remainingChars <= 20 && remainingChars >= 0;
-  const isExtendedMode = isVerified && content.length > standardLimit;
+    platform === "twitter"
+      ? !isVerified && remainingChars <= 20 && remainingChars >= 0
+      : remainingChars <= 20 && remainingChars >= 0;
+  const isExtendedMode =
+    platform === "twitter" && isVerified && content.length > standardLimit;
 
   // Calculate progress for the circle (0 to 1)
   const progress = Math.min(content.length / maxLength, 1);

@@ -9,7 +9,7 @@ import {
   CheckCircle,
   Wallet,
 } from "lucide-react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { useVerifyTwitterAccount } from "@/hooks/helm/helm-data-access";
 

@@ -3,42 +3,50 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import { useEditor } from "./context/Editor";
-import { useTeam } from "./context/TeamContext";
-import { Calendar, Clock, RefreshCw, User } from "lucide-react";
-import { draftStorage } from "@/utils/localStorage";
-import { SoldSlotWithMetadata } from "@/lib/db/services/slot_service";
 import { useUserAccount } from "./context/account";
-import { Thread, Tweet } from "@/types/drafts";
-import { useDraftStorage } from "@/hooks/useDraftStorage";
+import { Calendar, Clock, RefreshCw, User } from "lucide-react";
+import { Content } from "@/types/drafts";
+import { PublicKey } from "@solana/web3.js";
+
+// TODO: look into these types
+export interface SlotWithMeta {
+  id: string;
+  date: string;
+  time: string;
+  expectedEngagement: number;
+  maxRevisions: number;
+  publicKey?: PublicKey;
+  blockchainSlotId?: string;
+  tag?: string;
+}
+
+export interface SoldSlotWithMetadata {
+  id: string;
+  slotDate: string;
+  slotTime: string;
+  expectedEngagement: number;
+  maxRevisions: number;
+  revisionsLeft: number;
+  description: string;
+  blockchainSlotId?: string;
+  buyerId: string;
+  creatorId: string;
+  creatorName: string;
+  creatorImgUrl: string;
+  sharedDraftId?: string;
+}
 
 const CreatorSlots: React.FC = () => {
-  const { editorState, setSubmitModalOpen, hideEditor } = useEditor();
-  const { id: userId, teamMemberships } = useUserAccount();
+  const { editorState, setSubmitModalOpen, hideEditor, loadDraft, saveDraft } =
+    useEditor();
+  const {
+    id: userId,
+    currentTeamId,
+    currentSocialAccountId,
+  } = useUserAccount();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { selectedTeamId } = useTeam();
-
-  const [allTweets, setAllTweets] = useState<Tweet[]>([]);
-  const [allThreads, setAllThreads] = useState<Thread[]>([]);
-
-  const { saveTweet, saveThread } = useDraftStorage();
-
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [tweets, threads] = await Promise.all([
-          await draftStorage.getTweets(),
-          await draftStorage.getThreads(),
-        ]);
-        setAllTweets(tweets);
-        setAllThreads(threads);
-      } catch (error) {
-        console.error("Failed to load tweets/threads:", error);
-      }
-    };
-
-    loadData();
-  }, []);
+  const { selectedTeamId } = useUserAccount();
 
   const [isLoading, setIsLoading] = useState(true);
   const [slot, setSlot] = useState<
@@ -48,6 +56,7 @@ const CreatorSlots: React.FC = () => {
     | null
   >(null);
   const [error, setError] = useState<string | null>(null);
+
   // Load slot data based on selected content
   useEffect(() => {
     const fetchSlotData = async () => {
@@ -55,68 +64,64 @@ const CreatorSlots: React.FC = () => {
       setError(null);
 
       try {
-        // Get the content slot ID based on the selected draft
         let contentSlotId: string | undefined;
 
-        const thread = allThreads.find(
-          (t) => t.id === editorState.selectedDraftId
-        );
-        contentSlotId = thread?.slotId;
+        const content: Content | null = await loadDraft();
+        console.log("Loaded content:", content);
 
-        // console.log("content slot id", contentSlotId);
-
-        // Check team permissions
-        if (selectedTeamId !== userId) {
-          // User is not on their own team, handle accordingly
-          setSlot(null);
-          setIsLoading(false);
-          return;
+        if (content) {
+          contentSlotId = content.slotId;
         }
 
-        // If no slot ID is associated with the content
+        console.log("content slot id", contentSlotId);
+        console.log("selectedTeamId", selectedTeamId, "userId", userId);
+
         if (!contentSlotId) {
           setSlot(null);
           setIsLoading(false);
           return;
         }
 
-        if (!slot) {
-          // Fetch the slot data from the API
-          const response = await fetch(`/api/auctions/won/${contentSlotId}`);
+        // Always fetch slot data if slotId is present
+        const params = new URLSearchParams();
+        if (currentSocialAccountId)
+          params.append("socialAccountId", currentSocialAccountId);
+        if (currentTeamId) params.append("teamId", currentTeamId);
+        const response = await fetch(
+          `/api/auctions/won/${contentSlotId}?${params.toString()}`
+        );
 
-          if (!response.ok) {
-            if (response.status === 404) {
-              // Slot not found
-              setSlot(null);
-            } else {
-              throw new Error(`Failed to fetch slot data: ${response.status}`);
-            }
+        if (!response.ok) {
+          if (response.status === 404) {
+            setSlot(null);
           } else {
-            const data = await response.json();
-
-            const auctionData = data.auction;
-            const creatorData = data.creator;
-            const sharedDraftData = data.sharedDraft;
-            const slotData = data.slot;
-
-            //
-            setSlot({
-              id: contentSlotId,
-              slotDate: data.slotDate,
-              slotTime: data.slotTime,
-              expectedEngagement: slotData.expectedEngagement,
-              maxRevisions: data.maxRevisions,
-              revisionsLeft: data.revisionsUsed,
-              title: auctionData.title,
-              description: auctionData.description,
-              creatorId: creatorData.userId,
-              creatorName: creatorData.name,
-              creatorImgUrl: creatorData.profileImageUrl,
-              sharedDraftId: sharedDraftData.draftId,
-            } as SoldSlotWithMetadata & {
-              title: string;
-            });
+            throw new Error(`Failed to fetch slot data: ${response.status}`);
           }
+        } else {
+          const data = await response.json();
+          console.log("Fetched slot data:", data);
+
+          const auctionData = data.auction;
+          const creatorData = data.creator;
+          const sharedDraftData = data.sharedDraft;
+          const slotData = data.slot;
+
+          setSlot({
+            id: contentSlotId,
+            slotDate: data.slotDate,
+            slotTime: data.slotTime,
+            expectedEngagement: slotData.expectedEngagement,
+            maxRevisions: data.maxRevisions,
+            revisionsLeft: data.revisionsUsed,
+            title: auctionData.title,
+            description: auctionData.description,
+            creatorId: creatorData.userId,
+            creatorName: creatorData.name,
+            creatorImgUrl: creatorData.profileImageUrl,
+            sharedDraftId: sharedDraftData.draftId,
+          } as SoldSlotWithMetadata & {
+            title: string;
+          });
         }
       } catch (err) {
         console.error("Error fetching slot data:", err);
@@ -130,7 +135,7 @@ const CreatorSlots: React.FC = () => {
     };
 
     fetchSlotData();
-  }, [selectedTeamId, editorState.selectedDraftId, allTweets, allThreads]);
+  }, [selectedTeamId, editorState.selectedDraftId, loadDraft]);
 
   const handleSlotSubmit = async () => {
     if (!slot) {
@@ -143,46 +148,30 @@ const CreatorSlots: React.FC = () => {
     try {
       console.log("the content type", editorState.selectedDraftType);
 
-      const content = allThreads.find(
-        (t) => t.id === editorState.selectedDraftId
-      );
+      const content: Content | null = await loadDraft();
 
       if (!content) {
-        toast.error("Thread content not found");
+        toast.error("Content not found");
         return;
       }
 
-      // console.log(" content id ", content.tweetIds);
-
-      const updatedThreadTweets = content.tweetIds.map((eachTweetId) => {
-        const eachTweetInThread = allTweets.find((t) => t.id === eachTweetId)!;
-        return {
-          ...eachTweetInThread,
-          status: "pending_approval",
-          lastSaved: Date.now().toString(),
-        } as Tweet;
-      });
-
-      console.dir(updatedThreadTweets);
-      // return;
-
       console.log("retrieved slot id", slot.id);
 
-      await saveThread(
-        {
-          ...content,
-          slotId: slot.id,
-          status: "pending_approval",
-          lastSaved: Date.now().toString(),
-        },
-        updatedThreadTweets,
-        true
-      );
+      // Update content with slot information and pending approval status
+      const updatedContent: Content = {
+        ...content,
+        slotId: slot.id,
+        status: "pending_approval",
+        lastSaved: new Date().toISOString(),
+      };
+
+      // Save the updated content
+      await saveDraft(updatedContent, true);
 
       // User submits content for review
       const response = await fetch(`/api/auctions/won/${slot.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ isSubmitted: true }),
+        body: JSON.stringify({ isSubmitted: true, teamId: currentTeamId }),
       });
 
       if (!response.ok) {
@@ -191,7 +180,6 @@ const CreatorSlots: React.FC = () => {
 
       const updatedWonBid = await response.json();
       console.log("Revisions incremented:", updatedWonBid);
-      // alert(`Content submitted to ${slot.creatorName}'s slot`);
 
       hideEditor();
     } catch (err) {

@@ -1,6 +1,6 @@
 // @/components/ui/skeleton.tsx
 import * as React from "react";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 
 function Skeleton({
   className,

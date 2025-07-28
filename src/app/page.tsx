@@ -44,7 +44,7 @@ import {
   FeatureHighlight,
 } from "@/types/landing";
 import { useRouter } from "next/navigation";
-import { cn } from "@/utils/ts-merge";
+import { cn } from "@/lib/utils";
 import Header from "@/components/shared/Header";
 
 const StatCard = ({ value, label, icon: Icon }: StatCardProps) => {
@@ -211,7 +211,7 @@ export default function LandingPage() {
               <Button
                 size="lg"
                 className="bg-blue-500 hover:bg-blue-600 text-white px-8 py-6 rounded-full text-lg font-semibold"
-                onClick={() => router.push("/dashboard")}
+                onClick={() => router.push("/content")}
               >
                 Get Started
                 <ArrowRight className="ml-2 h-5 w-5" />
@@ -638,7 +638,7 @@ export default function LandingPage() {
           <Button
             size="lg"
             className="bg-black text-white border border-blue-400 hover:bg-neutral-900 rounded-full"
-            onClick={() => router.push("/register")}
+            onClick={() => router.push("/content")}
           >
             Get Started Now
             <ArrowRight className="ml-2 h-5 w-5" />
