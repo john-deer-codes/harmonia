@@ -17,7 +17,7 @@ import { Picker } from "emoji-mart";
 import data from "@emoji-mart/data";
 import ThreadPreview from "./ThreadPreview";
 import { useEditor } from "./context/Editor";
-import { getMediaFile } from "../../lib/storage/indexedDB";
+import { getMediaFile } from "../../lib/storage/mediaLocalStorage";
 import { Content } from "@/types/drafts";
 import AIAnalyzerModal from "./AIAnalyzerModal";
 

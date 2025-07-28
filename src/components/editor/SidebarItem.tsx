@@ -18,7 +18,7 @@ import { Megaphone, Calendar, Gavel } from "lucide-react";
 import { IconBrandLinkedin, IconBrandX } from "@tabler/icons-react";
 import { IconBrandTiktok, IconBrandInstagram } from "@tabler/icons-react";
 import * as htmlToImage from "html-to-image";
-import { getMediaFile } from "@/lib/storage/indexedDB";
+import { getMediaFile } from "@/lib/storage/mediaLocalStorage";
 import TweetImageCard from "./TweetImageCard";
 import { createRoot } from "react-dom/client";
 import { SocialAccount } from "./context/account";

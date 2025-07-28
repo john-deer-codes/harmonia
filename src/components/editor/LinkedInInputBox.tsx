@@ -22,7 +22,7 @@ import {
   isValidLinkedInMedia,
   LINKEDIN_MEDIA_LIMIT,
 } from "@/types/drafts";
-import { getMediaType } from "@/lib/storage/indexedDB";
+import { getMediaType } from "@/lib/storage/mediaLocalStorage";
 
 // Mock user data for LinkedIn
 interface User {

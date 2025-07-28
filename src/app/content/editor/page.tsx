@@ -61,7 +61,7 @@ import React from "react";
 import TweetImageCard from "@/components/editor/TweetImageCard";
 import * as htmlToImage from "html-to-image";
 import { createRoot } from "react-dom/client";
-import { getMediaFile } from "@/lib/storage/indexedDB";
+import { getMediaFile } from "@/lib/storage/mediaLocalStorage";
 import {
   IconBrandLinkedin,
   IconBrandTiktok,

@@ -49,7 +49,7 @@ import {
   removeMediaFile,
   storeMediaFile,
   getMediaType,
-} from "../../lib/storage/indexedDB";
+} from "../../lib/storage/mediaLocalStorage";
 import { cn } from "@/lib/utils";
 import PublishingModal from "./PublishingModal";
 import TwitterInputBox from "./TwitterInputBox";
