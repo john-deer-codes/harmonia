@@ -1360,12 +1360,12 @@ export default function TeamManagementPage() {
               <div className="hidden md:block">
                 <div className="rounded-lg border border-neutral-800 overflow-hidden">
                   <div className="grid grid-cols-12 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
-                    <div>Platform</div>
-                    <div>Team Name</div>
-                    <div>Description</div>
-                    <div>Your Role</div>
-                    <div>Members</div>
-                    <div>Actions</div>
+                    <div className="col-span-3">Username</div>
+                    <div className="col-span-3">Public Key</div>
+                    <div className="col-span-2">Role</div>
+                    <div className="col-span-2">Added</div>
+                    <div className="col-span-1">Last Active</div>
+                    <div className="col-span-1 text-center">Actions</div>
                   </div>
 
                   <div className="divide-y divide-neutral-800">
