@@ -1,7 +1,7 @@
 // src/lib/storage/mediaService.ts
 import { PrismaClient } from "@prisma/client";
 import { createHash } from "crypto";
-import { fileStorage } from "./fileStorage";
+import { storage } from "./fileStorage";
 import { FileStorageError } from "./errors";
 
 const prisma = new PrismaClient();
@@ -23,6 +23,7 @@ export interface MediaFileData {
   storageRegion?: string;
   storageBucket?: string;
   deduplicated?: boolean;
+  socialAccountId: string;
 }
 
 export class MediaService {
@@ -83,11 +84,12 @@ export class MediaService {
           storageRegion: existingFile.storageRegion || undefined,
           storageBucket: existingFile.storageBucket || undefined,
           deduplicated: true,
+          socialAccountId: existingFile.socialAccountId,
         };
       }
 
       // Store file in storage system
-      const storageResult = await fileStorage.storeFile(
+      const storageResult = await storage.storeFile(
         socialAccountId,
         file,
         mimeType,
@@ -140,6 +142,7 @@ export class MediaService {
         storageRegion: mediaFile.storageRegion || undefined,
         storageBucket: mediaFile.storageBucket || undefined,
         deduplicated: false,
+        socialAccountId: mediaFile.socialAccountId,
       };
     } catch (error) {
       console.error("[MediaService] Error storing media file:", error);
@@ -179,10 +182,191 @@ export class MediaService {
         storageProvider: mediaFile.storageProvider,
         storageRegion: mediaFile.storageRegion || undefined,
         storageBucket: mediaFile.storageBucket || undefined,
+        socialAccountId: mediaFile.socialAccountId,
       };
     } catch (error) {
       console.error("[MediaService] Error getting media file:", error);
       return null;
+    }
+  }
+
+  /**
+   * Gets media file by stored filename for external access
+   */
+  async getMediaFileByStoredFilename(
+    storedFilename: string
+  ): Promise<MediaFileData | null> {
+    try {
+      const mediaFile = await prisma.media_files.findFirst({
+        where: {
+          storedFileName: storedFilename,
+          status: "active",
+        },
+      });
+
+      if (!mediaFile) {
+        return null;
+      }
+
+      return {
+        id: mediaFile.id,
+        fileName: mediaFile.fileName,
+        storedFileName: mediaFile.storedFileName,
+        fileHash: mediaFile.fileHash,
+        mimeType: mediaFile.mimeType,
+        fileSize: mediaFile.fileSize,
+        filePath: mediaFile.filePath,
+        width: mediaFile.width || undefined,
+        height: mediaFile.height || undefined,
+        duration: mediaFile.duration || undefined,
+        aspectRatio: mediaFile.aspectRatio || undefined,
+        platformMetadata: mediaFile.platformMetadata as any,
+        storageProvider: mediaFile.storageProvider,
+        storageRegion: mediaFile.storageRegion || undefined,
+        storageBucket: mediaFile.storageBucket || undefined,
+        socialAccountId: mediaFile.socialAccountId,
+      };
+    } catch (error) {
+      console.error(
+        "[MediaService] Error getting media file by stored filename:",
+        error
+      );
+      return null;
+    }
+  }
+
+  /**
+   * Gets media file content by stored filename for external access
+   */
+  async getMediaFileContent(
+    storedFilename: string
+  ): Promise<{ content: Buffer | string; mimeType: string } | null> {
+    try {
+      const mediaFile = await this.getMediaFileByStoredFilename(storedFilename);
+
+      if (!mediaFile) {
+        return null;
+      }
+
+      // Get the file content from storage
+      const content = await storage.getFile(
+        mediaFile.socialAccountId,
+        mediaFile.storedFileName
+      );
+
+      return {
+        content,
+        mimeType: mediaFile.mimeType,
+      };
+    } catch (error) {
+      console.error("[MediaService] Error getting media file content:", error);
+      return null;
+    }
+  }
+
+  /**
+   * Gets multiple media files by stored filenames for external access
+   */
+  async getMediaFilesByStoredFilenames(
+    storedFilenames: string[]
+  ): Promise<MediaFileData[]> {
+    try {
+      const mediaFiles = await prisma.media_files.findMany({
+        where: {
+          storedFileName: { in: storedFilenames },
+          status: "active",
+        },
+      });
+
+      return mediaFiles.map((file) => ({
+        id: file.id,
+        fileName: file.fileName,
+        storedFileName: file.storedFileName,
+        fileHash: file.fileHash,
+        mimeType: file.mimeType,
+        fileSize: file.fileSize,
+        filePath: file.filePath,
+        width: file.width || undefined,
+        height: file.height || undefined,
+        duration: file.duration || undefined,
+        aspectRatio: file.aspectRatio || undefined,
+        platformMetadata: file.platformMetadata as any,
+        storageProvider: file.storageProvider,
+        storageRegion: file.storageRegion || undefined,
+        storageBucket: file.storageBucket || undefined,
+        socialAccountId: file.socialAccountId,
+      }));
+    } catch (error) {
+      console.error(
+        "[MediaService] Error getting media files by stored filenames:",
+        error
+      );
+      return [];
+    }
+  }
+
+  /**
+   * Gets multiple media file contents by stored filenames for external access
+   */
+  async getMediaFileContents(
+    storedFilenames: string[]
+  ): Promise<
+    { filename: string; content: Buffer | string; mimeType: string }[]
+  > {
+    try {
+      const mediaFiles =
+        await this.getMediaFilesByStoredFilenames(storedFilenames);
+
+      if (mediaFiles.length === 0) {
+        return [];
+      }
+
+      // Group by socialAccountId for efficient batch fetching
+      const filesByAccount = new Map<
+        string,
+        { filename: string; storedFileName: string; mimeType: string }[]
+      >();
+
+      mediaFiles.forEach((file) => {
+        const accountFiles =
+          filesByAccount.get(
+            file.storageProvider === "s3" ? "s3" : file.socialAccountId
+          ) || [];
+        accountFiles.push({
+          filename: file.storedFileName,
+          storedFileName: file.storedFileName,
+          mimeType: file.mimeType,
+        });
+        filesByAccount.set(
+          file.storageProvider === "s3" ? "s3" : file.socialAccountId,
+          accountFiles
+        );
+      });
+
+      // Fetch all files in parallel
+      const results: {
+        filename: string;
+        content: Buffer | string;
+        mimeType: string;
+      }[] = [];
+
+      for (const [accountId, files] of filesByAccount) {
+        const storedFileNames = files.map((f) => f.storedFileName);
+        const contents = await storage.getFiles(accountId, storedFileNames);
+
+        files.forEach((file, index) => {
+          results.push({
+            filename: file.filename,
+            content: contents[index],
+            mimeType: file.mimeType,
+          });
+        });
+      }
+
+      return results;
+    } catch (error) {
+      console.error("[MediaService] Error getting media file contents:", error);
+      return [];
     }
   }
 
@@ -202,7 +386,7 @@ export class MediaService {
       }
 
       // Delete from storage
-      await fileStorage.deleteFile(
+      await storage.deleteFile(
         mediaFile.socialAccountId,
         mediaFile.storedFileName
       );
@@ -258,6 +442,7 @@ export class MediaService {
         storageProvider: file.storageProvider,
         storageRegion: file.storageRegion || undefined,
         storageBucket: file.storageBucket || undefined,
+        socialAccountId: file.socialAccountId,
       }));
     } catch (error) {
       console.error("[MediaService] Error getting media files:", error);

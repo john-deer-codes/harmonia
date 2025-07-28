@@ -3,7 +3,6 @@ import { ScheduledTweet, ScheduledThread, TokenData } from "../db/schema";
 import { TwitterApi } from "twitter-api-v2";
 import { publishedContentService } from "../db/services";
 import { getMediaIdsTuple } from "../twitter";
-import { fileStorage } from "../storage";
 import {
   updateSocialAccountTokens,
   getDefaultSocialAccount,
@@ -11,6 +10,7 @@ import {
 
 import { Content, ContentPost } from "@/types/drafts";
 import { prismaDb } from "../db/prisma_service";
+import { storage } from "../storage/fileStorage";
 
 /**
  * Converts a Content object and user/account info into an array of ScheduledTweet and a ScheduledThread.
@@ -149,7 +149,7 @@ export async function publishTweet(tweet: ScheduledTweet) {
       mediaIds = await Promise.all(
         tweet.media.mediaIds.map(async (mediaId) => {
           // Get media from fileStorage instead of IndexedDB
-          const mediaBuffer = await fileStorage.getFile(tweet.userId, mediaId);
+          const mediaBuffer = await storage.getFile(tweet.userId, mediaId);
 
           // Determine media type from file extension or stored metadata
           const fileExtension = mediaId.split(".").pop()?.toLowerCase() || "";
