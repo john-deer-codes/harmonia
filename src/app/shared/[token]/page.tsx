@@ -180,12 +180,17 @@ export default function SharedDraftPage() {
 
       // Determine available platforms from content provider keys
       const platforms = Object.keys(data.draft.content || {});
-      setAvailablePlatforms(platforms.length > 0 ? platforms : ["twitter"]);
-      if (platforms.includes("twitter")) {
-        setSelectedPlatform("twitter");
-      } else if (platforms.length > 0) {
-        setSelectedPlatform(platforms[0]);
-      }
+      const platformsWithContent = platforms.filter(
+        (platform) => (data.draft.content[platform] || []).length > 0
+      );
+      setAvailablePlatforms(
+        platformsWithContent.length > 0 ? platformsWithContent : ["twitter"]
+      );
+
+      // Auto-select the first platform with content
+      const autoSelectedPlatform =
+        platformsWithContent.length > 0 ? platformsWithContent[0] : "twitter";
+      setSelectedPlatform(autoSelectedPlatform);
 
       /*
        * Transform backend draft response into the unified `Content` shape expected by
@@ -578,6 +583,7 @@ export default function SharedDraftPage() {
                 author={teamOwner || author!}
                 contentRefs={contentRefs}
                 hasExtendedCharacters={true}
+                platform={selectedPlatform}
               />
             </EmojiProvider>
           )}

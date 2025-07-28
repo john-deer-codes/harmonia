@@ -15,6 +15,7 @@ interface ReadOnlyTweetViewerProps {
   };
   contentRefs?: React.RefObject<HTMLDivElement>[];
   hasExtendedCharacters?: boolean;
+  platform?: string; // Add platform prop
 }
 
 // LOOk into the whole component explicitly
@@ -24,15 +25,17 @@ export default function ReadOnlyTweetViewer({
   author,
   contentRefs,
   hasExtendedCharacters = true,
+  platform = "twitter", // Default to twitter
 }: ReadOnlyTweetViewerProps) {
-  const isThread = (content.posts.twitter?.length ?? 0) > 1;
+  const posts = (content.posts as Record<string, any[]>)[platform] || [];
+  const isThread = posts.length > 1;
 
   return (
     <div className="bg-gray-900 rounded-lg">
-      {content.posts.twitter?.map((post, index) => (
+      {posts.map((post, index) => (
         <div key={post.id} className="relative p-2 sm:p-4">
           {/* Thread line - only show if more than one post */}
-          {isThread && index < (content.posts.twitter?.length ?? 0) - 1 && (
+          {isThread && index < posts.length - 1 && (
             <div
               className="absolute left-8 sm:left-10 w-0.5 bg-gray-800"
               style={{
@@ -94,7 +97,6 @@ export default function ReadOnlyTweetViewer({
                     isDraft={false}
                     getMediaUrl={async (id: string) => {
                       console.log("url is", id);
-
                       return id;
                     }} // Return the URL as-is since it's already a signed URL
                     onRemove={function (index: number): void {
@@ -109,7 +111,7 @@ export default function ReadOnlyTweetViewer({
                 <div className="flex justify-end items-center gap-1 sm:gap-3">
                   <ThreadPosition
                     position={index + 1}
-                    totalTweets={content.posts.twitter?.length ?? 0}
+                    totalTweets={posts.length}
                   />
                 </div>
               </div>
