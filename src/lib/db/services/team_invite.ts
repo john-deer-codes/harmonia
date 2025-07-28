@@ -96,11 +96,16 @@ export class PrismaTeamInvitesService {
       }
 
       // User exists - find social account with the required handle (case-insensitive)
-      const targetSocialAccount = existingUser.socialAccounts.find(
-        (acc) =>
-          acc.username?.toLowerCase().trim() ===
-          requiredHandle.toLowerCase().trim()
-      );
+      const targetSocialAccount = existingUser.socialAccounts.find((acc) => {
+        // Normalize handles by removing @ symbol and trimming whitespace
+        const normalizeHandle = (handle: string) =>
+          handle.replace(/^@/, "").toLowerCase().trim();
+
+        const normalizedRequiredHandle = normalizeHandle(requiredHandle);
+        const normalizedAccountHandle = normalizeHandle(acc.username || "");
+
+        return normalizedAccountHandle === normalizedRequiredHandle;
+      });
 
       if (!targetSocialAccount) {
         throw new Error(
@@ -190,10 +195,15 @@ export class PrismaTeamInvitesService {
       }
 
       // Verify the social account has the required handle (case-insensitive)
-      if (
-        acceptingSocialAccount.username?.toLowerCase().trim() !==
-        requiredHandle.toLowerCase().trim()
-      ) {
+      const normalizeHandle = (handle: string) =>
+        handle.replace(/^@/, "").toLowerCase().trim();
+
+      const normalizedRequiredHandle = normalizeHandle(requiredHandle);
+      const normalizedAccountHandle = normalizeHandle(
+        acceptingSocialAccount.username || ""
+      );
+
+      if (normalizedAccountHandle !== normalizedRequiredHandle) {
         throw new Error(
           `Social account handle "${acceptingSocialAccount.username}" does not match the invited handle "${requiredHandle}"`
         );

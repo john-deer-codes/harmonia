@@ -19,6 +19,7 @@ import {
 import { Loader2, Mail, AtSign } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TeamRole } from "@prisma/client";
+import { useUserAccount } from "@/components/editor/context/account";
 
 interface InviteMemberModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ interface InviteMemberModalProps {
   onInvite: (email: string, role: TeamRole, handle: string) => Promise<void>;
   isLoading: boolean;
   selectedSocialAccountId?: string;
+  selectedTeamId?: string;
 }
 
 interface SocialAccount {
@@ -90,78 +92,94 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
   onInvite,
   isLoading,
   selectedSocialAccountId,
+  selectedTeamId,
 }) => {
   const [email, setEmail] = useState("");
   const [handle, setHandle] = useState("");
   const [role, setRole] = useState<TeamRole>("creator");
-  const [socialAccount, setSocialAccount] = useState<SocialAccount | null>(
-    null
-  );
   const [loadingAccount, setLoadingAccount] = useState(false);
 
-  // Fetch social account data when modal opens or account changes
+  // Get current social account and team from context
+  const {
+    getCurrentSocialAccount,
+    getCurrentTeam,
+    getTeamSocialAccount,
+    currentSocialAccountId,
+    currentTeamId,
+    socialAccountTeamMemberships,
+  } = useUserAccount();
+
+  const currentSocialAccount = getCurrentSocialAccount?.();
+  const currentTeam = getCurrentTeam?.();
+
+  // Use the selected social account ID from props, or fall back to context
+  const targetSocialAccountId =
+    selectedSocialAccountId || currentSocialAccountId;
+  const targetTeamId = selectedTeamId || currentTeamId;
+
+  // Get the social account that owns the current team
+  const getTeamOwnerSocialAccount = () => {
+    if (!targetTeamId || !socialAccountTeamMemberships) return null;
+
+    for (const membership of socialAccountTeamMemberships) {
+      const team = membership.teams.find((t) => t.id === targetTeamId);
+      if (team) {
+        // Return the team owner's social account
+        return team.ownerSocialAccount || membership.socialAccount;
+      }
+    }
+    return null;
+  };
+
+  const teamOwnerSocialAccount = getTeamOwnerSocialAccount();
+
+  // Get social account data when modal opens
   useEffect(() => {
-    if (isOpen && selectedSocialAccountId) {
+    if (isOpen && targetSocialAccountId) {
       setLoadingAccount(true);
-      // Use the existing team members API which returns social account data
-      fetch(`/api/team/members?socialAccountId=${selectedSocialAccountId}`)
+
+      // If we have the team owner's social account data, use it directly
+      if (teamOwnerSocialAccount) {
+        setLoadingAccount(false);
+        return;
+      }
+
+      // Otherwise, try to fetch it from the API
+      fetch(`/api/team/members?socialAccountId=${targetSocialAccountId}`)
         .then((res) => res.json())
         .then((data) => {
           console.log("Team data:", data); // Debug log
+
           // Extract the current social account from the team data
           if (data.team?.ownerSocialAccount) {
-            setSocialAccount({
-              id: data.team.ownerSocialAccount.id,
-              provider: data.team.ownerSocialAccount.provider,
-              username:
-                data.team.ownerSocialAccount.username ||
-                data.team.ownerSocialAccount.displayName,
-              displayName:
-                data.team.ownerSocialAccount.displayName ||
-                data.team.ownerSocialAccount.username,
-            });
+            // Use the owner's social account
+            const ownerAccount = data.team.ownerSocialAccount;
+            // No need to set state since we're using context data
           } else if (data.members && data.members.length > 0) {
             // Fallback: get from first member's social account
             const firstMember = data.members[0];
             if (firstMember.socialAccount) {
-              setSocialAccount({
-                id: firstMember.socialAccount.id,
-                provider: firstMember.socialAccount.provider,
-                username:
-                  firstMember.socialAccount.username ||
-                  firstMember.socialAccount.displayName,
-                displayName:
-                  firstMember.socialAccount.displayName ||
-                  firstMember.socialAccount.username,
-              });
+              // No need to set state since we're using context data
             }
-          }
-          // If we still don't have social account data, let's check if we can derive it another way
-          if (
-            !data.team?.ownerSocialAccount &&
-            (!data.members || data.members.length === 0)
-          ) {
-            // For now, let's hardcode Twitter as fallback so we can see the modal working
-            setSocialAccount({
-              id: selectedSocialAccountId,
-              provider: "twitter",
-              username: "unknown",
-              displayName: "Unknown",
-            });
           }
         })
         .catch(console.error)
         .finally(() => setLoadingAccount(false));
     }
-  }, [isOpen, selectedSocialAccountId]);
+  }, [isOpen, targetSocialAccountId, teamOwnerSocialAccount]);
 
-  const platformInfo = socialAccount
-    ? getPlatformInfo(socialAccount.provider)
+  // Get platform info from team owner's social account
+  const platformInfo = teamOwnerSocialAccount
+    ? getPlatformInfo(teamOwnerSocialAccount.provider)
     : null;
 
   const handleSubmit = async () => {
     if (!email.trim() || !handle.trim()) return;
-    await onInvite(email.trim(), role, handle.trim());
+
+    // Normalize handle by removing @ symbol if present
+    const normalizedHandle = handle.trim().replace(/^@/, "");
+
+    await onInvite(email.trim(), role, normalizedHandle);
     setEmail("");
     setHandle("");
     setRole("creator");
@@ -254,10 +272,10 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                   <span className="text-blue-400 font-medium">
                     {platformInfo.name}
                   </span>{" "}
-                  username/handle for team identification
+                  username (with or without @ symbol)
                 </>
               ) : (
-                "Enter their platform username/handle for team identification"
+                "Enter their platform username (with or without @ symbol)"
               )}
             </div>
           </div>
@@ -273,7 +291,9 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
               disabled={isLoading}
             >
               <SelectTrigger className="bg-neutral-900 border-neutral-700 text-white focus:border-blue-500 focus:ring-blue-500">
-                <SelectValue placeholder="Select role" />
+                <SelectValue>
+                  {role.charAt(0).toUpperCase() + role.slice(1)}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent className="bg-neutral-900 border-neutral-700 z-50">
                 <SelectItem

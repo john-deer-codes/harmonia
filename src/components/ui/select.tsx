@@ -41,7 +41,7 @@ const SelectContent = React.forwardRef<
       ref={ref}
       className={`
         relative z-50 min-w-[8rem] overflow-hidden rounded-md 
-        border border-border bg-slate-800 text-slate-100
+        border border-neutral-800 bg-neutral-900 text-neutral-100
         shadow-lg shadow-black/30 data-[state=open]:animate-in data-[state=closed]:animate-out 
         data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 
         data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 
@@ -81,15 +81,15 @@ const SelectItem = React.forwardRef<
       relative flex w-full cursor-pointer select-none items-center 
       rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none 
       transition-colors duration-200
-      focus:bg-slate-700 focus:text-slate-100
-      hover:bg-slate-700
+      focus:bg-neutral-800 focus:text-neutral-100
+      hover:bg-neutral-800
       data-[disabled]:pointer-events-none data-[disabled]:opacity-50
       ${className}`}
     {...props}
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
-        <Check className="h-4 w-4 text-primary" />
+        <Check className="h-4 w-4 text-blue-400" />
       </SelectPrimitive.ItemIndicator>
     </span>
     <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

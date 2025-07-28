@@ -136,11 +136,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Normalize handle by removing @ symbol for comparison
+    const normalizedHandle = handle.replace(/^@/, "").toLowerCase().trim();
+
     const existingMemberByHandle = await prismaDb.team_members.findFirst({
       where: {
         teamId: targetTeamId,
         socialAccount: {
-          username: handle,
+          username: {
+            equals: normalizedHandle,
+            mode: "insensitive",
+          },
         },
       },
       include: {
@@ -186,7 +192,7 @@ export async function POST(req: NextRequest) {
     const existingInviteByHandle = await prismaDb.team_invites.findFirst({
       where: {
         teamId: targetTeamId,
-        targetUsername: handle,
+        targetUsername: normalizedHandle,
         status: "pending",
       },
     });
@@ -231,7 +237,7 @@ export async function POST(req: NextRequest) {
       token,
       createdBy: contentAccount.id,
       expiresAt: expiresAt.toISOString(),
-      handle,
+      handle: normalizedHandle, // Store normalized handle in database
     });
 
     // Generate invite URL

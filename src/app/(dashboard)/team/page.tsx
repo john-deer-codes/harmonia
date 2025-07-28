@@ -22,6 +22,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   UserPlus,
   Search,
   Filter,
@@ -33,7 +40,18 @@ import {
   Copy,
   Check,
   Menu,
+  Edit,
+  Settings,
+  Shield,
+  UserX,
 } from "lucide-react";
+import {
+  IconBrandFacebook,
+  IconBrandInstagram,
+  IconBrandLinkedin,
+  IconBrandTiktok,
+  IconBrandX,
+} from "@tabler/icons-react";
 import { InviteMemberModal } from "@/components/team/InviteMemberModal";
 import { useUserAccount } from "@/components/editor/context/account";
 import SocialAccountsSettings from "@/components/settings/SocialAccountsSettings";
@@ -59,6 +77,7 @@ interface TeamMember {
   role: TeamRole;
   addedAt: Date;
   lastActive: Date;
+  socialAccountId?: string; // Add social account ID for current user check
 }
 
 interface TeamInvite {
@@ -110,6 +129,7 @@ interface UserTeam {
   memberCount: number;
   createdAt: Date;
   isCurrentTeam: boolean;
+  provider?: string; // Add provider field
 }
 
 interface DeleteConfirmationModalProps {
@@ -493,6 +513,88 @@ export default function TeamManagementPage() {
     isOpen: false,
   });
 
+  // Get current user's role in the team
+  const getCurrentUserRole = () => {
+    if (!currentSocialAccountId || !teamMembers.length) return null;
+    const currentMember = teamMembers.find(
+      (member) => member.socialAccountId === currentSocialAccountId
+    );
+    return currentMember?.role || null;
+  };
+
+  // Check if current user can invite members based on role
+  const canInviteMembers = () => {
+    const currentRole = getCurrentUserRole();
+    // Only owner, manager, and admin can invite members
+    return currentRole && ["owner", "manager", "admin"].includes(currentRole);
+  };
+
+  // Get social account provider for a team
+  const getTeamProvider = (teamId: string): string | null => {
+    if (!socialAccountTeamMemberships) return null;
+
+    for (const membership of socialAccountTeamMemberships) {
+      const team = membership.teams.find((t) => t.id === teamId);
+      if (team) {
+        // Return the team owner's social account provider, or fallback to the membership's social account
+        return (
+          team.ownerSocialAccount?.provider || membership.socialAccount.provider
+        );
+      }
+    }
+    return null;
+  };
+
+  // Render social media icon based on provider
+  const getSocialMediaIcon = (
+    provider: string | null,
+    size: "sm" | "md" = "md"
+  ) => {
+    if (!provider) return null;
+
+    const iconSize = size === "sm" ? "h-4 w-4" : "h-5 w-5";
+    const iconProps = { className: iconSize, size: size === "sm" ? 16 : 20 };
+
+    switch (provider.toLowerCase()) {
+      case "twitter":
+      case "x":
+        return (
+          <IconBrandX {...iconProps} className={`${iconSize} text-blue-400`} />
+        );
+      case "instagram":
+        return (
+          <IconBrandInstagram
+            {...iconProps}
+            className={`${iconSize} text-pink-500`}
+          />
+        );
+      case "linkedin":
+      case "linkedin":
+        return (
+          <IconBrandLinkedin
+            {...iconProps}
+            className={`${iconSize} text-blue-600`}
+          />
+        );
+      case "tiktok":
+        return (
+          <IconBrandTiktok
+            {...iconProps}
+            className={`${iconSize} text-black dark:text-white`}
+          />
+        );
+      case "facebook":
+        return (
+          <IconBrandFacebook
+            {...iconProps}
+            className={`${iconSize} text-blue-700`}
+          />
+        );
+      default:
+        return null;
+    }
+  };
+
   // Function to copy invite link to clipboard
   const copyInviteLink = async (inviteLink: string, inviteId: string) => {
     try {
@@ -565,6 +667,7 @@ export default function TeamManagementPage() {
           role: member.role,
           addedAt: new Date(member.joinedAt),
           lastActive: new Date(),
+          socialAccountId: member.socialAccount?.id, // Add social account ID for current user check
         }));
 
         setTeamMembers(formattedMembers);
@@ -609,6 +712,7 @@ export default function TeamManagementPage() {
           isCurrentTeam: team.id === currentTeam?.id,
           recentMembers: team.recentMembers,
           pendingInvites: team.pendingInvites,
+          provider: team.provider, // Add provider field
         }));
 
         setUserTeams(formattedUserTeams);
@@ -914,9 +1018,16 @@ export default function TeamManagementPage() {
         {/* Header with responsive design */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-white">
-              Team Management
-            </h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl md:text-3xl font-bold text-white">
+                Team Management
+              </h1>
+              {currentTeam && getTeamProvider(currentTeam.id) && (
+                <div className="flex items-center">
+                  {getSocialMediaIcon(getTeamProvider(currentTeam.id), "md")}
+                </div>
+              )}
+            </div>
             <p className="text-neutral-400 mt-1">
               Manage your team members and invitations
               {currentTeam && (
@@ -929,8 +1040,13 @@ export default function TeamManagementPage() {
           <div className="hidden sm:flex gap-3">
             <button
               onClick={() => setShowInviteMember(true)}
-              disabled={!currentSocialAccountId}
+              disabled={!currentSocialAccountId || !canInviteMembers()}
               className="inline-flex items-center gap-2 rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 disabled:cursor-not-allowed"
+              title={
+                !canInviteMembers() && currentSocialAccountId
+                  ? "Only owners, managers, and admins can invite members"
+                  : undefined
+              }
             >
               <Mail className="w-4 h-4" />
               Invite Member
@@ -956,8 +1072,13 @@ export default function TeamManagementPage() {
                   setShowInviteMember(true);
                   setShowMobileMenu(false);
                 }}
-                disabled={!currentSocialAccountId}
+                disabled={!currentSocialAccountId || !canInviteMembers()}
                 className="inline-flex items-center gap-2 rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 w-full justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                title={
+                  !canInviteMembers() && currentSocialAccountId
+                    ? "Only owners, managers, and admins can invite members"
+                    : undefined
+                }
               >
                 <Mail className="w-4 h-4" />
                 Invite Member
@@ -1026,35 +1147,35 @@ export default function TeamManagementPage() {
                 {/* Desktop view */}
                 <div className="hidden md:block">
                   <div className="rounded-lg border border-neutral-800 overflow-hidden">
-                    <div className="grid grid-cols-6 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
-                      <div>Email</div>
-                      <div>Role</div>
-                      <div>Sent</div>
-                      <div>Expires</div>
-                      <div>Invite Link</div>
-                      <div>Actions</div>
+                    <div className="grid grid-cols-12 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
+                      <div className="col-span-3">Email</div>
+                      <div className="col-span-2">Role</div>
+                      <div className="col-span-2">Sent</div>
+                      <div className="col-span-2">Expires</div>
+                      <div className="col-span-2">Invite Link</div>
+                      <div className="col-span-1 text-center">Actions</div>
                     </div>
                     <div className="divide-y divide-neutral-800">
                       {pendingInvites.map((invite) => (
                         <div
                           key={invite.id}
-                          className="grid grid-cols-6 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors"
+                          className="grid grid-cols-12 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors"
                         >
-                          <div className="truncate text-white">
+                          <div className="col-span-3 truncate text-white">
                             {invite.email}
                           </div>
-                          <div>
+                          <div className="col-span-2">
                             <Badge className={getRoleBadgeClass(invite.role)}>
                               {invite.role}
                             </Badge>
                           </div>
-                          <div className="text-sm text-neutral-400">
+                          <div className="col-span-2 text-sm text-neutral-400">
                             {invite.sentAt.toLocaleDateString()}
                           </div>
-                          <div className="text-sm text-neutral-400">
+                          <div className="col-span-2 text-sm text-neutral-400">
                             {invite.expiresAt.toLocaleDateString()}
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="col-span-2 flex items-center gap-2">
                             <div className="flex-1 truncate text-xs font-mono bg-neutral-900 p-2 rounded border border-neutral-700 text-neutral-300">
                               {invite.inviteLink}
                             </div>
@@ -1064,6 +1185,7 @@ export default function TeamManagementPage() {
                                 copyInviteLink(invite.inviteLink, invite.id)
                               }
                               className="flex-shrink-0 p-2 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-900 hover:text-neutral-300 transition-colors"
+                              title="Copy invite link"
                             >
                               {copiedLinkId === invite.id ? (
                                 <Check className="h-4 w-4 text-green-400" />
@@ -1072,7 +1194,7 @@ export default function TeamManagementPage() {
                               )}
                             </button>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="col-span-1 flex items-center justify-center">
                             <button
                               onClick={() =>
                                 invite.token && handleRevokeInvite(invite.token)
@@ -1099,35 +1221,50 @@ export default function TeamManagementPage() {
                   {pendingInvites.map((invite) => (
                     <div
                       key={invite.id}
-                      className="border border-neutral-800 rounded-lg p-4 space-y-3 bg-neutral-900"
+                      className="border border-neutral-800 rounded-lg p-4 space-y-4 bg-neutral-900"
                     >
-                      <div className="flex justify-between items-center">
-                        <div className="font-medium text-white">
-                          {invite.email}
+                      {/* Header with email and role */}
+                      <div className="flex justify-between items-start gap-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium text-white truncate">
+                            {invite.email}
+                          </div>
+                          <div className="text-sm text-neutral-400 mt-1">
+                            Invited as {invite.role}
+                          </div>
                         </div>
                         <Badge className={getRoleBadgeClass(invite.role)}>
                           {invite.role}
                         </Badge>
                       </div>
 
-                      <div className="grid grid-cols-2 text-sm">
-                        <div className="text-neutral-400">Sent:</div>
-                        <div className="text-neutral-300">
-                          {invite.sentAt.toLocaleDateString()}
+                      {/* Dates */}
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <div className="text-neutral-400 text-xs uppercase tracking-wide">
+                            Sent
+                          </div>
+                          <div className="text-neutral-300 font-medium">
+                            {invite.sentAt.toLocaleDateString()}
+                          </div>
                         </div>
-
-                        <div className="text-neutral-400">Expires:</div>
-                        <div className="text-neutral-300">
-                          {invite.expiresAt.toLocaleDateString()}
+                        <div>
+                          <div className="text-neutral-400 text-xs uppercase tracking-wide">
+                            Expires
+                          </div>
+                          <div className="text-neutral-300 font-medium">
+                            {invite.expiresAt.toLocaleDateString()}
+                          </div>
                         </div>
                       </div>
 
+                      {/* Invite Link */}
                       <div className="space-y-2">
-                        <div className="text-neutral-400 text-sm">
-                          Invite Link:
+                        <div className="text-neutral-400 text-xs uppercase tracking-wide">
+                          Invite Link
                         </div>
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 truncate text-xs font-mono bg-neutral-800 p-2 rounded border border-neutral-700 text-neutral-300">
+                          <div className="flex-1 truncate text-xs font-mono bg-neutral-800 p-3 rounded border border-neutral-700 text-neutral-300">
                             {invite.inviteLink}
                           </div>
                           <button
@@ -1135,7 +1272,8 @@ export default function TeamManagementPage() {
                               invite.inviteLink &&
                               copyInviteLink(invite.inviteLink, invite.id)
                             }
-                            className="flex-shrink-0 p-2 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-800 hover:text-neutral-300 transition-colors"
+                            className="flex-shrink-0 p-3 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-800 hover:text-neutral-300 transition-colors"
+                            title="Copy invite link"
                           >
                             {copiedLinkId === invite.id ? (
                               <Check className="h-4 w-4 text-green-400" />
@@ -1146,20 +1284,21 @@ export default function TeamManagementPage() {
                         </div>
                       </div>
 
-                      <div className="flex justify-end pt-2 border-t border-neutral-800">
+                      {/* Actions */}
+                      <div className="flex justify-end pt-3 border-t border-neutral-800">
                         <button
                           onClick={() =>
                             invite.token && handleRevokeInvite(invite.token)
                           }
                           disabled={isRevokingInvite}
-                          className="inline-flex items-center gap-2 rounded-full border border-red-700 bg-red-950 px-3 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-900 hover:text-red-300"
+                          className="inline-flex items-center gap-2 rounded-full border border-red-700 bg-red-950 px-4 py-2.5 text-sm font-medium text-red-400 transition-colors hover:bg-red-900 hover:text-red-300 disabled:opacity-50"
                         >
                           {isRevokingInvite ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
                             <Trash2 className="h-4 w-4" />
                           )}
-                          Revoke
+                          Revoke Invite
                         </button>
                       </div>
                     </div>
@@ -1203,24 +1342,15 @@ export default function TeamManagementPage() {
                       >
                         All Roles
                       </SelectItem>
-                      <SelectItem
-                        value="owner"
-                        className="text-white hover:bg-neutral-800"
-                      >
-                        Owners
-                      </SelectItem>
-                      <SelectItem
-                        value="admin"
-                        className="text-white hover:bg-neutral-800"
-                      >
-                        Admins
-                      </SelectItem>
-                      <SelectItem
-                        value="creator"
-                        className="text-white hover:bg-neutral-800"
-                      >
-                        Creators
-                      </SelectItem>
+                      {Object.values(TeamRole).map((role) => (
+                        <SelectItem
+                          key={role}
+                          value={role}
+                          className="text-white hover:bg-neutral-800"
+                        >
+                          {role.charAt(0).toUpperCase() + role.slice(1)}s
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -1229,12 +1359,12 @@ export default function TeamManagementPage() {
               {/* Desktop view for team members */}
               <div className="hidden md:block">
                 <div className="rounded-lg border border-neutral-800 overflow-hidden">
-                  <div className="grid grid-cols-6 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
-                    <div>Username</div>
-                    <div>Public Key</div>
-                    <div>Role</div>
-                    <div>Added</div>
-                    <div>Last Active</div>
+                  <div className="grid grid-cols-12 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
+                    <div>Platform</div>
+                    <div>Team Name</div>
+                    <div>Description</div>
+                    <div>Your Role</div>
+                    <div>Members</div>
                     <div>Actions</div>
                   </div>
 
@@ -1249,45 +1379,105 @@ export default function TeamManagementPage() {
                         {filteredMembers.map((member) => (
                           <div
                             key={member.id}
-                            className="grid grid-cols-6 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors"
+                            className="grid grid-cols-12 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors"
                           >
-                            <div className="text-sm text-white font-medium">
+                            <div className="col-span-3 text-sm text-white font-medium">
                               @{member.handle}
+                              {member.socialAccountId ===
+                                currentSocialAccountId && (
+                                <Badge className="ml-2 bg-blue-500 text-white text-xs">
+                                  You
+                                </Badge>
+                              )}
                             </div>
-                            <div className="font-mono text-sm text-neutral-300 truncate">
+                            <div className="col-span-3 font-mono text-sm text-neutral-300 truncate">
                               {member.publicKey
                                 ? `${member.publicKey.slice(0, 6)}...${member.publicKey.slice(-4)}`
                                 : "Not added yet"}
                             </div>
-                            <div>
+                            <div className="col-span-2">
                               <Badge className={getRoleBadgeClass(member.role)}>
                                 {member.role}
                               </Badge>
                             </div>
-                            <div className="text-sm text-neutral-400">
+                            <div className="col-span-2 text-sm text-neutral-400">
                               {member.addedAt.toLocaleDateString()}
                             </div>
-                            <div className="text-sm text-neutral-400">
+                            <div className="col-span-1 text-sm text-neutral-400">
                               {member.lastActive.toLocaleDateString()}
                             </div>
-                            <div className="flex items-center gap-2">
-                              {member.role !== "admin" && (
-                                <button
-                                  onClick={() =>
-                                    setDeleteModal({
-                                      isOpen: true,
-                                      memberId: member.id,
-                                      memberKey: member.publicKey!,
-                                    })
-                                  }
-                                  className="p-2 rounded-lg border border-neutral-700 bg-black text-red-400 hover:bg-red-950 hover:border-red-700 transition-colors"
+                            <div className="col-span-1 flex items-center justify-center">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <button className="p-2 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-900 hover:text-neutral-300 transition-colors">
+                                    <MoreVertical className="h-4 w-4" />
+                                  </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                  align="end"
+                                  className="w-48"
                                 >
-                                  <Trash2 className="h-4 w-4" />
-                                </button>
-                              )}
-                              <button className="p-2 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-900 hover:text-neutral-300 transition-colors">
-                                <MoreVertical className="h-4 w-4" />
-                              </button>
+                                  <DropdownMenuItem
+                                    className="flex items-center gap-2 text-neutral-300 hover:text-white"
+                                    disabled={
+                                      member.socialAccountId ===
+                                      currentSocialAccountId
+                                    }
+                                  >
+                                    <Eye className="h-4 w-4" />
+                                    View Profile
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    className="flex items-center gap-2 text-neutral-300 hover:text-white"
+                                    disabled={
+                                      member.socialAccountId ===
+                                        currentSocialAccountId ||
+                                      member.role === "owner"
+                                    }
+                                  >
+                                    <Settings className="h-4 w-4" />
+                                    Change Role
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    className="flex items-center gap-2 text-neutral-300 hover:text-white"
+                                    disabled={
+                                      member.socialAccountId ===
+                                      currentSocialAccountId
+                                    }
+                                  >
+                                    <Shield className="h-4 w-4" />
+                                    Permissions
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  {member.role !== "owner" &&
+                                    member.socialAccountId !==
+                                      currentSocialAccountId && (
+                                      <DropdownMenuItem
+                                        className="flex items-center gap-2 text-red-400 hover:text-red-300 hover:bg-red-950/20"
+                                        onClick={() =>
+                                          setDeleteModal({
+                                            isOpen: true,
+                                            memberId: member.id,
+                                            memberKey: member.publicKey!,
+                                          })
+                                        }
+                                      >
+                                        <UserX className="h-4 w-4" />
+                                        Remove Member
+                                      </DropdownMenuItem>
+                                    )}
+                                  {member.socialAccountId ===
+                                    currentSocialAccountId && (
+                                    <DropdownMenuItem
+                                      className="flex items-center gap-2 text-neutral-500 cursor-not-allowed"
+                                      disabled
+                                    >
+                                      <UserX className="h-4 w-4" />
+                                      Remove Member (You)
+                                    </DropdownMenuItem>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
                             </div>
                           </div>
                         ))}
@@ -1325,6 +1515,12 @@ export default function TeamManagementPage() {
                         <div className="flex justify-between items-center">
                           <div className="font-medium text-white">
                             @{member.handle}
+                            {member.socialAccountId ===
+                              currentSocialAccountId && (
+                              <Badge className="ml-2 bg-blue-500 text-white text-xs">
+                                You
+                              </Badge>
+                            )}
                           </div>
                           <Badge className={getRoleBadgeClass(member.role)}>
                             {member.role}
@@ -1352,25 +1548,75 @@ export default function TeamManagementPage() {
                           </div>
                         </div>
 
-                        <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
-                          {member.role !== "admin" && (
-                            <button
-                              onClick={() =>
-                                setDeleteModal({
-                                  isOpen: true,
-                                  memberId: member.id,
-                                  memberKey: member.publicKey!,
-                                })
-                              }
-                              className="inline-flex items-center gap-2 rounded-full border border-red-700 bg-red-950 px-3 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-900 hover:text-red-300"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                              Remove
-                            </button>
-                          )}
-                          <button className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-3 py-2 text-sm font-medium text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-300">
-                            <MoreVertical className="h-4 w-4" />
-                          </button>
+                        <div className="flex justify-end pt-2 border-t border-neutral-800">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-3 py-2 text-sm font-medium text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-300">
+                                <MoreVertical className="h-4 w-4" />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48">
+                              <DropdownMenuItem
+                                className="flex items-center gap-2 text-neutral-300 hover:text-white"
+                                disabled={
+                                  member.socialAccountId ===
+                                  currentSocialAccountId
+                                }
+                              >
+                                <Eye className="h-4 w-4" />
+                                View Profile
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="flex items-center gap-2 text-neutral-300 hover:text-white"
+                                disabled={
+                                  member.socialAccountId ===
+                                    currentSocialAccountId ||
+                                  member.role === "owner"
+                                }
+                              >
+                                <Settings className="h-4 w-4" />
+                                Change Role
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="flex items-center gap-2 text-neutral-300 hover:text-white"
+                                disabled={
+                                  member.socialAccountId ===
+                                  currentSocialAccountId
+                                }
+                              >
+                                <Shield className="h-4 w-4" />
+                                Permissions
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              {member.role !== "owner" &&
+                                member.socialAccountId !==
+                                  currentSocialAccountId && (
+                                  <DropdownMenuItem
+                                    className="flex items-center gap-2 text-red-400 hover:text-red-300 hover:bg-red-950/20"
+                                    onClick={() =>
+                                      setDeleteModal({
+                                        isOpen: true,
+                                        memberId: member.id,
+                                        memberKey: member.publicKey!,
+                                      })
+                                    }
+                                  >
+                                    <UserX className="h-4 w-4" />
+                                    Remove Member
+                                  </DropdownMenuItem>
+                                )}
+                              {member.socialAccountId ===
+                                currentSocialAccountId && (
+                                <DropdownMenuItem
+                                  className="flex items-center gap-2 text-neutral-500 cursor-not-allowed"
+                                  disabled
+                                >
+                                  <UserX className="h-4 w-4" />
+                                  Remove Member (You)
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </div>
                     ))}
@@ -1423,25 +1669,35 @@ export default function TeamManagementPage() {
                   {/* Desktop view */}
                   <div className="hidden md:block">
                     <div className="rounded-lg border border-neutral-800 overflow-hidden">
-                      <div className="grid grid-cols-5 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
-                        <div>Team Name</div>
-                        <div>Description</div>
-                        <div>Your Role</div>
-                        <div>Members</div>
-                        <div>Actions</div>
+                      <div className="grid grid-cols-12 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
+                        <div className="col-span-1">Platform</div>
+                        <div className="col-span-3">Team Name</div>
+                        <div className="col-span-2">Description</div>
+                        <div className="col-span-2">Your Role</div>
+                        <div className="col-span-2">Members</div>
+                        <div className="col-span-2">Actions</div>
                       </div>
                       <div className="divide-y divide-neutral-800">
                         {userTeams.map((team) => (
                           <div
                             key={team.id}
                             className={cn(
-                              "grid grid-cols-5 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors",
+                              "grid grid-cols-12 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors",
                               team.isCurrentTeam &&
                                 "bg-blue-950/20 border-l-4 border-l-blue-500"
                             )}
                           >
-                            <div className="flex items-center gap-2">
-                              <div className="font-medium text-white">
+                            <div className="col-span-1 flex items-center justify-center">
+                              {getSocialMediaIcon(getTeamProvider(team.id)) || (
+                                <div className="w-5 h-5 bg-neutral-700 rounded-full flex items-center justify-center">
+                                  <span className="text-xs text-neutral-400">
+                                    ?
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                            <div className="col-span-3 flex items-center gap-2">
+                              <div className="font-medium text-white truncate">
                                 {team.name}
                               </div>
                               {team.isCurrentTeam && (
@@ -1450,18 +1706,18 @@ export default function TeamManagementPage() {
                                 </Badge>
                               )}
                             </div>
-                            <div className="text-sm text-neutral-400 truncate">
+                            <div className="col-span-2 text-sm text-neutral-400 truncate">
                               {team.description || "No description"}
                             </div>
-                            <div>
+                            <div className="col-span-2">
                               <Badge className={getRoleBadgeClass(team.role)}>
                                 {team.role}
                               </Badge>
                             </div>
-                            <div className="text-sm text-neutral-300">
+                            <div className="col-span-2 text-sm text-neutral-300">
                               {team.memberCount} members
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="col-span-2 flex items-center gap-2">
                               {!team.isCurrentTeam && (
                                 <button
                                   onClick={() => handleTeamSwitch(team)}
@@ -1493,7 +1749,17 @@ export default function TeamManagementPage() {
                         <div className="flex justify-between items-start">
                           <div>
                             <div className="flex items-center gap-2">
-                              <div className="font-medium text-white">
+                              {getSocialMediaIcon(
+                                getTeamProvider(team.id),
+                                "sm"
+                              ) || (
+                                <div className="w-4 h-4 bg-neutral-700 rounded-full flex items-center justify-center">
+                                  <span className="text-xs text-neutral-400">
+                                    ?
+                                  </span>
+                                </div>
+                              )}
+                              <div className="font-medium text-white truncate">
                                 {team.name}
                               </div>
                               {team.isCurrentTeam && (
@@ -1502,7 +1768,7 @@ export default function TeamManagementPage() {
                                 </Badge>
                               )}
                             </div>
-                            <div className="text-sm text-neutral-400 mt-1">
+                            <div className="text-sm text-neutral-400 mt-1 truncate">
                               {team.description || "No description"}
                             </div>
                           </div>
@@ -1544,6 +1810,7 @@ export default function TeamManagementPage() {
           onInvite={handleInviteMember}
           isLoading={isInviting}
           selectedSocialAccountId={currentSocialAccountId}
+          selectedTeamId={currentTeam?.id}
         />
 
         <AddMemberModal
