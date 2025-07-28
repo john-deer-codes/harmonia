@@ -159,7 +159,7 @@ export async function handleTikTokCallback(request: NextRequest) {
           client_secret: process.env.TIKTOK_CLIENT_SECRET!,
           code: code,
           grant_type: "authorization_code",
-          redirect_uri: `https://redirectmeto.com/${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/tiktok/callback`,
+          redirect_uri: `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/tiktok/callback`,
           code_verifier: stateData.codeVerifier,
         }),
       }
