@@ -13,7 +13,8 @@ export interface EngagementMetricsFilters {
   grouping?: string; // e.g., 'daily', 'weekly', etc.
 }
 
-export interface EngagementMetricsWithDraft {
+export interface EngagementMetricsWithPublishedContent {
+  draft_team_post: any; // Partial draft_team_post info (id, status, publishedAt, etc.)
   draft: any; // Partial draft info (id, content, etc.)
   metrics: any; // engagement_metrics row
 }
@@ -29,7 +30,7 @@ export class PrismaEngagementMetricsService {
   async getPaginatedEngagementMetrics(
     filters: EngagementMetricsFilters,
     options: PaginationOptions = {}
-  ): Promise<PaginatedResponse<EngagementMetricsWithDraft>> {
+  ): Promise<PaginatedResponse<EngagementMetricsWithPublishedContent>> {
     const page = options.page || 1;
     const limit = Math.min(options.limit || 10, 100);
     const skip = (page - 1) * limit;
@@ -40,7 +41,7 @@ export class PrismaEngagementMetricsService {
     const where: Prisma.engagement_metricsWhereInput =
       await this.buildWhereClause(filters);
 
-    // Query engagement_metrics with joined draft info
+    // Query engagement_metrics with joined draft_team_post and draft info
     const [metrics, total] = await Promise.all([
       this.prisma.engagement_metrics.findMany({
         where,
@@ -48,14 +49,23 @@ export class PrismaEngagementMetricsService {
         take: limit,
         orderBy: { [orderBy]: orderDirection },
         include: {
-          draft: true, // Join draft info
+          draft_team_post: {
+            include: {
+              draft: {
+                include: {
+                  socialAccount: true,
+                },
+              },
+            },
+          },
         },
       }),
       this.prisma.engagement_metrics.count({ where }),
     ]);
 
-    const data: EngagementMetricsWithDraft[] = metrics.map((m) => ({
-      draft: m.draft,
+    const data: EngagementMetricsWithPublishedContent[] = metrics.map((m) => ({
+      draft_team_post: m.draft_team_post,
+      draft: m.draft_team_post?.draft,
       metrics: m,
     }));
 
@@ -80,15 +90,20 @@ export class PrismaEngagementMetricsService {
   ): Promise<Prisma.engagement_metricsWhereInput> {
     const where: Prisma.engagement_metricsWhereInput = {};
 
-    // Build draft where clause
+    // Build draft_team_post where clause
+    const draftTeamPostWhere: Prisma.draft_team_postsWhereInput = {};
+
+    // Team filter (direct on draft_team_posts)
+    if (filters.team) {
+      draftTeamPostWhere.teamId = filters.team;
+    }
+
+    // Build draft where clause for nested filtering
     const draftWhere: Prisma.draftsWhereInput = {};
 
-    // Platform/socialAccount/team filters (via joined draft)
+    // Platform/socialAccount filters (via joined draft)
     if (filters.socialAccount) {
       draftWhere.socialAccountId = filters.socialAccount;
-    }
-    if (filters.team) {
-      draftWhere.teamId = filters.team;
     }
     if (filters.campaign) {
       draftWhere.campaignId = filters.campaign;
@@ -104,10 +119,18 @@ export class PrismaEngagementMetricsService {
       draftWhere.slotId = { not: null };
     }
 
-    // Attach draft filter if any filter is set (always at least status)
-    where.draft = { is: draftWhere };
+    // Attach draft filter to draft_team_post
+    if (Object.keys(draftWhere).length > 0) {
+      draftTeamPostWhere.draft = draftWhere;
+    }
 
-    // Time range filter (on fetchedAt or draft.createdAt)
+    // Only include published content
+    draftTeamPostWhere.status = "published";
+
+    // Attach draft_team_post filter
+    where.draft_team_post = draftTeamPostWhere;
+
+    // Time range filter (on fetchedAt or draft_team_post.publishedAt)
     if (filters.timeRange) {
       const now = new Date();
       let from: Date | undefined;
@@ -137,6 +160,144 @@ export class PrismaEngagementMetricsService {
     }
 
     return where;
+  }
+
+  // Get engagement metrics for a specific published post
+  async getEngagementMetricsForPost(draftId: string, teamId: string) {
+    return this.prisma.engagement_metrics.findMany({
+      where: {
+        draftId,
+        teamId,
+      },
+      include: {
+        draft_team_post: {
+          include: {
+            draft: {
+              include: {
+                socialAccount: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        fetchedAt: "desc",
+      },
+    });
+  }
+
+  // Get engagement metrics for a team
+  async getTeamEngagementMetrics(teamId: string, timeRange?: string) {
+    const where: Prisma.engagement_metricsWhereInput = {
+      teamId,
+    };
+
+    if (timeRange) {
+      const now = new Date();
+      let from: Date | undefined;
+      switch (timeRange) {
+        case "7days":
+          from = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          break;
+        case "14days":
+          from = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+          break;
+        case "1month":
+          from = new Date(now.setMonth(now.getMonth() - 1));
+          break;
+        case "3months":
+          from = new Date(now.setMonth(now.getMonth() - 3));
+          break;
+        case "6months":
+          from = new Date(now.setMonth(now.getMonth() - 6));
+          break;
+        case "1year":
+          from = new Date(now.setFullYear(now.getFullYear() - 1));
+          break;
+      }
+      if (from) {
+        where.fetchedAt = { gte: from };
+      }
+    }
+
+    return this.prisma.engagement_metrics.findMany({
+      where,
+      include: {
+        draft_team_post: {
+          include: {
+            draft: {
+              include: {
+                socialAccount: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        fetchedAt: "desc",
+      },
+    });
+  }
+
+  // Get engagement metrics for a social account
+  async getSocialAccountEngagementMetrics(
+    socialAccountId: string,
+    timeRange?: string
+  ) {
+    const where: Prisma.engagement_metricsWhereInput = {
+      draft_team_post: {
+        draft: {
+          socialAccountId,
+        },
+        status: "published",
+      },
+    };
+
+    if (timeRange) {
+      const now = new Date();
+      let from: Date | undefined;
+      switch (timeRange) {
+        case "7days":
+          from = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          break;
+        case "14days":
+          from = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+          break;
+        case "1month":
+          from = new Date(now.setMonth(now.getMonth() - 1));
+          break;
+        case "3months":
+          from = new Date(now.setMonth(now.getMonth() - 3));
+          break;
+        case "6months":
+          from = new Date(now.setMonth(now.getMonth() - 6));
+          break;
+        case "1year":
+          from = new Date(now.setFullYear(now.getFullYear() - 1));
+          break;
+      }
+      if (from) {
+        where.fetchedAt = { gte: from };
+      }
+    }
+
+    return this.prisma.engagement_metrics.findMany({
+      where,
+      include: {
+        draft_team_post: {
+          include: {
+            draft: {
+              include: {
+                socialAccount: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        fetchedAt: "desc",
+      },
+    });
   }
 }
 

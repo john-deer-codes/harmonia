@@ -427,13 +427,13 @@ model drafts {
     team          teams?          @relation(fields: [teamId], references: [id])
 
     shared_drafts      shared_drafts[]
-    engagement_metrics engagement_metrics[]
     evergreen_post     evergreen_posts[]
     staggered_posts    staggered_posts[]
     retweets           retweets[]
     draft_tags         draft_tags[]
     draft_team_posts   draft_team_posts[]
     draft_groups       draft_groups_posts[]
+    engagement_metrics engagement_metrics[]
 
     @@unique([campaignId, teamId])
     @@unique([slotId, teamId])
@@ -486,11 +486,12 @@ model draft_team_posts {
     // Cancelling
     cancelledAt DateTime?
 
-    createdAt DateTime   @default(now())
-    updatedAt DateTime   @updatedAt
-    retweets  retweets[]
+    createdAt          DateTime             @default(now())
+    updatedAt          DateTime             @updatedAt
+    retweets           retweets[]
+    engagement_metrics engagement_metrics[]
 
-    @@id([draftId, teamId]) // <-- updated primary key
+    @@id([draftId, teamId])
     @@unique([approvalId])
     @@index([publishedAt])
     @@index([cancelledAt])
@@ -1164,8 +1165,11 @@ model won_auction_bids {
 
 /// Multi-platform engagement metrics stored as adaptable JSON
 model engagement_metrics {
-    id        String @id @default(cuid())
-    contentId String // ID of draft, published post, etc. (optional for platform-only metrics)
+    id String @id @default(cuid())
+
+    // Reference to draft_team_posts (published content)
+    draftId String
+    teamId  String
 
     // Platform-agnostic engagement data as JSON
     // Structure: { likes: 10, shares: 5, comments: 2, views: 1000, platform_specific: {...} }
@@ -1186,12 +1190,14 @@ model engagement_metrics {
     slotId     String?
 
     // Relationships
-    draft    drafts?    @relation(fields: [contentId], references: [id], onDelete: Cascade, map: "engagement_metrics_draft")
-    campaign campaigns? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-    auction  auctions?  @relation(fields: [auctionId], references: [id], onDelete: SetNull)
-    slot     slots?     @relation(fields: [slotId], references: [id], onDelete: SetNull)
+    draft_team_post draft_team_posts @relation(fields: [draftId, teamId], references: [draftId, teamId], onDelete: Cascade)
+    campaign        campaigns?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+    auction         auctions?        @relation(fields: [auctionId], references: [id], onDelete: SetNull)
+    slot            slots?           @relation(fields: [slotId], references: [id], onDelete: SetNull)
+    drafts          drafts?          @relation(fields: [draftsId], references: [id])
+    draftsId        String?
 
-    @@index([contentId])
+    @@index([draftId, teamId])
     @@index([totalEngagement])
     @@index([fetchedAt])
     @@index([campaignId])
