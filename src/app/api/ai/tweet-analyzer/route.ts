@@ -1,15 +1,71 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 
-const openai = new OpenAI({
-  apiKey: process.env.GROQ_API_KEY,
-  baseURL: "https://api.groq.com/openai/v1",
-});
+// Check if GROQ_API_KEY is available
+const groqApiKey = process.env.GROQ_API_KEY;
+
+let openai: OpenAI | null = null;
+
+if (groqApiKey) {
+  openai = new OpenAI({
+    apiKey: groqApiKey,
+    baseURL: "https://api.groq.com/openai/v1",
+  });
+}
 
 export const runtime = "edge";
 
 export async function POST(req: NextRequest) {
   try {
+    // Check if OpenAI client is available
+    if (!openai) {
+      console.warn("GROQ_API_KEY not found. Returning fallback analysis.");
+      return NextResponse.json(
+        {
+          error: "AI analysis service not configured",
+          message:
+            "Please configure GROQ_API_KEY environment variable to enable AI analysis",
+          fallback: true,
+          analysis: {
+            overallScore: 75,
+            keyStrengths: [
+              "Content appears well-structured",
+              "Good use of social media elements",
+            ],
+            priorityImprovements: [
+              "Configure AI analysis service for detailed feedback",
+            ],
+            estimatedReach: "1,000–2,000 impressions",
+            totalWords: 0,
+            totalCharacters: 0,
+            analysis: [
+              {
+                category: "Content Analysis",
+                score: 75,
+                explanation:
+                  "Basic content analysis available. Enable AI service for detailed feedback.",
+                suggestions: ["Configure GROQ_API_KEY for enhanced analysis"],
+              },
+            ],
+            amplification: {
+              tagged: [],
+              amplifiers: [],
+              contextual: false,
+              excessiveTagging: false,
+              notes: "Analysis limited due to missing API configuration",
+            },
+            rhythm: {
+              sentenceVariety: "Analysis not available",
+              flow: "Analysis not available",
+              provostStyle: false,
+              notes: "Enable AI service for detailed rhythm analysis",
+            },
+          },
+        },
+        { status: 503 }
+      );
+    }
+
     const { user, content } = await req.json();
 
     // Compose the system prompt
@@ -113,8 +169,13 @@ Be concise but thorough. Use markdown in explanations if helpful, but ensure the
 
     return NextResponse.json(json);
   } catch (err: any) {
+    console.error("Tweet analyzer error:", err);
     return NextResponse.json(
-      { error: err?.message || "Unknown error" },
+      {
+        error: err?.message || "Unknown error",
+        message:
+          "AI analysis service encountered an error. Please try again later.",
+      },
       { status: 500 }
     );
   }
