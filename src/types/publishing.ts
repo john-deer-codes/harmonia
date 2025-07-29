@@ -1,9 +1,7 @@
 // src/types/publishing.ts - Publishing-related TypeScript interfaces
 
 export interface PlatformPostId {
-  platform: string; // 'twitter', 'linkedIn', 'instagram', 'tiktok', 'facebook', etc.
   postId: string; // Platform-specific post ID
-  url?: string; // Direct link to the post
   publishedAt: Date; // When it was published on this platform
   metadata?: Record<string, any>; // Platform-specific metadata
   partIndex?: number; // For thread parts (0-based index)
@@ -13,22 +11,19 @@ export interface PlatformPostId {
 export interface PublishError {
   error: string; // Error message
   timestamp: Date; // When the error occurred
-  platform?: string; // Which platform failed (if applicable)
   retryCount?: number; // Number of retry attempts
   errorCode?: string; // Platform-specific error code
   details?: Record<string, any>; // Additional error details
   partIndex?: number; // For thread part errors
-  errorType?: "thread_part_error" | "platform_error" | "general_error";
+  errorType?:
+    | "thread_part_error"
+    | "platform_error"
+    | "general_error"
+    | "schedule_error";
 }
 
-export interface ScheduleError {
-  error: string; // Error message
-  timestamp: Date; // When the error occurred
-  retryCount?: number; // Number of retry attempts
-  scheduleId?: string; // ID of the scheduled post
-  details?: Record<string, any>; // Additional error details
-  partIndex?: number; // For thread part scheduling errors
-}
+// ScheduleError is now merged into PublishError with errorType discriminator
+// Use PublishError with errorType: "schedule_error" for scheduling errors
 
 export interface PublishingMetadata {
   totalPlatforms: number; // Total number of platforms attempted
@@ -36,7 +31,6 @@ export interface PublishingMetadata {
   failedPlatforms: number; // Number of platforms that failed
   publishDuration?: number; // Time taken to publish in milliseconds
   retryAttempts?: number; // Total retry attempts across all platforms
-  lastPublishedAt?: Date; // When it was last published
   publishingStrategy?: "all_at_once" | "sequential" | "parallel"; // How platforms were published
 
   // Thread-specific fields
@@ -128,7 +122,7 @@ export enum PublishingStatus {
   SCHEDULED = "scheduled",
 }
 
-// Platform enum for type safety
+// Platform enum for type safety (unused - kept for future use)
 export enum Platform {
   TWITTER = "twitter",
   LINKEDIN = "linkedIn",
@@ -143,27 +137,21 @@ export enum Platform {
 
 // Helper functions for creating publishing objects
 export const createPlatformPostId = (
-  platform: string,
   postId: string,
-  url?: string,
   metadata?: Record<string, any>
 ): PlatformPostId => ({
-  platform,
   postId,
-  url,
   publishedAt: new Date(),
   metadata,
 });
 
 export const createPublishError = (
   error: string,
-  platform?: string,
   errorCode?: string,
   details?: Record<string, any>
 ): PublishError => ({
   error,
   timestamp: new Date(),
-  platform,
   errorCode,
   retryCount: 0,
   details,
@@ -181,7 +169,6 @@ export const createPublishingMetadata = (
   failedPlatforms,
   publishDuration,
   retryAttempts,
-  lastPublishedAt: new Date(),
 });
 
 export const createPublishingResult = (
@@ -199,16 +186,12 @@ export const createPublishingResult = (
 
 // Thread-specific helper functions
 export const createThreadPartPostId = (
-  platform: string,
   postId: string,
   partIndex: number,
   threadId?: string,
-  url?: string,
   metadata?: Record<string, any>
 ): PlatformPostId => ({
-  platform,
   postId,
-  url,
   publishedAt: new Date(),
   metadata,
   partIndex,
@@ -218,13 +201,11 @@ export const createThreadPartPostId = (
 export const createThreadPartError = (
   error: string,
   partIndex: number,
-  platform?: string,
   errorCode?: string,
   details?: Record<string, any>
 ): PublishError => ({
   error,
   timestamp: new Date(),
-  platform,
   errorCode,
   retryCount: 0,
   details,
@@ -245,7 +226,6 @@ export const createThreadMetadata = (
   publishedParts,
   failedParts,
   isComplete,
-  lastPublishedAt: new Date(),
 });
 
 export const createThreadPublishingResult = (
