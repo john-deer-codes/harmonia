@@ -54,7 +54,7 @@ export function SidebarItem({
   const { hideEditor, showEditor, editorState } = useEditor();
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   // Dynamic preview based on selected platform
-  const getPreviewContent = () => {
+  const getPostsForPlatform = () => {
     const platform = editorState.selectedDraftType || "twitter";
     const postsByPlatform = item.posts as Record<
       string,
@@ -73,7 +73,12 @@ export function SidebarItem({
       );
       posts = firstPlatform ? postsByPlatform[firstPlatform] : [];
     }
-    const firstPost = posts && posts[0];
+    return posts || [];
+  };
+
+  const getPreviewContent = () => {
+    const posts = getPostsForPlatform();
+    const firstPost = posts[0];
     return firstPost?.content || "";
   };
 
@@ -465,13 +470,7 @@ export function SidebarItem({
         )}
         <div className="flex-1 min-w-0" onClick={onClick}>
           {(() => {
-            const posts =
-              (
-                item.posts as Record<
-                  string,
-                  import("@/types/drafts").ContentPost[]
-                >
-              ).twitter ?? [];
+            const posts = getPostsForPlatform();
             return (
               <>
                 <div className="flex items-center justify-between mb-1">

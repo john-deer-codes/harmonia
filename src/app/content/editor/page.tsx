@@ -411,9 +411,42 @@ function TwitterEditorContent() {
     setPublishingError(null);
 
     try {
-      // Prepare the content in the new unified format
+      // First, save the current content to ensure we have the latest version
+      // Exclude mediaContent as it should only be attached during publishing
+      if (currentDraft) {
+        const { mediaContent: _, ...draftWithoutMediaContent } = currentDraft;
+        await saveDraftAndRefresh(draftWithoutMediaContent, true);
+      }
 
-      // 1. Get current teamId and platform
+      // Validate that at least one platform has non-empty content
+      const postsByPlatform = currentDraft?.posts as Record<
+        string,
+        ContentPost[]
+      >;
+      let hasContent = false;
+      let targetPlatform: string | null = null;
+
+      // Check each platform for content
+      for (const [platform, posts] of Object.entries(postsByPlatform || {})) {
+        if (Array.isArray(posts) && posts.length > 0) {
+          const hasNonEmptyContent = posts.some(
+            (post) => post.content && post.content.trim().length > 0
+          );
+          if (hasNonEmptyContent) {
+            hasContent = true;
+            targetPlatform = platform;
+            break;
+          }
+        }
+      }
+
+      if (!hasContent) {
+        throw new Error(
+          "Please add content to at least one platform before publishing."
+        );
+      }
+
+      // Get current teamId and platform
       const currentTeamId = currentDraft?.teamId;
 
       // Get the actual platform from the current team's social account
@@ -429,29 +462,28 @@ function TwitterEditorContent() {
         }
       }
 
-      // 2. Build SelectedTeam object
+      // Build SelectedTeam object
       const currentSelectedTeam = currentTeamId
         ? { id: currentTeamId, platform: currentPlatform }
         : null;
-      // 3. Get existing selectedTeams (filter out any with same id as current)
+
+      // Get existing selectedTeams (filter out any with same id as current)
       const prevSelectedTeams = (
         currentDraft?.metadata?.crossPostingSettings?.selectedTeams || []
       ).filter((team) => {
         if (!currentTeamId) return true;
         return team.id !== currentTeamId;
       });
-      // 4. Merge, always include current team if available
+
+      // Merge, always include current team if available
       const mergedSelectedTeams = currentSelectedTeam
-        ? [
-            ...prevSelectedTeams,
-            currentSelectedTeam, // TODO: commented out for now
-          ]
+        ? [...prevSelectedTeams, currentSelectedTeam]
         : prevSelectedTeams;
 
       // Build a valid Content object for publishing
       const contentToPublish: Content = {
         id: currentDraft?.id || "",
-        socialAccountId: currentDraft?.socialAccountId || "", // always string
+        socialAccountId: currentDraft?.socialAccountId || "",
         posts: currentDraft?.posts || {},
         status: "draft",
         tags: currentDraft?.tags || [],
@@ -490,27 +522,26 @@ function TwitterEditorContent() {
 
       // Build mediaContent for all platforms and posts
       const mediaContent: { [postId: string]: string[] } = {};
-      const postsByPlatform = contentToPublish.posts as Record<
-        string,
-        ContentPost[]
-      >;
-      for (const platform of Object.keys(postsByPlatform)) {
-        const posts = postsByPlatform[platform] || [];
+
+      for (const [platform, posts] of Object.entries(postsByPlatform || {})) {
+        if (!Array.isArray(posts)) continue;
+
         for (const post of posts) {
           if (post.media?.mediaIds && post.media.mediaIds.length > 0) {
             try {
               // Fetch all media files for this post
-              // eslint-disable-next-line no-await-in-loop
               const mediaData = await Promise.all(
                 post.media.mediaIds.map(async (mediaId: string) => {
                   const mediaFile = await getMediaFile(mediaId);
                   return mediaFile || "";
                 })
               );
+
               // Filter out empty strings (failed loads)
               const validMediaData = mediaData.filter(
                 (data) => data.length > 0
               );
+
               if (validMediaData.length > 0) {
                 mediaContent[post.id] = validMediaData;
               }
@@ -524,6 +555,7 @@ function TwitterEditorContent() {
           }
         }
       }
+
       if (Object.keys(mediaContent).length > 0) {
         contentToPublish.mediaContent = mediaContent;
       }
@@ -540,7 +572,8 @@ function TwitterEditorContent() {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(
-          errorData.error || "Failed to post to Twitter/X. Please try again."
+          errorData.error ||
+            `Failed to post to ${targetPlatform || "social media"}. Please try again.`
         );
       }
 

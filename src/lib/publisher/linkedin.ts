@@ -11,6 +11,7 @@ import { TokenData } from "../db/schema";
 interface LinkedInMediaAsset {
   media: string; // URN of the uploaded media
   status: "READY" | "PROCESSING" | "FAILED";
+  mediaType?: "image" | "video"; // Add media type
   title?: {
     text: string;
   };
@@ -101,7 +102,10 @@ async function uploadLinkedInMedia(
 
   const uploadRequest = {
     registerUploadRequest: {
-      recipes: ["urn:li:digitalmediaRecipe:feedshare-image"],
+      recipes:
+        mediaType === "video"
+          ? ["urn:li:digitalmediaRecipe:feedshare-video"]
+          : ["urn:li:digitalmediaRecipe:feedshare-image"],
       owner: authorUrn, // Use the actual author URN
       serviceRelationships: [
         {
@@ -206,13 +210,16 @@ async function createLinkedInPost(
   accessToken: string,
   authorUrn: string,
   text: string,
-  mediaAssets?: LinkedInMediaAsset[]
+  mediaAssets?: LinkedInMediaAsset[],
+  mediaType?: "image" | "video"
 ): Promise<any> {
   const url = "https://api.linkedin.com/v2/ugcPosts";
 
-  // LinkedIn only supports single images, not carousels
-  const shareMediaCategory =
-    mediaAssets && mediaAssets.length > 0 ? "IMAGE" : "NONE";
+  // Determine media category based on media type
+  let shareMediaCategory: "NONE" | "IMAGE" | "VIDEO" = "NONE";
+  if (mediaAssets && mediaAssets.length > 0) {
+    shareMediaCategory = mediaType === "video" ? "VIDEO" : "IMAGE";
+  }
 
   const payload: LinkedInPostRequest = {
     author: authorUrn,
@@ -253,6 +260,61 @@ async function createLinkedInPost(
   }
 
   return res.json();
+}
+
+// Helper to poll LinkedIn asset status for video readiness
+async function waitForLinkedInVideoReady(
+  assetUrn: string,
+  accessToken: string,
+  maxAttempts = 20,
+  intervalMs = 3000
+): Promise<void> {
+  const assetId = assetUrn.split(":").pop();
+  const assetUrl = `https://api.linkedin.com/v2/assets/${assetId}`;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch(assetUrl, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "X-Restli-Protocol-Version": "2.0.0",
+        },
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        console.error(`❌ Failed to fetch asset status:`, {
+          status: res.status,
+          body: errText,
+        });
+        throw new Error(`Failed to fetch asset status: ${res.status}`);
+      }
+      const data = await res.json();
+      const status = data.value?.status || data.status;
+      console.log(`🔄 LinkedIn asset status [attempt ${attempt}]:`, status);
+
+      // For videos, we can proceed with READY, PROCESSING, or ALLOWED status
+      // LinkedIn allows posting with these statuses for videos
+      if (
+        status === "READY" ||
+        status === "PROCESSING" ||
+        status === "ALLOWED"
+      ) {
+        console.log(
+          `✅ Video asset is ${status} - proceeding with post creation`
+        );
+        return;
+      }
+
+      // If status is FAILED or other error states, throw error
+      if (status === "FAILED" || status === "REJECTED") {
+        throw new Error(`Video asset processing failed with status: ${status}`);
+      }
+    } catch (err) {
+      console.error("Error polling LinkedIn asset status:", err);
+    }
+    await new Promise((res) => setTimeout(res, intervalMs));
+  }
+  throw new Error("Video asset not ready after polling");
 }
 
 // Main LinkedIn publishing function that works with Content type
@@ -343,27 +405,28 @@ export async function publishLinkedInContent(
                 `🔍 Media data item length: ${mediaDataItem.length} characters`
               );
 
-              // Determine media type from file extension or stored metadata
-              const fileExtension =
-                mediaId.split(".").pop()?.toLowerCase() || "";
-              const isVideo = ["mp4", "mov", "avi", "mkv"].includes(
-                fileExtension
-              );
-              const mediaType = isVideo ? "video" : "image";
-
-              console.log(
-                `🔍 Determined media type: ${mediaType} for file: ${mediaId}`
-              );
-
-              // Clean the media data - remove data URL prefix if present
+              // Always determine media type from data URL prefix
               let cleanMediaData = mediaDataItem;
+              let mediaType: "image" | "video" = "image"; // default
               if (mediaDataItem.startsWith("data:")) {
+                const prefix = mediaDataItem.slice(
+                  5,
+                  mediaDataItem.indexOf(";")
+                );
+                if (prefix.startsWith("video/")) {
+                  mediaType = "video";
+                } else if (prefix.startsWith("image/")) {
+                  mediaType = "image";
+                }
                 const commaIndex = mediaDataItem.indexOf(",");
                 if (commaIndex !== -1) {
                   cleanMediaData = mediaDataItem.substring(commaIndex + 1);
                   console.log(`🔍 Cleaned media data, removed data URL prefix`);
                 }
               }
+              console.log(
+                `🔍 Determined media type: ${mediaType} from data URL prefix for file: ${mediaId}`
+              );
 
               // Upload media to LinkedIn
               console.log(`🔄 Uploading media: ${mediaId} (${mediaType})`);
@@ -375,10 +438,16 @@ export async function publishLinkedInContent(
                 mediaId
               );
               console.log(`✅ Media uploaded successfully: ${assetUrn}`);
+              // If video, poll for readiness
+              if (mediaType === "video") {
+                console.log("⏳ Polling for LinkedIn video asset readiness...");
+                await waitForLinkedInVideoReady(assetUrn, accessToken);
+              }
 
               return {
                 media: assetUrn,
                 status: "READY",
+                mediaType: mediaType, // Store the media type
                 title: post.media?.descriptions?.[mediaId]
                   ? {
                       text: post.media.descriptions[mediaId],
@@ -404,25 +473,40 @@ export async function publishLinkedInContent(
     }
 
     // Create the LinkedIn post
-    const result = await createLinkedInPost(
-      accessToken,
-      authorUrn,
-      post.content,
-      mediaAssets.length > 0 ? mediaAssets : undefined
-    );
-
-    return {
-      success: true,
-      postId: result.id,
-    };
+    try {
+      console.log("🔄 Publishing LinkedIn post...");
+      const detectedMediaType =
+        mediaAssets.length > 0
+          ? mediaAssets[0]?.mediaType || "image"
+          : undefined;
+      console.log("🔍 LinkedIn post payload:", {
+        authorUrn,
+        content: post.content,
+        mediaAssets: mediaAssets.length > 0 ? mediaAssets : undefined,
+        mediaType: detectedMediaType,
+      });
+      const result = await createLinkedInPost(
+        accessToken,
+        authorUrn,
+        post.content,
+        mediaAssets.length > 0 ? mediaAssets : undefined,
+        detectedMediaType
+      );
+      console.log("✅ LinkedIn post published successfully:", result);
+      return {
+        success: true,
+        postId: result.id,
+      };
+    } catch (error) {
+      console.error("❌ LinkedIn post creation failed:", error);
+      throw error instanceof Error
+        ? error
+        : new Error("Unknown LinkedIn publishing error");
+    }
   } catch (error) {
     console.error("LinkedIn publishing error:", error);
-    return {
-      success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Unknown LinkedIn publishing error",
-    };
+    throw error instanceof Error
+      ? error
+      : new Error("Unknown LinkedIn publishing error");
   }
 }

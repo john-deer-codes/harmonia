@@ -109,7 +109,8 @@ export async function refreshTokenIfNeeded(
 
       return accessToken;
     } catch (refreshError) {
-      console.error("Error refreshing Twitter token:", refreshError);
+      console.error("Error refreshing Twitter token:");
+      console.dir(refreshError, { depth: null });
       console.log("⚠️ Using current access token despite refresh failure");
       return userTokens.accessToken;
     }

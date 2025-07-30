@@ -305,7 +305,7 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      console.log("teamMembership", teamMembership);
+      // console.log("teamMembership", teamMembership);
 
       if (!teamMembership) {
         console.log("You don't have access to this team");
