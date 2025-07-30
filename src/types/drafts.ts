@@ -65,6 +65,7 @@ export interface SelectedTeam {
 }
 
 export interface ContentMetadata {
+  replyToTweetId?: string;
   // Scheduling/cross-posting settings
   staggerSettings?: {
     enabled: boolean;

@@ -224,10 +224,10 @@ async function enforcePlatformMediaRules(
   return { valid: true };
 }
 
-export default function PlayGround({
-  draftId,
-  draftType,
-}: UnifiedPostComposerProps) {
+const PlayGround = forwardRef<
+  { getCurrentContent: () => Content },
+  UnifiedPostComposerProps
+>(({ draftId, draftType }, ref) => {
   const {
     name: userName,
     id: userId,
@@ -2313,6 +2313,11 @@ export default function PlayGround({
     videos: number;
   }>({ images: 0, videos: 0 });
 
+  // Expose current content to parent component
+  useImperativeHandle(ref, () => ({
+    getCurrentContent: () => editedContent,
+  }));
+
   // Track TikTok media types when platform or media changes
   useEffect(() => {
     const updateTiktokCounts = async () => {
@@ -2995,4 +3000,6 @@ export default function PlayGround({
         )}
     </div>
   );
-}
+});
+
+export default PlayGround;

@@ -251,14 +251,15 @@ export async function POST(request: NextRequest) {
               teamId: team.id,
               socialAccountId: content.socialAccountId,
             };
-            const { thread, tweets } = await contentToScheduledThread(
-              twitterContent,
-              userTokens
-            );
+            // const { thread, tweets } = await contentToScheduledThread(
+            //   twitterContent,
+            //   userTokens
+            // );
             const publishResult = await publishThread(
-              thread,
-              tweets,
-              mediaContent
+              twitterContent,
+              userTokens,
+              mediaContent,
+              content.metadata?.replyToTweetId || undefined
             );
             result = { success: true, publishResult };
             break;

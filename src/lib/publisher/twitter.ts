@@ -136,127 +136,39 @@ export async function getTwitterClient(
   }
 }
 
-export async function publishTweet(
-  tweet: ScheduledTweet
-): Promise<StandardizedPublishResult> {
-  try {
-    if (!tweet.userTokens) {
-      throw new Error("No user tokens found for tweet");
-    }
-
-    const client = await getTwitterClient(tweet.userTokens);
-    const v2Client = client.v2;
-
-    // Upload media if present
-    let mediaIds: string[] = [];
-    if (tweet.media && tweet.media.mediaIds.length > 0) {
-      mediaIds = await Promise.all(
-        tweet.media.mediaIds.map(async (mediaId) => {
-          // Get media from fileStorage instead of IndexedDB
-          const mediaBuffer = await storage.getFile(tweet.userId, mediaId);
-
-          // Determine media type from file extension or stored metadata
-          const fileExtension = mediaId.split(".").pop()?.toLowerCase() || "";
-          const mimeType = getMimeType(fileExtension);
-
-          // Upload to Twitter using v2 API
-          const mediaResponse = await client.v2.uploadMedia(
-            mediaBuffer as Buffer,
-            {
-              media_type: mimeType as any,
-            }
-          );
-
-          // Add alt text if available
-          if (tweet.media?.descriptions?.[mediaId]) {
-            await client.v2.createMediaMetadata(mediaResponse, {
-              alt_text: { text: tweet.media.descriptions[mediaId] },
-            });
-          }
-
-          return mediaResponse;
-        })
-      );
-    }
-
-    // Prepare tagged users if available
-    const taggedUserIds: string[] = [];
-    if (tweet.media?.mediaIds && tweet.media.taggedUsers) {
-      // Collect all unique user IDs from tagged users across all media
-      for (const mediaId of tweet.media.mediaIds) {
-        if (tweet.media.taggedUsers[mediaId]) {
-          const userIds = tweet.media.taggedUsers[mediaId].map(
-            (user) => user.id
-          );
-          taggedUserIds.push(...userIds);
-        }
-      }
-    }
-
-    // Post tweet
-    const response = await v2Client.tweet(tweet.content, {
-      media:
-        mediaIds.length > 0
-          ? {
-              media_ids: getMediaIdsTuple(mediaIds.slice(0, 4))?.media_ids,
-              tagged_user_ids:
-                taggedUserIds.length > 0 ? taggedUserIds : undefined,
-            }
-          : undefined,
-    });
-
-    // // Log the published tweet
-    // try {
-    //   await publishedContentService.logPublishedTweet(
-    //     tweet.id,
-    //     tweet.userId,
-    //     response.data.id,
-    //     tweet.teamId
-    //   );
-    // } catch (logError) {
-    //   console.error("Error logging published tweet:", logError);
-    //   // Continue with the function even if logging fails
-    // }
-
-    return {
-      success: true,
-      postIds: [response.data.id],
-    };
-  } catch (error) {
-    console.error("Error publishing tweet:", error);
-    return {
-      success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Unknown Twitter publishing error",
-    };
-  }
-}
-
 export async function publishThread(
-  thread: ScheduledThread,
-  tweets: ScheduledTweet[],
-  mediaContent?: { [postId: string]: string[] }
+  content: Content,
+  userTokens: TokenData,
+  mediaContent?: { [postId: string]: string[] },
+  replyToTweetId?: string
 ): Promise<StandardizedPublishResult> {
   try {
-    if (!thread.userTokens) {
+    if (!userTokens) {
       throw new Error("No user tokens found for thread");
     }
 
-    const client = await getTwitterClient(thread.userTokens);
+    const client = await getTwitterClient(userTokens);
     const v2Client = client.v2;
     let previousTweetId: string | undefined;
     const responses = [];
     const publishedTwitterIds: string[] = [];
 
+    // Extract Twitter posts from content and sort by position
+    const twitterPosts = (content.posts.twitter as ContentPost[]).sort(
+      (a, b) => a.position - b.position
+    );
+
     // Post tweets sequentially
-    for (let i = 0; i < tweets.length; i++) {
-      const tweet = tweets[i];
+    for (let i = 0; i < twitterPosts.length; i++) {
+      const tweet = twitterPosts[i];
       try {
         // Upload media if present
         let mediaIds: string[] = [];
-        if (tweet.media && tweet.media.mediaIds.length > 0) {
+        if (
+          tweet.media &&
+          tweet.media.mediaIds &&
+          tweet.media.mediaIds.length > 0
+        ) {
           // Get media data from mediaContent instead of fileStorage
           const mediaData = mediaContent?.[tweet.id] || [];
 
@@ -270,94 +182,96 @@ export async function publishThread(
             // });
 
             mediaIds = await Promise.all(
-              tweet.media.mediaIds.map(async (mediaId, index) => {
-                const mediaDataItem = mediaData[index];
-                if (!mediaDataItem) {
-                  throw new Error(
-                    `No media data found for mediaId: ${mediaId}`
-                  );
-                }
-
-                // console.log(`🔍 Processing media ${index + 1}:`, {
-                //   mediaId,
-                //   dataLength: mediaDataItem.length,
-                //   startsWithData: mediaDataItem.startsWith("data:"),
-                // });
-
-                // Remove data URL prefix if present
-                let cleanMediaData = mediaDataItem;
-                if (mediaDataItem.startsWith("data:")) {
-                  const commaIndex = mediaDataItem.indexOf(",");
-                  if (commaIndex !== -1) {
-                    cleanMediaData = mediaDataItem.substring(commaIndex + 1);
-                    // console.log(
-                    //   `🔍 Cleaned media data, removed data URL prefix`
-                    // );
+              tweet.media.mediaIds.map(
+                async (mediaId: string, index: number) => {
+                  const mediaDataItem = mediaData[index];
+                  if (!mediaDataItem) {
+                    throw new Error(
+                      `No media data found for mediaId: ${mediaId}`
+                    );
                   }
-                }
 
-                // Convert base64 to buffer
-                const mediaBuffer = Buffer.from(cleanMediaData, "base64");
-                // console.log(`🔍 Media buffer created:`, {
-                //   bufferLength: mediaBuffer.length,
-                //   bufferSizeKB: Math.round(mediaBuffer.length / 1024),
-                // });
-
-                // Determine media type from data URL or default to jpeg
-                let mimeType = "image/jpeg";
-                if (mediaDataItem.startsWith("data:")) {
-                  const mimeMatch = mediaDataItem.match(/data:([^;]+);/);
-                  if (mimeMatch) {
-                    mimeType = mimeMatch[1];
-                  }
-                }
-                // console.log(`🔍 Determined MIME type: ${mimeType}`);
-
-                try {
-                  // Upload to Twitter
-                  // console.log(`🔍 Uploading media to Twitter...`);
-                  // console.log(`🔍 Using client:`, {
-                  //   hasClient: !!client,
-                  //   hasV1: !!client.v1,
-                  //   hasV2: !!client.v2,
+                  // console.log(`🔍 Processing media ${index + 1}:`, {
+                  //   mediaId,
+                  //   dataLength: mediaDataItem.length,
+                  //   startsWithData: mediaDataItem.startsWith("data:"),
                   // });
 
-                  // Twitter API v2 media upload using the v2 endpoint
-                  const mediaResponse = await client.v2.uploadMedia(
-                    mediaBuffer as Buffer,
-                    {
-                      media_type: mimeType as any,
+                  // Remove data URL prefix if present
+                  let cleanMediaData = mediaDataItem;
+                  if (mediaDataItem.startsWith("data:")) {
+                    const commaIndex = mediaDataItem.indexOf(",");
+                    if (commaIndex !== -1) {
+                      cleanMediaData = mediaDataItem.substring(commaIndex + 1);
+                      // console.log(
+                      //   `🔍 Cleaned media data, removed data URL prefix`
+                      // );
                     }
-                  );
-                  // console.log(`🔍 Media uploaded successfully:`, {
-                  //   mediaId: mediaResponse,
+                  }
+
+                  // Convert base64 to buffer
+                  const mediaBuffer = Buffer.from(cleanMediaData, "base64");
+                  // console.log(`🔍 Media buffer created:`, {
+                  //   bufferLength: mediaBuffer.length,
+                  //   bufferSizeKB: Math.round(mediaBuffer.length / 1024),
                   // });
 
-                  // Add alt text if available using v2 API
-                  if (tweet.media?.descriptions?.[mediaId]) {
-                    await client.v2.createMediaMetadata(mediaResponse, {
-                      alt_text: { text: tweet.media.descriptions[mediaId] },
-                    });
-                    // console.log(`🔍 Alt text added for media`);
+                  // Determine media type from data URL or default to jpeg
+                  let mimeType = "image/jpeg";
+                  if (mediaDataItem.startsWith("data:")) {
+                    const mimeMatch = mediaDataItem.match(/data:([^;]+);/);
+                    if (mimeMatch) {
+                      mimeType = mimeMatch[1];
+                    }
                   }
+                  // console.log(`🔍 Determined MIME type: ${mimeType}`);
 
-                  return mediaResponse;
-                } catch (uploadError) {
-                  console.error(`🔍 Media upload failed:`, uploadError);
-                  console.dir(uploadError, { depth: null });
+                  try {
+                    // Upload to Twitter
+                    // console.log(`🔍 Uploading media to Twitter...`);
+                    // console.log(`🔍 Using client:`, {
+                    //   hasClient: !!client,
+                    //   hasV1: !!client.v1,
+                    //   hasV2: !!client.v2,
+                    // });
 
-                  // Try to get more details about the error
-                  if (
-                    uploadError &&
-                    typeof uploadError === "object" &&
-                    "data" in uploadError
-                  ) {
-                    console.error(`🔍 Error data:`, uploadError.data);
+                    // Twitter API v2 media upload using the v2 endpoint
+                    const mediaResponse = await client.v2.uploadMedia(
+                      mediaBuffer as Buffer,
+                      {
+                        media_type: mimeType as any,
+                      }
+                    );
+                    // console.log(`🔍 Media uploaded successfully:`, {
+                    //   mediaId: mediaResponse,
+                    // });
+
+                    // Add alt text if available using v2 API
+                    if (tweet.media?.descriptions?.[mediaId]) {
+                      await client.v2.createMediaMetadata(mediaResponse, {
+                        alt_text: { text: tweet.media.descriptions[mediaId] },
+                      });
+                      // console.log(`🔍 Alt text added for media`);
+                    }
+
+                    return mediaResponse;
+                  } catch (uploadError) {
+                    console.error(`🔍 Media upload failed:`, uploadError);
+                    console.dir(uploadError, { depth: null });
+
+                    // Try to get more details about the error
+                    if (
+                      uploadError &&
+                      typeof uploadError === "object" &&
+                      "data" in uploadError
+                    ) {
+                      console.error(`🔍 Error data:`, uploadError.data);
+                    }
+
+                    throw uploadError;
                   }
-
-                  throw uploadError;
                 }
-              })
+              )
             );
           }
         }
@@ -369,7 +283,7 @@ export async function publishThread(
           for (const mediaId of tweet.media.mediaIds) {
             if (tweet.media.taggedUsers[mediaId]) {
               const userIds = tweet.media.taggedUsers[mediaId].map(
-                (user) => user.id
+                (user: any) => user.id
               );
               taggedUserIds.push(...userIds);
             }
@@ -386,6 +300,16 @@ export async function publishThread(
         //   replyToId: previousTweetId,
         // });
 
+        // Determine reply target for this tweet
+        let replyTarget: string | undefined;
+        if (i === 0 && replyToTweetId) {
+          // First tweet in thread - reply to the specified tweet
+          replyTarget = replyToTweetId;
+        } else if (i > 0 && previousTweetId) {
+          // Subsequent tweets in thread - reply to the previous tweet
+          replyTarget = previousTweetId;
+        }
+
         // Post tweet
         const response = await v2Client.tweet(tweet.content, {
           media:
@@ -396,9 +320,9 @@ export async function publishThread(
                     taggedUserIds.length > 0 ? taggedUserIds : undefined,
                 }
               : undefined,
-          reply: previousTweetId
+          reply: replyTarget
             ? {
-                in_reply_to_tweet_id: previousTweetId,
+                in_reply_to_tweet_id: replyTarget,
               }
             : undefined,
         });
@@ -485,52 +409,5 @@ function getMimeType(extension: string): string {
       return "video/quicktime";
     default:
       return "application/octet-stream";
-  }
-}
-
-// Publish a single post from a staggered thread
-export async function publishSinglePost(
-  postContent: string,
-  socialAccount: any,
-  replyToTweetId?: string,
-  mediaIds: string[] = []
-): Promise<StandardizedPublishResult> {
-  try {
-    const userTokens = {
-      userId: socialAccount.userId,
-      accessToken: socialAccount.accessToken,
-      refreshToken: socialAccount.refreshToken,
-      expiresAt: socialAccount.expiresAt,
-    };
-
-    const client = await getTwitterClient(userTokens);
-    const v2Client = client.v2;
-
-    // Post single tweet/post
-    const response = await v2Client.tweet(postContent, {
-      reply: replyToTweetId
-        ? { in_reply_to_tweet_id: replyToTweetId }
-        : undefined,
-      media:
-        mediaIds.length > 0
-          ? {
-              media_ids: getMediaIdsTuple(mediaIds.slice(0, 4))?.media_ids,
-            }
-          : undefined,
-    });
-
-    return {
-      success: true,
-      postIds: [response.data.id],
-    };
-  } catch (error) {
-    console.error("Error publishing single post:", error);
-    return {
-      success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Unknown Twitter publishing error",
-    };
   }
 }

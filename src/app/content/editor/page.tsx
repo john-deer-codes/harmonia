@@ -93,7 +93,7 @@ import PlatformDropdown from "./PlatformDropdown";
 
 function TwitterEditorContent() {
   // Fix: Move useRef to the top, before any early returns or conditionals
-  const playGroundRef = useRef<any>(null);
+  const playGroundRef = useRef<{ getCurrentContent: () => Content }>(null);
   const {
     editorState,
     isMetadataTabVisible,
@@ -411,6 +411,9 @@ function TwitterEditorContent() {
     setPublishingError(null);
 
     try {
+      // Get the latest content from the Main component
+      const latestContent = playGroundRef.current?.getCurrentContent();
+
       // First, save the current content to ensure we have the latest version
       // Exclude mediaContent as it should only be attached during publishing
       if (currentDraft) {
@@ -419,7 +422,9 @@ function TwitterEditorContent() {
       }
 
       // Validate that at least one platform has non-empty content
-      const postsByPlatform = currentDraft?.posts as Record<
+      // Use the latest content from the Main component if available, otherwise fall back to currentDraft
+      const contentToValidate = latestContent || currentDraft;
+      const postsByPlatform = contentToValidate?.posts as Record<
         string,
         ContentPost[]
       >;
@@ -447,7 +452,7 @@ function TwitterEditorContent() {
       }
 
       // Get current teamId and platform
-      const currentTeamId = currentDraft?.teamId;
+      const currentTeamId = contentToValidate?.teamId;
 
       // Get the actual platform from the current team's social account
       let currentPlatform: PlatformKey = "twitter"; // fallback
@@ -469,7 +474,7 @@ function TwitterEditorContent() {
 
       // Get existing selectedTeams (filter out any with same id as current)
       const prevSelectedTeams = (
-        currentDraft?.metadata?.crossPostingSettings?.selectedTeams || []
+        contentToValidate?.metadata?.crossPostingSettings?.selectedTeams || []
       ).filter((team) => {
         if (!currentTeamId) return true;
         return team.id !== currentTeamId;
@@ -482,29 +487,29 @@ function TwitterEditorContent() {
 
       // Build a valid Content object for publishing
       const contentToPublish: Content = {
-        id: currentDraft?.id || "",
-        socialAccountId: currentDraft?.socialAccountId || "",
-        posts: currentDraft?.posts || {},
+        id: contentToValidate?.id || "",
+        socialAccountId: contentToValidate?.socialAccountId || "",
+        posts: contentToValidate?.posts || {},
         status: "draft",
-        tags: currentDraft?.tags || [],
-        requiresApproval: currentDraft?.requiresApproval ?? false,
-        createdAt: currentDraft?.createdAt || new Date(),
+        tags: contentToValidate?.tags || [],
+        requiresApproval: contentToValidate?.requiresApproval ?? false,
+        createdAt: contentToValidate?.createdAt || new Date(),
         updatedAt: new Date(),
-        groupId: currentDraft?.groupId,
-        slotId: currentDraft?.slotId,
-        teamSlotId: currentDraft?.teamSlotId,
-        campaignId: currentDraft?.campaignId,
-        teamId: currentDraft?.teamId,
-        scheduledFor: currentDraft?.scheduledFor,
-        scheduledAt: currentDraft?.scheduledAt,
-        checklist: currentDraft?.checklist,
+        groupId: contentToValidate?.groupId,
+        slotId: contentToValidate?.slotId,
+        teamSlotId: contentToValidate?.teamSlotId,
+        campaignId: contentToValidate?.campaignId,
+        teamId: contentToValidate?.teamId,
+        scheduledFor: contentToValidate?.scheduledFor,
+        scheduledAt: contentToValidate?.scheduledAt,
+        checklist: contentToValidate?.checklist,
         metadata: {
-          ...currentDraft?.metadata,
-          title: currentDraft?.metadata?.title || "",
-          createdAt: currentDraft?.metadata?.createdAt || new Date(),
-          lastEdited: currentDraft?.metadata?.lastEdited || new Date(),
-          tags: currentDraft?.metadata?.tags || [],
-          stats: currentDraft?.metadata?.stats || {
+          ...contentToValidate?.metadata,
+          title: contentToValidate?.metadata?.title || "",
+          createdAt: contentToValidate?.metadata?.createdAt || new Date(),
+          lastEdited: contentToValidate?.metadata?.lastEdited || new Date(),
+          tags: contentToValidate?.metadata?.tags || [],
+          stats: contentToValidate?.metadata?.stats || {
             wordCount: 0,
             characterCount: 0,
             readingTime: "",
@@ -512,12 +517,13 @@ function TwitterEditorContent() {
           },
           crossPostingSettings: {
             enabled:
-              currentDraft?.metadata?.crossPostingSettings?.enabled ?? false,
+              contentToValidate?.metadata?.crossPostingSettings?.enabled ??
+              false,
             selectedTeams: mergedSelectedTeams,
           },
         },
         mediaContent: undefined,
-        lastSaved: currentDraft?.lastSaved,
+        lastSaved: contentToValidate?.lastSaved,
       };
 
       // Build mediaContent for all platforms and posts
