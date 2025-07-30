@@ -12,6 +12,12 @@ import {
 import { prismaDb } from "@/lib/db/prisma_service";
 import { ContentProvider } from "@/types/drafts";
 import { TokenData } from "@/lib/db/schema";
+import {
+  logTwitterPublish,
+  logLinkedInPublish,
+  logTikTokPublish,
+  logPublishingError,
+} from "@/types/publishing";
 
 // --- Helper Functions ---
 function getUserTokens(
@@ -251,16 +257,14 @@ export async function POST(request: NextRequest) {
               teamId: team.id,
               socialAccountId: content.socialAccountId,
             };
-            // const { thread, tweets } = await contentToScheduledThread(
-            //   twitterContent,
-            //   userTokens
-            // );
             const publishResult = await publishThread(
               twitterContent,
               userTokens,
               mediaContent,
               content.metadata?.replyToTweetId || undefined
             );
+            // Mark as published
+            await logTwitterPublish(twitterContent, team, publishResult);
             result = { success: true, publishResult };
             break;
           }
@@ -277,15 +281,14 @@ export async function POST(request: NextRequest) {
               teamId: team.id,
               socialAccountId: content.socialAccountId,
             };
-            console.log("🔍 Route LinkedIn call:", {
-              hasMediaContent: !!mediaContent,
-              mediaContentKeys: mediaContent ? Object.keys(mediaContent) : [],
-            });
-            result = await publishLinkedInContent(
+            const publishResult = await publishLinkedInContent(
               linkedInContent,
               userTokens,
               mediaContent
             );
+            // Mark as published
+            await logLinkedInPublish(linkedInContent, team, publishResult);
+            result = { success: true, publishResult };
             break;
           }
           case "tiktok": {
@@ -301,11 +304,14 @@ export async function POST(request: NextRequest) {
               teamId: team.id,
               socialAccountId: content.socialAccountId,
             };
-            result = await publishTikTokContent(
+            const publishResult = await publishTikTokContent(
               tiktokContent,
               userTokens,
               mediaContent
             );
+            // Mark as published
+            await logTikTokPublish(tiktokContent, team, publishResult);
+            result = { success: true, publishResult };
             break;
           }
           default: {
@@ -313,6 +319,8 @@ export async function POST(request: NextRequest) {
           }
         }
       } catch (err: any) {
+        // Log publishing error
+        await logPublishingError(content, team, err);
         throw {
           success: false,
           error: err instanceof Error ? err.message : String(err),
