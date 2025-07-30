@@ -1,5 +1,5 @@
 // New file: /lib/db/services/published_content.ts
-import { PrismaClient } from "@prisma/client";
+import { DraftStatus, PrismaClient } from "@prisma/client";
 import { nanoid } from "nanoid";
 import {
   PlatformPostId,
@@ -29,15 +29,7 @@ export class PrismaPublishedContentService {
     draftId: string,
     teamId: string,
     data: {
-      status?:
-        | "draft"
-        | "pending_approval"
-        | "approved"
-        | "rejected"
-        | "scheduled"
-        | "published"
-        | "published_failed"
-        | "deleted";
+      status?: DraftStatus;
       requiresApproval?: boolean;
       metadata?: any;
       scheduledFor?: Date | null;

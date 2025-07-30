@@ -1,5 +1,7 @@
 // src/types/publishing.ts - Publishing-related TypeScript interfaces
 
+import { Content, SelectedTeam } from "./drafts";
+
 export interface PlatformPostId {
   postId: string; // Platform-specific post ID
   publishedAt: Date; // When it was published on this platform
@@ -50,6 +52,13 @@ export interface PublishingResult {
   errors: PublishError[];
   metadata: PublishingMetadata;
   publishedAt: Date;
+}
+
+// Standardized publishing result interface for all platforms
+export interface StandardizedPublishResult {
+  success: boolean;
+  postIds?: string[]; // Array of post IDs (Twitter can be a thread, others use first index)
+  error?: string;
 }
 
 export interface PublishingOptions {

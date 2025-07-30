@@ -8,12 +8,13 @@ import {
   StaggeredPostService,
   StaggeredPostWithDraft,
 } from "./staggered_posts_service";
-import { publishSinglePost, publishThread } from "../../publisher/twitter";
+import { publishThread } from "../../publisher/twitter";
 import {
   ContentMetadata,
   ContentPost,
   ContentProvider,
 } from "../../../types/drafts";
+import { any } from "zod";
 
 // Configuration for scheduling priorities and limits
 export interface SchedulingConfig {
@@ -224,10 +225,12 @@ export class MasterSchedulingService {
 
             // TODO: Add support for other providers
             // TODO: need to include whole content and media
-            const response = await publishSinglePost(
-              firstPost.content,
-              postingSocialAccount
-            );
+
+            const response: any = {};
+            // const response = await publishSinglePost(
+            //   firstPost.content,
+            //   postingSocialAccount
+            // );
             firstPostPlatformId = response.data.id;
           }
 
@@ -616,11 +619,12 @@ export class MasterSchedulingService {
         );
 
         // Publish the individual post
-        const response = await publishSinglePost(
-          postContent,
-          postingSocialAccount,
-          replyToPostId || undefined
-        );
+        const response: any = {};
+        // const response = await publishSinglePost(
+        //   postContent,
+        //   postingSocialAccount,
+        //   replyToPostId || undefined
+        // );
 
         // Update staggered post with success
         await this.staggeredPostService.updateStaggeredPostStatus(
@@ -682,7 +686,6 @@ export class MasterSchedulingService {
     return results;
   }
 
- 
   /**
    * Get comprehensive scheduling statistics
    */
