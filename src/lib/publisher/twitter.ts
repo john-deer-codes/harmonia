@@ -11,6 +11,7 @@ import {
 import { Content, ContentPost } from "@/types/drafts";
 import { prismaDb } from "../db/prisma_service";
 import { storage } from "../storage/fileStorage";
+import { StandardizedPublishResult } from "@/types/publishing";
 
 /**
  * Converts a Content object and user/account info into an array of ScheduledTweet and a ScheduledThread.
@@ -135,7 +136,9 @@ export async function getTwitterClient(
   }
 }
 
-export async function publishTweet(tweet: ScheduledTweet) {
+export async function publishTweet(
+  tweet: ScheduledTweet
+): Promise<StandardizedPublishResult> {
   try {
     if (!tweet.userTokens) {
       throw new Error("No user tokens found for tweet");
@@ -215,10 +218,19 @@ export async function publishTweet(tweet: ScheduledTweet) {
     //   // Continue with the function even if logging fails
     // }
 
-    return response;
+    return {
+      success: true,
+      postIds: [response.data.id],
+    };
   } catch (error) {
     console.error("Error publishing tweet:", error);
-    throw error;
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Unknown Twitter publishing error",
+    };
   }
 }
 
@@ -226,7 +238,7 @@ export async function publishThread(
   thread: ScheduledThread,
   tweets: ScheduledTweet[],
   mediaContent?: { [postId: string]: string[] }
-) {
+): Promise<StandardizedPublishResult> {
   try {
     if (!thread.userTokens) {
       throw new Error("No user tokens found for thread");
@@ -439,10 +451,19 @@ export async function publishThread(
     //   // Continue with the function even if logging fails
     // }
 
-    return responses;
+    return {
+      success: true,
+      postIds: publishedTwitterIds,
+    };
   } catch (error) {
     console.error("Error publishing thread:", error);
-    throw error;
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Unknown Twitter publishing error",
+    };
   }
 }
 
@@ -473,7 +494,7 @@ export async function publishSinglePost(
   socialAccount: any,
   replyToTweetId?: string,
   mediaIds: string[] = []
-): Promise<any> {
+): Promise<StandardizedPublishResult> {
   try {
     const userTokens = {
       userId: socialAccount.userId,
@@ -498,9 +519,18 @@ export async function publishSinglePost(
           : undefined,
     });
 
-    return response;
+    return {
+      success: true,
+      postIds: [response.data.id],
+    };
   } catch (error) {
     console.error("Error publishing single post:", error);
-    throw error;
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Unknown Twitter publishing error",
+    };
   }
 }

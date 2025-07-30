@@ -7,6 +7,7 @@ import {
   LINKEDIN_VIDEO_DURATION_LIMIT,
 } from "@/types/drafts";
 import { TokenData } from "../db/schema";
+import { StandardizedPublishResult } from "@/types/publishing";
 
 interface LinkedInMediaAsset {
   media: string; // URN of the uploaded media
@@ -322,7 +323,7 @@ export async function publishLinkedInContent(
   content: Content,
   userTokens: TokenData,
   mediaContent?: { [postId: string]: string[] }
-): Promise<{ success: boolean; postId?: string; error?: string }> {
+): Promise<StandardizedPublishResult> {
   try {
     // Get LinkedIn posts from the content
     const linkedInPosts = content.posts.linkedIn || [];
@@ -495,7 +496,7 @@ export async function publishLinkedInContent(
       console.log("✅ LinkedIn post published successfully:", result);
       return {
         success: true,
-        postId: result.id,
+        postIds: [result.id],
       };
     } catch (error) {
       console.error("❌ LinkedIn post creation failed:", error);
@@ -505,8 +506,12 @@ export async function publishLinkedInContent(
     }
   } catch (error) {
     console.error("LinkedIn publishing error:", error);
-    throw error instanceof Error
-      ? error
-      : new Error("Unknown LinkedIn publishing error");
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Unknown LinkedIn publishing error",
+    };
   }
 }

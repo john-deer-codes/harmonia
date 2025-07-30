@@ -9,6 +9,7 @@ import {
   TIKTOK_IMAGE_LIMIT,
   isValidTiktokMedia,
 } from "@/types/drafts";
+import { StandardizedPublishResult } from "@/types/publishing";
 
 // Helper function to check if TikTok account has required scopes
 export async function checkTikTokScopes(
@@ -484,13 +485,13 @@ function calculateChunkingParams(videoSize: number): {
  * Publishes a TikTok post using the unified Content type.
  * Supports both video posts and image carousel posts.
  * @param content The Content object (from drafts.ts)
- * @returns { success: boolean; postId?: string; error?: string }
+ * @returns StandardizedPublishResult
  */
 export async function publishTikTokContent(
   content: Content,
   userTokens: TokenData,
   mediaContent?: { [postId: string]: string[] }
-): Promise<{ success: boolean; postId?: string; error?: string }> {
+): Promise<StandardizedPublishResult> {
   try {
     // 1. Extract TikTok post
     const tiktokPosts = content.posts.tiktok || [];
@@ -703,7 +704,7 @@ export async function publishTikTokContent(
 
       return {
         success: true,
-        postId: publishId,
+        postIds: [publishId],
       };
     } else if (images.length > 0 && images.length <= TIKTOK_IMAGE_LIMIT) {
       // Photo post using Pull from URL method
@@ -794,7 +795,7 @@ export async function publishTikTokContent(
 
       return {
         success: true,
-        postId: publishId,
+        postIds: [publishId],
       };
     } else {
       throw new Error("Invalid TikTok media configuration");
