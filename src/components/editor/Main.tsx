@@ -2347,19 +2347,28 @@ const PlayGround = forwardRef<
 
   // ================== Render ==================
 
-  // Helper: Sync/collapse all Twitter posts into one for the current platform (including media)
-  const syncFromTwitterToCurrentPlatform = () => {
-    const twitterPosts =
-      (editedContent.posts as Record<string, ContentPost[]>)["twitter"] || [];
-    if (twitterPosts.length === 0) return;
+  // Helper: Dynamic sync from current team's platform to the current platform only
+  const syncFromCurrentTeamPlatformToCurrent = () => {
+    // Get the current team's platform
+    const currentTeamPlatform = getCurrentTeamProvider();
+
+    // Get posts from the current team's platform
+    const sourcePosts =
+      (editedContent.posts as Record<string, ContentPost[]>)[
+        currentTeamPlatform
+      ] || [];
+    if (sourcePosts.length === 0) {
+      toast.error(`No content found in ${currentTeamPlatform} to sync`);
+      return;
+    }
 
     // Combine content
-    const combinedContent = twitterPosts.map((p) => p.content).join("\n\n");
+    const combinedContent = sourcePosts.map((p) => p.content).join("\n\n");
 
     // Merge all media fields (this creates shared references)
-    const allMediaIds = twitterPosts.flatMap((p) => p.media?.mediaIds || []);
-    const allUrls = twitterPosts.flatMap((p) => p.media?.urls || []);
-    const allDescriptions = twitterPosts.reduce(
+    const allMediaIds = sourcePosts.flatMap((p) => p.media?.mediaIds || []);
+    const allUrls = sourcePosts.flatMap((p) => p.media?.urls || []);
+    const allDescriptions = sourcePosts.reduce(
       (acc, p) => {
         if (p.media?.descriptions) {
           Object.entries(p.media.descriptions).forEach(([mediaId, desc]) => {
@@ -2370,7 +2379,7 @@ const PlayGround = forwardRef<
       },
       {} as { [mediaId: string]: string }
     );
-    const allTaggedUsers = twitterPosts.reduce(
+    const allTaggedUsers = sourcePosts.reduce(
       (acc, p) => {
         if (p.media?.taggedUsers) {
           Object.entries(p.media.taggedUsers).forEach(([mediaId, users]) => {
@@ -2399,13 +2408,16 @@ const PlayGround = forwardRef<
           }
         : undefined;
 
+    // Sync only to the current platform (where the button was pressed)
+    const targetPlatform = currentPlatform;
+
     const newContent: Content = {
       ...editedContent,
       posts: {
         ...editedContent.posts,
-        [currentPlatform]: [
+        [targetPlatform]: [
           {
-            id: `${currentPlatform}-${twitterPosts[0]?.id || "sync"}`,
+            id: `${targetPlatform}-${sourcePosts[0]?.id || "sync"}`,
             content: combinedContent,
             media: mergedMedia,
             position: 0,
@@ -2414,14 +2426,14 @@ const PlayGround = forwardRef<
       },
     };
 
-    // Set for current platform (this creates shared media references)
+    // Set for the target platform only
     setEditedContent((prev) => ({
       ...prev,
       posts: {
         ...prev.posts,
-        [currentPlatform]: [
+        [targetPlatform]: [
           {
-            id: `${currentPlatform}-${twitterPosts[0]?.id || "sync"}`,
+            id: `${targetPlatform}-${sourcePosts[0]?.id || "sync"}`,
             content: combinedContent,
             media: mergedMedia,
             position: 0,
@@ -2438,7 +2450,11 @@ const PlayGround = forwardRef<
     }));
 
     console.log(
-      `[Sync] Synced ${allMediaIds.length} media files from Twitter to ${currentPlatform}`
+      `[Sync] Synced ${allMediaIds.length} media files from ${currentTeamPlatform} to ${targetPlatform}`
+    );
+
+    toast.success(
+      `Content synced from ${currentTeamPlatform} to ${targetPlatform}`
     );
   };
 
@@ -2459,14 +2475,14 @@ const PlayGround = forwardRef<
 
         {/* Controls based on active tab */}
         <TooltipProvider>
-          {/* Sync with Twitter/X button (only if not on twitter) */}
-          {currentPlatform !== "twitter" && (
+          {/* Dynamic sync button (only if not on current team's platform) */}
+          {currentPlatform !== getCurrentTeamProvider() && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
-                  onClick={syncFromTwitterToCurrentPlatform}
+                  onClick={syncFromCurrentTeamPlatformToCurrent}
                   className="p-2 hover:bg-gray-800 rounded-full transition-colors duration-200"
-                  aria-label="Sync with Twitter/X"
+                  aria-label={`Sync from ${getCurrentTeamProvider()} to ${currentPlatform}`}
                   type="button"
                 >
                   <RefreshCw
@@ -2475,7 +2491,9 @@ const PlayGround = forwardRef<
                   />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="bottom">Sync with Twitter/X</TooltipContent>
+              <TooltipContent side="bottom">
+                Sync from {getCurrentTeamProvider()} to {currentPlatform}
+              </TooltipContent>
             </Tooltip>
           )}
           {/* Close editor button */}
