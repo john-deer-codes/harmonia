@@ -12,12 +12,8 @@ import {
 import { prismaDb } from "@/lib/db/prisma_service";
 import { ContentProvider } from "@/types/drafts";
 import { TokenData } from "@/lib/db/schema";
-import {
-  logTwitterPublish,
-  logLinkedInPublish,
-  logTikTokPublish,
-  logPublishingError,
-} from "@/types/publishing";
+import { logTwitterPublish, logLinkedInPublish, logTikTokPublish, logPublishingError } from "@/lib/publishing-utils";
+
 
 // --- Helper Functions ---
 function getUserTokens(
