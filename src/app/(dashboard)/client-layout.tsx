@@ -35,12 +35,12 @@ function ApplicationContainer({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-black text-white">
+    <div className="flex h-screen overflow-hidden bg-background text-foreground">
       {/* Mobile Sidebar - When Open */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div
-            className="fixed inset-0 bg-black bg-opacity-75 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-background bg-opacity-75 backdrop-blur-sm transition-opacity"
             onClick={() => setSidebarOpen(false)}
           />
           <div className="fixed inset-y-0 left-0 flex flex-col z-40 w-64 overflow-y-auto">
@@ -67,7 +67,7 @@ function ApplicationContainer({ children }: { children: React.ReactNode }) {
 
         {/* Main Content with its own scrolling */}
         <main
-          className={`flex-1 overflow-y-auto ${darkMode ? "bg-black text-white" : "bg-white text-black"}`}
+          className="flex-1 overflow-y-auto bg-background text-foreground"
         >
           {children}
         </main>

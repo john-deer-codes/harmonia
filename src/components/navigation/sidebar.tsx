@@ -78,7 +78,7 @@ interface SidebarProps {
 
 // Simple tooltip component
 const TooltipContent = ({ text }: { text: string }) => (
-  <div className="fixed py-1 px-2 bg-neutral-800 text-white text-sm rounded whitespace-nowrap shadow-md z-[9999] pointer-events-none">
+  <div className="fixed py-1 px-2 bg-popover text-popover-foreground text-sm rounded whitespace-nowrap shadow-md z-[9999] pointer-events-none">
     {text}
   </div>
 );
@@ -163,15 +163,9 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
         href={href}
         ref={itemRef}
         className={cn(
-          "flex items-center gap-3 rounded-lg px-4 py-2 transition-colors relative group",
-          isActive
-            ? darkMode
-              ? "bg-blue-500/20 text-blue-400 border-l-2 border-blue-500"
-              : "bg-blue-100 text-blue-600 border-l-2 border-blue-500"
-            : darkMode
-              ? "text-neutral-300 hover:bg-neutral-900 hover:text-white"
-              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
-          collapsed ? "justify-center " : ""
+          "nav-item",
+          isActive ? "active" : "",
+          collapsed ? "justify-center" : ""
         )}
         onClick={() => {
           // Close sidebar on mobile when an item is clicked
@@ -183,19 +177,14 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
         onMouseLeave={() => setIsHovering(false)}
       >
         <div className={cn("flex", collapsed ? "justify-center w-10 " : "")}>
-          <Icon className={cn("h-5 w-5", isActive ? "text-blue-400" : "")} />
+          <Icon className="h-5 w-5" />
         </div>
         {!collapsed && <span>{title}</span>}
 
         {/* Tooltip for collapsed state */}
         {collapsed && isHovering && itemRef.current && (
           <div
-            className={cn(
-              "fixed py-1 px-2 text-sm rounded whitespace-nowrap shadow-md z-[9999] pointer-events-none",
-              darkMode
-                ? "bg-neutral-800 text-white"
-                : "bg-gray-200 text-gray-900"
-            )}
+            className="fixed py-1 px-2 bg-popover text-popover-foreground text-sm rounded whitespace-nowrap shadow-md z-[9999] pointer-events-none"
             style={tooltipStyle}
           >
             {title}
@@ -211,7 +200,7 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
       const rect = element.getBoundingClientRect();
       const tooltip = document.createElement("div");
       tooltip.className =
-        "fixed py-1 px-2 bg-neutral-800 text-white text-sm rounded whitespace-nowrap shadow-md z-[9999] pointer-events-none";
+        "fixed py-1 px-2 bg-popover text-popover-foreground text-sm rounded whitespace-nowrap shadow-md z-[9999] pointer-events-none";
       tooltip.style.left = `${rect.right + 8}px`;
       tooltip.style.top = `${rect.top + rect.height / 2 - 12}px`;
       tooltip.innerText = text;
@@ -232,11 +221,8 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
   return (
     <div
       className={cn(
-        "flex min-h-screen flex-col p-4 transition-all duration-300",
+        "flex min-h-screen flex-col p-4 transition-all duration-300 bg-background text-foreground border-r border-border",
         collapsed ? "w-16" : "w-64",
-        darkMode
-          ? "bg-black text-white border-r border-neutral-800"
-          : "bg-white text-gray-900 border-r border-gray-200",
         className
       )}
     >
@@ -255,12 +241,7 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
               width={8}
               height={8}
             />
-            <span
-              className={cn(
-                "font-semibold",
-                darkMode ? "text-white" : "text-gray-900"
-              )}
-            >
+            <span className="font-semibold text-foreground">
               Harmonia
             </span>
           </Link>
@@ -282,7 +263,7 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
         {onClose && !collapsed && (
           <button
             onClick={onClose}
-            className="lg:hidden rounded-full p-1 text-neutral-400 hover:bg-neutral-800 hover:text-white"
+            className="lg:hidden rounded-full p-1 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
             aria-label="Close sidebar"
           >
             <X className="h-5 w-5" />
@@ -293,7 +274,7 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
       {/* Toggle button - visible only on lg screens */}
       <button
         onClick={toggleSidebar}
-        className="hidden lg:flex absolute -right-3 top-10 h-6 w-6 bg-blue-500 rounded-full text-white items-center justify-center shadow-md hover:bg-blue-600 transition-colors z-10 group"
+        className="hidden lg:flex absolute -right-3 top-10 h-6 w-6 bg-primary rounded-full text-primary-foreground items-center justify-center shadow-md hover:bg-primary/90 transition-colors z-10 group"
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
       >
         {collapsed ? (
@@ -304,7 +285,7 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
       </button>
 
       <div className="mb-6 px-3">
-        <div className="h-px w-full bg-neutral-800" />
+        <div className="divider" />
       </div>
 
       <nav className="space-y-1">
@@ -327,13 +308,8 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
           className={cn(
             "flex items-center gap-2 rounded-full outline-0 transition-colors duration-200 border",
             collapsed ? "px-2 py-2" : "px-4 py-2",
-            darkMode
-              ? "border-blue-500 bg-transparent text-blue-400 hover:bg-blue-500 hover:text-white"
-              : "border-blue-500 bg-transparent text-blue-600 hover:bg-blue-100 hover:text-blue-900",
-            pathname === "/team" &&
-              (darkMode
-                ? "bg-blue-500 text-white"
-                : "bg-blue-100 text-blue-900")
+            "border-primary bg-transparent text-primary hover:bg-primary hover:text-primary-foreground",
+            pathname === "/team" && "bg-primary text-primary-foreground"
           )}
           onClick={() => {
             if (onClose && window.innerWidth < 1024) {
@@ -367,7 +343,7 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
 
       <div className="mt-auto space-y-1">
         <div className="mb-4 px-3">
-          <div className="h-px w-full bg-neutral-800" />
+          <div className="divider" />
         </div>
 
         {bottomNavigationItems.map((item) => (
@@ -383,16 +359,12 @@ const Sidebar = ({ className, onClose, onCollapseChange }: SidebarProps) => {
           <button
             onClick={() => setShowLogoutModal(true)}
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 transition-colors w-full",
-              darkMode
-                ? "text-neutral-300 hover:bg-neutral-900 hover:text-white"
-                : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
-              collapsed && "justify-center",
-              collapsed ? "justify-center " : ""
+              "flex items-center gap-3 rounded-lg px-3 py-2 transition-colors w-full text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+              collapsed && "justify-center"
             )}
           >
             <div className="">
-              <LogOut className="h-5 w-5 text-neutral-400" />
+              <LogOut className="h-5 w-5" />
             </div>
             {!collapsed && <span>Logout</span>}
           </button>

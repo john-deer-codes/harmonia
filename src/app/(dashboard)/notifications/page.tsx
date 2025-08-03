@@ -326,21 +326,21 @@ const NotificationsPage = () => {
   ].filter(Boolean).length;
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
-      <div className="border-b border-neutral-800 bg-black/80 backdrop-blur-sm sticky top-0 z-10">
+      <div className="border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <button
                 onClick={() => router.back()}
-                className="p-2 text-neutral-400 hover:text-blue-400 hover:bg-neutral-900 rounded-full transition-colors"
+                className="p-2 text-muted-foreground hover:text-blue-400 hover:bg-card rounded-full transition-colors"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
 
               <div>
-                <h1 className="text-2xl font-bold text-white">Notifications</h1>
+                <h1 className="text-2xl font-bold text-foreground">Notifications</h1>
                 <div className="flex items-center gap-3 mt-1">
                   {count > 0 && (
                     <span className="text-sm text-blue-400 font-medium">
@@ -353,7 +353,7 @@ const NotificationsPage = () => {
                     </span>
                   )}
                   {activeFilterCount > 0 && (
-                    <span className="text-xs text-neutral-400">
+                    <span className="text-xs text-muted-foreground">
                       {activeFilterCount} filter
                       {activeFilterCount !== 1 ? "s" : ""} active
                     </span>
@@ -370,7 +370,7 @@ const NotificationsPage = () => {
                   "p-2 rounded-full transition-colors",
                   statsOpen
                     ? "text-blue-400 bg-blue-900/20"
-                    : "text-neutral-400 hover:text-blue-400 hover:bg-neutral-900"
+                    : "text-muted-foreground hover:text-blue-400 hover:bg-card"
                 )}
               >
                 <BarChart3 className="h-5 w-5" />
@@ -382,7 +382,7 @@ const NotificationsPage = () => {
                   "p-2 rounded-full transition-colors relative",
                   filtersOpen
                     ? "text-blue-400 bg-blue-900/20"
-                    : "text-neutral-400 hover:text-blue-400 hover:bg-neutral-900"
+                    : "text-muted-foreground hover:text-blue-400 hover:bg-card"
                 )}
               >
                 <Filter className="h-5 w-5" />
@@ -394,7 +394,7 @@ const NotificationsPage = () => {
               <button
                 onClick={refresh}
                 disabled={loading}
-                className="p-2 text-neutral-400 hover:text-blue-400 hover:bg-neutral-900 rounded-full transition-colors"
+                className="p-2 text-muted-foreground hover:text-blue-400 hover:bg-card rounded-full transition-colors"
               >
                 <RefreshCw
                   className={cn("h-5 w-5", loading && "animate-spin")}
@@ -403,7 +403,7 @@ const NotificationsPage = () => {
 
               <button
                 onClick={() => router.push("/settings#notifications")}
-                className="p-2 text-neutral-400 hover:text-blue-400 hover:bg-neutral-900 rounded-full transition-colors"
+                className="p-2 text-muted-foreground hover:text-blue-400 hover:bg-card rounded-full transition-colors"
               >
                 <Settings className="h-5 w-5" />
               </button>
@@ -419,39 +419,39 @@ const NotificationsPage = () => {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="border-b border-neutral-800 bg-neutral-900/50"
+            className="border-b border-border bg-card/50"
           >
             <div className="max-w-6xl mx-auto px-4 py-4">
               <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                <div className="bg-black/50 border border-neutral-800 rounded-xl p-3 text-center">
+                <div className="bg-background/50 border border-border rounded-xl p-3 text-center">
                   <div className="text-xl font-bold text-blue-400">
                     {stats.total}
                   </div>
-                  <div className="text-xs text-neutral-400">Total</div>
+                  <div className="text-xs text-muted-foreground">Total</div>
                 </div>
-                <div className="bg-black/50 border border-neutral-800 rounded-xl p-3 text-center">
+                <div className="bg-background/50 border border-border rounded-xl p-3 text-center">
                   <div className="text-xl font-bold text-green-400">
                     {stats.unread}
                   </div>
-                  <div className="text-xs text-neutral-400">Unread</div>
+                  <div className="text-xs text-muted-foreground">Unread</div>
                 </div>
-                <div className="bg-black/50 border border-neutral-800 rounded-xl p-3 text-center">
+                <div className="bg-background/50 border border-border rounded-xl p-3 text-center">
                   <div className="text-xl font-bold text-orange-400">
                     {stats.important}
                   </div>
-                  <div className="text-xs text-neutral-400">Important</div>
+                  <div className="text-xs text-muted-foreground">Important</div>
                 </div>
-                <div className="bg-black/50 border border-neutral-800 rounded-xl p-3 text-center">
+                <div className="bg-background/50 border border-border rounded-xl p-3 text-center">
                   <div className="text-xl font-bold text-purple-400">
                     {stats.pinned}
                   </div>
-                  <div className="text-xs text-neutral-400">Pinned</div>
+                  <div className="text-xs text-muted-foreground">Pinned</div>
                 </div>
-                <div className="bg-black/50 border border-neutral-800 rounded-xl p-3 text-center">
+                <div className="bg-background/50 border border-border rounded-xl p-3 text-center">
                   <div className="text-xl font-bold text-cyan-400">
                     {stats.recentActivity?.today ?? 0}
                   </div>
-                  <div className="text-xs text-neutral-400">Today</div>
+                  <div className="text-xs text-muted-foreground">Today</div>
                 </div>
               </div>
             </div>
@@ -466,10 +466,10 @@ const NotificationsPage = () => {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="border-b border-neutral-800 bg-neutral-900/50"
+            className="border-b border-border bg-card/50"
           >
             <div className="max-w-6xl mx-auto px-4 py-6">
-              <div className="bg-black/50 border border-neutral-800 rounded-xl p-6">
+              <div className="bg-background/50 border border-border rounded-xl p-6">
                 <div className="flex items-center gap-2 mb-4">
                   <Filter className="h-5 w-5 text-blue-400" />
                   <h2 className="text-lg font-semibold">Filters</h2>
@@ -478,7 +478,7 @@ const NotificationsPage = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                   {/* Category Filter */}
                   <div>
-                    <label className="block text-sm font-medium text-neutral-300 mb-2">
+                    <label className="block text-sm font-medium text-muted-foreground mb-2">
                       Category
                     </label>
                     <select
@@ -488,7 +488,7 @@ const NotificationsPage = () => {
                         setPage(1);
                         setHasExplicitlyCleared(false);
                       }}
-                      className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                       {categoryOptions.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -500,7 +500,7 @@ const NotificationsPage = () => {
 
                   {/* Platform Filter */}
                   <div>
-                    <label className="block text-sm font-medium text-neutral-300 mb-2">
+                    <label className="block text-sm font-medium text-muted-foreground mb-2">
                       Platform
                     </label>
                     <select
@@ -510,7 +510,7 @@ const NotificationsPage = () => {
                         setPage(1);
                         setHasExplicitlyCleared(false);
                       }}
-                      className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                       {providerOptions.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -522,7 +522,7 @@ const NotificationsPage = () => {
 
                   {/* Social Account Filter (dependent) */}
                   <div>
-                    <label className="block text-sm font-medium text-neutral-300 mb-2">
+                    <label className="block text-sm font-medium text-muted-foreground mb-2">
                       Social Account
                     </label>
                     <select
@@ -535,7 +535,7 @@ const NotificationsPage = () => {
                       disabled={
                         provider ? platformSocialAccounts.length === 0 : false
                       }
-                      className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <option value="">
                         {provider
@@ -560,11 +560,11 @@ const NotificationsPage = () => {
 
                   {/* Team Filter (dependent) */}
                   <div>
-                    <label className="block text-sm font-medium text-neutral-300 mb-2">
+                    <label className="block text-sm font-medium text-muted-foreground mb-2">
                       Team
                     </label>
                     {!socialAccountId ? (
-                      <div className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-500 text-center">
+                      <div className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-neutral-500 text-center">
                         Select account first
                       </div>
                     ) : (
@@ -575,7 +575,7 @@ const NotificationsPage = () => {
                           setPage(1);
                           setHasExplicitlyCleared(false);
                         }}
-                        className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
                       >
                         <option value="">All Teams</option>
                         {selectedAccountTeams.map((t) => (
@@ -594,10 +594,10 @@ const NotificationsPage = () => {
                 </div>
 
                 {/* Quick Filters Row */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 border-t border-neutral-800 pt-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 border-t border-border pt-4">
                   {/* Quick Filters */}
                   <div className="flex items-center gap-6 flex-wrap">
-                    <label className="flex items-center gap-2 text-sm text-neutral-300">
+                    <label className="flex items-center gap-2 text-sm text-muted-foreground">
                       <input
                         type="checkbox"
                         checked={unreadOnly}
@@ -606,11 +606,11 @@ const NotificationsPage = () => {
                           setPage(1);
                           setHasExplicitlyCleared(false);
                         }}
-                        className="rounded border-neutral-600 bg-black text-blue-500 focus:ring-blue-500"
+                        className="rounded border-neutral-600 bg-background text-blue-500 focus:ring-blue-500"
                       />
                       Unread only
                     </label>
-                    <label className="flex items-center gap-2 text-sm text-neutral-300">
+                    <label className="flex items-center gap-2 text-sm text-muted-foreground">
                       <input
                         type="checkbox"
                         checked={important}
@@ -619,7 +619,7 @@ const NotificationsPage = () => {
                           setPage(1);
                           setHasExplicitlyCleared(false);
                         }}
-                        className="rounded border-neutral-600 bg-black text-orange-500 focus:ring-orange-500"
+                        className="rounded border-neutral-600 bg-background text-orange-500 focus:ring-orange-500"
                       />
                       Important only
                     </label>
@@ -677,10 +677,10 @@ const NotificationsPage = () => {
                   type="checkbox"
                   checked={selectedIds.length === notifications.length}
                   onChange={handleSelectAll}
-                  className="accent-blue-500 w-5 h-5 rounded border border-neutral-700 bg-black"
+                  className="accent-blue-500 w-5 h-5 rounded border border-border bg-background"
                   aria-label="Select all notifications"
                 />
-                <span className="text-xs text-neutral-400">All</span>
+                <span className="text-xs text-muted-foreground">All</span>
               </div>
             )}
           </div>
@@ -690,25 +690,25 @@ const NotificationsPage = () => {
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <RefreshCw className="h-8 w-8 animate-spin text-blue-400" />
-            <span className="ml-3 text-neutral-400">
+            <span className="ml-3 text-muted-foreground">
               Loading notifications...
             </span>
           </div>
         ) : error ? (
           <div className="bg-red-900/20 border border-red-800 rounded-xl p-8 text-center">
             <AlertCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-white mb-2">
+            <h3 className="text-lg font-semibold text-foreground mb-2">
               Error loading notifications
             </h3>
-            <p className="text-neutral-400 mb-4">{error}</p>
+            <p className="text-muted-foreground mb-4">{error}</p>
             <Button onClick={refresh} className="bg-blue-500 hover:bg-blue-600">
               Try again
             </Button>
           </div>
         ) : notifications.length === 0 ? (
-          <div className="bg-neutral-900/50 border border-neutral-800 rounded-xl p-12 text-center">
+          <div className="bg-card/50 border border-border rounded-xl p-12 text-center">
             <Bell className="h-12 w-12 text-neutral-600 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-white mb-2">
+            <h3 className="text-lg font-semibold text-foreground mb-2">
               No notifications
             </h3>
             {activeFilterCount > 0 && (
@@ -734,7 +734,7 @@ const NotificationsPage = () => {
                         type="checkbox"
                         checked={selectedIds.includes(notification.id)}
                         onChange={() => handleSelect(notification.id)}
-                        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-5 h-5 accent-blue-500 border border-neutral-700 bg-black rounded focus:ring-2 focus:ring-blue-500"
+                        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-5 h-5 accent-blue-500 border border-border bg-background rounded focus:ring-2 focus:ring-blue-500"
                         style={{ marginLeft: "-2.5rem" }}
                         aria-label="Select notification"
                       />
@@ -758,7 +758,7 @@ const NotificationsPage = () => {
 
         {/* Bulk actions bar for selected notifications */}
         {selectMode && selectedIds.length > 0 && (
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex gap-4 bg-black/80 border border-neutral-800 rounded-xl px-6 py-3 shadow-xl backdrop-blur-md">
+          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex gap-4 bg-background/80 border border-border rounded-xl px-6 py-3 shadow-xl backdrop-blur-md">
             <span className="text-sm text-neutral-200 font-medium">
               {selectedIds.length} selected
             </span>
@@ -773,7 +773,7 @@ const NotificationsPage = () => {
             <Button
               onClick={handleBulkDeleteSelected}
               size="sm"
-              className="bg-red-500 hover:bg-red-600 text-white"
+              className="bg-red-500 hover:bg-red-600 text-foreground"
             >
               <X className="mr-2 h-4 w-4" />
               Delete
@@ -786,9 +786,9 @@ const NotificationsPage = () => {
           !error &&
           notifications.length > 0 &&
           pagination.pages > 1 && (
-            <div className="flex items-center justify-between mt-6 p-4 bg-black/50 border border-neutral-800 rounded-xl">
+            <div className="flex items-center justify-between mt-6 p-4 bg-background/50 border border-border rounded-xl">
               <div className="flex items-center gap-4">
-                <span className="text-sm text-neutral-400">
+                <span className="text-sm text-muted-foreground">
                   Page {pagination.page} of {pagination.pages} (
                   {pagination.total} total)
                 </span>
@@ -798,7 +798,7 @@ const NotificationsPage = () => {
                     setLimit(parseInt(e.target.value));
                     setPage(1);
                   }}
-                  className="px-3 py-1 bg-black border border-neutral-700 rounded text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-3 py-1 bg-background border border-border rounded text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value={10}>10 per page</option>
                   <option value={20}>20 per page</option>

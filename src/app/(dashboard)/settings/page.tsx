@@ -48,9 +48,9 @@ const AccountSection = ({
   wallet,
 }: AccountSectionProps) => (
   <div className="space-y-6">
-    <Card className="border-neutral-800 bg-black shadow-lg">
+    <Card className="border-border bg-card shadow-lg">
       <CardHeader>
-        <CardTitle className="text-white">Profile Information</CardTitle>
+        <CardTitle className="text-foreground">Profile Information</CardTitle>
         <CardDescription className="text-neutral-400">
           Manage your personal details
         </CardDescription>
@@ -66,12 +66,12 @@ const AccountSection = ({
               height={48}
             />
           ) : (
-            <div className="w-16 h-16 bg-neutral-900 rounded-full flex items-center justify-center border border-neutral-800">
+            <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center border border-border">
               <User className="w-8 h-8 text-blue-400" />
             </div>
           )}
           <div>
-            <p className="text-lg font-semibold text-white">{name}</p>
+            <p className="text-lg font-semibold text-foreground">{name}</p>
             {email && <p className="text-neutral-400">{email}</p>}
           </div>
         </div>
@@ -84,16 +84,16 @@ const AccountSection = ({
       hideLoadingStates={true}
     />
 
-    <Card className="border-neutral-800 bg-black shadow-lg">
+    <Card className="border-border bg-card shadow-lg">
       <CardHeader>
-        <CardTitle className="text-white">Web3 Connections</CardTitle>
+        <CardTitle className="text-foreground">Web3 Connections</CardTitle>
         <CardDescription className="text-neutral-400">
           Manage your blockchain and wallet connections
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Solana Wallet Connection */}
-        <div className="flex items-center justify-between p-4 bg-neutral-900 rounded-lg border border-neutral-800">
+        <div className="flex items-center justify-between p-4 bg-muted rounded-lg border border-border">
           <div className="flex items-center space-x-4">
             <div className="w-12 h-12 flex items-center justify-center bg-[#9945FF] rounded-full">
               <Image
@@ -105,7 +105,7 @@ const AccountSection = ({
               />
             </div>
             <div>
-              <p className="font-semibold text-white">Solana Wallet</p>
+              <p className="font-semibold text-foreground">Solana Wallet</p>
               <p className="text-neutral-400">
                 {wallet.connected ? (
                   <span className="text-green-400">
@@ -126,19 +126,19 @@ const AccountSection = ({
 );
 
 const NotificationsSection = () => (
-  <Card className="border-neutral-800 bg-black shadow-lg">
+  <Card className="border-border bg-card shadow-lg">
     <CardHeader>
-      <CardTitle className="text-white">Notification Preferences</CardTitle>
+      <CardTitle className="text-foreground">Notification Preferences</CardTitle>
       <CardDescription className="text-neutral-400">
         Customize how you receive notifications
       </CardDescription>
     </CardHeader>
     <CardContent className="space-y-4">
-      <div className="flex items-center justify-between p-4 bg-neutral-900 rounded-lg border border-neutral-800">
+      <div className="flex items-center justify-between p-4 bg-muted rounded-lg border border-border">
         <div className="flex items-center space-x-4">
           <Bell className="w-6 h-6 text-blue-400" />
           <div>
-            <p className="font-medium text-white">Email Notifications</p>
+            <p className="font-medium text-foreground">Email Notifications</p>
             <p className="text-sm text-neutral-400">
               Receive updates via email
             </p>
@@ -146,11 +146,11 @@ const NotificationsSection = () => (
         </div>
         <Switch className="data-[state=checked]:bg-blue-500" />
       </div>
-      <div className="flex items-center justify-between p-4 bg-neutral-900 rounded-lg border border-neutral-800">
+      <div className="flex items-center justify-between p-4 bg-muted rounded-lg border border-border">
         <div className="flex items-center space-x-4">
           <Twitter className="w-6 h-6 text-blue-400" />
           <div>
-            <p className="font-medium text-white">Twitter Notifications</p>
+            <p className="font-medium text-foreground">Twitter Notifications</p>
             <p className="text-sm text-neutral-400">Get updates on Twitter</p>
           </div>
         </div>
@@ -162,19 +162,19 @@ const NotificationsSection = () => (
 
 const SecuritySection = () => (
   <div className="space-y-6">
-    <Card className="border-neutral-800 bg-black shadow-lg">
+    <Card className="border-border bg-card shadow-lg">
       <CardHeader>
-        <CardTitle className="text-white">Security Settings</CardTitle>
+        <CardTitle className="text-foreground">Security Settings</CardTitle>
         <CardDescription className="text-neutral-400">
           Manage your account security
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex items-center justify-between p-4 bg-neutral-900 rounded-lg border border-neutral-800">
+        <div className="flex items-center justify-between p-4 bg-muted rounded-lg border border-border">
           <div className="flex items-center space-x-4">
             <Lock className="w-6 h-6 text-blue-400" />
             <div>
-              <p className="font-medium text-white">
+              <p className="font-medium text-foreground">
                 Two-Factor Authentication
               </p>
               <p className="text-sm text-neutral-400">
@@ -184,11 +184,11 @@ const SecuritySection = () => (
           </div>
           <Switch className="data-[state=checked]:bg-blue-500" />
         </div>
-        <div className="flex items-center justify-between p-4 bg-neutral-900 rounded-lg border border-neutral-800">
+        <div className="flex items-center justify-between p-4 bg-muted rounded-lg border border-border">
           <div className="flex items-center space-x-4">
             <Shield className="w-6 h-6 text-blue-400" />
             <div>
-              <p className="font-medium text-white">Login Alerts</p>
+              <p className="font-medium text-foreground">Login Alerts</p>
               <p className="text-sm text-neutral-400">
                 Get notified of new logins
               </p>
@@ -202,19 +202,19 @@ const SecuritySection = () => (
 );
 
 const PreferencesSection = () => (
-  <Card className="border-neutral-800 bg-black shadow-lg">
+  <Card className="border-border bg-card shadow-lg">
     <CardHeader>
-      <CardTitle className="text-white">General Preferences</CardTitle>
+      <CardTitle className="text-foreground">General Preferences</CardTitle>
       <CardDescription className="text-neutral-400">
         Customize your experience
       </CardDescription>
     </CardHeader>
     <CardContent className="space-y-4">
-      <div className="flex items-center justify-between p-4 bg-neutral-900 rounded-lg border border-neutral-800">
+      <div className="flex items-center justify-between p-4 bg-muted rounded-lg border border-border">
         <div className="flex items-center space-x-4">
           <Database className="w-6 h-6 text-blue-400" />
           <div>
-            <p className="font-medium text-white">Data Export</p>
+            <p className="font-medium text-foreground">Data Export</p>
             <p className="text-sm text-neutral-400">
               Download your data and content
             </p>
@@ -328,7 +328,7 @@ export default function SettingsPage() {
   // Show loading screen until all data is ready (temporarily disabled for debugging)
   if (!allDataLoaded && userLoading) {
     return (
-      <div className="min-h-screen bg-black text-white">
+      <div className="min-h-screen bg-card text-foreground">
         <div className="flex items-center justify-center h-screen">
           <div className="flex flex-col items-center space-y-4">
             <Loader2 className="w-8 h-8 animate-spin text-blue-400" />
@@ -344,15 +344,15 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-card text-foreground">
       <div className="container mx-auto px-6 py-8 max-w-4xl">
         <div className="flex items-center space-x-4 mb-8">
           <SettingsIcon className="w-8 h-8 text-blue-400" />
-          <h1 className="text-3xl font-bold text-white">Settings</h1>
+          <h1 className="text-3xl font-bold text-foreground">Settings</h1>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-4 bg-neutral-900 border border-neutral-800">
+          <TabsList className="grid w-full grid-cols-4 bg-muted border border-border">
             <TabsTrigger
               value="account"
               className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"

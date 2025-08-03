@@ -343,7 +343,7 @@ export default function UnifiedDashboard() {
           variant: "destructive" as const,
           icon: <XCircle className="mr-1 h-3 w-3" />,
           text: "Rejected",
-          className: "bg-red-500 hover:bg-red-600 text-white",
+          className: "bg-red-500 hover:bg-red-600 text-foreground",
         };
       case "pending":
         return {
@@ -357,7 +357,7 @@ export default function UnifiedDashboard() {
           variant: "secondary" as const,
           icon: <Edit className="mr-1 h-3 w-3" />,
           text: "Draft",
-          className: "bg-neutral-800 text-neutral-300",
+          className: "bg-muted text-muted-foreground",
         };
       default:
         return {
@@ -370,13 +370,13 @@ export default function UnifiedDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="container mx-auto py-8 px-4 sm:px-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-white">Dashboard</h1>
-            <p className="text-neutral-400 mt-1">
+            <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
+            <p className="text-muted-foreground mt-1">
               Manage your creator content and brand campaigns
             </p>
           </div>
@@ -388,10 +388,10 @@ export default function UnifiedDashboard() {
           onValueChange={setActiveRole}
           className="w-full"
         >
-          <TabsList className="grid w-full grid-cols-2 bg-neutral-900 p-1 rounded-xl border border-neutral-800 mb-6">
+          <TabsList className="grid w-full grid-cols-2 bg-muted p-1 rounded-xl border border-border mb-6">
             <TabsTrigger
               value="creator"
-              className="rounded-lg data-[state=active]:bg-blue-500 data-[state=active]:text-white text-neutral-400 transition-all flex items-center gap-2"
+              className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-muted-foreground transition-all flex items-center gap-2"
             >
               <Rocket className="h-4 w-4" />
               Creator
@@ -409,7 +409,7 @@ export default function UnifiedDashboard() {
             </TabsTrigger>
             <TabsTrigger
               value="brand"
-              className="rounded-lg data-[state=active]:bg-blue-500 data-[state=active]:text-white text-neutral-400 transition-all flex items-center gap-2"
+              className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-muted-foreground transition-all flex items-center gap-2"
             >
               <Sparkles className="h-4 w-4" />
               Brand
@@ -435,7 +435,7 @@ export default function UnifiedDashboard() {
               <Button
                 variant="outline"
                 onClick={() => router.push("/content/editor")}
-                className="gap-2 text-xs sm:text-sm flex-1 sm:flex-initial justify-center border-neutral-700 bg-black text-neutral-300 hover:bg-neutral-900 hover:text-white"
+                className="gap-2 text-xs sm:text-sm flex-1 sm:flex-initial justify-center border-border bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground"
               >
                 <Twitter className="w-3 h-3 md:w-4 md:h-4" />
                 <span className="hidden xs:inline">New </span> Tweet
@@ -455,7 +455,7 @@ export default function UnifiedDashboard() {
                 {[...Array(4)].map((_, i) => (
                   <Card
                     key={i}
-                    className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden"
+                    className="bg-card border border-border rounded-xl overflow-hidden"
                   >
                     <CardContent className="pt-6">
                       <div className="animate-pulse">
@@ -468,12 +468,12 @@ export default function UnifiedDashboard() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
+                <Card className="bg-card border border-border rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
                   <CardContent className="pt-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-neutral-400">This Month</p>
-                        <p className="text-2xl font-bold text-white">
+                        <p className="text-sm text-muted-foreground">This Month</p>
+                        <p className="text-2xl font-bold text-foreground">
                           ${creatorEarningsSummary.thisMonth}
                         </p>
                       </div>
@@ -484,12 +484,12 @@ export default function UnifiedDashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
+                <Card className="bg-card border border-border rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
                   <CardContent className="pt-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-neutral-400">Last Month</p>
-                        <p className="text-2xl font-bold text-white">
+                        <p className="text-sm text-muted-foreground">Last Month</p>
+                        <p className="text-2xl font-bold text-foreground">
                           ${creatorEarningsSummary.lastMonth}
                         </p>
                       </div>
@@ -500,14 +500,14 @@ export default function UnifiedDashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
+                <Card className="bg-card border border-border rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
                   <CardContent className="pt-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-neutral-400">
+                        <p className="text-sm text-muted-foreground">
                           Pending Earnings
                         </p>
-                        <p className="text-2xl font-bold text-white">
+                        <p className="text-2xl font-bold text-foreground">
                           ${creatorEarningsSummary.pending}
                         </p>
                       </div>
@@ -518,14 +518,14 @@ export default function UnifiedDashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
+                <Card className="bg-card border border-border rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
                   <CardContent className="pt-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-neutral-400">
+                        <p className="text-sm text-muted-foreground">
                           Lifetime Earnings
                         </p>
-                        <p className="text-2xl font-bold text-white">
+                        <p className="text-2xl font-bold text-foreground">
                           ${creatorEarningsSummary.lifetimeEarnings}
                         </p>
                       </div>
@@ -547,10 +547,10 @@ export default function UnifiedDashboard() {
                       <Sparkles className="h-5 w-5 text-blue-400" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-white">
+                      <h3 className="font-semibold text-foreground">
                         Your Brand Campaigns
                       </h3>
-                      <p className="text-sm text-neutral-300">
+                      <p className="text-sm text-muted-foreground">
                         {activeCampaigns} active campaigns • $
                         {totalSpent.toLocaleString()} spent
                       </p>
@@ -574,22 +574,22 @@ export default function UnifiedDashboard() {
               onValueChange={setCreatorTab}
               className="w-full"
             >
-              <TabsList className="grid w-full grid-cols-3 bg-neutral-900 p-1 rounded-xl border border-neutral-800 mb-4">
+              <TabsList className="grid w-full grid-cols-3 bg-card p-1 rounded-xl border border-border mb-4">
                 <TabsTrigger
                   value="overview"
-                  className="rounded-lg data-[state=active]:bg-blue-500 data-[state=active]:text-white text-neutral-400 transition-all"
+                  className="rounded-lg data-[state=active]:bg-blue-500 data-[state=active]:text-white text-muted-foreground transition-all"
                 >
                   Overview
                 </TabsTrigger>
                 <TabsTrigger
                   value="applications"
-                  className="rounded-lg data-[state=active]:bg-blue-500 data-[state=active]:text-white text-neutral-400 transition-all"
+                  className="rounded-lg data-[state=active]:bg-blue-500 data-[state=active]:text-white text-muted-foreground transition-all"
                 >
                   My Applications
                 </TabsTrigger>
                 <TabsTrigger
                   value="content"
-                  className="rounded-lg data-[state=active]:bg-blue-500 data-[state=active]:text-white text-neutral-400 transition-all"
+                  className="rounded-lg data-[state=active]:bg-blue-500 data-[state=active]:text-white text-muted-foreground transition-all"
                 >
                   My Content
                 </TabsTrigger>
@@ -600,7 +600,7 @@ export default function UnifiedDashboard() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div>
                     <div className="flex justify-between items-center mb-4">
-                      <h2 className="text-xl font-bold text-white">
+                      <h2 className="text-xl font-bold text-foreground">
                         Recent Applications
                       </h2>
                       <Button
@@ -614,9 +614,9 @@ export default function UnifiedDashboard() {
                     </div>
 
                     {userApplications!?.data.length === 0 ? (
-                      <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
+                      <Card className="bg-card border border-border rounded-xl overflow-hidden">
                         <CardContent className="flex flex-col items-center justify-center p-8">
-                          <p className="text-neutral-400 mb-3">
+                          <p className="text-muted-foreground mb-3">
                             No applications yet
                           </p>
                           <Button
@@ -637,13 +637,13 @@ export default function UnifiedDashboard() {
                             return (
                               <Card
                                 key={application.id}
-                                className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden hover:border-neutral-700 transition-all"
+                                className="bg-card border border-border rounded-xl overflow-hidden hover:border-border transition-all"
                               >
                                 <CardContent className="p-4">
                                   <div className="flex items-start gap-3">
                                     {application.campaign.owner
                                       .profileImageUrl ? (
-                                      <div className="h-12 w-12 rounded-full bg-neutral-800 flex items-center justify-center overflow-hidden border border-neutral-700">
+                                      <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center overflow-hidden border border-border">
                                         <img
                                           src={
                                             application.campaign.owner
@@ -666,10 +666,10 @@ export default function UnifiedDashboard() {
                                     <div className="flex-1">
                                       <div className="flex justify-between items-start">
                                         <div>
-                                          <h3 className="font-semibold text-white">
+                                          <h3 className="font-semibold text-foreground">
                                             {application.campaign.name}
                                           </h3>
-                                          <p className="text-sm text-neutral-400">
+                                          <p className="text-sm text-muted-foreground">
                                             {application.campaign.owner.name}
                                           </p>
                                         </div>
@@ -686,7 +686,7 @@ export default function UnifiedDashboard() {
                                           className="text-sm"
                                           suppressHydrationWarning
                                         >
-                                          <span className="text-neutral-400">
+                                          <span className="text-muted-foreground">
                                             <Calendar className="inline-block mr-1 h-3 w-3" />
                                             Applied:
                                           </span>{" "}
@@ -738,7 +738,7 @@ export default function UnifiedDashboard() {
 
                   <div>
                     <div className="flex justify-between items-center mb-4">
-                      <h2 className="text-xl font-bold text-white">
+                      <h2 className="text-xl font-bold text-foreground">
                         Recent Content
                       </h2>
                       <Button
@@ -752,9 +752,9 @@ export default function UnifiedDashboard() {
                     </div>
 
                     {createdContent.length === 0 ? (
-                      <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
+                      <Card className="bg-card border border-border rounded-xl overflow-hidden">
                         <CardContent className="flex flex-col items-center justify-center p-8">
-                          <p className="text-neutral-400 mb-2">
+                          <p className="text-muted-foreground mb-2">
                             No content created yet
                           </p>
                           <p className="text-sm text-center mb-4 text-neutral-500">
@@ -777,7 +777,7 @@ export default function UnifiedDashboard() {
                           return (
                             <Card
                               key={content.id}
-                              className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden hover:border-neutral-700 transition-all"
+                              className="bg-card border border-border rounded-xl overflow-hidden hover:border-border transition-all"
                             >
                               <CardContent className="p-4">
                                 <div className="flex items-start gap-3">
@@ -790,10 +790,10 @@ export default function UnifiedDashboard() {
                                   <div className="flex-1">
                                     <div className="flex justify-between items-start">
                                       <div>
-                                        <h3 className="font-semibold text-white">
+                                        <h3 className="font-semibold text-foreground">
                                           {content.campaignName}
                                         </h3>
-                                        <p className="text-sm text-neutral-400">
+                                        <p className="text-sm text-muted-foreground">
                                           {content.brandName}
                                         </p>
                                       </div>
@@ -806,14 +806,14 @@ export default function UnifiedDashboard() {
                                       </Badge>
                                     </div>
 
-                                    <div className="mt-3 p-3 bg-neutral-800 border border-neutral-700 rounded-lg">
+                                    <div className="mt-3 p-3 bg-muted border border-border rounded-lg">
                                       <p className="text-neutral-200">
                                         {content.content}
                                       </p>
                                       {content.hasMedia && (
                                         <div className="grid grid-cols-2 gap-2 mt-2">
                                           <div className="bg-neutral-700 rounded-md h-20 flex items-center justify-center">
-                                            <p className="text-xs text-neutral-400">
+                                            <p className="text-xs text-muted-foreground">
                                               Media Preview
                                             </p>
                                           </div>
@@ -825,14 +825,14 @@ export default function UnifiedDashboard() {
                                       content.payments && (
                                         <div className="mt-3">
                                           <div className="flex justify-between text-sm mb-1">
-                                            <span className="text-neutral-400">
+                                            <span className="text-muted-foreground">
                                               Bonus progress:
                                             </span>
                                             <span className="font-medium text-blue-400">
                                               {content.payments.bonusProgress}%
                                             </span>
                                           </div>
-                                          <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
+                                          <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
                                             <div
                                               className="h-full bg-blue-500"
                                               style={{
@@ -842,47 +842,47 @@ export default function UnifiedDashboard() {
                                           </div>
 
                                           <div className="mt-3 grid grid-cols-4 gap-2 text-center text-sm">
-                                            <div className="p-1 rounded-lg bg-neutral-800">
+                                            <div className="p-1 rounded-lg bg-muted">
                                               <div className="flex items-center justify-center mb-1">
                                                 <Heart className="h-3 w-3 text-red-400 mr-1" />
-                                                <p className="font-medium text-white">
+                                                <p className="font-medium text-foreground">
                                                   {content.stats?.likes}
                                                 </p>
                                               </div>
-                                              <p className="text-xs text-neutral-400">
+                                              <p className="text-xs text-muted-foreground">
                                                 Likes
                                               </p>
                                             </div>
-                                            <div className="p-1 rounded-lg bg-neutral-800">
+                                            <div className="p-1 rounded-lg bg-muted">
                                               <div className="flex items-center justify-center mb-1">
                                                 <Repeat className="h-3 w-3 text-green-400 mr-1" />
-                                                <p className="font-medium text-white">
+                                                <p className="font-medium text-foreground">
                                                   {content.stats?.retweets}
                                                 </p>
                                               </div>
-                                              <p className="text-xs text-neutral-400">
+                                              <p className="text-xs text-muted-foreground">
                                                 Retweets
                                               </p>
                                             </div>
-                                            <div className="p-1 rounded-lg bg-neutral-800">
+                                            <div className="p-1 rounded-lg bg-muted">
                                               <div className="flex items-center justify-center mb-1">
                                                 <MessageCircle className="h-3 w-3 text-blue-400 mr-1" />
-                                                <p className="font-medium text-white">
+                                                <p className="font-medium text-foreground">
                                                   {content.stats?.replies}
                                                 </p>
                                               </div>
-                                              <p className="text-xs text-neutral-400">
+                                              <p className="text-xs text-muted-foreground">
                                                 Replies
                                               </p>
                                             </div>
                                             <div className="p-1 rounded-lg bg-blue-500/10 border border-blue-500/20">
                                               <div className="flex items-center justify-center mb-1">
                                                 <Rocket className="h-3 w-3 text-blue-400 mr-1" />
-                                                <p className="font-medium text-white">
+                                                <p className="font-medium text-foreground">
                                                   {content.stats?.engagement}
                                                 </p>
                                               </div>
-                                              <p className="text-xs text-neutral-400">
+                                              <p className="text-xs text-muted-foreground">
                                                 Total
                                               </p>
                                             </div>
@@ -893,7 +893,7 @@ export default function UnifiedDashboard() {
                                     {content.status === "pending" && (
                                       <div className="mt-3 flex justify-end space-x-2">
                                         <Button
-                                          className="rounded-full bg-neutral-800 hover:bg-neutral-700 text-white"
+                                          className="rounded-full bg-muted hover:bg-accent text-foreground"
                                           variant="outline"
                                           onClick={() =>
                                             handleViewContent(content.id)
@@ -927,17 +927,17 @@ export default function UnifiedDashboard() {
 
               {/* Creator Applications Tab */}
               <TabsContent value="applications" className="mt-6">
-                <h2 className="text-xl font-bold text-white mb-4">
+                <h2 className="text-xl font-bold text-foreground mb-4">
                   All Applications
                 </h2>
 
                 {userApplications?.data.length === 0 ? (
-                  <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
+                  <Card className="bg-card border border-border rounded-xl overflow-hidden">
                     <CardContent className="flex flex-col items-center justify-center p-8">
                       <div className="animate-bounce mb-4">
                         <Search className="h-12 w-12 text-blue-400" />
                       </div>
-                      <p className="text-neutral-400 mb-3">
+                      <p className="text-muted-foreground mb-3">
                         No applications yet
                       </p>
                       <div className="flex gap-2">
@@ -950,7 +950,7 @@ export default function UnifiedDashboard() {
                         <Button
                           variant="outline"
                           onClick={() => refetch()}
-                          className="rounded-full border-neutral-700"
+                          className="rounded-full border-border"
                         >
                           <RefreshCcw className="mr-2 h-4 w-4" />
                           Refresh
@@ -967,14 +967,14 @@ export default function UnifiedDashboard() {
                         return (
                           <Card
                             key={application.id}
-                            className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden hover:border-neutral-700 transition-all"
+                            className="bg-card border border-border rounded-xl overflow-hidden hover:border-border transition-all"
                           >
                             <CardContent className="p-4">
                               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                                 <div className="flex items-start gap-3">
                                   {application.campaign.owner
                                     .profileImageUrl ? (
-                                    <div className="h-12 w-12 rounded-full bg-neutral-800 flex items-center justify-center overflow-hidden border border-neutral-700">
+                                    <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center overflow-hidden border border-border">
                                       <img
                                         src={
                                           application.campaign.owner
@@ -995,14 +995,14 @@ export default function UnifiedDashboard() {
                                   )}
 
                                   <div>
-                                    <h3 className="font-semibold text-white">
+                                    <h3 className="font-semibold text-foreground">
                                       {application.campaign.name}
                                     </h3>
-                                    <p className="text-sm text-neutral-400">
+                                    <p className="text-sm text-muted-foreground">
                                       {application.campaign.owner.name}
                                     </p>
                                     <p className="text-sm mt-1">
-                                      <span className="text-neutral-400">
+                                      <span className="text-muted-foreground">
                                         <Calendar className="inline-block mr-1 h-3 w-3" />
                                         Applied:
                                       </span>{" "}
@@ -1014,20 +1014,20 @@ export default function UnifiedDashboard() {
                                 </div>
 
                                 <div className="flex items-center gap-4 ml-0 lg:ml-4">
-                                  <div className="text-center bg-neutral-800 px-3 py-2 rounded-lg">
-                                    <p className="text-sm text-neutral-400">
+                                  <div className="text-center bg-muted px-3 py-2 rounded-lg">
+                                    <p className="text-sm text-muted-foreground">
                                       Base Fee
                                     </p>
-                                    <p className="font-medium text-white">
+                                    <p className="font-medium text-foreground">
                                       $
                                       {application.campaign.baseFee / 1_000_000}
                                     </p>
                                   </div>
-                                  <div className="text-center bg-neutral-800 px-3 py-2 rounded-lg">
-                                    <p className="text-sm text-neutral-400">
+                                  <div className="text-center bg-muted px-3 py-2 rounded-lg">
+                                    <p className="text-sm text-muted-foreground">
                                       Potential Bonus
                                     </p>
-                                    <p className="font-medium text-white">
+                                    <p className="font-medium text-foreground">
                                       $
                                       {application.campaign.bonusFee /
                                         1_000_000}
@@ -1077,7 +1077,7 @@ export default function UnifiedDashboard() {
                 <div className="mt-6 flex justify-center gap-3">
                   <Button
                     variant="outline"
-                    className="rounded-full border-neutral-700 bg-neutral-800 hover:bg-neutral-700 text-white"
+                    className="rounded-full border-border bg-muted hover:bg-accent text-foreground"
                     onClick={() => setCreatorTab("overview")}
                   >
                     Back to Overview
@@ -1094,14 +1094,14 @@ export default function UnifiedDashboard() {
 
               {/* Creator Content Tab */}
               <TabsContent value="content" className="mt-6">
-                <h2 className="text-xl font-bold text-white mb-4">
+                <h2 className="text-xl font-bold text-foreground mb-4">
                   My Content
                 </h2>
 
                 {createdContent.length === 0 ? (
-                  <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
+                  <Card className="bg-card border border-border rounded-xl overflow-hidden">
                     <CardContent className="flex flex-col items-center justify-center p-8">
-                      <p className="text-neutral-400 mb-2">
+                      <p className="text-muted-foreground mb-2">
                         No content created yet
                       </p>
                       <Button
@@ -1120,7 +1120,7 @@ export default function UnifiedDashboard() {
                       return (
                         <Card
                           key={content.id}
-                          className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden hover:border-neutral-700 transition-all"
+                          className="bg-card border border-border rounded-xl overflow-hidden hover:border-border transition-all"
                         >
                           <CardContent className="p-4">
                             <div className="flex flex-col gap-4">
@@ -1134,14 +1134,14 @@ export default function UnifiedDashboard() {
                                 <div className="flex-1">
                                   <div className="flex justify-between items-start">
                                     <div>
-                                      <h3 className="font-semibold text-white">
+                                      <h3 className="font-semibold text-foreground">
                                         {content.campaignName}
                                       </h3>
-                                      <p className="text-sm text-neutral-400">
+                                      <p className="text-sm text-muted-foreground">
                                         {content.brandName}
                                       </p>
                                       <p className="text-sm mt-1">
-                                        <span className="text-neutral-400">
+                                        <span className="text-muted-foreground">
                                           <Calendar className="inline-block mr-1 h-3 w-3" />
                                           Submitted:{" "}
                                         </span>
@@ -1151,7 +1151,7 @@ export default function UnifiedDashboard() {
                                         {content.publishedAt && (
                                           <span>
                                             {" • "}
-                                            <span className="text-neutral-400">
+                                            <span className="text-muted-foreground">
                                               Published:{" "}
                                             </span>
                                             {new Date(
@@ -1170,14 +1170,14 @@ export default function UnifiedDashboard() {
                                     </Badge>
                                   </div>
 
-                                  <div className="mt-4 p-4 bg-neutral-800 border border-neutral-700 rounded-lg">
+                                  <div className="mt-4 p-4 bg-muted border border-border rounded-lg">
                                     <p className="text-neutral-200">
                                       {content.content}
                                     </p>
                                     {content.hasMedia && (
                                       <div className="grid grid-cols-2 gap-2 mt-3">
                                         <div className="bg-neutral-700 rounded-md h-24 flex items-center justify-center">
-                                          <p className="text-xs text-neutral-400">
+                                          <p className="text-xs text-muted-foreground">
                                             Media Preview
                                           </p>
                                         </div>
@@ -1189,9 +1189,9 @@ export default function UnifiedDashboard() {
                                   {content.status === "approved" &&
                                     content.stats &&
                                     content.payments && (
-                                      <div className="mt-4 border-t border-neutral-800 pt-4">
+                                      <div className="mt-4 border-t border-border pt-4">
                                         <div className="flex justify-between items-center mb-3">
-                                          <h4 className="font-medium text-white">
+                                          <h4 className="font-medium text-foreground">
                                             Payment Status
                                           </h4>
                                           <div>
@@ -1216,7 +1216,7 @@ export default function UnifiedDashboard() {
                                                   Bonus payment received
                                                 </span>
                                               ) : (
-                                                <span className="text-neutral-400 flex items-center">
+                                                <span className="text-muted-foreground flex items-center">
                                                   <Clock className="mr-1 h-3 w-3" />
                                                   Bonus payment in progress
                                                 </span>
@@ -1226,7 +1226,7 @@ export default function UnifiedDashboard() {
                                         </div>
 
                                         <div className="flex justify-between text-sm mb-2">
-                                          <span className="text-neutral-400">
+                                          <span className="text-muted-foreground">
                                             Progress towards bonus:
                                           </span>
                                           <span className="font-medium text-blue-400">
@@ -1234,7 +1234,7 @@ export default function UnifiedDashboard() {
                                           </span>
                                         </div>
 
-                                        <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
+                                        <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
                                           <div
                                             className="h-full bg-blue-500"
                                             style={{
@@ -1244,47 +1244,47 @@ export default function UnifiedDashboard() {
                                         </div>
 
                                         <div className="grid grid-cols-4 gap-3 text-center mt-4">
-                                          <div className="border border-neutral-700 bg-neutral-800 rounded-lg p-3 hover:border-neutral-600 transition-all">
+                                          <div className="border border-border bg-muted rounded-lg p-3 hover:border-border transition-all">
                                             <div className="flex items-center justify-center mb-1">
                                               <Heart className="h-4 w-4 text-red-400 mr-1" />
-                                              <p className="text-xl font-bold text-white">
+                                              <p className="text-xl font-bold text-foreground">
                                                 {content.stats.likes}
                                               </p>
                                             </div>
-                                            <p className="text-xs text-neutral-400">
+                                            <p className="text-xs text-muted-foreground">
                                               Likes
                                             </p>
                                           </div>
-                                          <div className="border border-neutral-700 bg-neutral-800 rounded-lg p-3 hover:border-neutral-600 transition-all">
+                                          <div className="border border-border bg-muted rounded-lg p-3 hover:border-border transition-all">
                                             <div className="flex items-center justify-center mb-1">
                                               <Repeat className="h-4 w-4 text-green-400 mr-1" />
-                                              <p className="text-xl font-bold text-white">
+                                              <p className="text-xl font-bold text-foreground">
                                                 {content.stats.retweets}
                                               </p>
                                             </div>
-                                            <p className="text-xs text-neutral-400">
+                                            <p className="text-xs text-muted-foreground">
                                               Retweets
                                             </p>
                                           </div>
-                                          <div className="border border-neutral-700 bg-neutral-800 rounded-lg p-3 hover:border-neutral-600 transition-all">
+                                          <div className="border border-border bg-muted rounded-lg p-3 hover:border-border transition-all">
                                             <div className="flex items-center justify-center mb-1">
                                               <MessageCircle className="h-4 w-4 text-blue-400 mr-1" />
-                                              <p className="text-xl font-bold text-white">
+                                              <p className="text-xl font-bold text-foreground">
                                                 {content.stats.replies}
                                               </p>
                                             </div>
-                                            <p className="text-xs text-neutral-400">
+                                            <p className="text-xs text-muted-foreground">
                                               Replies
                                             </p>
                                           </div>
                                           <div className="border border-blue-500/30 bg-blue-500/10 rounded-lg p-3">
                                             <div className="flex items-center justify-center mb-1">
                                               <Rocket className="h-4 w-4 text-blue-400 mr-1" />
-                                              <p className="text-xl font-bold text-white">
+                                              <p className="text-xl font-bold text-foreground">
                                                 {content.stats.engagement}
                                               </p>
                                             </div>
-                                            <p className="text-xs text-neutral-400">
+                                            <p className="text-xs text-muted-foreground">
                                               Total Engagement
                                             </p>
                                           </div>
@@ -1297,7 +1297,7 @@ export default function UnifiedDashboard() {
                                     <div className="mt-4 flex justify-end space-x-3">
                                       <Button
                                         variant="outline"
-                                        className="rounded-full border-neutral-700 bg-neutral-800 hover:bg-neutral-700 text-white"
+                                        className="rounded-full border-border bg-muted hover:bg-accent text-foreground"
                                         onClick={() =>
                                           handleViewContent(content.id)
                                         }
@@ -1321,7 +1321,7 @@ export default function UnifiedDashboard() {
                                     <div className="mt-4 flex justify-end">
                                       <Button
                                         variant="outline"
-                                        className="rounded-full border-neutral-700 bg-neutral-800 hover:bg-neutral-700 text-white flex items-center"
+                                        className="rounded-full border-border bg-muted hover:bg-accent text-foreground flex items-center"
                                         onClick={() =>
                                           window.open(
                                             `https://twitter.com/status/${content.id}`,
@@ -1347,7 +1347,7 @@ export default function UnifiedDashboard() {
                 <div className="mt-6 flex justify-center gap-3">
                   <Button
                     variant="outline"
-                    className="rounded-full border-neutral-700 bg-neutral-800 hover:bg-neutral-700 text-white"
+                    className="rounded-full border-border bg-muted hover:bg-accent text-foreground"
                     onClick={() => setCreatorTab("overview")}
                   >
                     Back to Overview
@@ -1383,7 +1383,7 @@ export default function UnifiedDashboard() {
                 {[...Array(4)].map((_, i) => (
                   <Card
                     key={i}
-                    className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden"
+                    className="bg-card border border-border rounded-xl overflow-hidden"
                   >
                     <CardContent className="pt-6">
                       <div className="animate-pulse">
@@ -1396,14 +1396,14 @@ export default function UnifiedDashboard() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
+                <Card className="bg-card border border-border rounded-xl shadow-lg overflow-hidden">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-neutral-400 mb-1">
+                        <p className="text-sm text-muted-foreground mb-1">
                           Active Campaigns
                         </p>
-                        <p className="text-2xl font-bold text-white">
+                        <p className="text-2xl font-bold text-foreground">
                           {activeCampaigns}
                         </p>
                       </div>
@@ -1414,14 +1414,14 @@ export default function UnifiedDashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
+                <Card className="bg-card border border-border rounded-xl shadow-lg overflow-hidden">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-neutral-400 mb-1">
+                        <p className="text-sm text-muted-foreground mb-1">
                           Total Budget
                         </p>
-                        <p className="text-2xl font-bold text-white">
+                        <p className="text-2xl font-bold text-foreground">
                           ${totalBudget.toLocaleString()}
                         </p>
                       </div>
@@ -1432,14 +1432,14 @@ export default function UnifiedDashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
+                <Card className="bg-card border border-border rounded-xl shadow-lg overflow-hidden">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-neutral-400 mb-1">
+                        <p className="text-sm text-muted-foreground mb-1">
                           Budget Spent
                         </p>
-                        <p className="text-2xl font-bold text-white">
+                        <p className="text-2xl font-bold text-foreground">
                           ${totalSpent.toLocaleString()}
                         </p>
                       </div>
@@ -1450,14 +1450,14 @@ export default function UnifiedDashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
+                <Card className="bg-card border border-border rounded-xl shadow-lg overflow-hidden">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-neutral-400 mb-1">
+                        <p className="text-sm text-muted-foreground mb-1">
                           Active Creators
                         </p>
-                        <p className="text-2xl font-bold text-white">
+                        <p className="text-2xl font-bold text-foreground">
                           {totalCreators}
                         </p>
                       </div>
@@ -1479,10 +1479,10 @@ export default function UnifiedDashboard() {
                       <Rocket className="h-5 w-5 text-purple-400" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-white">
+                      <h3 className="font-semibold text-foreground">
                         Your Creator Profile
                       </h3>
-                      <p className="text-sm text-neutral-300">
+                      <p className="text-sm text-muted-foreground">
                         ${creatorEarningsSummary.thisMonth} earned this month •{" "}
                         {userApplications!?.data.length} applications
                       </p>
@@ -1501,19 +1501,19 @@ export default function UnifiedDashboard() {
             </Card>
 
             {/* Brand Sub-tabs */}
-            <div className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-lg overflow-hidden">
+            <div className="bg-card border border-border rounded-xl shadow-lg overflow-hidden">
               <Tabs
                 value={brandTab}
                 onValueChange={setBrandTab}
                 className="w-full"
               >
-                <div className="border-b border-neutral-800">
-                  <TabsList className="flex w-full bg-neutral-900 p-0">
+                <div className="border-b border-border">
+                  <TabsList className="flex w-full bg-card p-0">
                     <TabsTrigger
                       value="overview"
                       className={cn(
-                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-neutral-400",
-                        brandTab === "overview" && "border-blue-500 text-white"
+                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-foreground text-muted-foreground",
+                        brandTab === "overview" && "border-blue-500 text-foreground"
                       )}
                     >
                       Overview
@@ -1521,9 +1521,9 @@ export default function UnifiedDashboard() {
                     <TabsTrigger
                       value="applications"
                       className={cn(
-                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-neutral-400",
+                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-foreground text-muted-foreground",
                         brandTab === "applications" &&
-                          "border-blue-500 text-white"
+                          "border-blue-500 text-foreground"
                       )}
                     >
                       <div className="flex items-center">
@@ -1538,8 +1538,8 @@ export default function UnifiedDashboard() {
                     <TabsTrigger
                       value="content"
                       className={cn(
-                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-neutral-400",
-                        brandTab === "content" && "border-blue-500 text-white"
+                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-foreground text-muted-foreground",
+                        brandTab === "content" && "border-blue-500 text-foreground"
                       )}
                     >
                       <div className="flex items-center">
@@ -1554,8 +1554,8 @@ export default function UnifiedDashboard() {
                     <TabsTrigger
                       value="analytics"
                       className={cn(
-                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-neutral-400",
-                        brandTab === "analytics" && "border-blue-500 text-white"
+                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-foreground text-muted-foreground",
+                        brandTab === "analytics" && "border-blue-500 text-foreground"
                       )}
                     >
                       Analytics
@@ -1573,13 +1573,13 @@ export default function UnifiedDashboard() {
                     {brandCampaigns?.data.map((campaign: Campaign) => (
                       <Card
                         key={campaign.id}
-                        className="bg-neutral-800 border border-neutral-700 rounded-xl overflow-hidden hover:border-neutral-600 transition-all"
+                        className="bg-muted border border-border rounded-xl overflow-hidden hover:border-border transition-all"
                       >
                         <CardContent className="p-6">
                           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-2">
-                                <h3 className="font-semibold text-white">
+                                <h3 className="font-semibold text-foreground">
                                   {campaign.name}
                                 </h3>
                                 <Badge
@@ -1591,13 +1591,13 @@ export default function UnifiedDashboard() {
                                   className={
                                     campaign.status === "active"
                                       ? "bg-blue-500/20 text-blue-300 border border-blue-500/30"
-                                      : "bg-neutral-700 text-neutral-300"
+                                      : "bg-neutral-700 text-muted-foreground"
                                   }
                                 >
                                   {campaign.status}
                                 </Badge>
                               </div>
-                              <p className="text-sm text-neutral-400">
+                              <p className="text-sm text-muted-foreground">
                                 Created{" "}
                                 {new Date(
                                   campaign.createdAt
@@ -1607,35 +1607,35 @@ export default function UnifiedDashboard() {
 
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                               <div className="text-center">
-                                <p className="text-sm text-neutral-400 mb-1">
+                                <p className="text-sm text-muted-foreground mb-1">
                                   Budget
                                 </p>
-                                <p className="font-medium text-white">
+                                <p className="font-medium text-foreground">
                                   ${campaign.budget.toLocaleString()}
                                 </p>
                               </div>
                               <div className="text-center">
-                                <p className="text-sm text-neutral-400 mb-1">
+                                <p className="text-sm text-muted-foreground mb-1">
                                   Spent
                                 </p>
-                                <p className="font-medium text-white">
+                                <p className="font-medium text-foreground">
                                   {/* TODO: need to fix budget */}$
                                   {(campaign.budget * 0.5).toLocaleString()}
                                 </p>
                               </div>
                               <div className="text-center">
-                                <p className="text-sm text-neutral-400 mb-1">
+                                <p className="text-sm text-muted-foreground mb-1">
                                   Creators
                                 </p>
-                                <p className="font-medium text-white">
+                                <p className="font-medium text-foreground">
                                   {campaign.approvedCreatorCount}
                                 </p>
                               </div>
                               <div className="text-center">
-                                <p className="text-sm text-neutral-400 mb-1">
+                                <p className="text-sm text-muted-foreground mb-1">
                                   Content
                                 </p>
-                                <p className="font-medium text-white">
+                                <p className="font-medium text-foreground">
                                   {campaign.contentCount}
                                 </p>
                               </div>
@@ -1647,7 +1647,7 @@ export default function UnifiedDashboard() {
                                 onClick={() =>
                                   router.push(`/campaigns/${campaign.id}`)
                                 }
-                                className="rounded-full border border-neutral-700 bg-transparent text-white hover:bg-neutral-700"
+                                className="rounded-full border border-border bg-transparent text-foreground hover:bg-accent"
                               >
                                 Details
                               </Button>
@@ -1656,22 +1656,22 @@ export default function UnifiedDashboard() {
                                   <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="rounded-full text-neutral-400 hover:text-white hover:bg-neutral-700"
+                                    className="rounded-full text-muted-foreground hover:text-foreground hover:bg-accent"
                                   >
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent
                                   align="end"
-                                  className="bg-neutral-900 border border-neutral-800 text-white"
+                                  className="bg-card border border-border text-foreground"
                                 >
-                                  <DropdownMenuItem className="hover:bg-neutral-800 cursor-pointer">
+                                  <DropdownMenuItem className="hover:bg-muted cursor-pointer">
                                     Edit Campaign
                                   </DropdownMenuItem>
-                                  <DropdownMenuItem className="hover:bg-neutral-800 cursor-pointer">
+                                  <DropdownMenuItem className="hover:bg-muted cursor-pointer">
                                     Pause Campaign
                                   </DropdownMenuItem>
-                                  <DropdownMenuItem className="text-red-400 hover:bg-neutral-800 cursor-pointer">
+                                  <DropdownMenuItem className="text-red-400 hover:bg-muted cursor-pointer">
                                     End Campaign
                                   </DropdownMenuItem>
                                 </DropdownMenuContent>
@@ -1692,14 +1692,14 @@ export default function UnifiedDashboard() {
                   </h2>
 
                   {brandCampaignApplications!?.data.length === 0 ? (
-                    <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-8 text-center">
+                    <div className="bg-muted border border-border rounded-xl p-8 text-center">
                       <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-neutral-700 mb-4">
-                        <Users className="h-8 w-8 text-neutral-400" />
+                        <Users className="h-8 w-8 text-muted-foreground" />
                       </div>
-                      <p className="text-neutral-300 mb-2 font-medium">
+                      <p className="text-muted-foreground mb-2 font-medium">
                         No pending applications
                       </p>
-                      <p className="text-sm text-neutral-400 max-w-md mx-auto">
+                      <p className="text-sm text-muted-foreground max-w-md mx-auto">
                         When creators apply to your campaigns, they'll appear
                         here for your review.
                       </p>
@@ -1710,7 +1710,7 @@ export default function UnifiedDashboard() {
                         (application: CampaignApplicationData) => (
                           <Card
                             key={application.id}
-                            className="bg-neutral-800 border border-neutral-700 rounded-xl overflow-hidden hover:border-neutral-600 transition-all"
+                            className="bg-muted border border-border rounded-xl overflow-hidden hover:border-border transition-all"
                           >
                             <CardContent className="p-6">
                               <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
@@ -1720,14 +1720,14 @@ export default function UnifiedDashboard() {
                                   </div>
                                   <div>
                                     <div className="flex items-center gap-2">
-                                      <h3 className="font-semibold text-white">
+                                      <h3 className="font-semibold text-foreground">
                                         {application.applicant.name}
                                       </h3>
-                                      <span className="text-sm text-neutral-400">
+                                      <span className="text-sm text-muted-foreground">
                                         {application.applicant.username}
                                       </span>
                                     </div>
-                                    <p className="text-sm text-neutral-300 mt-1">
+                                    <p className="text-sm text-muted-foreground mt-1">
                                       {application.applicant.followerCount.toLocaleString()}{" "}
                                       followers • Applied{" "}
                                       {new Date(
@@ -1737,12 +1737,12 @@ export default function UnifiedDashboard() {
                                   </div>
                                 </div>
 
-                                <div className="text-sm bg-neutral-900 p-3 rounded-lg border border-neutral-700">
+                                <div className="text-sm bg-card p-3 rounded-lg border border-border">
                                   <p className="mb-1">
-                                    <span className="text-neutral-400">
+                                    <span className="text-muted-foreground">
                                       Campaign:{" "}
                                     </span>
-                                    <span className="text-white">
+                                    <span className="text-foreground">
                                       {
                                         brandCampaigns?.data.find(
                                           (c: Campaign) =>
@@ -1752,7 +1752,7 @@ export default function UnifiedDashboard() {
                                     </span>
                                   </p>
                                   <p className="flex items-center">
-                                    <span className="text-neutral-400 mr-1">
+                                    <span className="text-muted-foreground mr-1">
                                       Previous Work:{" "}
                                     </span>
                                     <a
@@ -1808,7 +1808,7 @@ export default function UnifiedDashboard() {
                                     disabled={
                                       reviewApplicationMutation.isPending
                                     }
-                                    className="rounded-full border border-neutral-700 bg-transparent text-white hover:bg-neutral-700"
+                                    className="rounded-full border border-border bg-transparent text-foreground hover:bg-accent"
                                   >
                                     {reviewApplicationMutation.isPending ? (
                                       <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
@@ -1881,14 +1881,14 @@ export default function UnifiedDashboard() {
                   </h2>
 
                   {pendingContent.length === 0 ? (
-                    <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-8 text-center">
+                    <div className="bg-muted border border-border rounded-xl p-8 text-center">
                       <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-neutral-700 mb-4">
-                        <AlertCircle className="h-8 w-8 text-neutral-400" />
+                        <AlertCircle className="h-8 w-8 text-muted-foreground" />
                       </div>
-                      <p className="text-neutral-300 mb-2 font-medium">
+                      <p className="text-muted-foreground mb-2 font-medium">
                         No content waiting for review
                       </p>
-                      <p className="text-sm text-neutral-400 max-w-md mx-auto">
+                      <p className="text-sm text-muted-foreground max-w-md mx-auto">
                         When creators submit content for your campaigns, it will
                         appear here for your approval.
                       </p>
@@ -1898,7 +1898,7 @@ export default function UnifiedDashboard() {
                       {pendingContent.map((content) => (
                         <Card
                           key={content.id}
-                          className="bg-neutral-800 border border-neutral-700 rounded-xl overflow-hidden hover:border-neutral-600 transition-all"
+                          className="bg-muted border border-border rounded-xl overflow-hidden hover:border-border transition-all"
                         >
                           <CardContent className="p-6">
                             <div className="flex flex-col gap-6">
@@ -1908,10 +1908,10 @@ export default function UnifiedDashboard() {
                                 </div>
                                 <div className="flex-1">
                                   <div className="flex items-center flex-wrap gap-2">
-                                    <h3 className="font-semibold text-white">
+                                    <h3 className="font-semibold text-foreground">
                                       {content.creatorName}
                                     </h3>
-                                    <span className="text-sm text-neutral-400">
+                                    <span className="text-sm text-muted-foreground">
                                       {content.creatorHandle}
                                     </span>
                                     <Badge className="bg-blue-500/20 text-blue-300 border border-blue-500/30 ml-auto">
@@ -1923,7 +1923,7 @@ export default function UnifiedDashboard() {
                                       }
                                     </Badge>
                                   </div>
-                                  <p className="text-sm text-neutral-400 mt-1">
+                                  <p className="text-sm text-muted-foreground mt-1">
                                     Submitted{" "}
                                     {new Date(
                                       content.submittedAt
@@ -1932,12 +1932,12 @@ export default function UnifiedDashboard() {
                                 </div>
                               </div>
 
-                              <div className="border border-neutral-700 rounded-xl p-5 bg-neutral-900">
-                                <p className="text-white">{content.content}</p>
+                              <div className="border border-border rounded-xl p-5 bg-card">
+                                <p className="text-foreground">{content.content}</p>
                                 {content.hasMedia && (
                                   <div className="mt-4 grid grid-cols-2 gap-3">
-                                    <div className="aspect-video bg-neutral-800 rounded-lg flex items-center justify-center border border-neutral-700">
-                                      <p className="text-sm text-neutral-400">
+                                    <div className="aspect-video bg-muted rounded-lg flex items-center justify-center border border-border">
+                                      <p className="text-sm text-muted-foreground">
                                         Image Preview
                                       </p>
                                     </div>
@@ -1951,7 +1951,7 @@ export default function UnifiedDashboard() {
                                   onClick={() =>
                                     handleRejectContent(content.id)
                                   }
-                                  className="rounded-full border border-neutral-700 bg-transparent text-white hover:bg-neutral-700"
+                                  className="rounded-full border border-border bg-transparent text-foreground hover:bg-accent"
                                 >
                                   <X className="mr-2 h-4 w-4" />
                                   Reject
@@ -1981,14 +1981,14 @@ export default function UnifiedDashboard() {
                     Campaign Performance
                   </h2>
 
-                  <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-8">
+                  <div className="bg-muted border border-border rounded-xl p-8">
                     <div className="h-64 flex items-center justify-center">
                       <div className="text-center">
                         <LineChart className="h-12 w-12 text-neutral-500 mx-auto mb-4" />
-                        <p className="text-neutral-300 mb-2 font-medium">
+                        <p className="text-muted-foreground mb-2 font-medium">
                           Analytics Dashboard
                         </p>
-                        <p className="text-sm text-neutral-400 max-w-md">
+                        <p className="text-sm text-muted-foreground max-w-md">
                           Detailed metrics visualizations for engagement, ROI,
                           and creator performance will appear here.
                         </p>

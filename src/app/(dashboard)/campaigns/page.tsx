@@ -561,13 +561,13 @@ export default function CampaignMarketplace() {
   const getCampaignTypeBadge = (type: CampaignType) => {
     switch (type) {
       case "open":
-        return "bg-green-700 hover:bg-green-800 text-white";
+        return "bg-green-700 hover:bg-green-800 text-foreground";
       case "approval":
         return "border-blue-800 text-blue-400";
       case "bounty":
-        return "bg-purple-700 hover:bg-purple-800 text-white";
+        return "bg-purple-700 hover:bg-purple-800 text-foreground";
       default:
-        return "border-neutral-700 text-neutral-400";
+        return "border-border text-muted-foreground";
     }
   };
 
@@ -588,10 +588,10 @@ export default function CampaignMarketplace() {
   // Loading state
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-black text-white flex items-center justify-center">
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
         <div className="flex flex-col items-center">
           <Loader2 className="h-12 w-12 text-blue-500 animate-spin mb-4" />
-          <h3 className="text-xl font-medium text-white">
+          <h3 className="text-xl font-medium text-foreground">
             Loading campaigns...
           </h3>
         </div>
@@ -602,12 +602,12 @@ export default function CampaignMarketplace() {
   // Error state
   if (error) {
     return (
-      <div className="min-h-screen bg-black text-white">
+      <div className="min-h-screen bg-background text-foreground">
         <div className="container mx-auto py-8 px-4">
           <div className="flex flex-col items-center justify-center py-12">
             <AlertCircle className="h-16 w-16 text-red-500 mb-4" />
-            <h3 className="text-xl font-medium text-white mb-2">Error</h3>
-            <p className="text-neutral-400 mb-6">
+            <h3 className="text-xl font-medium text-foreground mb-2">Error</h3>
+            <p className="text-muted-foreground mb-6">
               Failed to load campaigns. Please try again.
             </p>
             <Button
@@ -624,12 +624,12 @@ export default function CampaignMarketplace() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-white pb-16">
+    <div className="min-h-screen bg-background text-foreground pb-16">
       {/* Header section with gradient */}
       <div className="flex flex-col md:flex-row justify-between bg-gradient-to-b from-blue-950 to-black pt-8 pb-6 px-4 md:px-8">
         <div className="container mx-auto md:mx-0 max-w-6xl">
           <h1 className="text-3xl font-bold mb-2">Campaign Marketplace</h1>
-          <p className="text-neutral-400 py-2">
+          <p className="text-muted-foreground py-2">
             Find and collaborate on branded campaigns that match your audience
           </p>
         </div>
@@ -648,10 +648,10 @@ export default function CampaignMarketplace() {
         <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4 mb-6 shadow-lg">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search campaigns, brands, or keywords"
-                className="pl-10 bg-neutral-950 border-neutral-800 text-white focus:border-blue-500 focus:ring-blue-500"
+                className="pl-10 bg-neutral-950 border-neutral-800 text-foreground focus:border-blue-500 focus:ring-blue-500"
                 value={searchInput}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                   setSearchInput(e.target.value)
@@ -660,10 +660,10 @@ export default function CampaignMarketplace() {
             </div>
             <div className="flex gap-2">
               <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-[140px] bg-neutral-950 border-neutral-800 text-white">
+                <SelectTrigger className="w-[140px] bg-neutral-950 border-neutral-800 text-foreground">
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
-                <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                <SelectContent className="bg-neutral-900 border-neutral-800 text-foreground">
                   <SelectItem value="created">Newest</SelectItem>
                   <SelectItem value="payment">Highest Paying</SelectItem>
                   <SelectItem value="deadline">Deadline</SelectItem>
@@ -674,7 +674,7 @@ export default function CampaignMarketplace() {
                 variant="outline"
                 size="icon"
                 onClick={toggleSortOrder}
-                className="border-neutral-800 text-white hover:bg-neutral-800"
+                className="border-neutral-800 text-foreground hover:bg-neutral-800"
               >
                 <ArrowUpDown className="h-4 w-4 mx-2" />
               </Button>
@@ -688,7 +688,7 @@ export default function CampaignMarketplace() {
                     className={
                       activeFiltersCount > 0
                         ? "flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white"
-                        : "flex items-center gap-1 border-neutral-800 text-white hover:bg-neutral-800"
+                        : "flex items-center gap-1 border-neutral-800 text-foreground hover:bg-neutral-800"
                     }
                   >
                     <SlidersHorizontal className="h-4 w-4 mr-1" />
@@ -704,22 +704,22 @@ export default function CampaignMarketplace() {
                   </Button>
                 </SheetTrigger>
                 <SheetContent
-                  className="bg-neutral-900 border-l border-neutral-800 text-white w-full sm:max-w-md overflow-auto"
+                  className="bg-neutral-900 border-l border-neutral-800 text-foreground w-full sm:max-w-md overflow-auto"
                   side="right"
                 >
                   <SheetHeader className="mb-4">
-                    <SheetTitle className="text-white flex items-center">
+                    <SheetTitle className="text-foreground flex items-center">
                       <Filter className="h-5 w-5 mr-2 text-blue-400" />
                       Advanced Filters
                     </SheetTitle>
-                    <SheetDescription className="text-neutral-400">
+                    <SheetDescription className="text-muted-foreground">
                       Refine your search with these campaign filters
                     </SheetDescription>
                   </SheetHeader>
                   <div className="space-y-6">
                     {/* Campaign Type */}
                     <div>
-                      <h3 className="font-medium mb-2 text-white">
+                      <h3 className="font-medium mb-2 text-foreground">
                         Campaign Type
                       </h3>
                       <div className="flex gap-2 flex-wrap">
@@ -731,8 +731,8 @@ export default function CampaignMarketplace() {
                           onClick={() => setCampaignType("all")}
                           className={
                             campaignType === "all"
-                              ? "bg-blue-600 hover:bg-blue-700"
-                              : "border-neutral-700 text-white hover:bg-neutral-800"
+                              ? "bg-blue-600 hover:bg-blue-700 text-white"
+                              : "border-border text-foreground hover:bg-neutral-800"
                           }
                         >
                           All
@@ -745,8 +745,8 @@ export default function CampaignMarketplace() {
                           onClick={() => setCampaignType("open")}
                           className={
                             campaignType === "open"
-                              ? "bg-blue-600 hover:bg-blue-700"
-                              : "border-neutral-700 text-white hover:bg-neutral-800"
+                              ? "bg-blue-600 hover:bg-blue-700 text-white"
+                              : "border-border text-foreground hover:bg-neutral-800"
                           }
                         >
                           Open
@@ -759,8 +759,8 @@ export default function CampaignMarketplace() {
                           onClick={() => setCampaignType("approval")}
                           className={
                             campaignType === "approval"
-                              ? "bg-blue-600 hover:bg-blue-700"
-                              : "border-neutral-700 text-white hover:bg-neutral-800"
+                              ? "bg-blue-600 hover:bg-blue-700 text-white"
+                              : "border-border text-foreground hover:bg-neutral-800"
                           }
                         >
                           Approval
@@ -773,8 +773,8 @@ export default function CampaignMarketplace() {
                           onClick={() => setCampaignType("bounty")}
                           className={
                             campaignType === "bounty"
-                              ? "bg-blue-600 hover:bg-blue-700"
-                              : "border-neutral-700 text-white hover:bg-neutral-800"
+                              ? "bg-blue-600 hover:bg-blue-700 text-white"
+                              : "border-border text-foreground hover:bg-neutral-800"
                           }
                         >
                           Bounty
@@ -784,15 +784,15 @@ export default function CampaignMarketplace() {
 
                     {/* Categories */}
                     <div>
-                      <h3 className="font-medium mb-2 text-white">Category</h3>
+                      <h3 className="font-medium mb-2 text-foreground">Category</h3>
                       <Select
                         value={selectedCategory}
                         onValueChange={setSelectedCategory}
                       >
-                        <SelectTrigger className="bg-neutral-950 border-neutral-800 text-white">
+                        <SelectTrigger className="bg-neutral-950 border-neutral-800 text-foreground">
                           <SelectValue placeholder="Select category" />
                         </SelectTrigger>
-                        <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                        <SelectContent className="bg-neutral-900 border-neutral-800 text-foreground">
                           <SelectItem value="all">All Categories</SelectItem>
                           {categories.map((category) => (
                             <SelectItem key={category.id} value={category.id}>
@@ -806,7 +806,7 @@ export default function CampaignMarketplace() {
                     {/* Payment Range */}
                     <div>
                       <div className="flex justify-between mb-2">
-                        <h3 className="font-medium text-white">
+                        <h3 className="font-medium text-foreground">
                           Payment Range
                         </h3>
                         <span className="text-sm text-blue-400">
@@ -828,7 +828,7 @@ export default function CampaignMarketplace() {
                     {/* Follower Requirement */}
                     <div>
                       <div className="flex justify-between mb-2">
-                        <h3 className="font-medium text-white">
+                        <h3 className="font-medium text-foreground">
                           Follower Requirement
                         </h3>
                         <span className="text-sm text-blue-400">
@@ -850,7 +850,7 @@ export default function CampaignMarketplace() {
 
                     {/* Difficulty */}
                     <div>
-                      <h3 className="font-medium mb-2 text-white">
+                      <h3 className="font-medium mb-2 text-foreground">
                         Difficulty
                       </h3>
                       <div className="flex gap-2">
@@ -866,8 +866,8 @@ export default function CampaignMarketplace() {
                             onClick={() => toggleDifficulty(difficulty)}
                             className={
                               selectedDifficulties.includes(difficulty)
-                                ? "bg-blue-600 hover:bg-blue-700"
-                                : "border-neutral-700 text-white hover:bg-neutral-800"
+                                ? "bg-blue-600 hover:bg-blue-700 text-white"
+                                : "border-border text-foreground hover:bg-neutral-800"
                             }
                           >
                             {difficulty.charAt(0).toUpperCase() +
@@ -879,7 +879,7 @@ export default function CampaignMarketplace() {
 
                     {/* Content Types */}
                     <div>
-                      <h3 className="font-medium mb-2 text-white">
+                      <h3 className="font-medium mb-2 text-foreground">
                         Content Types
                       </h3>
                       <div className="flex flex-wrap gap-2">
@@ -895,8 +895,8 @@ export default function CampaignMarketplace() {
                             onClick={() => toggleContentType(type.id)}
                             className={
                               selectedContentTypes.includes(type.id)
-                                ? "bg-blue-600 hover:bg-blue-700"
-                                : "border-neutral-700 text-white hover:bg-neutral-800"
+                                ? "bg-blue-600 hover:bg-blue-700 text-white"
+                                : "border-border text-foreground hover:bg-neutral-800"
                             }
                           >
                             {type.name}
@@ -907,7 +907,7 @@ export default function CampaignMarketplace() {
 
                     {/* Regions */}
                     <div>
-                      <h3 className="font-medium mb-2 text-white">Regions</h3>
+                      <h3 className="font-medium mb-2 text-foreground">Regions</h3>
                       <div className="flex flex-wrap gap-2">
                         {regions.map((region) => (
                           <Button
@@ -921,8 +921,8 @@ export default function CampaignMarketplace() {
                             onClick={() => toggleRegion(region.id)}
                             className={
                               selectedRegions.includes(region.id)
-                                ? "bg-blue-600 hover:bg-blue-700"
-                                : "border-neutral-700 text-white hover:bg-neutral-800"
+                                ? "bg-blue-600 hover:bg-blue-700 text-white"
+                                : "border-border text-foreground hover:bg-neutral-800"
                             }
                           >
                             {region.name}
@@ -934,7 +934,7 @@ export default function CampaignMarketplace() {
                     {/* Tags */}
                     {allTags.length > 0 && (
                       <div>
-                        <h3 className="font-medium mb-2 text-white">
+                        <h3 className="font-medium mb-2 text-foreground">
                           Popular Tags
                         </h3>
                         <div className="flex flex-wrap gap-2">
@@ -948,8 +948,8 @@ export default function CampaignMarketplace() {
                               onClick={() => toggleTagFilter(tag)}
                               className={
                                 filterTags.includes(tag)
-                                  ? "bg-blue-600 hover:bg-blue-700"
-                                  : "border-neutral-700 text-white hover:bg-neutral-800"
+                                  ? "bg-blue-600 hover:bg-blue-700 text-white"
+                                  : "border-border text-foreground hover:bg-neutral-800"
                               }
                             >
                               #{tag}
@@ -969,7 +969,7 @@ export default function CampaignMarketplace() {
                         }
                         className="border-neutral-600 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
                       />
-                      <Label htmlFor="featured-only" className="text-white">
+                      <Label htmlFor="featured-only" className="text-foreground">
                         Featured campaigns only
                       </Label>
                     </div>
@@ -978,13 +978,13 @@ export default function CampaignMarketplace() {
                     <Button
                       variant="outline"
                       onClick={resetFilters}
-                      className="border-neutral-700 text-white hover:bg-neutral-800"
+                      className="border-border text-foreground hover:bg-neutral-800"
                     >
                       <RefreshCw className="h-4 w-4 mr-1" />
                       Reset All
                     </Button>
                     <SheetClose asChild>
-                      <Button className="bg-blue-600 hover:bg-blue-700">
+                      <Button className="bg-blue-600 hover:bg-blue-700 text-white">
                         Apply Filters
                       </Button>
                     </SheetClose>
@@ -1022,7 +1022,7 @@ export default function CampaignMarketplace() {
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2">
                       {campaign.brandLogo ? (
-                        <div className="h-10 w-10 rounded-full bg-neutral-800 flex items-center justify-center overflow-hidden border border-neutral-700">
+                        <div className="h-10 w-10 rounded-full bg-neutral-800 flex items-center justify-center overflow-hidden border border-border">
                           <img
                             src={campaign.brandLogo}
                             alt={campaign.brandName || "Brand"}
@@ -1035,10 +1035,10 @@ export default function CampaignMarketplace() {
                         </div>
                       )}
                       <div>
-                        <h3 className="font-semibold text-white">
+                        <h3 className="font-semibold text-foreground">
                           {campaign.name}
                         </h3>
-                        <div className="flex items-center text-sm text-neutral-400">
+                        <div className="flex items-center text-sm text-muted-foreground">
                           <span>{campaign.brandName || "Unknown Brand"}</span>
                           {campaign.brandVerified && (
                             <Badge
@@ -1070,7 +1070,7 @@ export default function CampaignMarketplace() {
                       <Badge
                         key={tag}
                         variant="outline"
-                        className="text-xs border-neutral-700 text-neutral-300 hover:text-blue-400"
+                        className="text-xs border-border text-neutral-300 hover:text-blue-400"
                       >
                         #{tag}
                       </Badge>
@@ -1078,7 +1078,7 @@ export default function CampaignMarketplace() {
                     {campaign.tags?.length > 3 && (
                       <Badge
                         variant="outline"
-                        className="text-xs border-neutral-700 text-neutral-400"
+                        className="text-xs border-border text-muted-foreground"
                       >
                         +{campaign.tags.length - 3}
                       </Badge>
@@ -1098,7 +1098,7 @@ export default function CampaignMarketplace() {
                         </div>
                       )}
                     <div className="flex items-center gap-1 text-neutral-300">
-                      <Clock className="h-4 w-4 text-neutral-400" />
+                      <Clock className="h-4 w-4 text-muted-foreground" />
                       <span>
                         {getApplicationDaysLeft(campaign) !== null
                           ? `${getApplicationDaysLeft(campaign)} days left`
@@ -1106,7 +1106,7 @@ export default function CampaignMarketplace() {
                       </span>
                     </div>
                     <div className="flex items-center gap-1 text-neutral-300">
-                      <Users className="h-4 w-4 text-neutral-400" />
+                      <Users className="h-4 w-4 text-muted-foreground" />
                       <span>
                         {campaign.availableSlots !== undefined
                           ? `${campaign.availableSlots} open`
@@ -1142,7 +1142,7 @@ export default function CampaignMarketplace() {
                   </div>
                   {campaign.contentGuidelines && (
                     <div className="mt-3 pt-3 border-t border-neutral-800">
-                      <p className="text-xs text-neutral-400 line-clamp-2">
+                      <p className="text-xs text-muted-foreground line-clamp-2">
                         <strong>Guidelines:</strong>{" "}
                         {campaign.contentGuidelines}
                       </p>
@@ -1161,7 +1161,7 @@ export default function CampaignMarketplace() {
                           className={
                             enabled && !isLoading
                               ? "w-full bg-blue-600 hover:bg-blue-700 text-white"
-                              : "w-full bg-neutral-700 text-neutral-400 cursor-not-allowed"
+                              : "w-full bg-neutral-700 text-muted-foreground cursor-not-allowed"
                           }
                           disabled={isDisabled}
                           onClick={
@@ -1195,13 +1195,13 @@ export default function CampaignMarketplace() {
                         </Button>
                       );
                     })()}
-                    <div className="flex justify-between text-xs text-neutral-400">
+                    <div className="flex justify-between text-xs text-muted-foreground">
                       <span>{campaign.applicationCount || 0} applications</span>
                       <span>{campaign.contentCount || 0} submissions</span>
                     </div>
                     {/* Application period always shown */}
-                    <div className="flex items-center gap-1 text-xs text-neutral-400 mt-1">
-                      <Clock className="h-3 w-3 text-neutral-400" />
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
+                      <Clock className="h-3 w-3 text-muted-foreground" />
                       <span>
                         Applications:{" "}
                         {campaign.applicationStartDate
@@ -1221,7 +1221,7 @@ export default function CampaignMarketplace() {
                     <div className="flex items-center gap-2 mt-1">
                       <Badge
                         variant="outline"
-                        className="text-xs border-neutral-700 text-neutral-400"
+                        className="text-xs border-border text-muted-foreground"
                       >
                         {statusLabelMap[campaign.status] || campaign.status}
                       </Badge>
@@ -1237,17 +1237,17 @@ export default function CampaignMarketplace() {
         {filteredCampaigns.length === 0 && !isLoading && (
           <div className="text-center py-12 border rounded-xl border-neutral-800 bg-neutral-900">
             <Target className="h-16 w-16 text-neutral-600 mx-auto mb-4" />
-            <h3 className="text-lg font-medium mb-2 text-white">
+            <h3 className="text-lg font-medium mb-2 text-foreground">
               No campaigns found
             </h3>
-            <p className="text-neutral-400 mb-4">
+            <p className="text-muted-foreground mb-4">
               Try adjusting your filters or search query to find more campaigns
             </p>
             <div className="flex gap-2 justify-center">
               <Button
                 variant="outline"
                 onClick={resetFilters}
-                className="border-neutral-700 text-white hover:bg-neutral-800"
+                className="border-border text-foreground hover:bg-neutral-800"
               >
                 <RefreshCw className="h-4 w-4 mr-1" />
                 Reset Filters
@@ -1270,7 +1270,7 @@ export default function CampaignMarketplace() {
               size="icon"
               onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
               disabled={pagination.page === 1}
-              className="border-neutral-700 text-white hover:bg-neutral-800 disabled:opacity-50"
+              className="border-border text-foreground hover:bg-neutral-800 disabled:opacity-50"
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -1303,7 +1303,7 @@ export default function CampaignMarketplace() {
                     className={
                       pagination.page === pageNum
                         ? "bg-blue-600 hover:bg-blue-700 text-white"
-                        : "border-neutral-700 text-white hover:bg-neutral-800"
+                        : "border-border text-foreground hover:bg-neutral-800"
                     }
                   >
                     {pageNum}
@@ -1321,7 +1321,7 @@ export default function CampaignMarketplace() {
                   <Button
                     variant="outline"
                     onClick={() => setCurrentPage(pagination.totalPages)}
-                    className="border-neutral-700 text-white hover:bg-neutral-800"
+                    className="border-border text-foreground hover:bg-neutral-800"
                   >
                     {pagination.totalPages}
                   </Button>
@@ -1337,7 +1337,7 @@ export default function CampaignMarketplace() {
                 )
               }
               disabled={pagination.page === pagination.totalPages}
-              className="border-neutral-700 text-white hover:bg-neutral-800 disabled:opacity-50"
+              className="border-border text-foreground hover:bg-neutral-800 disabled:opacity-50"
             >
               <ChevronRight className="h-4 w-4" />
             </Button>
@@ -1347,7 +1347,7 @@ export default function CampaignMarketplace() {
         {/* Campaign Stats Summary */}
         {campaigns.length > 0 && (
           <div className="mt-8 bg-neutral-900 rounded-xl border border-neutral-800 p-6">
-            <h3 className="text-lg font-medium mb-4 text-white">
+            <h3 className="text-lg font-medium mb-4 text-foreground">
               Market Overview
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -1355,7 +1355,7 @@ export default function CampaignMarketplace() {
                 <div className="text-2xl font-bold text-blue-400">
                   {campaigns.length}
                 </div>
-                <div className="text-sm text-neutral-400">Active Campaigns</div>
+                <div className="text-sm text-muted-foreground">Active Campaigns</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-green-400">
@@ -1365,7 +1365,7 @@ export default function CampaignMarketplace() {
                       campaigns.length
                   )}
                 </div>
-                <div className="text-sm text-neutral-400">Avg Base Fee</div>
+                <div className="text-sm text-muted-foreground">Avg Base Fee</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-purple-400">
@@ -1379,13 +1379,13 @@ export default function CampaignMarketplace() {
                     )
                   )}
                 </div>
-                <div className="text-sm text-neutral-400">Available Slots</div>
+                <div className="text-sm text-muted-foreground">Available Slots</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-yellow-400">
                   {campaigns.filter((c) => c.campaignType === "open").length}
                 </div>
-                <div className="text-sm text-neutral-400">Open Campaigns</div>
+                <div className="text-sm text-muted-foreground">Open Campaigns</div>
               </div>
             </div>
           </div>
@@ -1393,14 +1393,14 @@ export default function CampaignMarketplace() {
 
         {/* Recommendations Section */}
         <div className="mt-12">
-          <h2 className="text-xl font-semibold mb-4 text-white flex items-center">
+          <h2 className="text-xl font-semibold mb-4 text-foreground flex items-center">
             <Award className="h-5 w-5 mr-2 text-blue-400" />
             Recommended For You
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Card className="border-neutral-800 bg-neutral-900 overflow-hidden">
               <div className="bg-gradient-to-r from-blue-900 to-blue-800 p-3">
-                <h3 className="font-medium text-white">
+                <h3 className="font-medium text-foreground">
                   Based on Your Profile
                 </h3>
               </div>
@@ -1439,7 +1439,7 @@ export default function CampaignMarketplace() {
 
             <Card className="border-neutral-800 bg-neutral-900 overflow-hidden">
               <div className="bg-gradient-to-r from-green-900 to-green-800 p-3">
-                <h3 className="font-medium text-white">
+                <h3 className="font-medium text-foreground">
                   High Earning Potential
                 </h3>
               </div>
@@ -1493,7 +1493,7 @@ export default function CampaignMarketplace() {
 
             <Card className="border-neutral-800 bg-neutral-900 overflow-hidden">
               <div className="bg-gradient-to-r from-purple-900 to-purple-800 p-3">
-                <h3 className="font-medium text-white">Quick Opportunities</h3>
+                <h3 className="font-medium text-foreground">Quick Opportunities</h3>
               </div>
               <CardContent className="p-4">
                 <p className="text-sm mb-3 text-neutral-300">
@@ -1537,7 +1537,7 @@ export default function CampaignMarketplace() {
         <div className="mt-8 bg-gradient-to-r from-blue-900/50 to-purple-900/50 rounded-xl border border-neutral-800 p-6">
           <div className="flex flex-col md:flex-row items-center justify-between">
             <div>
-              <h3 className="text-lg font-medium text-white mb-1">
+              <h3 className="text-lg font-medium text-foreground mb-1">
                 Ready to get started?
               </h3>
               <p className="text-neutral-300 text-sm">
@@ -1547,7 +1547,7 @@ export default function CampaignMarketplace() {
             <div className="flex gap-3 mt-4 md:mt-0">
               <Button
                 variant="outline"
-                className="border-neutral-600 text-white hover:bg-neutral-800"
+                className="border-neutral-600 text-foreground hover:bg-neutral-800"
                 onClick={() => router.push("/dashboard")}
               >
                 View Dashboard

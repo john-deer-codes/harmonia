@@ -176,17 +176,17 @@ interface ConflictDialogProps {
 
 // Pastel color map for role badges
 const ROLE_COLOR_MAP: Record<string, string> = {
-  owner: "bg-pink-400 text-white",
-  manager: "bg-orange-400 text-white",
-  admin: "bg-blue-400 text-white",
-  editor: "bg-teal-400 text-white",
-  reviewer: "bg-purple-400 text-white",
-  creator: "bg-green-400 text-white",
-  viewer: "bg-gray-400 text-white",
+  owner: "bg-pink-400 text-foreground",
+  manager: "bg-orange-400 text-foreground",
+  admin: "bg-blue-400 text-foreground",
+  editor: "bg-teal-400 text-foreground",
+  reviewer: "bg-purple-400 text-foreground",
+  creator: "bg-green-400 text-foreground",
+  viewer: "bg-gray-400 text-foreground",
 };
 
 const getRoleBadgeClass = (role: string) =>
-  ROLE_COLOR_MAP[role] ?? "bg-neutral-700 text-white";
+  ROLE_COLOR_MAP[role] ?? "bg-neutral-700 text-foreground";
 
 const ConflictDialog: React.FC<ConflictDialogProps> = ({
   isOpen,
@@ -202,13 +202,13 @@ const ConflictDialog: React.FC<ConflictDialogProps> = ({
       open={isOpen}
       onOpenChange={(open) => !isLoading && !open && onClose()}
     >
-      <DialogContent className="sm:max-w-md max-w-[95vw] mx-auto rounded-xl border border-neutral-800 bg-black shadow-lg">
+      <DialogContent className="sm:max-w-md max-w-[95vw] mx-auto rounded-xl border border-border bg-background shadow-lg">
         <DialogHeader className="space-y-3">
-          <DialogTitle className="flex items-center text-xl font-semibold text-white">
+          <DialogTitle className="flex items-center text-xl font-semibold text-foreground">
             <Mail className="mr-2 h-5 w-5 text-orange-400" />
             Invitation Already Exists
           </DialogTitle>
-          <DialogDescription className="text-neutral-400">
+          <DialogDescription className="text-muted-foreground">
             There's already a pending invitation for this person with a
             different role.
           </DialogDescription>
@@ -216,28 +216,28 @@ const ConflictDialog: React.FC<ConflictDialogProps> = ({
 
         <div className="space-y-4 py-4">
           {/* Existing Invite Info */}
-          <div className="rounded-lg border border-neutral-800 bg-neutral-900 p-4">
-            <h4 className="text-sm font-medium text-white mb-2">
+          <div className="rounded-lg border border-border bg-card p-4">
+            <h4 className="text-sm font-medium text-foreground mb-2">
               Existing Invitation:
             </h4>
             <div className="space-y-1 text-sm">
               <div className="flex justify-between">
-                <span className="text-neutral-400">Email:</span>
-                <span className="text-white">{existingInvite.email}</span>
+                <span className="text-muted-foreground">Email:</span>
+                <span className="text-foreground">{existingInvite.email}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-400">Handle:</span>
-                <span className="text-white">{existingInvite.handle}</span>
+                <span className="text-muted-foreground">Handle:</span>
+                <span className="text-foreground">{existingInvite.handle}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-400">Current Role:</span>
+                <span className="text-muted-foreground">Current Role:</span>
                 <Badge className={getRoleBadgeClass(existingInvite.role)}>
                   {existingInvite.role}
                 </Badge>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-400">Sent:</span>
-                <span className="text-white">
+                <span className="text-muted-foreground">Sent:</span>
+                <span className="text-foreground">
                   {new Date(existingInvite.createdAt).toLocaleDateString()}
                 </span>
               </div>
@@ -246,20 +246,20 @@ const ConflictDialog: React.FC<ConflictDialogProps> = ({
 
           {/* New Invite Info */}
           <div className="rounded-lg border border-orange-600 bg-orange-950/20 p-4">
-            <h4 className="text-sm font-medium text-white mb-2">
+            <h4 className="text-sm font-medium text-foreground mb-2">
               New Invitation (requested):
             </h4>
             <div className="space-y-1 text-sm">
               <div className="flex justify-between">
-                <span className="text-neutral-400">Email:</span>
-                <span className="text-white">{newInviteData.email}</span>
+                <span className="text-muted-foreground">Email:</span>
+                <span className="text-foreground">{newInviteData.email}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-400">Handle:</span>
-                <span className="text-white">{newInviteData.handle}</span>
+                <span className="text-muted-foreground">Handle:</span>
+                <span className="text-foreground">{newInviteData.handle}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-400">New Role:</span>
+                <span className="text-muted-foreground">New Role:</span>
                 <Badge className={getRoleBadgeClass(newInviteData.role)}>
                   {newInviteData.role}
                 </Badge>
@@ -277,14 +277,14 @@ const ConflictDialog: React.FC<ConflictDialogProps> = ({
           <button
             onClick={onClose}
             disabled={isLoading}
-            className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full border border-border bg-background px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-card focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 sm:w-auto"
           >
             Cancel
           </button>
           <button
             onClick={onRevokeAndRecreate}
             disabled={isLoading}
-            className="inline-flex w-full items-center justify-center rounded-full bg-orange-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full bg-orange-500 px-4 py-2.5 text-sm font-medium text-foreground transition-all hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70 sm:w-auto"
           >
             {isLoading ? (
               <>
@@ -313,13 +313,13 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
       open={isOpen}
       onOpenChange={(open) => !isLoading && !open && onClose()}
     >
-      <DialogContent className="sm:max-w-md max-w-[95vw] mx-auto rounded-xl border border-neutral-800 bg-black shadow-lg">
+      <DialogContent className="sm:max-w-md max-w-[95vw] mx-auto rounded-xl border border-border bg-background shadow-lg">
         <DialogHeader className="space-y-3">
-          <DialogTitle className="flex items-center text-xl font-semibold text-white">
+          <DialogTitle className="flex items-center text-xl font-semibold text-foreground">
             <Trash2 className="mr-2 h-5 w-5 text-red-400" />
             Remove Team Member
           </DialogTitle>
-          <DialogDescription className="text-neutral-400">
+          <DialogDescription className="text-muted-foreground">
             Are you sure you want to remove the team member with handle:{" "}
             <span className="font-mono break-words text-blue-400">
               {memberKey}
@@ -329,8 +329,8 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
         </DialogHeader>
 
         {/* Twitter-style warning container */}
-        <div className="relative my-2 overflow-hidden rounded-lg bg-neutral-900 p-4 border border-neutral-800">
-          <div className="text-sm text-neutral-300">
+        <div className="relative my-2 overflow-hidden rounded-lg bg-card p-4 border border-border">
+          <div className="text-sm text-muted-foreground">
             This will permanently remove the member from your team and revoke
             their access.
           </div>
@@ -340,14 +340,14 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
           <button
             onClick={onClose}
             disabled={isLoading}
-            className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full border border-border bg-background px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-card focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 sm:w-auto"
           >
             Cancel
           </button>
           <button
             onClick={onConfirm}
             disabled={isLoading}
-            className="inline-flex w-full items-center justify-center rounded-full bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full bg-red-600 px-4 py-2.5 text-sm font-medium text-foreground transition-all hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70 sm:w-auto"
           >
             {isLoading ? (
               <>
@@ -392,20 +392,20 @@ const AddMemberModal: React.FC<AddMemberModalProps> = ({
       open={isOpen}
       onOpenChange={(open) => !isLoading && !open && onClose()}
     >
-      <DialogContent className="sm:max-w-md max-w-[95vw] mx-auto rounded-xl border border-neutral-800 bg-black shadow-lg">
+      <DialogContent className="sm:max-w-md max-w-[95vw] mx-auto rounded-xl border border-border bg-background shadow-lg">
         <DialogHeader className="space-y-3">
-          <DialogTitle className="flex items-center text-xl font-semibold text-white">
+          <DialogTitle className="flex items-center text-xl font-semibold text-foreground">
             <UserPlus className="mr-2 h-5 w-5 text-blue-400" />
             Add New Team Member
           </DialogTitle>
-          <DialogDescription className="text-neutral-400">
+          <DialogDescription className="text-muted-foreground">
             Enter the public key and role for the new team member.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-neutral-300">
+            <label className="text-sm font-medium text-muted-foreground">
               Solana Public Key
             </label>
             <Input
@@ -415,12 +415,12 @@ const AddMemberModal: React.FC<AddMemberModalProps> = ({
                 setNewMemberKey(e.target.value)
               }
               disabled={isLoading}
-              className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
+              className="bg-card border-border text-foreground placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-neutral-300">Role</label>
+            <label className="text-sm font-medium text-muted-foreground">Role</label>
             <Select
               value={newMemberRole}
               onValueChange={(value: "admin" | "creator") =>
@@ -428,19 +428,19 @@ const AddMemberModal: React.FC<AddMemberModalProps> = ({
               }
               disabled={isLoading}
             >
-              <SelectTrigger className="bg-neutral-900 border-neutral-700 text-white focus:border-blue-500 focus:ring-blue-500">
+              <SelectTrigger className="bg-card border-border text-foreground focus:border-blue-500 focus:ring-blue-500">
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
-              <SelectContent className="bg-neutral-900 border-neutral-700">
+              <SelectContent className="bg-card border-border">
                 <SelectItem
                   value="admin"
-                  className="text-white hover:bg-neutral-800"
+                  className="text-foreground hover:bg-muted"
                 >
                   Admin
                 </SelectItem>
                 <SelectItem
                   value="creator"
-                  className="text-white hover:bg-neutral-800"
+                  className="text-foreground hover:bg-muted"
                 >
                   Creator
                 </SelectItem>
@@ -453,7 +453,7 @@ const AddMemberModal: React.FC<AddMemberModalProps> = ({
           <button
             onClick={onClose}
             disabled={isLoading}
-            className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full border border-border bg-background px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-card focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 sm:w-auto"
           >
             Cancel
           </button>
@@ -580,7 +580,7 @@ export default function TeamManagementPage() {
         return (
           <IconBrandTiktok
             {...iconProps}
-            className={`${iconSize} text-black dark:text-white`}
+            className={`${iconSize} text-black dark:text-foreground`}
           />
         );
       case "facebook":
@@ -1013,13 +1013,13 @@ export default function TeamManagementPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="p-3 md:p-6 space-y-6">
         {/* Header with responsive design */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl md:text-3xl font-bold text-white">
+              <h1 className="text-2xl md:text-3xl font-bold text-foreground">
                 Team Management
               </h1>
               {currentTeam && getTeamProvider(currentTeam.id) && (
@@ -1028,7 +1028,7 @@ export default function TeamManagementPage() {
                 </div>
               )}
             </div>
-            <p className="text-neutral-400 mt-1">
+            <p className="text-muted-foreground mt-1">
               Manage your team members and invitations
               {currentTeam && (
                 <span className="ml-2 text-blue-400">• {currentTeam.name}</span>
@@ -1057,7 +1057,7 @@ export default function TeamManagementPage() {
           <div className="sm:hidden flex w-full justify-end">
             <button
               onClick={() => setShowMobileMenu(!showMobileMenu)}
-              className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900"
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-card"
             >
               <Menu className="w-4 h-4" />
               Menu
@@ -1066,7 +1066,7 @@ export default function TeamManagementPage() {
 
           {/* Mobile menu */}
           {showMobileMenu && (
-            <div className="sm:hidden w-full flex flex-col gap-2 p-4 rounded-lg bg-neutral-900 border border-neutral-800">
+            <div className="sm:hidden w-full flex flex-col gap-2 p-4 rounded-lg bg-card border border-border">
               <button
                 onClick={() => {
                   setShowInviteMember(true);
@@ -1089,13 +1089,13 @@ export default function TeamManagementPage() {
 
         {/* Show SocialAccountsSettings if no social accounts connected, or show message if no social account/team selected */}
         {!socialAccounts || socialAccounts.length === 0 ? (
-          <div className="rounded-xl border border-neutral-800 bg-neutral-950 shadow-lg">
+          <div className="rounded-xl border border-border bg-neutral-950 shadow-lg">
             <div className="p-6">
               <div className="mb-6">
-                <h2 className="text-xl font-semibold text-white mb-2">
+                <h2 className="text-xl font-semibold text-foreground mb-2">
                   Connect Social Accounts
                 </h2>
-                <p className="text-sm text-neutral-400">
+                <p className="text-sm text-muted-foreground">
                   Connect your social media accounts to start managing teams and
                   collaborating with others.
                 </p>
@@ -1108,9 +1108,9 @@ export default function TeamManagementPage() {
           </div>
         ) : (
           (!currentSocialAccountId || !currentTeam?.id) && (
-            <div className="rounded-xl border border-neutral-800 bg-neutral-950 shadow-lg">
+            <div className="rounded-xl border border-border bg-neutral-950 shadow-lg">
               <div className="p-8 text-center">
-                <div className="text-neutral-400 mb-2">
+                <div className="text-muted-foreground mb-2">
                   {!currentSocialAccountId
                     ? "No Social Account Selected"
                     : "No Team Selected"}
@@ -1129,16 +1129,16 @@ export default function TeamManagementPage() {
         {currentSocialAccountId &&
           currentTeam?.id &&
           pendingInvites.length > 0 && (
-            <div className="rounded-xl border border-neutral-800 bg-neutral-950 shadow-lg">
+            <div className="rounded-xl border border-border bg-neutral-950 shadow-lg">
               <div className="p-6">
                 <div className="flex items-center gap-2 mb-4">
                   <Mail className="h-5 w-5 text-blue-400" />
-                  <h2 className="text-xl font-semibold text-white">
+                  <h2 className="text-xl font-semibold text-foreground">
                     Pending Invites
                   </h2>
                   <Badge
                     variant="secondary"
-                    className="bg-neutral-800 text-neutral-300"
+                    className="bg-muted text-muted-foreground"
                   >
                     {pendingInvites.length}
                   </Badge>
@@ -1146,8 +1146,8 @@ export default function TeamManagementPage() {
 
                 {/* Desktop view */}
                 <div className="hidden md:block">
-                  <div className="rounded-lg border border-neutral-800 overflow-hidden">
-                    <div className="grid grid-cols-12 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
+                  <div className="rounded-lg border border-border overflow-hidden">
+                    <div className="grid grid-cols-12 gap-4 p-4 bg-card border-b border-border text-sm font-medium text-muted-foreground">
                       <div className="col-span-3">Email</div>
                       <div className="col-span-2">Role</div>
                       <div className="col-span-2">Sent</div>
@@ -1159,9 +1159,9 @@ export default function TeamManagementPage() {
                       {pendingInvites.map((invite) => (
                         <div
                           key={invite.id}
-                          className="grid grid-cols-12 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors"
+                          className="grid grid-cols-12 gap-4 p-4 items-center hover:bg-card/50 transition-colors"
                         >
-                          <div className="col-span-3 truncate text-white">
+                          <div className="col-span-3 truncate text-foreground">
                             {invite.email}
                           </div>
                           <div className="col-span-2">
@@ -1169,14 +1169,14 @@ export default function TeamManagementPage() {
                               {invite.role}
                             </Badge>
                           </div>
-                          <div className="col-span-2 text-sm text-neutral-400">
+                          <div className="col-span-2 text-sm text-muted-foreground">
                             {invite.sentAt.toLocaleDateString()}
                           </div>
-                          <div className="col-span-2 text-sm text-neutral-400">
+                          <div className="col-span-2 text-sm text-muted-foreground">
                             {invite.expiresAt.toLocaleDateString()}
                           </div>
                           <div className="col-span-2 flex items-center gap-2">
-                            <div className="flex-1 truncate text-xs font-mono bg-neutral-900 p-2 rounded border border-neutral-700 text-neutral-300">
+                            <div className="flex-1 truncate text-xs font-mono bg-card p-2 rounded border border-border text-muted-foreground">
                               {invite.inviteLink}
                             </div>
                             <button
@@ -1184,7 +1184,7 @@ export default function TeamManagementPage() {
                                 invite.inviteLink &&
                                 copyInviteLink(invite.inviteLink, invite.id)
                               }
-                              className="flex-shrink-0 p-2 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-900 hover:text-neutral-300 transition-colors"
+                              className="flex-shrink-0 p-2 rounded-lg border border-border bg-background text-muted-foreground hover:bg-card hover:text-muted-foreground transition-colors"
                               title="Copy invite link"
                             >
                               {copiedLinkId === invite.id ? (
@@ -1221,15 +1221,15 @@ export default function TeamManagementPage() {
                   {pendingInvites.map((invite) => (
                     <div
                       key={invite.id}
-                      className="border border-neutral-800 rounded-lg p-4 space-y-4 bg-neutral-900"
+                      className="border border-border rounded-lg p-4 space-y-4 bg-card"
                     >
                       {/* Header with email and role */}
                       <div className="flex justify-between items-start gap-3">
                         <div className="flex-1 min-w-0">
-                          <div className="font-medium text-white truncate">
+                          <div className="font-medium text-foreground truncate">
                             {invite.email}
                           </div>
-                          <div className="text-sm text-neutral-400 mt-1">
+                          <div className="text-sm text-muted-foreground mt-1">
                             Invited as {invite.role}
                           </div>
                         </div>
@@ -1241,18 +1241,18 @@ export default function TeamManagementPage() {
                       {/* Dates */}
                       <div className="grid grid-cols-2 gap-4 text-sm">
                         <div>
-                          <div className="text-neutral-400 text-xs uppercase tracking-wide">
+                          <div className="text-muted-foreground text-xs uppercase tracking-wide">
                             Sent
                           </div>
-                          <div className="text-neutral-300 font-medium">
+                          <div className="text-muted-foreground font-medium">
                             {invite.sentAt.toLocaleDateString()}
                           </div>
                         </div>
                         <div>
-                          <div className="text-neutral-400 text-xs uppercase tracking-wide">
+                          <div className="text-muted-foreground text-xs uppercase tracking-wide">
                             Expires
                           </div>
-                          <div className="text-neutral-300 font-medium">
+                          <div className="text-muted-foreground font-medium">
                             {invite.expiresAt.toLocaleDateString()}
                           </div>
                         </div>
@@ -1260,11 +1260,11 @@ export default function TeamManagementPage() {
 
                       {/* Invite Link */}
                       <div className="space-y-2">
-                        <div className="text-neutral-400 text-xs uppercase tracking-wide">
+                        <div className="text-muted-foreground text-xs uppercase tracking-wide">
                           Invite Link
                         </div>
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 truncate text-xs font-mono bg-neutral-800 p-3 rounded border border-neutral-700 text-neutral-300">
+                          <div className="flex-1 truncate text-xs font-mono bg-muted p-3 rounded border border-border text-muted-foreground">
                             {invite.inviteLink}
                           </div>
                           <button
@@ -1272,7 +1272,7 @@ export default function TeamManagementPage() {
                               invite.inviteLink &&
                               copyInviteLink(invite.inviteLink, invite.id)
                             }
-                            className="flex-shrink-0 p-3 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-800 hover:text-neutral-300 transition-colors"
+                            className="flex-shrink-0 p-3 rounded-lg border border-border bg-background text-muted-foreground hover:bg-muted hover:text-muted-foreground transition-colors"
                             title="Copy invite link"
                           >
                             {copiedLinkId === invite.id ? (
@@ -1285,7 +1285,7 @@ export default function TeamManagementPage() {
                       </div>
 
                       {/* Actions */}
-                      <div className="flex justify-end pt-3 border-t border-neutral-800">
+                      <div className="flex justify-end pt-3 border-t border-border">
                         <button
                           onClick={() =>
                             invite.token && handleRevokeInvite(invite.token)
@@ -1310,7 +1310,7 @@ export default function TeamManagementPage() {
 
         {/* Existing team members card */}
         {currentSocialAccountId && currentTeam?.id && (
-          <div className="rounded-xl border border-neutral-800 bg-neutral-950 shadow-lg">
+          <div className="rounded-xl border border-border bg-neutral-950 shadow-lg">
             <div className="p-6">
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
                 <div className="relative w-full md:w-96">
@@ -1321,7 +1321,7 @@ export default function TeamManagementPage() {
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                       setSearchQuery(e.target.value)
                     }
-                    className="pl-10 bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
+                    className="pl-10 bg-card border-border text-foreground placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
                   />
                 </div>
                 <div className="flex items-center gap-2 w-full md:w-auto">
@@ -1332,13 +1332,13 @@ export default function TeamManagementPage() {
                       setRoleFilter(value as TeamRole)
                     }
                   >
-                    <SelectTrigger className="w-full md:w-[180px] bg-neutral-900 border-neutral-700 text-white focus:border-blue-500 focus:ring-blue-500">
+                    <SelectTrigger className="w-full md:w-[180px] bg-card border-border text-foreground focus:border-blue-500 focus:ring-blue-500">
                       <SelectValue placeholder="Filter by role" />
                     </SelectTrigger>
-                    <SelectContent className="bg-neutral-900 border-neutral-700">
+                    <SelectContent className="bg-card border-border">
                       <SelectItem
                         value="all"
-                        className="text-white hover:bg-neutral-800"
+                        className="text-foreground hover:bg-muted"
                       >
                         All Roles
                       </SelectItem>
@@ -1346,7 +1346,7 @@ export default function TeamManagementPage() {
                         <SelectItem
                           key={role}
                           value={role}
-                          className="text-white hover:bg-neutral-800"
+                          className="text-foreground hover:bg-muted"
                         >
                           {role.charAt(0).toUpperCase() + role.slice(1)}s
                         </SelectItem>
@@ -1358,8 +1358,8 @@ export default function TeamManagementPage() {
 
               {/* Desktop view for team members */}
               <div className="hidden md:block">
-                <div className="rounded-lg border border-neutral-800 overflow-hidden">
-                  <div className="grid grid-cols-12 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
+                <div className="rounded-lg border border-border overflow-hidden">
+                  <div className="grid grid-cols-12 gap-4 p-4 bg-card border-b border-border text-sm font-medium text-muted-foreground">
                     <div className="col-span-3">Username</div>
                     <div className="col-span-3">Public Key</div>
                     <div className="col-span-2">Role</div>
@@ -1370,7 +1370,7 @@ export default function TeamManagementPage() {
 
                   <div className="divide-y divide-neutral-800">
                     {isLoading ? (
-                      <div className="p-8 text-center text-neutral-400">
+                      <div className="p-8 text-center text-muted-foreground">
                         <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-blue-400" />
                         Loading team members...
                       </div>
@@ -1379,9 +1379,9 @@ export default function TeamManagementPage() {
                         {filteredMembers.map((member) => (
                           <div
                             key={member.id}
-                            className="grid grid-cols-12 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors"
+                            className="grid grid-cols-12 gap-4 p-4 items-center hover:bg-card/50 transition-colors"
                           >
-                            <div className="col-span-3 text-sm text-white font-medium">
+                            <div className="col-span-3 text-sm text-foreground font-medium">
                               @{member.handle}
                               {member.socialAccountId ===
                                 currentSocialAccountId && (
@@ -1390,7 +1390,7 @@ export default function TeamManagementPage() {
                                 </Badge>
                               )}
                             </div>
-                            <div className="col-span-3 font-mono text-sm text-neutral-300 truncate">
+                            <div className="col-span-3 font-mono text-sm text-muted-foreground truncate">
                               {member.publicKey
                                 ? `${member.publicKey.slice(0, 6)}...${member.publicKey.slice(-4)}`
                                 : "Not added yet"}
@@ -1400,16 +1400,16 @@ export default function TeamManagementPage() {
                                 {member.role}
                               </Badge>
                             </div>
-                            <div className="col-span-2 text-sm text-neutral-400">
+                            <div className="col-span-2 text-sm text-muted-foreground">
                               {member.addedAt.toLocaleDateString()}
                             </div>
-                            <div className="col-span-1 text-sm text-neutral-400">
+                            <div className="col-span-1 text-sm text-muted-foreground">
                               {member.lastActive.toLocaleDateString()}
                             </div>
                             <div className="col-span-1 flex items-center justify-center">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <button className="p-2 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-900 hover:text-neutral-300 transition-colors">
+                                  <button className="p-2 rounded-lg border border-border bg-background text-muted-foreground hover:bg-card hover:text-muted-foreground transition-colors">
                                     <MoreVertical className="h-4 w-4" />
                                   </button>
                                 </DropdownMenuTrigger>
@@ -1418,7 +1418,7 @@ export default function TeamManagementPage() {
                                   className="w-48"
                                 >
                                   <DropdownMenuItem
-                                    className="flex items-center gap-2 text-neutral-300 hover:text-white"
+                                    className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
                                     disabled={
                                       member.socialAccountId ===
                                       currentSocialAccountId
@@ -1428,7 +1428,7 @@ export default function TeamManagementPage() {
                                     View Profile
                                   </DropdownMenuItem>
                                   <DropdownMenuItem
-                                    className="flex items-center gap-2 text-neutral-300 hover:text-white"
+                                    className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
                                     disabled={
                                       member.socialAccountId ===
                                         currentSocialAccountId ||
@@ -1439,7 +1439,7 @@ export default function TeamManagementPage() {
                                     Change Role
                                   </DropdownMenuItem>
                                   <DropdownMenuItem
-                                    className="flex items-center gap-2 text-neutral-300 hover:text-white"
+                                    className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
                                     disabled={
                                       member.socialAccountId ===
                                       currentSocialAccountId
@@ -1484,7 +1484,7 @@ export default function TeamManagementPage() {
 
                         {filteredMembers.length === 0 && !isLoading && (
                           <div className="p-8 text-center">
-                            <div className="text-neutral-400 mb-2">
+                            <div className="text-muted-foreground mb-2">
                               No team members found
                             </div>
                             <div className="text-sm text-neutral-500">
@@ -1501,7 +1501,7 @@ export default function TeamManagementPage() {
               {/* Mobile view for team members - Card style */}
               <div className="md:hidden">
                 {isLoading ? (
-                  <div className="p-8 text-center text-neutral-400">
+                  <div className="p-8 text-center text-muted-foreground">
                     <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-blue-400" />
                     Loading team members...
                   </div>
@@ -1510,10 +1510,10 @@ export default function TeamManagementPage() {
                     {filteredMembers.map((member) => (
                       <div
                         key={member.id}
-                        className="border border-neutral-800 rounded-lg p-4 space-y-3 bg-neutral-900"
+                        className="border border-border rounded-lg p-4 space-y-3 bg-card"
                       >
                         <div className="flex justify-between items-center">
-                          <div className="font-medium text-white">
+                          <div className="font-medium text-foreground">
                             @{member.handle}
                             {member.socialAccountId ===
                               currentSocialAccountId && (
@@ -1528,36 +1528,36 @@ export default function TeamManagementPage() {
                         </div>
 
                         <div className="space-y-2">
-                          <div className="text-sm text-neutral-400">
+                          <div className="text-sm text-muted-foreground">
                             Public Key:
                           </div>
-                          <div className="font-mono text-sm bg-neutral-800 p-2 rounded truncate text-neutral-300 border border-neutral-700">
+                          <div className="font-mono text-sm bg-muted p-2 rounded truncate text-muted-foreground border border-border">
                             {member.publicKey || "Not added yet"}
                           </div>
                         </div>
 
                         <div className="grid grid-cols-2 text-sm">
-                          <div className="text-neutral-400">Added:</div>
-                          <div className="text-neutral-300">
+                          <div className="text-muted-foreground">Added:</div>
+                          <div className="text-muted-foreground">
                             {member.addedAt.toLocaleDateString()}
                           </div>
 
-                          <div className="text-neutral-400">Last Active:</div>
-                          <div className="text-neutral-300">
+                          <div className="text-muted-foreground">Last Active:</div>
+                          <div className="text-muted-foreground">
                             {member.lastActive.toLocaleDateString()}
                           </div>
                         </div>
 
-                        <div className="flex justify-end pt-2 border-t border-neutral-800">
+                        <div className="flex justify-end pt-2 border-t border-border">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <button className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-3 py-2 text-sm font-medium text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-300">
+                              <button className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-card hover:text-muted-foreground">
                                 <MoreVertical className="h-4 w-4" />
                               </button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-48">
                               <DropdownMenuItem
-                                className="flex items-center gap-2 text-neutral-300 hover:text-white"
+                                className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
                                 disabled={
                                   member.socialAccountId ===
                                   currentSocialAccountId
@@ -1567,7 +1567,7 @@ export default function TeamManagementPage() {
                                 View Profile
                               </DropdownMenuItem>
                               <DropdownMenuItem
-                                className="flex items-center gap-2 text-neutral-300 hover:text-white"
+                                className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
                                 disabled={
                                   member.socialAccountId ===
                                     currentSocialAccountId ||
@@ -1578,7 +1578,7 @@ export default function TeamManagementPage() {
                                 Change Role
                               </DropdownMenuItem>
                               <DropdownMenuItem
-                                className="flex items-center gap-2 text-neutral-300 hover:text-white"
+                                className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
                                 disabled={
                                   member.socialAccountId ===
                                   currentSocialAccountId
@@ -1622,8 +1622,8 @@ export default function TeamManagementPage() {
                     ))}
 
                     {filteredMembers.length === 0 && !isLoading && (
-                      <div className="p-8 text-center border border-dashed border-neutral-700 rounded-lg bg-neutral-900/30">
-                        <div className="text-neutral-400 mb-2">
+                      <div className="p-8 text-center border border-dashed border-border rounded-lg bg-card/30">
+                        <div className="text-muted-foreground mb-2">
                           No team members found
                         </div>
                         <div className="text-sm text-neutral-500">
@@ -1640,7 +1640,7 @@ export default function TeamManagementPage() {
 
         {/* User Teams Section */}
         {currentSocialAccountId && currentTeam?.id && (
-          <div className="rounded-xl border border-neutral-800 bg-neutral-950 shadow-lg">
+          <div className="rounded-xl border border-border bg-neutral-950 shadow-lg">
             <div className="p-6">
               <div className="flex items-center gap-2 mb-4">
                 <div className="h-5 w-5 text-green-400">
@@ -1648,18 +1648,18 @@ export default function TeamManagementPage() {
                     <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z" />
                   </svg>
                 </div>
-                <h2 className="text-xl font-semibold text-white">My Teams</h2>
+                <h2 className="text-xl font-semibold text-foreground">My Teams</h2>
                 <Badge
                   variant="secondary"
-                  className="bg-neutral-800 text-neutral-300"
+                  className="bg-muted text-muted-foreground"
                 >
                   {userTeams.length}
                 </Badge>
               </div>
 
               {userTeams.length === 0 ? (
-                <div className="p-8 text-center border border-dashed border-neutral-700 rounded-lg bg-neutral-900/30">
-                  <div className="text-neutral-400 mb-2">No teams found</div>
+                <div className="p-8 text-center border border-dashed border-border rounded-lg bg-card/30">
+                  <div className="text-muted-foreground mb-2">No teams found</div>
                   <div className="text-sm text-neutral-500">
                     You're not part of any teams yet
                   </div>
@@ -1668,8 +1668,8 @@ export default function TeamManagementPage() {
                 <>
                   {/* Desktop view */}
                   <div className="hidden md:block">
-                    <div className="rounded-lg border border-neutral-800 overflow-hidden">
-                      <div className="grid grid-cols-12 gap-4 p-4 bg-neutral-900 border-b border-neutral-800 text-sm font-medium text-neutral-400">
+                    <div className="rounded-lg border border-border overflow-hidden">
+                      <div className="grid grid-cols-12 gap-4 p-4 bg-card border-b border-border text-sm font-medium text-muted-foreground">
                         <div className="col-span-1">Platform</div>
                         <div className="col-span-3">Team Name</div>
                         <div className="col-span-2">Description</div>
@@ -1682,7 +1682,7 @@ export default function TeamManagementPage() {
                           <div
                             key={team.id}
                             className={cn(
-                              "grid grid-cols-12 gap-4 p-4 items-center hover:bg-neutral-900/50 transition-colors",
+                              "grid grid-cols-12 gap-4 p-4 items-center hover:bg-card/50 transition-colors",
                               team.isCurrentTeam &&
                                 "bg-blue-950/20 border-l-4 border-l-blue-500"
                             )}
@@ -1690,14 +1690,14 @@ export default function TeamManagementPage() {
                             <div className="col-span-1 flex items-center justify-center">
                               {getSocialMediaIcon(getTeamProvider(team.id)) || (
                                 <div className="w-5 h-5 bg-neutral-700 rounded-full flex items-center justify-center">
-                                  <span className="text-xs text-neutral-400">
+                                  <span className="text-xs text-muted-foreground">
                                     ?
                                   </span>
                                 </div>
                               )}
                             </div>
                             <div className="col-span-3 flex items-center gap-2">
-                              <div className="font-medium text-white truncate">
+                              <div className="font-medium text-foreground truncate">
                                 {team.name}
                               </div>
                               {team.isCurrentTeam && (
@@ -1706,7 +1706,7 @@ export default function TeamManagementPage() {
                                 </Badge>
                               )}
                             </div>
-                            <div className="col-span-2 text-sm text-neutral-400 truncate">
+                            <div className="col-span-2 text-sm text-muted-foreground truncate">
                               {team.description || "No description"}
                             </div>
                             <div className="col-span-2">
@@ -1714,7 +1714,7 @@ export default function TeamManagementPage() {
                                 {team.role}
                               </Badge>
                             </div>
-                            <div className="col-span-2 text-sm text-neutral-300">
+                            <div className="col-span-2 text-sm text-muted-foreground">
                               {team.memberCount} members
                             </div>
                             <div className="col-span-2 flex items-center gap-2">
@@ -1726,7 +1726,7 @@ export default function TeamManagementPage() {
                                   Switch
                                 </button>
                               )}
-                              <button className="p-2 rounded-lg border border-neutral-700 bg-black text-neutral-400 hover:bg-neutral-900 hover:text-neutral-300 transition-colors">
+                              <button className="p-2 rounded-lg border border-border bg-background text-muted-foreground hover:bg-card hover:text-muted-foreground transition-colors">
                                 <Eye className="h-4 w-4" />
                               </button>
                             </div>
@@ -1742,7 +1742,7 @@ export default function TeamManagementPage() {
                       <div
                         key={team.id}
                         className={cn(
-                          "border border-neutral-800 rounded-lg p-4 space-y-3 bg-neutral-900",
+                          "border border-border rounded-lg p-4 space-y-3 bg-card",
                           team.isCurrentTeam && "border-blue-500 bg-blue-950/10"
                         )}
                       >
@@ -1754,12 +1754,12 @@ export default function TeamManagementPage() {
                                 "sm"
                               ) || (
                                 <div className="w-4 h-4 bg-neutral-700 rounded-full flex items-center justify-center">
-                                  <span className="text-xs text-neutral-400">
+                                  <span className="text-xs text-muted-foreground">
                                     ?
                                   </span>
                                 </div>
                               )}
-                              <div className="font-medium text-white truncate">
+                              <div className="font-medium text-foreground truncate">
                                 {team.name}
                               </div>
                               {team.isCurrentTeam && (
@@ -1768,7 +1768,7 @@ export default function TeamManagementPage() {
                                 </Badge>
                               )}
                             </div>
-                            <div className="text-sm text-neutral-400 mt-1 truncate">
+                            <div className="text-sm text-muted-foreground mt-1 truncate">
                               {team.description || "No description"}
                             </div>
                           </div>
@@ -1777,11 +1777,11 @@ export default function TeamManagementPage() {
                           </Badge>
                         </div>
 
-                        <div className="text-sm text-neutral-400">
+                        <div className="text-sm text-muted-foreground">
                           {team.memberCount} members
                         </div>
 
-                        <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
+                        <div className="flex justify-end gap-2 pt-2 border-t border-border">
                           {!team.isCurrentTeam && (
                             <button
                               onClick={() => handleTeamSwitch(team)}
@@ -1790,7 +1790,7 @@ export default function TeamManagementPage() {
                               Switch Team
                             </button>
                           )}
-                          <button className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-3 py-2 text-sm font-medium text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-300">
+                          <button className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-card hover:text-muted-foreground">
                             <Eye className="h-4 w-4" />
                           </button>
                         </div>

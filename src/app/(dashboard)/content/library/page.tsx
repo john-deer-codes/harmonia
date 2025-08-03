@@ -413,16 +413,16 @@ const TweetTemplatesPage = () => {
   const { isVerified, verifiedType } = getVerificationStatus();
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
-      <div className="sticky top-0 z-[20] border-b border-neutral-800 bg-black/80 backdrop-blur-md">
+      <div className="sticky top-0 z-[20] border-b border-border bg-background/80 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 py-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent">
                 Tweet Templates
               </h1>
-              <p className="mt-1 text-neutral-400">
+              <p className="mt-1 text-muted-foreground">
                 Ready-to-use templates to boost your Twitter engagement
               </p>
             </div>
@@ -437,7 +437,7 @@ const TweetTemplatesPage = () => {
                     "rounded-full px-4 py-2 text-sm font-medium transition-all",
                     selectedFilter === category
                       ? "bg-blue-500 text-white shadow-lg shadow-blue-500/25"
-                      : "bg-neutral-900 text-neutral-400 hover:bg-neutral-800 hover:text-neutral-300"
+                      : "bg-card text-muted-foreground hover:bg-muted hover:text-muted-foreground"
                   )}
                 >
                   {category.charAt(0).toUpperCase() + category.slice(1)}
@@ -454,7 +454,7 @@ const TweetTemplatesPage = () => {
           {filteredTemplates.map((template) => (
             <div
               key={template.id}
-              className="group relative mb-6 break-inside-avoid rounded-2xl border border-neutral-800 bg-gradient-to-br from-neutral-900 via-neutral-900 to-neutral-800 transition-all duration-300 hover:border-blue-500/50 hover:shadow-xl hover:shadow-blue-500/10"
+              className="group relative mb-6 break-inside-avoid rounded-2xl border border-border bg-gradient-to-br from-neutral-900 via-neutral-900 to-neutral-800 transition-all duration-300 hover:border-blue-500/50 hover:shadow-xl hover:shadow-blue-500/10"
             >
               <div className="p-6">
                 {/* Header */}
@@ -463,14 +463,14 @@ const TweetTemplatesPage = () => {
                     <span className="text-lg">
                       {template.content.length != 1 ? "🧵" : "💭"}
                     </span>
-                    <h3 className="font-semibold text-white group-hover:text-blue-400 transition-colors">
+                    <h3 className="font-semibold text-foreground group-hover:text-blue-400 transition-colors">
                       {template.title}
                     </h3>
                   </div>
                 </div>
 
                 {/* Tweet Preview */}
-                <div className="mb-6 rounded-xl border border-neutral-700 bg-black/50 p-4">
+                <div className="mb-6 rounded-xl border border-border bg-background/50 p-4">
                   <div className="mb-3 flex items-center gap-3">
                     {profileImageUrl ? (
                       <img
@@ -489,7 +489,7 @@ const TweetTemplatesPage = () => {
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1">
-                        <p className="text-sm font-medium text-white truncate">
+                        <p className="text-sm font-medium text-foreground truncate">
                           {isLoading ? "Loading..." : displayName}
                         </p>
                         {isVerified && (
@@ -513,12 +513,12 @@ const TweetTemplatesPage = () => {
                           </svg>
                         )}
                       </div>
-                      <p className="text-xs text-neutral-400 truncate">
+                      <p className="text-xs text-muted-foreground truncate">
                         {isLoading ? "Loading..." : handle}
                       </p>
                     </div>
                   </div>
-                  <p className="text-sm leading-relaxed text-neutral-300 whitespace-pre-line">
+                  <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-line">
                     {template.content[0]}
                   </p>
                 </div>
@@ -540,7 +540,7 @@ const TweetTemplatesPage = () => {
                       );
                     })}
                     {template.tags.length > 3 && (
-                      <span className="inline-flex items-center rounded-full bg-neutral-800 px-2 py-1 text-xs text-neutral-400 font-medium">
+                      <span className="inline-flex items-center rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground font-medium">
                         +{template.tags.length - 3}
                       </span>
                     )}
@@ -593,7 +593,7 @@ const TweetTemplatesPage = () => {
               {/* Dropdown Menu */}
               <div
                 className={cn(
-                  "border-t border-neutral-800 transition-all duration-200 ease-in-out",
+                  "border-t border-border transition-all duration-200 ease-in-out",
                   dropdownOpen === template.id
                     ? "opacity-100"
                     : "opacity-0 hidden"
@@ -609,7 +609,7 @@ const TweetTemplatesPage = () => {
                       handleSaveAsDraft(template);
                     }}
                     className={cn(
-                      "flex items-center rounded-lg px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 transition-colors cursor-pointer",
+                      "flex items-center rounded-lg px-4 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors cursor-pointer",
                       isSaving && "opacity-50 cursor-not-allowed"
                     )}
                   >
@@ -628,7 +628,7 @@ const TweetTemplatesPage = () => {
         {filteredTemplates.length === 0 && (
           <div className="flex flex-col items-center justify-center py-16 text-center">
             <span className="mb-4 text-6xl">💭</span>
-            <h3 className="mb-2 text-xl font-semibold text-neutral-400">
+            <h3 className="mb-2 text-xl font-semibold text-muted-foreground">
               No templates found
             </h3>
             <p className="text-neutral-500">
@@ -639,8 +639,8 @@ const TweetTemplatesPage = () => {
       </div>
 
       {/* Footer */}
-      <div className="border-t border-neutral-800 bg-neutral-900/50 px-4 py-8 text-center">
-        <p className="text-neutral-400">
+      <div className="border-t border-border bg-card/50 px-4 py-8 text-center">
+        <p className="text-muted-foreground">
           Boost your Twitter presence with these carefully crafted templates
         </p>
       </div>

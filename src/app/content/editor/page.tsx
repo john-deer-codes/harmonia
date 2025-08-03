@@ -920,12 +920,12 @@ function TwitterEditorContent() {
   const teamOwnerSocialAccount = getTeamOwnerSocialAccount();
 
   return (
-    <div className="flex h-screen overflow-hidden bg-black text-white">
+    <div className="flex h-screen overflow-hidden bg-background text-foreground">
       {/* TweetImageCard preview hidden for production/export mode */}
       {/* Mobile Sidebar Overlay */}
       {isMobileSidebarOpen && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
+          className="fixed inset-0 bg-background bg-opacity-50 z-40 md:hidden"
           onClick={() => setMobileSidebarOpen(false)}
         />
       )}
@@ -960,8 +960,8 @@ function TwitterEditorContent() {
       >
         {/* Mobile Header - Now with transforming menu button */}
         {editorState.isVisible && (
-          <div className="sticky top-0 z-40 bg-black md:hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800">
+          <div className="sticky top-0 z-40 bg-background md:hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <button
                 onClick={() => setMobileSidebarOpen(!isMobileSidebarOpen)}
                 className="p-1 transition-transform duration-200"
@@ -985,7 +985,7 @@ function TwitterEditorContent() {
                   <MessageCircle
                     className={cn(
                       "w-6 h-6",
-                      isCommentsVisible ? "text-blue-500" : "text-white"
+                      isCommentsVisible ? "text-blue-500" : "text-foreground"
                     )}
                   />
                 </button>
@@ -1000,7 +1000,7 @@ function TwitterEditorContent() {
                   <Info
                     className={cn(
                       "w-6 h-6",
-                      isMetadataTabVisible ? "text-blue-500" : "text-white"
+                      isMetadataTabVisible ? "text-blue-500" : "text-foreground"
                     )}
                   />
                 </button>
@@ -1011,13 +1011,13 @@ function TwitterEditorContent() {
 
         {editorState.isVisible ? (
           <div className="flex flex-col h-full relative ">
-            <div className="flex absolute bg-black w-full p-4 z-50 justify-between">
+            <div className="flex absolute bg-background w-full p-4 z-50 justify-between">
               <div className="flex  left-2 space-x-1 items-center">
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
                       onClick={toggleSidebar}
-                      className="p-2 hover:bg-gray-800 rounded-full text-gray-400 group"
+                      className="p-2 hover:bg-muted rounded-full text-muted-foreground group"
                       aria-label="Toggle sidebar"
                     >
                       <ChevronLeft
@@ -1050,7 +1050,7 @@ function TwitterEditorContent() {
                     <button
                       className={cn(
                         "px-2 sm:px-4 py-1.5 rounded-full flex items-center gap-1 sm:gap-2",
-                        "text-gray-400 hover:bg-gray-800 text-sm sm:text-base",
+                        "text-muted-foreground hover:bg-muted text-sm sm:text-base",
                         // Add a blue outline border for visibility
                         "outline outline-1 outline-blue-400"
                         // (!isValidAndAuthorized || threadContent.requiresApproval) &&
@@ -1118,7 +1118,7 @@ function TwitterEditorContent() {
                   <TooltipTrigger asChild>
                     <button
                       className={cn(
-                        "transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full",
+                        "transition-all duration-200 p-1.5 sm:p-2 hover:bg-muted rounded-full",
                         isCommentsVisible && "text-blue-500"
                       )}
                       onClick={toggleComments}
@@ -1128,7 +1128,7 @@ function TwitterEditorContent() {
                         size={16}
                         className={cn(
                           "md:block hidden sm:w-[18px] sm:h-[18px]",
-                          isCommentsVisible ? "text-blue-500" : "text-white"
+                          isCommentsVisible ? "text-blue-500" : "text-foreground"
                         )}
                       />
                     </button>
@@ -1139,7 +1139,7 @@ function TwitterEditorContent() {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
-                      className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white"
+                      className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-muted rounded-full text-muted-foreground hover:text-foreground"
                       onClick={() => setShowShareModal(true)}
                       aria-label="Share draft"
                     >
@@ -1161,7 +1161,7 @@ function TwitterEditorContent() {
                   <TooltipTrigger asChild>
                     <button
                       className={cn(
-                        "transition-all duration-200 p-1.5 sm:p-2 hover:bg-gray-800 rounded-full",
+                        "transition-all duration-200 p-1.5 sm:p-2 hover:bg-muted rounded-full",
                         isMetadataTabVisible && "text-blue-500"
                       )}
                       onClick={toggleMetadataTab}
@@ -1171,7 +1171,7 @@ function TwitterEditorContent() {
                         size={16}
                         className={cn(
                           "md:block hidden  sm:w-[18px] sm:h-[18px]",
-                          isMetadataTabVisible ? "text-blue-500" : "text-white"
+                          isMetadataTabVisible ? "text-blue-500" : "text-foreground"
                         )}
                       />
                     </button>
@@ -1194,7 +1194,7 @@ function TwitterEditorContent() {
             </div>
 
             {/* Actions Menu */}
-            <div className="fixed bottom-0 left-0 right-0 md:relative md:bottom-10 flex justify-center bg-black md:bg-transparent">
+            <div className="fixed bottom-0 left-0 right-0 md:relative md:bottom-10 flex justify-center bg-background md:bg-transparent">
               <div className="w-full md:w-auto md:relative md:bottom-14">
                 <ActionsMenu />
               </div>
@@ -1226,7 +1226,7 @@ function TwitterEditorContent() {
       {/* Desktop Comments Panel */}
       <div
         className={`
-          hidden lg:block fixed top-0 w-80 h-screen border-l bg-black border-gray-800 
+          hidden lg:block fixed top-0 w-80 h-screen border-l bg-background border-border 
           transition-all duration-300 ease-in-out z-40
           ${
             isCommentsVisible && editorState.selectedDraftId
@@ -1243,7 +1243,7 @@ function TwitterEditorContent() {
       {/* Medium Screen Comments Panel (md to lg) */}
       <div
         className={`
-          hidden md:block lg:hidden fixed top-0 w-80 h-screen border-l bg-black border-gray-800 
+          hidden md:block lg:hidden fixed top-0 w-80 h-screen border-l bg-background border-border 
           transition-all duration-300 ease-in-out z-40
           ${
             isCommentsVisible &&
@@ -1261,7 +1261,7 @@ function TwitterEditorContent() {
       {/* Desktop Metadata Panel (lg and above) */}
       <div
         className={`
-          hidden lg:block fixed right-0 top-0 w-80 h-screen border-l bg-black border-gray-800 
+          hidden lg:block fixed right-0 top-0 w-80 h-screen border-l bg-background border-border 
           transition-transform duration-300 ease-in-out z-30
           ${isMetadataTabVisible && editorState.selectedDraftId ? "translate-x-0" : "translate-x-full"}
         `}
@@ -1272,7 +1272,7 @@ function TwitterEditorContent() {
       {/* Medium Screen Metadata Panel (md to lg) */}
       <div
         className={`
-          hidden md:block lg:hidden fixed right-0 top-0 w-80 h-screen border-l bg-black border-gray-800 
+          hidden md:block lg:hidden fixed right-0 top-0 w-80 h-screen border-l bg-background border-border 
           transition-transform duration-300 ease-in-out z-30
           ${
             isMetadataTabVisible &&
@@ -1289,16 +1289,16 @@ function TwitterEditorContent() {
       {/* Mobile Comments Panel */}
       <div
         className={`
-          fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-black
-          transition-transform duration-300 ease-in-out border-l border-gray-800
+          fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-background
+          transition-transform duration-300 ease-in-out border-l border-border
           ${isCommentsVisible ? "translate-x-0" : "translate-x-full"}
         `}
       >
-        <div className="flex items-center justify-between p-4 border-b border-gray-800">
+        <div className="flex items-center justify-between p-4 border-b border-border">
           <h2 className="text-lg font-medium">Comments</h2>
           <button
             onClick={toggleComments}
-            className="p-2 hover:bg-gray-800 rounded-full"
+            className="p-2 hover:bg-muted rounded-full"
           >
             <X className="w-6 h-6" />
           </button>
@@ -1311,16 +1311,16 @@ function TwitterEditorContent() {
       {/* Mobile Metadata Panel */}
       <div
         className={`
-          fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-black
-          transition-transform duration-300 ease-in-out border-l border-gray-800
+          fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-background
+          transition-transform duration-300 ease-in-out border-l border-border
           ${isMetadataTabVisible && !isCommentsVisible ? "translate-x-0" : "translate-x-full"}
         `}
       >
-        <div className="flex items-center justify-between p-4 border-b border-gray-800">
+        <div className="flex items-center justify-between p-4 border-b border-border">
           <h2 className="text-lg font-medium">Metadata</h2>
           <button
             onClick={toggleMetadataTab}
-            className="p-2 hover:bg-gray-800 rounded-full"
+            className="p-2 hover:bg-muted rounded-full"
           >
             <X className="w-6 h-6" />
           </button>
@@ -1333,7 +1333,7 @@ function TwitterEditorContent() {
       {/* Mobile Backdrop */}
       <div
         className={`
-          fixed inset-0 bg-black/50 backdrop-blur-sm z-40 md:hidden
+          fixed inset-0 bg-background/50 backdrop-blur-sm z-40 md:hidden
           transition-opacity duration-300
           ${isMetadataTabVisible || isCommentsVisible ? "opacity-100" : "opacity-0 pointer-events-none"}
         `}

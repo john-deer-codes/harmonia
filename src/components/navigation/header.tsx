@@ -179,10 +179,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
   return (
     <header
       className={cn(
-        "flex h-16 items-center justify-between px-4 md:px-6",
-        darkMode
-          ? "bg-black text-white border-b border-neutral-800"
-          : "bg-white text-gray-900 border-b border-gray-200",
+        "flex h-16 items-center justify-between px-4 md:px-6 bg-background text-foreground border-b border-border",
         className
       )}
     >
@@ -190,12 +187,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
         {/* Mobile menu toggle button */}
         <button
           onClick={onMenuClick}
-          className={cn(
-            "lg:hidden rounded-full p-2 transition-colors",
-            darkMode
-              ? "text-neutral-300 hover:bg-neutral-900 hover:text-white"
-              : "text-gray-500 hover:bg-gray-100 hover:text-gray-900"
-          )}
+          className="lg:hidden rounded-full p-2 transition-colors text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           aria-label="Open menu"
         >
           <Menu className="h-5 w-5" />
@@ -204,10 +196,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
         {/* User Profile Image - Moved to far left */}
         <Link
           href="/settings"
-          className={cn(
-            "relative flex h-8 w-8 overflow-hidden rounded-full cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all flex-shrink-0",
-            darkMode ? "bg-neutral-900" : "bg-gray-200"
-          )}
+          className="profile-image flex-shrink-0"
           title="Go to settings"
         >
           {!imageError && profileImageUrl && (
@@ -347,7 +336,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                 {!selectedAccountForTeams ? (
                   // Show Social Accounts + Current Account's Teams
                   <>
-                    <div className="text-xs text-neutral-400 uppercase tracking-wide mb-2">
+                    <div className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
                       Content Accounts
                     </div>
 
@@ -436,7 +425,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                       getTeamsForAccount(currentSocialAccountId).length > 0 && (
                         <>
                           <div className="border-t border-neutral-700 my-2"></div>
-                          <div className="text-xs text-neutral-400 uppercase tracking-wide mb-2">
+                          <div className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
                             {getDisplayName(
                               contentAccounts.find(
                                 (acc) => acc.id === currentSocialAccountId
