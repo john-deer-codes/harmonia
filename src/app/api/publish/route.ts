@@ -12,8 +12,13 @@ import {
 import { prismaDb } from "@/lib/db/prisma_service";
 import { ContentProvider } from "@/types/drafts";
 import { TokenData } from "@/lib/db/schema";
-import { logTwitterPublish, logLinkedInPublish, logTikTokPublish, logPublishingError } from "@/lib/publishing-utils";
-
+import {
+  logTwitterPublish,
+  logLinkedInPublish,
+  logTikTokPublish,
+  logPublishingError,
+} from "@/lib/publishing-utils";
+import { staggeredPostService, StaggeredPostService } from "@/lib/db/services/staggered_posts_service";
 
 // --- Helper Functions ---
 function getUserTokens(
@@ -87,7 +92,6 @@ function getUserTokens(
     };
   }
 }
-// --- End Helper Functions ---
 
 export async function POST(request: NextRequest) {
   try {
@@ -110,12 +114,6 @@ export async function POST(request: NextRequest) {
     } = data;
 
     const mediaContent = content.mediaContent;
-
-    // console.log("🔍 Route debug:", {
-    //   hasMediaContent: !!mediaContent,
-    //   mediaContentKeys: mediaContent ? Object.keys(mediaContent) : [],
-    //   mediaContentType: typeof mediaContent,
-    // });
 
     // 3. Extract selected teams/platforms from content metadata
     const selectedTeams: SelectedTeam[] =
@@ -247,21 +245,66 @@ export async function POST(request: NextRequest) {
             ) {
               throw new Error("No Twitter posts found in content");
             }
-            const twitterContent: Content = {
-              ...content,
-              posts: { twitter: content.posts.twitter },
-              teamId: team.id,
-              socialAccountId: content.socialAccountId,
-            };
-            const publishResult = await publishThread(
-              twitterContent,
-              userTokens,
-              mediaContent,
-              content.metadata?.replyToTweetId || undefined
-            );
-            // Mark as published
-            await logTwitterPublish(twitterContent, team, publishResult);
-            result = { success: true, publishResult };
+            
+            const twitterPosts = content.posts.twitter as ContentPost[];
+            const hasStaggeredSettings = content.metadata?.staggerSettings?.enabled === true;
+            
+            // Check if staggered posting is enabled and we have multiple posts
+            if (hasStaggeredSettings && twitterPosts.length > 1) {
+              // Only publish the first post immediately
+              const firstPost = [twitterPosts[0]];
+              const twitterContent: Content = {
+                ...content,
+                posts: { twitter: firstPost },
+                teamId: team.id,
+                socialAccountId: content.socialAccountId,
+              };
+              
+              const publishResult = await publishThread(
+                twitterContent,
+                userTokens,
+                mediaContent,
+                content.metadata?.replyToTweetId || undefined
+              );
+              
+              // Mark first post as published
+              await logTwitterPublish(twitterContent, team, publishResult);
+              
+              // Add remaining posts to staggered service
+              const staggerSettings = StaggeredPostService.getStaggerSettingsFromDraft(content);
+              if (staggerSettings) {
+                await staggeredPostService.createBatchStaggeredSchedules([
+                  {
+                    teamDraftDraftId: content.id,
+                    teamDraftTeamId: team.id,
+                    teamDraftCreatedAt: content.createdAt,
+                    firstPostTime: new Date(),
+                    staggerSettings,
+                    posts: twitterPosts,
+                    includeFirstPost: false, // Don't include first post since it's already published
+                  },
+                ]);
+              }
+              
+              result = { success: true, publishResult, staggered: true };
+            } else {
+              // Normal publishing for single post or no staggered settings
+              const twitterContent: Content = {
+                ...content,
+                posts: { twitter: content.posts.twitter },
+                teamId: team.id,
+                socialAccountId: content.socialAccountId,
+              };
+              const publishResult = await publishThread(
+                twitterContent,
+                userTokens,
+                mediaContent,
+                content.metadata?.replyToTweetId || undefined
+              );
+              // Mark as published
+              await logTwitterPublish(twitterContent, team, publishResult);
+              result = { success: true, publishResult };
+            }
             break;
           }
           case "linkedIn": {
