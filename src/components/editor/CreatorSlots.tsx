@@ -217,7 +217,7 @@ const CreatorSlots: React.FC = () => {
   if (!slot) {
     return (
       <div className="space-y-4">
-        <div className="text-sm text-gray-500 text-center py-4">
+        <div className="text-sm text-muted-foreground text-center py-4">
           This draft is not part of an auctioned slot
         </div>
       </div>
@@ -227,50 +227,50 @@ const CreatorSlots: React.FC = () => {
   // Show slot data and submit button
   return (
     <div className="space-y-4">
-      <div className="bg-gray-800/50 p-3 rounded-md space-y-2">
+      <div className="bg-muted/50 p-3 rounded-md space-y-2">
         <div className="flex items-center gap-4">
           <img
             src={`${slot.creatorImgUrl}`}
             alt={`${slot.creatorName}'s avatar`}
             className="w-8 h-8 rounded-full object-cover"
           />
-          <h4 className="font-medium text-gray-300">
+          <h4 className="font-medium text-foreground">
             {slot.creatorName}'s Slot
           </h4>
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-sm">
-          <div className="flex items-center gap-1 text-gray-400">
+          <div className="flex items-center gap-1 text-muted-foreground">
             <Calendar className="w-3 h-3" />
             <span>Date:</span>
           </div>
-          <div className="text-gray-300">
+          <div className="text-foreground">
             {new Date(slot.slotDate).toLocaleDateString()}
           </div>
 
-          <div className="flex items-center gap-1 text-gray-400">
+          <div className="flex items-center gap-1 text-muted-foreground">
             <Clock className="w-3 h-3" />
             <span>Time:</span>
           </div>
-          <div className="text-gray-300">{slot.slotTime.toString()}</div>
+          <div className="text-foreground">{slot.slotTime.toString()}</div>
 
-          <div className="flex items-center gap-1 text-gray-400">
+          <div className="flex items-center gap-1 text-muted-foreground">
             <RefreshCw className="w-3 h-3" />
             <span>Revisions:</span>
           </div>
-          <div className="text-gray-300">
+          <div className="text-foreground">
             {slot.maxRevisions - slot.revisionsLeft} of {slot.maxRevisions} left
           </div>
 
-          <div className="flex items-center gap-1 text-gray-400">
+          <div className="flex items-center gap-1 text-muted-foreground">
             <User className="w-3 h-3" />
             <span>Creator:</span>
           </div>
-          <div className="text-gray-300">{slot.creatorName}</div>
+          <div className="text-foreground">{slot.creatorName}</div>
         </div>
 
         {slot.description && (
-          <div className="text-xs text-gray-400 mt-2 border-t border-gray-700 pt-2">
+          <div className="text-xs text-muted-foreground mt-2 border-t border-border pt-2">
             <span className="block font-extrabold mb-1">
               Notes from creator:
             </span>

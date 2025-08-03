@@ -214,7 +214,18 @@ export function UserAccountProvider({
     </div>
   );
 
-  const [darkMode, setDarkMode] = useState<boolean>(true);
+  // Initialize darkMode from localStorage or system preference
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("darkMode");
+      if (saved !== null) {
+        return saved === "true";
+      }
+      // Fallback to system preference
+      return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+    return true; // Default to dark mode for SSR
+  });
 
   // Use the state type in useState
   const [userAccount, setUserAccount] = useState<UserAccountState>({
@@ -1175,10 +1186,18 @@ export function UserAccountProvider({
   ]);
   // ================== TEAM CONTEXT MERGE END ==================
 
+  // Enhanced setDarkMode that persists to localStorage
+  const setDarkModePersistent = (value: boolean) => {
+    setDarkMode(value);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("darkMode", value.toString());
+    }
+  };
+
   const contextValue: UserAccountType = {
     ...userAccount,
     darkMode,
-    setDarkMode,
+    setDarkMode: setDarkModePersistent,
     reloadUserData: forceReloadUserData,
     getAvatar,
     logout,

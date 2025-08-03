@@ -477,7 +477,7 @@ export default function EditorSidebar() {
 
   return (
     <div
-      className={`transition-all duration-300 bg-black flex flex-col h-screen ${
+      className={`transition-all duration-300 bg-background flex flex-col h-screen ${
         isSidebarVisible ? "w-72 border-r border-border" : "w-0"
       }`}
     >
@@ -502,10 +502,10 @@ export default function EditorSidebar() {
                         alt={getCurrentDisplayName?.() || "Profile"}
                         width={40}
                         height={40}
-                        className="w-10 h-10 rounded-full border-2 border-gray-700 hover:border-blue-500 transition-colors duration-200"
+                        className="w-10 h-10 rounded-full border-2 border-border hover:border-blue-500 transition-colors duration-200"
                       />
                       {/* Social Icon Overlay */}
-                      <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-neutral-900 rounded-full flex items-center justify-center border border-neutral-700 shadow-lg">
+                      <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-card rounded-full flex items-center justify-center border border-border shadow-lg">
                         {getProviderIcon(currentSocialAccount.provider, "sm")}
                       </div>
                     </div>
@@ -542,12 +542,12 @@ export default function EditorSidebar() {
                                     className="w-6 h-6 rounded-full"
                                   />
                                 ) : (
-                                  <div className="w-6 h-6 rounded-full bg-gray-800 flex items-center justify-center">
+                                  <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center">
                                     {getProviderIcon(account.provider)}
                                   </div>
                                 )}
                                 {/* Social Icon Overlay */}
-                                <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-neutral-800 rounded-full flex items-center justify-center border border-neutral-600 shadow-sm">
+                                <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-muted rounded-full flex items-center justify-center border border-border shadow-sm">
                                   {getProviderIcon(account.provider, "sm")}
                                 </div>
                               </div>
@@ -579,7 +579,7 @@ export default function EditorSidebar() {
                 onMouseLeave={handleDropdownMouseLeave}
               >
                 <button
-                  className="flex items-center gap-1 text-white hover:text-blue-400 transition-colors"
+                  className="flex items-center gap-1 text-foreground hover:text-blue-400 transition-colors"
                   onClick={handleDropdownToggle}
                   aria-expanded={isDropdownOpen}
                   aria-haspopup="true"
@@ -623,7 +623,7 @@ export default function EditorSidebar() {
                             <div
                               className={`px-4 py-2 text-sm ${
                                 isSelected
-                                  ? "text-blue-400 bg-gray-800"
+                                  ? "text-blue-400 bg-muted"
                                   : "text-foreground hover:bg-muted"
                               } flex items-center gap-2 cursor-pointer`}
                               role="menuitem"
@@ -640,7 +640,7 @@ export default function EditorSidebar() {
                               )}
                               {team.name}
                               {team.role === "admin" && (
-                                <span className="ml-auto text-xs text-gray-500">
+                                <span className="ml-auto text-xs text-muted-foreground">
                                   Admin
                                 </span>
                               )}
@@ -664,7 +664,7 @@ export default function EditorSidebar() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setShowSearch(true)}
-                  className="p-2 hover:bg-muted rounded-full text-muted-foreground hover:text-white transition-colors"
+                  className="p-2 hover:bg-muted rounded-full text-muted-foreground hover:text-foreground transition-colors"
                   title="Search (⌘/Ctrl + F)"
                 >
                   <Search size={20} />
@@ -697,13 +697,13 @@ export default function EditorSidebar() {
           <div className="flex flex-col flex-grow min-h-0">
             {/* New Draft + Bulk Actions */}
             {activeTab === "drafts" && (
-              <section className="flex-shrink-0 flex justify-between items-center p-4 border-b border-border bg-black">
+              <section className="flex-shrink-0 flex justify-between items-center p-4 border-b border-border bg-card">
                 <div
                   className="flex items-center space-x-2 cursor-pointer hover:bg-card transition-all duration-200 px-2 py-1 rounded"
                   onClick={createNewDraft}
                 >
-                  <div className="flex items-center justify-center w-6 h-6 rounded-full bg-gray-700 hover:bg-blue-500 transition-all duration-200">
-                    <span className="text-white text-lg">+</span>
+                  <div className="flex items-center justify-center w-6 h-6 rounded-full bg-muted hover:bg-blue-500 transition-all duration-200">
+                    <span className="text-foreground text-lg">+</span>
                   </div>
                   <span className="font-medium text-foreground hover:text-blue-500 transition-all duration-200">
                     New Draft
@@ -712,7 +712,7 @@ export default function EditorSidebar() {
                 {/* Bulk Actions Dropdown */}
                 <div className="relative" ref={bulkDropdownRef}>
                   <button
-                    className="flex items-center gap-1 px-2 py-1 hover:bg-muted rounded text-muted-foreground hover:text-white transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors"
                     onClick={() => setBulkDropdownOpen((v) => !v)}
                     aria-label="More options"
                   >
@@ -723,47 +723,21 @@ export default function EditorSidebar() {
                   </button>
                   {bulkDropdownOpen && (
                     <div
-                      className="absolute left-0 top-full mt-1 z-50 overflow-hidden shadow-lg"
-                      style={{
-                        width: 256, // w-64
-                        background: "#17181c", // bg-neutral-900
-                        border: "1px solid #27272a", // border-neutral-800
-                        borderRadius: 10,
-                        boxShadow: "0 4px 16px rgba(0,0,0,0.32)",
-                        padding: "4px 0",
-                        color: "#fff",
-                        fontSize: 14,
-                        maxHeight: 320,
-                        overflowY: "auto",
-                      }}
+                      className="absolute left-0 top-full mt-1 z-50 w-64 bg-card border border-border rounded-lg shadow-lg p-1 text-foreground text-sm max-h-80 overflow-y-auto"
                       data-testid="bulk-actions-dropdown"
                     >
                       {/* Platform Section */}
                       <div className="p-2">
-                        <div
-                          className="text-xs font-medium mb-2 px-2 "
-                          style={{ color: "#b3b8c5" }}
-                        >
+                        <div className="text-xs font-medium mb-2 px-2 text-muted-foreground">
                           Platform
                         </div>
 
                         <div className="flex flex-col gap-y-2">
                           {/* Twitter/X Option */}
-                          <button
-                            className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors group"
-                            style={{
-                              background: "#17181c",
-                              color: "#fff",
-                              borderRadius: 8,
-                              fontSize: 13,
-                              minHeight: 36,
-                              textAlign: "left",
-                              border: "1px solid #27272a",
-                            }}
-                          >
+                          <button className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors group bg-card text-foreground border border-border">
                             <div className="w-4 h-4 flex items-center justify-center">
                               <svg
-                                className="w-3.5 h-3.5 text-white"
+                                className="w-3.5 h-3.5 text-foreground"
                                 viewBox="0 0 24 24"
                                 fill="currentColor"
                               >
@@ -774,18 +748,7 @@ export default function EditorSidebar() {
                           </button>
 
                           {/* LinkedIn Option */}
-                          <button
-                            className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors group"
-                            style={{
-                              background: "#17181c",
-                              color: "#60a5fa",
-                              borderRadius: 8,
-                              fontSize: 13,
-                              minHeight: 36,
-                              textAlign: "left",
-                              border: "1px solid #27272a",
-                            }}
-                          >
+                          <button className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors group bg-card text-blue-400 border border-border">
                             <div className="w-4 h-4 flex items-center justify-center">
                               <svg
                                 className="w-3.5 h-3.5 text-blue-400"
@@ -801,36 +764,17 @@ export default function EditorSidebar() {
                       </div>
 
                       {/* Divider */}
-                      <div
-                        style={{
-                          borderTop: "1px solid #31343c",
-                          margin: "0 8px",
-                        }}
-                      ></div>
+                      <div className="border-t border-border mx-2"></div>
 
                       {/* Manual Publishing Section */}
                       <div className="p-2">
-                        <div
-                          className="text-xs font-medium mb-2 px-2"
-                          style={{ color: "#b3b8c5" }}
-                        >
+                        <div className="text-xs font-medium mb-2 px-2 text-muted-foreground">
                           Manual publishing only
                         </div>
-                        <button
-                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors group"
-                          style={{
-                            background: "#17181c",
-                            color: "#fff",
-                            borderRadius: 8,
-                            fontSize: 13,
-                            minHeight: 36,
-                            textAlign: "left",
-                            border: "1px solid #27272a",
-                          }}
-                        >
+                        <button className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors group bg-card text-foreground border border-border">
                           <div className="w-4 h-4 flex items-center justify-center">
                             <svg
-                              className="w-3.5 h-3.5 text-white"
+                              className="w-3.5 h-3.5 text-foreground"
                               viewBox="0 0 24 24"
                               fill="currentColor"
                             >
@@ -847,7 +791,7 @@ export default function EditorSidebar() {
             )}
             {/* Bulk Actions Bar */}
             {selectionMode && (
-              <div className="flex items-center justify-between px-4 py-2 bg-gray-800 border-b border-gray-700">
+              <div className="flex items-center justify-between px-4 py-2 bg-muted border-b border-border">
                 <div className="flex items-center gap-2">
                   <button
                     className="text-xs text-blue-400 hover:underline"
@@ -871,7 +815,7 @@ export default function EditorSidebar() {
                         <TooltipTrigger asChild>
                           <span>
                             <button
-                              className={`p-2 rounded ${hasBulkDeleteRestriction ? "bg-gray-700 text-muted-foreground cursor-not-allowed" : "bg-red-600 text-white hover:bg-red-700"}`}
+                              className={`p-2 rounded ${hasBulkDeleteRestriction ? "bg-muted text-muted-foreground cursor-not-allowed" : "bg-red-600 text-white hover:bg-red-700"}`}
                               onClick={
                                 hasBulkDeleteRestriction
                                   ? undefined
@@ -893,7 +837,7 @@ export default function EditorSidebar() {
                     </TooltipProvider>
                   )}
                   <button
-                    className="p-1 text-muted-foreground hover:text-white"
+                    className="p-1 text-muted-foreground hover:text-foreground"
                     onClick={exitSelectionMode}
                     aria-label="Exit selection mode"
                   >
@@ -960,7 +904,7 @@ export default function EditorSidebar() {
                           <span className="text-sm">Loading more...</span>
                         </div>
                       ) : (
-                        <div className="text-gray-500 text-sm">
+                        <div className="text-muted-foreground text-sm">
                           Scroll down to load more
                         </div>
                       )}
@@ -970,7 +914,7 @@ export default function EditorSidebar() {
                   {/* End indicator */}
                   {!pagination.hasMore && filteredItems.length > 0 && (
                     <div className="flex justify-center items-center py-4">
-                      <div className="text-gray-500 text-sm">
+                      <div className="text-muted-foreground text-sm">
                         You've reached the end
                       </div>
                     </div>
@@ -980,9 +924,9 @@ export default function EditorSidebar() {
             </div>
             {/* Bulk Delete Confirm Dialog */}
             {showBulkDeleteConfirm && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60">
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/60">
                 <div className="bg-card rounded-lg p-6 shadow-lg w-80">
-                  <h2 className="text-lg font-bold text-white mb-2">
+                  <h2 className="text-lg font-bold text-foreground mb-2">
                     Delete drafts?
                   </h2>
                   <p className="text-foreground mb-4">
@@ -992,7 +936,7 @@ export default function EditorSidebar() {
                   </p>
                   <div className="flex justify-end gap-2">
                     <button
-                      className="px-4 py-1.5 bg-gray-700 text-gray-200 rounded hover:bg-gray-600"
+                      className="px-4 py-1.5 bg-muted text-muted-foreground rounded hover:bg-muted/80"
                       onClick={() => setShowBulkDeleteConfirm(false)}
                     >
                       Cancel
@@ -1016,7 +960,7 @@ export default function EditorSidebar() {
       {!isSidebarVisible && (
         <button
           onClick={toggleSidebar}
-          className="fixed top-4 left-4 p-2 bg-gray-800 rounded-full text-muted-foreground hover:bg-gray-700 group"
+          className="fixed top-4 left-4 p-2 bg-muted rounded-full text-muted-foreground hover:bg-muted/80 group"
           title="Show sidebar"
         >
           <ChevronRight className="w-5 h-5 transition-transform duration-200 group-hover:rotate-[30deg]" />

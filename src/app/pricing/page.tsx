@@ -419,14 +419,14 @@ const PricingPage = () => {
       return value ? (
         <Check className="h-4 w-4 text-blue-400" />
       ) : (
-        <X className="h-4 w-4 text-neutral-600" />
+        <X className="h-4 w-4 text-muted-foreground" />
       );
     }
-    return <span className="text-neutral-300 text-sm">{value}</span>;
+    return <span className="text-muted-foreground text-sm">{value}</span>;
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
       <Header />
 
@@ -439,14 +439,14 @@ const PricingPage = () => {
 
         {/* Billing Toggle */}
         <div className="flex justify-center mb-12">
-          <div className="flex items-center bg-neutral-900 rounded-full p-1 border border-neutral-800">
+          <div className="flex items-center bg-muted rounded-full p-1 border border-border">
             <button
               onClick={() => setBillingPeriod("weekly")}
               className={cn(
                 "px-4 py-2 rounded-full text-sm font-medium transition-all",
                 billingPeriod === "weekly"
-                  ? "bg-neutral-800 text-white"
-                  : "text-neutral-400 hover:text-white"
+                  ? "bg-card text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               Weekly
@@ -456,8 +456,8 @@ const PricingPage = () => {
               className={cn(
                 "px-4 py-2 rounded-full text-sm font-medium transition-all",
                 billingPeriod === "monthly"
-                  ? "bg-neutral-800 text-white"
-                  : "text-neutral-400 hover:text-white"
+                  ? "bg-card text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               Monthly
@@ -470,26 +470,28 @@ const PricingPage = () => {
           {pricingTiers.map((tier, index) => (
             <div
               key={tier.name}
-              className="relative border border-neutral-800 rounded-xl bg-neutral-900/50 p-6 hover:border-neutral-700 transition-colors"
+              className="relative border border-border rounded-xl bg-card/50 p-6 hover:border-border/70 transition-colors"
             >
               {/* Header */}
               <div className="mb-6">
-                <h3 className="text-lg font-semibold text-neutral-400 mb-2">
+                <h3 className="text-lg font-semibold text-muted-foreground mb-2">
                   {tier.name}
                 </h3>
                 <div className="flex items-baseline mb-4">
                   <span className="text-3xl font-bold">{tier.price}</span>
                   {tier.period && (
-                    <span className="text-neutral-400 ml-1">{tier.period}</span>
+                    <span className="text-muted-foreground ml-1">
+                      {tier.period}
+                    </span>
                   )}
                 </div>
 
                 <button
                   className={cn(
-                    "w-full rounded-full px-4 py-2.5 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black",
+                    "w-full rounded-full px-4 py-2.5 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background",
                     tier.buttonStyle === "primary"
                       ? "bg-blue-500 text-white hover:bg-blue-600"
-                      : "border border-neutral-700 bg-black text-neutral-300 hover:bg-neutral-900"
+                      : "border border-border bg-background text-muted-foreground hover:bg-muted"
                   )}
                 >
                   {tier.buttonText}
@@ -500,7 +502,7 @@ const PricingPage = () => {
               <div className="space-y-6">
                 {tier.features.slice(0, 2).map((category) => (
                   <div key={category.category}>
-                    <h4 className="text-sm font-medium text-neutral-200 mb-3">
+                    <h4 className="text-sm font-medium text-foreground mb-3">
                       {category.category}
                     </h4>
                     <div className="space-y-2">
@@ -510,8 +512,8 @@ const PricingPage = () => {
                           className="flex items-center justify-between"
                         >
                           <div className="flex items-center space-x-2">
-                            <item.icon className="h-4 w-4 text-neutral-500" />
-                            <span className="text-sm text-neutral-300">
+                            <item.icon className="h-4 w-4 text-muted-foreground" />
+                            <span className="text-sm text-muted-foreground">
                               {item.name}
                             </span>
                           </div>
@@ -528,15 +530,13 @@ const PricingPage = () => {
 
         {/* Full Feature Comparison Table - Desktop Only */}
         <div className="hidden lg:block">
-          <div className="border border-neutral-800 rounded-xl bg-neutral-900/30 overflow-hidden">
+          <div className="border border-border rounded-xl bg-card/30 overflow-hidden">
             {/* Table Header */}
-            <div className="grid grid-cols-5 border-b border-neutral-800 bg-neutral-900/50">
+            <div className="grid grid-cols-5 border-b border-border bg-card/50">
               <div className="p-4"></div>
               {pricingTiers.map((tier) => (
                 <div key={tier.name} className="p-4 text-center">
-                  <h3 className="font-semibold text-neutral-200">
-                    {tier.name}
-                  </h3>
+                  <h3 className="font-semibold text-foreground">{tier.name}</h3>
                 </div>
               ))}
             </div>
@@ -545,45 +545,45 @@ const PricingPage = () => {
             {pricingTiers[0].features.map((category) => (
               <div key={category.category}>
                 {/* Category Header */}
-                <div className="grid grid-cols-5 border-b border-neutral-800 bg-neutral-900/70">
+                <div className="grid grid-cols-5 border-b border-border bg-card/70">
                   <div className="p-4 col-span-5">
-                    <h4 className="font-medium text-neutral-200">
+                    <h4 className="font-medium text-foreground">
                       {category.category}
                     </h4>
                     {category.category === "Platforms" && (
-                      <p className="text-sm text-neutral-400 mt-1">
+                      <p className="text-sm text-muted-foreground mt-1">
                         Post to more platforms easily to expand your audience.
                       </p>
                     )}
                     {category.category === "Collaboration" && (
-                      <p className="text-sm text-neutral-400 mt-1">
+                      <p className="text-sm text-muted-foreground mt-1">
                         Write, get feedback, and publish together with your team
                         or clients.
                       </p>
                     )}
                     {category.category === "Analytics" && (
-                      <p className="text-sm text-neutral-400 mt-1">
+                      <p className="text-sm text-muted-foreground mt-1">
                         Get detailed insights and track your growth.
                       </p>
                     )}
                     {category.category === "Harmonia AI" && (
-                      <p className="text-sm text-neutral-400 mt-1">
+                      <p className="text-sm text-muted-foreground mt-1">
                         Level up your content with our specialized AI.
                       </p>
                     )}
                     {category.category === "Integrations" && (
-                      <p className="text-sm text-neutral-400 mt-1">
+                      <p className="text-sm text-muted-foreground mt-1">
                         Connect Harmonia to your favorite tools and automate
                         your workflows.
                       </p>
                     )}
                     {category.category === "Editing" && (
-                      <p className="text-sm text-neutral-400 mt-1">
+                      <p className="text-sm text-muted-foreground mt-1">
                         Powerful editing tools to make your content stand out.
                       </p>
                     )}
                     {category.category === "Engagement" && (
-                      <p className="text-sm text-neutral-400 mt-1">
+                      <p className="text-sm text-muted-foreground mt-1">
                         Automate your engagement and start growing faster.
                       </p>
                     )}
@@ -595,15 +595,13 @@ const PricingPage = () => {
                   <div
                     key={item.name}
                     className={cn(
-                      "grid grid-cols-5 border-b border-neutral-800/50",
-                      itemIndex % 2 === 0
-                        ? "bg-neutral-900/20"
-                        : "bg-transparent"
+                      "grid grid-cols-5 border-b border-border/50",
+                      itemIndex % 2 === 0 ? "bg-card/20" : "bg-transparent"
                     )}
                   >
                     <div className="p-4 flex items-center space-x-2">
-                      <item.icon className="h-4 w-4 text-neutral-500" />
-                      <span className="text-sm text-neutral-300">
+                      <item.icon className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm text-muted-foreground">
                         {item.name}
                       </span>
                     </div>
@@ -630,7 +628,7 @@ const PricingPage = () => {
 
         {/* Additional Info */}
         <div className="mt-12 text-center">
-          <p className="text-sm text-neutral-400">
+          <p className="text-sm text-muted-foreground">
             * Subject to fair usage policy. All plans include unlimited basic
             features.
           </p>

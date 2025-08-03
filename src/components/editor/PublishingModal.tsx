@@ -96,7 +96,7 @@ const PublishingModal: React.FC<PublishingModalProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-background/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
       onClick={status !== "publishing" ? onClose : undefined}
     >
       <motion.div
@@ -104,13 +104,13 @@ const PublishingModal: React.FC<PublishingModalProps> = ({
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md bg-gray-900 rounded-xl shadow-2xl overflow-hidden"
+        className="relative w-full max-w-md bg-card rounded-xl shadow-2xl overflow-hidden"
       >
         {/* Close button - only show if not publishing */}
         {status !== "publishing" && (
           <button
             onClick={onClose}
-            className="absolute right-4 top-4 p-2 text-gray-400 hover:text-gray-300 hover:bg-gray-800 rounded-full transition-colors"
+            className="absolute right-4 top-4 p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -142,14 +142,14 @@ const PublishingModal: React.FC<PublishingModalProps> = ({
 
             {/* Status Text */}
             <div className="space-y-2">
-              <h3 className="text-xl font-semibold text-white">
+              <h3 className="text-xl font-semibold text-foreground">
                 {status === "publishing" &&
                   `Publishing ${isThread ? "Thread" : "Tweet"}...`}
                 {status === "success" &&
                   `${isThread ? "Thread" : "Tweet"} Published!`}
                 {status === "error" && "Publishing Failed"}
               </h3>
-              <p className="text-gray-400">
+              <p className="text-muted-foreground">
                 {status === "publishing" && "This may take a moment"}
                 {status === "success" &&
                   "Your content has been published successfully"}
@@ -164,7 +164,7 @@ const PublishingModal: React.FC<PublishingModalProps> = ({
               {status === "error" && (
                 <button
                   onClick={onClose}
-                  className="mt-4 px-6 py-2 outline text-white rounded-lg hover:bg-red-600 transition-colors"
+                  className="mt-4 px-6 py-2 outline text-foreground rounded-lg hover:bg-red-600 transition-colors"
                 >
                   Try Again
                 </button>

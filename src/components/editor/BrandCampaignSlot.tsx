@@ -237,9 +237,9 @@ const BrandCampaignSlots: React.FC = () => {
   // Show campaign slot data and submit button
   return (
     <div className="space-y-4">
-      <div className="bg-gray-800/50 p-3 rounded-md space-y-2">
+      <div className="bg-muted/50 p-3 rounded-md space-y-2">
         {/* Campaign Name - Top */}
-        <h4 className="font-semibold text-white text-base mb-1">
+        <h4 className="font-semibold text-foreground text-base mb-1">
           {campaignSlot.title}
         </h4>
 
@@ -248,14 +248,14 @@ const BrandCampaignSlots: React.FC = () => {
           <img
             src={`${campaignSlot.brandImgUrl}`}
             alt={`${campaignSlot.brandName}'s avatar`}
-            className="w-8 h-8 rounded-full object-cover border border-gray-700 flex-shrink-0"
+            className="w-8 h-8 rounded-full object-cover border border-border flex-shrink-0"
           />
           <div className="flex flex-col justify-center min-w-0">
-            <span className="font-medium text-gray-200 text-sm leading-tight">
+            <span className="font-medium text-foreground text-sm leading-tight">
               {campaignSlot.brandName}
             </span>
             {campaignSlot.brandUsername && (
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-muted-foreground">
                 @{campaignSlot.brandUsername}
               </span>
             )}
@@ -263,33 +263,33 @@ const BrandCampaignSlots: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-sm">
-          <div className="flex items-center gap-1 text-gray-400">
+          <div className="flex items-center gap-1 text-muted-foreground">
             <CalendarDays className="w-3 h-3" />
             <span>Starts:</span>
           </div>
-          <div className="text-gray-300">
+          <div className="text-foreground">
             {new Date(campaignSlot.startsAt).toLocaleDateString()}
           </div>
 
-          <div className="flex items-center gap-1 text-gray-400">
+          <div className="flex items-center gap-1 text-muted-foreground">
             <CalendarX className="w-3 h-3" />
             <span>Ends:</span>
           </div>
-          <div className="text-gray-300">
+          <div className="text-foreground">
             {new Date(campaignSlot.endsAt).toLocaleDateString()}
           </div>
 
-          <div className="flex items-center gap-1 text-gray-400">
+          <div className="flex items-center gap-1 text-muted-foreground">
             <RefreshCw className="w-3 h-3" />
             <span>Revisions:</span>
           </div>
-          <div className="text-gray-300">
+          <div className="text-foreground">
             {campaignSlot.revisionsLeft} of {campaignSlot.maxRevisions} left
           </div>
         </div>
 
         {campaignSlot.description && (
-          <div className="text-xs text-gray-400 mt-2 border-t border-gray-700 pt-2">
+          <div className="text-xs text-muted-foreground mt-2 border-t border-border pt-2">
             <span className="block font-extrabold mb-1">
               Notes from creator:
             </span>
@@ -302,15 +302,15 @@ const BrandCampaignSlots: React.FC = () => {
         )}
 
         {/* See Guidelines Link */}
-        <div className="flex justify-end pt-2 border-t border-gray-700/50">
+        <div className="flex justify-end pt-2 border-t border-border/50">
           <a
             href={`/campaigns/${campaignSlot.id}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium text-gray-400 hover:text-gray-200 hover:underline transition-colors"
+            className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground hover:underline transition-colors"
           >
             See Full Guidelines
-            <ArrowRight className="w-3 h-3 text-gray-500" />
+            <ArrowRight className="w-3 h-3 text-muted-foreground" />
           </a>
         </div>
       </div>

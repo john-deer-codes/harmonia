@@ -2161,8 +2161,8 @@ const PlayGround = forwardRef<
 
     if (!profileImageUrl) {
       return (
-        <div className="w-12 h-12 rounded-full bg-gray-800/50 border-2 border-gray-700 flex items-center justify-center">
-          <span className="text-xs text-gray-600">
+        <div className="w-12 h-12 rounded-full bg-muted/50 border-2 border-border flex items-center justify-center">
+          <span className="text-xs text-muted-foreground">
             {displayName ? displayName.charAt(0).toUpperCase() : "?"}
           </span>
         </div>
@@ -2175,7 +2175,7 @@ const PlayGround = forwardRef<
         alt={displayName}
         width={48}
         height={48}
-        className="w-12 h-12 rounded-full border-2 border-gray-700 hover:border-blue-500 transition-colors duration-200 object-cover"
+        className="w-12 h-12 rounded-full border-2 border-border hover:border-blue-500 transition-colors duration-200 object-cover"
       />
     );
   };
@@ -2518,7 +2518,7 @@ const PlayGround = forwardRef<
       </div>
 
       {/* Post Content */}
-      <div className="bg-gray-900 rounded-lg">
+      <div className="bg-card rounded-lg">
         {postsWithUniqueIds.map((post, index) => (
           <div
             key={post.id}
@@ -2537,7 +2537,7 @@ const PlayGround = forwardRef<
                 ).length -
                   1 && (
                 <div
-                  className="absolute left-8 sm:left-10 w-0.5 bg-gray-800"
+                  className="absolute left-8 sm:left-10 w-0.5 bg-border"
                   style={{
                     top: "4rem",
                     bottom: "-1rem",
@@ -2573,14 +2573,14 @@ const PlayGround = forwardRef<
                       </div>
                     </div>
                   ) : (
-                    <div className="flex flex-col sm:flex-row sm:items-center text-gray-400">
+                    <div className="flex flex-col sm:flex-row sm:items-center text-muted-foreground">
                       <div className="flex items-center">
                         <span
                           className={cn(
                             "font-bold text-sm sm:text-base",
                             isUserAccountDetailsLoading
-                              ? "text-gray-600 animate-pulse"
-                              : "text-white"
+                              ? "text-muted-foreground animate-pulse"
+                              : "text-foreground"
                           )}
                         >
                           {displayName}
@@ -2594,8 +2594,8 @@ const PlayGround = forwardRef<
                         className={cn(
                           "text-xs sm:text-sm sm:ml-2",
                           isUserAccountDetailsLoading
-                            ? "text-gray-700 animate-pulse"
-                            : "text-gray-400"
+                            ? "text-muted-foreground animate-pulse"
+                            : "text-muted-foreground"
                         )}
                       >
                         {handle}
@@ -2635,7 +2635,7 @@ const PlayGround = forwardRef<
                     placeholder={
                       index === 0 ? "What's happening?" : "Add to thread..."
                     }
-                    className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
+                    className={`text-foreground text-sm sm:text-base min-h-[60px] mt-2 w-full ${
                       editedContent.status === "pending_approval"
                         ? "cursor-not-allowed"
                         : ""
@@ -2685,7 +2685,7 @@ const PlayGround = forwardRef<
                         ? "Write a LinkedIn post..."
                         : "Write another LinkedIn post..."
                     }
-                    className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
+                    className={`text-foreground text-sm sm:text-base min-h-[60px] mt-2 w-full ${
                       editedContent.status === "pending_approval"
                         ? "cursor-not-allowed"
                         : ""
@@ -2725,7 +2725,7 @@ const PlayGround = forwardRef<
                         ? "Write a TikTok caption..."
                         : "Write another TikTok caption..."
                     }
-                    className={`text-white text-sm sm:text-base min-h-[60px] mt-2 w-full ${
+                    className={`text-foreground text-sm sm:text-base min-h-[60px] mt-2 w-full ${
                       editedContent.status === "pending_approval"
                         ? "cursor-not-allowed"
                         : ""
@@ -2889,7 +2889,7 @@ const PlayGround = forwardRef<
                               type: "post", // distinguish menu type
                             });
                           }}
-                          className="p-1.5 sm:p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white"
+                          className="p-1.5 sm:p-2 hover:bg-muted rounded-full text-muted-foreground hover:text-foreground"
                           aria-label="Show post options"
                           type="button"
                         >
@@ -2948,17 +2948,10 @@ const PlayGround = forwardRef<
               left: contextMenu.x,
               zIndex: 1000,
               minWidth: 210,
-              background: "#23272f",
-              borderRadius: 10,
-              boxShadow: "0 4px 16px rgba(0,0,0,0.32)",
-              padding: "4px 0",
-              color: "#fff",
-              fontSize: "14px",
-              border: "1px solid #23272f",
               maxHeight: 180,
               overflowY: "auto",
             }}
-            className="shadow-lg"
+            className="bg-card border border-border rounded-lg shadow-lg p-1 text-foreground text-sm"
             tabIndex={-1}
           >
             {contextMenu.type === "ai" ? (

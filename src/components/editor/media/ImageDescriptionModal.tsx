@@ -99,30 +99,27 @@ const ImageDescriptionModal: React.FC<ImageDescriptionModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-      <div className="bg-black border border-gray-800 rounded-2xl w-full max-w-xl overflow-hidden">
-        <div className="flex items-center justify-between p-4 border-b border-gray-800">
-          <button
-            onClick={onClose}
-            className="p-2 rounded-full hover:bg-gray-800"
-          >
-            <X size={20} className="text-gray-400" />
+    <div className="fixed inset-0 bg-background/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+      <div className="bg-card border border-border rounded-2xl w-full max-w-xl overflow-hidden">
+        <div className="flex items-center justify-between p-4 border-b border-border">
+          <button onClick={onClose} className="p-2 rounded-full hover:bg-muted">
+            <X size={20} className="text-muted-foreground" />
           </button>
-          <h2 className="text-white text-lg font-bold">
+          <h2 className="text-foreground text-lg font-bold">
             Edit image description
           </h2>
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrevious}
               disabled={currentIndex === 0}
-              className={`p-2 rounded-full ${currentIndex === 0 ? "text-gray-600" : "text-gray-400 hover:bg-gray-800"}`}
+              className={`p-2 rounded-full ${currentIndex === 0 ? "text-muted-foreground/50" : "text-muted-foreground hover:bg-muted"}`}
             >
               <ChevronLeft size={20} />
             </button>
             <button
               onClick={handleNext}
               disabled={currentIndex === mediaIds.length - 1}
-              className={`p-2 rounded-full ${currentIndex === mediaIds.length - 1 ? "text-gray-600" : "text-gray-400 hover:bg-gray-800"}`}
+              className={`p-2 rounded-full ${currentIndex === mediaIds.length - 1 ? "text-muted-foreground/50" : "text-muted-foreground hover:bg-muted"}`}
             >
               <ChevronRight size={20} />
             </button>
@@ -142,7 +139,7 @@ const ImageDescriptionModal: React.FC<ImageDescriptionModalProps> = ({
               <img
                 src={currentMediaUrl}
                 alt="Media preview"
-                className="max-h-64 rounded-lg object-contain bg-gray-900"
+                className="max-h-64 rounded-lg object-contain bg-muted"
               />
             )}
           </div>
@@ -153,19 +150,21 @@ const ImageDescriptionModal: React.FC<ImageDescriptionModalProps> = ({
               ref={textareaRef}
               value={currentDescription}
               onChange={handleDescriptionChange}
-              className="w-full h-32 p-3 bg-gray-900 border border-gray-700 rounded-lg text-white resize-none focus:outline-none focus:border-blue-500"
+              className="w-full h-32 p-3 bg-muted border border-border rounded-lg text-foreground resize-none focus:outline-none focus:border-blue-500"
               placeholder="Add a description..."
               maxLength={1000}
             />
           </div>
 
           {/* Character count */}
-          <div className="text-right text-gray-400 text-sm">
+          <div className="text-right text-muted-foreground text-sm">
             {descriptionLength} / 1,000
           </div>
 
           {/* Help text */}
-          <div className="mt-4 text-gray-400 text-sm">What is alt text?</div>
+          <div className="mt-4 text-muted-foreground text-sm">
+            What is alt text?
+          </div>
         </div>
       </div>
     </div>

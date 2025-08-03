@@ -165,16 +165,13 @@ const ImageTaggingModal: React.FC<ImageTaggingModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-      <div className="bg-black border border-gray-800 rounded-2xl w-full max-w-md overflow-hidden">
-        <div className="flex items-center justify-between p-4 border-b border-gray-800">
-          <button
-            onClick={onClose}
-            className="p-2 rounded-full hover:bg-gray-800"
-          >
-            <X size={20} className="text-gray-400" />
+    <div className="fixed inset-0 bg-background/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+      <div className="bg-card border border-border rounded-2xl w-full max-w-md overflow-hidden">
+        <div className="flex items-center justify-between p-4 border-b border-border">
+          <button onClick={onClose} className="p-2 rounded-full hover:bg-muted">
+            <X size={20} className="text-muted-foreground" />
           </button>
-          <h2 className="text-white text-lg font-bold">Tag people</h2>
+          <h2 className="text-foreground text-lg font-bold">Tag people</h2>
           <button
             onClick={handleSave}
             className="px-4 py-1 rounded-full bg-white text-black font-medium"
@@ -190,12 +187,14 @@ const ImageTaggingModal: React.FC<ImageTaggingModalProps> = ({
               {taggedUsers.map((user) => (
                 <div
                   key={user.id}
-                  className="flex items-center gap-1 bg-gray-800 rounded-full pl-2 pr-1 py-1"
+                  className="flex items-center gap-1 bg-muted rounded-full pl-2 pr-1 py-1"
                 >
-                  <span className="text-white text-sm">{user.username}</span>
+                  <span className="text-foreground text-sm">
+                    {user.username}
+                  </span>
                   <button
                     onClick={() => handleRemoveTag(user.id)}
-                    className="p-1 rounded-full hover:bg-gray-700 text-gray-400"
+                    className="p-1 rounded-full hover:bg-muted/80 text-muted-foreground"
                   >
                     <X size={16} />
                   </button>
@@ -208,7 +207,7 @@ const ImageTaggingModal: React.FC<ImageTaggingModalProps> = ({
           <div className="relative mb-4">
             <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
               <svg
-                className="w-4 h-4 text-gray-400"
+                className="w-4 h-4 text-muted-foreground"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -227,7 +226,7 @@ const ImageTaggingModal: React.FC<ImageTaggingModalProps> = ({
               type="text"
               value={searchQuery}
               onChange={handleSearchChange}
-              className="w-full pl-10 pr-4 py-2 bg-gray-900 border border-gray-700 rounded-full text-white focus:outline-none focus:border-blue-500"
+              className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-full text-foreground focus:outline-none focus:border-blue-500"
               placeholder="Search people"
             />
           </div>
@@ -235,16 +234,18 @@ const ImageTaggingModal: React.FC<ImageTaggingModalProps> = ({
           {/* Search results */}
           <div className="max-h-80 overflow-y-auto">
             {isLoading ? (
-              <div className="text-gray-400 text-center py-4">Loading...</div>
+              <div className="text-muted-foreground text-center py-4">
+                Loading...
+              </div>
             ) : searchResults.length > 0 ? (
               <ul>
                 {searchResults.map((user) => (
                   <li
                     key={user.id}
-                    className="flex items-center gap-3 p-3 hover:bg-gray-800 rounded-lg cursor-pointer"
+                    className="flex items-center gap-3 p-3 hover:bg-muted rounded-lg cursor-pointer"
                     onClick={() => handleTagUser(user)}
                   >
-                    <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-700">
+                    <div className="w-10 h-10 rounded-full overflow-hidden bg-muted">
                       {user.profileImageUrl ? (
                         <img
                           src={user.profileImageUrl}
@@ -252,20 +253,20 @@ const ImageTaggingModal: React.FC<ImageTaggingModalProps> = ({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-white">
+                        <div className="w-full h-full flex items-center justify-center text-foreground">
                           {user.name.charAt(0).toUpperCase()}
                         </div>
                       )}
                     </div>
                     <div>
-                      <p className="text-white font-medium">{user.name}</p>
-                      <p className="text-gray-400">@{user.username}</p>
+                      <p className="text-foreground font-medium">{user.name}</p>
+                      <p className="text-muted-foreground">@{user.username}</p>
                     </div>
                   </li>
                 ))}
               </ul>
             ) : searchQuery.trim() !== "" ? (
-              <div className="text-gray-400 text-center py-4">
+              <div className="text-muted-foreground text-center py-4">
                 No results found
               </div>
             ) : null}
