@@ -994,7 +994,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
           {formattedContent.length > 0
             ? formattedContent
             : !displayOnly && (
-                <span className="text-gray-400">{placeholder}</span>
+                <span className="text-muted-foreground">{placeholder}</span>
               )}
         </div>
 
@@ -1013,7 +1013,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
         {/* Mention popup - only show when not in display mode */}
         {!displayOnly && mentionPopup.isVisible && (
           <div
-            className="absolute z-50 bg-black border border-gray-700 rounded-lg shadow-lg overflow-hidden"
+            className="absolute z-50 bg-background border border-border rounded-lg shadow-lg overflow-hidden"
             style={{
               top: `${popupPosition.top}px`,
               left: `${popupPosition.left}px`,
@@ -1023,7 +1023,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
             }}
           >
             {mentionPopup.isLoading ? (
-              <div className="px-3 py-4 text-center text-gray-400">
+              <div className="px-3 py-4 text-center text-muted-foreground">
                 Searching...
               </div>
             ) : mentionPopup.users.length > 0 ? (
@@ -1031,8 +1031,8 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
                 {mentionPopup.users.map((user, index) => (
                   <li
                     key={user.id}
-                    className={`px-3 py-2 flex items-center cursor-pointer hover:bg-gray-800 ${
-                      index === mentionPopup.selectedIndex ? "bg-gray-800" : ""
+                    className={`px-3 py-2 flex items-center cursor-pointer hover:bg-muted ${
+                      index === mentionPopup.selectedIndex ? "bg-muted" : ""
                     }`}
                     onClick={() => handleMentionClick(user.username)}
                   >
@@ -1045,7 +1045,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
                     )}
                     <div>
                       <div className="font-medium">{user.name}</div>
-                      <div className="text-gray-400 text-sm">
+                      <div className="text-muted-foreground text-sm">
                         @{user.username}
                       </div>
                     </div>
@@ -1053,7 +1053,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
                 ))}
               </ul>
             ) : (
-              <div className="px-3 py-4 text-center text-gray-400">
+              <div className="px-3 py-4 text-center text-muted-foreground">
                 No users found for "{mentionPopup.query}"
               </div>
             )}
@@ -1063,7 +1063,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
         {/* Emoji popup - only show when not in display mode */}
         {!displayOnly && showEmojiPopup && emojiResults.length > 0 && (
           <div
-            className="absolute z-50 bg-black border border-gray-700 rounded-lg shadow-lg overflow-hidden"
+            className="absolute z-50 bg-background border border-border rounded-lg shadow-lg overflow-hidden"
             style={{
               top: `${popupPosition.top}px`,
               left: `${popupPosition.left}px`,
@@ -1076,13 +1076,13 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
               {emojiResults.map((emoji, index) => (
                 <li
                   key={`${emoji.name}-${index}`}
-                  className={`px-3 py-2 cursor-pointer flex items-center gap-2 hover:bg-gray-800 ${
-                    index === selectedEmojiIndex ? "bg-gray-800" : ""
+                  className={`px-3 py-2 cursor-pointer flex items-center gap-2 hover:bg-muted ${
+                    index === selectedEmojiIndex ? "bg-muted" : ""
                   }`}
                   onClick={() => insertEmoji(emoji)}
                 >
                   <span className="text-lg">{emoji.emoji}</span>
-                  <span className="text-sm text-gray-300">:{emoji.name}:</span>
+                  <span className="text-sm text-foreground">:{emoji.name}:</span>
                 </li>
               ))}
             </ul>

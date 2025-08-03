@@ -425,7 +425,7 @@ export default function MediaPreview({
                   />
                 ) : !url && !isUploading && !isError ? (
                   // Show video thumbnail or placeholder
-                  <div className="w-full h-full bg-gray-800 flex items-center justify-center relative group">
+                  <div className="w-full h-full bg-muted flex items-center justify-center relative group">
                     {videoThumbnails[mediaId] ? (
                       // Show actual video thumbnail
                       <img
@@ -478,7 +478,7 @@ export default function MediaPreview({
                   </div>
                 ) : (
                   // Placeholder for uploading/error states when no URL yet
-                  <div className="w-full h-full bg-gray-800 flex items-center justify-center">
+                  <div className="w-full h-full bg-muted flex items-center justify-center">
                     {isUploading && <span>Uploading...</span>}
                     {isError && <span>Upload failed</span>}
                   </div>
@@ -586,8 +586,8 @@ export default function MediaPreview({
                     e.stopPropagation();
                     onRemove(index);
                   }}
-                  className="absolute -top-2 -right-2 bg-gray-900 rounded-full p-1 
-                           hover:bg-gray-800 text-red-400 z-10"
+                  className="absolute -top-2 -right-2 bg-background rounded-full p-1 
+                           hover:bg-muted text-red-400 z-10"
                   aria-label="Remove media"
                 >
                   ✕
@@ -653,7 +653,7 @@ export default function MediaPreview({
                     e.stopPropagation();
                     handleCloseFullscreen();
                   }}
-                  className="bg-gray-900/50 hover:bg-gray-900 
+                  className="bg-background/50 hover:bg-background 
                          rounded-full p-2 text-white transition-colors"
                 >
                   ✕
@@ -668,7 +668,7 @@ export default function MediaPreview({
                       e.stopPropagation();
                       handleNavigation("left");
                     }}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 bg-gray-900/50 hover:bg-gray-900 
+                    className="absolute left-4 top-1/2 -translate-y-1/2 bg-background/50 hover:bg-background 
                            rounded-full p-2 sm:p-3 text-white transition-colors z-10"
                     aria-label="Previous image"
                   >
@@ -679,7 +679,7 @@ export default function MediaPreview({
                       e.stopPropagation();
                       handleNavigation("right");
                     }}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 bg-gray-900/50 hover:bg-gray-900 
+                    className="absolute right-4 top-1/2 -translate-y-1/2 bg-background/50 hover:bg-background 
                            rounded-full p-2 sm:p-3 text-white transition-colors z-10"
                     aria-label="Next image"
                   >

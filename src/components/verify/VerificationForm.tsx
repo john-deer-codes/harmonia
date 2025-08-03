@@ -90,18 +90,18 @@ const VerificationForm = ({ className }: VerificationFormProps = {}) => {
     <div className={cn("flex flex-col items-center w-full p-8", className)}>
       {/* Banner */}
       <div className="w-full max-w-4xl mb-8 text-center">
-        <h1 className="text-3xl font-bold text-white mb-3">
+        <h1 className="text-3xl font-bold text-foreground mb-3">
           Tweet Verification Portal
         </h1>
-        <p className="text-neutral-400 max-w-2xl mx-auto">
+        <p className="text-muted-foreground max-w-2xl mx-auto">
           Verify if a tweet was published through our platform. Simply paste the
           tweet URL below to get started.
         </p>
       </div>
 
-      <Card className="w-full max-w-2xl rounded-xl border border-neutral-800 bg-black shadow-lg">
-        <CardHeader className="border-b border-neutral-800">
-          <CardTitle className="flex items-center gap-2 text-xl font-semibold text-white">
+      <Card className="w-full max-w-2xl rounded-xl border border-border bg-card shadow-lg">
+        <CardHeader className="border-b border-border">
+          <CardTitle className="flex items-center gap-2 text-xl font-semibold text-foreground">
             <Twitter className="w-5 h-5 text-blue-400" />
             Tweet Verification
           </CardTitle>
@@ -117,11 +117,11 @@ const VerificationForm = ({ className }: VerificationFormProps = {}) => {
                   value={url}
                   onChange={handleUrlChange}
                   className={cn(
-                    "pl-10 pr-4 py-3 bg-neutral-900 border-neutral-800 text-white rounded-full focus:border-blue-500 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black",
+                    "pl-10 pr-4 py-3 bg-card border-border text-foreground rounded-full focus:border-blue-500 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background",
                     !isValidUrl && "border-red-500 focus:border-red-500"
                   )}
                 />
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400 w-4 h-4" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
               </div>
               {!isValidUrl && (
                 <p className="text-red-400 text-sm flex items-center gap-2 pl-3">
@@ -133,7 +133,7 @@ const VerificationForm = ({ className }: VerificationFormProps = {}) => {
 
             <Button
               type="submit"
-              className="w-full rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70"
+              className="w-full rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-foreground transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-70"
               disabled={status === "loading" || !url || !isValidUrl}
             >
               {status === "loading" ? (
@@ -152,11 +152,11 @@ const VerificationForm = ({ className }: VerificationFormProps = {}) => {
                 className={cn(
                   "mt-6 rounded-lg overflow-hidden border shadow-lg",
                   status === "verified"
-                    ? "border-green-500/20 bg-neutral-900"
-                    : "border-red-500/20 bg-neutral-900"
+                    ? "border-green-500/20 bg-card"
+                    : "border-red-500/20 bg-card"
                 )}
               >
-                <div className="p-4 border-b border-neutral-800">
+                <div className="p-4 border-b border-border">
                   <div className="flex items-center gap-3">
                     {status === "verified" ? (
                       <div className="flex items-center gap-2">
@@ -181,20 +181,20 @@ const VerificationForm = ({ className }: VerificationFormProps = {}) => {
                     <div className="flex items-start justify-between">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-medium text-white">
+                          <span className="font-medium text-foreground">
                             {result.tweetData.author}
                           </span>
-                          <span className="text-neutral-400">
+                          <span className="text-muted-foreground">
                             @{result.tweetData.handle}
                           </span>
                         </div>
-                        <p className="text-neutral-300">
+                        <p className="text-muted-foreground">
                           {result.tweetData.content}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-400">
+                    <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                       <div className="flex items-center gap-1">
                         <Clock className="w-4 h-4" />
                         <span>Posted through our platform</span>
@@ -211,11 +211,11 @@ const VerificationForm = ({ className }: VerificationFormProps = {}) => {
 
                 {status === "unverified" && (
                   <div className="p-4">
-                    <p className="text-neutral-300">
+                    <p className="text-muted-foreground">
                       This tweet was not published through our platform. It
                       might have been:
                     </p>
-                    <ul className="mt-2 space-y-2 text-neutral-400">
+                    <ul className="mt-2 space-y-2 text-muted-foreground">
                       <li className="flex items-center gap-2">
                         <Globe className="w-4 h-4" />
                         Posted directly on Twitter

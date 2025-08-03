@@ -108,25 +108,25 @@ const ConfirmationStep: React.FC<ConfirmationStepProps> = ({
         <h3 className="text-lg font-semibold text-white mb-2">
           Confirm Schedule Time
         </h3>
-        <p className="text-neutral-400 text-sm">
+        <p className="text-muted-foreground text-sm">
           Your post will be published at the time below
         </p>
       </div>
 
-      <div className="bg-neutral-900 border border-neutral-700 rounded-lg p-4 mb-6">
+      <div className="bg-card border border-border rounded-lg p-4 mb-6">
         <div className="text-xl font-semibold text-white mb-1">
           {format(selectedDate, "EEEE, MMMM d, yyyy")}
         </div>
         <div className="text-2xl font-mono text-blue-400 mb-2">
           {format(selectedDate, "h:mm a")}
         </div>
-        <div className="text-sm text-neutral-400">{getTimeFromNow()}</div>
+        <div className="text-sm text-muted-foreground">{getTimeFromNow()}</div>
       </div>
 
       <div className="flex gap-3">
         <button
           onClick={onEdit}
-          className="flex-1 inline-flex items-center justify-center rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm hover:shadow-md"
+          className="flex-1 inline-flex items-center justify-center rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm hover:shadow-md"
           disabled={scheduling}
         >
           <Edit3 className="w-4 h-4 mr-2" />
@@ -770,21 +770,21 @@ export default function SchedulePickerModal({
       }}
     >
       <DialogContent
-        className="sm:max-w-lg rounded-xl border border-neutral-800 bg-gradient-to-b from-neutral-900 to-neutral-950 shadow-2xl p-0 overflow-hidden max-h-[80vh] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
+        className="sm:max-w-lg rounded-xl border border-border bg-gradient-to-b from-neutral-900 to-neutral-950 shadow-2xl p-0 overflow-hidden max-h-[80vh] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
         style={{ boxShadow: "0 8px 32px 0 rgba(0,0,0,0.35)" }}
       >
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-neutral-800">
+        <DialogHeader className="px-6 pt-6 pb-4 border-b border-border">
           <DialogTitle className="flex items-center text-xl font-semibold text-white">
             <Clock className="mr-2 h-5 w-5 text-blue-400" />
             {showConfirmation ? "Confirm Schedule" : "Schedule Post"}
           </DialogTitle>
-          <DialogDescription className="text-neutral-400 mt-1">
+          <DialogDescription className="text-muted-foreground mt-1">
             {showConfirmation
               ? "Review your selected time before scheduling"
               : "Choose when to publish your post. All times are in your local timezone."}
           </DialogDescription>
           {showTeamInfo && (
-            <div className="mt-2 text-xs text-neutral-500">
+            <div className="mt-2 text-xs text-muted-foreground">
               Using team slots • {slots.length} available slots • {tags.length}{" "}
               tags
             </div>
@@ -821,7 +821,7 @@ export default function SchedulePickerModal({
                     onKeyDown={handleCustomTimeKeyDown}
                     placeholder="e.g. tomorrow at 3pm, next Friday 10:30, in 2 hours"
                     className={cn(
-                      "flex-1 bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2.5 text-white placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm",
+                      "flex-1 bg-card border border-border rounded-lg px-3 py-2.5 text-white placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm",
                       customTimeError && "border-red-500 focus:ring-red-500"
                     )}
                     autoFocus
@@ -833,7 +833,7 @@ export default function SchedulePickerModal({
                     <PopoverTrigger asChild>
                       <button
                         type="button"
-                        className="inline-flex items-center justify-center rounded-lg bg-neutral-800 px-3 py-2 text-sm font-medium text-white hover:bg-blue-500/20 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black shadow-md hover:shadow-lg"
+                        className="inline-flex items-center justify-center rounded-lg bg-muted px-3 py-2 text-sm font-medium text-white hover:bg-blue-500/20 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black shadow-md hover:shadow-lg"
                         aria-label="Pick date and time"
                       >
                         <CalendarIcon className="w-5 h-5 text-blue-400" />
@@ -842,7 +842,7 @@ export default function SchedulePickerModal({
                     <PopoverContent
                       side="right"
                       align="start"
-                      className="w-auto p-4 bg-neutral-900 border border-neutral-700 rounded-lg shadow-xl flex flex-col gap-4 translate-y-[-60px]"
+                      className="w-auto p-4 bg-card border border-border rounded-lg shadow-xl flex flex-col gap-4 translate-y-[-60px]"
                       onPointerDown={(e) => e.stopPropagation()}
                     >
                       <Calendar
@@ -858,7 +858,7 @@ export default function SchedulePickerModal({
                         type="time"
                         value={calendarPopoverTime}
                         onChange={(e) => setCalendarPopoverTime(e.target.value)}
-                        className="w-full bg-neutral-800 border border-neutral-700 rounded px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full bg-muted border border-border rounded px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                         disabled={
                           !calendarPopoverDate ||
                           isBefore(
@@ -943,9 +943,9 @@ export default function SchedulePickerModal({
                   </label>
                   <div className="flex items-center">
                     {quickOptionsExpanded ? (
-                      <ChevronUp className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                      <ChevronUp className="w-4 h-4 text-muted-foreground group-hover:text-blue-400 transition-colors" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                      <ChevronDown className="w-4 h-4 text-muted-foreground group-hover:text-blue-400 transition-colors" />
                     )}
                   </div>
                 </button>
@@ -965,7 +965,7 @@ export default function SchedulePickerModal({
                             key={opt.label}
                             onClick={() => handleTimeSelection(optTime)}
                             className={cn(
-                              "rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 hover:bg-neutral-800 hover:border-neutral-600 hover:text-white transition-all px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm hover:shadow-md",
+                              "rounded-lg bg-card border border-border text-foreground hover:bg-muted hover:border-border hover:text-white transition-all px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm hover:shadow-md",
                               isSelected &&
                                 "border-blue-500 bg-blue-500/10 text-blue-400 ring-2 ring-blue-500/20"
                             )}
@@ -996,9 +996,9 @@ export default function SchedulePickerModal({
                   </label>
                   <div className="flex items-center">
                     {slotsExpanded ? (
-                      <ChevronUp className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                      <ChevronUp className="w-4 h-4 text-muted-foreground group-hover:text-blue-400 transition-colors" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                      <ChevronDown className="w-4 h-4 text-muted-foreground group-hover:text-blue-400 transition-colors" />
                     )}
                   </div>
                 </button>
@@ -1008,11 +1008,11 @@ export default function SchedulePickerModal({
                     <div
                       ref={scrollRef}
                       onScroll={handleScroll}
-                      className="max-h-[300px] overflow-y-auto rounded-lg border border-neutral-800 bg-neutral-900/30 scrollbar-thin scrollbar-thumb-neutral-700 scrollbar-track-neutral-800"
+                      className="max-h-[300px] overflow-y-auto rounded-lg border border-border bg-card/30 scrollbar-thin scrollbar-thumb-neutral-700 scrollbar-track-neutral-800"
                       style={{ minHeight: "200px" }}
                     >
                       {loadingSlots ? (
-                        <div className="flex justify-center items-center h-32 text-neutral-400">
+                        <div className="flex justify-center items-center h-32 text-muted-foreground">
                           <Loader2 className="animate-spin w-5 h-5 mr-2" />
                           Loading available slots...
                         </div>
@@ -1035,7 +1035,7 @@ export default function SchedulePickerModal({
 
                             return (
                               <div key={date.toISOString()}>
-                                <div className="flex items-center gap-2 mb-3 pb-2 border-b border-neutral-800">
+                                <div className="flex items-center gap-2 mb-3 pb-2 border-b border-border">
                                   <CalendarIcon className="w-4 h-4 text-blue-400" />
                                   <span className="text-white font-medium">
                                     {format(date, "EEEE, MMMM d")}
@@ -1061,7 +1061,7 @@ export default function SchedulePickerModal({
                                           handleTimeSelection(slotDate)
                                         }
                                         className={cn(
-                                          "group relative rounded-lg bg-neutral-900 border border-neutral-700 hover:border-blue-500 hover:bg-neutral-800 transition-all p-3 text-left focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm hover:shadow-md",
+                                          "group relative rounded-lg bg-card border border-border hover:border-blue-500 hover:bg-muted transition-all p-3 text-left focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm hover:shadow-md",
                                           !slot.isRecurring &&
                                             "border-green-600/50",
                                           selectedTime &&
@@ -1117,8 +1117,8 @@ export default function SchedulePickerModal({
 
                           {/* End of results indicator */}
                           {scrollDateCount >= 30 && (
-                            <div className="text-center py-6 border-t border-neutral-800">
-                              <div className="text-neutral-500 text-sm">
+                            <div className="text-center py-6 border-t border-border">
+                              <div className="text-muted-foreground text-sm">
                                 <Check className="w-4 h-4 mx-auto mb-2 opacity-50" />
                                 You've reached the end (30 days shown)
                               </div>
@@ -1131,7 +1131,7 @@ export default function SchedulePickerModal({
                           {dates.every(
                             (date) => getSlotsForDate(date).length === 0
                           ) && (
-                            <div className="text-center py-8 text-neutral-400">
+                            <div className="text-center py-8 text-muted-foreground">
                               <CalendarIcon className="w-8 h-8 mx-auto mb-3 opacity-50" />
                               <p className="text-sm">
                                 No available time slots found for this team.
@@ -1161,16 +1161,16 @@ export default function SchedulePickerModal({
                   </label>
                   <div className="flex items-center">
                     {advancedExpanded ? (
-                      <ChevronUp className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                      <ChevronUp className="w-4 h-4 text-muted-foreground group-hover:text-blue-400 transition-colors" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                      <ChevronDown className="w-4 h-4 text-muted-foreground group-hover:text-blue-400 transition-colors" />
                     )}
                   </div>
                 </button>
 
                 {advancedExpanded && (
                   <div className="space-y-4 transition-all duration-200 ease-in-out">
-                    <div className="max-h-80 overflow-y-auto rounded-lg border border-neutral-800 bg-neutral-900/30">
+                    <div className="max-h-80 overflow-y-auto rounded-lg border border-border bg-card/30">
                       <div className="p-6 space-y-6">
                         {/* Staggered Posting */}
                         <div className="space-y-3">
@@ -1196,10 +1196,10 @@ export default function SchedulePickerModal({
                                 <div
                                   className={`w-11 h-6 rounded-full shadow-inner transition-colors duration-200 ease-in-out border ${
                                     isStaggeredPostingDisabled
-                                      ? "bg-neutral-800 border-neutral-700 cursor-not-allowed opacity-50"
+                                      ? "bg-muted border-border cursor-not-allowed opacity-50"
                                       : staggeredPosting
                                         ? "bg-blue-500 border-blue-400 cursor-pointer"
-                                        : "bg-neutral-700 border-neutral-600 cursor-pointer"
+                                        : "bg-neutral-700 border-border cursor-pointer"
                                   }`}
                                   onClick={() => {
                                     if (isStaggeredPostingDisabled) return;
@@ -1222,7 +1222,7 @@ export default function SchedulePickerModal({
                                 htmlFor="staggered-posting"
                                 className={`text-sm font-medium transition-colors ${
                                   isStaggeredPostingDisabled
-                                    ? "text-neutral-500 cursor-not-allowed"
+                                    ? "text-muted-foreground cursor-not-allowed"
                                     : "text-white cursor-pointer"
                                 }`}
                               >
@@ -1231,12 +1231,12 @@ export default function SchedulePickerModal({
                               {staggeredPosting &&
                                 !isStaggeredPostingDisabled && (
                                   <button
-                                    className="inline-flex items-center justify-center w-5 h-5 rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
+                                    className="inline-flex items-center justify-center w-5 h-5 rounded bg-muted hover:bg-muted transition-colors"
                                     onClick={() => {
                                       setShowStaggeredPostingModal(true);
                                     }}
                                   >
-                                    <Edit3 className="w-3 h-3 text-neutral-400 hover:text-white" />
+                                    <Edit3 className="w-3 h-3 text-muted-foreground hover:text-white" />
                                   </button>
                                 )}
                             </div>
@@ -1260,7 +1260,7 @@ export default function SchedulePickerModal({
                                 <p className="text-xs text-yellow-400 font-medium">
                                   Staggered posting requires multiple posts
                                 </p>
-                                <p className="text-xs text-neutral-500">
+                                <p className="text-xs text-muted-foreground">
                                   You currently have {postCount} post
                                   {postCount !== 1 ? "s" : ""}. Add more posts
                                   to your thread to enable staggered posting.
@@ -1268,14 +1268,14 @@ export default function SchedulePickerModal({
                               </div>
                             </div>
                           ) : (
-                            <p className="text-xs text-neutral-500 pl-14">
+                            <p className="text-xs text-muted-foreground pl-14">
                               Space out multiple posts across different times
                             </p>
                           )}
                         </div>
 
                         {/* Cross Posting */}
-                        <div className="space-y-3 pt-4 border-t border-neutral-800">
+                        <div className="space-y-3 pt-4 border-t border-border">
                           <div className="flex items-center space-x-3">
                             <div className="flex items-center space-x-2">
                               <div className="relative">
@@ -1292,7 +1292,7 @@ export default function SchedulePickerModal({
                                   className={`w-11 h-6 rounded-full shadow-inner transition-colors duration-200 ease-in-out cursor-pointer border ${
                                     crossPosting
                                       ? "bg-blue-500 border-blue-400"
-                                      : "bg-neutral-700 border-neutral-600"
+                                      : "bg-neutral-700 border-border"
                                   }`}
                                   onClick={() =>
                                     handleCrossPostingToggle(!crossPosting)
@@ -1315,23 +1315,23 @@ export default function SchedulePickerModal({
                               </label>
                               {crossPosting && (
                                 <button
-                                  className="inline-flex items-center justify-center w-5 h-5 rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
+                                  className="inline-flex items-center justify-center w-5 h-5 rounded bg-muted hover:bg-muted transition-colors"
                                   onClick={() => {
                                     setShowCrossPostingModal(true);
                                   }}
                                 >
-                                  <Edit3 className="w-3 h-3 text-neutral-400 hover:text-white" />
+                                  <Edit3 className="w-3 h-3 text-muted-foreground hover:text-white" />
                                 </button>
                               )}
                             </div>
                           </div>
-                          <p className="text-xs text-neutral-500 pl-14">
+                          <p className="text-xs text-muted-foreground pl-14">
                             Post to multiple platforms simultaneously
                           </p>
                         </div>
 
                         {/* Auto Features Row */}
-                        <div className="pt-4 border-t border-neutral-800 pb-8">
+                        <div className="pt-4 border-t border-border pb-8">
                           <div className="grid grid-cols-3 gap-4">
                             {/* Auto-RT */}
                             <div className="space-y-2">
@@ -1350,7 +1350,7 @@ export default function SchedulePickerModal({
                                     className={`w-9 h-5 rounded-full shadow-inner transition-colors duration-200 ease-in-out cursor-pointer border ${
                                       autoRT
                                         ? "bg-blue-500 border-blue-400"
-                                        : "bg-neutral-700 border-neutral-600"
+                                        : "bg-neutral-700 border-border"
                                     }`}
                                     onClick={() => handleAutoRTToggle(!autoRT)}
                                   >
@@ -1371,14 +1371,14 @@ export default function SchedulePickerModal({
                                 </label>
                                 {autoRT && (
                                   <button
-                                    className="inline-flex items-center justify-center w-5 h-5 rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
+                                    className="inline-flex items-center justify-center w-5 h-5 rounded bg-muted hover:bg-muted transition-colors"
                                     onClick={() => setShowAutoRTModal(true)}
                                   >
-                                    <Edit3 className="w-3 h-3 text-neutral-400 hover:text-white" />
+                                    <Edit3 className="w-3 h-3 text-muted-foreground hover:text-white" />
                                   </button>
                                 )}
                               </div>
-                              <p className="text-xs text-neutral-500">
+                              <p className="text-xs text-muted-foreground">
                                 Auto retweet
                               </p>
                             </div>
@@ -1394,13 +1394,13 @@ export default function SchedulePickerModal({
                                     checked={false}
                                     disabled
                                   />
-                                  <div className="w-9 h-5 bg-neutral-700 border border-neutral-600 rounded-full shadow-inner cursor-not-allowed">
+                                  <div className="w-9 h-5 bg-neutral-700 border border-border rounded-full shadow-inner cursor-not-allowed">
                                     <div className="w-3 h-3 bg-white rounded-full shadow-md transform translate-x-1 translate-y-1"></div>
                                   </div>
                                 </div>
                                 <label
                                   htmlFor="auto-plug"
-                                  className="text-xs font-medium text-neutral-500 cursor-not-allowed"
+                                  className="text-xs font-medium text-muted-foreground cursor-not-allowed"
                                 >
                                   Auto-Plug
                                 </label>
@@ -1421,13 +1421,13 @@ export default function SchedulePickerModal({
                                     checked={false}
                                     disabled
                                   />
-                                  <div className="w-9 h-5 bg-neutral-700 border border-neutral-600 rounded-full shadow-inner cursor-not-allowed">
+                                  <div className="w-9 h-5 bg-neutral-700 border border-border rounded-full shadow-inner cursor-not-allowed">
                                     <div className="w-3 h-3 bg-white rounded-full shadow-md transform translate-x-1 translate-y-1"></div>
                                   </div>
                                 </div>
                                 <label
                                   htmlFor="auto-dm"
-                                  className="text-xs font-medium text-neutral-500 cursor-not-allowed"
+                                  className="text-xs font-medium text-muted-foreground cursor-not-allowed"
                                 >
                                   Auto-DM
                                 </label>
@@ -1445,8 +1445,8 @@ export default function SchedulePickerModal({
               </div>
             </div>
 
-            <DialogFooter className="px-6 py-4 border-t border-neutral-800 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end bg-neutral-950 sticky bottom-0">
-              <div className="text-sm text-neutral-400 sm:mr-auto flex items-center gap-2 min-h-6">
+            <DialogFooter className="px-6 py-4 border-t border-border flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end bg-background sticky bottom-0">
+              <div className="text-sm text-muted-foreground sm:mr-auto flex items-center gap-2 min-h-6">
                 {selectedTime && (
                   <>
                     <Check className="w-4 h-4 flex-shrink-0 text-green-400" />
@@ -1459,7 +1459,7 @@ export default function SchedulePickerModal({
               </div>
               <button
                 onClick={onClose}
-                className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black sm:w-auto shadow-sm hover:shadow-md"
+                className="inline-flex w-full items-center justify-center rounded-full border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black sm:w-auto shadow-sm hover:shadow-md"
               >
                 Cancel
               </button>

@@ -91,21 +91,21 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   };
 
   return (
-    <div className={cn("border-b border-gray-800", className)}>
+    <div className={cn("border-b border-border", className)}>
       <div
-        className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-800/50 transition-colors group"
+        className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/50 transition-colors group"
         onClick={toggleExpanded}
       >
-        <h3 className="text-sm font-medium text-gray-400">{title}</h3>
+        <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
         {isExpanded ? (
           <ChevronDown
             size={16}
-            className="text-gray-400 transition-transform duration-300 group-hover:rotate-180"
+            className="text-muted-foreground transition-transform duration-300 group-hover:rotate-180"
           />
         ) : (
           <ChevronRight
             size={16}
-            className="text-gray-400 transition-transform duration-300 group-hover:rotate-90"
+            className="text-muted-foreground transition-transform duration-300 group-hover:rotate-90"
           />
         )}
       </div>
@@ -361,7 +361,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
     <div
       className={cn(
         "w-full bg-transparent overflow-y-auto max-h-screen",
-        "md:border-l md:border-gray-800",
+        "md:border-l md:border-border",
         className
       )}
     >
@@ -379,7 +379,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
               setDraftData((prev) => ({ ...prev, title: e.target.value }))
             }
             placeholder="Draft title..."
-            className="text-xl font-medium bg-transparent border-0 outline-none w-full focus:outline-none focus:ring-0 text-white placeholder-gray-500"
+            className="text-xl font-medium bg-transparent border-0 outline-none w-full focus:outline-none focus:ring-0 text-white placeholder-muted-foreground"
           />
           <button
             onClick={() => {
@@ -388,7 +388,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
               }
             }}
             disabled={isGeneratingTitle || !currentContent.trim()}
-            className="p-1 hover:bg-gray-700 rounded transition-colors disabled:opacity-50"
+            className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50"
             title="Generate title with AI"
           >
             {isGeneratingTitle ? (
@@ -399,7 +399,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
           </button>
         </div>
 
-        <div className="flex flex-col space-y-1 text-sm text-gray-500 mt-3">
+        <div className="flex flex-col space-y-1 text-sm text-muted-foreground mt-3">
           <div className="flex justify-between w-full">
             <span>Created</span>
             <span>{formatTimeAgo(draftData.createdAt)}</span>
@@ -436,26 +436,26 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       >
         <div className="space-y-2">
           <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-500">Words</span>
-            <span className="font-medium text-gray-300">
+            <span className="text-sm text-muted-foreground">Words</span>
+            <span className="font-medium text-foreground">
               {draftData.stats.wordCount}
             </span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-500">Characters</span>
-            <span className="font-medium text-gray-300">
+            <span className="text-sm text-muted-foreground">Characters</span>
+            <span className="font-medium text-foreground">
               {draftData.stats.characterCount}
             </span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-500">Reading time</span>
-            <span className="font-medium text-gray-300">
+            <span className="text-sm text-muted-foreground">Reading time</span>
+            <span className="font-medium text-foreground">
               {draftData.stats.readingTime}
             </span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-500">No. of Posts</span>
-            <span className="font-medium text-gray-300">
+            <span className="text-sm text-muted-foreground">No. of Posts</span>
+            <span className="font-medium text-foreground">
               {draftData.stats.postCount}
             </span>
           </div>
@@ -474,7 +474,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
           disabled={activeTab !== "drafts"}
         />
         {activeTab !== "drafts" && (
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-xs text-muted-foreground mt-2">
             Switch to draft mode to edit tags
           </p>
         )}
@@ -488,15 +488,15 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
       >
         <div className="space-y-2">
           <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-500">Selected Team</span>
-            <span className="font-medium text-gray-300">
+            <span className="text-sm text-muted-foreground">Selected Team</span>
+            <span className="font-medium text-foreground">
               {teams?.find((t) => t.id === selectedTeamId)?.name || "Personal"}
             </span>
           </div>
           {selectedTeamId && selectedTeamId !== userId && (
             <div className="flex justify-between items-center">
-              <span className="text-sm text-gray-500">Role</span>
-              <span className="font-medium text-gray-300">
+              <span className="text-sm text-muted-foreground">Role</span>
+              <span className="font-medium text-foreground">
                 {teams?.find((t) => t.id === selectedTeamId)?.role || "Member"}
               </span>
             </div>
@@ -532,7 +532,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
                     Pending Review
                   </span>
                 </div>
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-muted-foreground mt-2">
                   This content has been submitted for review and is awaiting
                   approval.
                 </p>
@@ -545,7 +545,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
                     Approved
                   </span>
                 </div>
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-muted-foreground mt-2">
                   This content has been approved for publishing.
                 </p>
               </div>
@@ -557,7 +557,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
                     Rejected
                   </span>
                 </div>
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-muted-foreground mt-2">
                   This content was rejected. Please revise and resubmit.
                 </p>
               </div>

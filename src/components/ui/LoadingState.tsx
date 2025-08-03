@@ -13,12 +13,12 @@ const LoadingState = ({
   return (
     <div
       className={cn(
-        "min-h-screen flex items-center justify-center bg-black p-4",
+        "min-h-screen flex items-center justify-center bg-background p-4",
         className
       )}
     >
       <div className="w-full max-w-md">
-        <div className="rounded-xl border border-neutral-800 bg-black shadow-lg p-8">
+        <div className="rounded-xl border border-border bg-card shadow-lg p-8">
           <div className="flex flex-col items-center space-y-4">
             <div className="relative">
               <Loader2 className="h-12 w-12 animate-spin text-blue-400" />
@@ -26,14 +26,14 @@ const LoadingState = ({
             </div>
 
             <div className="text-center space-y-2">
-              <h3 className="text-xl font-semibold text-white">{message}</h3>
-              <p className="text-sm text-neutral-400">
+              <h3 className="text-xl font-semibold text-foreground">{message}</h3>
+              <p className="text-sm text-muted-foreground">
                 Please wait while we load your content
               </p>
             </div>
 
             {/* Progress indicator */}
-            <div className="w-full bg-neutral-800 rounded-full h-1 overflow-hidden">
+            <div className="w-full bg-muted rounded-full h-1 overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-blue-500 to-blue-400 rounded-full animate-pulse"
                 style={{ width: "60%" }}

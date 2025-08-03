@@ -31,13 +31,13 @@ export default function ReadOnlyTweetViewer({
   const isThread = posts.length > 1;
 
   return (
-    <div className="bg-gray-900 rounded-lg">
+    <div className="bg-card rounded-lg">
       {posts.map((post, index) => (
         <div key={post.id} className="relative p-2 sm:p-4">
           {/* Thread line - only show if more than one post */}
           {isThread && index < posts.length - 1 && (
             <div
-              className="absolute left-8 sm:left-10 w-0.5 bg-gray-800"
+              className="absolute left-8 sm:left-10 w-0.5 bg-muted"
               style={{
                 top: "4rem",
                 bottom: "-1rem",
@@ -55,13 +55,13 @@ export default function ReadOnlyTweetViewer({
                   className="w-8 h-8 sm:w-10 sm:h-10 rounded-full"
                 />
               ) : (
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-800" />
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted" />
               )}
             </div>
 
             <div className="flex-1 min-w-0">
               {/* User info header */}
-              <div className="flex flex-col sm:flex-row sm:items-center text-gray-400">
+              <div className="flex flex-col sm:flex-row sm:items-center text-muted-foreground">
                 <div className="flex items-center">
                   <span className="font-bold text-sm sm:text-base text-white">
                     {author.name}

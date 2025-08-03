@@ -47,7 +47,7 @@ export default function ThreadPreview({
 
   return (
     <div
-      className="bg-gray-900 rounded-lg overflow-hidden"
+      className="bg-card rounded-lg overflow-hidden"
       style={{
         width: isMobileView ? 375 : 600,
         margin: "0 auto",
@@ -56,11 +56,11 @@ export default function ThreadPreview({
         transition: "width 0.2s",
       }}
     >
-      <div className="flex items-center justify-between p-4 border-b border-gray-800">
+      <div className="flex items-center justify-between p-4 border-b border-border">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsMobileView((v) => !v)}
-            className="text-gray-400 hover:text-white transition-colors focus:outline-none"
+            className="text-muted-foreground hover:text-white transition-colors focus:outline-none"
             aria-label={
               isMobileView ? "Switch to desktop view" : "Switch to mobile view"
             }
@@ -114,7 +114,7 @@ export default function ThreadPreview({
         </div>
         <button
           onClick={onClose}
-          className="text-gray-400 hover:text-white transition-colors"
+          className="text-muted-foreground hover:text-white transition-colors"
         >
           <svg
             className="w-6 h-6"
@@ -144,7 +144,7 @@ export default function ThreadPreview({
                 {/* TODO: look into this */}
                 {index < (content.posts.twitter?.length ?? 0) - 1 && (
                   <div
-                    className="absolute w-0.5 bg-gray-800"
+                    className="absolute w-0.5 bg-muted"
                     style={{
                       left: "calc(50% - 4px)",
                       top: 40,
@@ -183,7 +183,7 @@ export default function ThreadPreview({
                       {post.media.mediaIds.map((mediaId, mediaIndex) => (
                         <div
                           key={mediaId}
-                          className="relative aspect-square rounded-lg overflow-hidden bg-gray-800"
+                          className="relative aspect-square rounded-lg overflow-hidden bg-muted"
                         >
                           <Image
                             src={mediaId}

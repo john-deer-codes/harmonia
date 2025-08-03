@@ -429,11 +429,11 @@ export function SidebarItem({
   return (
     <div
       className={`
-        relative p-4 cursor-pointer transition-all duration-200 border-b border-gray-800
+        relative p-4 cursor-pointer transition-all duration-200 border-b border-border
         ${
           isSelected
-            ? "bg-gray-800 border-l-4 border-blue-500 border-b-gray-700"
-            : "hover:bg-gray-800"
+            ? "bg-muted border-l-4 border-blue-500 border-b-border"
+            : "hover:bg-muted"
         }
       `}
     >
@@ -445,7 +445,7 @@ export function SidebarItem({
               className={`w-5 h-5 flex items-center justify-center rounded border-2 transition-colors duration-150 focus:outline-none ${
                 isChecked
                   ? "bg-blue-500 border-blue-500"
-                  : "bg-gray-900 border-gray-700 hover:border-blue-400"
+                  : "bg-background border-border hover:border-blue-400"
               }`}
               onClick={(e) => {
                 e.stopPropagation();
@@ -475,7 +475,7 @@ export function SidebarItem({
               <>
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center space-x-2">
-                    <span className="text-sm text-gray-400">
+                    <span className="text-sm text-muted-foreground">
                       {posts.length > 1 ? "🧵 Thread" : "💭 Post"}
                     </span>
                     {getStatusIndicator()}
@@ -508,17 +508,17 @@ export function SidebarItem({
                       </TooltipProvider>
                     )}
                   </div>
-                  <span className="text-xs text-gray-500">{formatDate()}</span>
+                  <span className="text-xs text-muted-foreground">{formatDate()}</span>
                 </div>
-                <p className="text-gray-300 text-sm leading-relaxed">
+                <p className="text-foreground text-sm leading-relaxed">
                   {truncatedPreview || (
-                    <span className="text-gray-500 italic">
+                    <span className="text-muted-foreground italic">
                       {posts.length > 1 ? "Empty thread" : "Empty post"}
                     </span>
                   )}
                 </p>
                 {/* Additional metadata */}
-                <div className="mt-1 text-xs text-gray-500">
+                <div className="mt-1 text-xs text-muted-foreground">
                   {posts.length} {posts.length === 1 ? "post" : "posts"}
                 </div>
               </>
@@ -530,11 +530,11 @@ export function SidebarItem({
         <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
           <button
             onClick={handleMenuToggle}
-            className="p-1 hover:bg-gray-700 rounded-full"
+            className="p-1 hover:bg-muted rounded-full"
             aria-label="More options"
           >
             <svg
-              className="w-4 h-4 text-gray-400"
+              className="w-4 h-4 text-muted-foreground"
               viewBox="0 0 16 16"
               fill="currentColor"
             >
@@ -549,7 +549,7 @@ export function SidebarItem({
         {showMenu && (
           <div
             ref={menuRef}
-            className="absolute right-4 top-8 z-50 w-56 bg-gray-900 rounded-lg shadow-lg border border-gray-700"
+            className="absolute right-4 top-8 z-50 w-56 bg-card rounded-lg shadow-lg border border-border"
           >
             <div className="py-1 max-h-60 overflow-y-auto">
               {!showCopyMenu ? (
@@ -557,7 +557,7 @@ export function SidebarItem({
                   {/* Select option for bulk selection */}
                   <button
                     onClick={handleSelect}
-                    className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                    className="w-full px-4 py-2 text-sm text-left text-foreground hover:bg-muted flex items-center gap-2"
                   >
                     <svg
                       className="w-4 h-4"
@@ -573,7 +573,7 @@ export function SidebarItem({
                   </button>
                   <button
                     onClick={handleShare}
-                    className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                    className="w-full px-4 py-2 text-sm text-left text-foreground hover:bg-muted flex items-center gap-2"
                   >
                     <svg
                       className="w-4 h-4"
@@ -600,7 +600,7 @@ export function SidebarItem({
                       }
                       setShowCopyMenu(true);
                     }}
-                    className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                    className="w-full px-4 py-2 text-sm text-left text-foreground hover:bg-muted flex items-center gap-2"
                   >
                     <svg
                       className="w-4 h-4"
@@ -618,7 +618,7 @@ export function SidebarItem({
                   {item.status === "published" && (
                     <button
                       onClick={handleRepurpose}
-                      className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                      className="w-full px-4 py-2 text-sm text-left text-foreground hover:bg-muted flex items-center gap-2"
                     >
                       <svg
                         className="w-4 h-4"
@@ -642,7 +642,7 @@ export function SidebarItem({
                       );
                       setShowMenu(false);
                     }}
-                    className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                    className="w-full px-4 py-2 text-sm text-left text-foreground hover:bg-muted flex items-center gap-2"
                   >
                     <svg
                       className="w-4 h-4"
@@ -677,7 +677,7 @@ export function SidebarItem({
                               getCurrentVerificationType,
                             });
                           }}
-                          className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                          className="w-full px-4 py-2 text-sm text-left text-foreground hover:bg-muted flex items-center gap-2"
                         >
                           <svg
                             className="w-4 h-4"
@@ -703,8 +703,8 @@ export function SidebarItem({
                       <TooltipTrigger asChild>
                         <button
                           onClick={handleDeleteClick}
-                          className={`w-full px-4 py-2 text-sm text-left flex items-center gap-2 hover:bg-gray-800 rounded-lg transition-colors duration-150
-                            ${item.status === "pending_approval" || item.campaignId || item.slotId ? "text-gray-500 cursor-not-allowed bg-gray-900" : "text-red-400"}
+                          className={`w-full px-4 py-2 text-sm text-left flex items-center gap-2 hover:bg-muted rounded-lg transition-colors duration-150
+                            ${item.status === "pending_approval" || item.campaignId || item.slotId ? "text-muted-foreground cursor-not-allowed bg-background" : "text-red-400"}
                           `}
                           disabled={
                             item.status === "pending_approval" ||
@@ -750,7 +750,7 @@ export function SidebarItem({
                       );
                       setShowMenu(false);
                     }}
-                    className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                    className="w-full px-4 py-2 text-sm text-left text-foreground hover:bg-muted flex items-center gap-2"
                   >
                     <svg
                       className="w-4 h-4"
@@ -797,7 +797,7 @@ export function SidebarItem({
                       <button
                         key={team.id}
                         onClick={() => handleCopyToTeam(team.id)}
-                        className="w-full px-4 py-2 text-sm text-left text-gray-300 hover:bg-gray-800 flex items-center gap-2"
+                        className="w-full px-4 py-2 text-sm text-left text-foreground hover:bg-muted flex items-center gap-2"
                       >
                         {team.name}
                       </button>

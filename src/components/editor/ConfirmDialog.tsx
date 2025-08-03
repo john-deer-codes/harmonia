@@ -30,7 +30,7 @@ const ConfirmDialog = ({
       }}
     >
       <div
-        className="bg-gray-900 rounded-lg max-w-sm w-full shadow-xl border border-gray-800 animate-in fade-in slide-in-from-bottom-4 duration-200"
+        className="bg-card rounded-lg max-w-sm w-full shadow-xl border border-border animate-in fade-in slide-in-from-bottom-4 duration-200"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
@@ -43,13 +43,13 @@ const ConfirmDialog = ({
           >
             {title}
           </h2>
-          <p id="dialog-description" className="text-gray-400 mb-6">
+          <p id="dialog-description" className="text-muted-foreground mb-6">
             {message}
           </p>
           <div className="flex justify-end gap-3">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-sm text-gray-400 hover:text-gray-300 transition-colors"
+              className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               {cancelLabel}
             </button>

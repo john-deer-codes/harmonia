@@ -215,10 +215,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
           {/* Show initials as fallback when image fails to load */}
           {(imageError || profileImageUrl) && displayName && (
             <div
-              className={cn(
-                "flex h-full w-full items-center justify-center text-sm font-medium",
-                darkMode ? "text-white" : "text-gray-900"
-              )}
+              className="flex h-full w-full items-center justify-center text-sm font-medium text-foreground"
             >
               {displayName.charAt(0).toUpperCase()}
             </div>
@@ -228,18 +225,11 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
         {/* Greeting with main user display name */}
         <div className="hidden sm:block">
           <span
-            className={cn(
-              "text-sm",
-              darkMode ? "text-neutral-300" : "text-gray-600"
-            )}
+            className="text-sm text-muted-foreground"
           >
             Hi,{" "}
             <span
-              className={
-                darkMode
-                  ? "text-white font-medium"
-                  : "text-gray-900 font-medium"
-              }
+              className="text-foreground font-medium"
             >
               {mainUserName}
             </span>
@@ -253,10 +243,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
           <button
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
             className={cn(
-              "flex items-center gap-3 px-4 py-2 rounded-lg transition-colors min-w-0 border",
-              darkMode
-                ? "bg-neutral-900 border-neutral-700 hover:bg-neutral-800"
-                : "bg-gray-100 border-gray-300 hover:bg-gray-200"
+              "flex items-center gap-3 px-4 py-2 rounded-lg transition-colors min-w-0 border bg-card border-border hover:bg-muted"
             )}
             disabled={isLoading}
           >
@@ -272,12 +259,12 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                       className="w-6 h-6 rounded-full object-cover flex-shrink-0"
                     />
                   ) : (
-                    <div className="w-6 h-6 rounded-full bg-gray-800 flex items-center justify-center flex-shrink-0">
+                    <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
                       {getProviderIcon(currentSocialAccount.provider)}
                     </div>
                   )}
                   {/* Social Icon Overlay */}
-                  <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-neutral-900 rounded-full flex items-center justify-center border border-neutral-700 shadow-lg">
+                  <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-card rounded-full flex items-center justify-center border border-border shadow-lg">
                     {getProviderIcon(currentSocialAccount.provider, "sm")}
                   </div>
                 </div>
@@ -286,10 +273,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                   <div className="flex items-center gap-1">
                     {getRoleIcon(currentTeam.role)}
                     <span
-                      className={cn(
-                        "text-sm font-medium truncate",
-                        darkMode ? "text-white" : "text-gray-900"
-                      )}
+                      className="text-sm font-medium truncate text-foreground"
                     >
                       {currentTeam.id === id ? "Personal" : currentTeam.name}
                     </span>
@@ -297,10 +281,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                 )}
                 {!currentTeam && (
                   <span
-                    className={cn(
-                      "text-sm",
-                      darkMode ? "text-neutral-400" : "text-gray-500"
-                    )}
+                    className="text-sm text-muted-foreground"
                   >
                     Select Team
                   </span>
@@ -310,27 +291,19 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
               <>
                 <User className="w-4 h-4" />
                 <span
-                  className={cn(
-                    "text-sm",
-                    darkMode ? "text-neutral-400" : "text-gray-500"
-                  )}
+                  className="text-sm text-muted-foreground"
                 >
                   Select Content Account
                 </span>
               </>
             )}
-            <ChevronDown className="w-4 h-4 text-neutral-400" />
+            <ChevronDown className="w-4 h-4 text-muted-foreground" />
           </button>
 
           {/* Dropdown Menu */}
           {isDropdownOpen && (
             <div
-              className={cn(
-                "absolute top-full right-0 mt-1 w-72 rounded-xl shadow-xl z-50 border",
-                darkMode
-                  ? "bg-neutral-900 border-neutral-700"
-                  : "bg-white border-gray-200"
-              )}
+              className="absolute top-full right-0 mt-1 w-72 rounded-xl shadow-xl z-50 border bg-card border-border"
             >
               <div className="p-2">
                 {!selectedAccountForTeams ? (
@@ -349,10 +322,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                           key={account.id}
                           onClick={() => handleAccountClick(account.id)}
                           className={cn(
-                            "flex items-center gap-2 px-2 py-2 rounded cursor-pointer mb-2",
-                            darkMode
-                              ? "hover:bg-neutral-800"
-                              : "hover:bg-gray-100",
+                            "flex items-center gap-2 px-2 py-2 rounded cursor-pointer mb-2 hover:bg-muted",
                             currentSocialAccountId === account.id &&
                               "bg-blue-500/20 border border-blue-500/30"
                           )}
@@ -367,22 +337,19 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                                 className="w-6 h-6 rounded-full"
                               />
                             ) : (
-                              <div className="w-6 h-6 rounded-full bg-gray-800 flex items-center justify-center">
+                              <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center">
                                 {getProviderIcon(account.provider)}
                               </div>
                             )}
                             {/* Social Icon Overlay */}
-                            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-neutral-800 rounded-full flex items-center justify-center border border-neutral-600 shadow-sm">
+                            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-muted rounded-full flex items-center justify-center border border-border shadow-sm">
                               {getProviderIcon(account.provider, "sm")}
                             </div>
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1">
                               <div
-                                className={cn(
-                                  "text-sm font-medium truncate",
-                                  darkMode ? "text-white" : "text-gray-900"
-                                )}
+                                className="text-sm font-medium truncate text-foreground"
                               >
                                 {getDisplayName(account)}
                               </div>
@@ -398,7 +365,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                                 </svg>
                               )}
                             </div>
-                            <div className="text-xs text-neutral-400 capitalize flex items-center gap-1">
+                            <div className="text-xs text-muted-foreground capitalize flex items-center gap-1">
                               {account.provider}
                               {account.isDefault && (
                                 <span className="ml-1 text-blue-400">
@@ -414,7 +381,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                           </div>
                           {hasTeams &&
                             account.id !== currentSocialAccountId && (
-                              <ChevronDown className="w-4 h-4 text-neutral-400 rotate-[-90deg]" />
+                              <ChevronDown className="w-4 h-4 text-muted-foreground rotate-[-90deg]" />
                             )}
                         </div>
                       );
@@ -424,7 +391,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                     {currentSocialAccountId &&
                       getTeamsForAccount(currentSocialAccountId).length > 0 && (
                         <>
-                          <div className="border-t border-neutral-700 my-2"></div>
+                          <div className="border-t border-border my-2"></div>
                           <div className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
                             {getDisplayName(
                               contentAccounts.find(
@@ -444,10 +411,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                                   )
                                 }
                                 className={cn(
-                                  "flex items-center gap-2 px-2 py-2 rounded cursor-pointer mb-1",
-                                  darkMode
-                                    ? "hover:bg-neutral-800"
-                                    : "hover:bg-gray-100",
+                                  "flex items-center gap-2 px-2 py-2 rounded cursor-pointer mb-1 hover:bg-muted",
                                   currentTeamId === team.id &&
                                     "bg-green-500/20 border border-green-500/30"
                                 )}
@@ -455,14 +419,11 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                                 {getRoleIcon(team.role)}
                                 <div className="flex-1 min-w-0">
                                   <div
-                                    className={cn(
-                                      "text-sm font-medium truncate",
-                                      darkMode ? "text-white" : "text-gray-900"
-                                    )}
+                                    className="text-sm font-medium truncate text-foreground"
                                   >
                                     {team.id === id ? "Personal" : team.name}
                                   </div>
-                                  <div className="text-xs text-neutral-400 capitalize">
+                                  <div className="text-xs text-muted-foreground capitalize">
                                     {team.role}
                                   </div>
                                 </div>
@@ -473,7 +434,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                       )}
 
                     {contentAccounts.length === 0 && (
-                      <div className="px-3 py-4 text-center text-neutral-400 text-sm">
+                      <div className="px-3 py-4 text-center text-muted-foreground text-sm">
                         No content accounts connected
                       </div>
                     )}
@@ -484,11 +445,11 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                     <div className="flex items-center gap-2 mb-3">
                       <button
                         onClick={handleBackToAccounts}
-                        className="p-1 rounded hover:bg-neutral-800 transition-colors"
+                        className="p-1 rounded hover:bg-muted transition-colors"
                       >
-                        <ChevronLeft className="w-4 h-4 text-neutral-400" />
+                        <ChevronLeft className="w-4 h-4 text-muted-foreground" />
                       </button>
-                      <div className="text-xs text-neutral-400 uppercase tracking-wide">
+                      <div className="text-xs text-muted-foreground uppercase tracking-wide">
                         Teams for{" "}
                         {getDisplayName(
                           contentAccounts.find(
@@ -505,10 +466,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                           handleTeamClick(selectedAccountForTeams, team.id)
                         }
                         className={cn(
-                          "flex items-center gap-2 px-2 py-2 rounded cursor-pointer mb-1",
-                          darkMode
-                            ? "hover:bg-neutral-800"
-                            : "hover:bg-gray-100",
+                          "flex items-center gap-2 px-2 py-2 rounded cursor-pointer mb-1 hover:bg-muted",
                           currentTeamId === team.id &&
                             currentSocialAccountId ===
                               selectedAccountForTeams &&
@@ -518,14 +476,11 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
                         {getRoleIcon(team.role)}
                         <div className="flex-1 min-w-0">
                           <div
-                            className={cn(
-                              "text-sm font-medium truncate",
-                              darkMode ? "text-white" : "text-gray-900"
-                            )}
+                            className="text-sm font-medium truncate text-foreground"
                           >
                             {team.id === id ? "Personal" : team.name}
                           </div>
-                          <div className="text-xs text-neutral-400 capitalize">
+                          <div className="text-xs text-muted-foreground capitalize">
                             {team.role}
                           </div>
                         </div>
@@ -541,10 +496,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
         <button
           onClick={() => setDarkMode && setDarkMode(!darkMode)}
           className={cn(
-            "rounded-full p-2 transition-colors border",
-            darkMode
-              ? "bg-neutral-800 text-yellow-300 border-neutral-700 hover:bg-neutral-700"
-              : "bg-white text-blue-500 border-gray-300 hover:bg-blue-50"
+            "rounded-full p-2 transition-colors border bg-card border-border hover:bg-muted"
           )}
           aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
         >

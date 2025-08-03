@@ -40,14 +40,14 @@ const ActionButton: React.FC<ActionButtonProps> = ({
 }) => (
   <button
     onClick={onClick}
-    className="p-2 hover:bg-gray-700 rounded-lg transition-colors duration-200 flex items-center gap-2 text-gray-400 hover:text-gray-200 relative group w-full"
+    className="p-2 hover:bg-muted rounded-lg transition-colors duration-200 flex items-center gap-2 text-muted-foreground hover:text-foreground relative group w-full"
     title={tooltip}
   >
     {icon}
     {showLabel && label && <span className="text-sm">{label}</span>}
     {count !== undefined && <span className="text-sm">{count}</span>}
     {tooltip && !showLabel && (
-      <div className="absolute -top-10 left-1/2 -translate-x-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+      <div className="absolute -top-10 left-1/2 -translate-x-1/2 px-2 py-1 bg-card text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
         {tooltip}
       </div>
     )}
@@ -223,7 +223,7 @@ const ActionsMenu: React.FC = () => {
   return (
     <>
       {/* Desktop View */}
-      <div className="hidden md:flex bg-gray-800/80 backdrop-blur-sm rounded-full px-4 py-2 items-center gap-2">
+      <div className="hidden md:flex bg-muted/80 backdrop-blur-sm rounded-full px-4 py-2 items-center gap-2">
         {actions.map((action, index) => (
           <ActionButton
             key={index}
@@ -237,10 +237,10 @@ const ActionsMenu: React.FC = () => {
       {/* Mobile View */}
       <div className="md:hidden fixed bottom-4 right-4 z-50">
         {isExpanded ? (
-          <div className="bg-gray-800/95 backdrop-blur-sm rounded-lg p-2 flex flex-col items-stretch gap-1 transform opacity-100 transition-all duration-200 ease-out">
+          <div className="bg-muted/95 backdrop-blur-sm rounded-lg p-2 flex flex-col items-stretch gap-1 transform opacity-100 transition-all duration-200 ease-out">
             <button
               onClick={toggleMenu}
-              className="p-2 hover:bg-gray-700 rounded-lg transition-colors duration-200 flex items-center justify-between text-gray-400 hover:text-gray-200 mb-2"
+              className="p-2 hover:bg-muted rounded-lg transition-colors duration-200 flex items-center justify-between text-muted-foreground hover:text-foreground mb-2"
             >
               <span className="text-sm font-medium">Actions</span>
               <X className="w-5 h-5" />
@@ -258,7 +258,7 @@ const ActionsMenu: React.FC = () => {
         ) : (
           <button
             onClick={toggleMenu}
-            className="p-3 bg-gray-800/80 hover:bg-gray-700/90 rounded-full transition-colors duration-200 text-gray-400 hover:text-gray-200 shadow-lg"
+            className="p-3 bg-muted/80 hover:bg-muted/90 rounded-full transition-colors duration-200 text-muted-foreground hover:text-foreground shadow-lg"
           >
             <MoreVertical className="w-6 h-6" />
           </button>
@@ -277,14 +277,14 @@ const ActionsMenu: React.FC = () => {
       {isEmojiPickerOpen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
           <div
-            className="relative bg-gray-900 rounded-lg overflow-hidden shadow-xl"
+            className="relative bg-card rounded-lg overflow-hidden shadow-xl"
             ref={pickerRef}
           >
             <button
               onClick={closeEmojiPicker}
-              className="absolute top-2 right-2 z-10 p-1 bg-gray-700 hover:bg-gray-600 rounded-full transition-colors"
+              className="absolute top-2 right-2 z-10 p-1 bg-muted hover:bg-muted rounded-full transition-colors"
             >
-              <X className="w-4 h-4 text-gray-300" />
+              <X className="w-4 h-4 text-foreground" />
             </button>
             <div className="emoji-mart-picker" />
           </div>

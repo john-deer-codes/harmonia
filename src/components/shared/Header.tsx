@@ -11,7 +11,7 @@ interface HeaderProps {
 const Header = ({ className = "", variant = "default" }: HeaderProps) => {
   const baseClasses = "backdrop-blur-sm";
   const variantClasses = {
-    default: "border-b border-neutral-800 bg-black/50",
+    default: "border-b border-border bg-background/50",
     transparent: "border-b border-transparent bg-transparent",
   };
 
@@ -35,32 +35,32 @@ const Header = ({ className = "", variant = "default" }: HeaderProps) => {
             <div className="hidden md:flex items-center space-x-6">
               <Link
                 href="/pricing"
-                className="text-neutral-400 hover:text-white transition-colors"
+                className="text-muted-foreground hover:text-foreground transition-colors"
               >
                 Pricing
               </Link>
               <Link
                 href="/blog"
-                className="text-neutral-400 hover:text-white transition-colors"
+                className="text-muted-foreground hover:text-foreground transition-colors"
               >
                 Blog
               </Link>
               <Link
                 href="/changelog"
-                className="text-neutral-400 hover:text-white transition-colors"
+                className="text-muted-foreground hover:text-foreground transition-colors"
               >
                 Changelog
               </Link>
               <a
                 href="#"
-                className="text-neutral-400 hover:text-white transition-colors"
+                className="text-muted-foreground hover:text-foreground transition-colors"
               >
                 Help
               </a>
             </div>
           </div>
           <button
-            className="inline-flex items-center justify-center rounded-full bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black"
+            className="inline-flex items-center justify-center rounded-full bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background"
             onClick={() => {
               window.open("/content/editor");
             }}

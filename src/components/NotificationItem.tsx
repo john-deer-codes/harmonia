@@ -225,11 +225,11 @@ export const NotificationItem = ({
       className={cn(
         "group relative overflow-hidden rounded-xl transition-all duration-300 hover:shadow-lg",
         // Base styling with card gradient and backdrop blur
-        "border border-neutral-800 backdrop-blur-md bg-black/60",
+        "border border-border backdrop-blur-md bg-card/60",
         // Unread notifications get subtle left border
         !notification.isRead && "border-l-2 border-l-[#1D9BF0]",
         // Enhanced hover effects
-        "hover:bg-neutral-900/50 hover:border-neutral-700 hover:shadow-xl hover:shadow-black/20"
+        "hover:bg-muted/50 hover:border-muted-foreground hover:shadow-xl hover:shadow-background/20"
       )}
     >
       <div className="relative p-4">
@@ -298,7 +298,7 @@ export const NotificationItem = ({
             {/* Content with better typography */}
             {notification.content ? (
               <div className="mb-3">
-                <div className="rounded-lg bg-neutral-900 p-4 border border-neutral-800">
+                <div className="rounded-lg bg-card p-4 border border-border">
                   <div
                     className="text-sm text-neutral-300 notification-content-html leading-relaxed"
                     dangerouslySetInnerHTML={{
@@ -309,7 +309,7 @@ export const NotificationItem = ({
               </div>
             ) : (
               <div className="mb-3">
-                <div className="rounded-lg bg-neutral-900 p-4 border border-neutral-800">
+                <div className="rounded-lg bg-card p-4 border border-border">
                   <p className="text-sm text-neutral-300 notification-content-html leading-relaxed">
                     {notification.content}
                   </p>
@@ -323,7 +323,7 @@ export const NotificationItem = ({
                 {contextInfo.map((context, index) => (
                   <div
                     key={index}
-                    className="flex items-center gap-1.5 text-xs bg-black/40 border border-neutral-700 px-2.5 py-1 rounded-full backdrop-blur-sm"
+                    className="flex items-center gap-1.5 text-xs bg-background/40 border border-border px-2.5 py-1 rounded-full backdrop-blur-sm"
                   >
                     <context.icon className={cn("h-3 w-3", context.color)} />
                     <span className="text-neutral-400 font-medium">
@@ -336,7 +336,7 @@ export const NotificationItem = ({
 
             {/* Enhanced engagement stats */}
             {showEngagementStats && notification.engagementStats && (
-              <div className="flex items-center gap-4 text-xs text-neutral-500 mb-3 p-2 bg-black/30 border border-neutral-800 rounded-lg backdrop-blur-sm">
+              <div className="flex items-center gap-4 text-xs text-muted-foreground mb-3 p-2 bg-background/30 border border-border rounded-lg backdrop-blur-sm">
                 {notification.engagementStats.likes > 0 && (
                   <div className="flex items-center gap-1.5 text-red-400">
                     <Heart className="h-3 w-3" />
@@ -381,7 +381,7 @@ export const NotificationItem = ({
               </span>
 
               {providerInfo && (
-                <span className="text-neutral-600 font-medium bg-black/30 px-2 py-1 rounded-full border border-neutral-800">
+                <span className="text-muted-foreground font-medium bg-background/30 px-2 py-1 rounded-full border border-border">
                   {providerInfo.name}
                 </span>
               )}
@@ -402,7 +402,7 @@ export const NotificationItem = ({
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                className="w-52 bg-black/90 border-neutral-800 backdrop-blur-md shadow-xl rounded-xl"
+                className="w-52 bg-card/90 border-border backdrop-blur-md shadow-xl rounded-xl"
               >
                 <DropdownMenuItem
                   onClick={handleToggleRead}

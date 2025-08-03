@@ -132,7 +132,7 @@ export default function EditorSidebar() {
       case "tiktok":
         return "text-pink-500";
       default:
-        return "text-gray-400";
+        return "text-muted-foreground";
     }
   };
 
@@ -478,13 +478,13 @@ export default function EditorSidebar() {
   return (
     <div
       className={`transition-all duration-300 bg-black flex flex-col h-screen ${
-        isSidebarVisible ? "w-72 border-r border-gray-800" : "w-0"
+        isSidebarVisible ? "w-72 border-r border-border" : "w-0"
       }`}
     >
       {isSidebarVisible && (
         <>
           {/* Header */}
-          <div className="flex-shrink-0 p-4 border-b border-gray-800">
+          <div className="flex-shrink-0 p-4 border-b border-border">
             <div className="flex items-center justify-between">
               {/* Social Account Avatar Dropdown */}
               <div className="relative" ref={socialAccountDropdownRef}>
@@ -516,7 +516,7 @@ export default function EditorSidebar() {
 
                 {/* Social Account Dropdown */}
                 {isSocialAccountDropdownOpen && contentAccounts.length > 1 && (
-                  <div className="absolute left-0 top-full mt-2 w-48 bg-gray-900 border border-gray-800 rounded-md shadow-lg z-10">
+                  <div className="absolute left-0 top-full mt-2 w-48 bg-card border border-border rounded-md shadow-lg z-10">
                     <div className="py-1">
                       {contentAccounts.map((account) => {
                         const isSelected =
@@ -524,10 +524,10 @@ export default function EditorSidebar() {
                         return (
                           <div
                             key={account.id}
-                            className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-800 transition-colors ${
+                            className={`px-3 py-2 text-sm cursor-pointer hover:bg-muted transition-colors ${
                               isSelected
                                 ? "bg-blue-500/20 text-blue-400"
-                                : "text-gray-300"
+                                : "text-foreground"
                             }`}
                             onClick={() => handleSocialAccountClick(account.id)}
                           >
@@ -555,7 +555,7 @@ export default function EditorSidebar() {
                                 <div className="font-medium truncate">
                                   {getDisplayName(account)}
                                 </div>
-                                <div className="text-xs text-gray-400 truncate">
+                                <div className="text-xs text-muted-foreground truncate">
                                   @{account.username || account.provider}
                                 </div>
                               </div>
@@ -611,7 +611,7 @@ export default function EditorSidebar() {
 
                 {isDropdownOpen && (
                   <div
-                    className="absolute left-0 top-full mt-2 w-48 bg-gray-900 border border-gray-800 rounded-md shadow-lg z-10"
+                    className="absolute left-0 top-full mt-2 w-48 bg-card border border-border rounded-md shadow-lg z-10"
                     role="menu"
                     aria-orientation="vertical"
                   >
@@ -624,7 +624,7 @@ export default function EditorSidebar() {
                               className={`px-4 py-2 text-sm ${
                                 isSelected
                                   ? "text-blue-400 bg-gray-800"
-                                  : "text-gray-300 hover:bg-gray-800"
+                                  : "text-foreground hover:bg-muted"
                               } flex items-center gap-2 cursor-pointer`}
                               role="menuitem"
                               tabIndex={0}
@@ -649,7 +649,7 @@ export default function EditorSidebar() {
                         })
                       ) : (
                         <div
-                          className="px-4 py-2 text-sm text-gray-400 cursor-default"
+                          className="px-4 py-2 text-sm text-muted-foreground cursor-default"
                           role="menuitem"
                         >
                           No teams available
@@ -664,7 +664,7 @@ export default function EditorSidebar() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setShowSearch(true)}
-                  className="p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white transition-colors"
+                  className="p-2 hover:bg-muted rounded-full text-muted-foreground hover:text-white transition-colors"
                   title="Search (⌘/Ctrl + F)"
                 >
                   <Search size={20} />
@@ -674,7 +674,7 @@ export default function EditorSidebar() {
           </div>
 
           {/* Navigation Tabs */}
-          <nav className="flex-shrink-0 flex border-b border-gray-800">
+          <nav className="flex-shrink-0 flex border-b border-border">
             {(["drafts", "scheduled", "published"] as const).map((tab) => (
               <button
                 key={tab}
@@ -685,7 +685,7 @@ export default function EditorSidebar() {
                 className={`flex-1 py-2 font-medium text-center justify-evenly overflow-x-hidden ${
                   activeTab === tab
                     ? "text-blue-400 border-b-2 border-blue-400 rounded-none"
-                    : "text-gray-400 hover:text-gray-300"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -697,22 +697,22 @@ export default function EditorSidebar() {
           <div className="flex flex-col flex-grow min-h-0">
             {/* New Draft + Bulk Actions */}
             {activeTab === "drafts" && (
-              <section className="flex-shrink-0 flex justify-between items-center p-4 border-b border-gray-800 bg-black">
+              <section className="flex-shrink-0 flex justify-between items-center p-4 border-b border-border bg-black">
                 <div
-                  className="flex items-center space-x-2 cursor-pointer hover:bg-gray-900 transition-all duration-200 px-2 py-1 rounded"
+                  className="flex items-center space-x-2 cursor-pointer hover:bg-card transition-all duration-200 px-2 py-1 rounded"
                   onClick={createNewDraft}
                 >
                   <div className="flex items-center justify-center w-6 h-6 rounded-full bg-gray-700 hover:bg-blue-500 transition-all duration-200">
                     <span className="text-white text-lg">+</span>
                   </div>
-                  <span className="font-medium text-gray-300 hover:text-blue-500 transition-all duration-200">
+                  <span className="font-medium text-foreground hover:text-blue-500 transition-all duration-200">
                     New Draft
                   </span>
                 </div>
                 {/* Bulk Actions Dropdown */}
                 <div className="relative" ref={bulkDropdownRef}>
                   <button
-                    className="flex items-center gap-1 px-2 py-1 hover:bg-gray-800 rounded text-gray-400 hover:text-white transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 hover:bg-muted rounded text-muted-foreground hover:text-white transition-colors"
                     onClick={() => setBulkDropdownOpen((v) => !v)}
                     aria-label="More options"
                   >
@@ -871,7 +871,7 @@ export default function EditorSidebar() {
                         <TooltipTrigger asChild>
                           <span>
                             <button
-                              className={`p-2 rounded ${hasBulkDeleteRestriction ? "bg-gray-700 text-gray-400 cursor-not-allowed" : "bg-red-600 text-white hover:bg-red-700"}`}
+                              className={`p-2 rounded ${hasBulkDeleteRestriction ? "bg-gray-700 text-muted-foreground cursor-not-allowed" : "bg-red-600 text-white hover:bg-red-700"}`}
                               onClick={
                                 hasBulkDeleteRestriction
                                   ? undefined
@@ -893,7 +893,7 @@ export default function EditorSidebar() {
                     </TooltipProvider>
                   )}
                   <button
-                    className="p-1 text-gray-400 hover:text-white"
+                    className="p-1 text-muted-foreground hover:text-white"
                     onClick={exitSelectionMode}
                     aria-label="Exit selection mode"
                   >
@@ -906,11 +906,11 @@ export default function EditorSidebar() {
             {activeTab === "scheduled" && (
               <Link
                 href="/content/calendar"
-                className="flex-shrink-0 group flex justify-between items-center p-4 hover:bg-gray-900 transition-all duration-200 border-b border-gray-800"
+                className="flex-shrink-0 group flex justify-between items-center p-4 hover:bg-card transition-all duration-200 border-b border-border"
               >
                 <div className="flex items-center space-x-2">
-                  <Calendar className="w-5 h-5 text-gray-400" />
-                  <span className="text-gray-300">View Calendar</span>
+                  <Calendar className="w-5 h-5 text-muted-foreground" />
+                  <span className="text-foreground">View Calendar</span>
                 </div>
                 <span className="text-gray-500 group-hover:translate-x-1 transition-transform duration-200">
                   →
@@ -955,7 +955,7 @@ export default function EditorSidebar() {
                       className="flex justify-center items-center py-4"
                     >
                       {pagination.isLoading ? (
-                        <div className="flex items-center gap-2 text-gray-400">
+                        <div className="flex items-center gap-2 text-muted-foreground">
                           <Loader2 className="w-4 h-4 animate-spin" />
                           <span className="text-sm">Loading more...</span>
                         </div>
@@ -981,11 +981,11 @@ export default function EditorSidebar() {
             {/* Bulk Delete Confirm Dialog */}
             {showBulkDeleteConfirm && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60">
-                <div className="bg-gray-900 rounded-lg p-6 shadow-lg w-80">
+                <div className="bg-card rounded-lg p-6 shadow-lg w-80">
                   <h2 className="text-lg font-bold text-white mb-2">
                     Delete drafts?
                   </h2>
-                  <p className="text-gray-300 mb-4">
+                  <p className="text-foreground mb-4">
                     Are you sure you want to delete {selectedIds.size} draft
                     {selectedIds.size > 1 ? "s" : ""}? This action cannot be
                     undone.
@@ -1016,7 +1016,7 @@ export default function EditorSidebar() {
       {!isSidebarVisible && (
         <button
           onClick={toggleSidebar}
-          className="fixed top-4 left-4 p-2 bg-gray-800 rounded-full text-gray-400 hover:bg-gray-700 group"
+          className="fixed top-4 left-4 p-2 bg-gray-800 rounded-full text-muted-foreground hover:bg-gray-700 group"
           title="Show sidebar"
         >
           <ChevronRight className="w-5 h-5 transition-transform duration-200 group-hover:rotate-[30deg]" />

@@ -369,7 +369,7 @@ export default function SocialAccountsSettings({
   if (loading && !hideLoadingStates) {
     return (
       <div className="flex items-center justify-center p-8">
-        <div className="text-neutral-400">Loading social accounts...</div>
+        <div className="text-muted-foreground">Loading social accounts...</div>
       </div>
     );
   }
@@ -379,26 +379,26 @@ export default function SocialAccountsSettings({
       {/* Stats Overview */}
       {stats && contentAccounts.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="border-neutral-800 bg-black">
+          <Card className="border-border bg-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-white">
+              <CardTitle className="text-sm font-medium text-foreground">
                 Connected Accounts
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-white">
+              <div className="text-2xl font-bold text-foreground">
                 {contentAccounts.length}
               </div>
             </CardContent>
           </Card>
-          <Card className="border-neutral-800 bg-black">
+          <Card className="border-border bg-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-white">
+              <CardTitle className="text-sm font-medium text-foreground">
                 Platforms
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-white">
+              <div className="text-2xl font-bold text-foreground">
                 {
                   Object.keys(stats.byProvider).filter((p) => p !== "google")
                     .length
@@ -406,14 +406,14 @@ export default function SocialAccountsSettings({
               </div>
             </CardContent>
           </Card>
-          <Card className="border-neutral-800 bg-black">
+          <Card className="border-border bg-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-white">
+              <CardTitle className="text-sm font-medium text-foreground">
                 Default Accounts
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-white">
+              <div className="text-2xl font-bold text-foreground">
                 {stats.defaultAccounts}
               </div>
             </CardContent>
@@ -422,10 +422,10 @@ export default function SocialAccountsSettings({
       )}
 
       {/* Connected Accounts Grid */}
-      <Card className="border-neutral-800 bg-black">
+      <Card className="border-border bg-card">
         <CardHeader>
-          <CardTitle className="text-white">Social Media Accounts</CardTitle>
-          <p className="text-sm text-neutral-400">
+          <CardTitle className="text-foreground">Social Media Accounts</CardTitle>
+          <p className="text-sm text-muted-foreground">
             Manage your connected social media accounts. Connect multiple
             accounts from the same platform.
           </p>
@@ -437,8 +437,8 @@ export default function SocialAccountsSettings({
               <div
                 key={account.id}
                 className={cn(
-                  "relative group p-4 bg-neutral-900 border border-neutral-800 rounded-lg transition-all duration-200",
-                  "hover:border-neutral-700 hover:bg-neutral-800/50 cursor-pointer"
+                  "relative group p-4 bg-card border border-border rounded-lg transition-all duration-200",
+                  "hover:border-border hover:bg-muted/50 cursor-pointer"
                 )}
                 onMouseEnter={() => setHoveredAccount(account.id)}
                 onMouseLeave={() => setHoveredAccount(null)}
@@ -456,11 +456,11 @@ export default function SocialAccountsSettings({
                 <div className="flex items-start space-x-3">
                   {/* Profile Picture with Platform Badge */}
                   <div className="relative">
-                    <Avatar className="h-12 w-12 border-2 border-neutral-700">
+                    <Avatar className="h-12 w-12 border-2 border-border">
                       <AvatarImage src={account.profileImageUrl} />
                       <AvatarFallback
                         className={cn(
-                          "text-white",
+                          "text-foreground",
                           getProviderColor(account.provider)
                         )}
                       >
@@ -474,7 +474,7 @@ export default function SocialAccountsSettings({
                         getProviderColor(account.provider)
                       )}
                     >
-                      {getProviderIcon(account.provider, "h-4 w-4 text-white")}
+                      {getProviderIcon(account.provider, "h-4 w-4 text-foreground")}
                     </div>
                   </div>
 
@@ -483,7 +483,7 @@ export default function SocialAccountsSettings({
                     {/* Add right padding for default badge */}
                     {/* Display Name with Verification */}
                     <div className="flex items-center mb-1">
-                      <p className="font-medium text-white truncate">
+                      <p className="font-medium text-foreground truncate">
                         {account.displayName ||
                           account.alias ||
                           account.username}
@@ -492,7 +492,7 @@ export default function SocialAccountsSettings({
                       <VerificationBadge metadata={account.metadata} />
                     </div>
                     {/* Username */}
-                    <p className="text-sm text-neutral-400 truncate">
+                    <p className="text-sm text-muted-foreground truncate">
                       @{account.username}
                     </p>
                     {/* Follower Count with Icon */}
@@ -511,7 +511,7 @@ export default function SocialAccountsSettings({
 
                 {/* Hover Actions */}
                 {hoveredAccount === account.id && (
-                  <div className="absolute inset-0 bg-neutral-900/95 border border-neutral-700 rounded-lg flex items-center justify-center space-x-2">
+                  <div className="absolute inset-0 bg-card/95 border border-border rounded-lg flex items-center justify-center space-x-2">
                     {!account.isDefault && (
                       <Button
                         size="sm"
@@ -520,7 +520,7 @@ export default function SocialAccountsSettings({
                           e.stopPropagation();
                           handleSetDefault(account.id);
                         }}
-                        className="border-neutral-600 text-neutral-300 hover:bg-blue-500 hover:text-white"
+                        className="border-neutral-600 text-neutral-300 hover:bg-blue-500 hover:text-foreground"
                       >
                         <Crown className="h-5 w-5" />
                       </Button>
@@ -546,24 +546,24 @@ export default function SocialAccountsSettings({
                             setNewAlias(account.alias || "");
                             setEditAliasDialogOpen(true);
                           }}
-                          className="border-neutral-600 text-neutral-300 hover:bg-neutral-700 hover:text-white"
+                          className="border-neutral-600 text-neutral-300 hover:bg-neutral-700 hover:text-foreground"
                         >
                           <Settings2 className="h-5 w-5" />
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="bg-black border-neutral-800">
+                      <DialogContent className="bg-black border-border">
                         <DialogHeader>
-                          <DialogTitle className="text-white">
+                          <DialogTitle className="text-foreground">
                             Edit Account Alias
                           </DialogTitle>
-                          <DialogDescription className="text-neutral-400">
+                          <DialogDescription className="text-muted-foreground">
                             Give this account a custom name to help you identify
                             it.
                           </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-4">
                           <div>
-                            <Label htmlFor="alias" className="text-white">
+                            <Label htmlFor="alias" className="text-foreground">
                               Alias
                             </Label>
                             <Input
@@ -573,7 +573,7 @@ export default function SocialAccountsSettings({
                                 e: React.ChangeEvent<HTMLInputElement>
                               ) => setNewAlias(e.target.value)}
                               placeholder="e.g., Personal Twitter, Business LinkedIn"
-                              className="bg-neutral-900 border-neutral-700 text-white"
+                              className="bg-card border-border text-foreground"
                             />
                           </div>
                           <div className="flex justify-end space-x-2">
@@ -584,7 +584,7 @@ export default function SocialAccountsSettings({
                                 setEditingAccount(null);
                                 setNewAlias("");
                               }}
-                              className="border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+                              className="border-border text-neutral-300 hover:bg-muted"
                             >
                               Cancel
                             </Button>
@@ -610,23 +610,23 @@ export default function SocialAccountsSettings({
                           onClick={(e: React.MouseEvent<HTMLButtonElement>) =>
                             e.stopPropagation()
                           }
-                          className="border-red-500/50 text-red-400 hover:bg-red-500 hover:text-white"
+                          className="border-red-500/50 text-red-400 hover:bg-red-500 hover:text-foreground"
                         >
                           <X className="h-5 w-5" />
                         </Button>
                       </AlertDialogTrigger>
-                      <AlertDialogContent className="bg-black border-neutral-800">
+                      <AlertDialogContent className="bg-black border-border">
                         <AlertDialogHeader>
-                          <AlertDialogTitle className="text-white flex items-center">
+                          <AlertDialogTitle className="text-foreground flex items-center">
                             <AlertTriangle className="mr-2 h-5 w-5 text-red-400" />
                             Disconnect{" "}
                             {account.provider.charAt(0).toUpperCase() +
                               account.provider.slice(1)}{" "}
                             Account
                           </AlertDialogTitle>
-                          <AlertDialogDescription className="text-neutral-400">
+                          <AlertDialogDescription className="text-muted-foreground">
                             Are you sure you want to disconnect{" "}
-                            <span className="text-white font-medium">
+                            <span className="text-foreground font-medium">
                               @{account.username}
                             </span>
                             ?
@@ -639,7 +639,7 @@ export default function SocialAccountsSettings({
                         </AlertDialogHeader>
 
                         {/* Info container similar to LogoutModal */}
-                        <div className="relative my-2 overflow-hidden rounded-lg bg-neutral-900 p-4 border border-neutral-800">
+                        <div className="relative my-2 overflow-hidden rounded-lg bg-card p-4 border border-border">
                           <div className="text-sm text-neutral-300">
                             <div className="flex items-center space-x-2 mb-2">
                               {getProviderIcon(account.provider, "h-4 w-4")}
@@ -664,12 +664,12 @@ export default function SocialAccountsSettings({
                         </div>
 
                         <AlertDialogFooter>
-                          <AlertDialogCancel className="border-neutral-700 text-neutral-300 hover:bg-neutral-800">
+                          <AlertDialogCancel className="border-border text-neutral-300 hover:bg-muted">
                             Cancel
                           </AlertDialogCancel>
                           <AlertDialogAction
                             onClick={() => handleDisconnectAccount(account.id)}
-                            className="bg-red-500 text-white hover:bg-red-600 focus:ring-red-500"
+                            className="bg-red-500 text-foreground hover:bg-red-600 focus:ring-red-500"
                           >
                             Disconnect Account
                           </AlertDialogAction>
@@ -685,16 +685,16 @@ export default function SocialAccountsSettings({
             <div
               onClick={() => setShowAddAccountDialog(true)}
               className={cn(
-                "p-4 bg-neutral-900 border-2 border-dashed border-neutral-700 rounded-lg",
-                "hover:border-blue-500 hover:bg-neutral-800/50 cursor-pointer transition-all duration-200",
+                "p-4 bg-card border-2 border-dashed border-border rounded-lg",
+                "hover:border-blue-500 hover:bg-muted/50 cursor-pointer transition-all duration-200",
                 "flex flex-col items-center justify-center text-center min-h-[160px]"
               )}
             >
               <div className="w-12 h-12 bg-blue-500/20 rounded-full flex items-center justify-center mb-3">
                 <Plus className="h-7 w-7 text-blue-400" />
               </div>
-              <p className="font-medium text-white mb-1">Add Account</p>
-              <p className="text-sm text-neutral-400">
+              <p className="font-medium text-foreground mb-1">Add Account</p>
+              <p className="text-sm text-muted-foreground">
                 Connect a new social media account
               </p>
             </div>
@@ -703,10 +703,10 @@ export default function SocialAccountsSettings({
           {/* Empty State */}
           {contentAccounts.length === 0 && (
             <div className="text-center py-12">
-              <div className="w-16 h-16 bg-neutral-800 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
                 <Users className="h-9 w-9 text-neutral-500" />
               </div>
-              <p className="text-neutral-400 mb-4">
+              <p className="text-muted-foreground mb-4">
                 No social accounts connected yet.
               </p>
               <Button
@@ -726,13 +726,13 @@ export default function SocialAccountsSettings({
         open={showAddAccountDialog}
         onOpenChange={setShowAddAccountDialog}
       >
-        <DialogContent className="bg-black border-neutral-800 max-w-md">
+        <DialogContent className="bg-black border-border max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-white flex items-center">
+            <DialogTitle className="text-foreground flex items-center">
               <Plus className="h-6 w-6 mr-2" />
               Connect Social Account
             </DialogTitle>
-            <DialogDescription className="text-neutral-400">
+            <DialogDescription className="text-muted-foreground">
               Choose a platform to connect your social media account.
             </DialogDescription>
           </DialogHeader>
@@ -742,9 +742,9 @@ export default function SocialAccountsSettings({
                 key={provider}
                 variant="outline"
                 className={cn(
-                  "w-full h-14 justify-start border-neutral-700 hover:border-neutral-600",
+                  "w-full h-14 justify-start border-border hover:border-neutral-600",
                   info.available
-                    ? "text-white hover:bg-neutral-800"
+                    ? "text-foreground hover:bg-muted"
                     : "text-neutral-500 cursor-not-allowed opacity-60"
                 )}
                 onClick={() => handleConnectAccount(provider)}
@@ -756,11 +756,11 @@ export default function SocialAccountsSettings({
                     getProviderColor(provider)
                   )}
                 >
-                  {getProviderIcon(provider, "h-6 w-6 text-white")}
+                  {getProviderIcon(provider, "h-6 w-6 text-foreground")}
                 </div>
                 <div className="text-left">
                   <div className="font-medium">{info.name}</div>
-                  <div className="text-xs text-neutral-400">
+                  <div className="text-xs text-muted-foreground">
                     {info.available ? info.description : "Coming soon"}
                   </div>
                 </div>
@@ -771,7 +771,7 @@ export default function SocialAccountsSettings({
             <Button
               variant="outline"
               onClick={() => setShowAddAccountDialog(false)}
-              className="border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+              className="border-border text-neutral-300 hover:bg-muted"
             >
               Cancel
             </Button>

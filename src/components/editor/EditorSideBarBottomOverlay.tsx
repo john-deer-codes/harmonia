@@ -37,7 +37,7 @@ export default function EditorSideBarBottomOverlay({
     <div
       className={`
         fixed bottom-0 left-0 
-        bg-black border-t border-r border-gray-800 
+        bg-background border-t border-r border-border 
         transition-all duration-300
         ${isVisible ? "w-72 opacity-100" : "w-0 opacity-0"}
       `}
@@ -56,7 +56,7 @@ export default function EditorSideBarBottomOverlay({
         }}
         className={`
           w-full flex items-center justify-between py-3 px-6 
-          border-b border-gray-800 text-gray-400 
+          border-b border-border text-muted-foreground 
           hover:text-blue-400 transition-colors rounded-none
           group
           ${isExpanded ? "" : ""}
@@ -89,7 +89,7 @@ export default function EditorSideBarBottomOverlay({
       >
         <Link
           href="/dashboard"
-          className="flex items-center py-4 px-6 border-b border-gray-800 text-gray-400 hover:text-blue-400 transition-colors"
+          className="flex items-center py-4 px-6 border-b border-border text-muted-foreground hover:text-blue-400 transition-colors"
         >
           <LayoutDashboardIcon className="mr-4"></LayoutDashboardIcon>
           <span>Dashboard</span>
@@ -97,7 +97,7 @@ export default function EditorSideBarBottomOverlay({
 
         <Link
           href="/content/calendar"
-          className="flex items-center py-4 px-6 border-b border-gray-800 text-gray-400 hover:text-blue-400 transition-colors"
+          className="flex items-center py-4 px-6 border-b border-border text-muted-foreground hover:text-blue-400 transition-colors"
         >
           <Calendar className="mr-4"></Calendar>
           <span>Calendar</span>
@@ -105,14 +105,14 @@ export default function EditorSideBarBottomOverlay({
 
         <Link
           href="/content"
-          className="flex items-center py-4 px-6 border-b border-gray-800 text-gray-400 hover:text-blue-400 transition-colors"
+          className="flex items-center py-4 px-6 border-b border-border text-muted-foreground hover:text-blue-400 transition-colors"
         >
           <PenLineIcon className="mr-4"></PenLineIcon>
           <span>Content Studio</span>
         </Link>
         <Link
           href="/content/view"
-          className="flex items-center py-4 px-6 border-b border-gray-800 text-gray-400 hover:text-blue-400 transition-colors"
+          className="flex items-center py-4 px-6 border-b border-border text-muted-foreground hover:text-blue-400 transition-colors"
         >
           <ClipboardCheck className="mr-4"></ClipboardCheck>
           <span>Approval Queue</span>
@@ -120,7 +120,7 @@ export default function EditorSideBarBottomOverlay({
 
         <Link
           href="/settings"
-          className="flex items-center py-4 px-6 border-b border-gray-800 text-gray-400 hover:text-blue-400 transition-colors"
+          className="flex items-center py-4 px-6 border-b border-border text-muted-foreground hover:text-blue-400 transition-colors"
         >
           <Settings className="mr-4"></Settings>
           <span>Settings</span>

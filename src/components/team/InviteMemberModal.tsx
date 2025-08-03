@@ -201,13 +201,13 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
       open={isOpen}
       onOpenChange={(open) => !isLoading && !open && handleClose()}
     >
-      <DialogContent className="sm:max-w-md max-w-[95vw] mx-auto rounded-xl border border-neutral-800 bg-black shadow-lg">
+      <DialogContent className="sm:max-w-md max-w-[95vw] mx-auto rounded-xl border border-border bg-card shadow-lg">
         <DialogHeader className="space-y-3">
-          <DialogTitle className="flex items-center text-xl font-semibold text-white">
+          <DialogTitle className="flex items-center text-xl font-semibold text-foreground">
             <Mail className="mr-2 h-5 w-5 text-blue-400" />
             Invite Team Member
           </DialogTitle>
-          <DialogDescription className="text-neutral-400">
+          <DialogDescription className="text-muted-foreground">
             {platformInfo ? (
               <>
                 Send an invitation to add a new team member to your{" "}
@@ -222,7 +222,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
         <div className="space-y-4 py-4">
           {/* Email Field */}
           <div className="space-y-2">
-            <label className="text-sm font-medium text-neutral-300 flex items-center gap-2">
+            <label className="text-sm font-medium text-foreground flex items-center gap-2">
               <Mail className="h-4 w-4 text-blue-400" />
               Email Address *
             </label>
@@ -234,20 +234,20 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                 setEmail(e.target.value)
               }
               disabled={isLoading}
-              className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
+              className="bg-card border-border text-foreground placeholder:text-muted-foreground focus:border-blue-500 focus:ring-blue-500"
             />
           </div>
 
           {/* Platform Handle Field */}
           <div className="space-y-2">
-            <label className="text-sm font-medium text-neutral-300 flex items-center gap-2">
+            <label className="text-sm font-medium text-foreground flex items-center gap-2">
               <AtSign className="h-4 w-4 text-blue-400" />
               {platformInfo ? platformInfo.label : "Platform Handle"} *
             </label>
             {loadingAccount ? (
-              <div className="flex items-center gap-2 p-3 bg-neutral-900 border border-neutral-700 rounded-md">
+              <div className="flex items-center gap-2 p-3 bg-card border border-border rounded-md">
                 <Loader2 className="h-4 w-4 animate-spin text-blue-400" />
-                <span className="text-neutral-400 text-sm">
+                <span className="text-muted-foreground text-sm">
                   Loading platform info...
                 </span>
               </div>
@@ -262,10 +262,10 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                   setHandle(e.target.value)
                 }
                 disabled={isLoading}
-                className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-blue-500"
+                className="bg-card border-border text-foreground placeholder:text-muted-foreground focus:border-blue-500 focus:ring-blue-500"
               />
             )}
-            <div className="text-xs text-neutral-500">
+            <div className="text-xs text-muted-foreground">
               {platformInfo ? (
                 <>
                   Enter their{" "}
@@ -282,7 +282,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
 
           {/* Role Field */}
           <div className="space-y-2">
-            <label className="text-sm font-medium text-neutral-300">
+            <label className="text-sm font-medium text-foreground">
               Team Role *
             </label>
             <Select
@@ -290,74 +290,74 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
               onValueChange={(value: TeamRole) => setRole(value)}
               disabled={isLoading}
             >
-              <SelectTrigger className="bg-neutral-900 border-neutral-700 text-white focus:border-blue-500 focus:ring-blue-500">
+              <SelectTrigger className="bg-card border-border text-foreground focus:border-blue-500 focus:ring-blue-500">
                 <SelectValue>
                   {role.charAt(0).toUpperCase() + role.slice(1)}
                 </SelectValue>
               </SelectTrigger>
-              <SelectContent className="bg-neutral-900 border-neutral-700 z-50">
+              <SelectContent className="bg-card border-border z-50">
                 <SelectItem
                   value="manager"
-                  className="text-white hover:bg-neutral-800 py-3 px-3"
+                  className="text-foreground hover:bg-muted py-3 px-3"
                 >
                   <div className="flex flex-col gap-1">
                     <span className="font-medium text-sm">Manager</span>
-                    <span className="text-xs text-neutral-400 leading-relaxed">
+                    <span className="text-xs text-muted-foreground leading-relaxed">
                       {roleDescriptions.manager}
                     </span>
                   </div>
                 </SelectItem>
                 <SelectItem
                   value="admin"
-                  className="text-white hover:bg-neutral-800 py-3 px-3"
+                  className="text-foreground hover:bg-muted py-3 px-3"
                 >
                   <div className="flex flex-col gap-1">
                     <span className="font-medium text-sm">Admin</span>
-                    <span className="text-xs text-neutral-400 leading-relaxed">
+                    <span className="text-xs text-muted-foreground leading-relaxed">
                       {roleDescriptions.admin}
                     </span>
                   </div>
                 </SelectItem>
                 <SelectItem
                   value="editor"
-                  className="text-white hover:bg-neutral-800 py-3 px-3"
+                  className="text-foreground hover:bg-muted py-3 px-3"
                 >
                   <div className="flex flex-col gap-1">
                     <span className="font-medium text-sm">Editor</span>
-                    <span className="text-xs text-neutral-400 leading-relaxed">
+                    <span className="text-xs text-muted-foreground leading-relaxed">
                       {roleDescriptions.editor}
                     </span>
                   </div>
                 </SelectItem>
                 <SelectItem
                   value="reviewer"
-                  className="text-white hover:bg-neutral-800 py-3 px-3"
+                  className="text-foreground hover:bg-muted py-3 px-3"
                 >
                   <div className="flex flex-col gap-1">
                     <span className="font-medium text-sm">Reviewer</span>
-                    <span className="text-xs text-neutral-400 leading-relaxed">
+                    <span className="text-xs text-muted-foreground leading-relaxed">
                       {roleDescriptions.reviewer}
                     </span>
                   </div>
                 </SelectItem>
                 <SelectItem
                   value="creator"
-                  className="text-white hover:bg-neutral-800 py-3 px-3"
+                  className="text-foreground hover:bg-muted py-3 px-3"
                 >
                   <div className="flex flex-col gap-1">
                     <span className="font-medium text-sm">Creator</span>
-                    <span className="text-xs text-neutral-400 leading-relaxed">
+                    <span className="text-xs text-muted-foreground leading-relaxed">
                       {roleDescriptions.creator}
                     </span>
                   </div>
                 </SelectItem>
                 <SelectItem
                   value="viewer"
-                  className="text-white hover:bg-neutral-800 py-3 px-3"
+                  className="text-foreground hover:bg-muted py-3 px-3"
                 >
                   <div className="flex flex-col gap-1">
                     <span className="font-medium text-sm">Viewer</span>
-                    <span className="text-xs text-neutral-400 leading-relaxed">
+                    <span className="text-xs text-muted-foreground leading-relaxed">
                       {roleDescriptions.viewer}
                     </span>
                   </div>
@@ -368,8 +368,8 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
         </div>
 
         {/* Info container */}
-        <div className="relative my-2 overflow-hidden rounded-lg bg-neutral-900 p-4 border border-neutral-800">
-          <div className="text-sm text-neutral-300">
+        <div className="relative my-2 overflow-hidden rounded-lg bg-card p-4 border border-neutral-800">
+          <div className="text-sm text-foreground">
             The invited member will receive an email with a secure invitation
             link. They'll need to connect their{" "}
             {platformInfo ? platformInfo.name : "social"} account to join your
@@ -381,14 +381,14 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
           <button
             onClick={handleClose}
             disabled={isLoading}
-            className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full border border-border bg-black px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-card focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 sm:w-auto"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
             disabled={isLoading || !isFormValid}
-            className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-foreground transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70 sm:w-auto"
           >
             {isLoading ? (
               <>

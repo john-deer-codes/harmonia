@@ -113,8 +113,8 @@ export const SocialAccountSelector: React.FC<SocialAccountSelectorProps> = ({
   if (loading) {
     return (
       <div className={`space-y-2 ${className}`}>
-        <label className="text-sm font-medium text-neutral-300">{label}</label>
-        <div className="h-10 bg-neutral-800 border border-neutral-700 rounded-md animate-pulse" />
+        <label className="text-sm font-medium text-foreground">{label}</label>
+        <div className="h-10 bg-muted border border-border rounded-md animate-pulse" />
       </div>
     );
   }
@@ -122,7 +122,7 @@ export const SocialAccountSelector: React.FC<SocialAccountSelectorProps> = ({
   if (error) {
     return (
       <div className={`space-y-2 ${className}`}>
-        <label className="text-sm font-medium text-neutral-300">{label}</label>
+        <label className="text-sm font-medium text-foreground">{label}</label>
         <div className="p-3 bg-red-950 border border-red-700 rounded-md">
           <p className="text-sm text-red-400">{error}</p>
         </div>
@@ -133,9 +133,9 @@ export const SocialAccountSelector: React.FC<SocialAccountSelectorProps> = ({
   if (accounts.length === 0) {
     return (
       <div className={`space-y-2 ${className}`}>
-        <label className="text-sm font-medium text-neutral-300">{label}</label>
-        <div className="p-3 bg-neutral-800 border border-neutral-700 rounded-md">
-          <p className="text-sm text-neutral-400">
+        <label className="text-sm font-medium text-foreground">{label}</label>
+        <div className="p-3 bg-muted border border-border rounded-md">
+          <p className="text-sm text-muted-foreground">
             No social accounts found. Connect a social account first.
           </p>
         </div>
@@ -151,13 +151,13 @@ export const SocialAccountSelector: React.FC<SocialAccountSelectorProps> = ({
     <div className={`space-y-2 ${className}`}>
       <label className="text-sm font-medium text-neutral-300">{label}</label>
       <Select value={selectedAccountId || ""} onValueChange={onAccountSelect}>
-        <SelectTrigger className="bg-neutral-900 border-neutral-700 text-white focus:border-blue-500 focus:ring-blue-500">
+        <SelectTrigger className="bg-card border-border text-foreground focus:border-blue-500 focus:ring-blue-500">
           <SelectValue placeholder={placeholder}>
             {selectedAccount && (
               <div className="flex items-center gap-2">
                 {getProviderIcon(selectedAccount.provider)}
                 <span className="capitalize">{selectedAccount.provider}</span>
-                <span className="text-neutral-400">•</span>
+                <span className="text-muted-foreground">•</span>
                 <span>
                   {selectedAccount.displayName || selectedAccount.username}
                 </span>
@@ -173,12 +173,12 @@ export const SocialAccountSelector: React.FC<SocialAccountSelectorProps> = ({
             )}
           </SelectValue>
         </SelectTrigger>
-        <SelectContent className="bg-neutral-900 border-neutral-700">
+        <SelectContent className="bg-card border-border">
           {accounts.map((account) => (
             <SelectItem
               key={account.id}
               value={account.id}
-              className="text-white hover:bg-neutral-800 focus:bg-neutral-800"
+              className="text-foreground hover:bg-muted focus:bg-muted"
             >
               <div className="flex items-center gap-3 w-full">
                 <div
@@ -200,7 +200,7 @@ export const SocialAccountSelector: React.FC<SocialAccountSelectorProps> = ({
                       </Badge>
                     )}
                   </div>
-                  <div className="text-sm text-neutral-400 truncate">
+                  <div className="text-sm text-muted-foreground truncate">
                     {account.alias ||
                       account.displayName ||
                       account.username ||

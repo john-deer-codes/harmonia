@@ -45,7 +45,7 @@ export function Toast({ message, type, duration = 5000, onClose }: ToastProps) {
           setVisible(false);
           setTimeout(onClose, 300);
         }}
-        className="p-1 hover:bg-black/20 rounded-full"
+        className="p-1 hover:bg-background/20 rounded-full"
       >
         <X className="h-4 w-4" />
       </button>

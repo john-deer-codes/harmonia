@@ -41,7 +41,7 @@ const SelectContent = React.forwardRef<
       ref={ref}
       className={`
         relative z-50 min-w-[8rem] overflow-hidden rounded-md 
-        border border-neutral-800 bg-neutral-900 text-neutral-100
+        border border-border bg-card text-foreground
         shadow-lg shadow-black/30 data-[state=open]:animate-in data-[state=closed]:animate-out 
         data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 
         data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 
@@ -81,8 +81,8 @@ const SelectItem = React.forwardRef<
       relative flex w-full cursor-pointer select-none items-center 
       rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none 
       transition-colors duration-200
-      focus:bg-neutral-800 focus:text-neutral-100
-      hover:bg-neutral-800
+      focus:bg-muted focus:text-foreground
+      hover:bg-muted
       data-[disabled]:pointer-events-none data-[disabled]:opacity-50
       ${className}`}
     {...props}

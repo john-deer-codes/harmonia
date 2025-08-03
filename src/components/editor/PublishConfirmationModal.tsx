@@ -327,19 +327,19 @@ export default function PublishConfirmationModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-black border border-neutral-800 text-white max-w-lg">
+      <DialogContent className="bg-background border border-border text-white max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold">
             Ready to Publish?
           </DialogTitle>
-          <DialogDescription className="text-neutral-400">
+          <DialogDescription className="text-muted-foreground">
             Review your content before publishing
           </DialogDescription>
         </DialogHeader>
 
         <div className="px-1 flex-1 overflow-y-auto">
           {/* Content Preview */}
-          <div className="bg-neutral-900 border border-neutral-700 rounded-lg p-4 mb-6">
+          <div className="bg-card border border-border rounded-lg p-4 mb-6">
             <div className="flex flex-row gap-4 overflow-x-auto pb-2 hide-scrollbar">
               {getPlatformsWithContent().map(({ platform, posts }) => {
                 const totalCharacters = posts.reduce(
@@ -355,7 +355,7 @@ export default function PublishConfirmationModal({
                 return (
                   <div
                     key={platform}
-                    className="min-w-[260px] max-w-xs bg-neutral-950 border border-neutral-800 rounded-lg p-4 flex-shrink-0"
+                    className="min-w-[260px] max-w-xs bg-background border border-border rounded-lg p-4 flex-shrink-0"
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span
@@ -364,16 +364,16 @@ export default function PublishConfirmationModal({
                         {getPlatformIcon(platform)}
                         {getPlatformDisplayName(platform)}
                       </span>
-                      <span className="text-xs px-2 py-1 rounded-full bg-neutral-800 text-neutral-300">
+                      <span className="text-xs px-2 py-1 rounded-full bg-muted text-foreground">
                         {posts.length > 1
                           ? `Thread (${posts.length})`
                           : "Single Post"}
                       </span>
                     </div>
-                    <div className="text-neutral-300 text-sm leading-relaxed mb-1">
+                    <div className="text-foreground text-sm leading-relaxed mb-1">
                       {getPlatformContentPreview(posts)}
                     </div>
-                    <div className="flex flex-wrap gap-4 text-xs text-neutral-400 pt-1">
+                    <div className="flex flex-wrap gap-4 text-xs text-muted-foreground pt-1">
                       <div className="flex items-center gap-1">
                         <MessageCircle className="w-3 h-3" />
                         <span>{totalCharacters} chars</span>
@@ -423,16 +423,16 @@ export default function PublishConfirmationModal({
               </label>
               <div className="flex items-center">
                 {advancedExpanded ? (
-                  <ChevronUp className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                  <ChevronUp className="w-4 h-4 text-muted-foreground group-hover:text-blue-400 transition-colors" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-neutral-400 group-hover:text-blue-400 transition-colors" />
+                  <ChevronDown className="w-4 h-4 text-muted-foreground group-hover:text-blue-400 transition-colors" />
                 )}
               </div>
             </button>
 
             {advancedExpanded && (
               <div className="space-y-4 transition-all duration-200 ease-in-out">
-                <div className="max-h-80 overflow-y-auto rounded-lg border border-neutral-800 bg-neutral-900/30">
+                <div className="max-h-80 overflow-y-auto rounded-lg border border-border bg-card/30">
                   <div className="p-6 space-y-6">
                     {/* Staggered Posting */}
                     <div className="space-y-3">
@@ -453,10 +453,10 @@ export default function PublishConfirmationModal({
                             <div
                               className={`w-11 h-6 rounded-full shadow-inner transition-colors duration-200 ease-in-out border ${
                                 isStaggeredPostingDisabled
-                                  ? "bg-neutral-800 border-neutral-700 cursor-not-allowed opacity-50"
+                                  ? "bg-muted border-border cursor-not-allowed opacity-50"
                                   : staggeredPosting
                                     ? "bg-blue-500 border-blue-400 cursor-pointer"
-                                    : "bg-neutral-700 border-neutral-600 cursor-pointer"
+                                    : "bg-muted border-border cursor-pointer"
                               }`}
                               onClick={() => {
                                 if (isStaggeredPostingDisabled) return;
@@ -477,7 +477,7 @@ export default function PublishConfirmationModal({
                             htmlFor="staggered-posting"
                             className={`text-sm font-medium transition-colors ${
                               isStaggeredPostingDisabled
-                                ? "text-neutral-500 cursor-not-allowed"
+                                ? "text-muted-foreground cursor-not-allowed"
                                 : "text-white cursor-pointer"
                             }`}
                           >
@@ -485,12 +485,12 @@ export default function PublishConfirmationModal({
                           </label>
                           {staggeredPosting && !isStaggeredPostingDisabled && (
                             <button
-                              className="inline-flex items-center justify-center w-5 h-5 rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
+                              className="inline-flex items-center justify-center w-5 h-5 rounded bg-muted hover:bg-muted transition-colors"
                               onClick={() => {
                                 setShowStaggeredPostingModal(true);
                               }}
                             >
-                              <Edit3 className="w-3 h-3 text-neutral-400 hover:text-white" />
+                              <Edit3 className="w-3 h-3 text-muted-foreground hover:text-white" />
                             </button>
                           )}
                         </div>
@@ -514,7 +514,7 @@ export default function PublishConfirmationModal({
                             <p className="text-xs text-yellow-400 font-medium">
                               Staggered posting requires multiple posts
                             </p>
-                            <p className="text-xs text-neutral-500">
+                            <p className="text-xs text-muted-foreground">
                               You currently have {postCount} post
                               {postCount !== 1 ? "s" : ""}. Add more posts to
                               your thread to enable staggered posting.
@@ -522,14 +522,14 @@ export default function PublishConfirmationModal({
                           </div>
                         </div>
                       ) : (
-                        <p className="text-xs text-neutral-500 pl-14">
+                        <p className="text-xs text-muted-foreground pl-14">
                           Space out multiple posts across different times
                         </p>
                       )}
                     </div>
 
                     {/* Cross Posting */}
-                    <div className="space-y-3 pt-4 border-t border-neutral-800">
+                    <div className="space-y-3 pt-4 border-t border-border">
                       <div className="flex items-center space-x-3">
                         <div className="flex items-center space-x-2">
                           <div className="relative">
@@ -546,7 +546,7 @@ export default function PublishConfirmationModal({
                               className={`w-11 h-6 rounded-full shadow-inner transition-colors duration-200 ease-in-out cursor-pointer border ${
                                 crossPosting
                                   ? "bg-blue-500 border-blue-400"
-                                  : "bg-neutral-700 border-neutral-600"
+                                  : "bg-muted border-border"
                               }`}
                               onClick={() =>
                                 handleCrossPostingToggle(!crossPosting)
@@ -569,23 +569,23 @@ export default function PublishConfirmationModal({
                           </label>
                           {crossPosting && (
                             <button
-                              className="inline-flex items-center justify-center w-5 h-5 rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
+                              className="inline-flex items-center justify-center w-5 h-5 rounded bg-muted hover:bg-muted transition-colors"
                               onClick={() => {
                                 setShowCrossPostingModal(true);
                               }}
                             >
-                              <Edit3 className="w-3 h-3 text-neutral-400 hover:text-white" />
+                              <Edit3 className="w-3 h-3 text-muted-foreground hover:text-white" />
                             </button>
                           )}
                         </div>
                       </div>
-                      <p className="text-xs text-neutral-500 pl-14">
+                      <p className="text-xs text-muted-foreground pl-14">
                         Post to multiple platforms simultaneously
                       </p>
                     </div>
 
                     {/* Auto Features Row */}
-                    <div className="pt-4 border-t border-neutral-800 pb-8">
+                    <div className="pt-4 border-t border-border pb-8">
                       <div className="grid grid-cols-3 gap-4">
                         {/* Auto-RT */}
                         <div className="space-y-2">
@@ -604,7 +604,7 @@ export default function PublishConfirmationModal({
                                 className={`w-9 h-5 rounded-full shadow-inner transition-colors duration-200 ease-in-out cursor-pointer border ${
                                   autoRT
                                     ? "bg-blue-500 border-blue-400"
-                                    : "bg-neutral-700 border-neutral-600"
+                                    : "bg-muted border-border"
                                 }`}
                                 onClick={() => handleAutoRTToggle(!autoRT)}
                               >
@@ -623,14 +623,14 @@ export default function PublishConfirmationModal({
                             </label>
                             {autoRT && (
                               <button
-                                className="inline-flex items-center justify-center w-5 h-5 rounded bg-neutral-800 hover:bg-neutral-700 transition-colors"
+                                className="inline-flex items-center justify-center w-5 h-5 rounded bg-muted hover:bg-muted transition-colors"
                                 onClick={() => setShowAutoRTModal(true)}
                               >
-                                <Edit3 className="w-3 h-3 text-neutral-400 hover:text-white" />
+                                <Edit3 className="w-3 h-3 text-muted-foreground hover:text-white" />
                               </button>
                             )}
                           </div>
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-muted-foreground">
                             Auto retweet
                           </p>
                         </div>
@@ -646,18 +646,18 @@ export default function PublishConfirmationModal({
                                 checked={false}
                                 disabled
                               />
-                              <div className="w-9 h-5 bg-neutral-700 border border-neutral-600 rounded-full shadow-inner cursor-not-allowed">
+                              <div className="w-9 h-5 bg-muted border border-border rounded-full shadow-inner cursor-not-allowed">
                                 <div className="w-3 h-3 bg-white rounded-full shadow-md transform translate-x-1 translate-y-1"></div>
                               </div>
                             </div>
                             <label
                               htmlFor="auto-plug"
-                              className="text-xs font-medium text-neutral-500 cursor-not-allowed"
+                              className="text-xs font-medium text-muted-foreground cursor-not-allowed"
                             >
                               Auto-Plug
                             </label>
                           </div>
-                          <p className="text-xs text-neutral-600">
+                          <p className="text-xs text-muted-foreground">
                             Coming soon
                           </p>
                         </div>
@@ -673,18 +673,18 @@ export default function PublishConfirmationModal({
                                 checked={false}
                                 disabled
                               />
-                              <div className="w-9 h-5 bg-neutral-700 border border-neutral-600 rounded-full shadow-inner cursor-not-allowed">
+                              <div className="w-9 h-5 bg-muted border border-border rounded-full shadow-inner cursor-not-allowed">
                                 <div className="w-3 h-3 bg-white rounded-full shadow-md transform translate-x-1 translate-y-1"></div>
                               </div>
                             </div>
                             <label
                               htmlFor="auto-dm"
-                              className="text-xs font-medium text-neutral-500 cursor-not-allowed"
+                              className="text-xs font-medium text-muted-foreground cursor-not-allowed"
                             >
                               Auto-DM
                             </label>
                           </div>
-                          <p className="text-xs text-neutral-600">
+                          <p className="text-xs text-muted-foreground">
                             Coming soon
                           </p>
                         </div>
@@ -760,11 +760,11 @@ export default function PublishConfirmationModal({
           onDraftUpdate={handleDraftUpdate}
         />
 
-        <DialogFooter className="bg-neutral-950 px-1 rounded-b-lg">
+        <DialogFooter className="bg-background px-1 rounded-b-lg">
           <div className="flex justify-between items-center w-full">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-neutral-400 hover:text-white transition-colors"
+              className="px-4 py-2 text-muted-foreground hover:text-white transition-colors"
             >
               Cancel
             </button>

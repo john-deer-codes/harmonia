@@ -302,13 +302,13 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
       }}
     >
       <div
-        className="bg-gray-900 rounded-lg w-full max-w-lg shadow-xl border border-gray-800 animate-in fade-in slide-in-from-bottom-4 duration-200"
+        className="bg-card rounded-lg w-full max-w-lg shadow-xl border border-border animate-in fade-in slide-in-from-bottom-4 duration-200"
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-800">
+        <div className="flex items-center justify-between p-6 border-b border-border">
           <h2
             id="modal-title"
             className="text-xl font-semibold flex items-center gap-2"
@@ -318,21 +318,21 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
           </h2>
           <button
             onClick={handleClose}
-            className="text-gray-400 hover:text-gray-300 transition-colors p-1 rounded-full hover:bg-gray-800"
+            className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded-full hover:bg-muted"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-gray-800">
+        <div className="flex border-b border-border">
           <button
             onClick={() => setActiveTab("create")}
             className={cn(
               "flex-1 px-6 py-3 text-sm font-medium transition-colors",
               activeTab === "create"
                 ? "text-blue-400 border-b-2 border-blue-400 bg-blue-400/5"
-                : "text-gray-400 hover:text-gray-300"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
             Create New Share
@@ -343,7 +343,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
               "flex-1 px-6 py-3 text-sm font-medium transition-colors relative",
               activeTab === "manage"
                 ? "text-blue-400 border-b-2 border-blue-400 bg-blue-400/5"
-                : "text-gray-400 hover:text-gray-300"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
             Manage Shares
@@ -390,7 +390,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                         "flex items-center space-x-3 p-3 rounded-lg border cursor-pointer transition-colors",
                         shareConfig.shareType === value
                           ? "border-blue-500 bg-blue-500/10"
-                          : "border-gray-700 hover:border-gray-600"
+                          : "border-border hover:border-border"
                       )}
                     >
                       <input
@@ -406,10 +406,10 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                         }
                         className="sr-only"
                       />
-                      <Icon className="w-5 h-5 text-gray-400" />
+                      <Icon className="w-5 h-5 text-muted-foreground" />
                       <div className="flex-1">
                         <div className="font-medium text-sm">{label}</div>
-                        <div className="text-xs text-gray-400">
+                        <div className="text-xs text-muted-foreground">
                           {description}
                         </div>
                       </div>
@@ -438,7 +438,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                         "flex items-center space-x-2 p-3 rounded-lg border cursor-pointer transition-colors",
                         shareConfig.accessLevel === value
                           ? "border-blue-500 bg-blue-500/10"
-                          : "border-gray-700 hover:border-gray-600"
+                          : "border-border hover:border-border"
                       )}
                     >
                       <input
@@ -454,7 +454,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                         }
                         className="sr-only"
                       />
-                      <Icon className="w-4 h-4 text-gray-400" />
+                      <Icon className="w-4 h-4 text-muted-foreground" />
                       <span className="text-sm">{label}</span>
                     </label>
                   ))}
@@ -484,7 +484,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                       <span className="text-sm font-medium block">
                         Require authentication
                       </span>
-                      <span className="text-xs text-gray-400 block">
+                      <span className="text-xs text-muted-foreground block">
                         Users must sign in to view this content
                       </span>
                     </div>
@@ -506,7 +506,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                         <span className="text-sm font-medium block">
                           Allow anonymous comments
                         </span>
-                        <span className="text-xs text-gray-400 block">
+                        <span className="text-xs text-muted-foreground block">
                           Let users comment without signing in
                         </span>
                       </div>
@@ -531,7 +531,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                           }))
                         }
                         min={1}
-                        className="bg-gray-800/50"
+                        className="bg-muted/50"
                       />
                     </div>
 
@@ -552,7 +552,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                           }))
                         }
                         min={1}
-                        className="bg-gray-800/50"
+                        className="bg-muted/50"
                       />
                     </div>
                   </div>
@@ -584,7 +584,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
             <div className="space-y-4">
               {/* Debug/Refresh controls */}
               <div className="flex items-center justify-between">
-                <div className="text-sm text-gray-400">
+                <div className="text-sm text-muted-foreground">
                   {existingShares.length} share
                   {existingShares.length !== 1 ? "s" : ""} found
                 </div>
@@ -618,7 +618,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                     <Input
                       value={selectedShareLink}
                       readOnly
-                      className="flex-1 bg-gray-800/50 text-sm border-green-500/50"
+                      className="flex-1 bg-muted/50 text-sm border-green-500/50"
                     />
                     <Button
                       variant="outline"
@@ -640,9 +640,9 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
               {existingShares.length === 0 ? (
                 !selectedShareLink && (
                   <div className="text-center py-8">
-                    <Link className="w-12 h-12 mx-auto text-gray-500 mb-4" />
-                    <p className="text-gray-400">No shares created yet</p>
-                    <p className="text-sm text-gray-500">
+                    <Link className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+                    <p className="text-muted-foreground">No shares created yet</p>
+                    <p className="text-sm text-muted-foreground">
                       Switch to "Create New Share" to get started
                     </p>
                   </div>
@@ -661,7 +661,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                     return (
                       <div
                         key={share.id}
-                        className="border border-gray-700 rounded-lg p-4 space-y-3"
+                        className="border border-border rounded-lg p-4 space-y-3"
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
@@ -692,7 +692,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                                 "flex items-center gap-1 px-2 py-0.5 rounded text-xs",
                                 share.accessLevel === "comment"
                                   ? "bg-orange-500/20 text-orange-400"
-                                  : "bg-gray-500/20 text-gray-400"
+                                  : "bg-muted/20 text-muted-foreground"
                               )}
                             >
                               {getAccessLevelIcon(share.accessLevel)}
@@ -712,7 +712,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                             )}
                           </div>
 
-                          <div className="flex items-center gap-2 text-xs text-gray-500">
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
                             <Eye className="w-3 h-3" />
                             {share.viewCount} views
                             {share.maxViews && <span>/ {share.maxViews}</span>}
@@ -723,7 +723,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                           <Input
                             value={shareLink}
                             readOnly
-                            className="flex-1 bg-gray-800/50 text-sm"
+                            className="flex-1 bg-muted/50 text-sm"
                           />
                           <Button
                             variant="outline"
@@ -748,7 +748,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
                           </Button>
                         </div>
 
-                        <div className="text-xs text-gray-500 flex items-center gap-4">
+                        <div className="text-xs text-muted-foreground flex items-center gap-4">
                           <span>
                             Created{" "}
                             {new Date(share.createdAt).toLocaleDateString()}
@@ -771,7 +771,7 @@ const SharedDraftModal: React.FC<SharedDraftModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end px-6 py-4 border-t border-gray-800">
+        <div className="flex justify-end px-6 py-4 border-t border-border">
           <Button variant="ghost" onClick={handleClose}>
             Close
           </Button>

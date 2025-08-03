@@ -55,11 +55,7 @@ const NotificationBell = ({ darkMode }: { darkMode?: boolean }) => {
   return (
     <div className="relative">
       <button
-        className={`relative rounded-full p-2 transition-colors ${
-          darkMode
-            ? "text-neutral-300 hover:bg-neutral-900 hover:text-white"
-            : "text-gray-500 hover:bg-gray-100 hover:text-gray-900"
-        } ${!connected && !loading ? "opacity-70" : ""}`}
+        className={`relative rounded-full p-2 transition-colors text-muted-foreground hover:bg-muted hover:text-foreground ${!connected && !loading ? "opacity-70" : ""}`}
         aria-label={`Notifications${count > 0 ? `, ${count} unread` : ""}`}
         onClick={handleClick}
         title={
@@ -104,14 +100,14 @@ const NotificationBell = ({ darkMode }: { darkMode?: boolean }) => {
 
       {/* Connection warning tooltip */}
       {!connected && !loading && showDisconnect && (
-        <div className="absolute top-full right-0 mt-2 w-64 p-3 bg-neutral-800 border border-neutral-700 rounded-lg shadow-lg z-50">
+        <div className="absolute top-full right-0 mt-2 w-64 p-3 bg-card border border-border rounded-lg shadow-lg z-50">
           <div className="flex items-start space-x-2">
             <WifiOff className="h-4 w-4 text-red-400 mt-0.5 flex-shrink-0" />
             <div className="flex-1">
-              <p className="text-sm text-neutral-200 font-medium">
+              <p className="text-sm text-foreground font-medium">
                 Connection Issues
               </p>
-              <p className="text-xs text-neutral-400 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Unable to fetch notification updates. Click to refresh.
               </p>
               <button

@@ -42,10 +42,10 @@ const Slider = React.forwardRef<
         onValueChange={handleValueChange}
         {...props}
       >
-        <SliderPrimitive.Track className="relative h-2 w-full grow overflow-hidden rounded-full bg-neutral-800 border border-neutral-700">
+        <SliderPrimitive.Track className="relative h-2 w-full grow overflow-hidden rounded-full bg-muted border border-border">
           <SliderPrimitive.Range className="absolute h-full bg-blue-500" />
         </SliderPrimitive.Track>
-        <SliderPrimitive.Thumb className="relative block h-5 w-5 rounded-full border-2 border-blue-500 bg-black ring-offset-black shadow-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:scale-110 hover:border-blue-400">
+        <SliderPrimitive.Thumb className="relative block h-5 w-5 rounded-full border-2 border-blue-500 bg-background ring-offset-background shadow-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:scale-110 hover:border-blue-400">
           {showValue && valueDisplay === "tooltip" && hovering && (
             <div className="absolute bottom-7 left-1/2 -translate-x-1/2 rounded-md bg-blue-500 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100 pointer-events-none">
               {value[0]}
@@ -55,7 +55,7 @@ const Slider = React.forwardRef<
       </SliderPrimitive.Root>
 
       {showValue && valueDisplay === "label" && (
-        <div className="flex justify-between text-xs text-neutral-400">
+        <div className="flex justify-between text-xs text-muted-foreground">
           <span>{props.min || 0}</span>
           <span className="text-blue-400 font-medium">{value[0]}</span>
           <span>{props.max || 100}</span>

@@ -52,7 +52,7 @@ const TwitterSignInPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-md space-y-8">
         <div className="flex flex-col items-center">
           <Image
@@ -62,8 +62,8 @@ const TwitterSignInPage = () => {
             height={48}
             className="mb-4"
           />
-          <h2 className="text-2xl font-bold text-white">Connect Twitter</h2>
-          <p className="mt-2 text-slate-400">Reconnect your Twitter account</p>
+          <h2 className="text-2xl font-bold text-foreground">Connect Twitter</h2>
+          <p className="mt-2 text-muted-foreground">Reconnect your Twitter account</p>
         </div>
 
         {error && (
@@ -93,7 +93,7 @@ const TwitterSignInPage = () => {
         </div>
 
         <div className="mt-8 text-center">
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-muted-foreground">
             By connecting, you agree to our{" "}
             <a href="#" className="text-blue-400 hover:text-blue-300">
               Terms of Service

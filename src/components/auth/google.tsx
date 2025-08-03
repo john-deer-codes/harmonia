@@ -50,7 +50,7 @@ const GoogleSignInPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-md space-y-8">
         <div className="flex flex-col items-center">
           <Image
@@ -60,8 +60,8 @@ const GoogleSignInPage = () => {
             height={48}
             className="mb-4"
           />
-          <h2 className="text-2xl font-bold text-white">Welcome to Harmonia</h2>
-          <p className="mt-2 text-slate-400">
+          <h2 className="text-2xl font-bold text-foreground">Welcome to Harmonia</h2>
+          <p className="mt-2 text-muted-foreground">
             Sign in with your Google account
           </p>
         </div>
@@ -110,7 +110,7 @@ const GoogleSignInPage = () => {
         </div>
 
         <div className="mt-8 text-center">
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-muted-foreground">
             By signing in, you agree to our{" "}
             <a href="#" className="text-blue-400 hover:text-blue-300">
               Terms of Service

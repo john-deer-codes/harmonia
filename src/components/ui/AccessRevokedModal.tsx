@@ -37,12 +37,12 @@ const AccessRevokedModal = ({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent
         className={cn(
-          "sm:max-w-md rounded-xl border border-neutral-800 bg-black shadow-lg",
+          "sm:max-w-md rounded-xl border border-border bg-background shadow-lg",
           className
         )}
       >
         <DialogHeader className="space-y-3">
-          <DialogTitle className="flex items-center text-xl font-semibold text-white">
+          <DialogTitle className="flex items-center text-xl font-semibold text-foreground">
             {isApproved ? (
               <CheckCircle className="mr-2 h-5 w-5 text-green-400" />
             ) : (
@@ -50,7 +50,7 @@ const AccessRevokedModal = ({
             )}
             Draft {isApproved ? "Approved" : "Rejected"}
           </DialogTitle>
-          <DialogDescription className="text-neutral-400">
+          <DialogDescription className="text-muted-foreground">
             {isApproved
               ? "The draft has been approved and is now ready for publishing."
               : "The draft has been rejected and sent back for revisions."}
@@ -82,7 +82,7 @@ const AccessRevokedModal = ({
               >
                 Access Revoked
               </p>
-              <p className="text-neutral-300">
+              <p className="text-foreground">
                 You no longer have access to this draft content.
                 {isApproved
                   ? " The content is now in the publishing pipeline."
@@ -95,7 +95,7 @@ const AccessRevokedModal = ({
         <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <button
             onClick={handleGoHome}
-            className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background sm:w-auto"
           >
             <Home className="mr-2 h-4 w-4" />
             Go Home

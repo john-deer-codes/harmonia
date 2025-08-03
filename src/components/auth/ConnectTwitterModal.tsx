@@ -61,16 +61,16 @@ const ConnectTwitterModal = ({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent
         className={cn(
-          "sm:max-w-md rounded-xl border border-neutral-800 bg-black shadow-lg",
+          "sm:max-w-md rounded-xl border border-border bg-card shadow-lg",
           className
         )}
       >
         <DialogHeader className="space-y-3">
-          <DialogTitle className="flex items-center text-xl font-semibold text-white">
+          <DialogTitle className="flex items-center text-xl font-semibold text-foreground">
             <Twitter className="mr-2 h-5 w-5 text-blue-400" />
             Connect Twitter to Save Your Work
           </DialogTitle>
-          <DialogDescription className="text-neutral-400">
+          <DialogDescription className="text-muted-foreground">
             You've written {characterCount} characters! Connect your Twitter
             account to save your draft and continue composing without losing
             your progress.
@@ -78,14 +78,14 @@ const ConnectTwitterModal = ({
         </DialogHeader>
 
         {/* Twitter-style info container with gradient */}
-        <div className="relative my-2 overflow-hidden rounded-lg bg-gradient-to-r from-blue-900/20 via-neutral-900 to-purple-900/20 p-4 border border-neutral-800">
+        <div className="relative my-2 overflow-hidden rounded-lg bg-gradient-to-r from-blue-900/20 via-card to-purple-900/20 p-4 border border-border">
           <div className="flex items-start gap-3">
             <div className="flex-shrink-0 w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center">
               <Zap className="w-4 h-4 text-blue-400" />
             </div>
-            <div className="text-sm text-neutral-300">
-              <p className="font-medium text-white mb-1">Why connect?</p>
-              <ul className="space-y-1 text-neutral-400">
+            <div className="text-sm text-muted-foreground">
+              <p className="font-medium text-foreground mb-1">Why connect?</p>
+              <ul className="space-y-1 text-muted-foreground">
                 <li>• Save drafts automatically</li>
                 <li>• Schedule posts for later</li>
                 <li>• Publish directly to Twitter</li>
@@ -101,14 +101,14 @@ const ConnectTwitterModal = ({
           <div className="flex items-center justify-between">
             <button
               onClick={handleDontRemindAgain}
-              className="text-xs text-neutral-500 hover:text-neutral-400 underline transition-colors"
+              className="text-xs text-muted-foreground hover:text-foreground underline transition-colors"
               disabled={isConnecting}
             >
               Don't remind me again
             </button>
             <button
               onClick={handleContinueWriting}
-              className="inline-flex items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-full border border-border bg-background px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50"
               disabled={isConnecting}
             >
               Continue Writing
@@ -118,7 +118,7 @@ const ConnectTwitterModal = ({
           {/* Second row: Connect Twitter button full width */}
           <button
             onClick={handleConnectTwitter}
-            className="w-full inline-flex items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-all hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70 shadow-lg shadow-blue-500/25"
+            className="w-full inline-flex items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-all hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-70 shadow-lg shadow-blue-500/25"
             disabled={isConnecting}
           >
             {isConnecting ? (

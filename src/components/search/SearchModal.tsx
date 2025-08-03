@@ -196,7 +196,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
       case "tag":
         return "text-purple-400";
       default:
-        return "text-gray-400";
+        return "text-muted-foreground";
     }
   };
 
@@ -240,29 +240,29 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
-        className="w-full max-w-2xl bg-gray-900 rounded-xl shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl bg-card rounded-xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input */}
-        <div className="p-4 border-b border-gray-800">
+        <div className="p-4 border-b border-border">
           <div className="relative">
-            <Search className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+            <Search className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
             <input
               type="text"
               placeholder="Search content, checklists, and tags..."
-              className="w-full bg-gray-800 text-white pl-10 pr-4 py-2 rounded-lg border border-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-colors"
+              className="w-full bg-muted text-foreground pl-10 pr-4 py-2 rounded-lg border border-border focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-colors"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               autoFocus
             />
             {isLoading && (
               <div className="absolute right-3 top-2.5">
-                <Loader2 className="h-5 w-5 text-gray-400 animate-spin" />
+                <Loader2 className="h-5 w-5 text-muted-foreground animate-spin" />
               </div>
             )}
           </div>
           {searchQuery.trim() && (
-            <div className="mt-2 text-xs text-gray-500">
+            <div className="mt-2 text-xs text-muted-foreground">
               Results ranked by relevance: Content &gt; Checklist &gt; Tags
             </div>
           )}
@@ -288,7 +288,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                     const getStatusColor = (status: string) => {
                       switch (status) {
                         case "draft":
-                          return "text-gray-400";
+                          return "text-muted-foreground";
                         case "scheduled":
                           return "text-blue-400";
                         case "published":
@@ -296,7 +296,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                         case "pending_approval":
                           return "text-yellow-400";
                         default:
-                          return "text-gray-400";
+                          return "text-muted-foreground";
                       }
                     };
 
@@ -415,13 +415,13 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                       <div
                         key={`${content.id}-${index}`}
                         onClick={() => handleResultClick(searchResult)}
-                        className="p-3 bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors cursor-pointer border-l-4 border-l-transparent hover:border-l-blue-500"
+                        className="p-3 bg-muted rounded-lg hover:bg-muted transition-colors cursor-pointer border-l-4 border-l-transparent hover:border-l-blue-500"
                       >
                         <div className="flex items-center gap-2 mb-2">
                           <span className="text-blue-400 text-base">
                             {isSinglePost ? "💭" : "🧵"}
                           </span>
-                          <span className="text-gray-500 text-xs">
+                          <span className="text-muted-foreground text-xs">
                             {Array.isArray(
                               content.posts[
                                 searchResult.platform
@@ -446,7 +446,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                               ? "post"
                               : "posts"}
                           </span>
-                          <span className="text-xs text-gray-400">
+                          <span className="text-xs text-muted-foreground">
                             {typeof searchResult.platform === "string"
                               ? searchResult.platform.charAt(0).toUpperCase() +
                                 searchResult.platform.slice(1)
@@ -464,7 +464,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                               {getMatchTypeIcon(matchType)}{" "}
                               {getMatchTypeLabel(matchType)}
                             </span>
-                            <span className="text-gray-500 text-xs">
+                            <span className="text-muted-foreground text-xs">
                               {lastEdited.toLocaleDateString()}
                             </span>
                           </div>
@@ -472,7 +472,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
 
                         {/* Main content preview */}
                         {matchType === "post" && matchedText && (
-                          <p className="text-white text-sm line-clamp-2 mb-1">
+                          <p className="text-foreground text-sm line-clamp-2 mb-1">
                             {highlightText(
                               createContextSnippet(matchedText, searchQuery),
                               searchQuery
@@ -492,7 +492,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                               searchResult.platform
                             ] as ContentPost[]
                           )[0]?.content && (
-                            <p className="text-gray-300 text-sm line-clamp-1 mb-1">
+                            <p className="text-muted-foreground text-sm line-clamp-1 mb-1">
                               {
                                 (
                                   content.posts[
@@ -531,13 +531,13 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                             {content.tags.slice(0, 3).map((tag, tagIndex) => (
                               <span
                                 key={tagIndex}
-                                className="text-xs bg-gray-700 text-gray-300 px-2 py-0.5 rounded-full"
+                                className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full"
                               >
                                 #{tag}
                               </span>
                             ))}
                             {content.tags.length > 3 && (
-                              <span className="text-xs text-gray-500">
+                              <span className="text-xs text-muted-foreground">
                                 +{content.tags.length - 3} more
                               </span>
                             )}
@@ -549,8 +549,8 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                 </div>
               ) : (
                 <div className="text-center py-8">
-                  <p className="text-gray-400">No results found</p>
-                  <p className="text-gray-500 text-sm mt-1">
+                  <p className="text-muted-foreground">No results found</p>
+                  <p className="text-muted-foreground text-sm mt-1">
                     Try searching for different keywords, tags, or checklist
                     items
                   </p>
@@ -560,12 +560,12 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
           )}
           {!searchQuery.trim() && (
             <div className="text-center py-8">
-              <Search className="h-12 w-12 text-gray-600 mx-auto mb-2" />
-              <p className="text-gray-400">Start typing to search</p>
-              <p className="text-gray-500 text-sm mt-1">
+              <Search className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
+              <p className="text-muted-foreground">Start typing to search</p>
+              <p className="text-muted-foreground text-sm mt-1">
                 Search through content, checklists, and tags
               </p>
-              <div className="mt-4 space-y-1 text-xs text-gray-600">
+              <div className="mt-4 space-y-1 text-xs text-muted-foreground">
                 <div className="flex items-center justify-center gap-2">
                   <span className="text-green-400">📝 Content</span>
                   <span>•</span>

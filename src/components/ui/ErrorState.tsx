@@ -24,12 +24,12 @@ const ErrorState = ({
   return (
     <div
       className={cn(
-        "min-h-screen flex items-center justify-center bg-black p-4",
+        "min-h-screen flex items-center justify-center bg-background p-4",
         className
       )}
     >
       <div className="w-full max-w-md">
-        <div className="rounded-xl border border-neutral-800 bg-black shadow-lg p-8">
+        <div className="rounded-xl border border-border bg-card shadow-lg p-8">
           <div className="flex flex-col items-center space-y-6">
             {/* Error Icon */}
             <div className="relative">
@@ -41,10 +41,10 @@ const ErrorState = ({
 
             {/* Error Content */}
             <div className="text-center space-y-3">
-              <h3 className="text-xl font-semibold text-white">
+              <h3 className="text-xl font-semibold text-foreground">
                 Oops! Something went wrong
               </h3>
-              <div className="rounded-lg bg-neutral-900 p-4 border border-neutral-800">
+              <div className="rounded-lg bg-muted p-4 border border-border">
                 <p className="text-sm text-red-300 break-words">{error}</p>
               </div>
             </div>
@@ -54,7 +54,7 @@ const ErrorState = ({
               {onRetry && (
                 <button
                   onClick={onRetry}
-                  className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black"
+                  className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background"
                 >
                   <RefreshCw className="mr-2 h-4 w-4" />
                   Try Again
@@ -64,7 +64,7 @@ const ErrorState = ({
               {showHomeButton && (
                 <button
                   onClick={handleGoHome}
-                  className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black"
+                  className="inline-flex w-full items-center justify-center rounded-full border border-border bg-background px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background"
                 >
                   <Home className="mr-2 h-4 w-4" />
                   Go Home
