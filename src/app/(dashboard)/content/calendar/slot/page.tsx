@@ -141,30 +141,30 @@ function SortablePostItem({
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex items-center p-2 bg-black rounded border border-neutral-800 ${
+      className={`flex items-center p-2 bg-card rounded border border-border ${
         isDragging ? "shadow-lg z-10" : ""
       }`}
     >
       {/* Drag Handle */}
       <button
-        className="text-neutral-500 hover:text-neutral-300 transition-colors mr-2 cursor-grab active:cursor-grabbing"
+        className="text-muted-foreground hover:text-foreground transition-colors mr-2 cursor-grab active:cursor-grabbing"
         {...attributes}
         {...listeners}
       >
         <GripVertical size={16} />
       </button>
 
-      <span className="text-xs text-neutral-500 w-8">#{index + 1}</span>
+      <span className="text-xs text-muted-foreground w-8">#{index + 1}</span>
       <div className="flex-1 px-3">
-        <p className="text-sm text-white">{contentSnippet}</p>
-        <div className="flex items-center text-xs text-neutral-500 mt-1 space-x-3">
+        <p className="text-sm text-foreground">{contentSnippet}</p>
+        <div className="flex items-center text-xs text-muted-foreground mt-1 space-x-3">
           <span>Used {post.timesUsed} times</span>
           <div className="flex items-center space-x-1">
             <span>Weight:</span>
             <input
               type="number"
               min={1}
-              className="w-12 px-1 py-0.5 rounded border border-neutral-700 bg-neutral-900 text-xs text-white"
+              className="w-12 px-1 py-0.5 rounded border border-border bg-muted text-xs text-foreground"
               value={post.weight}
               onChange={(e) => {
                 const newWeight = Math.max(1, parseInt(e.target.value) || 1);
@@ -180,7 +180,7 @@ function SortablePostItem({
         </div>
       </div>
       <button
-        className="text-neutral-400 hover:text-red-400 transition-colors p-1"
+        className="text-muted-foreground hover:text-red-400 transition-colors p-1"
         onClick={() => onDelete(post.id)}
       >
         <X className="h-3 w-3" />
@@ -1836,7 +1836,7 @@ const SchedulingPage: React.FC = () => {
   // Show loading UI while data is being fetched or if no team is selected
   if (isLoading || userLoading || !currentTeamId) {
     return (
-      <div className="min-h-screen bg-black text-white flex items-center justify-center">
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
         <div className="flex flex-col items-center">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mb-4"></div>
           <p className="text-lg">
@@ -1850,47 +1850,47 @@ const SchedulingPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-4xl mx-auto p-4 lg:p-8">
         {" "}
         {/* Header */}
         <div className="mb-6">
           <h1 className="text-2xl font-bold">Slot Management</h1>
-          <p className="text-neutral-400 mt-1">
+          <p className="text-muted-foreground mt-1">
             Configure your available slots for scheduling
           </p>
         </div>
         {/* Main content */}
         <div className="space-y-6">
           {/* Timezone Selector */}
-          <div className="p-4 bg-neutral-900 rounded-xl border border-neutral-800">
+          <div className="p-4 bg-card rounded-xl border border-border">
             <h2 className="text-lg font-semibold mb-3">Timezone</h2>
-            <p className="text-neutral-400 mb-4 text-sm">
+            <p className="text-muted-foreground mb-4 text-sm">
               Used for scheduling, queue, and calendar.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="flex-grow relative timezone-dropdown">
                 <button
-                  className="w-full p-3 bg-black border border-neutral-700 rounded-lg flex items-center justify-between"
+                  className="w-full p-3 bg-background border border-border rounded-lg flex items-center justify-between"
                   onClick={() => setShowTimezoneDropdown(!showTimezoneDropdown)}
                 >
                   <div className="flex items-center">
-                    <MapPin className="h-4 w-4 text-neutral-400 mr-2" />
+                    <MapPin className="h-4 w-4 text-muted-foreground mr-2" />
                     <span className="truncate">{getSelectedTimezone()}</span>
                   </div>
-                  <ChevronDown className="h-4 w-4 text-neutral-400" />
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 </button>
 
                 {showTimezoneDropdown && (
-                  <div className="absolute z-10 mt-1 w-full bg-black border border-neutral-700 rounded-lg shadow-lg max-h-64 overflow-auto">
-                    <div className="p-2 border-b border-neutral-800 sticky top-0 bg-black">
+                  <div className="absolute z-10 mt-1 w-full bg-card border border-border rounded-lg shadow-lg max-h-64 overflow-auto">
+                    <div className="p-2 border-b border-border sticky top-0 bg-card">
                       <div className="relative">
-                        <Search className="h-4 w-4 text-neutral-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
+                        <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 transform -translate-y-1/2" />
                         <input
                           type="text"
                           placeholder="Search..."
-                          className="w-full pl-9 pr-3 py-2 bg-neutral-900 border border-neutral-700 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          className="w-full pl-9 pr-3 py-2 bg-muted border border-border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                           value={timezoneSearch}
                           onChange={(e) => setTimezoneSearch(e.target.value)}
                         />
@@ -1899,7 +1899,7 @@ const SchedulingPage: React.FC = () => {
                     {filteredTimezones.map((tz, index) => (
                       <button
                         key={index}
-                        className="w-full text-left px-3 py-2 hover:bg-neutral-800 flex items-center justify-between"
+                        className="w-full text-left px-3 py-2 hover:bg-muted flex items-center justify-between"
                         onClick={async () => {
                           if (!currentTeamId) return;
 
@@ -1928,7 +1928,7 @@ const SchedulingPage: React.FC = () => {
                         }}
                       >
                         <span>{tz.displayName}</span>
-                        <span className="text-neutral-400 text-sm">
+                        <span className="text-muted-foreground text-sm">
                           {tz.offset}
                         </span>
                       </button>
@@ -1977,11 +1977,11 @@ const SchedulingPage: React.FC = () => {
           </div>
 
           {/* Natural Posting Times */}
-          <div className="p-4 bg-neutral-900 rounded-xl border border-neutral-800">
+          <div className="p-4 bg-card rounded-xl border border-border">
             <h2 className="text-lg font-semibold mb-2">
               Natural Posting Times
             </h2>
-            <p className="text-neutral-400 mb-4 text-sm">
+            <p className="text-muted-foreground mb-4 text-sm">
               Make your scheduled posts appear more natural and organic by
               publishing them with a small offset (±4 mins).
             </p>
@@ -2027,7 +2027,7 @@ const SchedulingPage: React.FC = () => {
                     }}
                   />
                   <div
-                    className={`block w-12 h-6 rounded-full transition-colors ${naturalPosting ? "bg-blue-500" : "bg-neutral-700"}`}
+                    className={`block w-12 h-6 rounded-full transition-colors ${naturalPosting ? "bg-blue-500" : "bg-muted"}`}
                   ></div>
                   <div
                     className={`absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition transform ${naturalPosting ? "translate-x-6" : ""}`}
@@ -2037,14 +2037,14 @@ const SchedulingPage: React.FC = () => {
               </label>
             </div>
 
-            <p className="text-neutral-500 mt-3 text-xs">
+            <p className="text-muted-foreground mt-3 text-xs">
               You'll still be able to override this setting when scheduling each
               draft.
             </p>
           </div>
 
           {/* Tag Management */}
-          <div className="p-4 bg-neutral-900 rounded-xl border border-neutral-800">
+          <div className="p-4 bg-card rounded-xl border border-border">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg font-semibold">Tags</h2>
 
@@ -2060,15 +2060,15 @@ const SchedulingPage: React.FC = () => {
             </div>
 
             {showTagForm && (
-              <div className="mb-4 p-3 bg-neutral-800 rounded-lg border border-neutral-700">
+              <div className="mb-4 p-3 bg-muted rounded-lg border border-border">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div className="col-span-2">
-                    <label className="block text-sm text-neutral-300 mb-1">
+                    <label className="block text-sm text-foreground mb-1">
                       Tag Name
                     </label>
                     <input
                       type="text"
-                      className="w-full p-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="w-full p-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                       value={newTagName}
                       onChange={(e) => setNewTagName(e.target.value)}
                       placeholder="Enter tag name"
@@ -2076,7 +2076,7 @@ const SchedulingPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-neutral-300 mb-1">
+                    <label className="block text-sm text-muted-foreground mb-1">
                       Color
                     </label>
                     <div className="flex gap-2 mb-2">
@@ -2086,7 +2086,7 @@ const SchedulingPage: React.FC = () => {
                           className={`w-6 h-6 rounded-full border ${
                             newTagColor === color
                               ? "border-white border-2"
-                              : "border-neutral-600"
+                              : "border-border"
                           }`}
                           style={{ backgroundColor: color }}
                           onClick={() => setNewTagColor(color)}
@@ -2100,7 +2100,7 @@ const SchedulingPage: React.FC = () => {
                           className={`w-6 h-6 rounded-full border ${
                             newTagColor === color
                               ? "border-white border-2"
-                              : "border-neutral-600"
+                              : "border-border"
                           }`}
                           style={{ backgroundColor: color }}
                           onClick={() => setNewTagColor(color)}
@@ -2111,7 +2111,7 @@ const SchedulingPage: React.FC = () => {
                 </div>
                 <div className="flex justify-end mt-3">
                   <button
-                    className="bg-neutral-700 hover:bg-neutral-600 text-white py-1.5 px-3 rounded-full text-sm mr-2 transition-colors"
+                    className="bg-muted hover:bg-muted/80 text-foreground py-1.5 px-3 rounded-full text-sm mr-2 transition-colors"
                     onClick={() => setShowTagForm(false)}
                   >
                     Cancel
@@ -2157,7 +2157,7 @@ const SchedulingPage: React.FC = () => {
               ))}
 
               {tags.length === 0 && (
-                <p className="text-neutral-500 italic text-sm">
+                <p className="text-muted-foreground italic text-sm">
                   No tags created yet.
                 </p>
               )}
@@ -2171,7 +2171,7 @@ const SchedulingPage: React.FC = () => {
           </div>
 
           {/* Evergreen Pools Section */}
-          <div className="p-4 bg-neutral-900 rounded-xl border border-neutral-800">
+          <div className="p-4 bg-card rounded-xl border border-border">
             <div
               className="flex justify-between items-center cursor-pointer mb-6"
               onClick={() => setShowEvergreenSection(!showEvergreenSection)}
@@ -2181,11 +2181,11 @@ const SchedulingPage: React.FC = () => {
                   <Repeat className="h-5 w-5 mr-2 text-green-500" />
                   Evergreen Post Pools
                 </h2>
-                <p className="text-neutral-400 text-sm mt-1">
+                <p className="text-muted-foreground text-sm mt-1">
                   Create pools of content that automatically fill empty slots
                 </p>
               </div>
-              <button className="text-neutral-400">
+              <button className="text-muted-foreground">
                 {showEvergreenSection ? (
                   <ChevronUp className="h-5 w-5" />
                 ) : (
@@ -2200,7 +2200,7 @@ const SchedulingPage: React.FC = () => {
                 {isLoadingEvergreen && (
                   <div className="flex items-center justify-center py-8">
                     <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-green-500 mr-3"></div>
-                    <p className="text-neutral-400">
+                    <p className="text-muted-foreground">
                       Loading evergreen pools...
                     </p>
                   </div>
@@ -2221,30 +2221,30 @@ const SchedulingPage: React.FC = () => {
 
                 {/* Create Pool Form */}
                 {!isLoadingEvergreen && showCreatePoolForm && (
-                  <div className="p-4 bg-neutral-800 rounded-lg border border-neutral-700">
+                  <div className="p-4 bg-muted rounded-lg border border-border">
                     <h3 className="text-md font-semibold mb-3 flex items-center">
                       <Repeat className="h-4 w-4 mr-2 text-green-400" />
                       Create New Evergreen Pool
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm text-neutral-300 mb-2">
+                        <label className="block text-sm text-foreground mb-2">
                           Pool Name
                         </label>
                         <input
                           type="text"
-                          className="w-full p-3 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-green-500"
+                          className="w-full p-3 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-green-500"
                           value={newPoolName}
                           onChange={(e) => setNewPoolName(e.target.value)}
                           placeholder="e.g., Daily Questions"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm text-neutral-300 mb-2">
+                        <label className="block text-sm text-foreground mb-2">
                           Selection Mode
                         </label>
                         <select
-                          className="w-full p-3 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-green-500"
+                          className="w-full p-3 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-green-500"
                           value={newPoolMode}
                           onChange={(e) =>
                             setNewPoolMode(e.target.value as any)
@@ -2258,11 +2258,11 @@ const SchedulingPage: React.FC = () => {
                       </div>
                     </div>
                     <div className="mt-4">
-                      <label className="block text-sm text-neutral-300 mb-2">
+                      <label className="block text-sm text-foreground mb-2">
                         Description
                       </label>
                       <textarea
-                        className="w-full p-3 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-green-500"
+                        className="w-full p-3 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-green-500"
                         value={newPoolDescription}
                         onChange={(e) => setNewPoolDescription(e.target.value)}
                         placeholder="Describe what this pool is for..."
@@ -2271,7 +2271,7 @@ const SchedulingPage: React.FC = () => {
                     </div>
                     <div className="flex justify-end mt-4 gap-3">
                       <button
-                        className="bg-neutral-700 hover:bg-neutral-600 text-white py-2 px-4 rounded-lg text-sm transition-colors"
+                        className="bg-muted hover:bg-muted/80 text-foreground py-2 px-4 rounded-lg text-sm transition-colors"
                         onClick={() => {
                           setShowCreatePoolForm(false);
                           setNewPoolName("");
@@ -2339,7 +2339,7 @@ const SchedulingPage: React.FC = () => {
                     {evergreenPools.map((pool) => (
                       <div
                         key={pool.id}
-                        className="p-4 bg-black rounded-lg border border-neutral-800"
+                        className="p-4 bg-card rounded-lg border border-border"
                       >
                         <div className="flex justify-between items-start mb-3">
                           <div className="flex-1">
@@ -2348,7 +2348,7 @@ const SchedulingPage: React.FC = () => {
                               {editingPool === pool.id ? (
                                 <input
                                   type="text"
-                                  className="text-lg font-medium bg-neutral-800 border border-neutral-700 rounded px-2 py-1 text-white mr-3 focus:outline-none focus:ring-1 focus:ring-green-500"
+                                  className="text-lg font-medium bg-muted border border-border rounded px-2 py-1 text-foreground mr-3 focus:outline-none focus:ring-1 focus:ring-green-500"
                                   value={editPoolName}
                                   onChange={(e) =>
                                     setEditPoolName(e.target.value)
@@ -2362,7 +2362,7 @@ const SchedulingPage: React.FC = () => {
                                 />
                               ) : (
                                 <h3
-                                  className="text-lg font-medium text-white mr-3 cursor-pointer hover:text-green-400 transition-colors"
+                                  className="text-lg font-medium text-foreground mr-3 cursor-pointer hover:text-green-400 transition-colors"
                                   onClick={() => startEditingPool(pool)}
                                   title="Click to edit"
                                 >
@@ -2386,7 +2386,7 @@ const SchedulingPage: React.FC = () => {
                                       className={`block w-8 h-4 rounded-full transition-colors ${
                                         editPoolActive
                                           ? "bg-green-500"
-                                          : "bg-neutral-700"
+                                          : "bg-muted"
                                       }`}
                                     ></div>
                                     <div
@@ -2395,7 +2395,7 @@ const SchedulingPage: React.FC = () => {
                                       }`}
                                     ></div>
                                   </div>
-                                  <span className="ml-2 text-xs text-neutral-300">
+                                  <span className="ml-2 text-xs text-muted-foreground">
                                     {editPoolActive ? "Active" : "Inactive"}
                                   </span>
                                 </label>
@@ -2404,7 +2404,7 @@ const SchedulingPage: React.FC = () => {
                                   className={`px-2 py-1 rounded-full text-xs cursor-pointer hover:opacity-80 transition-opacity ${
                                     pool.isActive
                                       ? "bg-green-900/30 text-green-400"
-                                      : "bg-neutral-700 text-neutral-400"
+                                      : "bg-muted text-muted-foreground"
                                   }`}
                                   onClick={() => startEditingPool(pool)}
                                   title="Click to edit"
@@ -2416,7 +2416,7 @@ const SchedulingPage: React.FC = () => {
                               {/* Selection Mode - Editable Dropdown */}
                               {editingPool === pool.id ? (
                                 <select
-                                  className="px-2 py-1 rounded-full text-xs bg-neutral-800 border border-neutral-700 text-blue-400 ml-2 focus:outline-none focus:ring-1 focus:ring-green-500"
+                                  className="px-2 py-1 rounded-full text-xs bg-muted border border-border text-blue-400 ml-2 focus:outline-none focus:ring-1 focus:ring-green-500"
                                   value={editPoolMode}
                                   onChange={(e) =>
                                     setEditPoolMode(e.target.value as any)
@@ -2476,7 +2476,7 @@ const SchedulingPage: React.FC = () => {
                                   )}
                                 </button>
                                 <button
-                                  className="bg-neutral-700 hover:bg-neutral-600 text-white px-3 py-1 rounded text-xs transition-colors"
+                                  className="bg-muted hover:bg-muted/80 text-foreground px-3 py-1 rounded text-xs transition-colors"
                                   onClick={cancelPoolEdit}
                                   disabled={isSavingPoolEdit}
                                 >
@@ -2487,11 +2487,11 @@ const SchedulingPage: React.FC = () => {
                             )}
 
                             {pool.description && (
-                              <p className="text-neutral-400 text-sm mb-2">
+                              <p className="text-muted-foreground text-sm mb-2">
                                 {pool.description}
                               </p>
                             )}
-                            <div className="flex items-center text-xs text-neutral-500 space-x-4">
+                            <div className="flex items-center text-xs text-muted-foreground space-x-4">
                               <span>{pool.posts?.length || 0} posts</span>
                               <span>{pool.totalUses} total uses</span>
                               <span>{pool.cooldownDays} day cooldown</span>
@@ -2499,7 +2499,7 @@ const SchedulingPage: React.FC = () => {
                           </div>
                           <div className="flex space-x-2">
                             <button
-                              className="text-neutral-400 hover:text-blue-400 transition-colors p-1"
+                              className="text-muted-foreground hover:text-blue-400 transition-colors p-1"
                               onClick={() => {
                                 setSelectedPoolForEdit(
                                   selectedPoolForEdit === pool.id
@@ -2512,7 +2512,7 @@ const SchedulingPage: React.FC = () => {
                               <Edit className="h-4 w-4" />
                             </button>
                             <button
-                              className="text-neutral-400 hover:text-red-400 transition-colors p-1"
+                              className="text-muted-foreground hover:text-red-400 transition-colors p-1"
                               onClick={async () => {
                                 if (
                                   !confirm(
@@ -2558,13 +2558,13 @@ const SchedulingPage: React.FC = () => {
 
                         {/* Pool Posts */}
                         {selectedPoolForEdit === pool.id && (
-                          <div className="mt-4 p-3 bg-neutral-900 rounded-lg border border-neutral-700">
+                          <div className="mt-4 p-3 bg-card rounded-lg border border-border">
                             <div className="flex items-center justify-between mb-3">
                               <h4 className="text-sm font-medium text-green-400">
                                 Pool Content ({pool.posts?.length || 0} posts)
                               </h4>
                               {(pool.posts?.length || 0) > 1 && (
-                                <span className="text-xs text-neutral-500 flex items-center">
+                                <span className="text-xs text-muted-foreground flex items-center">
                                   <GripVertical size={12} className="mr-1" />
                                   Drag to reorder
                                 </span>
@@ -2572,7 +2572,7 @@ const SchedulingPage: React.FC = () => {
                             </div>
                             {(pool.posts?.length || 0) === 0 ? (
                               <div className="text-center py-6">
-                                <p className="text-neutral-500 mb-2">
+                                <p className="text-muted-foreground mb-2">
                                   No posts in this pool yet
                                 </p>
                                 <button
@@ -2616,7 +2616,7 @@ const SchedulingPage: React.FC = () => {
                                     ))}
                                   </SortableContext>
                                   <button
-                                    className="w-full p-2 border-2 border-dashed border-neutral-700 rounded text-neutral-400 hover:border-green-500 hover:text-green-400 transition-colors text-sm"
+                                    className="w-full p-2 border-2 border-dashed border-border rounded text-muted-foreground hover:border-green-500 hover:text-green-400 transition-colors text-sm"
                                     onClick={() => openPostPicker(pool.id)}
                                   >
                                     + Add Post
@@ -2632,10 +2632,10 @@ const SchedulingPage: React.FC = () => {
                     {evergreenPools.length === 0 && (
                       <div className="text-center py-8">
                         <Repeat className="h-16 w-16 text-neutral-600 mx-auto mb-3" />
-                        <p className="text-neutral-400 text-lg mb-1">
+                        <p className="text-muted-foreground text-lg mb-1">
                           No evergreen pools created
                         </p>
-                        <p className="text-neutral-500 text-sm">
+                        <p className="text-muted-foreground text-sm">
                           Create pools of content that can automatically fill
                           empty slots
                         </p>
@@ -2648,18 +2648,18 @@ const SchedulingPage: React.FC = () => {
           </div>
 
           {/* Grid Slot Management */}
-          <div className="p-4 bg-neutral-900 rounded-xl border border-neutral-800">
+          <div className="p-4 bg-card rounded-xl border border-border">
             <div
               className="flex justify-between items-center cursor-pointer mb-6"
               onClick={() => setShowRecurringSlots(!showRecurringSlots)}
             >
               <div>
                 <h2 className="text-lg font-semibold">Recurring Slots</h2>
-                <p className="text-neutral-400 text-sm mt-1">
+                <p className="text-muted-foreground text-sm mt-1">
                   Select time slots and days to create your recurring schedule
                 </p>
               </div>
-              <button className="text-neutral-400">
+              <button className="text-muted-foreground">
                 {showRecurringSlots ? (
                   <ChevronUp className="h-5 w-5" />
                 ) : (
@@ -2671,32 +2671,32 @@ const SchedulingPage: React.FC = () => {
             {showRecurringSlots && (
               <>
                 {/* Slot Grid */}
-                <div className="bg-black rounded-lg border border-neutral-800 overflow-hidden mb-4">
+                <div className="bg-card rounded-lg border border-border overflow-hidden mb-4">
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[800px]">
                       <thead>
-                        <tr className="border-b border-neutral-800">
-                          <th className="text-left p-2 font-medium text-neutral-300 w-16">
+                        <tr className="border-b border-border">
+                          <th className="text-left p-2 font-medium text-foreground w-16">
                             Time
                           </th>
                           {gridDays.map((day) => (
                             <th
                               key={day}
-                              className="text-center font-medium text-neutral-300 w-6"
+                              className="text-center font-medium text-foreground w-6"
                             >
                               {day}
                             </th>
                           ))}
-                          <th className="w-36 text-center font-medium text-neutral-300 p-2">
+                          <th className="w-36 text-center font-medium text-foreground p-2">
                             Tag
                           </th>
-                          <th className="w-40 text-center font-medium text-neutral-300 p-2">
+                          <th className="w-40 text-center font-medium text-foreground p-2">
                             <div className="flex items-center justify-center">
                               <Repeat className="h-4 w-4 mr-1 text-green-500" />
                               Pool
                             </div>
                           </th>
-                          <th className="w-2 text-center font-medium text-neutral-300 p-2"></th>
+                          <th className="w-2 text-center font-medium text-foreground p-2"></th>
                         </tr>
                       </thead>
 
@@ -2704,8 +2704,8 @@ const SchedulingPage: React.FC = () => {
                         {timeSlots.map((time, timeIndex) => (
                           <tr
                             key={time}
-                            className={`border-b border-neutral-800 hover:bg-neutral-800/30 transition-colors ${
-                              timeIndex % 2 === 0 ? "bg-neutral-900/50" : ""
+                            className={`border-b border-border hover:bg-muted/30 transition-colors ${
+                              timeIndex % 2 === 0 ? "bg-muted/50" : ""
                             }`}
                           >
                             <td className="p-2">
@@ -2787,11 +2787,11 @@ const SchedulingPage: React.FC = () => {
                                       </option>
                                     ))}
                                   </select>
-                                  <ChevronDown className="h-3 w-3 absolute right-0.5 top-1/2 transform -translate-y-1/2 pointer-events-none text-neutral-400" />
+                                  <ChevronDown className="h-3 w-3 absolute right-0.5 top-1/2 transform -translate-y-1/2 pointer-events-none text-muted-foreground" />
                                 </div>
 
                                 <div className="flex items-center space-x-1 ml-2">
-                                  <span className="text-xs text-neutral-500">
+                                  <span className="text-xs text-muted-foreground">
                                     {getSelectedDaysCount(time)}/
                                     {gridDays.length}
                                   </span>
@@ -2799,10 +2799,10 @@ const SchedulingPage: React.FC = () => {
                                   <div className="relative">
                                     <button
                                       onClick={() => toggleAllDaysForTime(time)}
-                                      className={`p-1 rounded hover:bg-neutral-800 transition-colors ${
+                                      className={`p-1 rounded hover:bg-muted transition-colors ${
                                         areAllDaysSelected(time)
                                           ? "text-blue-400"
-                                          : "text-neutral-400"
+                                          : "text-muted-foreground"
                                       }`}
                                       title={
                                         areAllDaysSelected(time)
@@ -2842,7 +2842,7 @@ const SchedulingPage: React.FC = () => {
                                       className={`w-8 h-8 rounded-full border-2 transition-all duration-200 hover:scale-110 ${
                                         isSlotSelected(time, day)
                                           ? "bg-blue-500 border-blue-500 text-white"
-                                          : "border-neutral-600 hover:border-neutral-400"
+                                          : "border-border hover:border-muted-foreground"
                                       }`}
                                     >
                                       {isSlotSelected(time, day) && (
@@ -2879,7 +2879,7 @@ const SchedulingPage: React.FC = () => {
                             <td className="p-2">
                               {getSelectedDaysCount(time) > 0 && (
                                 <select
-                                  className="bg-neutral-800 border border-neutral-700 rounded-md p-2 text-xs w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                  className="bg-muted border border-border rounded-md p-2 text-xs w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
                                   value={
                                     getRecurringSlotsForTime(time)[0]?.tag || ""
                                   }
@@ -2954,7 +2954,7 @@ const SchedulingPage: React.FC = () => {
                             <td className="p-2">
                               {getSelectedDaysCount(time) > 0 && (
                                 <select
-                                  className="bg-neutral-800 border border-neutral-700 rounded-md p-2 text-xs w-full focus:outline-none focus:ring-1 focus:ring-green-500"
+                                  className="bg-muted border border-border rounded-md p-2 text-xs w-full focus:outline-none focus:ring-1 focus:ring-green-500"
                                   value={(() => {
                                     const firstSlot =
                                       getRecurringSlotsForTime(time)[0];
@@ -3115,7 +3115,7 @@ const SchedulingPage: React.FC = () => {
                                       openActionDropdown === time ? null : time
                                     );
                                   }}
-                                  className="text-neutral-400 hover:text-neutral-200 transition-colors p-1 rounded hover:bg-neutral-800"
+                                  className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded hover:bg-muted"
                                   title="More actions"
                                 >
                                   <MoreVertical className="h-4 w-4" />
@@ -3123,13 +3123,13 @@ const SchedulingPage: React.FC = () => {
 
                                 {/* Dropdown Menu */}
                                 {openActionDropdown === time && (
-                                  <div className="absolute right-0 top-8 bg-neutral-900 border border-neutral-700 rounded-md shadow-lg z-10 min-w-[120px]">
+                                  <div className="absolute right-0 top-8 bg-card border border-border rounded-md shadow-lg z-10 min-w-[120px]">
                                     <button
                                       onClick={() => {
                                         removeTimeSlot(time);
                                         setOpenActionDropdown(null);
                                       }}
-                                      className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-neutral-800 flex items-center"
+                                      className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-muted flex items-center"
                                     >
                                       <Trash2 className="h-3 w-3 mr-2" />
                                       Delete
@@ -3142,10 +3142,10 @@ const SchedulingPage: React.FC = () => {
                         ))}
 
                         {/* Add New Time Slot Row */}
-                        <tr className="border-t-2 border-neutral-700 bg-neutral-800/50">
+                        <tr className="border-t-2 border-border bg-muted/50">
                           <td colSpan={gridDays.length + 4} className="p-4">
                             <div className="flex gap-2 items-center">
-                              <div className="flex items-center text-neutral-400 mr-2">
+                              <div className="flex items-center text-muted-foreground mr-2">
                                 <Plus className="h-4 w-4 mr-1" />
                                 <span className="text-sm font-medium">
                                   Add time slot:
@@ -3153,7 +3153,7 @@ const SchedulingPage: React.FC = () => {
                               </div>
                               <div className="flex-grow max-w-xs">
                                 <select
-                                  className="w-full p-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+                                  className="w-full p-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
                                   value={
                                     newTimeInput || getCurrentTimeRounded()
                                   }
@@ -3175,7 +3175,7 @@ const SchedulingPage: React.FC = () => {
                                 disabled={
                                   !newTimeInput && !getCurrentTimeRounded()
                                 }
-                                className="bg-blue-500 hover:bg-blue-600 disabled:bg-neutral-700 disabled:cursor-not-allowed text-white py-2 px-3 rounded-lg flex items-center transition-colors text-sm"
+                                className="bg-blue-500 hover:bg-blue-600 disabled:bg-muted disabled:cursor-not-allowed text-white py-2 px-3 rounded-lg flex items-center transition-colors text-sm"
                               >
                                 <Plus className="h-4 w-4 mr-1" />
                                 Add
@@ -3190,17 +3190,17 @@ const SchedulingPage: React.FC = () => {
 
                 {/* Summary */}
                 {timeSlots.length > 0 && (
-                  <div className="p-3 bg-neutral-800 rounded-lg border border-neutral-700">
+                  <div className="p-3 bg-muted rounded-lg border border-border">
                     <div className="flex justify-between items-center text-sm">
-                      <span className="text-neutral-400">
+                      <span className="text-muted-foreground">
                         Total selected slots:{" "}
-                        <span className="text-white font-medium">
+                        <span className="text-foreground font-medium">
                           {selectedSlots.size}
                         </span>
                       </span>
-                      <span className="text-neutral-400">
+                      <span className="text-muted-foreground">
                         Time slots configured:{" "}
-                        <span className="text-white font-medium">
+                        <span className="text-foreground font-medium">
                           {timeSlots.length}
                         </span>
                       </span>
@@ -3218,28 +3218,28 @@ const SchedulingPage: React.FC = () => {
               className="absolute inset-0 flex items-center"
               aria-hidden="true"
             >
-              <div className="w-full border-t border-neutral-700"></div>
+              <div className="w-full border-t border-border"></div>
             </div>
             <div className="relative flex justify-center">
-              <span className="bg-black px-4 text-sm text-neutral-400 flex items-center">
+              <span className="bg-background px-4 text-sm text-muted-foreground flex items-center">
                 <Calendar className="h-4 w-4 mr-2" />
                 One-off Slots
               </span>
             </div>
           </div>
 
-          <div className="p-4 bg-neutral-900 rounded-xl border border-neutral-800">
+          <div className="p-4 bg-card rounded-xl border border-border">
             <div
               className="flex justify-between items-center cursor-pointer"
               onClick={() => setShowOneOffSlots(!showOneOffSlots)}
             >
               <div>
                 <h2 className="text-lg font-semibold">One-off Slots</h2>
-                <p className="text-neutral-400 text-sm mt-1">
+                <p className="text-muted-foreground text-sm mt-1">
                   Create slots for specific dates that don't repeat
                 </p>
               </div>
-              <button className="text-neutral-400">
+              <button className="text-muted-foreground">
                 {showOneOffSlots ? (
                   <ChevronUp className="h-5 w-5" />
                 ) : (
@@ -3262,26 +3262,26 @@ const SchedulingPage: React.FC = () => {
 
                 {/* One-off Slot Form */}
                 {showOneOffForm && (
-                  <div className="mb-6 p-4 bg-neutral-800 rounded-lg border border-neutral-700">
+                  <div className="mb-6 p-4 bg-muted rounded-lg border border-border">
                     <h3 className="text-md font-semibold mb-3 flex items-center">
                       <Calendar className="h-4 w-4 mr-2 text-blue-400" />
                       Create New One-off Slot
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm text-neutral-300 mb-2">
+                        <label className="block text-sm text-foreground mb-2">
                           Date
                         </label>
                         <input
                           type="date"
-                          className="w-full p-3 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          className="w-full p-3 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                           value={newOneOffDate}
                           onChange={(e) => setNewOneOffDate(e.target.value)}
                           min={new Date().toISOString().split("T")[0]}
                         />
                       </div>
                       <div className="flex items-end">
-                        <div className="text-sm text-neutral-400">
+                        <div className="text-sm text-muted-foreground">
                           Time will be automatically assigned to the next
                           available slot
                         </div>
@@ -3289,7 +3289,7 @@ const SchedulingPage: React.FC = () => {
                     </div>
                     <div className="flex justify-end mt-4 gap-3">
                       <button
-                        className="bg-neutral-700 hover:bg-neutral-600 text-white py-2 px-4 rounded-lg text-sm transition-colors"
+                        className="bg-muted hover:bg-muted/80 text-foreground py-2 px-4 rounded-lg text-sm transition-colors"
                         onClick={() => {
                           setShowOneOffForm(false);
                           setNewOneOffDate("");
@@ -3298,7 +3298,7 @@ const SchedulingPage: React.FC = () => {
                         Cancel
                       </button>
                       <button
-                        className="bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded-lg text-sm transition-colors disabled:bg-neutral-700 disabled:cursor-not-allowed"
+                        className="bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded-lg text-sm transition-colors disabled:bg-muted disabled:cursor-not-allowed"
                         onClick={addOneOffSlot}
                         disabled={!newOneOffDate}
                       >
@@ -3318,17 +3318,17 @@ const SchedulingPage: React.FC = () => {
                       return (
                         <div
                           key={slot.id}
-                          className={`flex flex-wrap items-center bg-black p-3 rounded-lg border hover:bg-neutral-800/30 transition-colors ${
+                          className={`flex flex-wrap items-center bg-card p-3 rounded-lg border hover:bg-muted/30 transition-colors ${
                             isAuctioned
                               ? "border-yellow-500/30"
-                              : "border-neutral-800"
+                              : "border-border"
                           }`}
                         >
                           <div className="flex items-center mr-4 mb-2 sm:mb-0">
-                            <Calendar className="h-4 w-4 text-neutral-400 mr-2" />
+                            <Calendar className="h-4 w-4 text-muted-foreground mr-2" />
                             <input
                               type="date"
-                              className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-sm w-36 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="bg-background border border-border rounded-md p-2 text-sm w-36 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
                               value={slot.specificDate || ""}
                               onChange={(e) =>
                                 updateOneOffDate(slot.id, e.target.value)
@@ -3339,9 +3339,9 @@ const SchedulingPage: React.FC = () => {
                           </div>
 
                           <div className="flex items-center mr-4 mb-2 sm:mb-0">
-                            <Clock className="h-4 w-4 text-neutral-400 mr-2" />
+                            <Clock className="h-4 w-4 text-muted-foreground mr-2" />
                             <select
-                              className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-sm w-32 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="bg-background border border-border rounded-md p-2 text-sm w-32 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
                               value={slot.startTime}
                               onChange={async (e) => {
                                 if (!currentTeamId) return;
@@ -3393,7 +3393,7 @@ const SchedulingPage: React.FC = () => {
 
                           <div className="flex-grow mr-4 mb-2 sm:mb-0 min-w-[150px]">
                             <select
-                              className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-sm w-full focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="bg-background border border-border rounded-md p-2 text-sm w-full focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
                               value={slot.tag || ""}
                               onChange={async (e) => {
                                 const tagId = e.target.value || undefined;
@@ -3448,8 +3448,8 @@ const SchedulingPage: React.FC = () => {
                           <button
                             className={`p-2 rounded-md transition-colors ${
                               isAuctioned
-                                ? "text-neutral-600 cursor-not-allowed"
-                                : "text-neutral-400 hover:text-red-400 hover:bg-red-500/10"
+                                ? "text-muted-foreground cursor-not-allowed"
+                                : "text-muted-foreground hover:text-red-400 hover:bg-red-500/10"
                             }`}
                             onClick={() => deleteSlot(slot.id)}
                             disabled={isAuctioned}
@@ -3468,10 +3468,10 @@ const SchedulingPage: React.FC = () => {
                 ) : (
                   <div className="text-center py-8">
                     <Calendar className="h-16 w-16 text-neutral-600 mx-auto mb-3" />
-                    <p className="text-neutral-400 text-lg mb-1">
+                    <p className="text-muted-foreground text-lg mb-1">
                       No one-off slots created
                     </p>
-                    <p className="text-neutral-500 text-sm">
+                    <p className="text-muted-foreground text-sm">
                       Click "Add One-off Slot" to create slots for specific
                       dates
                     </p>
@@ -3482,7 +3482,7 @@ const SchedulingPage: React.FC = () => {
           </div>
 
           {/* Calendar Preview */}
-          <div className="p-4 bg-neutral-900 rounded-xl border border-neutral-800">
+          <div className="p-4 bg-card rounded-xl border border-border">
             <div
               className="flex justify-between items-center cursor-pointer"
               onClick={() => setShowCalendarPreview(!showCalendarPreview)}
@@ -3498,7 +3498,7 @@ const SchedulingPage: React.FC = () => {
                   <ExternalLink className="h-5 w-5 inline" />
                 </a>
               </div>
-              <button className="text-neutral-400">
+              <button className="text-muted-foreground">
                 {showCalendarPreview ? (
                   <ChevronUp className="h-5 w-5" />
                 ) : (
@@ -3520,7 +3520,7 @@ const SchedulingPage: React.FC = () => {
                         (day) => (
                           <div
                             key={day}
-                            className="text-center text-xs font-medium text-neutral-400 p-1 sticky top-0"
+                            className="text-center text-xs font-medium text-muted-foreground p-1 sticky top-0"
                           >
                             {day}
                           </div>
@@ -3547,13 +3547,13 @@ const SchedulingPage: React.FC = () => {
                               key={dayIndex}
                               className={`
 p-2 rounded min-h-24 border
-${isToday ? "border-blue-500 bg-blue-900/20" : "border-neutral-800 bg-black"}
+${isToday ? "border-blue-500 bg-blue-900/20" : "border-border bg-card"}
 ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
 `}
                             >
                               <div className="text-right text-xs mb-1">
                                 <span
-                                  className={`${isToday ? "bg-blue-500 text-white px-1.5 py-0.5 rounded-full" : "text-neutral-400"}`}
+                                  className={`${isToday ? "bg-blue-500 text-white px-1.5 py-0.5 rounded-full" : "text-muted-foreground"}`}
                                 >
                                   {day.dayNumber}
                                 </span>
@@ -3568,13 +3568,13 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
                                       key={slot.id}
                                       className={`flex flex-col text-xs p-1.5 rounded ${
                                         slot.isRecurring
-                                          ? "bg-neutral-900"
+                                          ? "bg-muted"
                                           : "bg-green-900/20 border border-green-800/30"
                                       }`}
                                     >
                                       {/* Time display */}
                                       <div className="w-full flex justify-between">
-                                        <span className="text-neutral-300">
+                                        <span className="text-foreground">
                                           {formatTime12Hour(slot.startTime)}
                                         </span>
                                       </div>
@@ -3610,7 +3610,7 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
                                           </div>
                                         )}
                                         {!tag && (
-                                          <span className="text-neutral-500 text-xs italic">
+                                          <span className="text-muted-foreground text-xs italic">
                                             No tag
                                           </span>
                                         )}
@@ -3620,13 +3620,13 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
                                 })}
 
                                 {day.slots.length > 3 && (
-                                  <div className="text-center text-xs text-neutral-500 mt-1 py-1 bg-neutral-900/50 rounded">
+                                  <div className="text-center text-xs text-muted-foreground mt-1 py-1 bg-muted/50 rounded">
                                     +{day.slots.length - 3} more
                                   </div>
                                 )}
 
                                 {day.slots.length === 0 && (
-                                  <div className="flex items-center justify-center h-6 text-xs text-neutral-500 italic">
+                                  <div className="flex items-center justify-center h-6 text-xs text-muted-foreground italic">
                                     No slots
                                   </div>
                                 )}
@@ -3640,7 +3640,7 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
                 </div>
 
                 {/* Mobile hint */}
-                <div className="text-center mt-3 text-xs text-neutral-500 md:hidden">
+                <div className="text-center mt-3 text-xs text-muted-foreground md:hidden">
                   <span>← Swipe to see more →</span>
                 </div>
               </div>
@@ -3650,11 +3650,11 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
         {/* Tag Delete Modal */}
         {showTagDeleteModal && tagToDelete && (
           <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50">
-            <div className="bg-neutral-900 rounded-xl border border-neutral-800 max-w-sm w-full p-5">
+            <div className="bg-card rounded-xl border border-border max-w-sm w-full p-5">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-semibold">Delete Tag</h3>
                 <button
-                  className="text-neutral-400 hover:text-white"
+                  className="text-muted-foreground hover:text-foreground"
                   onClick={() => setShowTagDeleteModal(false)}
                 >
                   <X className="h-5 w-5" />
@@ -3671,12 +3671,12 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
                 </div>
 
                 {slots.some((slot) => slot.tag === tagToDelete.id) ? (
-                  <p className="text-neutral-300 text-sm">
+                  <p className="text-muted-foreground text-sm">
                     This tag is currently being used in your schedule. Deleting
                     it will remove it from all time slots.
                   </p>
                 ) : (
-                  <p className="text-neutral-300 text-sm">
+                  <p className="text-muted-foreground text-sm">
                     Are you sure you want to delete this tag?
                   </p>
                 )}
@@ -3684,7 +3684,7 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
 
               <div className="flex justify-end space-x-3">
                 <button
-                  className="px-4 py-2 border border-neutral-700 rounded-full text-neutral-300 hover:bg-neutral-800 text-sm transition-colors"
+                  className="px-4 py-2 border border-border rounded-full text-muted-foreground hover:bg-muted text-sm transition-colors"
                   onClick={() => setShowTagDeleteModal(false)}
                 >
                   Cancel
