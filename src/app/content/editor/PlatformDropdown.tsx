@@ -92,7 +92,7 @@ const PlatformDropdown = () => {
     <div className="relative" ref={dropdownRef}>
       {/* Unified container combining platform button and dropdown indicator */}
       <button
-        className="flex items-center bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors cursor-pointer ring-2 ring-inset ring-neutral-700 focus:ring-1 focus:ring-inset focus:ring-blue-500 group"
+        className="flex items-center bg-muted hover:bg-muted/80 rounded-lg transition-colors cursor-pointer ring-2 ring-inset ring-border focus:ring-1 focus:ring-inset focus:ring-blue-500 group"
         style={{ height: "36px" }}
         onClick={() => setIsOpen(!isOpen)}
         type="button"
@@ -104,7 +104,7 @@ const PlatformDropdown = () => {
           style={{ width: "36px", height: "36px" }}
         >
           <span className="relative flex items-center justify-center w-full h-full">
-            <span className="absolute inset-0 rounded-full ring-2 ring-inset ring-neutral-800 pointer-events-none" />
+            <span className="absolute inset-0 rounded-full ring-2 ring-inset ring-border pointer-events-none" />
             <span className="w-6 h-6 flex items-center justify-center relative z-10">
               {selectedPlatform.icon}
             </span>
@@ -112,17 +112,17 @@ const PlatformDropdown = () => {
         </div>
 
         {/* Dropdown indicator section */}
-        <div className="flex items-center justify-center px-2 border-l border-neutral-700">
+        <div className="flex items-center justify-center px-2 border-l border-border">
           <IconChevronDown
             size={14}
-            className={`text-neutral-400 transition-transform duration-200 group-hover:text-neutral-300 ${isOpen ? "rotate-180" : ""}`}
+            className={`text-muted-foreground transition-transform duration-200 group-hover:text-foreground ${isOpen ? "rotate-180" : ""}`}
           />
         </div>
       </button>
 
       {/* Dropdown menu */}
       {isOpen && (
-        <div className="absolute top-full left-0 mt-1 bg-neutral-900 rounded-lg p-0.5 shadow-lg border border-neutral-800 z-50">
+        <div className="absolute top-full left-0 mt-1 bg-card rounded-lg p-0.5 shadow-lg border border-border z-50">
           {platforms.map((platform) => {
             const isSelected = editorState.selectedDraftType === platform.id;
             return (
@@ -131,15 +131,15 @@ const PlatformDropdown = () => {
                 className={`
                     flex items-center justify-center
                     p-1.5
-                    bg-neutral-800
-                    hover:bg-neutral-700
+                    bg-muted
+                    hover:bg-muted/80
                     rounded-lg
                     transition-colors
                     cursor-pointer
-                    ring-2 ring-inset ring-neutral-700
+                    ring-2 ring-inset ring-border
                     focus:ring-4 focus:ring-inset focus:ring-blue-500
                     mb-1 last:mb-0
-                    ${isSelected ? "ring-blue-500 bg-neutral-700" : ""}
+                    ${isSelected ? "ring-blue-500 bg-muted/80" : ""}
                   `}
                 style={{ width: "30px", height: "30px" }}
                 onClick={() => {
@@ -150,7 +150,7 @@ const PlatformDropdown = () => {
                 aria-label={`Switch to ${platform.name}`}
               >
                 <span className="relative flex items-center justify-center w-full h-full">
-                  <span className="absolute inset-0 rounded-full ring-2 ring-inset ring-neutral-800 pointer-events-none" />
+                  <span className="absolute inset-0 rounded-full ring-2 ring-inset ring-border pointer-events-none" />
                   <span
                     className={`
                         w-5 h-5 flex items-center justify-center relative z-10 transition-transform duration-300

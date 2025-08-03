@@ -77,11 +77,11 @@ const PROVIDER_ICONS = {
 };
 
 const PROVIDER_COLORS = {
-  twitter: "bg-black",
-  linkedIn: "bg-black",
-  tiktok: "bg-black",
-  instagram: "bg-black",
-  google: "bg-black",
+  twitter: "bg-muted",
+  linkedIn: "bg-muted",
+  tiktok: "bg-muted",
+  instagram: "bg-muted",
+  google: "bg-muted",
 };
 
 const PROVIDER_INFO = {
@@ -424,7 +424,9 @@ export default function SocialAccountsSettings({
       {/* Connected Accounts Grid */}
       <Card className="border-border bg-card">
         <CardHeader>
-          <CardTitle className="text-foreground">Social Media Accounts</CardTitle>
+          <CardTitle className="text-foreground">
+            Social Media Accounts
+          </CardTitle>
           <p className="text-sm text-muted-foreground">
             Manage your connected social media accounts. Connect multiple
             accounts from the same platform.
@@ -470,11 +472,14 @@ export default function SocialAccountsSettings({
                     {/* Platform Icon Badge - Bottom Right of Avatar */}
                     <div
                       className={cn(
-                        "absolute -bottom-1 -right-1 w-6 h-6 rounded-full border-2 border-neutral-900 flex items-center justify-center",
+                        "absolute -bottom-1 -right-1 w-6 h-6 rounded-full border-2 border-card flex items-center justify-center",
                         getProviderColor(account.provider)
                       )}
                     >
-                      {getProviderIcon(account.provider, "h-4 w-4 text-foreground")}
+                      {getProviderIcon(
+                        account.provider,
+                        "h-4 w-4 text-muted-foreground"
+                      )}
                     </div>
                   </div>
 
