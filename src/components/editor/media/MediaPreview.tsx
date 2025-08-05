@@ -329,7 +329,7 @@ export default function MediaPreview({
 
   // Calculate grid classes based on number of media items
   const getGridClasses = () => {
-    switch (mediaUrls.filter(Boolean).length) {
+    switch (mediaIds.length) {
       case 1:
         return "grid-cols-1";
       case 2:
@@ -346,7 +346,7 @@ export default function MediaPreview({
   // Memoize expensive operations
   const memoizedGridClasses = useMemo(
     () => getGridClasses(),
-    [mediaUrls.filter(Boolean).length]
+    [mediaIds.length]
   );
 
   const memoizedMediaItems = useMemo(() => {
@@ -396,7 +396,9 @@ export default function MediaPreview({
               className={`relative group ${isFirstOfThree ? "col-span-2" : ""}`}
             >
               <div
-                className={`relative rounded-lg overflow-hidden cursor-pointer aspect-square w-full ${
+                className={`relative rounded-lg overflow-hidden cursor-pointer w-full ${
+                  mediaIds.length === 1 ? "aspect-video" : "aspect-square"
+                } ${
                   isUploading || isError || isTempId ? "opacity-60" : ""
                 }`}
                 onClick={() => {
@@ -463,8 +465,8 @@ export default function MediaPreview({
                       Video
                     </div>
 
-                    {/* Hover overlay */}
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    {/* Play button overlay */}
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                       <div className="bg-black/70 rounded-full p-4">
                         <svg
                           className="w-10 h-10 text-white"
@@ -551,9 +553,9 @@ export default function MediaPreview({
                   )}
                 </div>
 
-                {/* Action buttons - visible on hover, but only for successfully uploaded media */}
+                {/* Action buttons - positioned in top-right corner to avoid overlap */}
                 {isDraft && !isUploading && !isError && (
-                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
                     <button
                       onClick={(e) => {
                         e.stopPropagation();

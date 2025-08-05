@@ -414,16 +414,15 @@ function TwitterEditorContent() {
       // Get the latest content from the Main component
       const latestContent = playGroundRef.current?.getCurrentContent();
 
-      // First, save the current content to ensure we have the latest version
+      // Use the latest content for validation and publishing
+      const contentToValidate = latestContent || currentDraft;
+      
+      // First, save the latest content to ensure we have the most up-to-date version
       // Exclude mediaContent as it should only be attached during publishing
-      if (currentDraft) {
-        const { mediaContent: _, ...draftWithoutMediaContent } = currentDraft;
+      if (contentToValidate) {
+        const { mediaContent: _, ...draftWithoutMediaContent } = contentToValidate;
         await saveDraftAndRefresh(draftWithoutMediaContent, true);
       }
-
-      // Validate that at least one platform has non-empty content
-      // Use the latest content from the Main component if available, otherwise fall back to currentDraft
-      const contentToValidate = latestContent || currentDraft;
       const postsByPlatform = contentToValidate?.posts as Record<
         string,
         ContentPost[]
@@ -1190,6 +1189,7 @@ function TwitterEditorContent() {
               <div className="max-w-[600px] mx-auto pt-20 p-4 pb-40">
                 {/* Pass draftType from editorState to PlayGround */}
                 <PlayGround
+                  ref={playGroundRef}
                   draftId={editorState.selectedDraftId}
                   draftType={editorState.selectedDraftType as string | null}
                   // Ensure draftType is always set and PlayGround can handle all platforms
