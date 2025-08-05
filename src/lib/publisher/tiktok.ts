@@ -490,7 +490,7 @@ function calculateChunkingParams(videoSize: number): {
 export async function publishTikTokContent(
   content: Content,
   userTokens: TokenData,
-  mediaContent?: { [postId: string]: string[] }
+  mediaContent?: { [mediaId: string]: string }
 ): Promise<StandardizedPublishResult> {
   try {
     // 1. Extract TikTok post
@@ -525,7 +525,14 @@ export async function publishTikTokContent(
     }
 
     // Get media data from mediaContent parameter
-    const mediaData = mediaContent?.[post.id] || [];
+    const mediaData: string[] = [];
+
+    // Collect media data for all mediaIds in this post
+    for (const mediaId of mediaIds) {
+      if (mediaContent?.[mediaId]) {
+        mediaData.push(mediaContent[mediaId]);
+      }
+    }
 
     // Determine media types from the actual media data
     const mediaTypes = mediaIds.map((mediaId, index) => {
@@ -560,7 +567,7 @@ export async function publishTikTokContent(
     // 5. Handle different media types
     if (videos.length === 1) {
       // Video post
-      const videoData = mediaContent?.[post.id]?.[0];
+      const videoData = mediaData[0];
       if (!videoData) {
         throw new Error("No video data found for TikTok post");
       }

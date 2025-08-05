@@ -599,7 +599,7 @@ function TwitterEditorContent() {
       };
 
       // Build mediaContent for all platforms and posts
-      const mediaContent: { [postId: string]: string[] } = {};
+      const mediaContent: { [mediaId: string]: string } = {};
 
       for (const [platform, posts] of Object.entries(postsByPlatform || {})) {
         if (!Array.isArray(posts)) continue;
@@ -608,20 +608,13 @@ function TwitterEditorContent() {
           if (post.media?.mediaIds && post.media.mediaIds.length > 0) {
             try {
               // Fetch all media files for this post
-              const mediaData = await Promise.all(
-                post.media.mediaIds.map(async (mediaId: string) => {
+              for (const mediaId of post.media.mediaIds) {
+                if (!mediaContent[mediaId]) {
                   const mediaFile = await getMediaFile(mediaId);
-                  return mediaFile || "";
-                })
-              );
-
-              // Filter out empty strings (failed loads)
-              const validMediaData = mediaData.filter(
-                (data) => data.length > 0
-              );
-
-              if (validMediaData.length > 0) {
-                mediaContent[post.id] = validMediaData;
+                  if (mediaFile && mediaFile.length > 0) {
+                    mediaContent[mediaId] = mediaFile;
+                  }
+                }
               }
             } catch (error) {
               console.error(

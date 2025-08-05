@@ -5,6 +5,7 @@ import {
   ContentProvider,
   ContentMetadata,
 } from "../../../types/drafts";
+import { JsonValue } from "@prisma/client/runtime/library";
 
 export interface StaggerSettings {
   enabled: boolean;
@@ -24,9 +25,9 @@ export interface StaggeredPost {
   scheduledFor?: Date;
   status?: StaggeredPostStatus;
   publishedAt?: Date | null;
-  platformPostId?: string | null;
+  platformPostId?: JsonValue | undefined;
   replyToPostId?: string | null;
-  error?: string | null;
+  error?: JsonValue | undefined;
   retryCount?: number | null;
   metadata?: ContentMetadata;
   createdAt: Date;

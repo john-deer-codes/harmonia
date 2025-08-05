@@ -37,10 +37,10 @@ import {
   scheduledPostsService,
   ScheduledPostsService,
 } from "./scheduled_posts_service";
-import {
-  masterSchedulingService,
-  MasterSchedulingService,
-} from "./master_scheduling_service";
+// import {
+//   masterSchedulingService,
+//   MasterSchedulingService,
+// } from "./master_scheduling_service";
 import {
   createRetweetsService,
   PrismaRetweetsService,
@@ -137,7 +137,7 @@ export {
   draftAccessService,
   staggeredPostService,
   scheduledPostsService,
-  masterSchedulingService,
+  // masterSchedulingService,
   retweetsService,
   // Evergreen services
   evergreenSelectionService,

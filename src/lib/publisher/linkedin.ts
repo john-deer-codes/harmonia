@@ -322,7 +322,7 @@ async function waitForLinkedInVideoReady(
 export async function publishLinkedInContent(
   content: Content,
   userTokens: TokenData,
-  mediaContent?: { [postId: string]: string[] }
+  mediaContent?: { [mediaId: string]: string }
 ): Promise<StandardizedPublishResult> {
   try {
     // Get LinkedIn posts from the content
@@ -363,19 +363,13 @@ export async function publishLinkedInContent(
     // Process media if present
     let mediaAssets: LinkedInMediaAsset[] = [];
     if (post.media?.mediaIds && post.media.mediaIds.length > 0) {
-      let mediaData = mediaContent?.[post.id] || [];
+      const mediaData: string[] = [];
 
-      // Fallback: if no media data found by post.id, try to find it by any available key
-      if (
-        mediaData.length === 0 &&
-        mediaContent &&
-        Object.keys(mediaContent).length > 0
-      ) {
-        const firstKey = Object.keys(mediaContent)[0];
-        mediaData = mediaContent[firstKey] || [];
-        console.log(
-          `🔄 Fallback: Using first available media key: ${firstKey}`
-        );
+      // Collect media data for all mediaIds in this post
+      for (const mediaId of post.media.mediaIds) {
+        if (mediaContent?.[mediaId]) {
+          mediaData.push(mediaContent[mediaId]);
+        }
       }
 
       console.log("🔍 Media processing debug:", {
@@ -384,10 +378,7 @@ export async function publishLinkedInContent(
         postId: post.id,
         hasMediaContent: !!mediaContent,
         mediaContentKeys: mediaContent ? Object.keys(mediaContent) : [],
-        availablePostIds: linkedInPosts.map((p) => p.id),
         mediaContentType: typeof mediaContent,
-        postIdType: typeof post.id,
-        directAccess: mediaContent ? mediaContent[post.id] : "undefined",
       });
 
       if (mediaData.length > 0) {

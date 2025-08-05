@@ -16,12 +16,18 @@ import {
   logTikTokPublish,
   logPublishingError,
 } from "@/lib/publishing-utils";
-import { staggeredPostService, StaggeredPostService } from "@/lib/db/services/staggered_posts_service";
-import { getTeamPermissions, validateTeamPermissions } from "@/lib/team-permissions";
+import {
+  staggeredPostService,
+  StaggeredPostService,
+} from "@/lib/db/services/staggered_posts_service";
+import {
+  getTeamPermissions,
+  validateTeamPermissions,
+} from "@/lib/team-permissions";
 
 // --- Helper Functions ---
 export async function publishToMultipleTeams(
-  content: Content & { mediaContent?: { [postId: string]: string[] } },
+  content: Content,
   selectedTeams: SelectedTeam[],
   ownedTeams: SelectedTeam[],
   userSocialAccounts: any[],
@@ -36,9 +42,9 @@ export async function publishToMultipleTeams(
         userSocialAccounts,
         membershipMap
       );
-      
+
       const mediaContent = content.mediaContent;
-      
+
       switch (team.platform) {
         case "twitter": {
           if (
@@ -47,10 +53,11 @@ export async function publishToMultipleTeams(
           ) {
             throw new Error("No Twitter posts found in content");
           }
-          
+
           const twitterPosts = content.posts.twitter as ContentPost[];
-          const hasStaggeredSettings = content.metadata?.staggerSettings?.enabled === true;
-          
+          const hasStaggeredSettings =
+            content.metadata?.staggerSettings?.enabled === true;
+
           // Check if staggered posting is enabled and we have multiple posts
           if (hasStaggeredSettings && twitterPosts.length > 1) {
             // Only publish the first post immediately
@@ -61,19 +68,20 @@ export async function publishToMultipleTeams(
               teamId: team.id,
               socialAccountId: content.socialAccountId,
             };
-            
+
             const publishResult = await publishThread(
               twitterContent,
               userTokens,
               mediaContent,
               content.metadata?.replyToTweetId || undefined
             );
-            
+
             // Mark first post as published
             await logTwitterPublish(twitterContent, team, publishResult);
-            
+
             // Add remaining posts to staggered service
-            const staggerSettings = StaggeredPostService.getStaggerSettingsFromDraft(content);
+            const staggerSettings =
+              StaggeredPostService.getStaggerSettingsFromDraft(content);
             if (staggerSettings) {
               await staggeredPostService.createBatchStaggeredSchedules([
                 {
@@ -87,7 +95,7 @@ export async function publishToMultipleTeams(
                 },
               ]);
             }
-            
+
             result = { success: true, publishResult, staggered: true };
           } else {
             // Normal publishing for single post or no staggered settings
@@ -280,11 +288,18 @@ export async function POST(request: NextRequest) {
     }
 
     // 3.5. Pre-check permissions for all selected teams/platforms (fail-fast, atomic)
-    const { ownedTeams, nonOwnedTeams, membershipMap, userSocialAccounts } = 
-      await getTeamPermissions(user.user.id, selectedTeams, content.socialAccountId);
+    const { ownedTeams, nonOwnedTeams, membershipMap, userSocialAccounts } =
+      await getTeamPermissions(
+        user.user.id,
+        selectedTeams,
+        content.socialAccountId
+      );
 
     // Check permissions for non-owned teams
-    const permissionCheck = validateTeamPermissions(nonOwnedTeams, membershipMap);
+    const permissionCheck = validateTeamPermissions(
+      nonOwnedTeams,
+      membershipMap
+    );
     if (!permissionCheck.isValid) {
       return NextResponse.json(
         {

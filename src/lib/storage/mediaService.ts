@@ -259,7 +259,10 @@ export class MediaService {
         mimeType: mediaFile.mimeType,
       };
     } catch (error) {
-      console.error("[MediaService] Error getting media file content by ID:", error);
+      console.error(
+        "[MediaService] Error getting media file content by ID:",
+        error
+      );
       return null;
     }
   }
@@ -328,6 +331,59 @@ export class MediaService {
     } catch (error) {
       console.error(
         "[MediaService] Error getting media files by stored filenames:",
+        error
+      );
+      return [];
+    }
+  }
+
+  /**
+   * Gets multiple media file contents by media file IDs
+   */
+  async getMediaFileContentsByIds(
+    mediaFileIds: string[]
+  ): Promise<{ id: string; content: string; mimeType: string }[]> {
+    try {
+      if (mediaFileIds.length === 0) {
+        return [];
+      }
+
+      // Fetch all media files by IDs
+      const mediaFiles = await prisma.media_files.findMany({
+        where: {
+          id: { in: mediaFileIds },
+          status: "active",
+        },
+      });
+
+      if (mediaFiles.length === 0) {
+        return [];
+      }
+
+      // Fetch content for all files in parallel
+      const contentPromises = mediaFiles.map(async (file) => {
+        const content = await storage.getFile(
+          file.socialAccountId,
+          file.storedFileName
+        );
+
+        console.log("File content: ", file);
+
+        // Convert content to base64 and include MIME type in data URL format
+        const base64Data = Buffer.from(content).toString("base64");
+        const dataUrl = `data:${file.mimeType};base64,${base64Data}`;
+
+        return {
+          id: file.id,
+          content: dataUrl,
+          mimeType: file.mimeType,
+        };
+      });
+
+      return await Promise.all(contentPromises);
+    } catch (error) {
+      console.error(
+        "[MediaService] Error getting media file contents by IDs:",
         error
       );
       return [];

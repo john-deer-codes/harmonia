@@ -139,7 +139,7 @@ export async function getTwitterClient(
 export async function publishThread(
   content: Content,
   userTokens: TokenData,
-  mediaContent?: { [postId: string]: string[] },
+  mediaContent?: { [mediaId: string]: string },
   replyToTweetId?: string
 ): Promise<StandardizedPublishResult> {
   try {
@@ -169,8 +169,15 @@ export async function publishThread(
           tweet.media.mediaIds &&
           tweet.media.mediaIds.length > 0
         ) {
-          // Get media data from mediaContent instead of fileStorage
-          const mediaData = mediaContent?.[tweet.id] || [];
+          // Get media data from mediaContent using mediaIds
+          const mediaData: string[] = [];
+          
+          // Collect media data for all mediaIds in this tweet
+          for (const mediaId of tweet.media.mediaIds) {
+            if (mediaContent?.[mediaId]) {
+              mediaData.push(mediaContent[mediaId]);
+            }
+          }
 
           if (mediaData.length === 0) {
             console.log(`⚠️ No media data found for tweet: ${tweet.id}`);

@@ -1,15 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logToFile, logError } from "../../../../../utils/logger";
+import { scheduledPostsService } from "../../../../../lib/db/services";
 import {
-  masterSchedulingService,
-  scheduledPostsService,
-} from "../../../../../lib/db/services";
-import { ContentProvider, SelectedTeam, Content } from "@/types/drafts";
+  ContentProvider,
+  SelectedTeam,
+  Content,
+  MediaContent,
+  ContentPost,
+} from "@/types/drafts";
 import { publishToMultipleTeams } from "../../../publish/route";
 import {
   getTeamPermissions,
   validateTeamPermissions,
 } from "@/lib/team-permissions";
+import { mediaService } from "@/lib/storage/mediaService";
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,13 +24,13 @@ export async function POST(request: NextRequest) {
     }
 
     const now = new Date();
-    // now.setHours(now.getHours() + 10); // add 10 hours for testing
+    now.setHours(now.getHours() + 1); // add 10 hours for testing
     logToFile("Starting scheduled normal publication check");
 
     // Get pending scheduled drafts
     const pendingDrafts = await scheduledPostsService.getPendingScheduledDrafts(
       now,
-      10
+      5
     );
 
     if (pendingDrafts.length === 0) {
@@ -41,6 +45,7 @@ export async function POST(request: NextRequest) {
 
     // Process all drafts in parallel
     const publishPromises = pendingDrafts.map(async (draft) => {
+      let mediaContent: MediaContent = {};
       try {
         // Extract selected teams/platforms from content metadata
         const selectedTeams: SelectedTeam[] =
@@ -58,10 +63,33 @@ export async function POST(request: NextRequest) {
           };
         }
 
+        // Fetch media content for all posts
+        const allMediaIds: string[] = [];
+        Object.values(draft.posts as ContentProvider).forEach(
+          (platformPosts) => {
+            if (platformPosts) {
+              platformPosts.forEach((post: ContentPost) => {
+                if (post.media?.mediaIds) {
+                  allMediaIds.push(...post.media.mediaIds);
+                }
+              });
+            }
+          }
+        );
+
+        // Fetch media content if there are media IDs
+        if (allMediaIds.length > 0) {
+          const mediaContents =
+            await mediaService.getMediaFileContentsByIds(allMediaIds);
+          mediaContents.forEach((media) => {
+            mediaContent[media.id] = media.content;
+          });
+          console.log("Media content: ");
+          console.dir(Object.keys(mediaContents), { depth: null });
+        }
+
         // Convert draft to Content format
-        const content: Content & {
-          mediaContent?: { [postId: string]: string[] };
-        } = {
+        const content: Content = {
           id: draft.id,
           posts: draft.posts,
           metadata: draft.metadata,
@@ -71,8 +99,7 @@ export async function POST(request: NextRequest) {
           status: draft.status,
           tags: draft.tags,
           requiresApproval: draft.requiresApproval,
-          // TODO: Fetch actual media content for each draft
-          mediaContent: {},
+          mediaContent: mediaContent,
         };
 
         // Get team permissions for the draft owner
