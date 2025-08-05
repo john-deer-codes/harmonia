@@ -2,20 +2,7 @@ import { Content, ContentProvider } from "@/types/drafts";
 import { PrismaClient, DraftStatus } from "@prisma/client";
 
 // Types for scheduled posts
-export interface ScheduledDraft {
-  id: string;
-  socialAccountId: string;
-  content: ContentProvider; // JSON content
-  status: DraftStatus;
-  scheduledFor: Date;
-  slotId?: string | null;
-  campaignId?: string | null;
-  teamId?: string | null;
-  requiresApproval: boolean;
-  metadata?: any;
-  createdAt: Date;
-  updatedAt: Date;
-
+export interface ScheduledDraft extends Content {
   // Include related data for publishing
   socialAccount: {
     id: string;
@@ -109,22 +96,35 @@ export class ScheduledPostsService {
     });
 
     // Transform the data to match ScheduledDraft interface
-    return pendingDrafts.map((draftTeamPost) => ({
-      id: draftTeamPost.draft.id,
-      socialAccountId: draftTeamPost.draft.socialAccountId,
-      content: draftTeamPost.draft.content,
-      status: draftTeamPost.status,
-      scheduledFor: draftTeamPost.scheduledFor!,
-      slotId: draftTeamPost.draft.slotId,
-      campaignId: draftTeamPost.draft.campaignId,
-      teamId: draftTeamPost.teamId,
-      requiresApproval: draftTeamPost.requiresApproval,
-      metadata: draftTeamPost.metadata,
-      createdAt: draftTeamPost.draft.createdAt,
-      updatedAt: draftTeamPost.draft.updatedAt,
-      socialAccount: draftTeamPost.draft.socialAccount,
-      team: draftTeamPost.draft.team,
-    })) as ScheduledDraft[];
+    return pendingDrafts.map((draftTeamPost) => {
+      const draft = draftTeamPost.draft;
+      const content = draft.content as ContentProvider;
+      const metadata = draftTeamPost.metadata as any;
+
+      return {
+        // Content properties
+        id: draft.id,
+        socialAccountId: draft.socialAccountId,
+        posts: content,
+        status: draftTeamPost.status,
+        slotId: draft.slotId || undefined,
+        teamSlotId: draft.teamSlotId || undefined,
+        tags: Array.isArray(metadata?.tags) ? metadata.tags : [],
+        campaignId: draft.campaignId || undefined,
+        teamId: draftTeamPost.teamId || undefined,
+        scheduledFor: draftTeamPost.scheduledFor!,
+        scheduledAt: draftTeamPost.scheduledAt || undefined,
+        requiresApproval: draftTeamPost.requiresApproval,
+        checklist: metadata?.checklist || undefined,
+        metadata: metadata || undefined,
+        createdAt: draft.createdAt,
+        updatedAt: draft.updatedAt,
+
+        // Publishing-specific properties
+        socialAccount: draft.socialAccount,
+        team: draft.team,
+      } as ScheduledDraft;
+    });
   }
 
   /**
@@ -180,29 +180,35 @@ export class ScheduledPostsService {
     });
 
     // Transform the data to match ScheduledDraft interface
-    return overdueDrafts.map((draftTeamPost) => ({
-      id: draftTeamPost.draft.id,
-      socialAccountId: draftTeamPost.draft.socialAccountId,
-      content: draftTeamPost.draft.content,
-      status: draftTeamPost.status,
-      scheduledFor: draftTeamPost.scheduledFor!,
-      slotId: draftTeamPost.draft.slotId,
-      campaignId: draftTeamPost.draft.campaignId,
-      teamId: draftTeamPost.teamId,
-      requiresApproval: draftTeamPost.requiresApproval,
-      metadata: draftTeamPost.metadata,
-      createdAt: draftTeamPost.draft.createdAt,
-      updatedAt: draftTeamPost.draft.updatedAt,
-      socialAccount: draftTeamPost.draft.socialAccount,
-      team: draftTeamPost.draft.team,
-    })) as ScheduledDraft[];
-  }
+    return overdueDrafts.map((draftTeamPost) => {
+      const draft = draftTeamPost.draft;
+      const content = draft.content as ContentProvider;
+      const metadata = draftTeamPost.metadata as any;
 
-  /**
-   * Schedule a draft for future publishing
-   */
-  async scheduleDraft(content: Content): Promise<void> {
-    // TODO: Implement
+      return {
+        // Content properties
+        id: draft.id,
+        socialAccountId: draft.socialAccountId,
+        posts: content,
+        status: draftTeamPost.status,
+        slotId: draft.slotId || undefined,
+        teamSlotId: draft.teamSlotId || undefined,
+        tags: Array.isArray(metadata?.tags) ? metadata.tags : [],
+        campaignId: draft.campaignId || undefined,
+        teamId: draftTeamPost.teamId || undefined,
+        scheduledFor: draftTeamPost.scheduledFor!,
+        scheduledAt: draftTeamPost.scheduledAt || undefined,
+        requiresApproval: draftTeamPost.requiresApproval,
+        checklist: metadata?.checklist || undefined,
+        metadata: metadata || undefined,
+        createdAt: draft.createdAt,
+        updatedAt: draft.updatedAt,
+
+        // Publishing-specific properties
+        socialAccount: draft.socialAccount,
+        team: draft.team,
+      } as ScheduledDraft;
+    });
   }
 
   /**
@@ -233,9 +239,7 @@ export class ScheduledPostsService {
       updateData.status = "scheduled" as DraftStatus;
 
       // Get existing errors
-
       updateData.publishError = [
-        // ...existingErrors,
         {
           error: error || "Unknown publishing error",
           timestamp: new Date().toISOString(),
@@ -243,8 +247,13 @@ export class ScheduledPostsService {
       ];
     }
 
-    await this.prisma.drafts.update({
-      where: { id: draftId },
+    await this.prisma.draft_team_posts.update({
+      where: {
+        draftId_teamId: {
+          draftId: draftId,
+          teamId: teamId,
+        },
+      },
       data: updateData,
     });
   }

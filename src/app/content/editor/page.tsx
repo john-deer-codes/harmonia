@@ -263,41 +263,6 @@ function TwitterEditorContent() {
     ]
   );
 
-  const handleRepurpose = async () => {
-    const newThreadId = `thread-${uuidv4()}`;
-    // const threadTeamId = editedContent.teamId || selectedTeamId || undefined;
-    // const repurposePosts: ContentPost[] =
-    //   (editedContent.posts as Record<string, ContentPost[]>)[
-    //     draftType || "twitter"
-    //   ] ?? [];
-    // const repurposedPosts = repurposePosts.map(
-    //   (post: ContentPost, index: number) => ({
-    //     ...post,
-    //     position: index,
-    //   })
-    // );
-    // const repurposedThread: Content = {
-    //   id: newThreadId,
-    //   socialAccountId: "",
-    //   posts: { [draftType || "twitter"]: repurposedPosts },
-    //   status: "draft",
-    //   teamId: threadTeamId,
-    //   scheduledFor: undefined,
-    //   requiresApproval: false,
-    //   tags: [],
-    //   checklist: [],
-    //   slotId: undefined,
-    //   campaignId: undefined,
-    //   metadata: {} as ContentMetadata,
-    //   createdAt: new Date(),
-    //   updatedAt: new Date(),
-    // };
-    // await saveDraft(repurposedThread, true);
-    // hideEditor();
-    // setActiveTab("drafts");
-    // refreshSidebar();
-  };
-
   const handleSchedulePost = async (
     scheduledDate: Date,
     metadata?: {
@@ -309,6 +274,47 @@ function TwitterEditorContent() {
     if (!validatePosts()) return;
 
     try {
+      // Get the latest content from the Main component
+      const latestContent = playGroundRef.current?.getCurrentContent();
+
+      // Use the latest content for validation and scheduling
+      const contentToValidate = latestContent || currentDraft;
+
+      // First, save the latest content to ensure we have the most up-to-date version
+      // Exclude mediaContent as it should only be attached during publishing
+      if (contentToValidate) {
+        const { mediaContent: _, ...draftWithoutMediaContent } =
+          contentToValidate;
+        await saveDraftAndRefresh(draftWithoutMediaContent, true);
+      }
+
+      const postsByPlatform = contentToValidate?.posts as Record<
+        string,
+        ContentPost[]
+      >;
+      let hasContent = false;
+      let targetPlatform: string | null = null;
+
+      // Check each platform for content
+      for (const [platform, posts] of Object.entries(postsByPlatform || {})) {
+        if (Array.isArray(posts) && posts.length > 0) {
+          const hasNonEmptyContent = posts.some(
+            (post) => post.content && post.content.trim().length > 0
+          );
+          if (hasNonEmptyContent) {
+            hasContent = true;
+            targetPlatform = platform;
+            break;
+          }
+        }
+      }
+
+      if (!hasContent) {
+        throw new Error(
+          "Please add content to at least one platform before scheduling."
+        );
+      }
+
       // Get current social account
       const currentSocialAccount = getCurrentSocialAccount?.();
       if (!currentSocialAccount) {
@@ -317,22 +323,84 @@ function TwitterEditorContent() {
         );
       }
 
-      if (!currentDraft) {
-        throw new Error("No content to schedule");
+      // Get current teamId and platform
+      const currentTeamId = contentToValidate?.teamId;
+
+      // Get the actual platform from the current team's social account
+      let currentPlatform: PlatformKey = "twitter"; // fallback
+      if (currentTeamId && socialAccountTeamMemberships) {
+        for (const membership of socialAccountTeamMemberships) {
+          const team = membership.teams.find((t) => t.id === currentTeamId);
+          if (team) {
+            // Use the social account's provider as the platform
+            currentPlatform = membership.socialAccount.provider as PlatformKey;
+            break;
+          }
+        }
       }
 
-      // // Prepare the content for scheduling
+      // Build SelectedTeam object
+      const currentSelectedTeam = currentTeamId
+        ? { id: currentTeamId, platform: currentPlatform }
+        : null;
+
+      // Get existing selectedTeams (filter out any with same id as current)
+      const prevSelectedTeams = (
+        contentToValidate?.metadata?.crossPostingSettings?.selectedTeams || []
+      ).filter((team) => {
+        if (!currentTeamId) return true;
+        return team.id !== currentTeamId;
+      });
+
+      // Merge, always include current team if available
+      const mergedSelectedTeams = currentSelectedTeam
+        ? [...prevSelectedTeams, currentSelectedTeam]
+        : prevSelectedTeams;
+
+      // Build a valid Content object for scheduling
       const contentToSchedule: Content = {
-        ...currentDraft,
+        id: contentToValidate?.id || "",
+        socialAccountId: contentToValidate?.socialAccountId || "",
+        posts: contentToValidate?.posts || {},
+        status: "draft",
+        tags: contentToValidate?.tags || [],
+        requiresApproval: contentToValidate?.requiresApproval ?? false,
+        createdAt: contentToValidate?.createdAt || new Date(),
+        updatedAt: new Date(),
+        groupId: contentToValidate?.groupId,
+        slotId: contentToValidate?.slotId,
+        teamSlotId: contentToValidate?.teamSlotId,
+        campaignId: contentToValidate?.campaignId,
+        teamId: contentToValidate?.teamId,
         scheduledFor: scheduledDate,
-        status: "scheduled",
+        scheduledAt: contentToValidate?.scheduledAt,
+        checklist: contentToValidate?.checklist,
         metadata: {
-          ...currentDraft.metadata,
-          ...metadata, // Include any metadata from scheduler (stagger settings, etc.)
-        } as ContentMetadata,
+          ...contentToValidate?.metadata,
+          title: contentToValidate?.metadata?.title || "",
+          createdAt: contentToValidate?.metadata?.createdAt || new Date(),
+          lastEdited: contentToValidate?.metadata?.lastEdited || new Date(),
+          tags: contentToValidate?.metadata?.tags || [],
+          stats: contentToValidate?.metadata?.stats || {
+            wordCount: 0,
+            characterCount: 0,
+            readingTime: "",
+            postCount: 0,
+          },
+          crossPostingSettings: {
+            enabled:
+              contentToValidate?.metadata?.crossPostingSettings?.enabled ??
+              false,
+            selectedTeams: mergedSelectedTeams,
+          },
+          // Include any metadata from scheduler (stagger settings, etc.)
+          ...metadata,
+        },
+        mediaContent: undefined,
+        lastSaved: contentToValidate?.lastSaved,
       };
 
-      // // Call the new  schedule API
+      // Call the schedule API
       const scheduleResponse = await fetch("/api/schedule/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -347,21 +415,25 @@ function TwitterEditorContent() {
       const result = await scheduleResponse.json();
       console.log("Successfully scheduled:", result);
 
-      // Update local content with scheduled status
+      // Update local storage with scheduled status (exclude mediaContent)
+      const { mediaContent: _, ...contentWithoutMediaContent } =
+        contentToSchedule;
       const scheduledThread: Content = {
-        ...contentToSchedule,
+        ...contentWithoutMediaContent,
         status: "scheduled",
         scheduledFor: scheduledDate,
+        updatedAt: new Date(),
       };
 
-      // // Save to local storage
-      // await saveDraft(scheduledThread, true);
-      // markContentAsSaved(scheduledThread);
+      await saveDraft(scheduledThread, true);
 
-      // // Show success message
+      // Show success message
       const postType =
-        ((currentDraft.posts as Record<string, ContentPost[]>)["twitter"] ?? [])
-          .length > 1
+        (
+          (contentToValidate?.posts as Record<string, ContentPost[]>)[
+            targetPlatform || "twitter"
+          ] ?? []
+        ).length > 1
           ? "thread"
           : "post";
       toast.success(
@@ -383,7 +455,7 @@ function TwitterEditorContent() {
           errorMessage =
             "You don't have permission to schedule content for this team.";
         } else if (error.message.includes("social account")) {
-          errorMessage = "Please connect a Twitter account to schedule posts.";
+          errorMessage = "Please connect a social account to schedule posts.";
         } else if (error.message.includes("authentication")) {
           errorMessage = "Please log in again to schedule posts.";
         } else {
@@ -416,11 +488,12 @@ function TwitterEditorContent() {
 
       // Use the latest content for validation and publishing
       const contentToValidate = latestContent || currentDraft;
-      
+
       // First, save the latest content to ensure we have the most up-to-date version
       // Exclude mediaContent as it should only be attached during publishing
       if (contentToValidate) {
-        const { mediaContent: _, ...draftWithoutMediaContent } = contentToValidate;
+        const { mediaContent: _, ...draftWithoutMediaContent } =
+          contentToValidate;
         await saveDraftAndRefresh(draftWithoutMediaContent, true);
       }
       const postsByPlatform = contentToValidate?.posts as Record<

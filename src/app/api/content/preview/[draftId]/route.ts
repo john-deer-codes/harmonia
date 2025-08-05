@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { prismaDb } from "@/lib/db/prisma_service";
-import { getMediaUrls } from "@/utils/mediaUrl";
+import { getMediaUrls } from "@/utils/media";
 
 export async function GET(
   req: NextRequest,

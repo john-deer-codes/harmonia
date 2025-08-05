@@ -20,6 +20,161 @@ import { staggeredPostService, StaggeredPostService } from "@/lib/db/services/st
 import { getTeamPermissions, validateTeamPermissions } from "@/lib/team-permissions";
 
 // --- Helper Functions ---
+export async function publishToMultipleTeams(
+  content: Content & { mediaContent?: { [postId: string]: string[] } },
+  selectedTeams: SelectedTeam[],
+  ownedTeams: SelectedTeam[],
+  userSocialAccounts: any[],
+  membershipMap: Map<string, any>
+): Promise<{ platform: string; teamId: string; result: any }[]> {
+  const publishPromises = selectedTeams.map(async (team: SelectedTeam) => {
+    let result: any;
+    try {
+      const userTokens = getUserTokens(
+        team.id,
+        ownedTeams,
+        userSocialAccounts,
+        membershipMap
+      );
+      
+      const mediaContent = content.mediaContent;
+      
+      switch (team.platform) {
+        case "twitter": {
+          if (
+            !content.posts.twitter ||
+            (content.posts.twitter as ContentPost[]).length === 0
+          ) {
+            throw new Error("No Twitter posts found in content");
+          }
+          
+          const twitterPosts = content.posts.twitter as ContentPost[];
+          const hasStaggeredSettings = content.metadata?.staggerSettings?.enabled === true;
+          
+          // Check if staggered posting is enabled and we have multiple posts
+          if (hasStaggeredSettings && twitterPosts.length > 1) {
+            // Only publish the first post immediately
+            const firstPost = [twitterPosts[0]];
+            const twitterContent: Content = {
+              ...content,
+              posts: { twitter: firstPost },
+              teamId: team.id,
+              socialAccountId: content.socialAccountId,
+            };
+            
+            const publishResult = await publishThread(
+              twitterContent,
+              userTokens,
+              mediaContent,
+              content.metadata?.replyToTweetId || undefined
+            );
+            
+            // Mark first post as published
+            await logTwitterPublish(twitterContent, team, publishResult);
+            
+            // Add remaining posts to staggered service
+            const staggerSettings = StaggeredPostService.getStaggerSettingsFromDraft(content);
+            if (staggerSettings) {
+              await staggeredPostService.createBatchStaggeredSchedules([
+                {
+                  teamDraftDraftId: content.id,
+                  teamDraftTeamId: team.id,
+                  teamDraftCreatedAt: content.createdAt,
+                  firstPostTime: new Date(),
+                  staggerSettings,
+                  posts: twitterPosts,
+                  includeFirstPost: false, // Don't include first post since it's already published
+                },
+              ]);
+            }
+            
+            result = { success: true, publishResult, staggered: true };
+          } else {
+            // Normal publishing for single post or no staggered settings
+            const twitterContent: Content = {
+              ...content,
+              posts: { twitter: content.posts.twitter },
+              teamId: team.id,
+              socialAccountId: content.socialAccountId,
+            };
+            const publishResult = await publishThread(
+              twitterContent,
+              userTokens,
+              mediaContent,
+              content.metadata?.replyToTweetId || undefined
+            );
+            // Mark as published
+            await logTwitterPublish(twitterContent, team, publishResult);
+            result = { success: true, publishResult };
+          }
+          break;
+        }
+        case "linkedIn": {
+          if (
+            !content.posts.linkedIn ||
+            (content.posts.linkedIn as ContentPost[]).length === 0
+          ) {
+            throw new Error("No LinkedIn posts found in content");
+          }
+          const linkedInContent: Content = {
+            ...content,
+            posts: { linkedIn: content.posts.linkedIn },
+            teamId: team.id,
+            socialAccountId: content.socialAccountId,
+          };
+          const publishResult = await publishLinkedInContent(
+            linkedInContent,
+            userTokens,
+            mediaContent
+          );
+          // Mark as published
+          await logLinkedInPublish(linkedInContent, team, publishResult);
+          result = { success: true, publishResult };
+          break;
+        }
+        case "tiktok": {
+          if (
+            !content.posts.tiktok ||
+            (content.posts.tiktok as ContentPost[]).length === 0
+          ) {
+            throw new Error("No TikTok posts found in content");
+          }
+          const tiktokContent: Content = {
+            ...content,
+            posts: { tiktok: content.posts.tiktok },
+            teamId: team.id,
+            socialAccountId: content.socialAccountId,
+          };
+          const publishResult = await publishTikTokContent(
+            tiktokContent,
+            userTokens,
+            mediaContent
+          );
+          // Mark as published
+          await logTikTokPublish(tiktokContent, team, publishResult);
+          result = { success: true, publishResult };
+          break;
+        }
+        default: {
+          throw new Error(`Platform ${team.platform} not supported yet.`);
+        }
+      }
+    } catch (err: any) {
+      // Log publishing error
+      await logPublishingError(content, team, err);
+      throw {
+        success: false,
+        error: err instanceof Error ? err.message : String(err),
+        platform: team.platform,
+        teamId: team.id,
+      };
+    }
+    return { platform: team.platform, teamId: team.id, result };
+  });
+
+  return await Promise.all(publishPromises);
+}
+
 function getUserTokens(
   teamId: string,
   ownedTeams: SelectedTeam[],
@@ -142,152 +297,15 @@ export async function POST(request: NextRequest) {
     }
 
     // 4. For each selected team/platform, run the correct publish logic in parallel
-    const publishPromises = selectedTeams.map(async (team: SelectedTeam) => {
-      let result: any;
-      try {
-        const userTokens = getUserTokens(
-          team.id,
-          ownedTeams,
-          userSocialAccounts,
-          membershipMap
-        );
-        switch (team.platform) {
-          case "twitter": {
-            if (
-              !content.posts.twitter ||
-              (content.posts.twitter as ContentPost[]).length === 0
-            ) {
-              throw new Error("No Twitter posts found in content");
-            }
-            
-            const twitterPosts = content.posts.twitter as ContentPost[];
-            const hasStaggeredSettings = content.metadata?.staggerSettings?.enabled === true;
-            
-            // Check if staggered posting is enabled and we have multiple posts
-            if (hasStaggeredSettings && twitterPosts.length > 1) {
-              // Only publish the first post immediately
-              const firstPost = [twitterPosts[0]];
-              const twitterContent: Content = {
-                ...content,
-                posts: { twitter: firstPost },
-                teamId: team.id,
-                socialAccountId: content.socialAccountId,
-              };
-              
-              const publishResult = await publishThread(
-                twitterContent,
-                userTokens,
-                mediaContent,
-                content.metadata?.replyToTweetId || undefined
-              );
-              
-              // Mark first post as published
-              await logTwitterPublish(twitterContent, team, publishResult);
-              
-              // Add remaining posts to staggered service
-              const staggerSettings = StaggeredPostService.getStaggerSettingsFromDraft(content);
-              if (staggerSettings) {
-                await staggeredPostService.createBatchStaggeredSchedules([
-                  {
-                    teamDraftDraftId: content.id,
-                    teamDraftTeamId: team.id,
-                    teamDraftCreatedAt: content.createdAt,
-                    firstPostTime: new Date(),
-                    staggerSettings,
-                    posts: twitterPosts,
-                    includeFirstPost: false, // Don't include first post since it's already published
-                  },
-                ]);
-              }
-              
-              result = { success: true, publishResult, staggered: true };
-            } else {
-              // Normal publishing for single post or no staggered settings
-              const twitterContent: Content = {
-                ...content,
-                posts: { twitter: content.posts.twitter },
-                teamId: team.id,
-                socialAccountId: content.socialAccountId,
-              };
-              const publishResult = await publishThread(
-                twitterContent,
-                userTokens,
-                mediaContent,
-                content.metadata?.replyToTweetId || undefined
-              );
-              // Mark as published
-              await logTwitterPublish(twitterContent, team, publishResult);
-              result = { success: true, publishResult };
-            }
-            break;
-          }
-          case "linkedIn": {
-            if (
-              !content.posts.linkedIn ||
-              (content.posts.linkedIn as ContentPost[]).length === 0
-            ) {
-              throw new Error("No LinkedIn posts found in content");
-            }
-            const linkedInContent: Content = {
-              ...content,
-              posts: { linkedIn: content.posts.linkedIn },
-              teamId: team.id,
-              socialAccountId: content.socialAccountId,
-            };
-            const publishResult = await publishLinkedInContent(
-              linkedInContent,
-              userTokens,
-              mediaContent
-            );
-            // Mark as published
-            await logLinkedInPublish(linkedInContent, team, publishResult);
-            result = { success: true, publishResult };
-            break;
-          }
-          case "tiktok": {
-            if (
-              !content.posts.tiktok ||
-              (content.posts.tiktok as ContentPost[]).length === 0
-            ) {
-              throw new Error("No TikTok posts found in content");
-            }
-            const tiktokContent: Content = {
-              ...content,
-              posts: { tiktok: content.posts.tiktok },
-              teamId: team.id,
-              socialAccountId: content.socialAccountId,
-            };
-            const publishResult = await publishTikTokContent(
-              tiktokContent,
-              userTokens,
-              mediaContent
-            );
-            // Mark as published
-            await logTikTokPublish(tiktokContent, team, publishResult);
-            result = { success: true, publishResult };
-            break;
-          }
-          default: {
-            throw new Error(`Platform ${team.platform} not supported yet.`);
-          }
-        }
-      } catch (err: any) {
-        // Log publishing error
-        await logPublishingError(content, team, err);
-        throw {
-          success: false,
-          error: err instanceof Error ? err.message : String(err),
-          platform: team.platform,
-          teamId: team.id,
-        };
-      }
-      return { platform: team.platform, teamId: team.id, result };
-    });
-
-    // 5. Wait for all publish operations to complete (fail-fast)
     let results;
     try {
-      results = await Promise.all(publishPromises);
+      results = await publishToMultipleTeams(
+        content,
+        selectedTeams,
+        ownedTeams,
+        userSocialAccounts,
+        membershipMap
+      );
     } catch (err: any) {
       // If any team fails, return error immediately
       return NextResponse.json(

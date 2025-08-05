@@ -52,3 +52,4 @@ export async function getMediaUrls(
 ): Promise<string[]> {
   return Promise.all(mediaIds.map((id) => getMediaUrl(id, userId)));
 }
+

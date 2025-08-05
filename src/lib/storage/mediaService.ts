@@ -236,6 +236,35 @@ export class MediaService {
   }
 
   /**
+   * Gets media file content by media file ID
+   */
+  async getMediaFileContentById(
+    mediaFileId: string
+  ): Promise<{ content: Buffer | string; mimeType: string } | null> {
+    try {
+      const mediaFile = await this.getMediaFile(mediaFileId);
+
+      if (!mediaFile) {
+        return null;
+      }
+
+      // Get the file content from storage
+      const content = await storage.getFile(
+        mediaFile.socialAccountId,
+        mediaFile.storedFileName
+      );
+
+      return {
+        content,
+        mimeType: mediaFile.mimeType,
+      };
+    } catch (error) {
+      console.error("[MediaService] Error getting media file content by ID:", error);
+      return null;
+    }
+  }
+
+  /**
    * Gets media file content by stored filename for external access
    */
   async getMediaFileContent(

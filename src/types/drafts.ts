@@ -108,6 +108,10 @@ export interface ContentMetadata {
   stats: ContentStats;
 }
 
+export interface MediaContent {
+  [postId: string]: string[];
+}
+
 // Unified content model - everything is a "post" now
 export interface Content {
   id: string;
@@ -125,7 +129,8 @@ export interface Content {
   requiresApproval: boolean;
   checklist?: ChecklistItem[];
   metadata?: ContentMetadata;
-  mediaContent?: { [postId: string]: string[] }; // Base64 encoded media content by post ID
+  mediaContent?: MediaContent;
+  // mediaContent?: { [postId: string]: string[] }; // Base64 encoded media content by post ID
   createdAt: Date;
   updatedAt: Date;
   lastSaved?: string;

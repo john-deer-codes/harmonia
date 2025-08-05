@@ -6,7 +6,7 @@ import DraftAccessService, {
 } from "../../../../services/sharing/draft-access-service";
 import { prismaDb } from "../../../../lib/db/prisma_service";
 import { TeamRole } from "@prisma/client";
-import { getMediaUrls } from "@/utils/mediaUrl";
+import { getMediaUrls } from "@/utils/media";
 const draftAccessService = new DraftAccessService();
 
 // GET /api/shared/[token] - Access a shared draft by token
