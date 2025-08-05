@@ -7,10 +7,14 @@ import {
   LayoutDashboardIcon,
   PenLineIcon,
   Settings,
+  Moon,
+  Sun,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { collapsibleSectionManager } from "@/utils/collapsibleSectionManager";
+import { useUserAccount } from "@/components/editor/context/account";
+import { cn } from "@/lib/utils";
 
 export default function EditorSideBarBottomOverlay({
   isVisible,
@@ -18,6 +22,7 @@ export default function EditorSideBarBottomOverlay({
   isVisible: boolean;
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const { darkMode, setDarkMode } = useUserAccount();
 
   // ADD THIS after the useState declaration:
   useEffect(() => {
@@ -43,41 +48,57 @@ export default function EditorSideBarBottomOverlay({
       `}
     >
       {/* Toggle button row - always visible when sidebar is shown */}
-      <button
-        onClick={async () => {
-          const newExpandedState = !isExpanded;
-          setIsExpanded(newExpandedState);
-          if (typeof window !== "undefined") {
-            await collapsibleSectionManager.setSectionExpanded(
-              "sidebar-bottom-menu",
-              newExpandedState
-            );
-          }
-        }}
-        className={`
-          w-full flex items-center justify-between py-3 px-6 
-          border-b border-border text-muted-foreground 
-          hover:text-blue-400 transition-colors rounded-none
-          group
-          ${isExpanded ? "" : ""}
-        `}
-      >
-        <span>{isExpanded ? "Hide Menu" : "Show Menu"}</span>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={`transform transition-transform duration-200 ${isExpanded ? "" : "rotate-180"} group-hover:rotate-[30deg]`}
+      <div className="flex items-center justify-between border-b border-border">
+        <button
+          onClick={async () => {
+            const newExpandedState = !isExpanded;
+            setIsExpanded(newExpandedState);
+            if (typeof window !== "undefined") {
+              await collapsibleSectionManager.setSectionExpanded(
+                "sidebar-bottom-menu",
+                newExpandedState
+              );
+            }
+          }}
+          className={`
+            flex-1 flex items-center justify-between py-3 pl-6 pr-2
+            text-muted-foreground 
+            hover:text-blue-400 transition-colors rounded-none
+            group
+            ${isExpanded ? "" : ""}
+          `}
         >
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
-      </button>
+          <span>{isExpanded ? "Hide Menu" : "Show Menu"}</span>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={`transform transition-transform duration-200 ${isExpanded ? "" : "rotate-180"} `}
+          >
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        {/* Dark mode toggle */}
+        <button
+          onClick={() => setDarkMode && setDarkMode(!darkMode)}
+          className={cn(
+            "p-3 mr-2 text-muted-foreground hover:text-blue-400 transition-colors rounded-lg"
+          )}
+          aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+        >
+          {darkMode ? (
+            <Sun className="w-5 h-5" />
+          ) : (
+            <Moon className="w-5 h-5" />
+          )}
+        </button>
+      </div>
 
       {/* Navigation content */}
       <nav
