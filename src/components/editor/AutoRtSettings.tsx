@@ -421,13 +421,13 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
         onMouseEnter={() => setHoveredRetweet(retweet.id)}
         onMouseLeave={() => setHoveredRetweet(null)}
       >
-        <div className="w-8 h-8 rounded-full bg-neutral-900 border-2 border-blue-400 flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-900 border-2 border-blue-400 flex items-center justify-center">
           <Repeat2 className="w-4 h-4 text-blue-400" />
         </div>
         <div className="flex-1">
           {retweet.type === "hours" && (
             <div className="flex items-center gap-2">
-              <p className="text-white font-medium">RT after</p>
+              <p className="text-foreground font-medium">RT after</p>
               <input
                 type="number"
                 value={retweet.value}
@@ -438,17 +438,17 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                     parseInt(e.target.value) || 0
                   )
                 }
-                className="w-16 px-2 py-1 bg-neutral-800 border border-neutral-600 rounded text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-16 px-2 py-1 bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
                 min="1"
                 max="24"
               />
-              <p className="text-white font-medium">hours</p>
+              <p className="text-foreground font-medium">hours</p>
             </div>
           )}
 
           {retweet.type === "days-hours" && (
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-white font-medium">RT</p>
+              <p className="text-foreground font-medium">RT</p>
               <input
                 type="number"
                 value={retweet.days}
@@ -459,10 +459,10 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                     parseInt(e.target.value) || 0
                   )
                 }
-                className="w-12 px-2 py-1 bg-neutral-800 border border-neutral-600 rounded text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-12 px-2 py-1 bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
                 min="0"
               />
-              <p className="text-white font-medium">days, and</p>
+              <p className="text-foreground font-medium">days, and</p>
               <input
                 type="number"
                 value={retweet.hours}
@@ -473,12 +473,12 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                     parseInt(e.target.value) || 0
                   )
                 }
-                className="w-12 px-2 py-1 bg-neutral-800 border border-neutral-600 rounded text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-12 px-2 py-1 bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
                 min="0"
                 max="23"
               />
-              <p className="text-white font-medium">hours</p>
-              <p className="text-white font-medium">
+              <p className="text-foreground font-medium">hours</p>
+              <p className="text-foreground font-medium">
                 after original posting time
               </p>
             </div>
@@ -486,7 +486,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
 
           {retweet.type === "days-time" && (
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-white font-medium">RT after</p>
+              <p className="text-foreground font-medium">RT after</p>
               <input
                 type="number"
                 value={retweet.days}
@@ -497,22 +497,22 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                     parseInt(e.target.value) || 0
                   )
                 }
-                className="w-12 px-2 py-1 bg-neutral-800 border border-neutral-600 rounded text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-12 px-2 py-1 bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
                 min="0"
               />
-              <p className="text-white font-medium">days, at</p>
+              <p className="text-foreground font-medium">days, at</p>
               <input
                 type="time"
                 value={retweet.time}
                 onChange={(e) =>
                   handleRetweetChange(retweet.id, "time", e.target.value)
                 }
-                className="px-2 py-1 bg-neutral-800 border border-neutral-600 rounded text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-2 py-1 bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           )}
 
-          <p className="text-neutral-400 text-sm mt-1">{retweet.preview}</p>
+          <p className="text-muted-foreground text-sm mt-1">{retweet.preview}</p>
         </div>
 
         {/* Delete button on hover */}
@@ -543,11 +543,10 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={handleCancel}>
       <DialogContent
-        className="sm:max-w-lg rounded-xl border border-neutral-800 bg-gradient-to-b from-neutral-900 to-neutral-950 shadow-2xl p-0 overflow-hidden max-h-[80vh] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
-        style={{ boxShadow: "0 8px 32px 0 rgba(0,0,0,0.35)" }}
+        className="sm:max-w-lg rounded-xl border border-neutral-200 dark:border-neutral-800 gradient-background p-0 overflow-hidden max-h-[80vh] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
       >
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-white p-4">
+          <DialogTitle className="text-xl font-semibold text-foreground p-4">
             Auto-Retweet
           </DialogTitle>
         </DialogHeader>
@@ -556,7 +555,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
           <div className="space-y-6">
             {/* Description */}
             <div className="space-y-3">
-              <p className="text-neutral-300 leading-relaxed">
+              <p className="text-muted-foreground leading-relaxed">
                 Auto-RTs automatically retweet your post after publish so it
                 reaches more of your followers. They are automatically removed
                 after 12 hours.{" "}
@@ -568,7 +567,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                 </a>
               </p>
 
-              <button className="inline-flex items-center text-sm text-neutral-400 hover:text-blue-400 transition-colors">
+              <button className="inline-flex items-center text-sm text-muted-foreground hover:text-blue-400 transition-colors">
                 <Settings className="w-4 h-4 mr-2" />
                 Edit default settings
               </button>
@@ -582,11 +581,11 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
               <div className="space-y-6">
                 {/* Post gets published */}
                 <div className="flex items-center gap-4 relative z-10">
-                  <div className="w-8 h-8 rounded-full bg-neutral-900 border-2 border-green-400 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-900 border-2 border-green-400 flex items-center justify-center">
                     <SendIcon className="w-4 h-4 text-green-400" />
                   </div>
                   <div className="flex-1">
-                    <p className="text-white font-medium">
+                    <p className="text-foreground font-medium">
                       Post gets published
                     </p>
                   </div>
@@ -601,14 +600,14 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
 
                 {/* Add a retweet */}
                 <div className="flex items-center gap-4 relative z-10">
-                  <div className="w-8 h-8 rounded-full bg-neutral-900 border-2 border-dashed border-neutral-600 flex items-center justify-center">
-                    <Plus className="w-4 h-4 text-neutral-400" />
+                  <div className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-900 border-2 border-dashed border-neutral-400 dark:border-neutral-600 flex items-center justify-center">
+                    <Plus className="w-4 h-4 text-muted-foreground" />
                   </div>
                   <div className="flex-1">
                     <button
                       ref={addButtonRef}
                       onClick={() => setShowAddRetweetMenu(!showAddRetweetMenu)}
-                      className="text-neutral-400 hover:text-white transition-colors font-medium"
+                      className="text-muted-foreground hover:text-foreground transition-colors font-medium"
                     >
                       Add a retweet
                     </button>
@@ -618,12 +617,12 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                   {showAddRetweetMenu && (
                     <div
                       ref={dropdownRef}
-                      className="absolute top-full left-12 mt-2 bg-neutral-800 border border-neutral-700 rounded-lg shadow-xl z-50 min-w-[280px]"
+                      className="absolute top-full left-12 mt-2 bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg shadow-xl z-50 min-w-[280px]"
                     >
                       <div className="py-2">
                         <button
                           onClick={() => handleAddRetweetOption("hours")}
-                          className="w-full px-4 py-3 text-left text-white hover:bg-neutral-700 transition-colors flex items-center gap-3"
+                          className="w-full px-4 py-3 text-left text-foreground hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors flex items-center gap-3"
                         >
                           <RefreshCw className="w-4 h-4 text-blue-400" />
                           Add after hours
@@ -632,7 +631,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                           onClick={() =>
                             handleAddRetweetOption("days-posting-time")
                           }
-                          className="w-full px-4 py-3 text-left text-white hover:bg-neutral-700 transition-colors flex items-center gap-3"
+                          className="w-full px-4 py-3 text-left text-foreground hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors flex items-center gap-3"
                         >
                           <RefreshCw className="w-4 h-4 text-blue-400" />
                           Add after days, at posting time
@@ -641,7 +640,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                           onClick={() =>
                             handleAddRetweetOption("days-specific-time")
                           }
-                          className="w-full px-4 py-3 text-left text-white hover:bg-neutral-700 transition-colors flex items-center gap-3"
+                          className="w-full px-4 py-3 text-left text-foreground hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors flex items-center gap-3"
                         >
                           <RefreshCw className="w-4 h-4 text-blue-400" />
                           Add after days, at a specific time
@@ -656,17 +655,17 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between p-6 border-t border-neutral-800 bg-neutral-950">
+        <div className="flex items-center justify-between p-6 py-3 border-t border-neutral-300 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-950">
           <button
             onClick={handleResetDefaults}
-            className="text-neutral-400 hover:text-white transition-colors text-sm font-medium"
+            className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium"
           >
             Reset to defaults
           </button>
           <div className="flex gap-3">
             <button
               onClick={handleCancel}
-              className="px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:text-white"
+              className="px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               Cancel
             </button>

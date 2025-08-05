@@ -82,7 +82,7 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
       case "tiktok":
         return <IconBrandTiktok className="w-3 h-3 text-white" />;
       default:
-        return <div className="w-3 h-3 bg-neutral-500 rounded-full" />;
+        return <div className="w-3 h-3 bg-muted-foreground rounded-full" />;
     }
   };
 
@@ -216,11 +216,10 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={handleCancel}>
       <DialogContent
-        className="sm:max-w-lg rounded-xl border border-neutral-800 bg-gradient-to-b from-neutral-900 to-neutral-950 shadow-2xl p-0 overflow-hidden max-h-[80vh] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
-        style={{ boxShadow: "0 8px 32px 0 rgba(0,0,0,0.35)" }}
+        className="sm:max-w-lg rounded-xl border border-neutral-200 dark:border-neutral-800 gradient-background p-0 overflow-hidden max-h-[80vh] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
       >
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-white p-4">
+          <DialogTitle className="text-xl font-semibold text-foreground p-4">
             Cross Posting
           </DialogTitle>
         </DialogHeader>
@@ -229,16 +228,16 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
           <div className="space-y-6">
             {/* Description */}
             <div className="space-y-3">
-              <h3 className="text-lg font-medium text-white">
+              <h3 className="text-lg font-medium text-foreground">
                 Multi-Platform Publishing
               </h3>
-              <p className="text-neutral-300 leading-relaxed">
+              <p className="text-muted-foreground leading-relaxed">
                 Publish your content simultaneously across multiple teams and
                 platforms to maximize your reach.
               </p>
 
-              <div className="bg-blue-900/20 border border-blue-700/30 rounded-lg p-3 mt-3">
-                <p className="text-blue-300 text-sm">
+              <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700/30 rounded-lg p-3 mt-3">
+                <p className="text-blue-800 dark:text-blue-300 text-sm">
                   <strong>Note:</strong> Only teams where you have editor
                   permissions or higher are shown. Content will be published to
                   all selected teams at the same time.
@@ -248,12 +247,12 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
 
             {/* Team Selection */}
             <div className="space-y-4">
-              <h4 className="text-white font-medium">
+              <h4 className="text-foreground font-medium">
                 Select Teams ({selectedTeams.size} selected)
               </h4>
 
               {uniqueTeams.length === 0 ? (
-                <div className="text-center py-8 text-neutral-400">
+                <div className="text-center py-8 text-muted-foreground">
                   <p className="text-sm">
                     No teams with editor permissions found.
                   </p>
@@ -280,10 +279,10 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
                             : "cursor-not-allowed opacity-50"
                         } ${
                           isSelected
-                            ? "bg-blue-900/20 border-blue-700/50"
+                            ? "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-700/50"
                             : hasContent
-                              ? "bg-neutral-900/50 border-neutral-700 hover:border-neutral-600"
-                              : "bg-neutral-900/30 border-neutral-800"
+                              ? "bg-neutral-50 dark:bg-neutral-900/50 border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600"
+                              : "bg-neutral-100 dark:bg-neutral-900/30 border-neutral-300 dark:border-neutral-800"
                         }`}
                         onClick={() => hasContent && handleTeamToggle(team.id)}
                       >
@@ -302,17 +301,17 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
                                 />
                                 {/* Provider icon overlay */}
                                 <div
-                                  className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 ${getProviderBgColor(displayAccount.provider)} rounded-full border-2 border-neutral-900 flex items-center justify-center`}
+                                  className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 ${getProviderBgColor(displayAccount.provider)} rounded-full border-2 border-background flex items-center justify-center`}
                                 >
                                   {getProviderIcon(displayAccount.provider)}
                                 </div>
                               </div>
                             )}
                             <div>
-                              <p className="text-white font-medium">
+                              <p className="text-foreground font-medium">
                                 {team.name}
                               </p>
-                              <div className="text-neutral-400 text-sm">
+                              <div className="text-muted-foreground text-sm">
                                 <p>
                                   @{displayAccount.username} • {team.role}
                                   {!isOwner && " (via owner)"}
@@ -339,8 +338,8 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
                               isSelected
                                 ? "bg-blue-500 border-blue-400"
                                 : hasContent
-                                  ? "bg-neutral-700 border-neutral-600"
-                                  : "bg-neutral-600 border-neutral-500"
+                                  ? "bg-neutral-300 dark:bg-neutral-700 border-neutral-400 dark:border-neutral-600"
+                                  : "bg-neutral-400 dark:bg-neutral-600 border-neutral-500"
                             }`}
                           >
                             <div
@@ -353,9 +352,9 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
                           {/* Tooltip for disabled state */}
                           {!hasContent && (
                             <div className="absolute right-0 top-8 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-10">
-                              <div className="bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-2 text-xs text-white whitespace-nowrap shadow-lg">
+                              <div className="bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs text-foreground whitespace-nowrap shadow-lg">
                                 No content for {displayAccount.provider}
-                                <div className="absolute -top-1 right-4 w-2 h-2 bg-neutral-800 border-l border-t border-neutral-700 transform rotate-45"></div>
+                                <div className="absolute -top-1 right-4 w-2 h-2 bg-neutral-100 dark:bg-neutral-800 border-l border-t border-neutral-300 dark:border-neutral-700 transform rotate-45"></div>
                               </div>
                             </div>
                           )}
@@ -368,16 +367,16 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
 
               {/* Preview */}
               {selectedTeams.size > 0 && (
-                <div className="bg-neutral-900/50 border border-neutral-700 rounded-lg p-4">
+                <div className="bg-neutral-50 dark:bg-neutral-900/50 border border-neutral-200 dark:border-neutral-700 rounded-lg p-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
-                      <IconCheck className="w-4 h-4 text-green-400" />
+                    <div className="w-8 h-8 rounded-full bg-green-100 dark:bg-green-500/20 flex items-center justify-center">
+                      <IconCheck className="w-4 h-4 text-green-600 dark:text-green-400" />
                     </div>
                     <div>
-                      <p className="text-white font-medium">
+                      <p className="text-foreground font-medium">
                         Publishing Preview
                       </p>
-                      <p className="text-neutral-400 text-sm">
+                      <p className="text-muted-foreground text-sm">
                         Your post will be published to {selectedTeams.size} team
                         {selectedTeams.size > 1 ? "s" : ""} simultaneously
                       </p>
@@ -390,17 +389,17 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between p-4 border-t border-neutral-800 bg-neutral-950">
+        <div className="flex items-center justify-between p-4 py-3 border-t border-neutral-300 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-950">
           <button
             onClick={handleResetDefaults}
-            className="text-neutral-400 hover:text-white transition-colors text-sm font-medium leading-none"
+            className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium leading-none"
           >
             Clear all
           </button>
           <div className="flex items-center gap-3">
             <button
               onClick={handleCancel}
-              className="px-4 py-3 text-sm font-medium text-neutral-300 transition-colors hover:text-white leading-none"
+              className="px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground leading-none"
             >
               Cancel
             </button>

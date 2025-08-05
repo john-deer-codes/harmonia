@@ -115,7 +115,9 @@ const ThreadPosition: React.FC<ThreadPositionProps> = ({
   if (totalTweets <= 1) return null;
 
   return (
-    <div className="text-gray-500 text-sm flex items-center">#{position}</div>
+    <div className="text-muted-foreground text-sm flex items-center">
+      #{position}
+    </div>
   );
 };
 
@@ -123,7 +125,7 @@ const AddTweetButton: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
   return (
     <button
       onClick={onClick}
-      className="w-6 h-6 flex items-center justify-center text-blue-500 hover:bg-blue-50 rounded-full"
+      className="p-2 flex items-center justify-center text-blue-500 hover:bg-blue-500/20 rounded-full transition-colors duration-200"
     >
       <svg
         viewBox="0 0 24 24"

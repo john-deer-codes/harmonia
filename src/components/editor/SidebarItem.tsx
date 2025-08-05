@@ -549,7 +549,7 @@ export function SidebarItem({
         {showMenu && (
           <div
             ref={menuRef}
-            className="absolute right-4 top-8 z-50 w-56 bg-card rounded-lg shadow-lg border border-border"
+            className="absolute right-4 top-8 z-50 w-56 gradient-background rounded-lg border border-neutral-200 dark:border-neutral-800"
           >
             <div className="py-1 max-h-60 overflow-y-auto">
               {!showCopyMenu ? (

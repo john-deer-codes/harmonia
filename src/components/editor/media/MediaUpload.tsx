@@ -55,8 +55,8 @@ export default function MediaUpload({
       />
       <button
         onClick={() => !disabled && fileInputRef.current?.click()}
-        className={`p-2 rounded-full ${
-          disabled ? "cursor-not-allowed" : "hover:bg-gray-800"
+        className={`p-2 rounded-full transition-colors duration-200 ${
+          disabled ? "cursor-not-allowed" : "hover:bg-muted/80"
         }`}
         disabled={disabled}
       >

@@ -87,7 +87,7 @@ const PlatformDropdown = () => {
     platforms[0];
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="gradient-background relative" ref={dropdownRef}>
       {/* Unified container combining platform button and dropdown indicator */}
       <button
         className="flex items-center bg-muted hover:bg-muted/80 rounded-lg transition-colors cursor-pointer ring-2 ring-inset ring-border focus:ring-1 focus:ring-inset focus:ring-blue-500 group"
@@ -120,7 +120,7 @@ const PlatformDropdown = () => {
 
       {/* Dropdown menu */}
       {isOpen && (
-        <div className="absolute top-full left-0 mt-1 bg-card rounded-lg p-0.5 shadow-lg border border-border z-50">
+        <div className="absolute top-full left-0 mt-1 gradient-background rounded-lg p-0.5 shadow-lg border border-border z-50">
           {platforms.map((platform) => {
             const isSelected = editorState.selectedDraftType === platform.id;
             return (

@@ -236,6 +236,24 @@ textarea {
   @apply sm:max-w-4xl rounded-xl border border-border bg-card shadow-lg;
 }
 
+.modal-gradient {
+  @apply border border-border shadow-2xl;
+  background: linear-gradient(to bottom, hsl(var(--card)), hsl(var(--muted)));
+}
+
+.dark .modal-gradient {
+  background: linear-gradient(to bottom, rgb(23, 23, 23), rgb(10, 10, 10));
+}
+
+.card-gradient-subtle {
+  @apply border border-border;
+  background: linear-gradient(to bottom, hsl(var(--card)), hsl(var(--muted)));
+}
+
+.dark .card-gradient-subtle {
+  background: linear-gradient(to bottom, rgb(23, 23, 23), rgb(15, 15, 15));
+}
+
 /* Activity item styling - theme adaptive */
 .activity-item {
   @apply flex items-start gap-3 md:gap-4 p-3 md:p-4 rounded-lg transition-colors hover:bg-accent border border-transparent hover:border-border;
@@ -277,27 +295,27 @@ textarea {
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    
+
     /* Light mode colors - clean, accessible palette */
-    --background: 0 0% 100%;              /* Pure white */
-    --foreground: 0 0% 3.9%;              /* Near black text */
-    --card: 0 0% 100%;                    /* White cards */
+    --background: 0 0% 100%; /* Pure white */
+    --foreground: 0 0% 3.9%; /* Near black text */
+    --card: 0 0% 100%; /* White cards */
     --card-foreground: 0 0% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 3.9%;
-    --primary: 221.2 83.2% 53.3%;         /* Blue-500 #3b82f6 - keeping your blue */
-    --primary-foreground: 0 0% 100%;      /* White text on blue */
-    --secondary: 210 40% 96%;             /* Light gray */
+    --primary: 221.2 83.2% 53.3%; /* Blue-500 #3b82f6 - keeping your blue */
+    --primary-foreground: 0 0% 100%; /* White text on blue */
+    --secondary: 210 40% 96%; /* Light gray */
     --secondary-foreground: 222.2 84% 4.9%;
-    --muted: 210 40% 96%;                 /* Light gray backgrounds */
+    --muted: 210 40% 96%; /* Light gray backgrounds */
     --muted-foreground: 215.4 16.3% 46.9%; /* Gray text */
-    --accent: 210 40% 96%;                /* Light hover states */
+    --accent: 210 40% 96%; /* Light hover states */
     --accent-foreground: 222.2 84% 4.9%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214.3 31.8% 91.4%;         /* Light borders */
+    --border: 214.3 31.8% 91.4%; /* Light borders */
     --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;           /* Blue focus rings */
+    --ring: 221.2 83.2% 53.3%; /* Blue focus rings */
     --radius: 0.5rem;
   }
 
@@ -308,27 +326,27 @@ textarea {
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-    
+
     /* Dark mode colors - matching your LogoutModal exactly */
-    --background: 0 0% 0%;                /* Pure black bg-black */
-    --foreground: 0 0% 100%;              /* Pure white text-white */
-    --card: 0 0% 0%;                      /* Black cards bg-black */
-    --card-foreground: 0 0% 100%;         /* White text on cards text-white */
-    --popover: 220 13% 9%;                /* neutral-900 bg-neutral-900 */
-    --popover-foreground: 0 0% 100%;      /* White text in dropdowns */
-    --primary: 214 100% 59%;              /* Blue-500 #3b82f6 (exact match) */
-    --primary-foreground: 0 0% 100%;      /* White text on blue */
-    --secondary: 220 13% 9%;              /* neutral-900 bg-neutral-900 */
-    --secondary-foreground: 0 0% 100%;    /* White text */
-    --muted: 220 13% 9%;                  /* neutral-900 backgrounds */
-    --muted-foreground: 212 4% 66%;       /* neutral-400 text-neutral-400 */
-    --accent: 220 13% 9%;                 /* neutral-900 hover:bg-neutral-900 */
-    --accent-foreground: 0 0% 100%;       /* White text on hover */
+    --background: 0 0% 0%; /* Pure black bg-black */
+    --foreground: 0 0% 100%; /* Pure white text-white */
+    --card: 0 0% 0%; /* Black cards bg-black */
+    --card-foreground: 0 0% 100%; /* White text on cards text-white */
+    --popover: 220 13% 9%; /* neutral-900 bg-neutral-900 */
+    --popover-foreground: 0 0% 100%; /* White text in dropdowns */
+    --primary: 214 100% 59%; /* Blue-500 #3b82f6 (exact match) */
+    --primary-foreground: 0 0% 100%; /* White text on blue */
+    --secondary: 220 13% 9%; /* neutral-900 bg-neutral-900 */
+    --secondary-foreground: 0 0% 100%; /* White text */
+    --muted: 220 13% 9%; /* neutral-900 backgrounds */
+    --muted-foreground: 212 4% 66%; /* neutral-400 text-neutral-400 */
+    --accent: 220 13% 9%; /* neutral-900 hover:bg-neutral-900 */
+    --accent-foreground: 0 0% 100%; /* White text on hover */
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 9% 15%;                 /* neutral-800 border-neutral-800 */
-    --input: 220 9% 15%;                  /* neutral-800 */
-    --ring: 214 100% 59%;                 /* Blue-500 focus rings */
+    --border: 220 9% 15%; /* neutral-800 border-neutral-800 */
+    --input: 220 9% 15%; /* neutral-800 */
+    --ring: 214 100% 59%; /* Blue-500 focus rings */
   }
 }
 
@@ -355,4 +373,20 @@ textarea {
 }
 .notification-content-html a:focus {
   @apply outline-2 outline-primary outline-offset-2;
+}
+
+/* Modal/dropdown gradient background - light mode (default) */
+.gradient-background {
+  background: linear-gradient(
+    to bottom,
+    rgb(250, 250, 250),
+    rgb(245, 245, 245)
+  );
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+}
+
+/* Modal/dropdown gradient background - dark mode */
+.dark .gradient-background {
+  background: linear-gradient(to bottom, rgb(23, 23, 23), rgb(10, 10, 10));
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
 }

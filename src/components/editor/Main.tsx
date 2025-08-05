@@ -2153,8 +2153,8 @@ const PlayGround = forwardRef<
   const getTeamAwareAvatar = () => {
     if (isUserAccountDetailsLoading) {
       return (
-        <div className="w-12 h-12 rounded-full bg-gray-800 flex items-center justify-center animate-pulse">
-          <div className="w-6 h-6 bg-gray-600 rounded-full" />
+        <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center animate-pulse">
+          <div className="w-6 h-6 bg-muted-foreground/30 rounded-full" />
         </div>
       );
     }
@@ -2270,8 +2270,8 @@ const PlayGround = forwardRef<
   }) => (
     <button
       className={cn(
-        "flex items-center gap-2 w-full px-4 py-2 hover:bg-gray-800 text-left text-sm transition-colors",
-        danger ? "text-red-400 hover:bg-red-900/30" : ""
+        "flex items-center gap-2 w-full px-4 py-2 hover:bg-muted text-left text-sm transition-colors",
+        danger ? "text-red-500 hover:bg-red-500/10" : ""
       )}
       onClick={onClick}
       tabIndex={0}
@@ -2340,7 +2340,7 @@ const PlayGround = forwardRef<
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-gray-400">Loading...</div>
+        <div className="text-muted-foreground">Loading...</div>
       </div>
     );
   }
@@ -2481,13 +2481,13 @@ const PlayGround = forwardRef<
               <TooltipTrigger asChild>
                 <button
                   onClick={syncFromCurrentTeamPlatformToCurrent}
-                  className="p-2 hover:bg-gray-800 rounded-full transition-colors duration-200"
+                  className="p-2 hover:bg-muted rounded-full transition-colors duration-200"
                   aria-label={`Sync from ${getCurrentTeamProvider()} to ${currentPlatform}`}
                   type="button"
                 >
                   <RefreshCw
                     size={20}
-                    className="text-gray-400 hover:text-blue-500 transition-colors duration-200"
+                    className="text-muted-foreground hover:text-blue-500 transition-colors duration-200"
                   />
                 </button>
               </TooltipTrigger>
@@ -2503,12 +2503,12 @@ const PlayGround = forwardRef<
                 onClick={() => {
                   hideEditor();
                 }}
-                className="p-2 hover:bg-gray-800 rounded-full transition-colors duration-200"
+                className="p-2 hover:bg-muted rounded-full transition-colors duration-200"
                 aria-label="Close editor"
               >
                 <X
                   size={20}
-                  className="text-gray-400 hover:text-red-500 transition-colors duration-200"
+                  className="text-muted-foreground hover:text-red-500 transition-colors duration-200"
                 />
               </button>
             </TooltipTrigger>
@@ -2518,7 +2518,7 @@ const PlayGround = forwardRef<
       </div>
 
       {/* Post Content */}
-      <div className="bg-card rounded-xl border border-border py-4 pr-2">
+      <div className="gradient-background rounded-xl border border-border py-4 pr-2">
         {postsWithUniqueIds.map((post, index) => (
           <div
             key={post.id}
@@ -2868,9 +2868,10 @@ const PlayGround = forwardRef<
                           type: "ai", // distinguish menu type
                         });
                       }}
+                      className="p-2 hover:bg-muted/80 rounded-full text-purple-400 hover:text-purple-500 transition-colors duration-200"
                       type="button"
                     >
-                      <Sparkles className="w-4 h-4 text-purple-400" />
+                      <Sparkles className="w-4 h-4" />
                     </button>
                     {/* 3-dot menu button MOVED TO END OF ROW */}
                     {(posts.length > 1 || index === 0) &&
@@ -2889,7 +2890,7 @@ const PlayGround = forwardRef<
                               type: "post", // distinguish menu type
                             });
                           }}
-                          className="p-1.5 sm:p-2 hover:bg-muted rounded-full text-muted-foreground hover:text-foreground"
+                          className="p-2 hover:bg-muted/80 rounded-full text-muted-foreground hover:text-foreground"
                           aria-label="Show post options"
                           type="button"
                         >

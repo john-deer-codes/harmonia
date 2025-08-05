@@ -698,7 +698,7 @@ const LinkedInInputBox = forwardRef<HTMLTextAreaElement, LinkedInInputBoxProps>(
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
             placeholder={placeholder}
-            className={`w-full bg-transparent border-none resize-none focus:ring-0 focus:outline-none text-transparent caret-white ${className}`}
+            className={`w-full bg-transparent border-none resize-none focus:ring-0 focus:outline-none text-transparent caret-black dark:caret-white ${className}`}
             readOnly={readOnly}
             spellCheck={false}
             maxLength={maxLength}
@@ -801,7 +801,9 @@ const LinkedInInputBox = forwardRef<HTMLTextAreaElement, LinkedInInputBoxProps>(
                   onClick={() => handleEmojiClick(emoji)}
                 >
                   <span className="text-lg">{emoji.emoji}</span>
-                  <span className="text-sm text-foreground">:{emoji.name}:</span>
+                  <span className="text-sm text-foreground">
+                    :{emoji.name}:
+                  </span>
                 </li>
               ))}
             </ul>

@@ -327,7 +327,7 @@ export default function PublishConfirmationModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-background border border-border text-white max-w-lg">
+      <DialogContent className="modal-gradient text-foreground max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold">
             Ready to Publish?
@@ -339,7 +339,7 @@ export default function PublishConfirmationModal({
 
         <div className="px-1 flex-1 overflow-y-auto">
           {/* Content Preview */}
-          <div className="bg-card border border-border rounded-lg p-4 mb-6">
+          <div className="card-gradient-subtle rounded-lg p-4 mb-6">
             <div className="flex flex-row gap-4 overflow-x-auto pb-2 hide-scrollbar">
               {getPlatformsWithContent().map(({ platform, posts }) => {
                 const totalCharacters = posts.reduce(
@@ -355,7 +355,7 @@ export default function PublishConfirmationModal({
                 return (
                   <div
                     key={platform}
-                    className="min-w-[260px] max-w-xs bg-background border border-border rounded-lg p-4 flex-shrink-0"
+                    className="min-w-[260px] max-w-xs card-gradient-subtle rounded-lg p-4 flex-shrink-0"
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span
@@ -385,7 +385,7 @@ export default function PublishConfirmationModal({
                       </div>
                       {totalMedia > 0 && (
                         <div className="flex items-center gap-1">
-                          <span className="w-3 h-3 bg-neutral-600 rounded-sm"></span>
+                          <span className="w-3 h-3 bg-muted-foreground rounded-sm"></span>
                           <span>
                             {totalMedia} media file{totalMedia > 1 ? "s" : ""}
                           </span>
@@ -412,12 +412,12 @@ export default function PublishConfirmationModal({
           </div>
 
           {/* Advanced Settings - Collapsible */}
-          <div className="space-y-4 mb-4">
+          <div className="space-y-4 mb-1">
             <button
               onClick={() => setAdvancedExpanded(!advancedExpanded)}
               className="flex items-center justify-between w-full text-left group"
             >
-              <label className="flex items-center text-sm font-medium text-white group-hover:text-blue-400 transition-colors">
+              <label className="flex items-center text-sm font-medium text-foreground group-hover:text-blue-400 transition-colors">
                 <Settings className="w-4 h-4 mr-2" />
                 Advanced settings
               </label>
@@ -432,7 +432,7 @@ export default function PublishConfirmationModal({
 
             {advancedExpanded && (
               <div className="space-y-4 transition-all duration-200 ease-in-out">
-                <div className="max-h-80 overflow-y-auto rounded-lg border border-border bg-card/30">
+                <div className="max-h-80 overflow-y-auto rounded-lg card-gradient-subtle">
                   <div className="p-6 space-y-6">
                     {/* Staggered Posting */}
                     <div className="space-y-3">
@@ -456,7 +456,7 @@ export default function PublishConfirmationModal({
                                   ? "bg-muted border-border cursor-not-allowed opacity-50"
                                   : staggeredPosting
                                     ? "bg-blue-500 border-blue-400 cursor-pointer"
-                                    : "bg-muted border-border cursor-pointer"
+                                    : "bg-secondary border-border cursor-pointer"
                               }`}
                               onClick={() => {
                                 if (isStaggeredPostingDisabled) return;
@@ -478,7 +478,7 @@ export default function PublishConfirmationModal({
                             className={`text-sm font-medium transition-colors ${
                               isStaggeredPostingDisabled
                                 ? "text-muted-foreground cursor-not-allowed"
-                                : "text-white cursor-pointer"
+                                : "text-foreground cursor-pointer"
                             }`}
                           >
                             Staggered Posting
@@ -490,7 +490,7 @@ export default function PublishConfirmationModal({
                                 setShowStaggeredPostingModal(true);
                               }}
                             >
-                              <Edit3 className="w-3 h-3 text-muted-foreground hover:text-white" />
+                              <Edit3 className="w-3 h-3 text-muted-foreground hover:text-foreground" />
                             </button>
                           )}
                         </div>
@@ -546,7 +546,7 @@ export default function PublishConfirmationModal({
                               className={`w-11 h-6 rounded-full shadow-inner transition-colors duration-200 ease-in-out cursor-pointer border ${
                                 crossPosting
                                   ? "bg-blue-500 border-blue-400"
-                                  : "bg-muted border-border"
+                                  : "bg-secondary border-border"
                               }`}
                               onClick={() =>
                                 handleCrossPostingToggle(!crossPosting)
@@ -563,7 +563,7 @@ export default function PublishConfirmationModal({
                           </div>
                           <label
                             htmlFor="cross-posting"
-                            className="text-sm font-medium text-white cursor-pointer"
+                            className="text-sm font-medium text-foreground cursor-pointer"
                           >
                             Cross Posting
                           </label>
@@ -574,7 +574,7 @@ export default function PublishConfirmationModal({
                                 setShowCrossPostingModal(true);
                               }}
                             >
-                              <Edit3 className="w-3 h-3 text-muted-foreground hover:text-white" />
+                              <Edit3 className="w-3 h-3 text-muted-foreground hover:text-foreground" />
                             </button>
                           )}
                         </div>
@@ -604,7 +604,7 @@ export default function PublishConfirmationModal({
                                 className={`w-9 h-5 rounded-full shadow-inner transition-colors duration-200 ease-in-out cursor-pointer border ${
                                   autoRT
                                     ? "bg-blue-500 border-blue-400"
-                                    : "bg-muted border-border"
+                                    : "bg-secondary border-border"
                                 }`}
                                 onClick={() => handleAutoRTToggle(!autoRT)}
                               >
@@ -617,7 +617,7 @@ export default function PublishConfirmationModal({
                             </div>
                             <label
                               htmlFor="auto-rt"
-                              className="text-xs font-medium text-white cursor-pointer"
+                              className="text-xs font-medium text-foreground cursor-pointer"
                             >
                               Auto-RT
                             </label>
@@ -626,7 +626,7 @@ export default function PublishConfirmationModal({
                                 className="inline-flex items-center justify-center w-5 h-5 rounded bg-muted hover:bg-muted transition-colors"
                                 onClick={() => setShowAutoRTModal(true)}
                               >
-                                <Edit3 className="w-3 h-3 text-muted-foreground hover:text-white" />
+                                <Edit3 className="w-3 h-3 text-muted-foreground hover:text-foreground" />
                               </button>
                             )}
                           </div>
@@ -646,7 +646,7 @@ export default function PublishConfirmationModal({
                                 checked={false}
                                 disabled
                               />
-                              <div className="w-9 h-5 bg-muted border border-border rounded-full shadow-inner cursor-not-allowed">
+                              <div className="w-9 h-5 bg-secondary border border-border rounded-full shadow-inner cursor-not-allowed">
                                 <div className="w-3 h-3 bg-white rounded-full shadow-md transform translate-x-1 translate-y-1"></div>
                               </div>
                             </div>
@@ -673,7 +673,7 @@ export default function PublishConfirmationModal({
                                 checked={false}
                                 disabled
                               />
-                              <div className="w-9 h-5 bg-muted border border-border rounded-full shadow-inner cursor-not-allowed">
+                              <div className="w-9 h-5 bg-secondary border border-border rounded-full shadow-inner cursor-not-allowed">
                                 <div className="w-3 h-3 bg-white rounded-full shadow-md transform translate-x-1 translate-y-1"></div>
                               </div>
                             </div>
@@ -760,11 +760,11 @@ export default function PublishConfirmationModal({
           onDraftUpdate={handleDraftUpdate}
         />
 
-        <DialogFooter className="bg-background px-1 rounded-b-lg">
+        <DialogFooter className="px-1 rounded-b-lg">
           <div className="flex justify-between items-center w-full">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-muted-foreground hover:text-white transition-colors"
+              className="px-4 py-2 text-muted-foreground hover:text-foreground transition-colors"
             >
               Cancel
             </button>
