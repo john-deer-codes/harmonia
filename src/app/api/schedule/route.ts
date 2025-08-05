@@ -1,17 +1,14 @@
 // app/api/schedule/route.ts
 import { getCurrentUser } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
-import { prismaDb } from "@/lib/db/prisma_service";
 
-import { SocialAccountTeamService } from "@/lib/db/services/social-team-service";
-import { StaggeredPostService } from "@/lib/db/services/staggered_posts_service";
-import { Content, TeamRole } from "@/types/drafts";
+import { Content, SelectedTeam } from "@/types/drafts";
 import { contentService } from "@/lib/db/services";
+
 import {
-  scheduledPostsService,
-  masterSchedulingService,
-} from "@/lib/db/services";
-import { DraftStatus } from "@prisma/client";
+  getTeamPermissions,
+  validateTeamPermissions,
+} from "@/lib/team-permissions";
 
 // POST - Schedule draft
 export async function POST(request: NextRequest) {
@@ -84,63 +81,41 @@ export async function POST(request: NextRequest) {
       0
     );
 
-    // 3. Team-based scheduling: Validate permissions using helper service
-    // Collect all team IDs to check: main teamId + cross-posting teams
-    let allTeamIds: string[] = [];
-    if (teamId) allTeamIds.push(teamId);
+    // 3. Extract selected teams/platforms from content metadata for cross-posting validation
+    const selectedTeams: SelectedTeam[] =
+      requestBody?.metadata?.crossPostingSettings?.selectedTeams || [];
 
-    // TODO: Implement cross-posting don't delete
-    // if (
-    //   metadata?.crossPostingSettings?.enabled &&
-    //   Array.isArray(metadata.crossPostingSettings.selectedTeams)
-    // ) {
-    //   allTeamIds = Array.from(
-    //     new Set([...allTeamIds, ...metadata.crossPostingSettings.selectedTeams])
-    //   );
-    // }
+    if (!selectedTeams.length) {
+      return NextResponse.json(
+        { error: "No selected teams/platforms for scheduling." },
+        { status: 400 }
+      );
+    }
 
-    // Check permissions for all teams
-    const permissionResults = await Promise.all(
-      allTeamIds.map(async (tid) => {
-        if (!tid) return false;
-        return SocialAccountTeamService.userHasTeamPermission(
-          user.user.id,
-          tid,
-          TeamRole.editor
-        );
-      })
+    // 3.5. Pre-check permissions for all selected teams/platforms (fail-fast, atomic)
+    const { nonOwnedTeams, membershipMap } = await getTeamPermissions(
+      user.user.id,
+      selectedTeams,
+      requestBody.socialAccountId
     );
 
-    // Find teams where permission is missing
-    const teamsWithoutPermission = allTeamIds.filter(
-      (tid, idx) => !permissionResults[idx]
+    // Check permissions for non-owned teams
+    const permissionCheck = validateTeamPermissions(
+      nonOwnedTeams,
+      membershipMap
     );
-    if (teamsWithoutPermission.length > 0) {
+    if (!permissionCheck.isValid) {
       return NextResponse.json(
         {
-          error: `You don't have permission to schedule content for the following team(s): ${teamsWithoutPermission.join(", ")}`,
+          error: `No permission to schedule content for team ${permissionCheck.errorTeamId}`,
+          teamId: permissionCheck.errorTeamId,
+          success: false,
         },
         { status: 403 }
       );
     }
 
-    // 4. Log the scheduled content for analytics
-    try {
-      let schedulingInfo = "";
-      if (metadata?.staggerSettings?.enabled && totalPostsCount > 1) {
-        schedulingInfo = ` with staggered posting (${totalPostsCount} posts)`;
-      } else if (metadata?.staggerSettings?.enabled && totalPostsCount === 1) {
-        schedulingInfo = ` (staggered posting enabled but only 1 post)`;
-      }
-
-      console.log(
-        `Successfully scheduled Twitter content for ${scheduledDate.toISOString()}${schedulingInfo}`
-      );
-    } catch (logError) {
-      console.error("Error logging scheduled content:", logError);
-    }
-
-    // 5. Save the draft (exclude mediaContent)
+    // 4. Save the draft (exclude mediaContent)
     const { mediaContent: _, ...contentWithoutMediaContent } = requestBody;
     const draft = await contentService.saveContent(contentWithoutMediaContent);
 

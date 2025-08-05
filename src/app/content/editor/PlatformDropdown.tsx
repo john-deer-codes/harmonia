@@ -86,8 +86,6 @@ const PlatformDropdown = () => {
     platforms.find((p) => p.id === defaultPlatform) ||
     platforms[0];
 
-  console.log("🔍 PlatformDropdown - selectedPlatform:", selectedPlatform);
-
   return (
     <div className="relative" ref={dropdownRef}>
       {/* Unified container combining platform button and dropdown indicator */}

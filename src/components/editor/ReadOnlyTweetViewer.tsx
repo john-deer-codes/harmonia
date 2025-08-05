@@ -31,7 +31,7 @@ export default function ReadOnlyTweetViewer({
   const isThread = posts.length > 1;
 
   return (
-    <div className="bg-card rounded-lg">
+    <div className="bg-card rounded-lg border border-border">
       {posts.map((post, index) => (
         <div key={post.id} className="relative p-2 sm:p-4">
           {/* Thread line - only show if more than one post */}

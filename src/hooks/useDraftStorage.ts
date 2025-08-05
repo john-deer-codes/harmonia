@@ -175,7 +175,7 @@ export function useDraftStorage(): UseDraftStorageReturn {
   // Reload data when team filter changes
   useEffect(() => {
     if (currentUserId) {
-      console.log("🔍 Team filter changed, reloading data:", teamFilter);
+      // console.log("🔍 Team filter changed, reloading data:", teamFilter);
       loadData();
     }
   }, [teamFilter, loadData, currentUserId]);

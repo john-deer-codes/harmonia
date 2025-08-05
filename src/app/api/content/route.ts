@@ -238,7 +238,7 @@ export async function POST(req: NextRequest) {
       metadata,
     } = body;
 
-    console.dir(body, { depth: null });
+    // console.dir(body, { depth: null });
 
     // Validate required fields
     if (

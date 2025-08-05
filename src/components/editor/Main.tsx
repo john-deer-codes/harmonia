@@ -2459,7 +2459,7 @@ const PlayGround = forwardRef<
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto">
+    <div className="w-full max-w-[600px] mx-auto">
       {/* Header Controls */}
       <div className="flex sm:flex-row md:justify-end justify-between items-center mb-4 gap-2 sm:gap-0">
         {/* Mobile sync status */}
@@ -2518,7 +2518,7 @@ const PlayGround = forwardRef<
       </div>
 
       {/* Post Content */}
-      <div className="bg-card rounded-lg">
+      <div className="bg-card rounded-xl border border-border py-4 pr-2">
         {postsWithUniqueIds.map((post, index) => (
           <div
             key={post.id}

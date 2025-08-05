@@ -1128,7 +1128,9 @@ function TwitterEditorContent() {
                         size={16}
                         className={cn(
                           "md:block hidden sm:w-[18px] sm:h-[18px]",
-                          isCommentsVisible ? "text-blue-500" : "text-foreground"
+                          isCommentsVisible
+                            ? "text-blue-500"
+                            : "text-foreground"
                         )}
                       />
                     </button>
@@ -1171,7 +1173,9 @@ function TwitterEditorContent() {
                         size={16}
                         className={cn(
                           "md:block hidden  sm:w-[18px] sm:h-[18px]",
-                          isMetadataTabVisible ? "text-blue-500" : "text-foreground"
+                          isMetadataTabVisible
+                            ? "text-blue-500"
+                            : "text-foreground"
                         )}
                       />
                     </button>
@@ -1183,7 +1187,7 @@ function TwitterEditorContent() {
 
             {/* Scrollable content area */}
             <div className="flex-1 overflow-y-auto">
-              <div className="max-w-4xl mx-auto pt-20 p-4 pb-40">
+              <div className="max-w-[600px] mx-auto pt-20 p-4 pb-40">
                 {/* Pass draftType from editorState to PlayGround */}
                 <PlayGround
                   draftId={editorState.selectedDraftId}

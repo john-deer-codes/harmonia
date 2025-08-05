@@ -9,8 +9,6 @@ import {
   contentToScheduledThread,
   publishThread,
 } from "@/lib/publisher/twitter";
-import { prismaDb } from "@/lib/db/prisma_service";
-import { ContentProvider } from "@/types/drafts";
 import { TokenData } from "@/lib/db/schema";
 import {
   logTwitterPublish,
@@ -19,6 +17,7 @@ import {
   logPublishingError,
 } from "@/lib/publishing-utils";
 import { staggeredPostService, StaggeredPostService } from "@/lib/db/services/staggered_posts_service";
+import { getTeamPermissions, validateTeamPermissions } from "@/lib/team-permissions";
 
 // --- Helper Functions ---
 function getUserTokens(
@@ -126,105 +125,20 @@ export async function POST(request: NextRequest) {
     }
 
     // 3.5. Pre-check permissions for all selected teams/platforms (fail-fast, atomic)
-    const userSocialAccounts = await prismaDb.social_accounts.findMany({
-      where: { userId: user.user.id, isActive: true },
-      include: {
-        owned_teams: {
-          select: {
-            id: true,
-            owner: {
-              select: {
-                accessToken: true,
-                refreshToken: true,
-                expiresAt: true,
-                userId: true,
-                metadata: true,
-                providerUserId: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    // Get all teams that the user's social accounts own
-    const ownedTeamIds = new Set(
-      userSocialAccounts.flatMap((sa: { owned_teams: { id: string }[] }) =>
-        sa.owned_teams.map((team) => team.id)
-      )
-    );
-
-    // Split selectedTeams into owned and non-owned
-    const ownedTeams: SelectedTeam[] = [];
-    const nonOwnedTeams: SelectedTeam[] = [];
-    for (const team of selectedTeams) {
-      if (ownedTeamIds.has(team.id)) {
-        ownedTeams.push(team);
-      } else {
-        nonOwnedTeams.push(team);
-      }
-    }
-
-    // Batch fetch memberships for non-owned teams
-    let membershipMap = new Map();
-    if (nonOwnedTeams.length > 0) {
-      const nonOwnedTeamIds = nonOwnedTeams.map((team) => team.id);
-      const memberships = await prismaDb.team_members.findMany({
-        where: {
-          teamId: { in: nonOwnedTeamIds },
-          socialAccountId: content.socialAccountId,
-        },
-        include: {
-          team: {
-            select: {
-              id: true,
-              owner: {
-                select: {
-                  accessToken: true,
-                  refreshToken: true,
-                  expiresAt: true,
-                  userId: true,
-                  metadata: true,
-                  providerUserId: true,
-                },
-              },
-            },
-          },
-        },
-      });
-      for (const m of memberships) {
-        membershipMap.set(m.teamId, m);
-      }
-    }
+    const { ownedTeams, nonOwnedTeams, membershipMap, userSocialAccounts } = 
+      await getTeamPermissions(user.user.id, selectedTeams, content.socialAccountId);
 
     // Check permissions for non-owned teams
-    const roleHierarchy: { [key: string]: number } = {
-      owner: 7,
-      manager: 6,
-      admin: 5,
-      editor: 4,
-      reviewer: 3,
-      creator: 2,
-      viewer: 1,
-    };
-    for (const team of nonOwnedTeams) {
-      const membership = membershipMap.get(team.id);
-      if (
-        !membership ||
-        !(
-          roleHierarchy[membership.role] >= roleHierarchy.creator ||
-          membership.canPublishDirectly
-        )
-      ) {
-        return NextResponse.json(
-          {
-            error: `No permission to publish to team ${team.id}`,
-            teamId: team.id,
-            success: false,
-          },
-          { status: 403 }
-        );
-      }
+    const permissionCheck = validateTeamPermissions(nonOwnedTeams, membershipMap);
+    if (!permissionCheck.isValid) {
+      return NextResponse.json(
+        {
+          error: `No permission to publish to team ${permissionCheck.errorTeamId}`,
+          teamId: permissionCheck.errorTeamId,
+          success: false,
+        },
+        { status: 403 }
+      );
     }
 
     // 4. For each selected team/platform, run the correct publish logic in parallel

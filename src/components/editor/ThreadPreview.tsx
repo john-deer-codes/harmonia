@@ -47,7 +47,7 @@ export default function ThreadPreview({
 
   return (
     <div
-      className="bg-card rounded-lg overflow-hidden"
+      className="bg-card rounded-lg overflow-hidden border border-border"
       style={{
         width: isMobileView ? 375 : 600,
         margin: "0 auto",
