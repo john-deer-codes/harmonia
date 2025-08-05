@@ -11,7 +11,6 @@ import {
   GetObjectCommand,
   DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const existsAsync = promisify(exists);
 
@@ -109,8 +108,8 @@ export interface StorageProvider {
     mimeType: string,
     fileName?: string
   ): Promise<StorageResult>;
-  getFile(userId: string, fileId: string): Promise<Buffer | string>;
-  getFiles(userId: string, fileIds: string[]): Promise<(Buffer | string)[]>;
+  getFile(userId: string, fileId: string): Promise<Buffer>;
+  getFiles(userId: string, fileIds: string[]): Promise<Buffer[]>;
   deleteFile(userId: string, fileId: string): Promise<void>;
 }
 
@@ -368,7 +367,7 @@ export class S3Storage implements StorageProvider {
     }
   }
 
-  async getFile(userId: string, fileId: string): Promise<string> {
+  async getFile(userId: string, fileId: string): Promise<Buffer> {
     try {
       const key = this.getKey(userId, fileId);
       const command = new GetObjectCommand({
@@ -376,9 +375,36 @@ export class S3Storage implements StorageProvider {
         Key: key,
       });
 
-      // Return a signed URL instead of the actual file
-      return await getSignedUrl(this.client, command, { expiresIn: 3600 });
+      const response = await this.client.send(command);
+      
+      if (!response.Body) {
+        throw new FileStorageError("File not found", "FILE_NOT_FOUND");
+      }
+
+      // Convert the stream to a buffer
+      const chunks: Uint8Array[] = [];
+      const reader = response.Body.transformToWebStream().getReader();
+      
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+      }
+      
+      const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+      const buffer = new Uint8Array(totalLength);
+      let offset = 0;
+      
+      for (const chunk of chunks) {
+        buffer.set(chunk, offset);
+        offset += chunk.length;
+      }
+      
+      return Buffer.from(buffer);
     } catch (error) {
+      if (error instanceof FileStorageError) {
+        throw error;
+      }
       throw new FileStorageError(
         `Failed to retrieve file: ${(error as Error).message}`,
         "FILE_RETRIEVE_ERROR"
@@ -386,22 +412,18 @@ export class S3Storage implements StorageProvider {
     }
   }
 
-  async getFiles(userId: string, fileIds: string[]): Promise<string[]> {
+  async getFiles(userId: string, fileIds: string[]): Promise<Buffer[]> {
     try {
       // Fetch all files in parallel
       const filePromises = fileIds.map(async (fileId) => {
-        const key = this.getKey(userId, fileId);
-        const command = new GetObjectCommand({
-          Bucket: this.config.bucket,
-          Key: key,
-        });
-
-        // Return a signed URL instead of the actual file
-        return await getSignedUrl(this.client, command, { expiresIn: 3600 });
+        return await this.getFile(userId, fileId);
       });
 
       return await Promise.all(filePromises);
     } catch (error) {
+      if (error instanceof FileStorageError) {
+        throw error;
+      }
       throw new FileStorageError(
         `Failed to retrieve files: ${(error as Error).message}`,
         "FILE_RETRIEVE_ERROR"

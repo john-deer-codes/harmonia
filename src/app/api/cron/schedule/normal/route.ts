@@ -85,8 +85,10 @@ export async function POST(request: NextRequest) {
             mediaContent[media.id] = media.content;
           });
           console.log("Media content: ");
-          console.dir(Object.keys(mediaContents), { depth: null });
+          console.dir(mediaContents, { depth: null });
         }
+
+        // return;
 
         // Convert draft to Content format
         const content: Content = {
