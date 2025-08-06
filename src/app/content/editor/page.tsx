@@ -33,6 +33,7 @@ import {
   Clock,
   Send,
   ChevronLeft,
+  Bot,
 } from "lucide-react";
 import { useUserAccount } from "@/components/editor/context/account";
 import { useEditor } from "@/components/editor/context/Editor";
@@ -40,6 +41,7 @@ import LoadingState from "@/components/editor/LoadingState";
 import PlayGround from "@/components/editor/Main";
 import MetadataTab from "@/components/editor/MetadataTab";
 import CommentsTab from "@/components/editor/CommentsTab";
+import AIChatTab from "@/components/editor/AIChatTab";
 import ActionsMenu from "@/components/editor/PowerTab";
 import WelcomeScreen from "./WelcomeScreen";
 import EditorSidebar from "@/components/editor/EditorSideBar";
@@ -145,6 +147,41 @@ function TwitterEditorContent() {
 
   const { syncStatus, triggerSync, forceSyncItem } = useDraftStorage();
   const [showShareModal, setShowShareModal] = useState(false);
+  const [isAIChatVisible, setIsAIChatVisible] = useState(false);
+
+  // Wrapper functions to ensure only one panel is visible at a time
+  const handleToggleAIChat = () => {
+    const willBeVisible = !isAIChatVisible;
+    setIsAIChatVisible(willBeVisible);
+
+    // Close other panels if this one is being opened
+    if (willBeVisible) {
+      if (isMetadataTabVisible) toggleMetadataTab();
+      if (isCommentsVisible) toggleComments();
+    }
+  };
+
+  const handleToggleMetadata = () => {
+    const willBeVisible = !isMetadataTabVisible;
+    toggleMetadataTab();
+
+    // Close other panels if this one is being opened
+    if (willBeVisible) {
+      if (isAIChatVisible) setIsAIChatVisible(false);
+      if (isCommentsVisible) toggleComments();
+    }
+  };
+
+  const handleToggleComments = () => {
+    const willBeVisible = !isCommentsVisible;
+    toggleComments();
+
+    // Close other panels if this one is being opened
+    if (willBeVisible) {
+      if (isAIChatVisible) setIsAIChatVisible(false);
+      if (isMetadataTabVisible) toggleMetadataTab();
+    }
+  };
 
   // Character counting and modal state for Twitter connection
   const [totalCharacterCount, setTotalCharacterCount] = useState(0);
@@ -984,11 +1021,10 @@ function TwitterEditorContent() {
         className={`
         flex-1 transition-all duration-300 ease-in-out relative
         ${
-          editorState.isVisible && isMetadataTabVisible && isCommentsVisible
-            ? "lg:mr-[640px] md:mr-80" // Both panels on lg+, one panel on md
-            : editorState.isVisible &&
-                (isMetadataTabVisible || isCommentsVisible)
-              ? "md:mr-80" // One panel: 320px
+          editorState.isVisible && isAIChatVisible
+            ? "md:mr-96" // AI chat panel: 384px
+            : editorState.isVisible && (isMetadataTabVisible || isCommentsVisible)
+              ? "md:mr-80" // Metadata/Comments panels: 320px
               : "w-full" // No panels
         }
       `}
@@ -1010,7 +1046,7 @@ function TwitterEditorContent() {
               <h1 className="text-lg font-medium">Compose Tweet</h1>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={toggleComments}
+                  onClick={handleToggleComments}
                   className={cn(
                     "p-1 transition-transform duration-200",
                     isCommentsVisible && "text-blue-500"
@@ -1025,7 +1061,7 @@ function TwitterEditorContent() {
                   />
                 </button>
                 <button
-                  onClick={toggleMetadataTab}
+                  onClick={handleToggleMetadata}
                   className={cn(
                     "p-1 transition-transform duration-200",
                     isMetadataTabVisible && "text-blue-500"
@@ -1156,7 +1192,7 @@ function TwitterEditorContent() {
                         "transition-all duration-200 p-1.5 sm:p-2 hover:bg-muted rounded-full",
                         isCommentsVisible && "text-blue-500"
                       )}
-                      onClick={toggleComments}
+                      onClick={handleToggleComments}
                       aria-label="Toggle comments"
                     >
                       <MessageCircle
@@ -1201,7 +1237,7 @@ function TwitterEditorContent() {
                         "transition-all duration-200 p-1.5 sm:p-2 hover:bg-muted rounded-full",
                         isMetadataTabVisible && "text-blue-500"
                       )}
-                      onClick={toggleMetadataTab}
+                      onClick={handleToggleMetadata}
                       aria-label="Show metadata"
                     >
                       <Info
@@ -1216,6 +1252,28 @@ function TwitterEditorContent() {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent>Show metadata</TooltipContent>
+                </Tooltip>{" "}
+                {/*  */}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      className={cn(
+                        "transition-all duration-200 p-1.5 sm:p-2 hover:bg-muted rounded-full",
+                        isAIChatVisible && "text-blue-500"
+                      )}
+                      onClick={handleToggleAIChat}
+                      aria-label="AI Chat"
+                    >
+                      <Bot
+                        size={16}
+                        className={cn(
+                          "md:block hidden sm:w-[18px] sm:h-[18px]",
+                          isAIChatVisible ? "text-blue-500" : "text-foreground"
+                        )}
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>AI Chat</TooltipContent>
                 </Tooltip>{" "}
               </div>
             </div>
@@ -1266,31 +1324,15 @@ function TwitterEditorContent() {
       {/* Desktop Comments Panel */}
       <div
         className={`
-          hidden lg:block fixed top-0 w-80 h-screen border-l bg-background border-border 
-          transition-all duration-300 ease-in-out z-40
-          ${
-            isCommentsVisible && editorState.selectedDraftId
-              ? isMetadataTabVisible
-                ? "right-80" // Position to the left of metadata panel
-                : "right-0" // Normal right position when only comments visible
-              : "-right-80" // Hidden off-screen
-          }
-        `}
-      >
-        <CommentsTab />
-      </div>
-
-      {/* Medium Screen Comments Panel (md to lg) */}
-      <div
-        className={`
-          hidden md:block lg:hidden fixed top-0 w-80 h-screen border-l bg-background border-border 
-          transition-all duration-300 ease-in-out z-40
+          hidden md:block fixed top-0 right-0 w-80 h-screen border-l bg-background border-border 
+          transition-transform duration-300 ease-in-out z-40
           ${
             isCommentsVisible &&
             editorState.selectedDraftId &&
-            !isMetadataTabVisible
-              ? "right-0" // Show comments only if metadata is not visible
-              : "-right-80" // Hidden
+            !isMetadataTabVisible &&
+            !isAIChatVisible
+              ? "translate-x-0"
+              : "translate-x-full"
           }
         `}
       >
@@ -1298,28 +1340,18 @@ function TwitterEditorContent() {
       </div>
 
       {/* Metadata Panel */}
-      {/* Desktop Metadata Panel (lg and above) */}
+      {/* Desktop Metadata Panel */}
       <div
         className={`
-          hidden lg:block fixed right-0 top-0 w-80 h-screen border-l bg-background border-border 
-          transition-transform duration-300 ease-in-out z-30
-          ${isMetadataTabVisible && editorState.selectedDraftId ? "translate-x-0" : "translate-x-full"}
-        `}
-      >
-        <MetadataTab />
-      </div>
-
-      {/* Medium Screen Metadata Panel (md to lg) */}
-      <div
-        className={`
-          hidden md:block lg:hidden fixed right-0 top-0 w-80 h-screen border-l bg-background border-border 
+          hidden md:block fixed right-0 top-0 w-80 h-screen border-l bg-background border-border 
           transition-transform duration-300 ease-in-out z-30
           ${
             isMetadataTabVisible &&
             editorState.selectedDraftId &&
-            !isCommentsVisible
-              ? "translate-x-0" // Show metadata only if comments is not visible
-              : "translate-x-full" // Hidden
+            !isCommentsVisible &&
+            !isAIChatVisible
+              ? "translate-x-0"
+              : "translate-x-full"
           }
         `}
       >
@@ -1331,13 +1363,13 @@ function TwitterEditorContent() {
         className={`
           fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-background
           transition-transform duration-300 ease-in-out border-l border-border
-          ${isCommentsVisible ? "translate-x-0" : "translate-x-full"}
+          ${isCommentsVisible && !isMetadataTabVisible && !isAIChatVisible ? "translate-x-0" : "translate-x-full"}
         `}
       >
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h2 className="text-lg font-medium">Comments</h2>
           <button
-            onClick={toggleComments}
+            onClick={handleToggleComments}
             className="p-2 hover:bg-muted rounded-full"
           >
             <X className="w-6 h-6" />
@@ -1353,13 +1385,13 @@ function TwitterEditorContent() {
         className={`
           fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-background
           transition-transform duration-300 ease-in-out border-l border-border
-          ${isMetadataTabVisible && !isCommentsVisible ? "translate-x-0" : "translate-x-full"}
+          ${isMetadataTabVisible && !isCommentsVisible && !isAIChatVisible ? "translate-x-0" : "translate-x-full"}
         `}
       >
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h2 className="text-lg font-medium">Metadata</h2>
           <button
-            onClick={toggleMetadataTab}
+            onClick={handleToggleMetadata}
             className="p-2 hover:bg-muted rounded-full"
           >
             <X className="w-6 h-6" />
@@ -1370,16 +1402,58 @@ function TwitterEditorContent() {
         </div>
       </div>
 
+      {/* AI Chat Panel */}
+      {/* Desktop AI Chat Panel */}
+      <div
+        className={`
+          hidden md:block fixed right-0 top-0 w-96 h-screen border-l bg-background border-border 
+          transition-transform duration-300 ease-in-out z-20
+          ${
+            isAIChatVisible &&
+            editorState.selectedDraftId &&
+            !isMetadataTabVisible &&
+            !isCommentsVisible
+              ? "translate-x-0"
+              : "translate-x-full"
+          }
+        `}
+      >
+        <AIChatTab />
+      </div>
+
+      {/* Mobile AI Chat Panel */}
+      <div
+        className={`
+          fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-background
+          transition-transform duration-300 ease-in-out border-l border-border
+          ${isAIChatVisible && !isMetadataTabVisible && !isCommentsVisible ? "translate-x-0" : "translate-x-full"}
+        `}
+      >
+        <div className="flex items-center justify-between p-4 border-b border-border">
+          <h2 className="text-lg font-medium">AI Assistant</h2>
+          <button
+            onClick={handleToggleAIChat}
+            className="p-2 hover:bg-muted rounded-full"
+          >
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+        <div className="h-[calc(100vh-4rem)] overflow-y-auto">
+          <AIChatTab />
+        </div>
+      </div>
+
       {/* Mobile Backdrop */}
       <div
         className={`
           fixed inset-0 bg-background/50 backdrop-blur-sm z-40 md:hidden
           transition-opacity duration-300
-          ${isMetadataTabVisible || isCommentsVisible ? "opacity-100" : "opacity-0 pointer-events-none"}
+          ${isMetadataTabVisible || isCommentsVisible || isAIChatVisible ? "opacity-100" : "opacity-0 pointer-events-none"}
         `}
         onClick={() => {
-          if (isMetadataTabVisible) toggleMetadataTab();
-          if (isCommentsVisible) toggleComments();
+          if (isMetadataTabVisible) handleToggleMetadata();
+          if (isCommentsVisible) handleToggleComments();
+          if (isAIChatVisible) handleToggleAIChat();
         }}
       />
 
