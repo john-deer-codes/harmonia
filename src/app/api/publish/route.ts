@@ -43,7 +43,40 @@ export async function publishToMultipleTeams(
         membershipMap
       );
 
-      const mediaContent = content.mediaContent;
+      // Fetch media content on server side instead of receiving it in request
+      let mediaContent: { [mediaId: string]: string } = {};
+      
+      // Collect all media IDs from all posts across all platforms
+      const allMediaIds = new Set<string>();
+      Object.values(content.posts).forEach((posts: any) => {
+        if (Array.isArray(posts)) {
+          posts.forEach((post: ContentPost) => {
+            if (post.media?.mediaIds) {
+              post.media.mediaIds.forEach((id: string) => allMediaIds.add(id));
+            }
+          });
+        }
+      });
+
+      // Fetch media content for all IDs at once
+      if (allMediaIds.size > 0) {
+        try {
+          const { mediaService } = await import("@/lib/storage/mediaService");
+          const mediaFiles = await mediaService.getMediaFileContentsByIds(
+            Array.from(allMediaIds)
+          );
+          
+          // Build mediaContent map
+          mediaFiles.forEach((file) => {
+            mediaContent[file.id] = file.content;
+          });
+          
+          console.log(`Fetched ${mediaFiles.length} media files for publishing`);
+        } catch (error) {
+          console.error("Error fetching media content:", error);
+          // Continue without media content rather than failing
+        }
+      }
 
       switch (team.platform) {
         case "twitter": {
@@ -272,10 +305,8 @@ export async function POST(request: NextRequest) {
     const {
       content,
     }: {
-      content: Content & { mediaContent?: { [postId: string]: string[] } };
+      content: Content;
     } = data;
-
-    const mediaContent = content.mediaContent;
 
     // 3. Extract selected teams/platforms from content metadata
     const selectedTeams: SelectedTeam[] =

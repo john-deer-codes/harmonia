@@ -10,6 +10,7 @@ import {
   Clock,
   Plus,
   Copy,
+  
   Trash2,
   Check,
   MapPin,
@@ -1094,10 +1095,12 @@ const SchedulingPage: React.FC = () => {
     return found ? found.fullDisplay : timezone;
   };
 
-  // Get all one-off slots
+  // Get all one-off slots (excluding user calendar events)
   const getOneOffSlots = (): Slot[] => {
-    return slots
-      .filter((slot) => !slot.isRecurring)
+    const oneOffSlots = slots.filter((slot) => !slot.isRecurring);
+    
+    return oneOffSlots
+      .filter((slot) => !slot.isUserCalendarEvent)
       .sort((a, b) => {
         if (!a.specificDate || !b.specificDate) return 0;
         return (

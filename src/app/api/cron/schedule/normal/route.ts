@@ -63,6 +63,9 @@ export async function POST(request: NextRequest) {
           };
         }
 
+        console.log("Draft posts: ");
+        console.dir(draft.posts, { depth: null });
+
         // Fetch media content for all posts
         const allMediaIds: string[] = [];
         Object.values(draft.posts as ContentProvider).forEach(

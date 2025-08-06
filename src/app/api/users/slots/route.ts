@@ -50,8 +50,9 @@ export async function GET(req: NextRequest) {
       orderBy: [{ day: "asc" }, { startTime: "asc" }],
     });
 
-    // Fetch Google Calendar events for the next 30 days and merge as virtual slots
+    // Fetch Google Calendar events for the next 30 days and separate app vs user events
     let googleSlots: Slot[] = [];
+    let userCalendarEvents: Slot[] = [];
     try {
       const calendarEvents = await getGoogleCalendarEventsNext30Days(
         user.user.id,
@@ -62,15 +63,47 @@ export async function GET(req: NextRequest) {
         slots.map((s) => s.googleEventId)
         // .filter(Boolean)
       );
-      googleSlots = (calendarEvents.items || [])
+      const convertedGoogleSlots = (calendarEvents.items || [])
         .filter((event: any) => event.id && !dbGoogleEventIds.has(event.id))
-        .map((event: any) => googleEventToSlot(event));
+        .map((event: any) => {
+          console.log("🔍 Google Calendar Event:", {
+            id: event.id,
+            summary: event.summary,
+            hasRecurrence: !!event.recurrence,
+            recurringEventId: event.recurringEventId,
+            extendedProperties: event.extendedProperties,
+          });
+          return googleEventToSlot(event);
+        });
+
+      // Separate app slots from user calendar events
+      googleSlots = convertedGoogleSlots.filter(
+        (slot: Slot) => !slot.isUserCalendarEvent
+      );
+      userCalendarEvents = convertedGoogleSlots.filter(
+        (slot: Slot) => slot.isUserCalendarEvent
+      );
     } catch (calendarError) {
       console.error("Error fetching Google Calendar events:", calendarError);
     }
 
-    // Merge DB slots and Google slots (virtual)
+    // Only merge app-generated Google Calendar slots with DB slots
     const allSlots = [...slots, ...googleSlots];
+
+    console.log("🔍 API Debug - Slot duplication check:", {
+      dbSlots: slots.length,
+      googleSlots: googleSlots.length,
+      totalSlots: allSlots.length,
+      uniqueIds: new Set(allSlots.map((s) => s.id)).size,
+      duplicateIds: allSlots
+        .map((s) => s.id)
+        .filter((id, i, arr) => arr.indexOf(id) !== i),
+    });
+
+    // Deduplicate slots by ID (keep the first occurrence)
+    const uniqueSlots = allSlots.filter(
+      (slot, index, array) => array.findIndex((s) => s.id === slot.id) === index
+    );
 
     // Get the team's tags
     const tags = await prismaDb.tags.findMany({
@@ -90,9 +123,10 @@ export async function GET(req: NextRequest) {
       : { timezone: "America > New York", naturalPosting: false };
 
     return NextResponse.json({
-      slots: allSlots,
+      slots: uniqueSlots,
       tags,
       config,
+      userCalendarEvents, // Separate user calendar events for display purposes
     });
   } catch (error) {
     console.error("Error fetching team slot data:", error);

@@ -598,38 +598,8 @@ function TwitterEditorContent() {
         lastSaved: contentToValidate?.lastSaved,
       };
 
-      // Build mediaContent for all platforms and posts
-      const mediaContent: { [mediaId: string]: string } = {};
-
-      for (const [platform, posts] of Object.entries(postsByPlatform || {})) {
-        if (!Array.isArray(posts)) continue;
-
-        for (const post of posts) {
-          if (post.media?.mediaIds && post.media.mediaIds.length > 0) {
-            try {
-              // Fetch all media files for this post
-              for (const mediaId of post.media.mediaIds) {
-                if (!mediaContent[mediaId]) {
-                  const mediaFile = await getMediaFile(mediaId);
-                  if (mediaFile && mediaFile.length > 0) {
-                    mediaContent[mediaId] = mediaFile;
-                  }
-                }
-              }
-            } catch (error) {
-              console.error(
-                `Error loading media for post ${post.id} on platform ${platform}:`,
-                error
-              );
-              // Continue without media for this post
-            }
-          }
-        }
-      }
-
-      if (Object.keys(mediaContent).length > 0) {
-        contentToPublish.mediaContent = mediaContent;
-      }
+      // No need to fetch media content on client side anymore
+      // The server will fetch media content using the media IDs from the posts
 
       // Post to publish API with the new content structure
       const response = await fetch("/api/publish/", {

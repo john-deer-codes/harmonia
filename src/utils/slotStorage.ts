@@ -25,6 +25,10 @@ export interface Slot {
   // Google Calendar integration
   googleEventId?: string;
 
+  // Source identification
+  eventSource?: 'app' | 'google_calendar' | 'user_calendar';
+  isUserCalendarEvent?: boolean; // Quick flag to identify user's personal events
+
   createdAt?: string;
   updatedAt?: string;
 }
@@ -199,6 +203,8 @@ export function slotToGoogleEvent(
     start: { dateTime: startDateTime, timeZone: calendarTimeZone },
     end: { dateTime: endDateTime, timeZone: calendarTimeZone },
     recurrence,
+    // Set a distinctive color for app-generated slots (Tangerine - colorId: 6)
+    colorId: '6', // Warm orange/tangerine color to distinguish from regular calendar events
     // Optionally, add custom metadata in extendedProperties
     extendedProperties: {
       private: {
@@ -217,12 +223,26 @@ export function slotToGoogleEvent(
  * Handles both recurring and one-off events
  */
 export function googleEventToSlot(event: GoogleCalendarEvent): Slot {
-  // Determine if recurring
-  const isRecurring = !!event.recurrence && event.recurrence.length > 0;
+  // Check if this is an app-generated slot or a user calendar event
+  const isAppSlot = event.extendedProperties?.private?.slotId || 
+    (event.summary && event.summary.startsWith('Slot:'));
+  
+  // Determine if recurring - different logic for app slots vs user events
+  let isRecurring: boolean;
+  if (isAppSlot && event.extendedProperties?.private?.isRecurring) {
+    // For app slots, use the stored isRecurring value
+    isRecurring = event.extendedProperties.private.isRecurring === 'true';
+  } else {
+    // For user calendar events or app events without stored data,
+    // detect based on Google Calendar properties
+    isRecurring = !!(event.recurrence && event.recurrence.length > 0) || !!event.recurringEventId;
+  }
+  
   // Parse start time
   let day: Slot["day"] = "Monday";
   let startTime = "09:00";
   let specificDate: string | undefined = undefined;
+  
   if (event.start?.dateTime) {
     const date = new Date(event.start.dateTime);
     day = [
@@ -235,15 +255,26 @@ export function googleEventToSlot(event: GoogleCalendarEvent): Slot {
       "Saturday",
     ][date.getDay()] as Slot["day"];
     startTime = date.toISOString().slice(11, 16); // HH:MM
+    
+    // For recurring events, don't set specificDate (they should be pattern-based)
+    // For one-off events, set the specific date
     if (!isRecurring) {
       specificDate = date.toISOString().slice(0, 10); // YYYY-MM-DD
     }
   } else if (event.start?.date) {
     // All-day event
-    specificDate = event.start.date;
+    if (!isRecurring) {
+      specificDate = event.start.date;
+    }
   }
+  
+  // For recurring events from Google Calendar that are app slots, 
+  // use the stored slot ID, otherwise use the master event ID if available
+  const slotId = event.extendedProperties?.private?.slotId || 
+    (isRecurring && event.recurringEventId ? event.recurringEventId : event.id);
+  
   return {
-    id: event.extendedProperties?.private?.slotId || event.id,
+    id: slotId,
     day,
     startTime,
     tag: event.extendedProperties?.private?.tag,
@@ -255,6 +286,9 @@ export function googleEventToSlot(event: GoogleCalendarEvent): Slot {
     createdAt: event.created,
     updatedAt: event.updated,
     googleEventId: event.id,
+    // Mark the event source
+    eventSource: isAppSlot ? 'app' : 'user_calendar',
+    isUserCalendarEvent: !isAppSlot,
   };
 }
 

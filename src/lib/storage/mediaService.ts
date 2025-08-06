@@ -35,6 +35,83 @@ export class MediaService {
   }
 
   /**
+   * Stores a media file from S3 direct upload
+   */
+  async storeS3MediaFile(
+    socialAccountId: string,
+    s3Key: string,
+    mimeType: string,
+    fileSize: number,
+    originalFileName?: string,
+    metadata?: {
+      width?: number;
+      height?: number;
+      duration?: number;
+      platformMetadata?: any;
+    }
+  ): Promise<MediaFileData> {
+    try {
+      // Generate a placeholder hash for S3 files (using S3 key)
+      const fileHash = createHash("sha256").update(s3Key).digest("hex");
+
+      // Calculate aspect ratio if dimensions are available
+      const aspectRatio =
+        metadata?.width && metadata?.height
+          ? metadata.width / metadata.height
+          : null;
+
+      // Create database record
+      const mediaFile = await prisma.media_files.create({
+        data: {
+          socialAccountId,
+          fileName: originalFileName || s3Key.split('/').pop() || "unknown",
+          storedFileName: s3Key,
+          fileHash,
+          mimeType,
+          fileSize,
+          filePath: s3Key,
+          width: metadata?.width || null,
+          height: metadata?.height || null,
+          duration: metadata?.duration || null,
+          aspectRatio,
+          platformMetadata: metadata?.platformMetadata || null,
+          storageProvider: "s3",
+          storageRegion: process.env.AWS_REGION,
+          storageBucket: process.env.AWS_BUCKET_NAME,
+        },
+      });
+
+      console.log(`[MediaService] S3 media file registered: ${mediaFile.id}`);
+
+      return {
+        id: mediaFile.id,
+        fileName: mediaFile.fileName,
+        storedFileName: mediaFile.storedFileName,
+        fileHash: mediaFile.fileHash,
+        mimeType: mediaFile.mimeType,
+        fileSize: mediaFile.fileSize,
+        filePath: mediaFile.filePath,
+        width: mediaFile.width || undefined,
+        height: mediaFile.height || undefined,
+        duration: mediaFile.duration || undefined,
+        aspectRatio: mediaFile.aspectRatio || undefined,
+        platformMetadata: mediaFile.platformMetadata as any,
+        storageProvider: mediaFile.storageProvider,
+        storageRegion: mediaFile.storageRegion || undefined,
+        storageBucket: mediaFile.storageBucket || undefined,
+        deduplicated: false,
+        socialAccountId: mediaFile.socialAccountId,
+      };
+    } catch (error) {
+      console.error("[MediaService] Error storing S3 media file:", error);
+      throw new FileStorageError(
+        `Failed to store S3 media file: ${(error as Error).message}`,
+        "S3_MEDIA_STORE_ERROR"
+      );
+    }
+  }
+
+  /**
    * Stores a media file with deduplication
    */
   async storeMediaFile(
@@ -362,10 +439,35 @@ export class MediaService {
 
       // Fetch content for all files in parallel
       const contentPromises = mediaFiles.map(async (file) => {
-        const content = await storage.getFile(
-          file.socialAccountId,
-          file.storedFileName
-        );
+        let content: Buffer;
+        
+        if (file.storageProvider === "s3") {
+          // For S3 files, use storedFileName directly as the S3 key
+          // We need to bypass the getKey function that adds userId prefix
+          const key = file.storedFileName;
+          const { S3Client, GetObjectCommand } = await import("@aws-sdk/client-s3");
+          const s3Client = new S3Client({ region: process.env.AWS_REGION });
+          
+          const command = new GetObjectCommand({
+            Bucket: process.env.AWS_BUCKET_NAME,
+            Key: key,
+          });
+          
+          const response = await s3Client.send(command);
+          if (!response.Body) {
+            throw new Error("File not found in S3");
+          }
+          
+          const chunks: Buffer[] = [];
+          const stream = response.Body as any;
+          for await (const chunk of stream) {
+            chunks.push(chunk);
+          }
+          content = Buffer.concat(chunks);
+        } else {
+          // For local files, use the regular storage method
+          content = await storage.getFile(file.socialAccountId, file.storedFileName);
+        }
 
         console.log("File content: ", file);
 

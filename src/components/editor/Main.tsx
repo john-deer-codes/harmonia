@@ -1328,6 +1328,7 @@ const PlayGround = forwardRef<
     }, 0);
   };
 
+
   // Continue with media management functions...
   const handleMediaUpload = async (postIndex: number, files: File[]) => {
     if (editedContent.status === "pending_approval") {
@@ -1430,13 +1431,57 @@ const PlayGround = forwardRef<
         files.map(async (file, index) => {
           const tempId = tempMediaIds[index];
           try {
-            const formData = new FormData();
-            formData.append("file", file);
-            formData.append("socialAccountId", socialAccountId);
+            // Use S3 direct upload instead of form data upload
+            // Get presigned URL
+            const presignResponse = await fetch('/api/content/media/presign', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                fileName: file.name,
+                fileType: file.type,
+                fileSize: file.size,
+                socialAccountId,
+              }),
+            });
 
-            const response = await fetch("/api/content/media/upload", {
-              method: "POST",
-              body: formData,
+            if (!presignResponse.ok) {
+              const errorText = await presignResponse.text();
+              throw new Error(`Failed to get presigned URL: ${errorText}`);
+            }
+
+            const { presignedUrl, fileName } = await presignResponse.json();
+
+            // Upload to S3 directly
+            const uploadResponse = await fetch(presignedUrl, {
+              method: 'PUT',
+              headers: { 
+                'Content-Type': file.type,
+                'Content-Length': file.size.toString(),
+              },
+              body: file,
+            });
+
+            if (!uploadResponse.ok) {
+              throw new Error(`S3 upload failed: ${uploadResponse.status} ${uploadResponse.statusText}`);
+            }
+
+            // Confirm upload in database
+            const response = await fetch('/api/content/media/confirm', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                fileName,
+                originalFileName: file.name,
+                fileType: file.type,
+                fileSize: file.size,
+                socialAccountId,
+                metadata: {
+                  platformMetadata: {
+                    originalFileName: file.name,
+                    uploadTimestamp: new Date().toISOString(),
+                  },
+                },
+              }),
             });
 
             if (!response.ok) {
@@ -2805,6 +2850,9 @@ const PlayGround = forwardRef<
                     />
                     <MediaUpload
                       onUpload={(files) => handleMediaUpload(index, files)}
+                      socialAccountId={
+                        editedContent.socialAccountId || getCurrentSocialAccount?.()?.id
+                      }
                       maxFiles={(() => {
                         const platform =
                           draftType || currentPlatform || "twitter";

@@ -112,7 +112,7 @@ class ConfigDatabase extends Dexie {
 
   constructor() {
     // super("HelmConfigDatabase");
-    super("HelmDraftDatabase");
+    super("HelmConfigDatabase");
 
     this.version(3).stores({
       // Slot management
@@ -224,9 +224,11 @@ export class ConfigStorageService {
   async saveSlots(teamId: string, slots: Slot[]): Promise<void> {
     try {
       const userId = await this.ensureUserLoggedIn();
+      console.log("💾 [TRACE] configStorage.saveSlots - saving slots:", slots, "for userId:", userId, "teamId:", teamId);
       const validSlots = slots
         .map((slot) => this.validateSlot(slot))
         .filter((slot): slot is Slot => slot !== null);
+      console.log("💾 [TRACE] configStorage.saveSlots - valid slots after validation:", validSlots);
       const dbSlots: DBSlot[] = validSlots.map((slot) => ({
         ...slot,
         userId,
@@ -238,6 +240,7 @@ export class ConfigStorageService {
         // Use bulkPut to handle potential duplicate keys
         await this.db.slots.bulkPut(dbSlots);
       });
+      console.log("💾 [TRACE] configStorage.saveSlots - successfully saved slots");
     } catch (error) {
       console.error("Error saving slots:", error);
       throw error; // Re-throw to handle in calling code
@@ -247,7 +250,9 @@ export class ConfigStorageService {
   async getSlots(teamId: string): Promise<Slot[]> {
     try {
       const userId = await this.ensureUserLoggedIn();
+      console.log("🔍 [TRACE] configStorage.getSlots - userId:", userId, "teamId:", teamId);
       const dbSlots = await this.db.slots.where({ userId, teamId }).toArray();
+      console.log("🔍 [TRACE] configStorage.getSlots - found slots:", dbSlots);
       return dbSlots;
     } catch (error) {
       console.error("Error getting slots:", error);

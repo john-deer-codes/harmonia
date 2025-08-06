@@ -53,6 +53,10 @@ export interface CalendarEvent {
   campaignId?: string;
   teamSlotId?: string;
   scheduledAt?: Date;
+  // Event source identification
+  eventSource?: 'app' | 'google_calendar' | 'user_calendar';
+  googleEventId?: string; // Original Google Calendar event ID if from Google
+  isUserCalendarEvent?: boolean; // Quick flag to identify user's personal events
 }
 
 export interface DragPosition {
