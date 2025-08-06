@@ -1023,7 +1023,8 @@ function TwitterEditorContent() {
         ${
           editorState.isVisible && isAIChatVisible
             ? "md:mr-96" // AI chat panel: 384px
-            : editorState.isVisible && (isMetadataTabVisible || isCommentsVisible)
+            : editorState.isVisible &&
+                (isMetadataTabVisible || isCommentsVisible)
               ? "md:mr-80" // Metadata/Comments panels: 320px
               : "w-full" // No panels
         }
@@ -1188,6 +1189,27 @@ function TwitterEditorContent() {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
+                      className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-muted rounded-full text-muted-foreground hover:text-foreground"
+                      onClick={() => setShowShareModal(true)}
+                      aria-label="Share draft"
+                    >
+                      <svg
+                        className="w-4 h-4 md:block hidden sm:w-[18px] sm:h-[18px]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
+                      </svg>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>Share draft</TooltipContent>
+                </Tooltip>{" "}
+                {/*  */}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
                       className={cn(
                         "transition-all duration-200 p-1.5 sm:p-2 hover:bg-muted rounded-full",
                         isCommentsVisible && "text-blue-500"
@@ -1207,27 +1229,6 @@ function TwitterEditorContent() {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent>Show comments</TooltipContent>
-                </Tooltip>{" "}
-                {/*  */}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-muted rounded-full text-muted-foreground hover:text-foreground"
-                      onClick={() => setShowShareModal(true)}
-                      aria-label="Share draft"
-                    >
-                      <svg
-                        className="w-4 h-4 md:block hidden sm:w-[18px] sm:h-[18px]"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
-                      </svg>
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>Share draft</TooltipContent>
                 </Tooltip>{" "}
                 {/*  */}
                 <Tooltip>
