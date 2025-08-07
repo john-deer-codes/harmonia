@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
+import { useEditor } from "./context/Editor";
+import { useUserAccount } from "./context/account";
 
 interface AIChatTabProps {
   className?: string;
@@ -59,6 +61,10 @@ interface ChatMessage {
 }
 
 const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
+  const { loadDraft, saveDraft } = useEditor();
+  const { getTeamName, getTeamHandle, getTeamProfileImageUrl, selectedTeamId } =
+    useUserAccount();
+
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -76,6 +82,11 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
       messages: ChatMessage[];
     }>
   >([]);
+
+  // Get current team info for display
+  const currentTeamName = getTeamName(selectedTeamId);
+  const currentTeamHandle = getTeamHandle(selectedTeamId);
+  const currentTeamProfileImageUrl = getTeamProfileImageUrl(selectedTeamId);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -507,9 +518,77 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     );
   };
 
-  const handleUseTweet = (_content: string) => {
-    // TODO: Integrate with the main editor to insert the tweet content
-    toast.success("Tweet content copied to editor");
+  const handleUseTweet = async (content: string) => {
+    try {
+      // Load current draft from editor
+      const currentDraft = await loadDraft();
+
+      if (currentDraft) {
+        // Get the current platform from the editor state
+        const platformKeys = Object.keys(currentDraft.posts);
+        const platform = platformKeys[0] as keyof typeof currentDraft.posts;
+
+        if (platform && currentDraft.posts[platform]) {
+          // Update the first post's content with the selected tweet
+          const platformPosts = currentDraft.posts[platform];
+          const updatedDraft = {
+            ...currentDraft,
+            posts: {
+              ...currentDraft.posts,
+              [platform]: platformPosts.map((post: any, index: number) =>
+                index === 0 ? { ...post, content } : post
+              ),
+            },
+            updatedAt: new Date(),
+          };
+
+          // Save the updated draft
+          await saveDraft(updatedDraft, true);
+          // Dispatch custom event to update editor content without reload
+          window.dispatchEvent(new CustomEvent("editorContentUpdated", {
+            detail: { draftId: currentDraft.id }
+          }));
+          toast.success("Tweet content added to editor!");
+        } else {
+          // If no posts exist, create a new post structure
+          const updatedDraft = {
+            ...currentDraft,
+            posts: {
+              ...currentDraft.posts,
+              twitter: [
+                {
+                  id: `post-${Date.now()}`,
+                  content,
+                  media: { mediaIds: [] },
+                  position: 0,
+                },
+              ],
+            },
+            updatedAt: new Date(),
+          };
+
+          await saveDraft(updatedDraft, true);
+          // Dispatch custom event to update editor content without reload
+          window.dispatchEvent(new CustomEvent("editorContentUpdated", {
+            detail: { draftId: currentDraft.id }
+          }));
+          toast.success("Tweet content added to editor!");
+        }
+      } else {
+        // If no draft is loaded, copy to clipboard as fallback
+        await navigator.clipboard.writeText(content);
+        toast.success("Tweet content copied to clipboard!");
+      }
+    } catch (error) {
+      console.error("Error adding tweet to editor:", error);
+      // Fallback to clipboard copy
+      try {
+        await navigator.clipboard.writeText(content);
+        toast.success("Tweet content copied to clipboard!");
+      } catch (clipboardError) {
+        toast.error("Failed to copy tweet content");
+      }
+    }
   };
 
   const handleRefreshTweet = (_messageId: string) => {
@@ -890,13 +969,26 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                             className="w-full p-3 bg-background border border-border rounded-lg hover:border-blue-500 hover:bg-blue-500/5 transition-all text-left group/angle"
                           >
                             <div className="flex items-start justify-between mb-2">
-                              <div className="flex items-center gap-2">
-                                <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
-                                  <Bot size={12} className="text-white" />
+                              <div className="flex items-start gap-2">
+                                {currentTeamProfileImageUrl ? (
+                                  <img
+                                    src={currentTeamProfileImageUrl}
+                                    alt={currentTeamName}
+                                    className="w-8 h-8 rounded-full"
+                                  />
+                                ) : (
+                                  <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                                    <Bot size={12} className="text-white" />
+                                  </div>
+                                )}
+                                <div>
+                                  <div className="text-xs font-medium text-foreground block">
+                                    {currentTeamName}
+                                  </div>
+                                  <div className="text-xs text-muted-foreground block">
+                                    {currentTeamHandle}
+                                  </div>
                                 </div>
-                                <span className="text-xs font-medium text-muted-foreground">
-                                  Rob Hallam @robj3d3
-                                </span>
                               </div>
                               <div className="bg-blue-500 text-white px-2 py-1 rounded text-xs font-medium">
                                 {angle.label}
@@ -910,7 +1002,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                       </div>
                       <div className="mt-4 space-y-3">
                         <div className="p-2 bg-orange-500/10 rounded-lg border border-orange-500/20">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-start gap-2">
                             <Sparkles size={14} className="text-orange-500" />
                             <p className="text-xs text-orange-600">
                               Please select an angle above to continue
@@ -934,13 +1026,26 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                       {/* Tweet Preview Card */}
                       <div className="p-3 bg-background border border-border rounded-lg mb-3">
                         <div className="flex items-start justify-between mb-2">
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
-                              <Bot size={12} className="text-white" />
+                          <div className="flex items-start gap-2">
+                            {currentTeamProfileImageUrl ? (
+                              <img
+                                src={currentTeamProfileImageUrl}
+                                alt={currentTeamName}
+                                className="w-8 h-8 rounded-full"
+                              />
+                            ) : (
+                              <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                                <Bot size={12} className="text-white" />
+                              </div>
+                            )}
+                            <div>
+                              <div className="text-xs font-medium text-foreground block">
+                                {currentTeamName}
+                              </div>
+                              <div className="text-xs text-muted-foreground block">
+                                {currentTeamHandle}
+                              </div>
                             </div>
-                            <span className="text-xs font-medium text-muted-foreground">
-                              Rob Hallam @robj3d3
-                            </span>
                           </div>
                           <div className="bg-blue-500 text-white px-2 py-1 rounded text-xs font-medium">
                             {msg.selectedAngle.label}
@@ -1002,13 +1107,26 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                               {/* Tweet Preview Card */}
                               <div className="p-3">
                                 <div className="flex items-start justify-between mb-2">
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
-                                      <Bot size={12} className="text-white" />
+                                  <div className="flex items-start gap-2">
+                                    {currentTeamProfileImageUrl ? (
+                                      <img
+                                        src={currentTeamProfileImageUrl}
+                                        alt={currentTeamName}
+                                        className="w-8 h-8 rounded-full"
+                                      />
+                                    ) : (
+                                      <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                                        <Bot size={12} className="text-white" />
+                                      </div>
+                                    )}
+                                    <div>
+                                      <div className="text-xs font-medium text-foreground block">
+                                        {currentTeamName}
+                                      </div>
+                                      <div className="text-xs text-muted-foreground block">
+                                        {currentTeamHandle}
+                                      </div>
                                     </div>
-                                    <span className="text-xs font-medium text-muted-foreground">
-                                      Rob Hallam @robj3d3
-                                    </span>
                                   </div>
                                   <div className="bg-blue-500 text-white px-2 py-1 rounded text-xs font-medium">
                                     {msg.selectedAngleLabel}
@@ -1051,7 +1169,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                                     ? "Show Preview"
                                     : "Show Full Tweet"}
                                 </button>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-start gap-2">
                                   <button
                                     onClick={() =>
                                       handleUseTweet(sample.content)

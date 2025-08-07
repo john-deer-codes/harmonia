@@ -225,7 +225,10 @@ async function enforcePlatformMediaRules(
 }
 
 const PlayGround = forwardRef<
-  { getCurrentContent: () => Content },
+  { 
+    getCurrentContent: () => Content;
+    updateContent: (newContent: Content) => void;
+  },
   UnifiedPostComposerProps
 >(({ draftId, draftType }, ref) => {
   const {
@@ -246,6 +249,7 @@ const PlayGround = forwardRef<
     hideEditor,
     loadDraft,
     refreshSidebar,
+    refreshCounter,
     activeTab,
     setActiveTab,
     loadScheduledItem,
@@ -865,6 +869,30 @@ const PlayGround = forwardRef<
     handlePublish,
     handleSaveAsDraft,
   ]);
+
+  // Handle content updates from external sources (like AI chat)
+  useEffect(() => {
+    const handleContentUpdate = async (event: CustomEvent) => {
+      const { draftId: updatedDraftId } = event.detail;
+      
+      // Only update if it's for the currently open draft
+      if (updatedDraftId === draftId) {
+        try {
+          const updatedContent = await loadDraft();
+          if (updatedContent) {
+            setEditedContent(updatedContent);
+            updateContentHash(updatedContent, draftType || currentPlatform || "twitter");
+            // Don't mark as user changes since this came from external source
+          }
+        } catch (error) {
+          console.error("Error refreshing content after external update:", error);
+        }
+      }
+    };
+
+    window.addEventListener("editorContentUpdated", handleContentUpdate as EventListener);
+    return () => window.removeEventListener("editorContentUpdated", handleContentUpdate as EventListener);
+  }, [draftId, loadDraft, updateContentHash, draftType, currentPlatform]);
 
   // Handle window beforeunload
   useEffect(() => {
@@ -2361,6 +2389,10 @@ const PlayGround = forwardRef<
   // Expose current content to parent component
   useImperativeHandle(ref, () => ({
     getCurrentContent: () => editedContent,
+    updateContent: (newContent: Content) => {
+      setEditedContent(newContent);
+      updateContentHash(newContent, draftType || currentPlatform || "twitter");
+    },
   }));
 
   // Track TikTok media types when platform or media changes

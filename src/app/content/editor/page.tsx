@@ -95,7 +95,10 @@ import PlatformDropdown from "./PlatformDropdown";
 
 function TwitterEditorContent() {
   // Fix: Move useRef to the top, before any early returns or conditionals
-  const playGroundRef = useRef<{ getCurrentContent: () => Content }>(null);
+  const playGroundRef = useRef<{ 
+    getCurrentContent: () => Content;
+    updateContent: (newContent: Content) => void;
+  }>(null);
   const {
     editorState,
     isMetadataTabVisible,
