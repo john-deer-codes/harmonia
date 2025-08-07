@@ -42,7 +42,7 @@ export default function EditorSideBarBottomOverlay({
     <div
       className={`
         fixed bottom-0 left-0 
-        bg-background border-t border-r border-border 
+        gradient-background border-t border-r border-border 
         transition-all duration-300
         ${isVisible ? "w-72 opacity-100" : "w-0 opacity-0"}
       `}

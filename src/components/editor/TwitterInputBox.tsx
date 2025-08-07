@@ -6,6 +6,8 @@ import React, {
   JSX,
   useRef,
   useCallback,
+  MouseEvent,
+  useImperativeHandle,
 } from "react";
 import debounce from "lodash/debounce";
 import { useEmoji } from "./context/EmojiContext";
@@ -15,6 +17,7 @@ import {
   TWITTER_CHARACTER_STANDARD_LIMIT,
   getPlatformMediaLimits,
 } from "@/types/drafts";
+import AIRewriteModal, { AIRewriteOption } from "./AIRewriteModal";
 
 // Initialize emoji-mart data once
 let isEmojiMartInitialized = false;
@@ -192,11 +195,36 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
     const [popupPosition, setPopupPosition] = useState({ top: 0, left: 0 });
     const [isDragOver, setIsDragOver] = useState(false);
 
+    // Text selection and context menu states
+    const [selectedText, setSelectedText] = useState("");
+    const [selectionRange, setSelectionRange] = useState({ start: 0, end: 0 });
+    const [contextMenuVisible, setContextMenuVisible] = useState(false);
+    const [contextMenuPosition, setContextMenuPosition] = useState({
+      x: 0,
+      y: 0,
+    });
+    const [highlightedText, setHighlightedText] = useState("");
+    const [showHighlight, setShowHighlight] = useState(false);
+
+    // AI Rewrite modal states
+    const [aiRewriteModalVisible, setAiRewriteModalVisible] = useState(false);
+    const [aiRewritePosition, setAiRewritePosition] = useState({ x: 0, y: 0 });
+
     const { setCursorPosition, setInsertFunction, setActiveTextarea } =
       useEmoji();
 
+    // Function to clear highlight (to be called from parent)
+    const clearHighlight = useCallback(() => {
+      setShowHighlight(false);
+      setHighlightedText("");
+      setSelectedText("");
+    }, []);
+
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
     const wrapperRef = useRef<HTMLDivElement | null>(null);
+
+    // Expose methods to parent component
+    useImperativeHandle(ref, () => textareaRef.current!, []);
 
     // Combine forwarded ref with local ref
     const setRefs = (element: HTMLTextAreaElement) => {
@@ -654,6 +682,89 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       }
     };
 
+    // Handle mouse up for text selection
+    const handleMouseUp = () => {
+      setTimeout(handleTextSelect, 0);
+    };
+
+    // Handle keyboard selection
+    const handleKeyUp = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (
+        e.shiftKey &&
+        (e.key === "ArrowLeft" ||
+          e.key === "ArrowRight" ||
+          e.key === "ArrowUp" ||
+          e.key === "ArrowDown")
+      ) {
+        setTimeout(handleTextSelect, 0);
+      }
+    };
+
+    // Handle text selection
+    const handleTextSelect = () => {
+      if (!textareaRef.current || displayOnly) return;
+
+      const textarea = textareaRef.current;
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+
+      if (start !== end) {
+        const selected = value.substring(start, end);
+        setSelectedText(selected);
+        setSelectionRange({ start, end });
+        setHighlightedText(selected);
+
+        // Calculate position for context menu based on selection
+        const rect = textarea.getBoundingClientRect();
+        const textBeforeSelection = value.substring(0, start);
+        const lines = textBeforeSelection.split("\n");
+        const currentLine = lines.length - 1;
+        const charInLine = lines[lines.length - 1].length;
+
+        // Approximate position (this is a simplified calculation)
+        const lineHeight = 24; // Approximate line height
+        const charWidth = 8; // Approximate character width
+
+        const x =
+          rect.left + Math.min(charInLine * charWidth, rect.width - 200);
+        const y = rect.top + currentLine * lineHeight + lineHeight + 10;
+
+        setContextMenuPosition({ x, y });
+        setContextMenuVisible(true);
+      } else {
+        setSelectedText("");
+        setSelectionRange({ start: 0, end: 0 });
+        setHighlightedText("");
+        setContextMenuVisible(false);
+        setShowHighlight(false);
+      }
+    };
+
+    // Handle right click context menu (prevent default but don't override our auto-show)
+    const handleContextMenu = (e: MouseEvent<HTMLTextAreaElement>) => {
+      e.preventDefault(); // Prevent browser context menu
+    };
+
+    // Handle AI Rewrite click
+    const handleAIRewriteClick = useCallback(() => {
+      console.log("AI Rewrite clicked with selected text:", selectedText);
+      console.log("Current displayOnly state:", displayOnly);
+
+      // Use functional state updates to avoid stale closures
+      setContextMenuVisible(false);
+      setShowHighlight(true);
+      setAiRewriteModalVisible(true);
+
+      console.log("AI modal state set to true");
+    }, [selectedText, aiRewriteModalVisible, displayOnly]);
+
+    // Close modals when clicking outside
+    const handleClickOutside = useCallback(() => {
+      console.log("handleClickOutside called");
+      setContextMenuVisible(false);
+      setShowHighlight(false);
+    }, []);
+
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
       const newValue = e.target.value;
       onChange(newValue);
@@ -940,11 +1051,18 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       formatContent(value);
 
       // Close popups when clicking outside
-      const handleClickOutside = (e: MouseEvent) => {
-        if (
-          wrapperRef.current &&
-          !wrapperRef.current.contains(e.target as Node)
-        ) {
+      const handleClickOutsideWrapper = (e: Event) => {
+        const target = e.target as Node;
+
+        // Check if click is inside the wrapper or context menu
+        const isInsideWrapper =
+          wrapperRef.current && wrapperRef.current.contains(target);
+        const isInsideContextMenu =
+          target instanceof Element &&
+          (target.closest("[data-context-menu]") ||
+            target.hasAttribute("data-context-menu"));
+
+        if (!isInsideWrapper && !isInsideContextMenu) {
           setMentionPopup((prev) => ({
             ...prev,
             isVisible: false,
@@ -952,12 +1070,13 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
           }));
           setShowEmojiPopup(false);
           setEmojiResults([]);
+          handleClickOutside();
         }
       };
 
-      document.addEventListener("click", handleClickOutside);
+      document.addEventListener("click", handleClickOutsideWrapper);
       return () => {
-        document.removeEventListener("click", handleClickOutside);
+        document.removeEventListener("click", handleClickOutsideWrapper);
       };
     }, [value]);
 
@@ -976,6 +1095,9 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
             onChange={handleChange}
             onFocus={handleFocus}
             onKeyDown={handleKeyDown}
+            onKeyUp={handleKeyUp}
+            onMouseUp={handleMouseUp}
+            onContextMenu={handleContextMenu}
             onPaste={handlePaste}
             placeholder={placeholder}
             className={`w-full bg-transparent border-none resize-none focus:ring-0 focus:outline-none text-transparent caret-black dark:caret-white ${className}`}
@@ -991,11 +1113,202 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
           className={`${displayOnly ? "" : "absolute inset-0"} pointer-events-none whitespace-pre-wrap break-words ${className}`}
           style={displayOnly ? {} : { minHeight: DEFAULT_TEXTAREA_HEIGHT }}
         >
-          {formattedContent.length > 0
-            ? formattedContent
-            : !displayOnly && (
-                <span className="text-muted-foreground">{placeholder}</span>
-              )}
+          {(() => {
+            if (
+              !showHighlight ||
+              !highlightedText ||
+              formattedContent.length === 0
+            ) {
+              return formattedContent.length > 0
+                ? formattedContent
+                : !displayOnly && (
+                    <span className="text-muted-foreground">{placeholder}</span>
+                  );
+            }
+
+            // Build text with smooth continuous highlighting
+            let fullText = "";
+            const textParts: Array<{
+              text: string;
+              isFormatted: boolean;
+              element?: JSX.Element;
+            }> = [];
+
+            // Flatten content to understand the structure, treating line breaks as regular characters
+            formattedContent.forEach((content) => {
+              if (typeof content === "string") {
+                fullText += content;
+                textParts.push({ text: content, isFormatted: false });
+              } else if (React.isValidElement(content)) {
+                const textContent = (
+                  (content as React.ReactElement<any>).props?.children || ""
+                ).toString();
+                fullText += textContent;
+                textParts.push({
+                  text: textContent,
+                  isFormatted: true,
+                  element: content,
+                });
+              }
+            });
+
+            // Find highlight positions
+            const highlightStart = fullText.indexOf(highlightedText);
+            if (highlightStart === -1) {
+              return formattedContent;
+            }
+            const highlightEnd = highlightStart + highlightedText.length;
+
+            // Create smooth highlight with rounded corners only at start and end
+            const result: (string | JSX.Element)[] = [];
+            let currentPos = 0;
+            let highlightSegmentIndex = 0; // Track which segment of highlight this is
+
+            // First, count total highlight segments to know which are start/end
+            let totalHighlightSegments = 0;
+            textParts.forEach((part) => {
+              const partStart = currentPos;
+              const partEnd = currentPos + part.text.length;
+              const intersectStart = Math.max(partStart, highlightStart);
+              const intersectEnd = Math.min(partEnd, highlightEnd);
+              if (intersectStart < intersectEnd) {
+                totalHighlightSegments++;
+              }
+              currentPos = partEnd;
+            });
+
+            // Reset for actual rendering
+            currentPos = 0;
+            highlightSegmentIndex = 0;
+
+            textParts.forEach((part, partIndex) => {
+              const partStart = currentPos;
+              const partEnd = currentPos + part.text.length;
+
+              // Check if this part intersects with highlight
+              const intersectStart = Math.max(partStart, highlightStart);
+              const intersectEnd = Math.min(partEnd, highlightEnd);
+              const hasIntersection = intersectStart < intersectEnd;
+
+              if (!hasIntersection) {
+                // No intersection - add the element as-is
+                result.push(part.isFormatted ? part.element! : part.text);
+              } else {
+                // This part has highlighting
+                const isFirstHighlight = highlightSegmentIndex === 0;
+                const isLastHighlight =
+                  highlightSegmentIndex === totalHighlightSegments - 1;
+                const isSingleHighlight = totalHighlightSegments === 1;
+
+                // Determine border radius classes
+                let borderRadiusClass = "";
+                if (isSingleHighlight) {
+                  borderRadiusClass = "rounded-sm"; // Full rounded corners
+                } else if (isFirstHighlight) {
+                  borderRadiusClass = "rounded-l-sm"; // Only left corners
+                } else if (isLastHighlight) {
+                  borderRadiusClass = "rounded-r-sm"; // Only right corners
+                } else {
+                  borderRadiusClass = ""; // No rounded corners (rectangle)
+                }
+
+                const localHighlightStart = intersectStart - partStart;
+                const localHighlightEnd = intersectEnd - partStart;
+
+                const beforeText = part.text.slice(0, localHighlightStart);
+                const highlightText = part.text.slice(
+                  localHighlightStart,
+                  localHighlightEnd
+                );
+                const afterText = part.text.slice(localHighlightEnd);
+
+                // Add parts with proper highlighting
+                const fragments: (string | JSX.Element)[] = [];
+
+                if (beforeText) {
+                  if (part.isFormatted && part.element) {
+                    fragments.push(
+                      React.cloneElement(part.element, {
+                        key: `before-${partIndex}`,
+                        children: beforeText,
+                      })
+                    );
+                  } else {
+                    fragments.push(beforeText);
+                  }
+                }
+
+                if (highlightText) {
+                  // Check if this is just empty lines (newlines with only whitespace) that we should skip highlighting
+                  const isEmptyLine =
+                    /^[\n\r]*\s*[\n\r]*$/.test(highlightText) &&
+                    highlightText.includes("\n");
+
+                  if (isEmptyLine) {
+                    // Don't highlight empty lines, just add the text
+                    fragments.push(highlightText);
+                  } else {
+                    // Normal highlighting for content
+                    if (part.isFormatted && part.element) {
+                      fragments.push(
+                        <mark
+                          key={`highlight-${partIndex}`}
+                          className={`bg-orange-200 dark:bg-orange-800/50 text-inherit px-0.5 ${borderRadiusClass}`}
+                          style={{
+                            margin: 0,
+                            boxDecorationBreak: "clone",
+                            WebkitBoxDecorationBreak: "clone",
+                          }}
+                        >
+                          {React.cloneElement(part.element, {
+                            children: highlightText,
+                            style: {
+                              background: "transparent",
+                              color: "inherit",
+                            },
+                          })}
+                        </mark>
+                      );
+                    } else {
+                      fragments.push(
+                        <mark
+                          key={`highlight-${partIndex}`}
+                          className={`bg-orange-200 dark:bg-orange-800/50 text-inherit px-0.5 ${borderRadiusClass}`}
+                          style={{
+                            margin: 0,
+                            boxDecorationBreak: "clone",
+                            WebkitBoxDecorationBreak: "clone",
+                          }}
+                        >
+                          {highlightText}
+                        </mark>
+                      );
+                    }
+                  }
+                }
+
+                if (afterText) {
+                  if (part.isFormatted && part.element) {
+                    fragments.push(
+                      React.cloneElement(part.element, {
+                        key: `after-${partIndex}`,
+                        children: afterText,
+                      })
+                    );
+                  } else {
+                    fragments.push(afterText);
+                  }
+                }
+
+                result.push(...fragments);
+                highlightSegmentIndex++;
+              }
+
+              currentPos = partEnd;
+            });
+
+            return result;
+          })()}
         </div>
 
         {/* Drag and drop overlay */}
@@ -1090,6 +1403,68 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
             </ul>
           </div>
         )}
+
+        {/* Context Menu */}
+        {!displayOnly && contextMenuVisible && (
+          <div
+            data-context-menu
+            className="fixed z-50 bg-background border border-border rounded-lg shadow-lg py-1 min-w-[160px]"
+            style={{
+              top: `${contextMenuPosition.y}px`,
+              left: `${contextMenuPosition.x}px`,
+            }}
+          >
+            <button
+              onClick={() => {
+                console.log("BUTTON CLICKED! Selected text:", selectedText);
+                setContextMenuVisible(false);
+                setShowHighlight(true);
+
+                // Set the position for the AI rewrite modal
+                setAiRewritePosition({
+                  x: contextMenuPosition.x + 200, // Offset to the right of context menu
+                  y: contextMenuPosition.y - 20, // Slightly above context menu
+                });
+
+                // Show the AI rewrite modal
+                setAiRewriteModalVisible(true);
+              }}
+              className="w-full px-3 py-2 text-left hover:bg-muted text-sm flex items-center gap-2"
+            >
+              <span className="text-blue-500">🤖</span>
+              Rewrite with AI
+            </button>
+            <button
+              onClick={() => setContextMenuVisible(false)}
+              className="w-full px-3 py-2 text-left hover:bg-muted text-sm text-muted-foreground flex items-center gap-2"
+              disabled
+            >
+              <span className="text-gray-400">💬</span>
+              Comment (disabled)
+            </button>
+          </div>
+        )}
+
+        {/* AI Rewrite Modal */}
+        <AIRewriteModal
+          isVisible={aiRewriteModalVisible}
+          selectedText={selectedText}
+          position={aiRewritePosition}
+          onClose={() => {
+            setAiRewriteModalVisible(false);
+            setShowHighlight(false);
+            setHighlightedText("");
+            setSelectedText("");
+          }}
+          onOptionSelect={(option: AIRewriteOption) => {
+            console.log("Selected option:", option);
+            setAiRewriteModalVisible(false);
+            setShowHighlight(false);
+            setHighlightedText("");
+            setSelectedText("");
+            // Here you can add logic to actually rewrite the text
+          }}
+        />
       </div>
     );
   }

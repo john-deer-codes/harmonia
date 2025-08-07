@@ -1022,8 +1022,13 @@ const PlayGround = forwardRef<
     });
   };
 
-  const adjustTextareaHeight = (element: HTMLTextAreaElement) => {
-    if (!element) return;
+  const adjustTextareaHeight = (element: any) => {
+    // Skip height adjustment for custom components like TwitterInputBox, TiktokInputBox
+    // These components handle their own height internally
+    if (!element || !element.tagName || element.tagName !== 'TEXTAREA') {
+      return;
+    }
+    
     element.style.height = "auto";
     if (!element.value.trim()) {
       element.style.height = DEFAULT_TEXTAREA_HEIGHT;
