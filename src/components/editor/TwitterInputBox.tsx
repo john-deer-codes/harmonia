@@ -721,22 +721,41 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
         setSelectionRange({ start, end });
         setHighlightedText(selected);
 
-        // Calculate position for context menu based on selection
+        // Create a temporary element to measure text position accurately
+        const measureElement = document.createElement('div');
+        const computedStyle = window.getComputedStyle(textarea);
+        
+        // Copy styles from textarea
+        measureElement.style.font = computedStyle.font;
+        measureElement.style.fontSize = computedStyle.fontSize;
+        measureElement.style.fontFamily = computedStyle.fontFamily;
+        measureElement.style.lineHeight = computedStyle.lineHeight;
+        measureElement.style.padding = computedStyle.padding;
+        measureElement.style.border = computedStyle.border;
+        measureElement.style.whiteSpace = 'pre-wrap';
+        measureElement.style.wordBreak = 'break-word';
+        measureElement.style.width = textarea.offsetWidth + 'px';
+        measureElement.style.position = 'absolute';
+        measureElement.style.visibility = 'hidden';
+        measureElement.style.pointerEvents = 'none';
+        measureElement.style.top = '-9999px';
+        
+        // Add text up to end of selection
+        measureElement.textContent = value.substring(0, end);
+        document.body.appendChild(measureElement);
+        
+        // Get the position
         const rect = textarea.getBoundingClientRect();
-        const textBeforeSelection = value.substring(0, start);
-        const lines = textBeforeSelection.split("\n");
-        const currentLine = lines.length - 1;
-        const charInLine = lines[lines.length - 1].length;
-
-        // Approximate position (this is a simplified calculation)
-        const lineHeight = 24; // Approximate line height
-        const charWidth = 8; // Approximate character width
-
-        const x =
-          rect.left + Math.min(charInLine * charWidth, rect.width - 200);
-        const y = rect.top + currentLine * lineHeight + lineHeight + 10;
-
+        const textHeight = measureElement.offsetHeight;
+        
+        document.body.removeChild(measureElement);
+        
+        // Position just below and slightly to the right of the selected text
+        const x = rect.left + 150; // 150px right offset
+        const y = rect.top + textHeight + 5; // 5px below the selected text
+        
         setContextMenuPosition({ x, y });
+        
         setContextMenuVisible(true);
       } else {
         setSelectedText("");
@@ -874,6 +893,16 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
             }));
             return;
         }
+      }
+
+      // Handle AI rewrite modal ESC key
+      if (aiRewriteModalVisible && e.key === "Escape") {
+        e.preventDefault();
+        setAiRewriteModalVisible(false);
+        setShowHighlight(false);
+        setHighlightedText("");
+        setSelectedText("");
+        return;
       }
 
       // Handle emoji popup navigation
@@ -1086,23 +1115,43 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       const updateAIModalPosition = () => {
         if (!aiRewriteModalVisible || !textareaRef.current) return;
         
-        // Only update Y position to prevent horizontal jumping
-        // Keep X position stable from initial calculation
         const textarea = textareaRef.current;
-        const start = selectionRange.start;
+        const end = selectionRange.end;
+        
+        // Create temporary element to measure text position
+        const measureElement = document.createElement('div');
+        const computedStyle = window.getComputedStyle(textarea);
+        
+        // Copy styles from textarea
+        measureElement.style.font = computedStyle.font;
+        measureElement.style.fontSize = computedStyle.fontSize;
+        measureElement.style.fontFamily = computedStyle.fontFamily;
+        measureElement.style.lineHeight = computedStyle.lineHeight;
+        measureElement.style.padding = computedStyle.padding;
+        measureElement.style.border = computedStyle.border;
+        measureElement.style.whiteSpace = 'pre-wrap';
+        measureElement.style.wordBreak = 'break-word';
+        measureElement.style.width = textarea.offsetWidth + 'px';
+        measureElement.style.position = 'absolute';
+        measureElement.style.visibility = 'hidden';
+        measureElement.style.pointerEvents = 'none';
+        measureElement.style.top = '-9999px';
+        
+        // Add text up to end of selection
+        measureElement.textContent = value.substring(0, end);
+        document.body.appendChild(measureElement);
+        
+        // Get the position
         const rect = textarea.getBoundingClientRect();
-        const textBeforeSelection = value.substring(0, start);
-        const lines = textBeforeSelection.split("\n");
-        const currentLine = lines.length - 1;
-
-        const lineHeight = 24;
-        const y = rect.top + currentLine * lineHeight + lineHeight + 10;
-
-        // Keep the current X position, only update Y
-        setContextMenuPosition((prev) => ({ 
-          x: prev.x, // Don't change horizontal position
-          y: y - 20  // Only update vertical position
-        }));
+        const textHeight = measureElement.offsetHeight;
+        
+        document.body.removeChild(measureElement);
+        
+        // Position just below and slightly to the right of the selected text
+        const x = rect.left + 150; // 150px right offset
+        const y = rect.top + textHeight + 5;
+        
+        setContextMenuPosition({ x, y });
       };
 
       document.addEventListener("click", handleClickOutsideWrapper);
@@ -1468,13 +1517,13 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
           </div>
         )}
 
-        {/* AI Rewrite Modal - positioned offset from context menu to avoid obstructing selected text */}
+        {/* AI Rewrite Modal - positioned directly below selected text */}
         <AIRewriteModal
           isVisible={aiRewriteModalVisible}
           selectedText={selectedText}
           position={{
-            x: contextMenuPosition.x + 170, // Offset to the right of the context menu
-            y: contextMenuPosition.y - 20   // Slightly above the context menu
+            x: contextMenuPosition.x,
+            y: contextMenuPosition.y   // Use calculated position directly
           }}
           onClose={() => {
             setAiRewriteModalVisible(false);

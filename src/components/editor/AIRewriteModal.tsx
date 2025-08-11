@@ -85,6 +85,15 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
   onClose,
   onOptionSelect
 }) => {
+  const [customPrompt, setCustomPrompt] = React.useState(selectedText);
+
+  // Update custom prompt when selectedText changes
+  React.useEffect(() => {
+    if (selectedText) {
+      setCustomPrompt(selectedText);
+    }
+  }, [selectedText]);
+
   if (typeof window === "undefined") {
     return null;
   }
@@ -126,9 +135,15 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
             </svg>
           </button>
         </div>
-        <p className="text-sm text-muted-foreground mt-1">
-          Selected text: "{selectedText}"
-        </p>
+        <div className="mt-2">
+          <textarea
+            value={customPrompt}
+            onChange={(e) => setCustomPrompt(e.target.value)}
+            placeholder="Enter text to rewrite..."
+            className="w-full p-2 border border-border rounded-md resize-none text-sm bg-background"
+            rows={3}
+          />
+        </div>
       </div>
       
       <div className="p-4">
