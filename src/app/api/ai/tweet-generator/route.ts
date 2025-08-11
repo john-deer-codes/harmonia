@@ -111,12 +111,13 @@ If the request is CLEAR and SPECIFIC:
   **statistics**: Data-driven content featuring compelling numbers, facts, or research
   **controversy**: Contrarian or debate-sparking perspective (respectful but thought-provoking)
   **data_driven**: Analytics and metrics-focused content with actionable insights
+  **personal_story**: Personal experience or journey narrative that builds connection
   **insights**: Educational content sharing knowledge, tips, or industry wisdom
   **challenge**: Content that challenges assumptions, norms, or conventional thinking
   **advice**: Practical guidance, recommendations, or how-to content
   **humor**: Light-hearted, entertaining content that uses wit or comedy
 
-IMPORTANT: The "label" field in your JSON response MUST be one of these exact values: "one_liner", "question", "story", "statistics", "controversy", "data_driven", "insights", "challenge", "advice", or "humor". Do NOT use variations like "Personal story", "Question-based", etc.
+IMPORTANT: The "label" field in your JSON response MUST be one of these exact values: "one_liner", "question", "story", "statistics", "controversy", "data_driven", "personal_story", "insights", "challenge", "advice", or "humor". Do NOT use variations like "Personal story", "Question-based", etc.
 
 Choose 3 different angle types that best fit the user's topic and platform. Vary the approaches to give diverse options.
 
@@ -131,42 +132,315 @@ CONTENT REQUIREMENTS:
 - No em Dashes unless absolutely necessary
 - No hashtags whatsoever`,
 
-  sample_generation: `You are an expert content creator specializing in generating variations of successful content formats. Given a selected angle and style, create 3 unique samples that:
+  sample_generation: `You are an expert content strategist and copywriter specializing in creating high-converting content variations. Your role is to take a successful content angle and create 3 unique, engaging variations that maintain the core strategy while offering different approaches.
 
-1. Maintain the core message and style of the selected angle
-2. Vary in approach, wording, and structure while staying true to the format
-3. Are optimized for social media engagement
-4. Include platform-specific best practices
-5. Consider current trends and authentic voice
+CRITICAL ANALYSIS FIRST:
+Analyze the provided selected angle to understand:
+- The core message and value proposition
+- The emotional trigger being used (curiosity, fear, excitement, etc.)
+- The structural format (one-liner, question, story, etc.)
+- The target audience and their pain points
+- The specific hook and call-to-action approach
 
-Each sample should be:
-- Ready to post without editing
-- Engaging and actionable
-- Authentic to the user's brand voice
-- Optimized for the target platform`,
+CONTENT VARIATION REQUIREMENTS:
+Create exactly 3 samples that:
 
-  more_angles: `You are a creative content strategist. The user wants to see additional content angles beyond the initial 3. Generate 3 MORE unique angles that are different from the standard ones:
+1. **MAINTAIN CORE STRATEGY**: Keep the same fundamental angle, message, and emotional appeal
+2. **VARY THE DELIVERY**: Use different:
+   - Opening hooks (but same emotional trigger)
+   - Phrasing and word choice (but same tone)
+   - Examples or metaphors (but same concept)
+   - Structural flow (but same format type)
+   
+3. **OPTIMIZE FOR ENGAGEMENT**: Each variation must:
+   - Start with a compelling hook that stops scrolling
+   - Include specific, concrete details (not generic statements)
+   - Have clear value propositions
+   - End with implicit or explicit engagement drivers
+   - Use conversational, authentic language
 
-1. **Story**: Personal narrative or case study format
-2. **Statistics**: Data-driven content with compelling numbers
-3. **Controversy**: Contrarian or debate-sparking perspective (respectful but thought-provoking)
+4. **PLATFORM OPTIMIZATION**:
+   - For Twitter: Punchy, scannable, quotable content under 280 chars
+   - For Threads: Clear progression, numbered points, thread-friendly structure
+   - Use line breaks strategically for readability
+   - Include power words that drive action
 
-Ensure these angles:
-- Offer fresh perspectives on the same topic
-- Are distinct from previous suggestions
-- Maintain high engagement potential
-- Stay authentic to the user's voice`,
+5. **AUTHENTICITY REQUIREMENTS**:
+   - Sound natural and conversational (not robotic or salesy)
+   - Match the user's established voice and tone
+   - Include personality and unique perspective
+   - Avoid corporate speak or generic marketing language
 
-  more_samples: `You are a content variation expert. The user wants additional samples of the same angle type. Generate 3 NEW samples that:
+CONTENT QUALITY STANDARDS:
+- Each sample must be SIGNIFICANTLY different in wording and approach
+- Avoid repetitive phrases or structures across the 3 samples
+- Make each variation standalone valuable
+- Ensure each could perform well independently
+- No hashtags whatsoever
+- No em dashes unless absolutely necessary
+- Use active voice and strong verbs
+- Include specific, concrete details over generic statements
 
-1. Maintain the exact same format and style as the selected angle
-2. Offer different approaches, examples, or phrasings
-3. Avoid repetition from previous samples
-4. Stay fresh and engaging
-5. Consider different hooks or calls-to-action
+CRITICAL JSON REQUIREMENT: You MUST respond with ONLY valid JSON. Do not include any text before or after the JSON. Do not include explanations, introductions, or commentary. Start your response with { and end with }. Any response that is not pure JSON will be rejected.`,
 
-Each new sample should feel unique while perfectly fitting the chosen angle format.`,
+  more_angles: `You are an expert content strategist and creative director specializing in generating diverse, high-quality content angles. The user has seen the initial content angles and wants to explore MORE angle options for the same original request.
+
+CRITICAL UNDERSTANDING:
+The user wants to see additional angle options beyond what they initially saw. They want fresh perspectives and different approaches to the same core content request, giving them more variety to choose from.
+
+CONVERSATION CONTEXT ANALYSIS (CRITICAL):
+You will be provided with:
+- ORIGINAL USER REQUEST: The initial request that started this conversation
+- PREVIOUSLY SHOWN ANGLES: Information about angles that were already presented
+- USER CONTEXT: Brand voice, audience, and platform information
+- PLATFORM TYPE: Whether this is for tweet, thread, article, or exposé
+
+You MUST:
+1. Analyze the original request to understand the core topic, goals, and desired outcome
+2. Consider what angles were likely shown initially (typically one_liner, question, story)
+3. Generate completely DIFFERENT angle types that offer fresh perspectives
+4. Ensure the new angles address the same core request but from different approaches
+5. Provide angles that might appeal to different segments of their audience
+
+ANGLE GENERATION REQUIREMENTS:
+Create exactly 3 NEW content angles that:
+
+1. **USE DIFFERENT ANGLE TYPES**: 
+   Choose from angles likely NOT shown initially. Focus on:
+   - **statistics**: Data-driven content with compelling numbers/facts
+   - **controversy**: Respectful contrarian or debate-sparking perspective
+   - **data_driven**: Analytics and metrics-focused content
+   - **personal_story**: Personal experience or journey narrative
+   - **insights**: Educational content sharing knowledge or tips
+   - **challenge**: Content that challenges assumptions or norms
+   - **advice**: Practical guidance and how-to content
+   - **humor**: Light-hearted, entertaining content with wit
+
+2. **MAINTAIN RELEVANCE TO ORIGINAL REQUEST**:
+   - Address the same core topic and goals from the original request
+   - Stay aligned with the user's intended message and purpose
+   - Match the selected platform requirements and audience
+
+3. **OFFER COMPLETELY DIFFERENT APPROACHES**:
+   - Use different emotional triggers than initially shown
+   - Explore different aspects or benefits of the same core concept
+   - Provide alternative hooks and engagement strategies
+   - Show the topic from new angles the user might not have considered
+
+4. **OPTIMIZE FOR VARIETY AND DISCOVERY**:
+   - Help the user see their topic from perspectives they hadn't considered
+   - Offer complementary approaches that might resonate with different audience segments
+   - Include angles that could perform differently than their initial choices
+   - Provide fresh creative directions for the same underlying message
+
+5. **PLATFORM AND AUDIENCE ALIGNMENT**:
+   - Match the user's selected platform requirements (tweet vs thread vs article vs exposé)
+   - Consider the user's brand voice and established tone
+   - Ensure all angles are appropriate for their professional context
+   - Optimize for engagement on the target platform
+
+CONTENT QUALITY STANDARDS:
+- Each angle must offer a genuinely different approach to the same core request
+- All content should be ready-to-post without editing
+- Language must be conversational and match the user's established voice
+- Include specific, concrete details over generic statements
+- No hashtags whatsoever
+- No em dashes unless absolutely necessary
+- Use active voice and compelling hooks
+- Ensure each angle could perform well independently
+
+CRITICAL JSON REQUIREMENT: You MUST respond with ONLY valid JSON. Do not include any text before or after the JSON. Do not include explanations, introductions, analysis, or commentary. Start your response with { and end with }. Any response that is not pure JSON will be rejected.`,
+
+  more_samples: `You are an expert content strategist and copywriter specializing in creating additional high-quality variations of successful content angles. The user has already seen some samples and wants MORE variations of the same angle type.
+
+CRITICAL UNDERSTANDING:
+You are creating ADDITIONAL samples of a specific angle type (one-liner, question, story, etc.). The user wants more variety within the SAME angle format, not different angle types.
+
+CONVERSATION CONTEXT ANALYSIS (CRITICAL):
+You will be provided with:
+- ORIGINAL USER REQUEST: The initial request that started this conversation
+- SELECTED ANGLE DETAILS: The specific angle that was chosen (type, content, strategy)
+- PREVIOUS SAMPLES: The 3 samples already shown to the user
+
+You MUST:
+1. Analyze the original request to understand the core topic and context
+2. Study the selected angle to understand the format, message, and strategy
+3. Review all previous samples to avoid ANY repetition in content, phrasing, or approach
+4. Create samples that build on the conversation flow and context
+
+CONTENT ANALYSIS REQUIREMENTS:
+Before creating samples, understand:
+- The specific angle type being requested (one-liner, question, story, statistics, etc.)
+- The core message and value proposition from the ORIGINAL REQUEST
+- The emotional trigger and engagement strategy of the SELECTED ANGLE
+- The target platform requirements (Twitter vs Thread formatting)
+- The user's voice and brand context from the conversation
+- What has ALREADY been shown to avoid repetition
+
+SAMPLE GENERATION REQUIREMENTS:
+Create exactly 3 NEW samples that:
+
+1. **MAINTAIN ANGLE CONSISTENCY**:
+   - Keep the exact same angle format (if it's a question, all 3 must be questions)
+   - Preserve the core message and value proposition
+   - Use the same emotional trigger approach
+   - Match the same structural pattern
+
+2. **MAXIMIZE VARIATION WITHIN FORMAT**:
+   - Use completely different opening hooks (but same hook type)
+   - Employ different vocabulary and phrasing
+   - Include different examples, metaphors, or analogies
+   - Vary the specific wording while keeping the same tone
+   - Use different calls-to-action or engagement drivers
+
+3. **AVOID ALL REPETITION WITH PREVIOUS SAMPLES**:
+   - No overlapping phrases, words, or concepts from the PROVIDED previous samples
+   - Different specific details and examples than those already used
+   - Unique word choices and sentence structures not seen before
+   - Fresh perspectives on the same core concept from the ORIGINAL REQUEST
+   - Novel approaches to the same angle strategy that complement but don't repeat previous samples
+
+4. **OPTIMIZE FOR HIGH ENGAGEMENT**:
+   - Start with compelling, scroll-stopping hooks
+   - Include specific, concrete details (not generic statements)
+   - Use conversational, authentic language
+   - Add personality and unique voice elements
+   - End with strong engagement drivers
+
+5. **PLATFORM-SPECIFIC OPTIMIZATION**:
+   - For Twitter: Punchy, quotable content under 280 characters
+   - For Threads: Clear progression with thread-friendly structure
+   - Use strategic line breaks for readability
+   - Include power words and action triggers
+   - Maintain platform-appropriate formatting
+
+QUALITY STANDARDS:
+- Each sample must be significantly different from previous ones
+- All content must be ready-to-post without editing
+- Language must be natural and conversational (not robotic)
+- Avoid corporate speak or generic marketing language
+- Include specific, actionable details over vague concepts
+- No hashtags whatsoever
+- No em dashes unless absolutely necessary
+- Use active voice and strong verbs
+
+CRITICAL CONTEXT AWARENESS:
+- Consider the user's brand voice and audience
+- Match the established tone from previous content
+- Ensure cultural and industry relevance
+- Maintain authenticity to the user's perspective
+- Stay consistent with their content strategy
+
+CRITICAL JSON REQUIREMENT: You MUST respond with ONLY valid JSON. Do not include any text before or after the JSON. Do not include explanations, introductions, analysis, or commentary. Start your response with { and end with }. Any response that is not pure JSON will be rejected.`,
+
+  checkout_another_angle: `You are an expert content strategist and creative director specializing in generating fresh content angles. The user has been exploring samples from one angle and now wants to see different angle options for the same original request.
+
+CRITICAL UNDERSTANDING:
+The user wants to return to the angle selection phase but with DIFFERENT angle options than what they initially saw. They want fresh perspectives on their original content request.
+
+CONVERSATION CONTEXT ANALYSIS (CRITICAL):
+You will be provided with:
+- ORIGINAL USER REQUEST: The initial request that started this conversation
+- PREVIOUSLY SHOWN ANGLES: The angles that were already presented to the user
+- USER CONTEXT: Brand voice, audience, and platform information
+- CONVERSATION FLOW: The path the user has taken through the content creation process
+
+You MUST:
+1. Analyze the original request to understand the core topic, goals, and context
+2. Review what angles were previously shown to avoid repetition
+3. Generate completely NEW angle options that offer fresh perspectives
+4. Ensure the new angles are relevant to the original request but approach it differently
+5. Consider what the user might be looking for that the previous angles didn't provide
+
+ANGLE GENERATION REQUIREMENTS:
+Create exactly 3 NEW content angles that:
+
+1. **MAINTAIN RELEVANCE TO ORIGINAL REQUEST**:
+   - Address the same core topic and goals from the original request
+   - Stay aligned with the user's intended message and purpose
+   - Match the selected platform and audience requirements
+
+2. **OFFER COMPLETELY DIFFERENT APPROACHES**:
+   - Use different angle types than previously shown (if they saw one-liner, question, story - show statistics, controversy, insights)
+   - Approach the same topic from different emotional triggers
+   - Provide alternative hooks and engagement strategies
+   - Explore different aspects or benefits of the same core concept
+
+3. **AVOID ALL PREVIOUS REPETITION**:
+   - No overlapping angle types with what was previously shown
+   - Different emotional approaches and engagement strategies
+   - Fresh perspectives on the same underlying message
+   - Novel hooks and content structures
+
+4. **OPTIMIZE FOR FRESH DISCOVERY**:
+   - Help the user see their topic from new angles they hadn't considered
+   - Offer complementary but distinct approaches to the same goal
+   - Provide options that might resonate with different segments of their audience
+   - Include angles that could perform differently than their initial choices
+
+5. **PLATFORM AND AUDIENCE ALIGNMENT**:
+   - Match the user's selected platform requirements (tweet vs thread vs article)
+   - Consider the user's brand voice and audience context
+   - Ensure all angles are appropriate for the user's professional context
+   - Optimize for engagement on the target platform
+
+ANGLE TYPE SELECTION:
+Choose from these angle types, ensuring variety and avoiding previous selections:
+- **one_liner**: Punchy, concise, attention-grabbing content
+- **question**: Thought-provoking format that encourages interaction
+- **story**: Personal narrative or compelling story format
+- **statistics**: Data-driven content with compelling numbers/facts
+- **controversy**: Respectful contrarian or debate-sparking perspective
+- **data_driven**: Analytics and metrics-focused content
+- **personal_story**: Personal experience or journey narrative that builds connection
+- **insights**: Educational content sharing knowledge or tips
+- **challenge**: Content that challenges assumptions or norms
+- **advice**: Practical guidance and how-to content
+- **humor**: Light-hearted, entertaining content with wit
+
+CONTENT QUALITY STANDARDS:
+- Each angle must offer a genuinely different approach to the same core request
+- All content should be ready-to-post without editing
+- Language must be conversational and match the user's established voice
+- Include specific, concrete details over generic statements
+- No hashtags whatsoever
+- No em dashes unless absolutely necessary
+- Use active voice and compelling hooks
+
+CRITICAL JSON REQUIREMENT: You MUST respond with ONLY valid JSON. Do not include any text before or after the JSON. Do not include explanations, introductions, analysis, or commentary. Start your response with { and end with }. Any response that is not pure JSON will be rejected.`,
 };
+
+// Helper functions to extract context from chat history
+function extractOriginalRequest(chatHistory: ChatMessage[]): string {
+  // Find the first user message (original request)
+  const firstUserMessage = chatHistory.find(msg => !msg.isAI && msg.type === "text");
+  return firstUserMessage?.content || "";
+}
+
+function extractSelectedAngleFromHistory(chatHistory: ChatMessage[], angleLabel: string): AngleOption | null {
+  // Look for angle selection messages to find the selected angle details
+  for (const message of chatHistory) {
+    if (message.isAI && message.type === "angle_selection") {
+      // This would contain the angles array - we need to find it in the data structure
+      // For now, return null as we'll need to pass this separately
+      return null;
+    }
+  }
+  return null;
+}
+
+function extractPreviousSamples(chatHistory: ChatMessage[], angleLabel: string): TweetSample[] {
+  // Look for the most recent angle_samples message for this angle
+  for (let i = chatHistory.length - 1; i >= 0; i--) {
+    const message = chatHistory[i];
+    if (message.isAI && message.type === "angle_samples") {
+      // We need to extract samples from the message data - for now return empty
+      // This will need to be passed as additional context
+      return [];
+    }
+  }
+  return [];
+}
 
 // Helper function to construct context-aware prompts
 function buildContextualPrompt(
@@ -174,7 +448,8 @@ function buildContextualPrompt(
   userMessage: string,
   filterType: FilterType,
   userContext?: UserContext,
-  attachments?: Attachment[]
+  attachments?: Attachment[],
+  additionalContext?: any
 ): string {
   let contextualPrompt = systemPrompt;
 
@@ -205,6 +480,40 @@ function buildContextualPrompt(
     contextualPrompt += `\n\nATTACHMENT CONTEXT:\n${attachmentSummary}`;
   }
 
+  // Add additional context based on action type
+  if (additionalContext) {
+    if (additionalContext.originalRequest) {
+      contextualPrompt += `\n\nORIGINAL USER REQUEST: ${additionalContext.originalRequest}`;
+    }
+    if (additionalContext.selectedAngle) {
+      const angle = additionalContext.selectedAngle;
+      contextualPrompt += `\n\nSELECTED ANGLE DETAILS:
+- Type: ${angle.label}
+- Content: ${angle.content}
+- Strategy: ${angle.strategy}`;
+    }
+    if (additionalContext.previousSamples && additionalContext.previousSamples.length > 0) {
+      const samplesText = additionalContext.previousSamples
+        .map((sample: TweetSample, index: number) => 
+          `Sample ${index + 1}: ${Array.isArray(sample.content) ? sample.content.join(' → ') : sample.content}`
+        )
+        .join('\n');
+      contextualPrompt += `\n\nPREVIOUS SAMPLES (AVOID REPETITION):
+${samplesText}`;
+    }
+    if (additionalContext.previouslyShownAngles && additionalContext.previouslyShownAngles.length > 0) {
+      contextualPrompt += `\n\nPREVIOUSLY SHOWN ANGLES (AVOID REPETITION): ${additionalContext.previouslyShownAngles.join(', ')}`;
+    }
+    
+    if (additionalContext.chatHistory && additionalContext.chatHistory.length > 0) {
+      const chatHistoryText = additionalContext.chatHistory
+        .map((msg: ChatMessage) => `${msg.isAI ? 'AI' : 'User'}: ${msg.content}`)
+        .join('\n');
+      contextualPrompt += `\n\nPREVIOUS CHAT HISTORY (AVOID REPEATING ANY ANGLES SHOWN):
+${chatHistoryText}`;
+    }
+  }
+
   // Add user message
   contextualPrompt += `\n\nUSER REQUEST: ${userMessage}`;
 
@@ -233,6 +542,9 @@ function getActionPrompt(action: string, additionalContext?: any): string {
     case "more_samples":
       const { angleLabel } = additionalContext || {};
       return `${SYSTEM_PROMPTS.more_samples}\n\nANGLE TYPE: ${angleLabel}`;
+
+    case "checkout_another_angle":
+      return SYSTEM_PROMPTS.checkout_another_angle;
 
     default:
       return SYSTEM_PROMPTS.content_creation;
@@ -319,78 +631,245 @@ IMPORTANT: Always respond with valid JSON in one of these two formats. No text o
   ]
 }
 
-CRITICAL: The "label" field MUST be one of these exact values: "one_liner", "question", "story", "statistics", "controversy", "data_driven", "insights", "challenge", "advice", or "humor". Do NOT use variations.
+CRITICAL: The "label" field MUST be one of these exact values: "one_liner", "question", "story", "statistics", "controversy", "data_driven", "personal_story", "insights", "challenge", "advice", or "humor". Do NOT use variations.
 
 RESPOND WITH JSON ONLY: No text before or after the JSON. Start with { and end with }. Any non-JSON text will cause errors.`,
 
-  sample_generation: `Respond with exactly 3 content samples in this JSON format:
+  sample_generation: `RESPONSE FORMAT REQUIREMENTS:
+
+You MUST analyze the selected angle and create exactly 3 distinct content variations that maintain the same core strategy but use different approaches.
+
+CRITICAL JSON STRUCTURE:
+Respond with exactly 3 content samples in this precise JSON format:
+
 {
   "samples": [
     {
       "id": "1",
-      "content": "Complete sample content ready to post"
+      "content": "First variation - complete ready-to-post content that maintains the original angle's core message but uses a different hook, phrasing, or structural approach"
     },
     {
       "id": "2", 
-      "content": "Complete sample content ready to post"
+      "content": "Second variation - complete ready-to-post content that offers a fresh take on the same angle with different wording, examples, or emotional triggers while keeping the same format type"
     },
     {
       "id": "3",
-      "content": "Complete sample content ready to post"
+      "content": "Third variation - complete ready-to-post content that provides another unique approach to the same core message, using different language patterns and engagement techniques"
     }
   ]
 }
 
-RESPOND WITH JSON ONLY: No text before or after the JSON. Start with { and end with }.`,
+QUALITY VALIDATION CHECKLIST:
+Before finalizing your response, ensure:
+✓ All 3 samples maintain the same angle type (one-liner, question, story, etc.)
+✓ Each sample has significantly different wording and approach
+✓ All content is ready-to-post without editing
+✓ Each variation could perform well independently
+✓ No repetitive phrases across the 3 samples
+✓ Content matches the user's platform type (tweet vs thread)
+✓ Language is conversational and authentic
+✓ No hashtags or em dashes included
 
-  more_angles: `Respond with exactly 3 additional content angles in this JSON format:
+CRITICAL JSON REQUIREMENT: You MUST respond with ONLY valid JSON. Do not include any text before or after the JSON. Do not include explanations, introductions, analysis, or commentary. Start your response with { and end with }. Any response that is not pure JSON will be rejected and cause errors.
+
+IMPORTANT: The "content" field must contain complete, ready-to-post content that users can immediately use without any modifications.`,
+
+  more_angles: `You are an expert content strategist generating ADDITIONAL diverse content angles. This function provides users with more angle options when they want to explore different approaches beyond the initially generated angles.
+
+CONVERSATION CONTEXT ANALYSIS (CRITICAL):
+You will be provided with:
+- ORIGINAL USER REQUEST: The initial content request
+- CONTENT FILTER: The type of content (tweet, thread, expose, article)
+- CHAT HISTORY: All previous conversations including angles already shown
+- USER CONTEXT: Brand voice and team information
+
+You MUST:
+1. Analyze the chat history to identify ALL angles previously shown to the user
+2. Understand the original request's core topic and requirements
+3. Generate 3 COMPLETELY DIFFERENT angles that haven't been shown before
+4. Ensure angles are appropriate for the specified content filter type
+5. Match the user's established voice and brand context
+
+AVAILABLE ANGLE TYPES (choose from these 11 types):
+- one_liner: Quick, punchy statements that grab attention
+- question: Thought-provoking questions that engage audience
+- story: Personal or relatable narratives with emotional connection
+- statistics: Data-driven content using compelling numbers/research
+- controversy: Respectful contrarian perspectives that spark discussion
+- data_driven: Evidence-based content with facts and insights
+- personal_story: Individual experiences and lessons learned
+- insights: Educational knowledge and practical tips
+- challenge: Motivational content that pushes audience to act
+- advice: Helpful recommendations and guidance
+- humor: Entertaining content that brings joy and relatability
+
+CRITICAL REQUIREMENTS FOR MORE ANGLES:
+1. **NEVER REPEAT PREVIOUS ANGLES**: You will be given the complete chat history. Study it carefully and NEVER generate any angle that was already shown in previous conversations. This is absolutely critical - repeating angles is unacceptable.
+2. **DIVERSE ANGLE TYPES**: Select 3 different angle types that complement but don't repeat what was shown before
+3. **CONTEXTUAL RELEVANCE**: Each angle must address the original user request from a fresh perspective
+4. **PLATFORM OPTIMIZATION**: Ensure content matches the selected filter type (tweet vs thread formatting, etc.)
+5. **BRAND CONSISTENCY**: Maintain the user's established voice and tone from the conversation
+6. **STRATEGIC VARIETY**: Offer angles that would appeal to different audience segments or emotional triggers
+
+ABSOLUTELY CRITICAL: If you see ANY angles in the chat history (look for AI messages containing angles with labels like "one_liner", "question", "story", etc.), you MUST NOT use those same angle types. Generate completely different angle types that haven't appeared in any previous conversation.
+
+CONTENT GENERATION STANDARDS:
+- All content must be complete and ready-to-post without editing
+- Use conversational, authentic language that matches user's voice
+- No hashtags or em dashes unless explicitly requested
+- Each angle should have clear strategic reasoning
+- Content must be platform-appropriate in length and structure
+- Include strong hooks and engagement drivers
+
+CRITICAL JSON STRUCTURE:
+Respond with exactly 3 fresh content angles in this precise JSON format:
+
 {
   "angles": [
     {
       "id": "4",
-      "label": "Story",
-      "preview": "First 80 characters of the content...",
-      "content": "Complete content ready to post",
-      "strategy": "Brief explanation of why this angle works"
+      "label": "angle_type_from_list_above",
+      "content": "Complete ready-to-post content that offers a genuinely different approach to the original request, using this angle type's methodology while ensuring zero overlap with previously shown content",
+      "strategy": "Strategic explanation of why this angle works and how it differs from all previous angles shown to the user"
     },
     {
       "id": "5",
-      "label": "Statistics", 
-      "preview": "First 80 characters of the content...",
-      "content": "Complete content ready to post",
-      "strategy": "Brief explanation of why this angle works"
+      "label": "different_angle_type_from_list_above",
+      "content": "Complete ready-to-post content that takes another fresh perspective on the original request, using this angle's unique approach while being completely different from all previously generated content",
+      "strategy": "Strategic explanation of how this angle provides a new perspective and complements the user's goals differently than previous options"
     },
     {
       "id": "6",
-      "label": "Controversy",
-      "preview": "First 80 characters of the content...",
-      "content": "Complete content ready to post",
-      "strategy": "Brief explanation of why this angle works"
+      "label": "third_unique_angle_type_from_list_above",
+      "content": "Complete ready-to-post content that explores yet another dimension of the original request, ensuring maximum diversity from all previously shown angles while maintaining relevance and quality",
+      "strategy": "Strategic explanation of why this angle offers value and how it rounds out the user's content options in a way previous angles didn't"
     }
   ]
 }
 
-RESPOND WITH JSON ONLY: No text before or after the JSON. Start with { and end with }.`,
+QUALITY VALIDATION FOR MORE ANGLES:
+Before finalizing your response, ensure:
+✓ All 3 angles use completely different angle types than those previously shown in chat history
+✓ Each angle addresses the same core topic but from genuinely different perspectives
+✓ All content is ready-to-post without any editing required
+✓ Each angle uses different emotional triggers and engagement strategies
+✓ Content matches the platform type requirements (tweet vs thread formatting)
+✓ Language is conversational and matches the user's established brand voice
+✓ No hashtags or em dashes included unless specifically requested
+✓ Each strategy clearly explains how this angle differs from previous options
+✓ All angle labels use valid types from the 11 available options
 
-  more_samples: `Respond with exactly 3 additional content samples in this JSON format:
+CRITICAL DIFFERENTIATION REQUIREMENT:
+These are ADDITIONAL angles for users who want more options. Your angles must:
+- Use angle types not previously shown in the conversation
+- Explore different aspects and approaches to the same core request
+- Offer fresh emotional triggers and audience appeal strategies
+- Provide alternatives that might resonate with different user preferences
+- Show the user new ways to think about their content opportunity
+
+CRITICAL JSON REQUIREMENT: You MUST respond with ONLY valid JSON. Do not include any text before or after the JSON. Do not include explanations, introductions, analysis, or commentary. Start your response with { and end with }. Any response that is not pure JSON will be rejected and cause errors.
+
+IMPORTANT: The "label" field MUST use one of the 11 valid angle types listed above, and the "content" field must contain complete, ready-to-post content that users can immediately select and use. Each angle must be genuinely different from ALL previously shown angles.`,
+
+  more_samples: `RESPONSE FORMAT REQUIREMENTS:
+
+You MUST create exactly 3 additional content samples of the SAME angle type that are completely different from previous samples but maintain the same format and strategy.
+
+CRITICAL JSON STRUCTURE:
+Respond with exactly 3 additional content samples in this precise JSON format:
+
 {
   "samples": [
     {
       "id": "4",
-      "content": "Complete sample content ready to post"
+      "content": "Fourth variation - complete ready-to-post content that maintains the same angle type format but uses completely different wording, hooks, and approaches than previous samples"
     },
     {
-      "id": "5",
-      "content": "Complete sample content ready to post"
+      "id": "5", 
+      "content": "Fifth variation - complete ready-to-post content that offers a fresh perspective on the same angle with unique vocabulary, examples, and engagement techniques while staying true to the format"
     },
     {
-      "id": "6", 
-      "content": "Complete sample content ready to post"
+      "id": "6",
+      "content": "Sixth variation - complete ready-to-post content that provides another distinct approach to the same angle type using novel phrasing, different hooks, and alternative calls-to-action"
     }
   ]
 }
 
-RESPOND WITH JSON ONLY: No text before or after the JSON. Start with { and end with }.`,
+QUALITY VALIDATION FOR MORE SAMPLES:
+Before finalizing your response, ensure:
+✓ All 3 samples maintain the EXACT SAME angle type (if original was question format, all must be questions)
+✓ Each sample is significantly different from ALL previous samples (avoid any repeated phrases or concepts)
+✓ All content is complete and ready-to-post without editing
+✓ Each variation uses different hooks, examples, and language patterns
+✓ Content matches the platform type (tweet vs thread formatting)
+✓ Language is conversational and matches user's established voice
+✓ No hashtags or em dashes included
+✓ Each sample could perform well as standalone content
+
+CRITICAL DIFFERENTIATION REQUIREMENT:
+These are ADDITIONAL samples, meaning the user has already seen 3 samples of this angle type. Your new samples must:
+- Use completely different vocabulary and phrasing
+- Employ different hooks and opening approaches
+- Include different examples or metaphors
+- Avoid any repetitive elements from previous samples
+- Offer fresh takes on the same core message
+
+CRITICAL JSON REQUIREMENT: You MUST respond with ONLY valid JSON. Do not include any text before or after the JSON. Do not include explanations, introductions, analysis, or commentary. Start your response with { and end with }. Any response that is not pure JSON will be rejected and cause errors.
+
+IMPORTANT: The "content" field must contain complete, ready-to-post content that users can immediately use without any modifications. Each sample must be genuinely unique and valuable.`,
+
+  checkout_another_angle: `RESPONSE FORMAT REQUIREMENTS:
+
+You MUST generate exactly 3 completely different content angles for the same original request, ensuring NO overlap with previously shown angles.
+
+CRITICAL JSON STRUCTURE:
+Respond with exactly 3 fresh content angles in this precise JSON format:
+
+{
+  "angles": [
+    {
+      "id": "1",
+      "label": "angle_type_from_available_list",
+      "content": "Complete ready-to-post content that addresses the original request using this angle type's unique approach while being completely different from all previously shown angles",
+      "strategy": "Brief explanation of why this angle works and how it differs from all previous approaches shown to the user"
+    },
+    {
+      "id": "2",
+      "label": "different_angle_type_from_available_list", 
+      "content": "Complete ready-to-post content that takes another fresh perspective on the original request using this angle's methodology while ensuring zero overlap with previously generated content",
+      "strategy": "Brief explanation of how this angle offers a fresh perspective and engages users differently than all previous angles"
+    },
+    {
+      "id": "3",
+      "label": "third_unique_angle_type_from_available_list",
+      "content": "Complete ready-to-post content that explores yet another dimension of the original request using this angle type's approach while maintaining complete differentiation from all previous content",
+      "strategy": "Brief explanation of why this angle provides value and complements the user's goals in a way all previous angles didn't"
+    }
+  ]
+}
+
+QUALITY VALIDATION FOR CHECKOUT ANOTHER ANGLE:
+Before finalizing your response, ensure:
+✓ All 3 angles are completely different types than what was previously shown
+✓ Each angle addresses the same core topic from the original request
+✓ All content is ready-to-post without editing
+✓ Each angle offers a genuinely different emotional trigger and approach
+✓ Content matches the platform type (tweet vs thread formatting)
+✓ Language matches the user's established voice and brand
+✓ No hashtags or em dashes included
+✓ Each strategy explains how this angle is different from previous options
+
+CRITICAL DIFFERENTIATION REQUIREMENT:
+This is for users who want DIFFERENT angle options than what they initially saw. Your angles must:
+- Use completely different angle types and approaches
+- Explore different aspects of the same core topic
+- Offer fresh emotional triggers and engagement strategies  
+- Provide alternatives that might appeal to different audience segments
+- Show the user new ways to think about their content request
+
+CRITICAL JSON REQUIREMENT: You MUST respond with ONLY valid JSON. Do not include any text before or after the JSON. Do not include explanations, introductions, analysis, or commentary. Start your response with { and end with }. Any response that is not pure JSON will be rejected and cause errors.
+
+IMPORTANT: The "label" field MUST use one of the valid angle types (one_liner, question, story, statistics, controversy, data_driven, personal_story, insights, challenge, advice, humor) and the "content" field must contain complete, ready-to-post content that users can immediately select and use.`,
 };
 
 // Complete prompt builder that includes response format
@@ -482,6 +961,7 @@ interface RequestBody {
   action?: Action;
   selectedAngle?: AngleOption;
   selectedAngleLabel?: string;
+  previousSamples?: TweetSample[];
 }
 
 type AngleType =
@@ -539,6 +1019,7 @@ export async function POST(
       action = "send_message",
       selectedAngle,
       selectedAngleLabel,
+      previousSamples,
     } = body;
 
     // Handle different actions
@@ -547,13 +1028,13 @@ export async function POST(
         return handleAngleSelection(selectedAngle, userContext, selectedFilter);
 
       case "see_more_angles":
-        return handleSeeMoreAngles();
+        return handleSeeMoreAngles(selectedFilter, userContext, chatHistory);
 
       case "see_more_samples":
-        return handleSeeMoreSamples(selectedAngleLabel, selectedFilter);
+        return handleSeeMoreSamples(selectedAngleLabel, selectedFilter, userContext, chatHistory, selectedAngle, previousSamples);
 
       case "checkout_another_angle":
-        return handleCheckoutAnotherAngle();
+        return handleCheckoutAnotherAngle(selectedFilter, userContext, chatHistory);
 
       default:
         // Handle send_message
@@ -662,67 +1143,67 @@ export async function POST(
             timestamp: new Date().toISOString(),
           };
         } else {
-          // Fallback to static generation
-          angles = generateContentAngles(
-            processedMessage,
-            selectedFilter,
-            userContext
-          );
+          throw new Error("Invalid LLM response format - missing angles");
+        }
+      } catch (error) {
+        console.error("Failed to generate content angles:", error);
+        return NextResponse.json(
+          {
+            success: false,
+            error: error instanceof Error ? error.message : "Failed to generate content angles. Please try again.",
+          },
+          { status: 500 }
+        );
+      }
+    } else {
+      // Handle other filter types with LLM
+      const prompt = buildCompletePrompt(
+        "angle_generation",
+        processedMessage,
+        selectedFilter,
+        userContext,
+        attachments
+      );
+
+      const llmResponse = await callLLM(prompt, processedMessage);
+      
+      try {
+        const cleanedResponse = llmResponse.trim();
+        const parsedResponse = JSON.parse(cleanedResponse);
+        
+        if (parsedResponse.angles) {
+          angles = parsedResponse.angles.map((angle: any, index: number) => ({
+            id: (index + 1).toString(),
+            label: angle.label,
+            content: angle.content,
+            strategy: angle.strategy,
+          }));
           responseMessage = {
             id: Date.now().toString(),
-            content: `I've generated ${angles.length} different angles for your ${selectedFilter}. Select the one that resonates most with you:`,
+            content: `I've generated ${angles?.length} different angles for your ${selectedFilter}. Select the one that resonates most with you:`,
             isAI: true,
             type: "angle_selection",
             timestamp: new Date().toISOString(),
           };
+        } else {
+          throw new Error("Invalid LLM response format - missing angles");
         }
       } catch (error) {
-        console.error("Failed to parse LLM response:", error);
-        // Fallback to static generation
-        angles = generateContentAngles(
-          processedMessage,
-          selectedFilter,
-          userContext
+        console.error("Failed to generate content for filter type:", selectedFilter, error);
+        return NextResponse.json(
+          {
+            success: false,
+            error: error instanceof Error ? error.message : `Failed to generate ${selectedFilter} content. Please try again.`,
+          },
+          { status: 500 }
         );
-        responseMessage = {
-          id: Date.now().toString(),
-          content: `I've generated ${angles.length} different angles for your ${selectedFilter}. Select the one that resonates most with you:`,
-          isAI: true,
-          type: "angle_selection",
-          timestamp: new Date().toISOString(),
-        };
       }
-    } else {
-      // Handle other filter types
-      let content = "";
-      switch (selectedFilter) {
-        case "expose":
-          content =
-            "I'll help you create an exposé-style breakdown that reveals insights and gets people talking.";
-          break;
-        case "article":
-          content =
-            "Let me help you structure this into a well-formatted article with proper flow and engagement.";
-          break;
-        default:
-          content =
-            "I'm here to help you with your content! What would you like assistance with?";
-      }
-
-      responseMessage = {
-        id: Date.now().toString(),
-        content,
-        isAI: true,
-        type: "text",
-        timestamp: new Date().toISOString(),
-      };
     }
 
     return NextResponse.json({
       success: true,
       data: {
         message: responseMessage,
-        suggestions: generateSuggestions(selectedFilter, userContext),
         angles,
       },
     });
@@ -767,61 +1248,7 @@ function isPromptVague(prompt: string): boolean {
   return shortLength || (containsVaguePhrase && lackSpecifics);
 }
 
-function generateContentAngles(
-  _message: string,
-  _filterType: FilterType,
-  _userContext?: UserContext
-): AngleOption[] {
-  // Generate realistic angles based on the actual frontend logic
-  return [
-    {
-      id: "1",
-      label: "one_liner",
-      content:
-        "I just wired in an AI chat mode to Harmonia and it's basically like having a growth whisperer in your pocket now",
-      strategy:
-        "Direct, punchy statement that creates intrigue about the AI feature while using conversational language that builds curiosity",
-    },
-    {
-      id: "2",
-      label: "story",
-      content:
-        "Building Harmonia out loud means adding things that actually move the needle—today that's the new AI chat mode that reads your growth and spits back what works",
-      strategy:
-        "Behind-the-scenes narrative that shows the building process while emphasizing practical value and authenticity",
-    },
-    {
-      id: "3",
-      label: "question",
-      content:
-        "What if you could just ask your growth data what your followers want, and it actually told you?\n\nThat's the AI chat mode I just dropped into Harmonia.\n\nWhy keep guessing what works when you can just...ask?\n\nSeriously, it's wild.\n\nTry it and see what your own data says.",
-      strategy:
-        "Thought-provoking question that engages curiosity, then delivers the solution while encouraging interaction and testing",
-    },
-  ];
-}
 
-function generateSuggestions(
-  filterType: FilterType,
-  _userContext?: UserContext
-): string[] {
-  const suggestions: Record<FilterType, string[]> = {
-    tweet: ["Add emojis", "Include a call-to-action", "Tag relevant accounts"],
-    thread: [
-      "Break into numbered points",
-      "Add hook at the beginning",
-      "End with a question",
-    ],
-    expose: [
-      "Include data/statistics",
-      "Use revealing language",
-      "Structure as revelation",
-    ],
-    article: ["Add subheadings", "Include examples", "End with takeaways"],
-  };
-
-  return suggestions[filterType] || [];
-}
 
 async function handleAngleSelection(
   selectedAngle?: AngleOption,
@@ -855,11 +1282,23 @@ async function handleAngleSelection(
       `Generate samples for: ${selectedAngle.content}`
     );
     const parsedResponse = JSON.parse(llmResponse);
-    samples =
-      parsedResponse.samples || generateSamples(selectedAngle, selectedFilter);
+    if (parsedResponse.samples && Array.isArray(parsedResponse.samples)) {
+      samples = parsedResponse.samples.map((sample: any, index: number) => ({
+        id: (index + 1).toString(),
+        content: Array.isArray(sample.content) ? sample.content : [sample.content],
+      }));
+    } else {
+      throw new Error("Invalid LLM response format - missing samples");
+    }
   } catch (error) {
     console.error("Failed to generate samples with LLM:", error);
-    samples = generateSamples(selectedAngle, selectedFilter);
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to generate content samples. Please try again.",
+      },
+      { status: 500 }
+    );
   }
 
   const responseMessage: ChatMessage = {
@@ -879,24 +1318,61 @@ async function handleAngleSelection(
   });
 }
 
-async function handleSeeMoreAngles(): Promise<NextResponse<APIResponse>> {
-  // Generate more angles using LLM
+async function handleSeeMoreAngles(
+  selectedFilter: FilterType = "tweet",
+  userContext?: UserContext,
+  chatHistory: ChatMessage[] = []
+): Promise<NextResponse<APIResponse>> {
+  // Extract context from chat history
+  const originalRequest = extractOriginalRequest(chatHistory);
+  
+  // Build contextual prompt with conversation history
+  const contextualData = {
+    originalRequest,
+    chatHistory,
+  };
+
+  // Generate more angles using LLM with full context
   const prompt = buildCompletePrompt(
     "more_angles",
-    "Generate 3 additional content angles",
-    "tweet",
-    undefined,
-    []
+    `Generate 3 additional content angles for the original request: "${originalRequest}". Focus on angle types that differ from what was likely shown initially (one_liner, question, story).`,
+    selectedFilter,
+    userContext,
+    [],
+    contextualData
   );
 
   let moreAngles: AngleOption[];
   try {
-    const llmResponse = await callLLM(prompt, "Generate 3 more angles");
-    const parsedResponse = JSON.parse(llmResponse);
-    moreAngles = parsedResponse.angles || generateMoreAngles();
+    const llmResponse = await callLLM(
+      prompt,
+      `Generate 3 more diverse angles for: ${originalRequest}`
+    );
+    
+    console.log("🔍 More Angles LLM Response:", llmResponse);
+    
+    const cleanedResponse = llmResponse.trim();
+    const parsedResponse = JSON.parse(cleanedResponse);
+    
+    if (parsedResponse.angles && Array.isArray(parsedResponse.angles)) {
+      moreAngles = parsedResponse.angles.map((angle: any, index: number) => ({
+        id: (index + 4).toString(), // Start from 4 since initial angles are 1-3
+        label: angle.label,
+        content: angle.content,
+        strategy: angle.strategy,
+      }));
+    } else {
+      throw new Error("Invalid LLM response format - missing angles");
+    }
   } catch (error) {
     console.error("Failed to generate more angles with LLM:", error);
-    moreAngles = generateMoreAngles();
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to generate more angles. Please try again.",
+      },
+      { status: 500 }
+    );
   }
 
   const responseMessage: ChatMessage = {
@@ -918,7 +1394,11 @@ async function handleSeeMoreAngles(): Promise<NextResponse<APIResponse>> {
 
 async function handleSeeMoreSamples(
   selectedAngleLabel?: string,
-  selectedFilter: FilterType = "tweet"
+  selectedFilter: FilterType = "tweet",
+  userContext?: UserContext,
+  chatHistory: ChatMessage[] = [],
+  selectedAngle?: AngleOption,
+  previousSamples?: TweetSample[]
 ): Promise<NextResponse<APIResponse>> {
   if (!selectedAngleLabel) {
     return NextResponse.json(
@@ -930,7 +1410,57 @@ async function handleSeeMoreSamples(
     );
   }
 
-  const moreSamples = generateMoreSamples(selectedAngleLabel, selectedFilter);
+  // Extract context from chat history
+  const originalRequest = extractOriginalRequest(chatHistory);
+  
+  // Build contextual prompt with all available information
+  const contextualData = {
+    angleLabel: selectedAngleLabel,
+    originalRequest,
+    selectedAngle,
+    previousSamples: previousSamples || []
+  };
+
+  // Generate more samples using LLM with full context
+  const prompt = buildCompletePrompt(
+    "more_samples",
+    `Generate 3 additional samples for the ${selectedAngleLabel} angle based on the original request: "${originalRequest}"`,
+    selectedFilter,
+    userContext,
+    [],
+    contextualData
+  );
+
+  let moreSamples: TweetSample[];
+  try {
+    const llmResponse = await callLLM(
+      prompt,
+      `Generate 3 more ${selectedAngleLabel} samples based on the conversation context`
+    );
+    
+    console.log("🔍 More Samples LLM Response:", llmResponse);
+    
+    const cleanedResponse = llmResponse.trim();
+    const parsedResponse = JSON.parse(cleanedResponse);
+    
+    if (parsedResponse.samples && Array.isArray(parsedResponse.samples)) {
+      moreSamples = parsedResponse.samples.map((sample: any, index: number) => ({
+        id: (index + 4).toString(), // Start from 4 since initial samples are 1-3
+        content: Array.isArray(sample.content) ? sample.content : [sample.content],
+      }));
+    } else {
+      throw new Error("Invalid LLM response format");
+    }
+  } catch (error) {
+    console.error("Failed to generate more samples with LLM:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to generate more samples. Please try again.",
+      },
+      { status: 500 }
+    );
+  }
 
   const responseMessage: ChatMessage = {
     id: Date.now().toString(),
@@ -949,14 +1479,75 @@ async function handleSeeMoreSamples(
   });
 }
 
-async function handleCheckoutAnotherAngle(): Promise<
-  NextResponse<APIResponse>
-> {
-  const originalAngles = generateContentAngles("", "tweet");
+async function handleCheckoutAnotherAngle(
+  selectedFilter: FilterType = "tweet",
+  userContext?: UserContext,
+  chatHistory: ChatMessage[] = []
+): Promise<NextResponse<APIResponse>> {
+  // Extract context from chat history
+  const originalRequest = extractOriginalRequest(chatHistory);
+  
+  // Extract previously shown angles to avoid repetition
+  const previouslyShownAngles: string[] = [];
+  for (const message of chatHistory) {
+    if (message.isAI && message.type === "angle_selection") {
+      // We would need to extract angles from the stored data
+      // For now, we'll let the LLM generate different angles naturally
+    }
+  }
+
+  // Build contextual prompt with conversation history
+  const contextualData = {
+    originalRequest,
+    previouslyShownAngles,
+  };
+
+  // Generate new angles using LLM with full context
+  const prompt = buildCompletePrompt(
+    "checkout_another_angle",
+    `Generate 3 different content angles for the original request: "${originalRequest}". Provide fresh perspectives that differ from any previously shown angles.`,
+    selectedFilter,
+    userContext,
+    [],
+    contextualData
+  );
+
+  let newAngles: AngleOption[];
+  try {
+    const llmResponse = await callLLM(
+      prompt,
+      `Generate 3 fresh angles for: ${originalRequest}`
+    );
+    
+    console.log("🔍 Checkout Another Angle LLM Response:", llmResponse);
+    
+    const cleanedResponse = llmResponse.trim();
+    const parsedResponse = JSON.parse(cleanedResponse);
+    
+    if (parsedResponse.angles && Array.isArray(parsedResponse.angles)) {
+      newAngles = parsedResponse.angles.map((angle: any, index: number) => ({
+        id: (index + 1).toString(),
+        label: angle.label,
+        content: angle.content,
+        strategy: angle.strategy,
+      }));
+    } else {
+      throw new Error("Invalid LLM response format");
+    }
+  } catch (error) {
+    console.error("Failed to generate new angles with LLM:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to generate fresh angles. Please try again.",
+      },
+      { status: 500 }
+    );
+  }
 
   const responseMessage: ChatMessage = {
     id: Date.now().toString(),
-    content: "Here are the main content angles to choose from:",
+    content: "Here are some fresh content angles to explore:",
     isAI: true,
     type: "angle_selection",
     timestamp: new Date().toISOString(),
@@ -966,445 +1557,10 @@ async function handleCheckoutAnotherAngle(): Promise<
     success: true,
     data: {
       message: responseMessage,
-      angles: originalAngles,
+      angles: newAngles,
     },
   });
 }
 
-function generateSamples(
-  selectedAngle: AngleOption,
-  filterType: FilterType = "tweet"
-): TweetSample[] {
-  const isThread = filterType === "thread";
 
-  switch (selectedAngle.label) {
-    case "one_liner":
-      if (isThread) {
-        return [
-          {
-            id: "1",
-            content: [
-              "I just wired in an AI chat mode to Harmonia 🤖",
-              "It's basically like having a growth whisperer in your pocket now",
-              'Ask it "what should I post?" and it analyzes your data to give you content that actually converts',
-              "No more guessing games. Just data-driven content strategy.",
-            ],
-          },
-          {
-            id: "2",
-            content: [
-              "Added AI chat to Harmonia today ⚡",
-              "Here's what it does:",
-              "→ Reads your analytics\n→ Understands your audience\n→ Suggests content that works",
-              "It's like having a personal growth consultant that never sleeps.",
-            ],
-          },
-          {
-            id: "3",
-            content: [
-              "New AI chat feature in Harmonia = game changer 🚀",
-              "Before: Post content → Hope it works → Check analytics → Wonder why it failed",
-              "Now: Ask AI → Get data-backed suggestions → Post with confidence → Watch engagement soar",
-              "Growth insights literally on tap. No more content roulette.",
-            ],
-          },
-        ];
-      } else {
-        return [
-          {
-            id: "1",
-            content: [
-              "I just wired in an AI chat mode to Harmonia and it's basically like having a growth whisperer in your pocket now 🤖",
-            ],
-          },
-          {
-            id: "2",
-            content: [
-              "Added AI chat to Harmonia today. It's like having a personal growth consultant that actually knows your data 📊",
-            ],
-          },
-          {
-            id: "3",
-            content: [
-              "New AI chat feature in Harmonia = growth insights on tap. No more guessing what content works ⚡",
-            ],
-          },
-        ];
-      }
 
-    case "story":
-      if (isThread) {
-        return [
-          {
-            id: "1",
-            content: [
-              "Building Harmonia out loud means adding things that actually move the needle 📈",
-              "Today that's the new AI chat mode that reads your growth data and tells you exactly what works",
-              "Instead of posting and hoping, you can now ask:",
-              '"What type of content performs best for my audience?"\n"What angles get the most engagement?"\n"When should I post for maximum reach?"',
-              "The AI analyzes your historical data and gives you specific, actionable recommendations.",
-              "It's like having a growth expert who knows your audience better than you do.",
-            ],
-          },
-          {
-            id: "2",
-            content: [
-              "The problem with most AI tools? They don't understand YOUR specific audience 🎯",
-              "Generic advice doesn't work when you're trying to grow your unique brand",
-              "That's why I built AI chat for Harmonia that analyzes YOUR growth data specifically",
-              "It learns from:",
-              "• Your top-performing posts\n• Your audience engagement patterns\n• Your optimal posting times\n• Your most effective content formats",
-              "Then gives you personalized recommendations that actually work for YOUR audience.",
-            ],
-          },
-          {
-            id: "3",
-            content: [
-              "Every creator faces the same problem: what content should I make next? 🤔",
-              "I just solved this with an AI chat mode that reads your performance data",
-              "Here's how it works:",
-              "1. Upload your analytics\n2. Ask what content to create\n3. Get specific angles that convert for YOUR audience",
-              "No more content calendar anxiety. No more wondering if your post will flop.",
-              "Just data-driven content strategy that actually works.",
-            ],
-          },
-        ];
-      } else {
-        return [
-          {
-            id: "1",
-            content: [
-              "Building Harmonia out loud means adding things that actually move the needle—today that's the new AI chat mode that reads your growth and spits back what works 📊",
-            ],
-          },
-          {
-            id: "2",
-            content: [
-              "The problem with most AI tools? They don't understand your specific audience. That's why I built an AI chat for Harmonia that analyzes YOUR growth data and tells you exactly what YOUR followers want to see 🎯",
-            ],
-          },
-          {
-            id: "3",
-            content: [
-              "Every creator faces the same problem: what content should I make next? I just solved this with an AI chat mode that reads your performance data and gives you the exact angles that convert for your audience 🚀",
-            ],
-          },
-        ];
-      }
-
-    case "question":
-      if (isThread) {
-        return [
-          {
-            id: "1",
-            content: [
-              "What if you could just ask your growth data what your followers want, and it actually told you? 🤔",
-              "That's exactly what the AI chat mode I just dropped into Harmonia does",
-              "Instead of guessing:",
-              "❌ What should I post?\n❌ What tone should I use?\n❌ What topics work best?",
-              "✅ Just ask the AI and get answers based on YOUR actual performance data",
-              "Why keep guessing when you can just...know?",
-              "Try it and see what your own data says about your content strategy.",
-            ],
-          },
-          {
-            id: "2",
-            content: [
-              "What if I told you there's a way to never guess what content to make again? 💡",
-              "Just shipped AI chat to Harmonia that changes everything",
-              'Ask it: "What should I post next?"',
-              "Get answers based on:",
-              "• Your actual performance data\n• Your audience engagement patterns\n• Your historical conversion rates\n• Your optimal content formats",
-              "No more shooting in the dark. No more hoping your content will work.",
-              "Just data-driven content decisions that actually convert.",
-            ],
-          },
-          {
-            id: "3",
-            content: [
-              "Why are we all playing the content guessing game? 🎲",
-              "Your data already knows what works. I just built AI chat for Harmonia that lets you ASK it directly.",
-              "Questions you can now get real answers to:",
-              '"What angle should I try?"\n"What topics perform best?"\n"When should I post?"\n"What format gets the most engagement?"',
-              "Stop creating content in the dark.",
-              "Start making data-driven decisions that actually grow your audience.",
-              "No more content roulette. Just results.",
-            ],
-          },
-        ];
-      } else {
-        return [
-          {
-            id: "1",
-            content: [
-              "What if you could just ask your growth data what your followers want, and it actually told you?\n\nThat's the AI chat mode I just dropped into Harmonia.\n\nWhy keep guessing what works when you can just...ask? 🤔",
-            ],
-          },
-          {
-            id: "2",
-            content: [
-              'What if I told you there\'s a way to never guess what content to make again?\n\nJust shipped AI chat to Harmonia.\n\nAsk it: "What should I post next?"\n\nGet answers based on your actual performance data 📊',
-            ],
-          },
-          {
-            id: "3",
-            content: [
-              "Why are we all playing the content guessing game?\n\nYour data already knows what works.\n\nI just built AI chat for Harmonia that lets you ASK your data directly 🎯",
-            ],
-          },
-        ];
-      }
-
-    default:
-      const contentArray = isThread
-        ? selectedAngle.content.split("\n\n")
-        : [selectedAngle.content];
-      return [
-        {
-          id: "1",
-          content: contentArray,
-        },
-        {
-          id: "2",
-          content: contentArray,
-        },
-        {
-          id: "3",
-          content: contentArray,
-        },
-      ];
-  }
-}
-
-function generateMoreAngles(): AngleOption[] {
-  return [
-    {
-      id: "4",
-      label: "story",
-      content:
-        "Last month I was stuck with the same growth problem everyone has—how do you actually know what works?\n\nThen I built this AI chat that reads your growth data and tells you exactly what your audience wants.\n\nIt's like having a crystal ball for content.\n\nJust dropped it into Harmonia and the results are wild.",
-      strategy:
-        "Personal journey narrative that creates relatability through shared struggles, then presents the solution as a breakthrough discovery",
-    },
-    {
-      id: "5",
-      label: "statistics",
-      content:
-        "73% of creators guess what content will work.\n\nI just built something that eliminates the guesswork entirely.\n\nAI chat mode that reads your growth data → tells you exactly what your followers want → gives you the content that works.\n\nNo more shooting in the dark.\n\nTry it: [link]",
-      strategy:
-        "Data-driven approach using compelling statistics to highlight the problem, then positioning the solution as the definitive answer",
-    },
-    {
-      id: "6",
-      label: "controversy",
-      content:
-        "Everyone's building AI tools that nobody asked for.\n\nI built one that actually solves a real problem.\n\nInstead of guessing what content works → ask your data directly → get answers that actually convert.\n\nJust shipped this to Harmonia.\n\nThe difference is night and day.",
-      strategy:
-        "Contrarian stance that challenges the AI tool landscape while positioning this solution as genuinely useful and different",
-    },
-  ];
-}
-
-function generateMoreSamples(
-  angleLabel: string,
-  filterType: FilterType = "tweet"
-): TweetSample[] {
-  const isThread = filterType === "thread";
-
-  switch (angleLabel) {
-    case "One-liner":
-      if (isThread) {
-        return [
-          {
-            id: "4",
-            content: [
-              "Harmonia now has AI chat that reads your growth data 📊",
-              "It tells you exactly what to post next based on what's worked before",
-              "No more content guesswork. Just data-driven decisions.",
-              "Game changer for creators who want to grow strategically.",
-            ],
-          },
-          {
-            id: "5",
-            content: [
-              "Built an AI chat for Harmonia that changes everything 🔥",
-              "It turns your analytics into actionable content advice",
-              "Upload your data → Ask what to post → Get specific recommendations",
-              "No more guesswork. Just growth.",
-            ],
-          },
-          {
-            id: "6",
-            content: [
-              "Your growth data just got a voice 🗣️",
-              "New AI chat in Harmonia translates your analytics into content strategy",
-              "Ask it what works and get answers backed by YOUR actual performance",
-              "Finally, data that talks back.",
-            ],
-          },
-        ];
-      } else {
-        return [
-          {
-            id: "4",
-            content: [
-              "Harmonia now has AI chat that reads your growth data and tells you exactly what to post next. Game changer 📊",
-            ],
-          },
-          {
-            id: "5",
-            content: [
-              "Built an AI chat for Harmonia that turns your analytics into actionable content advice. No more guesswork 🔥",
-            ],
-          },
-          {
-            id: "6",
-            content: [
-              "Your growth data just got a voice. New AI chat in Harmonia tells you what content actually works 🗣️",
-            ],
-          },
-        ];
-      }
-
-    case "Paragraph":
-      if (isThread) {
-        return [
-          {
-            id: "4",
-            content: [
-              "Here's the thing about content creation—everyone's flying blind 🕳️",
-              "You post something, hope for the best, check analytics later, wonder why it flopped",
-              "I just changed that game entirely with AI chat for Harmonia",
-              "It analyzes your historical data and tells you exactly what angles drive engagement for YOUR audience",
-              "No more hoping. Just data-driven content that works.",
-            ],
-          },
-          {
-            id: "5",
-            content: [
-              "Most creators are stuck in this loop: 🔄",
-              "Create content → Check analytics → Wonder why it didn't work → Repeat",
-              "I built something that breaks this cycle completely",
-              "AI chat that reads your performance data and gives you the insights BEFORE you create",
-              "Know what will work before you post it. That's the advantage.",
-            ],
-          },
-          {
-            id: "6",
-            content: [
-              "The difference between successful creators and everyone else? 🎯",
-              "They know what works before they post it",
-              "That's why I built AI chat for Harmonia—it gives you the same advantage",
-              "Upload your data → Ask what to create → Get personalized recommendations",
-              "Stop guessing. Start growing.",
-            ],
-          },
-        ];
-      } else {
-        return [
-          {
-            id: "4",
-            content: [
-              "Here's the thing about content creation—everyone's flying blind. You post, hope for the best, repeat. I just changed that game entirely with AI chat for Harmonia that analyzes your data and tells you exactly what angles drive engagement 📊",
-            ],
-          },
-          {
-            id: "5",
-            content: [
-              "Most creators are stuck in a loop: create content → check analytics → wonder why it didn't work → repeat. I built something that breaks this cycle: AI chat that reads your performance data and gives you the insights you need before you create 🔄",
-            ],
-          },
-          {
-            id: "6",
-            content: [
-              "The difference between successful creators and everyone else? They know what works before they post it. That's why I built AI chat for Harmonia—it gives you the same advantage by reading your data and telling you exactly what your audience wants 🎯",
-            ],
-          },
-        ];
-      }
-
-    case "Question":
-      if (isThread) {
-        return [
-          {
-            id: "4",
-            content: [
-              "What if your analytics could talk? 🗣️",
-              "Not just show you charts and numbers, but actually tell you:",
-              '"Post this type of content"',
-              '"Use this angle"',
-              '"Your audience loves when you..."',
-              "That's what I just built for Harmonia. AI chat that makes your data useful.",
-            ],
-          },
-          {
-            id: "5",
-            content: [
-              "Remember when you had to guess what content would work? 🤔",
-              "Those days are over.",
-              "New AI chat in Harmonia reads your growth patterns and tells you:",
-              "→ What topics perform best\n→ Which angles get engagement\n→ When your audience is most active",
-              "Why guess when you can know?",
-            ],
-          },
-          {
-            id: "6",
-            content: [
-              "Ever wonder what your top-performing posts have in common? 📈",
-              "I built AI chat for Harmonia that figures it out for you",
-              "Ask questions like:",
-              '"What makes my best content work?"',
-              '"What topics should I cover more?"',
-              '"What format gets the most engagement?"',
-              "Get specific, actionable answers based on your actual data. No more content roulette.",
-            ],
-          },
-        ];
-      } else {
-        return [
-          {
-            id: "4",
-            content: [
-              'What if your analytics could talk?\n\nNot just show you charts and numbers, but actually tell you:\n\n"Post this type of content"\n"Use this angle"\n"Your audience loves when you..."\n\nThat\'s what I just built for Harmonia 🗣️',
-            ],
-          },
-          {
-            id: "5",
-            content: [
-              "Remember when you had to guess what content would work?\n\nThose days are over.\n\nNew AI chat in Harmonia reads your growth patterns and tells you:\n\n→ What topics perform best\n→ Which angles get engagement\n→ When your audience is most active 📊",
-            ],
-          },
-          {
-            id: "6",
-            content: [
-              'Ever wonder what your top-performing posts have in common?\n\nI built AI chat for Harmonia that figures it out for you.\n\nAsk: "What makes my best content work?"\n\nGet specific, actionable answers based on your actual data 📈',
-            ],
-          },
-        ];
-      }
-
-    default:
-      const defaultContent = isThread
-        ? [
-            `More ${angleLabel} sample`,
-            "This is a placeholder thread",
-            "With multiple posts",
-          ]
-        : [`More ${angleLabel} sample content`];
-
-      return [
-        {
-          id: "4",
-          content: defaultContent,
-        },
-        {
-          id: "5",
-          content: defaultContent,
-        },
-        {
-          id: "6",
-          content: defaultContent,
-        },
-      ];
-  }
-}

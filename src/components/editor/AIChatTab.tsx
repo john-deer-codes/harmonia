@@ -40,7 +40,7 @@ type MessageType = "text" | "angle_selection" | "full_tweet" | "angle_samples";
 
 interface AngleOption {
   id: string;
-  label: string; // e.g., "One-liner", "Paragraph", "Question"  
+  label: string; // e.g., "One-liner", "Paragraph", "Question"
   content: string; // Full tweet content
   strategy: string; // Strategy explanation
   expanded?: boolean; // Track if angle details are expanded
@@ -48,7 +48,7 @@ interface AngleOption {
 
 interface TweetSample {
   id: string;
-  content: string;
+  content: string[]; // Array where single element = tweet, multiple elements = thread
   expanded?: boolean;
 }
 
@@ -97,11 +97,15 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
-  // Auto-scroll to bottom when new messages are added
+  // Auto-scroll to bottom when new messages are added (not when existing messages are updated)
+  const prevMessageCountRef = useRef(messages.length);
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (messages.length > prevMessageCountRef.current) {
+      // Only scroll if new messages were added
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+    prevMessageCountRef.current = messages.length;
   }, [messages]);
-
 
   const handleSendMessage = async () => {
     if (!message.trim() && inputMode === "text") return;
@@ -171,7 +175,10 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
       console.error("Error sending message:", error);
       const errorMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
-        content: "Sorry, I encountered an error. Please try again.",
+        content:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong. Please try again.",
         isAI: true,
         type: "text",
       };
@@ -299,7 +306,10 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     toast.success("Conversation reverted");
   };
 
-  const handleAngleSelection = async (_messageId: string, angle: AngleOption) => {
+  const handleAngleSelection = async (
+    _messageId: string,
+    angle: AngleOption
+  ) => {
     // Create user message for the selection
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
@@ -340,8 +350,12 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
       if (result.success && result.data) {
         const aiMessage: ChatMessage = {
           ...result.data.message,
-          samples: result.data.samples,
+          samples: result.data.samples?.map((sample: TweetSample) => ({
+            ...sample,
+            expanded: false,
+          })),
           selectedAngleLabel: angle.label,
+          expanded: false,
         };
         setMessages((prev) => [...prev, aiMessage]);
       } else {
@@ -351,7 +365,10 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
       console.error("Error selecting angle:", error);
       const errorMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
-        content: "Sorry, I encountered an error. Please try again.",
+        content:
+          error instanceof Error
+            ? error.message
+            : "Failed to generate samples. Please try again.",
         isAI: true,
         type: "text",
       };
@@ -412,7 +429,10 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
       console.error("Error getting more angles:", error);
       const errorMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
-        content: "Sorry, I encountered an error. Please try again.",
+        content:
+          error instanceof Error
+            ? error.message
+            : "Failed to get more angles. Please try again.",
         isAI: true,
         type: "text",
       };
@@ -475,9 +495,11 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
           // Save the updated draft
           await saveDraft(updatedDraft, true);
           // Dispatch custom event to update editor content without reload
-          window.dispatchEvent(new CustomEvent("editorContentUpdated", {
-            detail: { draftId: currentDraft.id }
-          }));
+          window.dispatchEvent(
+            new CustomEvent("editorContentUpdated", {
+              detail: { draftId: currentDraft.id },
+            })
+          );
           toast.success("Tweet content added to editor!");
         } else {
           // If no posts exist, create a new post structure
@@ -499,9 +521,11 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
 
           await saveDraft(updatedDraft, true);
           // Dispatch custom event to update editor content without reload
-          window.dispatchEvent(new CustomEvent("editorContentUpdated", {
-            detail: { draftId: currentDraft.id }
-          }));
+          window.dispatchEvent(
+            new CustomEvent("editorContentUpdated", {
+              detail: { draftId: currentDraft.id },
+            })
+          );
           toast.success("Tweet content added to editor!");
         }
       } else {
@@ -526,7 +550,24 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     toast.success("Generating new variation...");
   };
 
-  const handleSeeMoreSamples = async (_messageId: string, angleLabel: string) => {
+  const handleSeeMoreSamples = async (
+    messageId: string,
+    angleLabel: string
+  ) => {
+    // Find the message with samples to get previous samples and selected angle
+    const currentMessage = messages.find((msg) => msg.id === messageId);
+    const previousSamples = currentMessage?.samples || [];
+
+    // Find the selected angle from the conversation history
+    let selectedAngle = null;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const msg = messages[i];
+      if (msg.selectedAngle) {
+        selectedAngle = msg.selectedAngle;
+        break;
+      }
+    }
+
     // Create user message for see more samples
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
@@ -559,6 +600,8 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
           },
           action: "see_more_samples",
           selectedAngleLabel: angleLabel,
+          selectedAngle: selectedAngle,
+          previousSamples: previousSamples,
         }),
       });
 
@@ -578,7 +621,10 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
       console.error("Error getting more samples:", error);
       const errorMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
-        content: "Sorry, I encountered an error. Please try again.",
+        content:
+          error instanceof Error
+            ? error.message
+            : "Failed to get more samples. Please try again.",
         isAI: true,
         type: "text",
       };
@@ -639,7 +685,10 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
       console.error("Error checking out another angle:", error);
       const errorMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
-        content: "Sorry, I encountered an error. Please try again.",
+        content:
+          error instanceof Error
+            ? error.message
+            : "Failed to get fresh angles. Please try again.",
         isAI: true,
         type: "text",
       };
@@ -857,12 +906,12 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
 
                   {msg.type === "angle_selection" && msg.angles && (
                     <div className="bg-muted text-foreground p-3 rounded-lg">
-                      <div 
+                      <div
                         className="text-sm mb-4 whitespace-pre-line"
                         dangerouslySetInnerHTML={{
                           __html: msg.content
-                            .replace(/\\n/g, '\n')  // Convert escaped \n to actual newlines
-                            .replace(/\n/g, '<br />')  // Convert newlines to br tags
+                            .replace(/\\n/g, "\n") // Convert escaped \n to actual newlines
+                            .replace(/\n/g, "<br />"), // Convert newlines to br tags
                         }}
                       />
                       <div className="space-y-3">
@@ -871,9 +920,11 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                             key={angle.id}
                             className="w-full bg-background border border-border rounded-lg hover:border-blue-500 hover:bg-blue-500/5 transition-all"
                           >
-                            <div 
+                            <div
                               className="p-3 cursor-pointer"
-                              onClick={() => handleAngleSelection(msg.id, angle)}
+                              onClick={() =>
+                                handleAngleSelection(msg.id, angle)
+                              }
                               title="Click to select this angle"
                             >
                               <div className="flex items-start justify-between mb-2">
@@ -901,9 +952,9 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                                 <div className="bg-blue-500 text-white px-2 py-1 rounded text-xs font-medium flex items-center gap-1">
                                   {angle.label}
                                   <div title={angle.strategy}>
-                                    <Info 
-                                      size={10} 
-                                      className="text-white/80 hover:text-white cursor-help" 
+                                    <Info
+                                      size={10}
+                                      className="text-white/80 hover:text-white cursor-help"
                                     />
                                   </div>
                                 </div>
@@ -911,12 +962,12 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                               <p className="text-sm text-foreground whitespace-pre-line">
                                 {angle.expanded
                                   ? angle.content
-                                  : angle.content.length > 120
-                                    ? angle.content.substring(0, 120) + "..."
+                                  : angle.content.length > 60
+                                    ? angle.content.substring(0, 60) + "..."
                                     : angle.content}
                               </p>
                             </div>
-                            
+
                             {/* Arrow and conditionally show Use Tweet Button */}
                             <div className="px-3 pb-3 flex items-center justify-between">
                               <button
@@ -938,7 +989,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                                   </>
                                 )}
                               </button>
-                              
+
                               {angle.expanded && (
                                 <button
                                   onClick={(e) => {
@@ -1009,7 +1060,10 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                         <p className="text-sm text-foreground whitespace-pre-line">
                           {msg.expanded
                             ? msg.selectedAngle.content
-                            : msg.selectedAngle.content.substring(0, 120) + (msg.selectedAngle.content.length > 120 ? "..." : "")}
+                            : msg.selectedAngle.content.substring(0, 60) +
+                              (msg.selectedAngle.content.length > 60
+                                ? "..."
+                                : "")}
                         </p>
                       </div>
 
@@ -1024,9 +1078,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() =>
-                              handleUseTweet(
-                                msg.selectedAngle?.content || ""
-                              )
+                              handleUseTweet(msg.selectedAngle?.content || "")
                             }
                             className="bg-blue-500 text-white px-3 py-1 rounded text-xs hover:bg-blue-600 transition-colors flex items-center gap-1"
                           >
@@ -1052,12 +1104,12 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                     msg.samples &&
                     msg.selectedAngleLabel && (
                       <div className="bg-muted text-foreground p-3 rounded-lg">
-                        <div 
+                        <div
                           className="text-sm mb-4 whitespace-pre-line"
                           dangerouslySetInnerHTML={{
                             __html: msg.content
-                              .replace(/\\n/g, '\n')  // Convert escaped \n to actual newlines
-                              .replace(/\n/g, '<br />')  // Convert newlines to br tags
+                              .replace(/\\n/g, "\n") // Convert escaped \n to actual newlines
+                              .replace(/\n/g, "<br />"), // Convert newlines to br tags
                           }}
                         />
                         <div className="space-y-3">
@@ -1095,11 +1147,14 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                                   </div>
                                 </div>
                                 <p className="text-sm text-foreground whitespace-pre-line">
-                                  {sample.expanded
-                                    ? sample.content
-                                    : sample.content.length > 120
-                                      ? sample.content.substring(0, 120) + "..."
-                                      : sample.content}
+                                  {sample.expanded === true
+                                    ? sample.content.join('\n\n')
+                                    : (() => {
+                                        const fullContent = sample.content.join('\n\n');
+                                        return fullContent.length > 100 
+                                          ? fullContent.substring(0, 100) + "..."
+                                          : fullContent;
+                                      })()}
                                 </p>
                               </div>
 
@@ -1127,14 +1182,14 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                                   }}
                                   className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
                                 >
-                                  {sample.expanded
+                                  {sample.expanded === true
                                     ? "Show Preview"
                                     : "Show Full Tweet"}
                                 </button>
                                 <div className="flex items-start gap-2">
                                   <button
                                     onClick={() =>
-                                      handleUseTweet(sample.content)
+                                      handleUseTweet(sample.content.join('\n\n'))
                                     }
                                     className="bg-blue-500 text-white px-3 py-1 rounded text-xs hover:bg-blue-600 transition-colors flex items-center gap-1"
                                   >
