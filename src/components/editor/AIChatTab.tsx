@@ -12,6 +12,9 @@ import {
   Plus,
   RefreshCw,
   Copy,
+  ChevronDown,
+  ChevronUp,
+  Info,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
@@ -40,6 +43,7 @@ interface AngleOption {
   label: string; // e.g., "One-liner", "Paragraph", "Question"  
   content: string; // Full tweet content
   strategy: string; // Strategy explanation
+  expanded?: boolean; // Track if angle details are expanded
 }
 
 interface TweetSample {
@@ -423,6 +427,23 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     setMessages((prev) =>
       prev.map((msg) =>
         msg.id === messageId ? { ...msg, expanded: !msg.expanded } : msg
+      )
+    );
+  };
+
+  const handleToggleAngleDetails = (messageId: string, angleId: string) => {
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === messageId
+          ? {
+              ...msg,
+              angles: msg.angles?.map((angle) =>
+                angle.id === angleId
+                  ? { ...angle, expanded: !angle.expanded }
+                  : angle
+              ),
+            }
+          : msg
       )
     );
   };
@@ -828,50 +849,110 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                 <div className="max-w-[95%]">
                   {msg.type === "text" && (
                     <div className="bg-muted text-foreground p-3 rounded-lg">
-                      <p className="text-sm">{msg.content}</p>
+                      <pre className="text-sm whitespace-pre-wrap font-sans">
+                        {msg.content}
+                      </pre>
                     </div>
                   )}
 
                   {msg.type === "angle_selection" && msg.angles && (
                     <div className="bg-muted text-foreground p-3 rounded-lg">
-                      <p className="text-sm mb-4">{msg.content}</p>
+                      <div 
+                        className="text-sm mb-4 whitespace-pre-line"
+                        dangerouslySetInnerHTML={{
+                          __html: msg.content
+                            .replace(/\\n/g, '\n')  // Convert escaped \n to actual newlines
+                            .replace(/\n/g, '<br />')  // Convert newlines to br tags
+                        }}
+                      />
                       <div className="space-y-3">
                         {msg.angles.map((angle) => (
-                          <button
+                          <div
                             key={angle.id}
-                            onClick={() => handleAngleSelection(msg.id, angle)}
-                            className="w-full p-3 bg-background border border-border rounded-lg hover:border-blue-500 hover:bg-blue-500/5 transition-all text-left group/angle"
+                            className="w-full bg-background border border-border rounded-lg hover:border-blue-500 hover:bg-blue-500/5 transition-all"
                           >
-                            <div className="flex items-start justify-between mb-2">
-                              <div className="flex items-start gap-2">
-                                {currentTeamProfileImageUrl ? (
-                                  <img
-                                    src={currentTeamProfileImageUrl}
-                                    alt={currentTeamName}
-                                    className="w-8 h-8 rounded-full"
-                                  />
-                                ) : (
-                                  <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-                                    <Bot size={12} className="text-white" />
+                            <div 
+                              className="p-3 cursor-pointer"
+                              onClick={() => handleAngleSelection(msg.id, angle)}
+                              title="Click to select this angle"
+                            >
+                              <div className="flex items-start justify-between mb-2">
+                                <div className="flex items-start gap-2">
+                                  {currentTeamProfileImageUrl ? (
+                                    <img
+                                      src={currentTeamProfileImageUrl}
+                                      alt={currentTeamName}
+                                      className="w-8 h-8 rounded-full"
+                                    />
+                                  ) : (
+                                    <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                                      <Bot size={12} className="text-white" />
+                                    </div>
+                                  )}
+                                  <div>
+                                    <div className="text-xs font-medium text-foreground block">
+                                      {currentTeamName}
+                                    </div>
+                                    <div className="text-xs text-muted-foreground block">
+                                      {currentTeamHandle}
+                                    </div>
                                   </div>
-                                )}
-                                <div>
-                                  <div className="text-xs font-medium text-foreground block">
-                                    {currentTeamName}
-                                  </div>
-                                  <div className="text-xs text-muted-foreground block">
-                                    {currentTeamHandle}
+                                </div>
+                                <div className="bg-blue-500 text-white px-2 py-1 rounded text-xs font-medium flex items-center gap-1">
+                                  {angle.label}
+                                  <div title={angle.strategy}>
+                                    <Info 
+                                      size={10} 
+                                      className="text-white/80 hover:text-white cursor-help" 
+                                    />
                                   </div>
                                 </div>
                               </div>
-                              <div className="bg-blue-500 text-white px-2 py-1 rounded text-xs font-medium">
-                                {angle.label}
-                              </div>
+                              <p className="text-sm text-foreground whitespace-pre-line">
+                                {angle.expanded
+                                  ? angle.content
+                                  : angle.content.length > 120
+                                    ? angle.content.substring(0, 120) + "..."
+                                    : angle.content}
+                              </p>
                             </div>
-                            <p className="text-sm text-foreground">
-                              {angle.content.substring(0, 80) + (angle.content.length > 80 ? "..." : "")}
-                            </p>
-                          </button>
+                            
+                            {/* Arrow and conditionally show Use Tweet Button */}
+                            <div className="px-3 pb-3 flex items-center justify-between">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleToggleAngleDetails(msg.id, angle.id);
+                                }}
+                                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-blue-500 transition-colors"
+                              >
+                                {angle.expanded ? (
+                                  <>
+                                    <ChevronUp size={14} />
+                                    Show Less
+                                  </>
+                                ) : (
+                                  <>
+                                    <ChevronDown size={14} />
+                                    Show More
+                                  </>
+                                )}
+                              </button>
+                              
+                              {angle.expanded && (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleUseTweet(angle.content);
+                                  }}
+                                  className="bg-blue-500 text-white px-3 py-1 rounded text-xs hover:bg-blue-600 transition-colors flex items-center gap-1"
+                                >
+                                  <Copy size={12} />
+                                  Use Tweet
+                                </button>
+                              )}
+                            </div>
+                          </div>
                         ))}
                       </div>
                       <div className="mt-4 space-y-3">
@@ -971,7 +1052,14 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                     msg.samples &&
                     msg.selectedAngleLabel && (
                       <div className="bg-muted text-foreground p-3 rounded-lg">
-                        <p className="text-sm mb-4">{msg.content}</p>
+                        <div 
+                          className="text-sm mb-4 whitespace-pre-line"
+                          dangerouslySetInnerHTML={{
+                            __html: msg.content
+                              .replace(/\\n/g, '\n')  // Convert escaped \n to actual newlines
+                              .replace(/\n/g, '<br />')  // Convert newlines to br tags
+                          }}
+                        />
                         <div className="space-y-3">
                           {msg.samples.map((sample) => (
                             <div

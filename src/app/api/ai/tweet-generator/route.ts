@@ -78,14 +78,25 @@ const SYSTEM_PROMPTS = {
 TASK ANALYSIS:
 First, analyze the user's request to determine if it provides enough specific information to create quality content. 
 
-If the request is VAGUE or UNCLEAR (lacks specific topic, context, or clear intent):
-- Ask 3-4 clarifying questions to understand:
+CRITICAL: DO NOT MAKE UP OR ASSUME INFORMATION. If the request is VAGUE or UNCLEAR, you MUST respond with clarification type.
+
+If the request is VAGUE or UNCLEAR (examples of vague requests):
+- Generic phrases like "help me create content", "write something", "make a post"
+- Lacks specific topic, product, or subject matter
+- No clear context about what they're promoting/discussing
+- Missing target audience information
+- Unclear goals or purpose
+
+WHEN VAGUE, YOU MUST:
+- IMMEDIATELY respond with "clarification" type JSON
+- Ask 3-4 specific clarifying questions to understand:
   • What specific topic/subject they want to cover
   • Their target audience 
   • The desired tone/style
   • Their main goal/objective
 - Be conversational and helpful
 - Guide them to provide more specific details
+- DO NOT create generic content or make assumptions about what they want
 
 If the request is CLEAR and SPECIFIC:
 
