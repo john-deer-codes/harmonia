@@ -98,35 +98,6 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Function to detect if a prompt is vague or unclear
-  const isPromptVague = (prompt: string): boolean => {
-    const vaguePhrases = [
-      "help me",
-      "create content",
-      "write something",
-      "make a post",
-      "need ideas",
-      "what should i write",
-      "help with content",
-      "create a tweet",
-      "write a tweet",
-      "make something viral",
-      "content ideas",
-      "post ideas",
-    ];
-
-    const shortLength = prompt.trim().length < 20;
-    const containsVaguePhrase = vaguePhrases.some((phrase) =>
-      prompt.toLowerCase().includes(phrase)
-    );
-    const lackSpecifics =
-      !prompt.includes("about") &&
-      !prompt.includes("for") &&
-      !prompt.includes("regarding") &&
-      !prompt.match(/\b(product|service|company|business|app|tool|feature)\b/i);
-
-    return shortLength || (containsVaguePhrase && lackSpecifics);
-  };
 
   const handleSendMessage = async () => {
     if (!message.trim() && inputMode === "text") return;
@@ -155,83 +126,53 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     setMessage("");
     setInputMode("text"); // Reset to text mode after sending
     setIsRecording(false);
+    const currentAttachments = [...attachments];
     setAttachments([]); // Clear attachments after sending
     setIsLoading(true);
 
-    // Simulate AI response based on filter
-    setTimeout(() => {
-      let aiMessage: ChatMessage;
+    try {
+      const response = await fetch("/api/ai/tweet-generator", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: messageContent,
+          inputMode,
+          selectedFilter,
+          attachments: currentAttachments,
+          chatHistory: messages,
+          userContext: {
+            selectedTeamId,
+            teamName: currentTeamName,
+            teamHandle: currentTeamHandle,
+            teamProfileImageUrl: currentTeamProfileImageUrl,
+          },
+          action: "send_message",
+        }),
+      });
 
-      // Check if the prompt is vague and needs clarifying questions
-      if (isPromptVague(messageContent)) {
-        aiMessage = {
-          id: (Date.now() + 1).toString(),
-          content:
-            "I'd love to help you create great content! To give you the best suggestions, could you help me understand:\n\n• What type of content are you looking to create? (tweet, thread, story, etc.)\n• What specific topic or subject should this be about?\n• Who is your target audience?\n• What tone would you like? (professional, casual, inspiring, etc.)\n\nJust reply with the details and I'll create tailored content for you!",
-          isAI: true,
-          type: "text",
-        };
-      }
-      // Generate angle options for tweet/thread requests
-      else if (selectedFilter === "tweet" || selectedFilter === "thread") {
-        const generateAngles = (): AngleOption[] => [
-          {
-            id: "1",
-            label: "One-liner",
-            preview:
-              "I just wired in an AI chat mode to SuperX and it's basically like having a growth whisperer in your pocket now",
-            fullContent:
-              "I just wired in an AI chat mode to SuperX and it's basically like having a growth whisperer in your pocket now",
-          },
-          {
-            id: "2",
-            label: "Paragraph",
-            preview:
-              "Building SuperX out loud means adding things that actually move the needle—today that's the new AI chat...",
-            fullContent:
-              "Building SuperX out loud means adding things that actually move the needle—today that's the new AI chat mode that reads your growth and spits back what works",
-          },
-          {
-            id: "3",
-            label: "Question",
-            preview:
-              "What if you could just ask your growth data what your followers want and get an answer right away?...",
-            fullContent:
-              "What if you could just ask your growth data what your followers want, and it actually told you?\n\nThat's the AI chat mode I just dropped into SuperX.\n\nWhy keep guessing what works when you can just...ask?\n\nSeriously, it's wild.\n\nTry it and see what your own data says.",
-          },
-        ];
+      const result = await response.json();
 
-        aiMessage = {
-          id: (Date.now() + 1).toString(),
-          content:
-            "I've generated 3 different angles for your tweet. Select the one that resonates most with you:",
-          isAI: true,
-          type: "angle_selection",
-          angles: generateAngles(),
+      if (result.success && result.data) {
+        const aiMessage: ChatMessage = {
+          ...result.data.message,
+          angles: result.data.angles,
         };
+        setMessages((prev) => [...prev, aiMessage]);
       } else {
-        // Default text response for other filters
-        let aiResponse =
-          "I'm here to help you with your content! What would you like assistance with?";
-
-        switch (selectedFilter) {
-          case "expose":
-            aiResponse = `I'll help you create an exposé-style breakdown that reveals insights and gets people talking.`;
-            break;
-          case "article":
-            aiResponse = `Let me help you structure this into a well-formatted article with proper flow and engagement.`;
-            break;
-        }
-
-        aiMessage = {
-          id: (Date.now() + 1).toString(),
-          content: aiResponse,
-          isAI: true,
-          type: "text",
-        };
+        throw new Error(result.error || "Failed to get AI response");
       }
-
-      setMessages((prev) => [...prev, aiMessage]);
+    } catch (error) {
+      console.error("Error sending message:", error);
+      const errorMessage: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        content: "Sorry, I encountered an error. Please try again.",
+        isAI: true,
+        type: "text",
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
       setIsLoading(false);
       // Auto-focus back to input after AI responds
       setTimeout(() => {
@@ -239,7 +180,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
         // Save the updated conversation to history
         setTimeout(() => saveCurrentChatToHistory(), 100);
       }, 100);
-    }, 1000);
+    }
   };
 
   const handleAudioToggle = () => {
@@ -350,7 +291,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     toast.success("Conversation reverted");
   };
 
-  const handleAngleSelection = (_messageId: string, angle: AngleOption) => {
+  const handleAngleSelection = async (_messageId: string, angle: AngleOption) => {
     // Create user message for the selection
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
@@ -363,98 +304,57 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     setMessages((prev) => [...prev, userMessage]);
     setIsLoading(true);
 
-    // Simulate AI response with 3 samples of the selected angle
-    setTimeout(() => {
-      const generateSamples = (selectedAngle: AngleOption): TweetSample[] => {
-        switch (selectedAngle.label) {
-          case "One-liner":
-            return [
-              {
-                id: "1",
-                content:
-                  "I just wired in an AI chat mode to SuperX and it's basically like having a growth whisperer in your pocket now",
-              },
-              {
-                id: "2",
-                content:
-                  "Added AI chat to SuperX today. It's like having a personal growth consultant that actually knows your data.",
-              },
-              {
-                id: "3",
-                content:
-                  "New AI chat feature in SuperX = growth insights on tap. No more guessing what content works.",
-              },
-            ];
-          case "Paragraph":
-            return [
-              {
-                id: "1",
-                content:
-                  "Building SuperX out loud means adding things that actually move the needle—today that's the new AI chat mode that reads your growth and spits back what works",
-              },
-              {
-                id: "2",
-                content:
-                  "The problem with most AI tools? They don't understand your specific audience. That's why I built an AI chat for SuperX that analyzes YOUR growth data and tells you exactly what YOUR followers want to see.",
-              },
-              {
-                id: "3",
-                content:
-                  "Every creator faces the same problem: what content should I make next? I just solved this with an AI chat mode that reads your performance data and gives you the exact angles that convert for your audience.",
-              },
-            ];
-          case "Question":
-            return [
-              {
-                id: "1",
-                content:
-                  "What if you could just ask your growth data what your followers want, and it actually told you?\n\nThat's the AI chat mode I just dropped into SuperX.\n\nWhy keep guessing what works when you can just...ask?\n\nSeriously, it's wild.\n\nTry it and see what your own data says.",
-              },
-              {
-                id: "2",
-                content:
-                  'What if I told you there\'s a way to never guess what content to make again?\n\nJust shipped AI chat to SuperX.\n\nAsk it: "What should I post next?"\n\nGet answers based on your actual performance data.\n\nNo more shooting in the dark.',
-              },
-              {
-                id: "3",
-                content:
-                  'Why are we all playing the content guessing game?\n\nYour data already knows what works.\n\nI just built AI chat for SuperX that lets you ASK your data directly.\n\n"What angle should I try?"\n"What topics perform best?"\n"When should I post?"\n\nGet real answers, not generic advice.',
-              },
-            ];
-          default:
-            return [
-              {
-                id: "1",
-                content: selectedAngle.fullContent,
-              },
-              {
-                id: "2",
-                content: selectedAngle.fullContent + " (Variation 2)",
-              },
-              {
-                id: "3",
-                content: selectedAngle.fullContent + " (Variation 3)",
-              },
-            ];
-        }
-      };
+    try {
+      const response = await fetch("/api/ai/tweet-generator", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: "",
+          inputMode: "text",
+          selectedFilter,
+          attachments: [],
+          chatHistory: messages,
+          userContext: {
+            selectedTeamId,
+            teamName: currentTeamName,
+            teamHandle: currentTeamHandle,
+            teamProfileImageUrl: currentTeamProfileImageUrl,
+          },
+          action: "select_angle",
+          selectedAngle: angle,
+        }),
+      });
 
-      const aiMessage: ChatMessage = {
+      const result = await response.json();
+
+      if (result.success && result.data) {
+        const aiMessage: ChatMessage = {
+          ...result.data.message,
+          samples: result.data.samples,
+          selectedAngleLabel: angle.label,
+        };
+        setMessages((prev) => [...prev, aiMessage]);
+      } else {
+        throw new Error(result.error || "Failed to get AI response");
+      }
+    } catch (error) {
+      console.error("Error selecting angle:", error);
+      const errorMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
-        content: `Here are 3 samples of the ${angle.label} angle:`,
+        content: "Sorry, I encountered an error. Please try again.",
         isAI: true,
-        type: "angle_samples",
-        samples: generateSamples(angle),
-        selectedAngleLabel: angle.label,
+        type: "text",
       };
-
-      setMessages((prev) => [...prev, aiMessage]);
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
       setIsLoading(false);
       setTimeout(() => saveCurrentChatToHistory(), 100);
-    }, 800);
+    }
   };
 
-  const handleSeeMore = (_messageId: string) => {
+  const handleSeeMore = async (_messageId: string) => {
     // Create user message for see more request
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
@@ -467,47 +367,52 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     setMessages((prev) => [...prev, userMessage]);
     setIsLoading(true);
 
-    // Simulate AI response with more angle options
-    setTimeout(() => {
-      const generateMoreAngles = (): AngleOption[] => [
-        {
-          id: "4",
-          label: "Story",
-          preview:
-            "Last month I was stuck with the same growth problem everyone has—how do you actually know what works?...",
-          fullContent:
-            "Last month I was stuck with the same growth problem everyone has—how do you actually know what works?\n\nThen I built this AI chat that reads your growth data and tells you exactly what your audience wants.\n\nIt's like having a crystal ball for content.\n\nJust dropped it into SuperX and the results are wild.",
+    try {
+      const response = await fetch("/api/ai/tweet-generator", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-        {
-          id: "5",
-          label: "Statistics",
-          preview:
-            "73% of creators guess what content will work. I just built something that eliminates the guesswork entirely...",
-          fullContent:
-            "73% of creators guess what content will work.\n\nI just built something that eliminates the guesswork entirely.\n\nAI chat mode that reads your growth data → tells you exactly what your followers want → gives you the content that works.\n\nNo more shooting in the dark.\n\nTry it: [link]",
-        },
-        {
-          id: "6",
-          label: "Controversy",
-          preview:
-            "Everyone's building AI tools that nobody asked for. I built one that actually solves a real problem...",
-          fullContent:
-            "Everyone's building AI tools that nobody asked for.\n\nI built one that actually solves a real problem.\n\nInstead of guessing what content works → ask your data directly → get answers that actually convert.\n\nJust shipped this to SuperX.\n\nThe difference is night and day.",
-        },
-      ];
+        body: JSON.stringify({
+          message: "",
+          inputMode: "text",
+          selectedFilter,
+          attachments: [],
+          chatHistory: messages,
+          userContext: {
+            selectedTeamId,
+            teamName: currentTeamName,
+            teamHandle: currentTeamHandle,
+            teamProfileImageUrl: currentTeamProfileImageUrl,
+          },
+          action: "see_more_angles",
+        }),
+      });
 
-      const aiMessage: ChatMessage = {
+      const result = await response.json();
+
+      if (result.success && result.data) {
+        const aiMessage: ChatMessage = {
+          ...result.data.message,
+          angles: result.data.angles,
+        };
+        setMessages((prev) => [...prev, aiMessage]);
+      } else {
+        throw new Error(result.error || "Failed to get AI response");
+      }
+    } catch (error) {
+      console.error("Error getting more angles:", error);
+      const errorMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
-        content: "Here are 3 more angles for your content:",
+        content: "Sorry, I encountered an error. Please try again.",
         isAI: true,
-        type: "angle_selection",
-        angles: generateMoreAngles(),
+        type: "text",
       };
-
-      setMessages((prev) => [...prev, aiMessage]);
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
       setIsLoading(false);
       setTimeout(() => saveCurrentChatToHistory(), 100);
-    }, 800);
+    }
   };
 
   const handleExpandTweet = (messageId: string) => {
@@ -596,7 +501,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     toast.success("Generating new variation...");
   };
 
-  const handleSeeMoreSamples = (_messageId: string, angleLabel: string) => {
+  const handleSeeMoreSamples = async (_messageId: string, angleLabel: string) => {
     // Create user message for see more samples
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
@@ -609,98 +514,57 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     setMessages((prev) => [...prev, userMessage]);
     setIsLoading(true);
 
-    // Generate more samples of the same angle
-    setTimeout(() => {
-      const generateMoreSamples = (angleLabel: string): TweetSample[] => {
-        switch (angleLabel) {
-          case "One-liner":
-            return [
-              {
-                id: "4",
-                content:
-                  "SuperX now has AI chat that reads your growth data and tells you exactly what to post next. Game changer.",
-              },
-              {
-                id: "5",
-                content:
-                  "Built an AI chat for SuperX that turns your analytics into actionable content advice. No more guesswork.",
-              },
-              {
-                id: "6",
-                content:
-                  "Your growth data just got a voice. New AI chat in SuperX tells you what content actually works.",
-              },
-            ];
-          case "Paragraph":
-            return [
-              {
-                id: "4",
-                content:
-                  "Here's the thing about content creation—everyone's flying blind. You post, hope for the best, repeat. I just changed that game entirely with AI chat for SuperX that analyzes your data and tells you exactly what angles drive engagement.",
-              },
-              {
-                id: "5",
-                content:
-                  "Most creators are stuck in a loop: create content → check analytics → wonder why it didn't work → repeat. I built something that breaks this cycle: AI chat that reads your performance data and gives you the insights you need before you create.",
-              },
-              {
-                id: "6",
-                content:
-                  "The difference between successful creators and everyone else? They know what works before they post it. That's why I built AI chat for SuperX—it gives you the same advantage by reading your data and telling you exactly what your audience wants.",
-              },
-            ];
-          case "Question":
-            return [
-              {
-                id: "4",
-                content:
-                  'What if your analytics could talk?\n\nNot just show you charts and numbers, but actually tell you:\n\n"Post this type of content"\n"Use this angle"\n"Your audience loves when you..."\n\nThat\'s what I just built for SuperX.\n\nAI chat that makes your data useful.',
-              },
-              {
-                id: "5",
-                content:
-                  "Remember when you had to guess what content would work?\n\nThose days are over.\n\nNew AI chat in SuperX reads your growth patterns and tells you:\n\n→ What topics perform best\n→ Which angles get engagement\n→ When your audience is most active\n\nWhy guess when you can know?",
-              },
-              {
-                id: "6",
-                content:
-                  'Ever wonder what your top-performing posts have in common?\n\nI built AI chat for SuperX that figures it out for you.\n\nAsk: "What makes my best content work?"\n\nGet specific, actionable answers based on your actual data.\n\nNo more content roulette.',
-              },
-            ];
-          default:
-            return [
-              {
-                id: "4",
-                content: `More ${angleLabel} sample 1`,
-              },
-              {
-                id: "5",
-                content: `More ${angleLabel} sample 2`,
-              },
-              {
-                id: "6",
-                content: `More ${angleLabel} sample 3`,
-              },
-            ];
-        }
-      };
+    try {
+      const response = await fetch("/api/ai/tweet-generator", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: "",
+          inputMode: "text",
+          selectedFilter,
+          attachments: [],
+          chatHistory: messages,
+          userContext: {
+            selectedTeamId,
+            teamName: currentTeamName,
+            teamHandle: currentTeamHandle,
+            teamProfileImageUrl: currentTeamProfileImageUrl,
+          },
+          action: "see_more_samples",
+          selectedAngleLabel: angleLabel,
+        }),
+      });
 
-      const aiMessage: ChatMessage = {
+      const result = await response.json();
+
+      if (result.success && result.data) {
+        const aiMessage: ChatMessage = {
+          ...result.data.message,
+          samples: result.data.samples,
+          selectedAngleLabel: angleLabel,
+        };
+        setMessages((prev) => [...prev, aiMessage]);
+      } else {
+        throw new Error(result.error || "Failed to get AI response");
+      }
+    } catch (error) {
+      console.error("Error getting more samples:", error);
+      const errorMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
-        content: `Here are 3 more samples of the ${angleLabel} angle:`,
+        content: "Sorry, I encountered an error. Please try again.",
         isAI: true,
-        type: "angle_samples",
-        samples: generateMoreSamples(angleLabel),
-        selectedAngleLabel: angleLabel,
+        type: "text",
       };
-
-      setMessages((prev) => [...prev, aiMessage]);
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
       setIsLoading(false);
       setTimeout(() => saveCurrentChatToHistory(), 100);
-    }, 800);
+    }
   };
 
-  const handleCheckoutAnotherAngle = () => {
+  const handleCheckoutAnotherAngle = async () => {
     // Create user message for checkout another angle
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
@@ -713,46 +577,52 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     setMessages((prev) => [...prev, userMessage]);
     setIsLoading(true);
 
-    setTimeout(() => {
-      const generateAngles = (): AngleOption[] => [
-        {
-          id: "1",
-          label: "One-liner",
-          preview:
-            "I just wired in an AI chat mode to SuperX and it's basically like having a growth whisperer in your pocket now",
-          fullContent:
-            "I just wired in an AI chat mode to SuperX and it's basically like having a growth whisperer in your pocket now",
+    try {
+      const response = await fetch("/api/ai/tweet-generator", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-        {
-          id: "2",
-          label: "Paragraph",
-          preview:
-            "Building SuperX out loud means adding things that actually move the needle—today that's the new AI chat...",
-          fullContent:
-            "Building SuperX out loud means adding things that actually move the needle—today that's the new AI chat mode that reads your growth and spits back what works",
-        },
-        {
-          id: "3",
-          label: "Question",
-          preview:
-            "What if you could just ask your growth data what your followers want and get an answer right away?...",
-          fullContent:
-            "What if you could just ask your growth data what your followers want, and it actually told you?\n\nThat's the AI chat mode I just dropped into SuperX.\n\nWhy keep guessing what works when you can just...ask?\n\nSeriously, it's wild.\n\nTry it and see what your own data says.",
-        },
-      ];
+        body: JSON.stringify({
+          message: "",
+          inputMode: "text",
+          selectedFilter,
+          attachments: [],
+          chatHistory: messages,
+          userContext: {
+            selectedTeamId,
+            teamName: currentTeamName,
+            teamHandle: currentTeamHandle,
+            teamProfileImageUrl: currentTeamProfileImageUrl,
+          },
+          action: "checkout_another_angle",
+        }),
+      });
 
-      const aiMessage: ChatMessage = {
+      const result = await response.json();
+
+      if (result.success && result.data) {
+        const aiMessage: ChatMessage = {
+          ...result.data.message,
+          angles: result.data.angles,
+        };
+        setMessages((prev) => [...prev, aiMessage]);
+      } else {
+        throw new Error(result.error || "Failed to get AI response");
+      }
+    } catch (error) {
+      console.error("Error checking out another angle:", error);
+      const errorMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
-        content: "Here are the main content angles to choose from:",
+        content: "Sorry, I encountered an error. Please try again.",
         isAI: true,
-        type: "angle_selection",
-        angles: generateAngles(),
+        type: "text",
       };
-
-      setMessages((prev) => [...prev, aiMessage]);
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
       setIsLoading(false);
       setTimeout(() => saveCurrentChatToHistory(), 100);
-    }, 800);
+    }
   };
 
   const saveCurrentChatToHistory = () => {
