@@ -255,6 +255,10 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
   const handlePromptClick = (prompt: string) => {
     setMessage(prompt);
     textareaRef.current?.focus();
+    // Auto-send the message after setting it
+    setTimeout(() => {
+      handleSendMessage();
+    }, 100);
   };
 
   const handlePaste = (event: React.ClipboardEvent) => {
