@@ -198,6 +198,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
     // Text selection and context menu states
     const [selectedText, setSelectedText] = useState("");
     const [selectionRange, setSelectionRange] = useState({ start: 0, end: 0 });
+    const [aiSelectionRange, setAiSelectionRange] = useState({ start: 0, end: 0 });
     const [contextMenuVisible, setContextMenuVisible] = useState(false);
     const [contextMenuPosition, setContextMenuPosition] = useState({
       x: 0,
@@ -208,6 +209,12 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
 
     // AI Rewrite modal states
     const [aiRewriteModalVisible, setAiRewriteModalVisible] = useState(false);
+    
+    // Inline diff states
+    const [showInlineDiff, setShowInlineDiff] = useState(false);
+    const [originalText, setOriginalText] = useState("");
+    const [suggestedText, setSuggestedText] = useState("");
+    const [diffPosition, setDiffPosition] = useState({ start: 0, end: 0 });
 
 
     const { setCursorPosition, setInsertFunction, setActiveTextarea } =
@@ -774,15 +781,20 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
     // Handle AI Rewrite click
     const handleAIRewriteClick = useCallback(() => {
       console.log("AI Rewrite clicked with selected text:", selectedText);
+      console.log("Current selectionRange:", selectionRange);
+      console.log("Selected text from textarea:", textareaRef.current ? textareaRef.current.value.substring(selectionRange.start, selectionRange.end) : "no ref");
       console.log("Current displayOnly state:", displayOnly);
 
       if (selectedText) {
+        // Preserve the current selection range for AI processing
+        setAiSelectionRange(selectionRange);
+        console.log("Preserved aiSelectionRange:", selectionRange);
         // Use functional state updates to avoid stale closures
         setContextMenuVisible(false);
         setShowHighlight(true);
         setAiRewriteModalVisible(true);
       }
-    }, [selectedText, displayOnly]);
+    }, [selectedText, displayOnly, selectionRange]);
 
     // Close modals when clicking outside
     const handleClickOutside = useCallback(() => {
@@ -1197,7 +1209,58 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
         {!displayOnly && (
           <textarea
             ref={setRefs}
-            value={value}
+            value={(() => {
+              // Add newlines to make space for the visual diff
+              if (showInlineDiff && originalText && suggestedText && textareaRef.current) {
+                const beforeDiff = value.substring(0, diffPosition.start);
+                const afterDiff = value.substring(diffPosition.end);
+                
+                // Calculate how many newlines we need based on diff content height
+                const textarea = textareaRef.current;
+                const computedStyle = window.getComputedStyle(textarea);
+                const lineHeight = parseInt(computedStyle.lineHeight) || 20;
+                
+                // Create temporary elements to measure the diff content height
+                const tempContainer = document.createElement('div');
+                tempContainer.style.font = computedStyle.font;
+                tempContainer.style.fontSize = computedStyle.fontSize;
+                tempContainer.style.fontFamily = computedStyle.fontFamily;
+                tempContainer.style.lineHeight = computedStyle.lineHeight;
+                tempContainer.style.padding = '4px'; // px-1 class
+                tempContainer.style.position = 'absolute';
+                tempContainer.style.visibility = 'hidden';
+                tempContainer.style.top = '-9999px';
+                tempContainer.style.width = textarea.offsetWidth + 'px';
+                
+                // Create red diff block
+                const redBlock = document.createElement('div');
+                redBlock.textContent = originalText;
+                redBlock.style.textDecoration = 'line-through';
+                redBlock.style.marginBottom = '2px';
+                redBlock.style.padding = '4px';
+                
+                // Create green diff block  
+                const greenBlock = document.createElement('div');
+                greenBlock.textContent = suggestedText;
+                greenBlock.style.padding = '4px';
+                
+                tempContainer.appendChild(redBlock);
+                tempContainer.appendChild(greenBlock);
+                document.body.appendChild(tempContainer);
+                
+                // Get total height and calculate needed newlines
+                const totalDiffHeight = tempContainer.offsetHeight;
+                const neededNewlines = Math.ceil(totalDiffHeight / lineHeight);
+                
+                // Clean up
+                document.body.removeChild(tempContainer);
+                
+                // Add the calculated number of newlines
+                const newlines = '\n'.repeat(Math.max(1, neededNewlines));
+                return beforeDiff + originalText + newlines + afterDiff;
+              }
+              return value;
+            })()}
             onChange={handleChange}
             onFocus={handleFocus}
             onKeyDown={handleKeyDown}
@@ -1220,6 +1283,27 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
           style={displayOnly ? {} : { minHeight: DEFAULT_TEXTAREA_HEIGHT }}
         >
           {(() => {
+            // Handle inline diff display
+            if (showInlineDiff && originalText && suggestedText) {
+              const beforeDiff = value.substring(0, diffPosition.start);
+              const afterDiff = value.substring(diffPosition.end);
+              
+              return (
+                <>
+                  {beforeDiff}
+                  <div className="block">
+                    <div className="line-through text-red-600 bg-red-100 dark:bg-red-900/30 px-1 rounded">
+                      {originalText}
+                    </div>
+                    <div className="text-green-600 bg-green-100 dark:bg-green-900/30 px-1 rounded">
+                      {suggestedText}
+                    </div>
+                  </div>
+                  {afterDiff}
+                </>
+              );
+            }
+
             if (
               !showHighlight ||
               !highlightedText ||
@@ -1258,12 +1342,38 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
               }
             });
 
-            // Find highlight positions
-            const highlightStart = fullText.indexOf(highlightedText);
+            // Find which occurrence of the selected text we're dealing with
+            // Count how many times the selected text appears before our selection position
+            const textBeforeSelection = value.substring(0, aiSelectionRange.start);
+            const selectedText = value.substring(aiSelectionRange.start, aiSelectionRange.end);
+            
+            // Count occurrences of the selected text before our position
+            let occurrenceIndex = 0;
+            let searchPos = 0;
+            while ((searchPos = textBeforeSelection.indexOf(selectedText, searchPos)) !== -1) {
+              occurrenceIndex++;
+              searchPos += selectedText.length;
+            }
+            
+            // Now find the nth occurrence in the formatted text
+            let highlightStart = -1;
+            let currentOccurrence = 0;
+            let searchStart = 0;
+            
+            while ((searchStart = fullText.indexOf(selectedText, searchStart)) !== -1) {
+              if (currentOccurrence === occurrenceIndex) {
+                highlightStart = searchStart;
+                break;
+              }
+              currentOccurrence++;
+              searchStart += selectedText.length;
+            }
+            
             if (highlightStart === -1) {
               return formattedContent;
             }
-            const highlightEnd = highlightStart + highlightedText.length;
+            
+            const highlightEnd = highlightStart + selectedText.length;
 
             // Create smooth highlight with rounded corners only at start and end
             const result: (string | JSX.Element)[] = [];
@@ -1544,13 +1654,33 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
           selectedText={selectedText}
           position={{
             x: contextMenuPosition.x,
-            y: contextMenuPosition.y   // Use calculated position directly
+            y: contextMenuPosition.y + (showInlineDiff && originalText && suggestedText ? (() => {
+              // Calculate diff height to offset the modal
+              if (!textareaRef.current) return 60; // fallback
+              
+              const textarea = textareaRef.current;
+              const computedStyle = window.getComputedStyle(textarea);
+              const lineHeight = parseInt(computedStyle.lineHeight) || 20;
+              
+              // Estimate diff height (2 blocks + padding + margin)
+              const originalTextHeight = Math.ceil(originalText.length / 50) * lineHeight; // rough estimate
+              const suggestedTextHeight = Math.ceil(suggestedText.length / 50) * lineHeight;
+              const totalDiffHeight = originalTextHeight + suggestedTextHeight + 16; // 16px for padding/margin
+              
+              return totalDiffHeight;
+            })() : 0)
           }}
           onClose={() => {
             setAiRewriteModalVisible(false);
             setShowHighlight(false);
             setHighlightedText("");
             setSelectedText("");
+            // Clear inline diff when modal is closed
+            setShowInlineDiff(false);
+            setOriginalText("");
+            setSuggestedText("");
+            // Reset AI selection range
+            setAiSelectionRange({ start: 0, end: 0 });
           }}
           onOptionSelect={(option: AIRewriteOption) => {
             console.log("Selected option:", option);
@@ -1562,9 +1692,41 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
           }}
           onTextReplace={(newText: string) => {
             // Replace the selected text with the new AI-generated text
-            const { start, end } = selectionRange;
+            const { start, end } = aiSelectionRange; // Use preserved AI selection range
             const newValue = value.substring(0, start) + newText + value.substring(end);
             onChange(newValue);
+            
+            // Clear inline diff
+            setShowInlineDiff(false);
+            setOriginalText("");
+            setSuggestedText("");
+          }}
+          onShowInlineDiff={(originalText: string, suggestedText: string) => {
+            // Show inline diff in the editor
+            if (originalText && suggestedText) {
+              console.log("onShowInlineDiff called with:");
+              console.log("- originalText:", originalText);
+              console.log("- suggestedText:", suggestedText);
+              console.log("- aiSelectionRange:", aiSelectionRange);
+              
+              // Validate that the selected text matches what's at the preserved position
+              const actualTextAtPosition = value.substring(aiSelectionRange.start, aiSelectionRange.end);
+              console.log("- text at preserved position:", actualTextAtPosition);
+              console.log("- matches originalText?", actualTextAtPosition === originalText);
+              
+              // Use the text that's actually at the position, not the passed originalText
+              const correctedOriginalText = actualTextAtPosition;
+              
+              setOriginalText(correctedOriginalText);
+              setSuggestedText(suggestedText);
+              setDiffPosition(aiSelectionRange); // Use preserved AI selection range
+              setShowInlineDiff(true);
+            } else {
+              // Clear inline diff
+              setShowInlineDiff(false);
+              setOriginalText("");
+              setSuggestedText("");
+            }
           }}
         />
       </div>

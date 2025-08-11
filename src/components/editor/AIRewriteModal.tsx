@@ -77,6 +77,7 @@ interface AIRewriteModalProps {
   onClose: () => void;
   onOptionSelect: (option: AIRewriteOption) => void;
   onTextReplace?: (newText: string) => void;
+  onShowInlineDiff?: (originalText: string, suggestedText: string) => void;
 }
 
 const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
@@ -85,7 +86,8 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
   position,
   onClose,
   onOptionSelect,
-  onTextReplace
+  onTextReplace,
+  onShowInlineDiff
 }) => {
   const [aiCommand, setAiCommand] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(false);
@@ -97,6 +99,17 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
     return null;
   }
   
+  // Reset modal state when it becomes visible
+  React.useEffect(() => {
+    if (isVisible) {
+      setAiCommand("");
+      setIsLoading(false);
+      setAiResponse("");
+      setShowDiff(false);
+      setFollowUpCommand("");
+    }
+  }, [isVisible]);
+
   if (!isVisible) {
     return null;
   }
@@ -158,6 +171,12 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
           setAiResponse(response);
           setShowDiff(true);
           setIsLoading(false);
+          
+          // Trigger inline diff in parent component
+          if (onShowInlineDiff) {
+            onShowInlineDiff(selectedText, response);
+          }
+          
           console.log('🚀 All state updated successfully');
         } catch (error) {
           console.error('❌ Error in setTimeout:', error);
@@ -183,6 +202,11 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
   const handleReject = () => {
     setShowDiff(false);
     setAiResponse("");
+    
+    // Clear inline diff in parent component
+    if (onShowInlineDiff) {
+      onShowInlineDiff("", ""); // Empty strings will clear the diff
+    }
   };
 
   const handleFollowUp = async () => {
@@ -259,22 +283,9 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
           </div>
         )}
 
-        {/* Diff View */}
+        {/* Accept/Reject Buttons - show when we have a response */}
         {showDiff && !isLoading && (
           <div className="space-y-4">
-            <div className="space-y-2">
-              <p className="text-sm font-medium">Changes:</p>
-              <div className="border border-border rounded-md overflow-hidden">
-                <div className="bg-red-50 dark:bg-red-900/20 p-2 border-l-4 border-l-red-500">
-                  <p className="text-sm text-red-700 dark:text-red-300">- {selectedText}</p>
-                </div>
-                <div className="bg-green-50 dark:bg-green-900/20 p-2 border-l-4 border-l-green-500">
-                  <p className="text-sm text-green-700 dark:text-green-300">+ {aiResponse}</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Accept/Reject Buttons */}
             <div className="flex gap-2">
               <button
                 onClick={handleAccept}
