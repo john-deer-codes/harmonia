@@ -208,7 +208,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
 
     // AI Rewrite modal states
     const [aiRewriteModalVisible, setAiRewriteModalVisible] = useState(false);
-    const [aiRewritePosition, setAiRewritePosition] = useState({ x: 0, y: 0 });
+
 
     const { setCursorPosition, setInsertFunction, setActiveTextarea } =
       useEmoji();
@@ -224,7 +224,14 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
     const wrapperRef = useRef<HTMLDivElement | null>(null);
 
     // Expose methods to parent component
-    useImperativeHandle(ref, () => textareaRef.current!, []);
+    useImperativeHandle(ref, () => ({
+      ...textareaRef.current!,
+      clearHighlight: () => {
+        setShowHighlight(false);
+        setHighlightedText("");
+        setSelectedText("");
+      }
+    }), []);
 
     // Combine forwarded ref with local ref
     const setRefs = (element: HTMLTextAreaElement) => {
@@ -750,19 +757,20 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       console.log("AI Rewrite clicked with selected text:", selectedText);
       console.log("Current displayOnly state:", displayOnly);
 
-      // Use functional state updates to avoid stale closures
-      setContextMenuVisible(false);
-      setShowHighlight(true);
-      setAiRewriteModalVisible(true);
-
-      console.log("AI modal state set to true");
-    }, [selectedText, aiRewriteModalVisible, displayOnly]);
+      if (selectedText) {
+        // Use functional state updates to avoid stale closures
+        setContextMenuVisible(false);
+        setShowHighlight(true);
+        setAiRewriteModalVisible(true);
+      }
+    }, [selectedText, displayOnly]);
 
     // Close modals when clicking outside
     const handleClickOutside = useCallback(() => {
       console.log("handleClickOutside called");
       setContextMenuVisible(false);
       setShowHighlight(false);
+      setAiRewriteModalVisible(false);
     }, []);
 
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -1074,11 +1082,39 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
         }
       };
 
+      // Update AI modal position on scroll if visible
+      const updateAIModalPosition = () => {
+        if (!aiRewriteModalVisible || !textareaRef.current) return;
+        
+        // Only update Y position to prevent horizontal jumping
+        // Keep X position stable from initial calculation
+        const textarea = textareaRef.current;
+        const start = selectionRange.start;
+        const rect = textarea.getBoundingClientRect();
+        const textBeforeSelection = value.substring(0, start);
+        const lines = textBeforeSelection.split("\n");
+        const currentLine = lines.length - 1;
+
+        const lineHeight = 24;
+        const y = rect.top + currentLine * lineHeight + lineHeight + 10;
+
+        // Keep the current X position, only update Y
+        setContextMenuPosition((prev) => ({ 
+          x: prev.x, // Don't change horizontal position
+          y: y - 20  // Only update vertical position
+        }));
+      };
+
       document.addEventListener("click", handleClickOutsideWrapper);
+      document.addEventListener("scroll", updateAIModalPosition, true); // true = capture phase to catch all scrolls
+      window.addEventListener("resize", updateAIModalPosition);
+      
       return () => {
         document.removeEventListener("click", handleClickOutsideWrapper);
+        document.removeEventListener("scroll", updateAIModalPosition, true);
+        window.removeEventListener("resize", updateAIModalPosition);
       };
-    }, [value]);
+    }, [value, aiRewriteModalVisible, selectionRange]);
 
     return (
       <div
@@ -1415,20 +1451,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
             }}
           >
             <button
-              onClick={() => {
-                console.log("BUTTON CLICKED! Selected text:", selectedText);
-                setContextMenuVisible(false);
-                setShowHighlight(true);
-
-                // Set the position for the AI rewrite modal
-                setAiRewritePosition({
-                  x: contextMenuPosition.x + 200, // Offset to the right of context menu
-                  y: contextMenuPosition.y - 20, // Slightly above context menu
-                });
-
-                // Show the AI rewrite modal
-                setAiRewriteModalVisible(true);
-              }}
+              onClick={handleAIRewriteClick}
               className="w-full px-3 py-2 text-left hover:bg-muted text-sm flex items-center gap-2"
             >
               <span className="text-blue-500">🤖</span>
@@ -1445,11 +1468,14 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
           </div>
         )}
 
-        {/* AI Rewrite Modal */}
+        {/* AI Rewrite Modal - positioned offset from context menu to avoid obstructing selected text */}
         <AIRewriteModal
           isVisible={aiRewriteModalVisible}
           selectedText={selectedText}
-          position={aiRewritePosition}
+          position={{
+            x: contextMenuPosition.x + 170, // Offset to the right of the context menu
+            y: contextMenuPosition.y - 20   // Slightly above the context menu
+          }}
           onClose={() => {
             setAiRewriteModalVisible(false);
             setShowHighlight(false);

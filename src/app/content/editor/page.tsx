@@ -152,6 +152,8 @@ function TwitterEditorContent() {
   const [showShareModal, setShowShareModal] = useState(false);
   const [isAIChatVisible, setIsAIChatVisible] = useState(false);
 
+
+
   // Wrapper functions to ensure only one panel is visible at a time
   const handleToggleAIChat = () => {
     const willBeVisible = !isAIChatVisible;
@@ -1556,6 +1558,7 @@ function TwitterEditorContent() {
         onClose={() => setShowShareModal(false)}
         draftId={editorState.selectedDraftId!}
       />
+
     </div>
   );
 }

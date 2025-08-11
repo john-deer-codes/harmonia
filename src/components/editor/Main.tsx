@@ -225,7 +225,7 @@ async function enforcePlatformMediaRules(
 }
 
 const PlayGround = forwardRef<
-  { 
+  {
     getCurrentContent: () => Content;
     updateContent: (newContent: Content) => void;
   },
@@ -872,27 +872,32 @@ const PlayGround = forwardRef<
 
   // Handle content updates from external sources (like AI chat)
   useEffect(() => {
-    const handleContentUpdate = async (event: CustomEvent) => {
-      const { draftId: updatedDraftId } = event.detail;
-      
+    const handleContentUpdate = async (event: Event) => {
+      const customEvent = event as CustomEvent;
+      const { draftId: updatedDraftId } = customEvent.detail;
+
       // Only update if it's for the currently open draft
       if (updatedDraftId === draftId) {
         try {
           const updatedContent = await loadDraft();
           if (updatedContent) {
             setEditedContent(updatedContent);
-            updateContentHash(updatedContent, draftType || currentPlatform || "twitter");
+            updateContentHash(updatedContent);
             // Don't mark as user changes since this came from external source
           }
         } catch (error) {
-          console.error("Error refreshing content after external update:", error);
+          console.error(
+            "Error refreshing content after external update:",
+            error
+          );
         }
       }
     };
 
-    window.addEventListener("editorContentUpdated", handleContentUpdate as EventListener);
-    return () => window.removeEventListener("editorContentUpdated", handleContentUpdate as EventListener);
-  }, [draftId, loadDraft, updateContentHash, draftType, currentPlatform]);
+    window.addEventListener("editorContentUpdated", handleContentUpdate);
+    return () =>
+      window.removeEventListener("editorContentUpdated", handleContentUpdate);
+  }, [draftId, loadDraft, updateContentHash]);
 
   // Handle window beforeunload
   useEffect(() => {
@@ -909,8 +914,9 @@ const PlayGround = forwardRef<
 
   // Handle share modal trigger from sidebar
   useEffect(() => {
-    const handleOpenShareModal = (event: CustomEvent) => {
-      const { draftId } = event.detail || {};
+    const handleOpenShareModal = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      const { draftId } = customEvent.detail || {};
       // Store the requested draft id. We will show the modal once the editor
       // has actually loaded this draft.
       if (typeof draftId === "string") {
@@ -918,16 +924,10 @@ const PlayGround = forwardRef<
       }
     };
 
-    window.addEventListener(
-      "openShareModal",
-      handleOpenShareModal as EventListener
-    );
+    window.addEventListener("openShareModal", handleOpenShareModal);
 
     return () =>
-      window.removeEventListener(
-        "openShareModal",
-        handleOpenShareModal as EventListener
-      );
+      window.removeEventListener("openShareModal", handleOpenShareModal);
   }, []);
 
   // Open the Share modal once the requested draft is the one currently loaded
@@ -1025,10 +1025,10 @@ const PlayGround = forwardRef<
   const adjustTextareaHeight = (element: any) => {
     // Skip height adjustment for custom components like TwitterInputBox, TiktokInputBox
     // These components handle their own height internally
-    if (!element || !element.tagName || element.tagName !== 'TEXTAREA') {
+    if (!element || !element.tagName || element.tagName !== "TEXTAREA") {
       return;
     }
-    
+
     element.style.height = "auto";
     if (!element.value.trim()) {
       element.style.height = DEFAULT_TEXTAREA_HEIGHT;
@@ -1361,7 +1361,6 @@ const PlayGround = forwardRef<
     }, 0);
   };
 
-
   // Continue with media management functions...
   const handleMediaUpload = async (postIndex: number, files: File[]) => {
     if (editedContent.status === "pending_approval") {
@@ -1466,9 +1465,9 @@ const PlayGround = forwardRef<
           try {
             // Use S3 direct upload instead of form data upload
             // Get presigned URL
-            const presignResponse = await fetch('/api/content/media/presign', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+            const presignResponse = await fetch("/api/content/media/presign", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 fileName: file.name,
                 fileType: file.type,
@@ -1486,22 +1485,24 @@ const PlayGround = forwardRef<
 
             // Upload to S3 directly
             const uploadResponse = await fetch(presignedUrl, {
-              method: 'PUT',
-              headers: { 
-                'Content-Type': file.type,
-                'Content-Length': file.size.toString(),
+              method: "PUT",
+              headers: {
+                "Content-Type": file.type,
+                "Content-Length": file.size.toString(),
               },
               body: file,
             });
 
             if (!uploadResponse.ok) {
-              throw new Error(`S3 upload failed: ${uploadResponse.status} ${uploadResponse.statusText}`);
+              throw new Error(
+                `S3 upload failed: ${uploadResponse.status} ${uploadResponse.statusText}`
+              );
             }
 
             // Confirm upload in database
-            const response = await fetch('/api/content/media/confirm', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+            const response = await fetch("/api/content/media/confirm", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 fileName,
                 originalFileName: file.name,
@@ -2396,7 +2397,7 @@ const PlayGround = forwardRef<
     getCurrentContent: () => editedContent,
     updateContent: (newContent: Content) => {
       setEditedContent(newContent);
-      updateContentHash(newContent, draftType || currentPlatform || "twitter");
+      updateContentHash(newContent);
     },
   }));
 
@@ -2888,7 +2889,8 @@ const PlayGround = forwardRef<
                     <MediaUpload
                       onUpload={(files) => handleMediaUpload(index, files)}
                       socialAccountId={
-                        editedContent.socialAccountId || getCurrentSocialAccount?.()?.id
+                        editedContent.socialAccountId ||
+                        getCurrentSocialAccount?.()?.id
                       }
                       maxFiles={(() => {
                         const platform =
