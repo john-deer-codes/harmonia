@@ -37,9 +37,9 @@ type MessageType = "text" | "angle_selection" | "full_tweet" | "angle_samples";
 
 interface AngleOption {
   id: string;
-  label: string; // e.g., "One-liner", "Paragraph", "Question"
-  preview: string; // Short snippet preview
-  fullContent: string; // Full tweet content
+  label: string; // e.g., "One-liner", "Paragraph", "Question"  
+  content: string; // Full tweet content
+  strategy: string; // Strategy explanation
 }
 
 interface TweetSample {
@@ -869,7 +869,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                               </div>
                             </div>
                             <p className="text-sm text-foreground">
-                              {angle.preview}
+                              {angle.content.substring(0, 80) + (angle.content.length > 80 ? "..." : "")}
                             </p>
                           </button>
                         ))}
@@ -927,8 +927,8 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                         </div>
                         <p className="text-sm text-foreground whitespace-pre-line">
                           {msg.expanded
-                            ? msg.selectedAngle.fullContent
-                            : msg.selectedAngle.preview}
+                            ? msg.selectedAngle.content
+                            : msg.selectedAngle.content.substring(0, 120) + (msg.selectedAngle.content.length > 120 ? "..." : "")}
                         </p>
                       </div>
 
@@ -944,7 +944,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                           <button
                             onClick={() =>
                               handleUseTweet(
-                                msg.selectedAngle?.fullContent || ""
+                                msg.selectedAngle?.content || ""
                               )
                             }
                             className="bg-blue-500 text-white px-3 py-1 rounded text-xs hover:bg-blue-600 transition-colors flex items-center gap-1"
