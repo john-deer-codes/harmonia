@@ -1091,15 +1091,34 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       const handleClickOutsideWrapper = (e: Event) => {
         const target = e.target as Node;
 
-        // Check if click is inside the wrapper or context menu
+        // Check if click is inside the wrapper, context menu, or AI modal
         const isInsideWrapper =
           wrapperRef.current && wrapperRef.current.contains(target);
         const isInsideContextMenu =
           target instanceof Element &&
           (target.closest("[data-context-menu]") ||
             target.hasAttribute("data-context-menu"));
+        const isInsideAIModal =
+          target instanceof Element &&
+          (target.closest("[data-ai-modal]") ||
+            target.hasAttribute("data-ai-modal"));
 
-        if (!isInsideWrapper && !isInsideContextMenu) {
+        console.log('🔍 Click detection:', {
+          isInsideWrapper,
+          isInsideContextMenu,
+          isInsideAIModal,
+          targetTag: target instanceof Element ? target.tagName : 'not element',
+          aiModalVisible: aiRewriteModalVisible
+        });
+
+        // If AI modal is visible, don't close it unless it's explicitly a click outside the modal area
+        if (aiRewriteModalVisible && !isInsideAIModal) {
+          console.log('🔒 AI modal is visible, ignoring outside clicks');
+          return;
+        }
+
+        if (!isInsideWrapper && !isInsideContextMenu && !isInsideAIModal) {
+          console.log('❌ Outside click detected, closing modal');
           setMentionPopup((prev) => ({
             ...prev,
             isVisible: false,
@@ -1108,6 +1127,8 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
           setShowEmojiPopup(false);
           setEmojiResults([]);
           handleClickOutside();
+        } else {
+          console.log('✅ Inside click detected, keeping modal open');
         }
       };
 
@@ -1538,6 +1559,12 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
             setHighlightedText("");
             setSelectedText("");
             // Here you can add logic to actually rewrite the text
+          }}
+          onTextReplace={(newText: string) => {
+            // Replace the selected text with the new AI-generated text
+            const { start, end } = selectionRange;
+            const newValue = value.substring(0, start) + newText + value.substring(end);
+            onChange(newValue);
           }}
         />
       </div>
