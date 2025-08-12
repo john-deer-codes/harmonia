@@ -364,6 +364,7 @@ const PlayGround = forwardRef<
   const [requestedShareDraftId, setRequestedShareDraftId] = useState<
     string | null
   >(null);
+  const [aiModalHeight, setAiModalHeight] = useState(0);
 
   const textareaRefs = useRef<HTMLTextAreaElement[]>([]);
 
@@ -2601,7 +2602,12 @@ const PlayGround = forwardRef<
       </div>
 
       {/* Post Content */}
-      <div className="gradient-background rounded-xl border border-border py-4 pr-2">
+      <div 
+        className="gradient-background rounded-xl border border-border py-4 pr-2"
+        style={{
+          paddingBottom: `${aiModalHeight > 0 ? Math.max(16, aiModalHeight + 16) : 16}px`
+        }}
+      >
         {postsWithUniqueIds.map((post, index) => (
           <div
             key={post.id}
@@ -2741,6 +2747,7 @@ const PlayGround = forwardRef<
                     }}
                     isVerified={teamAwareVerifiedType !== null}
                     maxLength={getPlatformCharacterLimit()}
+                    onAIModalHeightChange={setAiModalHeight}
                     platform={currentPlatform}
                   />
                 )}

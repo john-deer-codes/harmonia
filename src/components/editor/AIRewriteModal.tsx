@@ -1,74 +1,5 @@
 import React from "react";
 
-interface AIRewriteOption {
-  id: string;
-  label: string;
-  description: string;
-  icon: string;
-}
-
-const AI_REWRITE_OPTIONS: AIRewriteOption[] = [
-  {
-    id: "improve_grammar",
-    label: "Improve grammar",
-    description: "Fix grammar and improve clarity",
-    icon: "📝"
-  },
-  {
-    id: "translate_english",
-    label: "Translate to English",
-    description: "Convert to English",
-    icon: "🌐"
-  },
-  {
-    id: "engaging_hook",
-    label: "An engaging hook",
-    description: "Make it more engaging",
-    icon: "❤️"
-  },
-  {
-    id: "more_details",
-    label: "More details",
-    description: "Add more context",
-    icon: "🔄"
-  },
-  {
-    id: "engaging",
-    label: "Engaging",
-    description: "Make it more engaging",
-    icon: "❤️"
-  },
-  {
-    id: "humorous",
-    label: "Humorous",
-    description: "Add humor",
-    icon: "😄"
-  },
-  {
-    id: "creative",
-    label: "Creative",
-    description: "Make it more creative",
-    icon: "🔗"
-  },
-  {
-    id: "sarcastic",
-    label: "Sarcastic",
-    description: "Add sarcasm",
-    icon: "😏"
-  },
-  {
-    id: "inspirational",
-    label: "Inspirational",
-    description: "Make it inspiring",
-    icon: "⭐"
-  },
-  {
-    id: "concise",
-    label: "Concise",
-    description: "Make it shorter",
-    icon: "💬"
-  }
-];
 
 interface AIRewriteModalProps {
   isVisible: boolean;
@@ -77,9 +8,9 @@ interface AIRewriteModalProps {
   selectionRange: { start: number; end: number };
   position: { x: number; y: number };
   onClose: () => void;
-  onOptionSelect: (option: AIRewriteOption) => void;
   onTextReplace?: (newText: string) => void;
   onShowInlineDiff?: (originalText: string, suggestedText: string) => void;
+  onModalHeightChange?: (height: number) => void;
 }
 
 const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
@@ -89,9 +20,9 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
   selectionRange,
   position,
   onClose,
-  onOptionSelect,
   onTextReplace,
-  onShowInlineDiff
+  onShowInlineDiff,
+  onModalHeightChange
 }) => {
   const [aiCommand, setAiCommand] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(false);
@@ -103,7 +34,6 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
     result: string;
     timestamp: string;
   }>>([]);
-  const [adjustedPosition, setAdjustedPosition] = React.useState({ x: 0, y: 0 });
   const modalRef = React.useRef<HTMLDivElement>(null);
 
   if (typeof window === "undefined") {
@@ -118,20 +48,30 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
       setAiResponse("");
       setShowDiff(false);
       setFollowUpCommand("");
-      setConversationHistory([]); // Reset conversation history for new sessions
+      setConversationHistory([]);
     }
   }, [isVisible]);
+
+  // Calculate modal height and notify parent
+  React.useLayoutEffect(() => {
+    if (!isVisible || !modalRef.current) {
+      // Modal is not visible, report 0 height
+      onModalHeightChange?.(0);
+      return;
+    }
+
+    const modal = modalRef.current;
+    const modalRect = modal.getBoundingClientRect();
+    const calculatedHeight = modalRect.height;
+    
+    // Report height to parent so it can adjust padding
+    onModalHeightChange?.(calculatedHeight);
+  }, [isVisible, showDiff, isLoading, onModalHeightChange]); // Re-calculate when content changes
 
   if (!isVisible) {
     return null;
   }
 
-  const handleOptionClick = (optionId: string) => {
-    const option = AI_REWRITE_OPTIONS.find(opt => opt.id === optionId);
-    if (option) {
-      onOptionSelect(option);
-    }
-  };
 
   // Calculate which occurrence of the selected text this is
   const calculateOccurrenceIndex = (fullText: string, selectedText: string, selectionStart: number): number => {
@@ -306,18 +246,15 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
   };
 
 
-  // Use the position as-is since it's relative to the parent container
-  const adjustedX = position.x;
-  const adjustedY = position.y;
 
-  // Return the modal inline (no portal) so it scrolls with parent container
   return (
     <div 
+      ref={modalRef}
       data-ai-modal="true"
       className="fixed z-[9999] bg-background border border-border rounded-lg shadow-xl w-[480px] max-w-[90vw] overflow-hidden"
       style={{
-        left: `${adjustedX}px`,
-        top: `${adjustedY}px`,
+        left: `${position.x}px`,
+        top: `${position.y}px`,
       }}
       onClick={(e) => e.stopPropagation()}
     >
@@ -546,4 +483,3 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
 };
 
 export default AIRewriteModal;
-export type { AIRewriteOption };

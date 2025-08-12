@@ -132,7 +132,8 @@ interface MentionInputProps {
   onNavigateDown?: () => void;
   onMergeWithPrevious?: () => void;
   displayOnly?: boolean;
-  platform?: string; // Add platform prop
+  platform?: string;
+  onAIModalHeightChange?: (height: number) => void;
 }
 
 interface MentionPopup {
@@ -172,6 +173,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
       onMergeWithPrevious,
       displayOnly = false,
       platform = "twitter",
+      onAIModalHeightChange,
     },
     ref
   ) => {
@@ -209,6 +211,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
 
     // AI Rewrite modal states
     const [aiRewriteModalVisible, setAiRewriteModalVisible] = useState(false);
+    const [aiModalHeight, setAiModalHeight] = useState(0);
     
     // Inline diff states
     const [showInlineDiff, setShowInlineDiff] = useState(false);
@@ -239,6 +242,12 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
         setSelectedText("");
       }
     }), []);
+    
+    // Report modal height changes to parent
+    const handleModalHeightChange = useCallback((height: number) => {
+      setAiModalHeight(height);
+      onAIModalHeightChange?.(height);
+    }, [onAIModalHeightChange]);
 
     // Combine forwarded ref with local ref
     const setRefs = (element: HTMLTextAreaElement) => {
@@ -1730,6 +1739,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
               setSuggestedText("");
             }
           }}
+          onModalHeightChange={handleModalHeightChange}
         />
       </div>
     );
