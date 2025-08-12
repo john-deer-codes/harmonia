@@ -263,13 +263,64 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     }
   };
 
-  const handlePromptClick = (prompt: string) => {
-    setMessage(prompt);
-    textareaRef.current?.focus();
-    // Auto-send the message after setting it
-    setTimeout(() => {
-      handleSendMessage();
-    }, 100);
+  const handlePromptClick = async (prompt: string) => {
+    // Directly send the prompt without setting message state first
+    const userMessage: ChatMessage = {
+      id: Date.now().toString(),
+      content: prompt,
+      isAI: false,
+      type: "text",
+    };
+    setMessages((prev) => [...prev, userMessage]);
+    setIsLoading(true);
+
+    try {
+      const response = await fetch("/api/ai/tweet-generator", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: prompt,
+          inputMode: "text",
+          selectedFilter,
+          attachments: [],
+          chatHistory: messages,
+          userContext: {
+            selectedTeamId,
+            teamName: currentTeamName,
+            teamHandle: currentTeamHandle,
+            teamProfileImageUrl: currentTeamProfileImageUrl,
+          },
+          action: "send_message",
+        }),
+      });
+
+      const result = await response.json();
+
+      if (result.success && result.data) {
+        const aiMessage: ChatMessage = {
+          ...result.data.message,
+          angles: result.data.angles,
+        };
+        setMessages((prev) => [...prev, aiMessage]);
+      } else {
+        throw new Error(result.error || "Failed to get AI response");
+      }
+    } catch (error) {
+      console.error("Error sending prompt:", error);
+      const errorMessage: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        content: error instanceof Error ? error.message : "Something went wrong. Please try again.",
+        isAI: true,
+        type: "text",
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+      textareaRef.current?.focus();
+      setTimeout(() => saveCurrentChatToHistory(), 100);
+    }
   };
 
   const handlePaste = (event: React.ClipboardEvent) => {
@@ -962,8 +1013,8 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                               <p className="text-sm text-foreground whitespace-pre-line">
                                 {angle.expanded
                                   ? angle.content
-                                  : angle.content.length > 60
-                                    ? angle.content.substring(0, 60) + "..."
+                                  : angle.content.length > 140
+                                    ? angle.content.substring(0, 140) + "..."
                                     : angle.content}
                               </p>
                             </div>
