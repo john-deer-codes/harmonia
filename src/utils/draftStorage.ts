@@ -52,22 +52,49 @@ interface SyncOperation {
   priority: number; // Higher = more important
 }
 
+// Conversation data structures
+interface ChatMessage {
+  id: string;
+  content: string;
+  isAI: boolean;
+  type: "text" | "angle_selection" | "full_tweet" | "angle_samples";
+  angles?: any[];
+  selectedAngle?: any;
+  expanded?: boolean;
+  samples?: any[];
+  selectedAngleLabel?: string;
+}
+
+interface StoredConversation {
+  id: string; // UUID
+  userId: string;
+  socialAccountId: string;
+  teamId: string | null;
+  title: string;
+  createdAt: number; // Unix timestamp
+  updatedAt: number; // Unix timestamp
+  messages: ChatMessage[];
+  metadata?: any;
+}
+
 // Database class
 class DraftDatabase extends Dexie {
   contents!: Table<StoredContent>;
   userDetails!: Table<StoredUserDetails>;
   currentUser!: Table<CurrentUser>;
   syncQueue!: Table<SyncOperation>;
+  conversations!: Table<StoredConversation>;
 
   constructor() {
     super("HelmDraftDatabase");
 
-    this.version(7).stores({
+    this.version(8).stores({
       contents:
         "id, socialAccountId, provider, status, lastModified, isDirty, syncStatus, teamId",
       userDetails: "userId, cachedAt",
       currentUser: "id",
       syncQueue: "id, timestamp, priority, attempts",
+      conversations: "id, userId, socialAccountId, teamId, createdAt, updatedAt",
     });
   }
 }
@@ -551,6 +578,91 @@ export class DraftStorage {
     return { pending, failed, lastSync };
   }
 
+  // ================== Conversation Management ==================
+
+  // Generate UUID for conversations
+  private generateConversationId(): string {
+    return 'conv_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
+  }
+
+  // Save conversation to IndexedDB
+  async saveConversation(
+    conversationData: {
+      id?: string;
+      userId: string;
+      socialAccountId: string;
+      teamId: string | null;
+      title: string;
+      messages: ChatMessage[];
+      metadata?: any;
+    }
+  ): Promise<string> {
+    const now = Date.now();
+    const conversationId = conversationData.id || this.generateConversationId();
+    
+    const storedConversation: StoredConversation = {
+      id: conversationId,
+      userId: conversationData.userId,
+      socialAccountId: conversationData.socialAccountId,
+      teamId: conversationData.teamId,
+      title: conversationData.title,
+      createdAt: conversationData.id ? 
+        (await this.db.conversations.get(conversationId))?.createdAt || now : now,
+      updatedAt: now,
+      messages: conversationData.messages,
+      metadata: conversationData.metadata,
+    };
+
+    await this.db.conversations.put(storedConversation);
+    this.notifyListeners();
+    return conversationId;
+  }
+
+  // Get conversations for current user, optionally filtered by socialAccountId and teamId
+  async getConversations(
+    userId: string,
+    socialAccountId?: string,
+    teamId?: string | null
+  ): Promise<StoredConversation[]> {
+    let query = this.db.conversations.where("userId").equals(userId);
+
+    // Apply filters if provided
+    const conversations = await query.toArray();
+    
+    return conversations.filter(conv => {
+      if (socialAccountId && conv.socialAccountId !== socialAccountId) {
+        return false;
+      }
+      if (teamId !== undefined && conv.teamId !== teamId) {
+        return false;
+      }
+      return true;
+    }).sort((a, b) => b.updatedAt - a.updatedAt); // Sort by most recent first
+  }
+
+  // Get single conversation by ID
+  async getConversation(conversationId: string): Promise<StoredConversation | null> {
+    return await this.db.conversations.get(conversationId) || null;
+  }
+
+  // Delete conversation
+  async deleteConversation(conversationId: string): Promise<void> {
+    await this.db.conversations.delete(conversationId);
+    this.notifyListeners();
+  }
+
+  // Clear conversations for specific user/socialAccount/team combination
+  async clearConversations(
+    userId: string,
+    socialAccountId?: string,
+    teamId?: string | null
+  ): Promise<void> {
+    const conversations = await this.getConversations(userId, socialAccountId, teamId);
+    const idsToDelete = conversations.map(conv => conv.id);
+    await this.db.conversations.bulkDelete(idsToDelete);
+    this.notifyListeners();
+  }
+
   async clearUserData(): Promise<void> {
     const userId = this.currentUserId;
     if (!userId) return;
@@ -562,6 +674,7 @@ export class DraftStorage {
         this.db.userDetails,
         this.db.currentUser,
         this.db.syncQueue,
+        this.db.conversations,
       ],
       async () => {
         // Remove all content for this user
@@ -581,6 +694,9 @@ export class DraftStorage {
           .where("id")
           .anyOf([...userContents])
           .delete();
+
+        // Clear all conversations for this user
+        await this.db.conversations.where("userId").equals(userId).delete();
       }
     );
 

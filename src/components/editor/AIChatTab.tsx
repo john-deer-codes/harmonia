@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
 import { useEditor } from "./context/Editor";
 import { useUserAccount } from "./context/account";
+import { draftStorage } from "@/utils/draftStorage";
 
 interface AIChatTabProps {
   className?: string;
@@ -66,7 +67,7 @@ interface ChatMessage {
 
 const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
   const { loadDraft, saveDraft } = useEditor();
-  const { getTeamName, getTeamHandle, getTeamProfileImageUrl, selectedTeamId } =
+  const { getTeamName, getTeamHandle, getTeamProfileImageUrl, selectedTeamId, id: userId, getCurrentSocialAccount } =
     useUserAccount();
 
   const [message, setMessage] = useState("");
@@ -86,6 +87,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
       messages: ChatMessage[];
     }>
   >([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
   // Get current team info for display
   const currentTeamName = getTeamName(selectedTeamId);
@@ -106,6 +108,24 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     }
     prevMessageCountRef.current = messages.length;
   }, [messages]);
+
+  // Load conversation history when component mounts or context changes
+  useEffect(() => {
+    if (userId) {
+      loadConversationsFromDB();
+    }
+  }, [userId, selectedTeamId]);
+
+  // Auto-save conversations when messages change (debounced)
+  useEffect(() => {
+    if (messages.length > 0 && userId) {
+      const timeoutId = setTimeout(() => {
+        saveCurrentChatToHistory();
+      }, 2000); // Save after 2 seconds of inactivity
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [messages, userId]);
 
   const handleSendMessage = async () => {
     if (!message.trim() && inputMode === "text") return;
@@ -750,45 +770,75 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     }
   };
 
-  const saveCurrentChatToHistory = () => {
-    if (messages.length > 0) {
+  // Load conversations from IndexedDB
+  const loadConversationsFromDB = async () => {
+    if (!userId) return;
+    
+    setIsLoadingHistory(true);
+    try {
+      const currentSocialAccount = getCurrentSocialAccount?.();
+      const socialAccountId = currentSocialAccount?.id || 'guest';
+      
+      const conversations = await draftStorage.getConversations(
+        userId,
+        socialAccountId,
+        selectedTeamId
+      );
+      
+      const formattedHistory = conversations.map(conv => ({
+        id: conv.id,
+        title: conv.title,
+        lastEdited: new Date(conv.updatedAt),
+        messages: conv.messages,
+      }));
+      
+      setChatHistory(formattedHistory);
+    } catch (error) {
+      console.error('Failed to load conversation history:', error);
+      toast.error('Failed to load conversation history');
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  };
+
+  // Save current conversation to IndexedDB
+  const saveCurrentChatToHistory = async () => {
+    if (messages.length === 0 || !userId) return;
+    
+    try {
+      const currentSocialAccount = getCurrentSocialAccount?.();
+      const socialAccountId = currentSocialAccount?.id || 'guest';
+      
       const firstUserMessage = messages.find((m) => !m.isAI);
       const title = firstUserMessage
         ? firstUserMessage.content.slice(0, 50) +
           (firstUserMessage.content.length > 50 ? "..." : "")
         : "New Chat";
 
-      setChatHistory((prev) => {
-        if (currentChatId) {
-          // Update existing chat
-          return prev.map((chat) =>
-            chat.id === currentChatId
-              ? {
-                  ...chat,
-                  title,
-                  lastEdited: new Date(),
-                  messages: [...messages],
-                }
-              : chat
-          );
-        } else {
-          // Create new chat
-          const newChatId = Date.now().toString();
-          setCurrentChatId(newChatId);
-          const chatToSave = {
-            id: newChatId,
-            title,
-            lastEdited: new Date(),
-            messages: [...messages],
-          };
-          return [chatToSave, ...prev.slice(0, 9)]; // Keep only last 10 chats
-        }
+      const conversationId = await draftStorage.saveConversation({
+        id: currentChatId || undefined,
+        userId,
+        socialAccountId,
+        teamId: selectedTeamId,
+        title,
+        messages: [...messages],
       });
+
+      // Update currentChatId if this was a new conversation
+      if (!currentChatId) {
+        setCurrentChatId(conversationId);
+      }
+
+      // Reload conversation history to update the UI
+      await loadConversationsFromDB();
+    } catch (error) {
+      console.error('Failed to save conversation:', error);
+      toast.error('Failed to save conversation');
     }
   };
 
-  const startNewChat = () => {
-    saveCurrentChatToHistory();
+  const startNewChat = async () => {
+    await saveCurrentChatToHistory();
     setMessages([]);
     setAttachments([]);
     setMessage("");
@@ -797,16 +847,24 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
     toast.success("Started new chat");
   };
 
-  const loadChatFromHistory = (chatId: string) => {
-    const chat = chatHistory.find((c) => c.id === chatId);
-    if (chat) {
-      saveCurrentChatToHistory(); // Save current before switching
-      setMessages(chat.messages);
-      setCurrentChatId(chatId); // Set the loaded chat as current
-      setAttachments([]); // Clear attachments when loading different chat
-      setMessage("");
-      setShowHistory(false);
-      textareaRef.current?.focus();
+  const loadChatFromHistory = async (chatId: string) => {
+    try {
+      await saveCurrentChatToHistory(); // Save current before switching
+      
+      const conversation = await draftStorage.getConversation(chatId);
+      if (conversation) {
+        setMessages(conversation.messages);
+        setCurrentChatId(chatId); // Set the loaded chat as current
+        setAttachments([]); // Clear attachments when loading different chat
+        setMessage("");
+        setShowHistory(false);
+        textareaRef.current?.focus();
+      } else {
+        toast.error("Conversation not found");
+      }
+    } catch (error) {
+      console.error('Failed to load conversation:', error);
+      toast.error('Failed to load conversation');
     }
   };
 
@@ -887,7 +945,12 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
               </button>
             </div>
 
-            {chatHistory.length === 0 ? (
+            {isLoadingHistory ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
+                <p className="text-sm">Loading conversations...</p>
+              </div>
+            ) : chatHistory.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <History size={32} className="mx-auto mb-2 opacity-50" />
                 <p className="text-sm">No previous chats</p>
