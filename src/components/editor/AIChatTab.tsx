@@ -371,10 +371,22 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
   };
 
   const handleRevertToMessage = (messageIndex: number) => {
-    // Keep messages up to and including the selected user message
-    const newMessages = messages.slice(0, messageIndex + 1);
+    // Get the message content to put in input box
+    const revertedMessage = messages[messageIndex];
+    
+    // Keep messages up to but not including the selected message
+    const newMessages = messages.slice(0, messageIndex);
     setMessages(newMessages);
-    toast.success("Conversation reverted");
+    
+    // Put the reverted message content into the input box
+    setMessage(revertedMessage.content);
+    
+    // Focus the input after a brief delay
+    setTimeout(() => {
+      textareaRef.current?.focus();
+    }, 100);
+    
+    toast.success("Message reverted to input");
   };
 
   const handleAngleSelection = async (
