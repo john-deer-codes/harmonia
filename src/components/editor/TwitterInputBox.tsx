@@ -1652,6 +1652,8 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
         <AIRewriteModal
           isVisible={aiRewriteModalVisible}
           selectedText={selectedText}
+          fullContent={value}
+          selectionRange={aiSelectionRange}
           position={{
             x: contextMenuPosition.x,
             y: contextMenuPosition.y + (showInlineDiff && originalText && suggestedText ? (() => {

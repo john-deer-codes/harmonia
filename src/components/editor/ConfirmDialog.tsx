@@ -39,7 +39,7 @@ const ConfirmDialog = ({
         <div className="p-6">
           <h2
             id="dialog-title"
-            className="text-lg font-semibold mb-2 text-white"
+            className="text-lg font-semibold mb-2 text-foreground"
           >
             {title}
           </h2>

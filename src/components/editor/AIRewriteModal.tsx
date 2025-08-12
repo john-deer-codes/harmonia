@@ -73,6 +73,8 @@ const AI_REWRITE_OPTIONS: AIRewriteOption[] = [
 interface AIRewriteModalProps {
   isVisible: boolean;
   selectedText: string;
+  fullContent: string;
+  selectionRange: { start: number; end: number };
   position: { x: number; y: number };
   onClose: () => void;
   onOptionSelect: (option: AIRewriteOption) => void;
@@ -83,6 +85,8 @@ interface AIRewriteModalProps {
 const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
   isVisible,
   selectedText,
+  fullContent,
+  selectionRange,
   position,
   onClose,
   onOptionSelect,
@@ -94,6 +98,13 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
   const [aiResponse, setAiResponse] = React.useState("");
   const [showDiff, setShowDiff] = React.useState(false);
   const [followUpCommand, setFollowUpCommand] = React.useState("");
+  const [conversationHistory, setConversationHistory] = React.useState<Array<{
+    command: string;
+    result: string;
+    timestamp: string;
+  }>>([]);
+  const [adjustedPosition, setAdjustedPosition] = React.useState({ x: 0, y: 0 });
+  const modalRef = React.useRef<HTMLDivElement>(null);
 
   if (typeof window === "undefined") {
     return null;
@@ -107,6 +118,7 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
       setAiResponse("");
       setShowDiff(false);
       setFollowUpCommand("");
+      setConversationHistory([]); // Reset conversation history for new sessions
     }
   }, [isVisible]);
 
@@ -121,25 +133,64 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
     }
   };
 
-  const generateMockResponse = (command: string, text: string): string => {
-    const lowerCommand = command.toLowerCase();
+  // Calculate which occurrence of the selected text this is
+  const calculateOccurrenceIndex = (fullText: string, selectedText: string, selectionStart: number): number => {
+    let index = 0;
+    let searchPos = 0;
     
-    if (lowerCommand.includes('engaging') || lowerCommand.includes('hook')) {
-      return `🚀 ${text} - This changes everything!`;
-    } else if (lowerCommand.includes('professional') || lowerCommand.includes('formal')) {
-      return text.replace(/!/g, '.').replace(/\b(amazing|awesome|cool)\b/gi, 'excellent');
-    } else if (lowerCommand.includes('shorter') || lowerCommand.includes('concise')) {
-      return text.split(' ').slice(0, Math.ceil(text.split(' ').length * 0.6)).join(' ');
-    } else if (lowerCommand.includes('longer') || lowerCommand.includes('detailed')) {
-      return `${text} Here's some additional context that makes this point even more compelling and relevant.`;
-    } else if (lowerCommand.includes('funny') || lowerCommand.includes('humorous')) {
-      return `${text} 😂 (Just kidding... or am I?)`;
-    } else {
-      return `${text} [AI enhanced]`;
+    while (searchPos < selectionStart) {
+      const foundPos = fullText.indexOf(selectedText, searchPos);
+      if (foundPos === -1 || foundPos >= selectionStart) {
+        break;
+      }
+      if (foundPos < selectionStart) {
+        index++;
+      }
+      searchPos = foundPos + 1;
+    }
+    
+    return index;
+  };
+
+  const callRewriteAPI = async (command: string, textToRewrite: string): Promise<string> => {
+    try {
+      const occurrenceIndex = calculateOccurrenceIndex(fullContent, textToRewrite, selectionRange.start);
+      
+      const response = await fetch('/api/ai/rewrite', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fullContent: fullContent,
+          selectedText: textToRewrite,
+          command: command,
+          occurrenceIndex: occurrenceIndex,
+          conversationHistory: conversationHistory,
+          context: {
+            platform: 'twitter',
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`API request failed: ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to rewrite text');
+      }
+
+      return data.rewrittenText;
+    } catch (error) {
+      console.error('Error calling rewrite API:', error);
+      throw error;
     }
   };
 
-  const handleAISubmit = (command?: string) => {
+  const handleAISubmit = async (command?: string) => {
     console.log('🚀 handleAISubmit called with command:', command);
     console.log('🚀 Current aiCommand state:', aiCommand);
     console.log('🚀 Selected text:', selectedText);
@@ -162,27 +213,36 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
       console.log('🚀 Setting loading to true');
       setIsLoading(true);
       
-      // Simulate 1 second API call
-      setTimeout(() => {
-        try {
-          console.log('🚀 Timeout executing, generating response...');
-          const response = generateMockResponse(commandToUse, selectedText);
-          console.log('🚀 Generated response:', response);
-          setAiResponse(response);
-          setShowDiff(true);
-          setIsLoading(false);
-          
-          // Trigger inline diff in parent component
-          if (onShowInlineDiff) {
-            onShowInlineDiff(selectedText, response);
-          }
-          
-          console.log('🚀 All state updated successfully');
-        } catch (error) {
-          console.error('❌ Error in setTimeout:', error);
-          setIsLoading(false);
+      try {
+        console.log('🚀 Calling rewrite API...');
+        const response = await callRewriteAPI(commandToUse, selectedText);
+        console.log('🚀 API response:', response);
+        
+        // Add this command and result to conversation history
+        const newHistoryItem = {
+          command: commandToUse,
+          result: response,
+          timestamp: new Date().toISOString(),
+        };
+        setConversationHistory(prev => [...prev, newHistoryItem]);
+        
+        setAiResponse(response);
+        setShowDiff(true);
+        setIsLoading(false);
+        
+        // Trigger inline diff in parent component
+        if (onShowInlineDiff) {
+          onShowInlineDiff(selectedText, response);
         }
-      }, 1000);
+        
+        console.log('🚀 All state updated successfully');
+      } catch (error) {
+        console.error('❌ Error calling API:', error);
+        setIsLoading(false);
+        
+        // Show error to user (you could add error state management here)
+        alert(`Failed to rewrite text: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     } catch (error) {
       console.error('❌ Error in handleAISubmit:', error);
       setIsLoading(false);
@@ -214,12 +274,35 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
     
     setIsLoading(true);
     
-    setTimeout(() => {
-      const response = generateMockResponse(followUpCommand, aiResponse);
+    try {
+      console.log('🚀 Calling follow-up rewrite API...');
+      // For follow-ups, we're modifying the current aiResponse, not the original selectedText
+      const response = await callRewriteAPI(followUpCommand, aiResponse);
+      console.log('🚀 Follow-up API response:', response);
+      
+      // Add this follow-up command and result to conversation history
+      const newHistoryItem = {
+        command: followUpCommand,
+        result: response,
+        timestamp: new Date().toISOString(),
+      };
+      setConversationHistory(prev => [...prev, newHistoryItem]);
+      
       setAiResponse(response);
       setFollowUpCommand("");
       setIsLoading(false);
-    }, 1000);
+      
+      // Update inline diff with new response
+      if (onShowInlineDiff) {
+        onShowInlineDiff(selectedText, response);
+      }
+    } catch (error) {
+      console.error('❌ Error in follow-up API call:', error);
+      setIsLoading(false);
+      
+      // Show error to user
+      alert(`Failed to process follow-up command: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   };
 
 
@@ -258,14 +341,14 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
             placeholder="Enter AI command (e.g., 'make this more engaging')"
             className="flex-1 p-2 border border-border rounded-md text-sm bg-background"
             disabled={isLoading}
-            onKeyDown={(e) => {
+            onKeyDown={async (e) => {
               if (e.key === 'Enter' && aiCommand.trim()) {
-                handleAISubmit();
+                await handleAISubmit();
               }
             }}
           />
           <button
-            onClick={handleAISubmit}
+            onClick={async () => await handleAISubmit()}
             disabled={!aiCommand.trim() || isLoading}
             className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
           >
@@ -342,10 +425,10 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
             <div className="flex gap-2">
               <button
                 data-ai-modal="true"
-                onClick={(e) => {
+                onClick={async (e) => {
                   console.log('📝 Improve grammar button clicked');
                   e.stopPropagation();
-                  handleAISubmit('improve grammar');
+                  await handleAISubmit('improve grammar');
                 }}
                 className="flex-1 px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
               >
@@ -353,9 +436,9 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                 Improve grammar
               </button>
               <button
-                onClick={(e) => {
+                onClick={async (e) => {
                   e.stopPropagation();
-                  handleAISubmit('translate to English');
+                  await handleAISubmit('translate to English');
                 }}
                 className="flex-1 px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
               >
@@ -368,9 +451,9 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
               <p className="text-sm font-medium">Rephrase with</p>
               <div className="flex gap-2">
                 <button
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     e.stopPropagation();
-                    handleAISubmit('add an engaging hook');
+                    await handleAISubmit('add an engaging hook');
                   }}
                   className="flex-1 px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
                 >
@@ -378,9 +461,9 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                   An engaging hook
                 </button>
                 <button
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     e.stopPropagation();
-                    handleAISubmit('add more details');
+                    await handleAISubmit('add more details');
                   }}
                   className="flex-1 px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
                 >
@@ -393,9 +476,9 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                 <p className="text-sm font-medium">Make it more</p>
                 <div className="grid grid-cols-2 gap-2">
                   <button
-                    onClick={(e) => {
+                    onClick={async (e) => {
                     e.stopPropagation();
-                    handleAISubmit('make it more engaging');
+                    await handleAISubmit('make it more engaging');
                     }}
                     className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
                   >
@@ -403,9 +486,9 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                     Engaging
                   </button>
                   <button
-                    onClick={(e) => {
+                    onClick={async (e) => {
                     e.stopPropagation();
-                    handleAISubmit('make it more humorous');
+                    await handleAISubmit('make it more humorous');
                     }}
                     className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
                   >
@@ -413,9 +496,9 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                     Humorous
                   </button>
                   <button
-                    onClick={(e) => {
+                    onClick={async (e) => {
                     e.stopPropagation();
-                    handleAISubmit('make it more creative');
+                    await handleAISubmit('make it more creative');
                     }}
                     className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
                   >
@@ -423,9 +506,9 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                     Creative
                   </button>
                   <button
-                    onClick={(e) => {
+                    onClick={async (e) => {
                     e.stopPropagation();
-                    handleAISubmit('make it more sarcastic');
+                    await handleAISubmit('make it more sarcastic');
                     }}
                     className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
                   >
@@ -433,9 +516,9 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                     Sarcastic
                   </button>
                   <button
-                    onClick={(e) => {
+                    onClick={async (e) => {
                     e.stopPropagation();
-                    handleAISubmit('make it more inspirational');
+                    await handleAISubmit('make it more inspirational');
                     }}
                     className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
                   >
@@ -443,9 +526,9 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                     Inspirational
                   </button>
                   <button
-                    onClick={(e) => {
+                    onClick={async (e) => {
                     e.stopPropagation();
-                    handleAISubmit('make it more concise');
+                    await handleAISubmit('make it more concise');
                     }}
                     className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
                   >
