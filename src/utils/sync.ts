@@ -95,7 +95,7 @@ export class SyncService {
           limit: "20", // Reasonable batch size
           orderBy: "updatedAt",
           orderDirection: "desc",
-          status: "draft", // Only fetch non-deleted content
+          status: "draft,scheduled,published", // Fetch all visible content types
         });
 
         // Add updatedSince filter if we have a last logout time
@@ -227,7 +227,7 @@ export class SyncService {
         limit: "20",
         orderBy: "updatedAt",
         orderDirection: "desc",
-        status: "draft", // Only fetch non-deleted content
+        status: "draft,scheduled,published", // Fetch all visible content types
       });
 
       // Add proper filtering based on teamId
