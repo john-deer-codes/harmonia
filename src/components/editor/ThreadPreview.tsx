@@ -60,7 +60,7 @@ export default function ThreadPreview({
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsMobileView((v) => !v)}
-            className="text-muted-foreground hover:text-white transition-colors focus:outline-none"
+            className="text-muted-foreground hover:text-foreground transition-colors focus:outline-none"
             aria-label={
               isMobileView ? "Switch to desktop view" : "Switch to mobile view"
             }
@@ -110,11 +110,11 @@ export default function ThreadPreview({
               </svg>
             )}
           </button>
-          <h2 className="text-lg font-semibold text-white">Preview</h2>
+          <h2 className="text-lg font-semibold text-foreground">Preview</h2>
         </div>
         <button
           onClick={onClose}
-          className="text-muted-foreground hover:text-white transition-colors"
+          className="text-muted-foreground hover:text-foreground transition-colors"
         >
           <svg
             className="w-6 h-6"
@@ -160,19 +160,19 @@ export default function ThreadPreview({
                 <div className="flex justify-between space-x-2">
                   <div className="flex flex-col">
                     <div className="flex">
-                      <span className="font-bold text-white">
+                      <span className="font-bold text-foreground">
                         {getTeamName()}
                       </span>
                       <VerificationBadge
                         variant={verifiedType as BadgeVariant}
                       />
                     </div>
-                    <span className="text-gray-500">{getTeamHandle()}</span>
+                    <span className="text-muted-foreground">{getTeamHandle()}</span>
                   </div>
-                  <span className="text-gray-500">{status}</span>
+                  <span className="text-muted-foreground">{status}</span>
                 </div>
 
-                <div className="mt-2 whitespace-pre-wrap text-white">
+                <div className="mt-2 whitespace-pre-wrap text-foreground">
                   {post.content || "Empty post"}
                 </div>
 

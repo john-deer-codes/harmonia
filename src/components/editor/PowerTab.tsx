@@ -47,7 +47,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({
     {showLabel && label && <span className="text-sm">{label}</span>}
     {count !== undefined && <span className="text-sm">{count}</span>}
     {tooltip && !showLabel && (
-      <div className="absolute -top-10 left-1/2 -translate-x-1/2 px-2 py-1 bg-card text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+      <div className="absolute -top-10 left-1/2 -translate-x-1/2 px-2 py-1 bg-popover text-popover-foreground text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-border shadow-md">
         {tooltip}
       </div>
     )}
@@ -94,7 +94,7 @@ const ActionsMenu: React.FC = () => {
       const picker = new Picker({
         data,
         onEmojiSelect: handleEmojiSelect,
-        theme: "dark",
+        theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
         set: "native",
         showPreview: false,
         showSkinTones: false,
@@ -268,14 +268,14 @@ const ActionsMenu: React.FC = () => {
       {/* Backdrop for mobile when menu is expanded */}
       {isExpanded && (
         <div
-          className="md:hidden fixed inset-0 bg-black/20 backdrop-blur-sm z-40 transition-opacity duration-200 ease-in-out"
+          className="md:hidden fixed inset-0 bg-background/20 backdrop-blur-sm z-40 transition-opacity duration-200 ease-in-out"
           onClick={toggleMenu}
         />
       )}
 
       {/* Emoji Picker Modal */}
       {isEmojiPickerOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+        <div className="fixed inset-0 bg-background/50 backdrop-blur-sm z-50 flex items-center justify-center">
           <div
             className="relative bg-card rounded-lg overflow-hidden shadow-xl"
             ref={pickerRef}
@@ -296,7 +296,7 @@ const ActionsMenu: React.FC = () => {
         draftContent &&
         typeof draftContent === "object" &&
         "status" in draftContent && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-background/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div
               className="max-w-2xl w-full max-h-[90vh] overflow-hidden"
               ref={previewRef}

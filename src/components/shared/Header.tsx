@@ -57,7 +57,7 @@ const Header = ({ className = "", variant = "default" }: HeaderProps) => {
                 height={32}
                 className="h-8 w-8"
               />
-              <span className="text-xl font-semibold">Harmonia</span>
+              <span className="text-xl font-semibold text-foreground">Harmonia</span>
             </Link>
             <div className="hidden md:flex items-center space-x-6">
               <Link
@@ -98,9 +98,9 @@ const Header = ({ className = "", variant = "default" }: HeaderProps) => {
               }
             >
               {darkMode ? (
-                <Sun className="w-5 h-5" />
+                <Sun className="w-5 h-5 text-foreground" />
               ) : (
-                <Moon className="w-5 h-5" />
+                <Moon className="w-5 h-5 text-foreground" />
               )}
             </button>
             <button
