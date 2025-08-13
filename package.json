@@ -28,7 +28,7 @@
     "@ffmpeg/util": "^0.12.2",
     "@icons-pack/react-simple-icons": "^13.7.0",
     "@jest/globals": "^29.7.0",
-    "@nanostores/react": "github:ai/react",
+    "@nanostores/react": "^0.7.3",
     "@prisma/client": "6.11.1",
     "@radix-ui/react-alert-dialog": "^1.1.14",
     "@radix-ui/react-avatar": "^1.1.10",
