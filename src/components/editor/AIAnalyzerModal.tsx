@@ -24,6 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Content } from "@/types/drafts";
 import { useUserAccount } from "./context/account";
+import { createHash } from "crypto";
 
 interface AnalysisScore {
   score: number;
@@ -49,6 +50,50 @@ interface AIAnalyzerModalProps {
   onClose: () => void;
   content: Content;
 }
+
+interface CachedAnalysis {
+  hash: string;
+  analysis: AnalysisResult;
+  timestamp: number;
+}
+
+// Create content hash for comparison - only posts and id matter for analysis
+const createContentHash = (content: Content): string => {
+  const hashInput = {
+    id: content.id,
+    posts: content.posts,
+  };
+  return createHash("sha256").update(JSON.stringify(hashInput)).digest("hex");
+};
+
+// Cache management functions
+const CACHE_KEY = "ai_analyzer_cache";
+
+const getCachedAnalysis = (contentId: string): CachedAnalysis | null => {
+  try {
+    const cache = localStorage.getItem(CACHE_KEY);
+    if (!cache) return null;
+    const parsedCache = JSON.parse(cache);
+    return parsedCache[contentId] || null;
+  } catch {
+    return null;
+  }
+};
+
+const setCachedAnalysis = (contentId: string, hash: string, analysis: AnalysisResult): void => {
+  try {
+    const cache = localStorage.getItem(CACHE_KEY);
+    const parsedCache = cache ? JSON.parse(cache) : {};
+    parsedCache[contentId] = {
+      hash,
+      analysis,
+      timestamp: Date.now(),
+    };
+    localStorage.setItem(CACHE_KEY, JSON.stringify(parsedCache));
+  } catch {
+    // Silently fail if localStorage is unavailable
+  }
+};
 
 const AIAnalyzerModal: React.FC<AIAnalyzerModalProps> = ({
   isOpen,
@@ -76,8 +121,19 @@ const AIAnalyzerModal: React.FC<AIAnalyzerModalProps> = ({
     };
   };
 
-  // Call the real AI analyzer API
+  // Enhanced analysis function with caching
   const analyzeContent = async (content: Content) => {
+    const currentHash = createContentHash(content);
+    const cached = getCachedAnalysis(content.id);
+    
+    // Check if we have a cached analysis with matching hash
+    if (cached && cached.hash === currentHash) {
+      setAnalysis(cached.analysis);
+      setError(null);
+      return;
+    }
+    
+    // Need to fetch new analysis
     setIsAnalyzing(true);
     setError(null);
     setAnalysis(null);
@@ -96,6 +152,9 @@ const AIAnalyzerModal: React.FC<AIAnalyzerModalProps> = ({
       }
       const data = await res.json();
       setAnalysis(data);
+      
+      // Cache the new analysis
+      setCachedAnalysis(content.id, currentHash, data);
     } catch (e: any) {
       setError(e.message || "Unknown error");
     } finally {
@@ -104,7 +163,7 @@ const AIAnalyzerModal: React.FC<AIAnalyzerModalProps> = ({
   };
 
   useEffect(() => {
-    if (isOpen && !analysis && !isAnalyzing) {
+    if (isOpen && !isAnalyzing) {
       analyzeContent(content);
     }
     if (!isOpen) {
@@ -116,7 +175,6 @@ const AIAnalyzerModal: React.FC<AIAnalyzerModalProps> = ({
   }, [isOpen, content]);
 
   const handleClose = () => {
-    setAnalysis(null);
     setShowDetails(false);
     onClose();
   };
