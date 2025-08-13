@@ -170,7 +170,7 @@ export const WebPreviewBody = ({
     <div className="flex-1">
       <iframe
         className={cn('size-full', className)}
-        src={src ?? url}
+        src={(src ?? url) || undefined}
         title="Preview"
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
         {...props}
