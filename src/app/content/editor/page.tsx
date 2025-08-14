@@ -93,9 +93,11 @@ import {
 } from "@/components/ui/tooltip";
 import PlatformDropdown from "./PlatformDropdown";
 
+type PanelType = 'comments' | 'metadata' | 'aichat' | 'share' | null;
+
 function TwitterEditorContent() {
-  // Fix: Move useRef to the top, before any early returns or conditionals
-  const playGroundRef = useRef<{ 
+  
+  const playGroundRef = useRef<{
     getCurrentContent: () => Content;
     updateContent: (newContent: Content) => void;
   }>(null);
@@ -149,44 +151,34 @@ function TwitterEditorContent() {
   const searchParams = useSearchParams();
 
   const { syncStatus, triggerSync, forceSyncItem } = useDraftStorage();
-  const [showShareModal, setShowShareModal] = useState(false);
-  const [isAIChatVisible, setIsAIChatVisible] = useState(false);
+  const [activePanelType, setActivePanelType] = useState<PanelType>(null);
 
-
-
-  // Wrapper functions to ensure only one panel is visible at a time
-  const handleToggleAIChat = () => {
-    const willBeVisible = !isAIChatVisible;
-    setIsAIChatVisible(willBeVisible);
-
-    // Close other panels if this one is being opened
-    if (willBeVisible) {
-      if (isMetadataTabVisible) toggleMetadataTab();
-      if (isCommentsVisible) toggleComments();
+  // Unified panel toggle function
+  const handlePanelToggle = (panelType: PanelType) => {
+    // If clicking the currently open panel, close it
+    if (activePanelType === panelType) {
+      setActivePanelType(null);
+      // Close the specific panel using context functions
+      if (panelType === 'comments' && isCommentsVisible) toggleComments();
+      if (panelType === 'metadata' && isMetadataTabVisible) toggleMetadataTab();
+      return;
     }
+
+    // Close any currently open panels
+    if (isCommentsVisible) toggleComments();
+    if (isMetadataTabVisible) toggleMetadataTab();
+
+    // Open the requested panel
+    setActivePanelType(panelType);
+    if (panelType === 'comments') toggleComments();
+    if (panelType === 'metadata') toggleMetadataTab();
   };
 
-  const handleToggleMetadata = () => {
-    const willBeVisible = !isMetadataTabVisible;
-    toggleMetadataTab();
-
-    // Close other panels if this one is being opened
-    if (willBeVisible) {
-      if (isAIChatVisible) setIsAIChatVisible(false);
-      if (isCommentsVisible) toggleComments();
-    }
-  };
-
-  const handleToggleComments = () => {
-    const willBeVisible = !isCommentsVisible;
-    toggleComments();
-
-    // Close other panels if this one is being opened
-    if (willBeVisible) {
-      if (isAIChatVisible) setIsAIChatVisible(false);
-      if (isMetadataTabVisible) toggleMetadataTab();
-    }
-  };
+  // Wrapper functions for individual panels
+  const handleToggleAIChat = () => handlePanelToggle('aichat');
+  const handleToggleMetadata = () => handlePanelToggle('metadata');
+  const handleToggleComments = () => handlePanelToggle('comments');
+  const handleToggleShare = () => handlePanelToggle('share');
 
   // Character counting and modal state for Twitter connection
   const [totalCharacterCount, setTotalCharacterCount] = useState(0);
@@ -925,9 +917,9 @@ function TwitterEditorContent() {
       if (editorState.selectedDraftId !== draftId) {
         showEditor(draftId);
         // Wait a tick for the editor to load, then open the modal
-        setTimeout(() => setShowShareModal(true), 150);
+        setTimeout(() => handlePanelToggle('share'), 150);
       } else {
-        setShowShareModal(true);
+        handlePanelToggle('share');
       }
     }
     window.addEventListener(
@@ -1026,10 +1018,10 @@ function TwitterEditorContent() {
         className={`
         flex-1 transition-all duration-300 ease-in-out relative
         ${
-          editorState.isVisible && isAIChatVisible
+          editorState.isVisible && activePanelType === 'aichat'
             ? "md:mr-96" // AI chat panel: 384px
             : editorState.isVisible &&
-                (isMetadataTabVisible || isCommentsVisible)
+                (activePanelType === 'metadata' || activePanelType === 'comments')
               ? "md:mr-80" // Metadata/Comments panels: 320px
               : "w-full" // No panels
         }
@@ -1055,14 +1047,14 @@ function TwitterEditorContent() {
                   onClick={handleToggleComments}
                   className={cn(
                     "p-1 transition-transform duration-200",
-                    isCommentsVisible && "text-blue-500"
+                    activePanelType === 'comments' && "text-blue-500"
                   )}
                   aria-label="Toggle comments"
                 >
                   <MessageCircle
                     className={cn(
                       "w-6 h-6",
-                      isCommentsVisible ? "text-blue-500" : "text-foreground"
+                      activePanelType === 'comments' ? "text-blue-500" : "text-foreground"
                     )}
                   />
                 </button>
@@ -1070,14 +1062,14 @@ function TwitterEditorContent() {
                   onClick={handleToggleMetadata}
                   className={cn(
                     "p-1 transition-transform duration-200",
-                    isMetadataTabVisible && "text-blue-500"
+                    activePanelType === 'metadata' && "text-blue-500"
                   )}
                   aria-label="Toggle metadata"
                 >
                   <Info
                     className={cn(
                       "w-6 h-6",
-                      isMetadataTabVisible ? "text-blue-500" : "text-foreground"
+                      activePanelType === 'metadata' ? "text-blue-500" : "text-foreground"
                     )}
                   />
                 </button>
@@ -1195,7 +1187,7 @@ function TwitterEditorContent() {
                   <TooltipTrigger asChild>
                     <button
                       className="transition-all duration-200 p-1.5 sm:p-2 hover:bg-muted rounded-full text-muted-foreground hover:text-foreground"
-                      onClick={() => setShowShareModal(true)}
+                      onClick={handleToggleShare}
                       aria-label="Share draft"
                     >
                       <svg
@@ -1217,7 +1209,7 @@ function TwitterEditorContent() {
                     <button
                       className={cn(
                         "transition-all duration-200 p-1.5 sm:p-2 hover:bg-muted rounded-full",
-                        isCommentsVisible && "text-blue-500"
+                        activePanelType === 'comments' && "text-blue-500"
                       )}
                       onClick={handleToggleComments}
                       aria-label="Toggle comments"
@@ -1226,7 +1218,7 @@ function TwitterEditorContent() {
                         size={16}
                         className={cn(
                           "md:block hidden sm:w-[18px] sm:h-[18px]",
-                          isCommentsVisible
+                          activePanelType === 'comments'
                             ? "text-blue-500"
                             : "text-foreground"
                         )}
@@ -1241,7 +1233,7 @@ function TwitterEditorContent() {
                     <button
                       className={cn(
                         "transition-all duration-200 p-1.5 sm:p-2 hover:bg-muted rounded-full",
-                        isMetadataTabVisible && "text-blue-500"
+                        activePanelType === 'metadata' && "text-blue-500"
                       )}
                       onClick={handleToggleMetadata}
                       aria-label="Show metadata"
@@ -1250,7 +1242,7 @@ function TwitterEditorContent() {
                         size={16}
                         className={cn(
                           "md:block hidden  sm:w-[18px] sm:h-[18px]",
-                          isMetadataTabVisible
+                          activePanelType === 'metadata'
                             ? "text-blue-500"
                             : "text-foreground"
                         )}
@@ -1265,7 +1257,7 @@ function TwitterEditorContent() {
                     <button
                       className={cn(
                         "transition-all duration-200 p-1.5 sm:p-2 hover:bg-muted rounded-full",
-                        isAIChatVisible && "text-blue-500"
+                        activePanelType === 'aichat' && "text-blue-500"
                       )}
                       onClick={handleToggleAIChat}
                       aria-label="AI Chat"
@@ -1274,7 +1266,7 @@ function TwitterEditorContent() {
                         size={16}
                         className={cn(
                           "md:block hidden sm:w-[18px] sm:h-[18px]",
-                          isAIChatVisible ? "text-blue-500" : "text-foreground"
+                          activePanelType === 'aichat' ? "text-blue-500" : "text-foreground"
                         )}
                       />
                     </button>
@@ -1333,10 +1325,7 @@ function TwitterEditorContent() {
           hidden md:block fixed top-0 right-0 w-80 h-screen border-l bg-background border-border 
           transition-transform duration-300 ease-in-out z-40
           ${
-            isCommentsVisible &&
-            editorState.selectedDraftId &&
-            !isMetadataTabVisible &&
-            !isAIChatVisible
+            activePanelType === 'comments' && editorState.selectedDraftId
               ? "translate-x-0"
               : "translate-x-full"
           }
@@ -1352,10 +1341,7 @@ function TwitterEditorContent() {
           hidden md:block fixed right-0 top-0 w-80 h-screen border-l bg-background border-border 
           transition-transform duration-300 ease-in-out z-30
           ${
-            isMetadataTabVisible &&
-            editorState.selectedDraftId &&
-            !isCommentsVisible &&
-            !isAIChatVisible
+            activePanelType === 'metadata' && editorState.selectedDraftId
               ? "translate-x-0"
               : "translate-x-full"
           }
@@ -1369,7 +1355,7 @@ function TwitterEditorContent() {
         className={`
           fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-background
           transition-transform duration-300 ease-in-out border-l border-border
-          ${isCommentsVisible && !isMetadataTabVisible && !isAIChatVisible ? "translate-x-0" : "translate-x-full"}
+          ${activePanelType === 'comments' ? "translate-x-0" : "translate-x-full"}
         `}
       >
         <div className="flex items-center justify-between p-4 border-b border-border">
@@ -1391,7 +1377,7 @@ function TwitterEditorContent() {
         className={`
           fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-background
           transition-transform duration-300 ease-in-out border-l border-border
-          ${isMetadataTabVisible && !isCommentsVisible && !isAIChatVisible ? "translate-x-0" : "translate-x-full"}
+          ${activePanelType === 'metadata' ? "translate-x-0" : "translate-x-full"}
         `}
       >
         <div className="flex items-center justify-between p-4 border-b border-border">
@@ -1415,10 +1401,7 @@ function TwitterEditorContent() {
           hidden md:block fixed right-0 top-0 w-96 h-screen border-l bg-background border-border 
           transition-transform duration-300 ease-in-out z-20
           ${
-            isAIChatVisible &&
-            editorState.selectedDraftId &&
-            !isMetadataTabVisible &&
-            !isCommentsVisible
+            activePanelType === 'aichat' && editorState.selectedDraftId
               ? "translate-x-0"
               : "translate-x-full"
           }
@@ -1432,7 +1415,7 @@ function TwitterEditorContent() {
         className={`
           fixed inset-y-0 right-0 w-[80%] max-w-md z-50 md:hidden bg-background
           transition-transform duration-300 ease-in-out border-l border-border
-          ${isAIChatVisible && !isMetadataTabVisible && !isCommentsVisible ? "translate-x-0" : "translate-x-full"}
+          ${activePanelType === 'aichat' ? "translate-x-0" : "translate-x-full"}
         `}
       >
         <div className="flex items-center justify-between p-4 border-b border-border">
@@ -1454,12 +1437,12 @@ function TwitterEditorContent() {
         className={`
           fixed inset-0 bg-background/50 backdrop-blur-sm z-40 md:hidden
           transition-opacity duration-300
-          ${isMetadataTabVisible || isCommentsVisible || isAIChatVisible ? "opacity-100" : "opacity-0 pointer-events-none"}
+          ${activePanelType !== null ? "opacity-100" : "opacity-0 pointer-events-none"}
         `}
         onClick={() => {
-          if (isMetadataTabVisible) handleToggleMetadata();
-          if (isCommentsVisible) handleToggleComments();
-          if (isAIChatVisible) handleToggleAIChat();
+          setActivePanelType(null);
+          if (isMetadataTabVisible) toggleMetadataTab();
+          if (isCommentsVisible) toggleComments();
         }}
       />
 
@@ -1554,11 +1537,10 @@ function TwitterEditorContent() {
 
       {/* Share Draft Modal */}
       <SharedDraftModal
-        isOpen={showShareModal}
-        onClose={() => setShowShareModal(false)}
+        isOpen={activePanelType === 'share'}
+        onClose={() => setActivePanelType(null)}
         draftId={editorState.selectedDraftId!}
       />
-
     </div>
   );
 }
