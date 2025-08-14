@@ -32,9 +32,20 @@ export async function getMediaUrl(
       return `/media_uploads/${userId}/${mediaFile.storedFileName}`;
     } else {
       // For S3, generate a signed URL using the storedFileName
+      // Handle both cases: storedFileName with or without userId prefix
+      let s3Key: string;
+      
+      if (mediaFile.storedFileName.includes('/')) {
+        // storedFileName already contains the full S3 key (e.g., "userId/filename.ext")
+        s3Key = mediaFile.storedFileName;
+      } else {
+        // storedFileName is just the filename, add userId prefix
+        s3Key = `${userId}/${mediaFile.storedFileName}`;
+      }
+      
       const command = new GetObjectCommand({
         Bucket: process.env.AWS_BUCKET_NAME!,
-        Key: `${userId}/${mediaFile.storedFileName}`,
+        Key: s3Key,
       });
 
       return await getSignedUrl(s3Client, command, { expiresIn: 3600 });
