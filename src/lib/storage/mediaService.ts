@@ -64,7 +64,7 @@ export class MediaService {
       const mediaFile = await prisma.media_files.create({
         data: {
           socialAccountId,
-          fileName: originalFileName || s3Key.split('/').pop() || "unknown",
+          fileName: originalFileName || s3Key.split("/").pop() || "unknown",
           storedFileName: s3Key,
           fileHash,
           mimeType,
@@ -325,9 +325,8 @@ export class MediaService {
         return null;
       }
 
-      // Get the file content from storage
-      const content = await storage.getFile(
-        mediaFile.socialAccountId,
+      // Get the file content from storage using stored filename directly
+      const content = await storage.getFileByStoredFileName(
         mediaFile.storedFileName
       );
 
@@ -350,6 +349,7 @@ export class MediaService {
   async getMediaFileContent(
     storedFilename: string
   ): Promise<{ content: Buffer | string; mimeType: string } | null> {
+    console.log({ storedFilename });
     try {
       const mediaFile = await this.getMediaFileByStoredFilename(storedFilename);
 
@@ -357,9 +357,10 @@ export class MediaService {
         return null;
       }
 
-      // Get the file content from storage
-      const content = await storage.getFile(
-        mediaFile.socialAccountId,
+      // console.log("media file", mediaFile);
+
+      // Get the file content from storage using stored filename directly
+      const content = await storage.getFileByStoredFileName(
         mediaFile.storedFileName
       );
 
@@ -439,35 +440,10 @@ export class MediaService {
 
       // Fetch content for all files in parallel
       const contentPromises = mediaFiles.map(async (file) => {
-        let content: Buffer;
-        
-        if (file.storageProvider === "s3") {
-          // For S3 files, use storedFileName directly as the S3 key
-          // We need to bypass the getKey function that adds userId prefix
-          const key = file.storedFileName;
-          const { S3Client, GetObjectCommand } = await import("@aws-sdk/client-s3");
-          const s3Client = new S3Client({ region: process.env.AWS_REGION });
-          
-          const command = new GetObjectCommand({
-            Bucket: process.env.AWS_BUCKET_NAME,
-            Key: key,
-          });
-          
-          const response = await s3Client.send(command);
-          if (!response.Body) {
-            throw new Error("File not found in S3");
-          }
-          
-          const chunks: Buffer[] = [];
-          const stream = response.Body as any;
-          for await (const chunk of stream) {
-            chunks.push(chunk);
-          }
-          content = Buffer.concat(chunks);
-        } else {
-          // For local files, use the regular storage method
-          content = await storage.getFile(file.socialAccountId, file.storedFileName);
-        }
+        // Use the new getFileByStoredFileName method for both S3 and local storage
+        const content = await storage.getFileByStoredFileName(
+          file.storedFileName
+        );
 
         console.log("File content: ", file);
 

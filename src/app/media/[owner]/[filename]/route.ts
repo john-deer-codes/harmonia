@@ -3,10 +3,10 @@ import { mediaService } from "@/lib/storage/mediaService";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ filename: string }> }
+  { params }: { params: Promise<{ owner: string; filename: string }> }
 ) {
   try {
-    const { filename } = await params;
+    const { filename, owner } = await params;
 
     if (!filename) {
       return NextResponse.json(
@@ -15,8 +15,10 @@ export async function GET(
       );
     }
 
+    const storedFileName = `${owner}/${filename}`;
+
     // Get the media file content
-    const fileContent = await mediaService.getMediaFileContent(filename);
+    const fileContent = await mediaService.getMediaFileContent(storedFileName);
 
     if (!fileContent) {
       return NextResponse.json({ error: "File not found" }, { status: 404 });

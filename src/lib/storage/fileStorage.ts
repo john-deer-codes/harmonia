@@ -109,6 +109,7 @@ export interface StorageProvider {
     fileName?: string
   ): Promise<StorageResult>;
   getFile(userId: string, fileId: string): Promise<Buffer>;
+  getFileByStoredFileName(storedFileName: string): Promise<Buffer>;
   getFiles(userId: string, fileIds: string[]): Promise<Buffer[]>;
   deleteFile(userId: string, fileId: string): Promise<void>;
 }
@@ -213,6 +214,21 @@ export class FileStorage implements StorageProvider {
       if (error instanceof FileStorageError) {
         throw error;
       }
+      throw new FileStorageError(
+        `Failed to retrieve file: ${(error as Error).message}`,
+        "FILE_RETRIEVE_ERROR"
+      );
+    }
+  }
+
+  /**
+   * Retrieves a file using the complete stored filename (no userId prefix)
+   */
+  async getFileByStoredFileName(storedFileName: string): Promise<Buffer> {
+    try {
+      const filePath = join(this.config.basePath, storedFileName);
+      return await readFile(filePath);
+    } catch (error) {
       throw new FileStorageError(
         `Failed to retrieve file: ${(error as Error).message}`,
         "FILE_RETRIEVE_ERROR"
@@ -373,6 +389,53 @@ export class S3Storage implements StorageProvider {
       const command = new GetObjectCommand({
         Bucket: this.config.bucket,
         Key: key,
+      });
+
+      const response = await this.client.send(command);
+      
+      if (!response.Body) {
+        throw new FileStorageError("File not found", "FILE_NOT_FOUND");
+      }
+
+      // Convert the stream to a buffer
+      const chunks: Uint8Array[] = [];
+      const reader = response.Body.transformToWebStream().getReader();
+      
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+      }
+      
+      const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+      const buffer = new Uint8Array(totalLength);
+      let offset = 0;
+      
+      for (const chunk of chunks) {
+        buffer.set(chunk, offset);
+        offset += chunk.length;
+      }
+      
+      return Buffer.from(buffer);
+    } catch (error) {
+      if (error instanceof FileStorageError) {
+        throw error;
+      }
+      throw new FileStorageError(
+        `Failed to retrieve file: ${(error as Error).message}`,
+        "FILE_RETRIEVE_ERROR"
+      );
+    }
+  }
+
+  /**
+   * Retrieves a file using the complete stored filename as S3 key (no userId prefix)
+   */
+  async getFileByStoredFileName(storedFileName: string): Promise<Buffer> {
+    try {
+      const command = new GetObjectCommand({
+        Bucket: this.config.bucket,
+        Key: storedFileName, // Use storedFileName directly as S3 key
       });
 
       const response = await this.client.send(command);
