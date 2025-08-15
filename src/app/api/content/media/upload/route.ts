@@ -87,7 +87,7 @@ export async function POST(req: NextRequest) {
     );
 
     return NextResponse.json({
-      id: mediaFile.id,
+      id: mediaFile.storedFileName, // Return storedFileName as id for direct URL composition
       fileName: mediaFile.fileName,
       storedFileName: mediaFile.storedFileName,
       mimeType: mediaFile.mimeType,
@@ -97,6 +97,7 @@ export async function POST(req: NextRequest) {
       duration: mediaFile.duration,
       aspectRatio: mediaFile.aspectRatio,
       deduplicated: mediaFile.deduplicated || false,
+      databaseId: mediaFile.id, // Keep original database ID for reference if needed
     });
   } catch (error) {
     console.error("Error uploading media:", error);
@@ -116,12 +117,12 @@ export async function DELETE(req: NextRequest) {
 
     const userId = session.user.id;
     const { searchParams } = new URL(req.url);
-    const mediaId = searchParams.get("id");
+    const storedFileName = searchParams.get("id"); // Now expecting storedFileName as id
     const socialAccountId = searchParams.get("socialAccountId");
 
-    if (!mediaId) {
+    if (!storedFileName) {
       return NextResponse.json(
-        { error: "No media ID provided" },
+        { error: "No stored filename provided" },
         { status: 400 }
       );
     }
@@ -145,8 +146,25 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    // Delete the media file
-    await mediaService.deleteMediaFile(mediaId);
+    // Get the media file by stored filename to get the database ID
+    const mediaFile = await mediaService.getMediaFileByStoredFilename(storedFileName);
+    if (!mediaFile) {
+      return NextResponse.json(
+        { error: "Media file not found" },
+        { status: 404 }
+      );
+    }
+
+    // Verify the media file belongs to the specified social account
+    if (mediaFile.socialAccountId !== socialAccountId) {
+      return NextResponse.json(
+        { error: "Media file does not belong to the specified social account" },
+        { status: 403 }
+      );
+    }
+
+    // Delete the media file using the database ID
+    await mediaService.deleteMediaFile(mediaFile.id);
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
     );
 
     return NextResponse.json({
-      id: mediaFile.id,
+      id: mediaFile.storedFileName, // Return storedFileName as id for direct URL composition
       fileName: mediaFile.fileName,
       storedFileName: mediaFile.storedFileName,
       mimeType: mediaFile.mimeType,
@@ -98,6 +98,7 @@ export async function POST(req: NextRequest) {
       duration: mediaFile.duration,
       aspectRatio: mediaFile.aspectRatio,
       s3Upload: true,
+      databaseId: mediaFile.id, // Keep original database ID for reference if needed
     });
   } catch (error) {
     console.error("Error confirming upload:", error);

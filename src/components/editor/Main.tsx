@@ -1102,7 +1102,7 @@ const PlayGround = forwardRef<
 
           // Remove from backend
           const response = await fetch(
-            `/api/content/media/upload?id=${mediaId}&socialAccountId=${encodeURIComponent(socialAccountId)}`,
+            `/api/content/media/upload?id=${encodeURIComponent(mediaId)}&socialAccountId=${encodeURIComponent(socialAccountId)}`,
             {
               method: "DELETE",
             }

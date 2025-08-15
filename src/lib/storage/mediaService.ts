@@ -469,6 +469,55 @@ export class MediaService {
   }
 
   /**
+   * Gets multiple media file contents by stored filenames
+   */
+  async getMediaFileContentsByStoredFileNames(
+    storedFileNames: string[]
+  ): Promise<{ storedFileName: string; content: string; mimeType: string }[]> {
+    try {
+      if (storedFileNames.length === 0) {
+        return [];
+      }
+
+      // Fetch all media files by storedFileName
+      const mediaFiles = await prisma.media_files.findMany({
+        where: {
+          storedFileName: { in: storedFileNames },
+          status: "active",
+        },
+      });
+
+      if (mediaFiles.length === 0) {
+        return [];
+      }
+
+      // Fetch content for all files in parallel
+      const contentPromises = mediaFiles.map(async (file) => {
+        // Use the new getFileByStoredFileName method for both S3 and local storage
+        const content = await storage.getFileByStoredFileName(file.storedFileName);
+
+        // Convert content to base64 and include MIME type in data URL format
+        const base64Data = Buffer.from(content).toString("base64");
+        const dataUrl = `data:${file.mimeType};base64,${base64Data}`;
+
+        return {
+          storedFileName: file.storedFileName,
+          content: dataUrl,
+          mimeType: file.mimeType,
+        };
+      });
+
+      return await Promise.all(contentPromises);
+    } catch (error) {
+      console.error(
+        "[MediaService] Error getting media file contents by stored filenames:",
+        error
+      );
+      return [];
+    }
+  }
+
+  /**
    * Gets multiple media file contents by stored filenames for external access
    */
   async getMediaFileContents(

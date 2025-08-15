@@ -58,17 +58,17 @@ export async function publishToMultipleTeams(
         }
       });
 
-      // Fetch media content for all IDs at once
+      // Fetch media content for all storedFileNames at once
       if (allMediaIds.size > 0) {
         try {
           const { mediaService } = await import("@/lib/storage/mediaService");
-          const mediaFiles = await mediaService.getMediaFileContentsByIds(
+          const mediaFiles = await mediaService.getMediaFileContentsByStoredFileNames(
             Array.from(allMediaIds)
           );
           
-          // Build mediaContent map
+          // Build mediaContent map using storedFileName as key
           mediaFiles.forEach((file) => {
-            mediaContent[file.id] = file.content;
+            mediaContent[file.storedFileName] = file.content;
           });
           
           console.log(`Fetched ${mediaFiles.length} media files for publishing`);

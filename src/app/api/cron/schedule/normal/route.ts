@@ -83,9 +83,9 @@ export async function POST(request: NextRequest) {
         // Fetch media content if there are media IDs
         if (allMediaIds.length > 0) {
           const mediaContents =
-            await mediaService.getMediaFileContentsByIds(allMediaIds);
+            await mediaService.getMediaFileContentsByStoredFileNames(allMediaIds);
           mediaContents.forEach((media) => {
-            mediaContent[media.id] = media.content;
+            mediaContent[media.storedFileName] = media.content;
           });
           console.log("Media content: ");
           console.dir(mediaContents, { depth: null });

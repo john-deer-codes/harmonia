@@ -16,36 +16,14 @@ export async function getMediaUrl(
   const storageType = process.env.STORAGE_TYPE;
 
   try {
-    // Look up the media file in the database to get the storedFileName
-    const mediaFile = await prisma.media_files.findUnique({
-      where: { id: mediaId },
-      select: { storedFileName: true, filePath: true },
-    });
-
-    if (!mediaFile) {
-      console.error(`Media file not found for ID: ${mediaId}`);
-      throw new Error("Media file not found");
-    }
-
     if (storageType === "local") {
-      // For local storage, use the storedFileName which includes the extension
-      return `/media_uploads/${userId}/${mediaFile.storedFileName}`;
+      // For local storage, mediaId is now storedFileName format
+      return `/media_uploads/${mediaId}`;
     } else {
-      // For S3, generate a signed URL using the storedFileName
-      // Handle both cases: storedFileName with or without userId prefix
-      let s3Key: string;
-      
-      if (mediaFile.storedFileName.includes('/')) {
-        // storedFileName already contains the full S3 key (e.g., "userId/filename.ext")
-        s3Key = mediaFile.storedFileName;
-      } else {
-        // storedFileName is just the filename, add userId prefix
-        s3Key = `${userId}/${mediaFile.storedFileName}`;
-      }
-      
+      // For S3, mediaId is now storedFileName which is the S3 key
       const command = new GetObjectCommand({
         Bucket: process.env.AWS_BUCKET_NAME!,
-        Key: s3Key,
+        Key: mediaId,
       });
 
       return await getSignedUrl(s3Client, command, { expiresIn: 3600 });

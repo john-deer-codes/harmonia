@@ -305,7 +305,7 @@ async function initPhotoPost(
   photoUrls: string[]
 ) {
   const res = await fetch(
-    "https://open.tiktokapis.com/v2/post/publish/photo/init/",
+    "https://open.tiktokapis.com/v2/post/publish/content/init/",
     {
       method: "POST",
       headers: {
@@ -313,21 +313,17 @@ async function initPhotoPost(
         "Content-Type": "application/json; charset=UTF-8",
       },
       body: JSON.stringify({
-        open_id: openId,
         post_info: {
-          title: postContent.slice(0, 2200),
-          privacy_level: "SELF_ONLY", // Changed from "PUBLIC_TO_EVERYONE" for unaudited clients
-          disable_duet: false,
-          disable_comment: false,
-          disable_stitch: false,
-          brand_content_toggle: false,
-          brand_organic_toggle: false,
-          is_aigc: false,
+          description: postContent.slice(0, 4000), // Max 4000 characters for description
+          privacy_level: "SELF_ONLY",
         },
         source_info: {
           source: "PULL_FROM_URL",
           photo_images: photoUrls,
+          photo_cover_index: 0,
         },
+        post_mode: "DIRECT_POST",
+        media_type: "PHOTO",
       }),
     }
   );
@@ -721,7 +717,7 @@ export async function publishTikTokContent(
 
       const photoUrls = mediaIds.map((mediaId, index) => {
         // Extract owner and filename from mediaId to compose URL
-        // mediaId format is typically like: "cmdlypvtv000asajnqjnecfrn/5e3d1199-10ed-407c-b3c5-010d224b94f0.png"
+        // mediaId format is now storedFileName: "cmdlypvtv000asajnqjnecfrn/5e3d1199-10ed-407c-b3c5-010d224b94f0.png"
         const [owner, filename] = mediaId.split('/');
         
         if (!owner || !filename) {
@@ -730,9 +726,7 @@ export async function publishTikTokContent(
         
         // Compose the publicly accessible URL using the media route
         // This will use our fixed media route that handles the storage properly
-        const mediaUrl = `${process.env.NEXT_PUBLIC_APP_URL}/media/${owner}/${filename}`;
-        
-        console.log(`🖼️ TikTok photo URL ${index + 1}:`, mediaUrl);
+        const mediaUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/media/${owner}/${filename}`;
         
         return mediaUrl;
       });
