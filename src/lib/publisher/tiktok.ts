@@ -719,17 +719,22 @@ export async function publishTikTokContent(
       // For now, we'll require the user to provide publicly accessible URLs
       // In the future, we can implement automatic CDN upload
 
-      const photoUrls = mediaData.map((imageData, index) => {
-        // If the image data is already a URL, use it directly
-        if (imageData.startsWith("http")) {
-          return imageData;
+      const photoUrls = mediaIds.map((mediaId, index) => {
+        // Extract owner and filename from mediaId to compose URL
+        // mediaId format is typically like: "cmdlypvtv000asajnqjnecfrn/5e3d1199-10ed-407c-b3c5-010d224b94f0.png"
+        const [owner, filename] = mediaId.split('/');
+        
+        if (!owner || !filename) {
+          throw new Error(`Invalid mediaId format: ${mediaId}. Expected format: owner/filename`);
         }
-
-        // If it's base64 data, we need to convert it to a URL
-        // For now, throw an error indicating this limitation
-        throw new Error(
-          `Photo ${index + 1} requires a publicly accessible URL. Please upload images to a CDN first.`
-        );
+        
+        // Compose the publicly accessible URL using the media route
+        // This will use our fixed media route that handles the storage properly
+        const mediaUrl = `${process.env.NEXT_PUBLIC_APP_URL}/media/${owner}/${filename}`;
+        
+        console.log(`🖼️ TikTok photo URL ${index + 1}:`, mediaUrl);
+        
+        return mediaUrl;
       });
 
       // Validate image formats (TikTok supports WebP, JPEG)
