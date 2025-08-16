@@ -22,7 +22,6 @@ interface AIRewriteModalProps {
   onTextReplace?: (newText: string) => void;
   onShowInlineDiff?: (originalText: string, suggestedText: string) => void;
   onModalHeightChange?: (height: number) => void;
-  onOptionSelect?: (option: AIRewriteOption) => void;
 }
 
 const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
@@ -35,7 +34,6 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
   onTextReplace,
   onShowInlineDiff,
   onModalHeightChange,
-  onOptionSelect,
 }) => {
   const [aiCommand, setAiCommand] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(false);
@@ -424,7 +422,6 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                 onClick={async (e) => {
                   console.log("📝 Improve grammar button clicked");
                   e.stopPropagation();
-                  onOptionSelect?.("improveGrammar");
                   await handleAISubmit("improve grammar");
                 }}
                 className="flex-1 px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
@@ -435,7 +432,6 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
               <button
                 onClick={async (e) => {
                   e.stopPropagation();
-                  onOptionSelect?.("translateToEnglish");
                   await handleAISubmit("translate to English");
                 }}
                 className="flex-1 px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
@@ -451,7 +447,6 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                 <button
                   onClick={async (e) => {
                     e.stopPropagation();
-                    onOptionSelect?.("addHook");
                     await handleAISubmit("add an engaging hook");
                   }}
                   className="flex-1 px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
@@ -462,7 +457,6 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                 <button
                   onClick={async (e) => {
                     e.stopPropagation();
-                    onOptionSelect?.("moreDetails");
                     await handleAISubmit("add more details");
                   }}
                   className="flex-1 px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
@@ -478,7 +472,6 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
-                      onOptionSelect?.("makeEngaging");
                       await handleAISubmit("make it more engaging");
                     }}
                     className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
@@ -489,7 +482,6 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
-                      onOptionSelect?.("makeHumorous");
                       await handleAISubmit("make it more humorous");
                     }}
                     className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
@@ -500,7 +492,6 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
-                      onOptionSelect?.("makeCreative");
                       await handleAISubmit("make it more creative");
                     }}
                     className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
@@ -511,7 +502,6 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
-                      onOptionSelect?.("makeSarcastic");
                       await handleAISubmit("make it more sarcastic");
                     }}
                     className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
@@ -522,7 +512,6 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
-                      onOptionSelect?.("makeInspirational");
                       await handleAISubmit("make it more inspirational");
                     }}
                     className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"
@@ -533,7 +522,6 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
-                      onOptionSelect?.("makeConcise");
                       await handleAISubmit("make it more concise");
                     }}
                     className="px-3 py-2 bg-muted hover:bg-muted/80 rounded-lg text-left text-sm flex items-center gap-2"

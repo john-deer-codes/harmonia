@@ -1693,14 +1693,6 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
             // Reset AI selection range
             setAiSelectionRange({ start: 0, end: 0 });
           }}
-          onOptionSelect={(option: AIRewriteOption) => {
-            console.log("Selected option:", option);
-            setAiRewriteModalVisible(false);
-            setShowHighlight(false);
-            setHighlightedText("");
-            setSelectedText("");
-            // Here you can add logic to actually rewrite the text
-          }}
           onTextReplace={(newText: string) => {
             // Replace the selected text with the new AI-generated text
             const { start, end } = aiSelectionRange; // Use preserved AI selection range
