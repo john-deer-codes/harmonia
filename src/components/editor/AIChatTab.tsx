@@ -914,7 +914,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
           <div className="flex items-center gap-2">
             <Bot size={20} className="text-blue-500" />
             <h2 className="text-lg font-semibold text-foreground">
-              AI Assistant
+              Harmonia
             </h2>
             <Sparkles size={16} className="text-purple-400" />
           </div>
@@ -937,7 +937,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
           </div>
         </div>
         <p className="text-sm text-muted-foreground mt-1">
-          Get help with content ideas, editing, and optimization
+          Get help with content ideas, editing, and optimization from Harmonia
         </p>
       </div>
 
@@ -1005,7 +1005,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
         {messages.length === 0 ? (
           <div className="text-center text-muted-foreground">
             <Bot size={48} className="mx-auto mb-4 text-gray-600" />
-            <p className="text-sm">Start a conversation with AI Assistant</p>
+            <p className="text-sm">Start a conversation with Harmonia</p>
             <p className="text-xs mt-2">
               Ask for content suggestions, editing help, or writing tips
             </p>
@@ -1407,7 +1407,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
               <div className="flex items-center gap-2">
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
                 <span className="text-sm text-muted-foreground">
-                  AI is thinking...
+                  Harmonia is thinking...
                 </span>
               </div>
             </div>
@@ -1509,7 +1509,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                   : "Audio mode active"
                 : inputMode === "file"
                   ? "Knowledge base mode active"
-                  : "Ask AI for help with your content..."
+                  : "Ask Harmonia for help with your content..."
             }
             rows={3}
             className="flex-1 px-3 py-2 bg-muted rounded-lg text-sm placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
