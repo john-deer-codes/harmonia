@@ -1644,7 +1644,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
               className="w-full px-3 py-2 text-left hover:bg-muted text-sm flex items-center gap-2"
             >
               <span className="text-blue-500">🤖</span>
-              Rewrite with AI
+              Rewrite with Harmonia
             </button>
             <button
               onClick={() => setContextMenuVisible(false)}

@@ -285,7 +285,7 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
     >
       <div className="p-4 border-b border-border">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-medium">Describe your change...</h3>
+          <h3 className="text-lg font-medium">Harmonia - Describe your change...</h3>
           <button
             onClick={onClose}
             className="text-muted-foreground hover:text-foreground p-1 rounded-full hover:bg-muted"
@@ -310,7 +310,7 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
             type="text"
             value={aiCommand}
             onChange={(e) => setAiCommand(e.target.value)}
-            placeholder="Enter AI command (e.g., 'make this more engaging')"
+            placeholder="Tell Harmonia what to do (e.g., 'make this more engaging')"
             className="flex-1 p-2 border border-border rounded-md text-sm bg-background"
             disabled={isLoading}
             onKeyDown={async (e) => {
@@ -392,7 +392,7 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
                   type="text"
                   value={followUpCommand}
                   onChange={(e) => setFollowUpCommand(e.target.value)}
-                  placeholder="Further refine the result..."
+                  placeholder="Tell Harmonia how to refine this..."
                   className="flex-1 p-2 border border-border rounded-md text-sm bg-background"
                   disabled={isLoading}
                   onKeyDown={(e) => {
