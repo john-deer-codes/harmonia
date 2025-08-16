@@ -17,7 +17,7 @@ import {
   TWITTER_CHARACTER_STANDARD_LIMIT,
   getPlatformMediaLimits,
 } from "@/types/drafts";
-import AIRewriteModal, { AIRewriteOption } from "./AIRewriteModal";
+import AIRewriteModal from "./AIRewriteModal";
 
 // Initialize emoji-mart data once
 let isEmojiMartInitialized = false;
@@ -1665,21 +1665,58 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
           selectionRange={aiSelectionRange}
           position={{
             x: contextMenuPosition.x,
-            y: contextMenuPosition.y + (showInlineDiff && originalText && suggestedText ? (() => {
-              // Calculate diff height to offset the modal
-              if (!textareaRef.current) return 60; // fallback
+            y: showInlineDiff && originalText && suggestedText ? (() => {
+              // Calculate position after the diff div ends
+              if (!textareaRef.current) return contextMenuPosition.y + 60;
               
               const textarea = textareaRef.current;
+              const rect = textarea.getBoundingClientRect();
               const computedStyle = window.getComputedStyle(textarea);
-              const lineHeight = parseInt(computedStyle.lineHeight) || 20;
               
-              // Estimate diff height (2 blocks + padding + margin)
-              const originalTextHeight = Math.ceil(originalText.length / 50) * lineHeight; // rough estimate
-              const suggestedTextHeight = Math.ceil(suggestedText.length / 50) * lineHeight;
-              const totalDiffHeight = originalTextHeight + suggestedTextHeight + 16; // 16px for padding/margin
+              // Create temporary element to measure text position up to diff start
+              const measureElement = document.createElement('div');
+              measureElement.style.font = computedStyle.font;
+              measureElement.style.fontSize = computedStyle.fontSize;
+              measureElement.style.fontFamily = computedStyle.fontFamily;
+              measureElement.style.lineHeight = computedStyle.lineHeight;
+              measureElement.style.padding = computedStyle.padding;
+              measureElement.style.border = computedStyle.border;
+              measureElement.style.whiteSpace = 'pre-wrap';
+              measureElement.style.wordBreak = 'break-word';
+              measureElement.style.width = textarea.offsetWidth + 'px';
+              measureElement.style.position = 'absolute';
+              measureElement.style.visibility = 'hidden';
+              measureElement.style.top = '-9999px';
               
-              return totalDiffHeight;
-            })() : 0)
+              // Add text up to diff start
+              const beforeDiff = value.substring(0, diffPosition.start);
+              measureElement.textContent = beforeDiff;
+              document.body.appendChild(measureElement);
+              const beforeHeight = measureElement.offsetHeight;
+              
+              // Create and measure the actual diff content
+              measureElement.innerHTML = '';
+              const diffBlock = document.createElement('div');
+              diffBlock.className = 'block';
+              
+              const redBlock = document.createElement('div');
+              redBlock.textContent = originalText;
+              redBlock.className = 'line-through text-red-600 bg-red-100 dark:bg-red-900/30 px-1 rounded';
+              
+              const greenBlock = document.createElement('div');
+              greenBlock.textContent = suggestedText;
+              greenBlock.className = 'text-green-600 bg-green-100 dark:bg-green-900/30 px-1 rounded';
+              
+              diffBlock.appendChild(redBlock);
+              diffBlock.appendChild(greenBlock);
+              measureElement.appendChild(diffBlock);
+              
+              const diffHeight = diffBlock.offsetHeight;
+              document.body.removeChild(measureElement);
+              
+              // Position modal at: textarea top + text before diff + diff height + small spacing
+              return rect.top + beforeHeight + diffHeight + 5;
+            })() : contextMenuPosition.y
           }}
           onClose={() => {
             setAiRewriteModalVisible(false);
