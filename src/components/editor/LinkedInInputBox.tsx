@@ -16,6 +16,7 @@ import { init, SearchIndex } from "emoji-mart";
 import {
   LINKEDIN_CHARACTER_STANDARD_LIMIT,
   getPlatformMediaLimits,
+  isValidLinkedInMedia,
 } from "@/types/drafts";
 
 // Initialize emoji-mart data once
@@ -1671,36 +1672,10 @@ LinkedInInputBox.displayName = "LinkedInInputBox";
 export default LinkedInInputBox;
 
 // Export LinkedIn-specific validation functions
-export const enforceLinkedInMediaRules = (files: File[]) => {
-  const mediaLimits = getPlatformMediaLimits('linkedIn');
-  
-  // Check file count
-  if (files.length > mediaLimits.maxFiles) {
-    throw new Error(`LinkedIn allows maximum ${mediaLimits.maxFiles} files per post`);
-  }
-  
-  // Check individual file sizes and types
-  const validatedFiles = files.filter(file => {
-    // Check file size
-    if (file.size > mediaLimits.maxFileSize) {
-      console.warn(`File ${file.name} exceeds LinkedIn's ${mediaLimits.maxFileSize / (1024 * 1024)}MB limit`);
-      return false;
-    }
-    
-    // Check file type
-    const isValidType = mediaLimits.allowedTypes.some(type => 
-      file.type.startsWith(type) || 
-      (type === 'image' && file.type.startsWith('image/')) ||
-      (type === 'video' && file.type.startsWith('video/'))
-    );
-    
-    if (!isValidType) {
-      console.warn(`File ${file.name} type ${file.type} not supported on LinkedIn`);
-      return false;
-    }
-    
-    return true;
-  });
-  
-  return validatedFiles;
+export const enforceLinkedInMediaRules = (currentMedia: string[], newFiles: File[]): boolean => {
+  // Use the existing LinkedIn validation function
+  const allFiles = [...currentMedia.map(() => ({ type: 'existing' })), ...newFiles];
+  return isValidLinkedInMedia(allFiles.map((f, i) => ({ 
+    type: i < currentMedia.length ? 'existing' : newFiles[i - currentMedia.length].type 
+  })));
 };

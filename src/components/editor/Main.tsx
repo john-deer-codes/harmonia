@@ -138,9 +138,9 @@ interface UnifiedPostComposerProps {
   draftType: string | null;
 }
 
-// Add a type guard for mediaCount
-function hasMediaCount(obj: any): obj is { mediaCount: number } {
-  return obj && typeof obj.mediaCount === "number";
+// Add a type guard for maxFiles
+function hasMaxFiles(obj: any): obj is { maxFiles: number } {
+  return obj && typeof obj.maxFiles === "number";
 }
 
 // Add a type guard for TikTok media limits
@@ -1411,11 +1411,11 @@ const PlayGround = forwardRef<
     if (
       platform !== "tiktok" &&
       platform !== "linkedIn" &&
-      hasMediaCount(mediaLimits) &&
-      totalFiles > mediaLimits.mediaCount
+      hasMaxFiles(mediaLimits) &&
+      totalFiles > mediaLimits.maxFiles
     ) {
       toast.error(
-        `Maximum ${mediaLimits.mediaCount} media files per ${platform} post`
+        `Maximum ${mediaLimits.maxFiles} media files per ${platform} post`
       );
       return;
     }
@@ -3200,9 +3200,9 @@ const PlayGround = forwardRef<
                           if (videos > 0) return 0; // Can't add more if a video is present
                           if (images > 0) return TIKTOK_IMAGE_LIMIT - images; // Only images allowed
                           return TIKTOK_IMAGE_LIMIT; // No media yet
-                        } else if (hasMediaCount(mediaLimits)) {
+                        } else if (hasMaxFiles(mediaLimits)) {
                           return (
-                            mediaLimits.mediaCount -
+                            mediaLimits.maxFiles -
                             (post.media?.mediaIds?.length || 0)
                           );
                         } else {

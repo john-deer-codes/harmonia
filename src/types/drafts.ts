@@ -307,60 +307,69 @@ export const THREADS_VIDEO_DURATION_LIMIT = 60; // 1 minute
 export const getPlatformMediaLimits = (platform: PlatformKey) => {
   const limits = {
     twitter: {
-      mediaCount: TWITTER_MEDIA_LIMIT,
-      mediaSize: TWITTER_MEDIA_SIZE_LIMIT,
+      maxFiles: TWITTER_MEDIA_LIMIT,
+      maxFileSize: TWITTER_MEDIA_SIZE_LIMIT,
       videoDuration: TWITTER_VIDEO_DURATION_LIMIT,
       characterLimit: TWITTER_CHARACTER_STANDARD_LIMIT,
+      allowedTypes: ['image/', 'video/'],
     },
     linkedIn: {
-      mediaCount: LINKEDIN_MEDIA_LIMIT,
+      maxFiles: LINKEDIN_MEDIA_LIMIT,
       videoCount: LINKEDIN_VIDEO_LIMIT,
-      mediaSize: LINKEDIN_MEDIA_SIZE_LIMIT,
+      maxFileSize: LINKEDIN_MEDIA_SIZE_LIMIT,
       videoDuration: LINKEDIN_VIDEO_DURATION_LIMIT,
       characterLimit: LINKEDIN_CHARACTER_STANDARD_LIMIT,
+      allowedTypes: ['image/', 'video/'],
     },
     tiktok: {
       imageCount: TIKTOK_IMAGE_LIMIT,
       videoCount: TIKTOK_VIDEO_LIMIT,
-      mediaSize: TIKTOK_MEDIA_SIZE_LIMIT,
+      maxFileSize: TIKTOK_MEDIA_SIZE_LIMIT,
       videoDuration: TIKTOK_VIDEO_DURATION_LIMIT,
       characterLimit: TIKTOK_CHARACTER_STANDARD_LIMIT,
+      allowedTypes: ['image/', 'video/'],
     },
     instagram: {
-      mediaCount: INSTAGRAM_MEDIA_LIMIT,
-      mediaSize: INSTAGRAM_MEDIA_SIZE_LIMIT,
+      maxFiles: INSTAGRAM_MEDIA_LIMIT,
+      maxFileSize: INSTAGRAM_MEDIA_SIZE_LIMIT,
       videoDuration: INSTAGRAM_VIDEO_DURATION_LIMIT,
       characterLimit: 2200, // Instagram character limit
+      allowedTypes: ['image/', 'video/'],
     },
     facebook: {
-      mediaCount: FACEBOOK_MEDIA_LIMIT,
-      mediaSize: FACEBOOK_MEDIA_SIZE_LIMIT,
+      maxFiles: FACEBOOK_MEDIA_LIMIT,
+      maxFileSize: FACEBOOK_MEDIA_SIZE_LIMIT,
       videoDuration: FACEBOOK_VIDEO_DURATION_LIMIT,
       characterLimit: 63206, // Facebook character limit
+      allowedTypes: ['image/', 'video/'],
     },
     youtube: {
-      mediaCount: YOUTUBE_MEDIA_LIMIT,
-      mediaSize: YOUTUBE_MEDIA_SIZE_LIMIT,
+      maxFiles: YOUTUBE_MEDIA_LIMIT,
+      maxFileSize: YOUTUBE_MEDIA_SIZE_LIMIT,
       videoDuration: YOUTUBE_VIDEO_DURATION_LIMIT,
       characterLimit: 5000, // YouTube description character limit
+      allowedTypes: ['video/'],
     },
     bluesky: {
-      mediaCount: BLUESKY_MEDIA_LIMIT,
-      mediaSize: BLUESKY_MEDIA_SIZE_LIMIT,
+      maxFiles: BLUESKY_MEDIA_LIMIT,
+      maxFileSize: BLUESKY_MEDIA_SIZE_LIMIT,
       videoDuration: BLUESKY_VIDEO_DURATION_LIMIT,
       characterLimit: 300, // Bluesky character limit
+      allowedTypes: ['image/', 'video/'],
     },
     mastodon: {
-      mediaCount: MASTODON_MEDIA_LIMIT,
-      mediaSize: MASTODON_MEDIA_SIZE_LIMIT,
+      maxFiles: MASTODON_MEDIA_LIMIT,
+      maxFileSize: MASTODON_MEDIA_SIZE_LIMIT,
       videoDuration: MASTODON_VIDEO_DURATION_LIMIT,
       characterLimit: 500, // Mastodon character limit
+      allowedTypes: ['image/', 'video/'],
     },
     threads: {
-      mediaCount: THREADS_MEDIA_LIMIT,
-      mediaSize: THREADS_MEDIA_SIZE_LIMIT,
+      maxFiles: THREADS_MEDIA_LIMIT,
+      maxFileSize: THREADS_MEDIA_SIZE_LIMIT,
       videoDuration: THREADS_VIDEO_DURATION_LIMIT,
       characterLimit: 500, // Threads character limit
+      allowedTypes: ['image/', 'video/'],
     },
   };
 
