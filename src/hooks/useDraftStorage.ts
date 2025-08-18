@@ -134,7 +134,7 @@ export function useDraftStorage(): UseDraftStorageReturn {
       return;
     }
 
-    console.log("🚀 Performing initial sync...");
+    // console.log("🚀 Performing initial sync...");
     setHasPerformedInitialSync(true);
 
     try {
@@ -354,7 +354,7 @@ export function useDraftStorage(): UseDraftStorageReturn {
   }, []);
 
   const setTeamFilterWithRefresh = useCallback((teamId: string | null) => {
-    console.log("🔍 Setting team filter:", teamId);
+    // console.log("🔍 Setting team filter:", teamId);
     setTeamFilter(teamId);
     // Reset pagination when team filter changes
     setPagination((prev) => ({

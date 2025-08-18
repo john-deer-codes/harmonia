@@ -18,6 +18,7 @@ interface AIRewriteModalProps {
   fullContent: string;
   selectionRange: { start: number; end: number };
   position: { x: number; y: number };
+  platform?: string;
   onClose: () => void;
   onTextReplace?: (newText: string) => void;
   onShowInlineDiff?: (originalText: string, suggestedText: string) => void;
@@ -30,6 +31,7 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
   fullContent,
   selectionRange,
   position,
+  platform = "twitter",
   onClose,
   onTextReplace,
   onShowInlineDiff,
@@ -131,7 +133,7 @@ const AIRewriteModal: React.FC<AIRewriteModalProps> = ({
           occurrenceIndex: occurrenceIndex,
           conversationHistory: conversationHistory,
           context: {
-            platform: "twitter",
+            platform: platform,
           },
         }),
       });

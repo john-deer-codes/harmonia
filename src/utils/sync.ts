@@ -67,7 +67,7 @@ export class SyncService {
    */
   async syncContentSinceLastLogout(): Promise<boolean> {
     if (this.isInitialSyncInProgress) {
-      console.log("📥 Initial sync already in progress, skipping");
+      // console.log("📥 Initial sync already in progress, skipping");
       return false;
     }
 

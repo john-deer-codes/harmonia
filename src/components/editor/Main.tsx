@@ -74,6 +74,7 @@ import {
   TooltipContent,
   TooltipProvider,
 } from "../ui/tooltip";
+import AIRewriteModal from "./AIRewriteModal";
 
 const DEFAULT_TEXTAREA_HEIGHT = "60px";
 
@@ -877,6 +878,7 @@ const PlayGround = forwardRef<
       const customEvent = event as CustomEvent;
       const { draftId: updatedDraftId } = customEvent.detail;
 
+
       // Only update if it's for the currently open draft
       if (updatedDraftId === draftId) {
         try {
@@ -898,7 +900,7 @@ const PlayGround = forwardRef<
     window.addEventListener("editorContentUpdated", handleContentUpdate);
     return () =>
       window.removeEventListener("editorContentUpdated", handleContentUpdate);
-  }, [draftId, loadDraft, updateContentHash]);
+  }, [draftId, loadDraft, updateContentHash, currentPlatform]);
 
   // Handle window beforeunload
   useEffect(() => {
@@ -2285,7 +2287,55 @@ const PlayGround = forwardRef<
     buttonEl?: HTMLButtonElement | null;
     type: string;
   } | null>(null);
+
+  // AI Rewrite Modal state
+  const [aiModal, setAiModal] = useState<{
+    isVisible: boolean;
+    selectedText: string;
+    fullContent: string;
+    selectionRange: { start: number; end: number };
+    position: { x: number; y: number };
+    platform: string;
+    postIndex: number;
+    textareaRef?: HTMLTextAreaElement;
+  } | null>(null);
+
+  // Inline diff state for AI suggestions
+  const [inlineDiff, setInlineDiff] = useState<{
+    postIndex: number;
+    originalText: string;
+    suggestedText: string;
+    position: { start: number; end: number };
+  } | null>(null);
   const sparklesButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // Function to show AI modal with the provided parameters
+  const onShowAIModal = useCallback(
+    (params: {
+      selectedText: string;
+      fullContent: string;
+      selectionRange: { start: number; end: number };
+      position: { x: number; y: number };
+      platform: string;
+      postIndex: number;
+      textareaRef?: HTMLTextAreaElement;
+    }) => {
+      // Clear any existing inline diff when showing new AI modal
+      setInlineDiff(null);
+
+      setAiModal({
+        isVisible: true,
+        selectedText: params.selectedText,
+        fullContent: params.fullContent,
+        selectionRange: params.selectionRange,
+        position: params.position,
+        platform: params.platform,
+        postIndex: params.postIndex,
+        textareaRef: params.textareaRef,
+      });
+    },
+    []
+  );
 
   // Hide context menu on outside click or Escape
   useEffect(() => {
@@ -2335,6 +2385,194 @@ const PlayGround = forwardRef<
       window.removeEventListener("resize", updatePosition);
     };
   }, [contextMenu]);
+
+  // Hide AI modal on outside click or Escape
+  useEffect(() => {
+    if (!aiModal?.isVisible) return;
+
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as Element;
+      const isInsideAIModal =
+        target.closest("[data-ai-modal]") ||
+        target.hasAttribute("data-ai-modal");
+
+      if (!isInsideAIModal) {
+        setAiModal(null);
+        setInlineDiff(null);
+        setAiModalHeight(0);
+      }
+    };
+
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setAiModal(null);
+        setInlineDiff(null);
+        setAiModalHeight(0);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleEsc);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [aiModal?.isVisible]);
+
+  // Update AI modal position on scroll/resize
+  useEffect(() => {
+    if (!aiModal?.isVisible || !aiModal.textareaRef) return;
+
+    const updateAIModalPosition = () => {
+      if (!aiModal?.textareaRef) return;
+
+      const textarea = aiModal.textareaRef;
+      const computedStyle = window.getComputedStyle(textarea);
+      const rect = textarea.getBoundingClientRect();
+
+      let textHeight = 0;
+      let diffHeight = 0;
+
+      // Check if inline diff is active for the same post as the AI modal
+      if (inlineDiff && inlineDiff.postIndex === aiModal.postIndex) {
+        // When diff is active, calculate text height up to the diff start position
+        const measureElement = document.createElement("div");
+
+        // Copy styles from textarea
+        measureElement.style.font = computedStyle.font;
+        measureElement.style.fontSize = computedStyle.fontSize;
+        measureElement.style.fontFamily = computedStyle.fontFamily;
+        measureElement.style.lineHeight = computedStyle.lineHeight;
+        measureElement.style.padding = computedStyle.padding;
+        measureElement.style.border = computedStyle.border;
+        measureElement.style.whiteSpace = "pre-wrap";
+        measureElement.style.wordBreak = "break-word";
+        measureElement.style.width = textarea.offsetWidth + "px";
+        measureElement.style.position = "absolute";
+        measureElement.style.visibility = "hidden";
+        measureElement.style.pointerEvents = "none";
+        measureElement.style.top = "-9999px";
+
+        // Add text up to the start of the diff
+        measureElement.textContent = aiModal.fullContent.substring(
+          0,
+          inlineDiff.position.start
+        );
+        document.body.appendChild(measureElement);
+
+        textHeight = measureElement.offsetHeight;
+        document.body.removeChild(measureElement);
+
+        // Create temporary container to measure the diff height
+        const diffContainer = document.createElement("div");
+        diffContainer.style.font = computedStyle.font;
+        diffContainer.style.fontSize = computedStyle.fontSize;
+        diffContainer.style.fontFamily = computedStyle.fontFamily;
+        diffContainer.style.lineHeight = computedStyle.lineHeight;
+        diffContainer.style.width = textarea.offsetWidth + "px";
+        diffContainer.style.position = "absolute";
+        diffContainer.style.visibility = "hidden";
+        diffContainer.style.top = "-9999px";
+
+        // Create red diff block (original text with strikethrough)
+        const redBlock = document.createElement("div");
+        redBlock.textContent = inlineDiff.originalText;
+        redBlock.style.textDecoration = "line-through";
+        redBlock.style.marginBottom = "2px";
+        redBlock.style.padding = "4px";
+        redBlock.style.borderRadius = "4px";
+
+        // Create green diff block (suggested text)
+        const greenBlock = document.createElement("div");
+        greenBlock.textContent = inlineDiff.suggestedText;
+        greenBlock.style.padding = "4px";
+        greenBlock.style.borderRadius = "4px";
+
+        diffContainer.appendChild(redBlock);
+        diffContainer.appendChild(greenBlock);
+        document.body.appendChild(diffContainer);
+
+        // Get total diff height
+        diffHeight = diffContainer.offsetHeight;
+
+        // Clean up
+        document.body.removeChild(diffContainer);
+      } else {
+        // No diff active, use original logic
+        const measureElement = document.createElement("div");
+
+        // Copy styles from textarea
+        measureElement.style.font = computedStyle.font;
+        measureElement.style.fontSize = computedStyle.fontSize;
+        measureElement.style.fontFamily = computedStyle.fontFamily;
+        measureElement.style.lineHeight = computedStyle.lineHeight;
+        measureElement.style.padding = computedStyle.padding;
+        measureElement.style.border = computedStyle.border;
+        measureElement.style.whiteSpace = "pre-wrap";
+        measureElement.style.wordBreak = "break-word";
+        measureElement.style.width = textarea.offsetWidth + "px";
+        measureElement.style.position = "absolute";
+        measureElement.style.visibility = "hidden";
+        measureElement.style.pointerEvents = "none";
+        measureElement.style.top = "-9999px";
+
+        // Add text up to end of selection
+        measureElement.textContent = aiModal.fullContent.substring(
+          0,
+          aiModal.selectionRange.end
+        );
+        document.body.appendChild(measureElement);
+
+        textHeight = measureElement.offsetHeight;
+        document.body.removeChild(measureElement);
+      }
+
+      // Position just below and slightly to the right of the selected text or diff
+      const x = rect.left + window.scrollX + 150; // 150px right offset
+      const y =
+        rect.top +
+        window.scrollY +
+        textHeight +
+        diffHeight +
+        (diffHeight > 0 ? 12 : 5); // 12px padding when diff is active, 5px normally
+
+      // Update the AI modal position
+      setAiModal((prev) =>
+        prev
+          ? {
+              ...prev,
+              position: { x, y },
+            }
+          : null
+      );
+    };
+
+    // Initial position update
+    updateAIModalPosition();
+
+    window.addEventListener("scroll", updateAIModalPosition, true);
+    window.addEventListener("resize", updateAIModalPosition);
+    return () => {
+      window.removeEventListener("scroll", updateAIModalPosition, true);
+      window.removeEventListener("resize", updateAIModalPosition);
+    };
+  }, [
+    aiModal?.isVisible,
+    aiModal?.textareaRef,
+    aiModal?.selectionRange,
+    aiModal?.fullContent,
+    inlineDiff,
+  ]);
+
+  // Clear AI modal and inline diff when platform changes
+  useEffect(() => {
+    if (aiModal?.isVisible || inlineDiff) {
+      setAiModal(null);
+      setInlineDiff(null);
+      setAiModalHeight(0); // Clear modal height when switching platforms
+    }
+  }, [currentPlatform]);
 
   // MenuOption component
   const MenuOption = ({
@@ -2602,10 +2840,10 @@ const PlayGround = forwardRef<
       </div>
 
       {/* Post Content */}
-      <div 
+      <div
         className="gradient-background rounded-xl border border-border py-4 pr-2"
         style={{
-          paddingBottom: `${aiModalHeight > 0 ? Math.max(16, aiModalHeight + 16) : 16}px`
+          paddingBottom: `${aiModalHeight > 0 ? Math.max(16, aiModalHeight + 16) : 16}px`,
         }}
       >
         {postsWithUniqueIds.map((post, index) => (
@@ -2635,34 +2873,14 @@ const PlayGround = forwardRef<
               )}
 
             <div className="flex gap-2 sm:gap-3">
-              {/* Only render avatar in left column if not LinkedIn */}
-              {currentPlatform !== "linkedIn" && (
-                <div className="flex-shrink-0">{getTeamAwareAvatar()}</div>
-              )}
+              {/* FORCE SAME LAYOUT: Always render avatar in left column for ALL platforms including LinkedIn */}
+              <div className="flex-shrink-0">{getTeamAwareAvatar()}</div>
 
               <div className="flex-1 min-w-0">
                 {/* User info header - shows team creator's info when team is selected */}
                 <div className="flex items-start sm:items-center justify-between">
-                  {/* Switch author section based on platform */}
-                  {currentPlatform === "linkedIn" ? (
-                    <div className="flex flex-col gap-0.5">
-                      <div className="flex items-center gap-2">
-                        {/* Avatar is only rendered here for LinkedIn */}
-                        <div className="flex-shrink-0">
-                          {getTeamAwareAvatar()}
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="font-bold text-base text-black dark:text-white">
-                            {displayName}
-                          </span>
-                          <span className="text-xs text-gray-500 dark:text-gray-400">
-                            {displayName}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col sm:flex-row sm:items-center text-muted-foreground">
+                  {/* FORCE SAME LAYOUT: Use identical structure for ALL platforms including LinkedIn */}
+                  <div className="flex flex-col sm:flex-row sm:items-center text-muted-foreground">
                       <div className="flex items-center">
                         <span
                           className={cn(
@@ -2690,7 +2908,6 @@ const PlayGround = forwardRef<
                         {handle}
                       </span>
                     </div>
-                  )}
                   {/* 3-dot menu button REMOVED from here */}
                 </div>
 
@@ -2749,6 +2966,11 @@ const PlayGround = forwardRef<
                     maxLength={getPlatformCharacterLimit()}
                     onAIModalHeightChange={setAiModalHeight}
                     platform={currentPlatform}
+                    postIndex={index}
+                    onShowAIModal={onShowAIModal}
+                    inlineDiff={
+                      inlineDiff?.postIndex === index ? inlineDiff : null
+                    }
                   />
                 )}
                 {currentPlatform === "linkedIn" && (
@@ -2770,6 +2992,32 @@ const PlayGround = forwardRef<
                         handleMediaUpload(index, files);
                       }
                     }}
+                    onSplitContent={(before, after) => {
+                      if (activeTab === "drafts") {
+                        handleSplitContent(index, before, after);
+                      }
+                    }}
+                    onNavigateUp={() => {
+                      if (index > 0) {
+                        const prevTextarea = textareaRefs.current[index - 1];
+                        if (prevTextarea) {
+                          prevTextarea.focus();
+                        }
+                      }
+                    }}
+                    onNavigateDown={() => {
+                      if (index < posts.length - 1) {
+                        const nextTextarea = textareaRefs.current[index + 1];
+                        if (nextTextarea) {
+                          nextTextarea.focus();
+                        }
+                      }
+                    }}
+                    onMergeWithPrevious={() => {
+                      if (activeTab === "drafts" && index > 0) {
+                        handleMergeWithPrevious(index);
+                      }
+                    }}
                     placeholder={
                       index === 0
                         ? "Write a LinkedIn post..."
@@ -2788,7 +3036,13 @@ const PlayGround = forwardRef<
                       }
                     }}
                     maxLength={getPlatformCharacterLimit()}
+                    onAIModalHeightChange={setAiModalHeight}
                     platform={currentPlatform}
+                    postIndex={index}
+                    onShowAIModal={onShowAIModal}
+                    inlineDiff={
+                      inlineDiff?.postIndex === index ? inlineDiff : null
+                    }
                   />
                 )}
                 {currentPlatform === "tiktok" && (
@@ -2810,6 +3064,32 @@ const PlayGround = forwardRef<
                         handleMediaUpload(index, files);
                       }
                     }}
+                    onSplitContent={(before, after) => {
+                      if (activeTab === "drafts") {
+                        handleSplitContent(index, before, after);
+                      }
+                    }}
+                    onNavigateUp={() => {
+                      if (index > 0) {
+                        const prevTextarea = textareaRefs.current[index - 1];
+                        if (prevTextarea) {
+                          prevTextarea.focus();
+                        }
+                      }
+                    }}
+                    onNavigateDown={() => {
+                      if (index < posts.length - 1) {
+                        const nextTextarea = textareaRefs.current[index + 1];
+                        if (nextTextarea) {
+                          nextTextarea.focus();
+                        }
+                      }
+                    }}
+                    onMergeWithPrevious={() => {
+                      if (activeTab === "drafts" && index > 0) {
+                        handleMergeWithPrevious(index);
+                      }
+                    }}
                     placeholder={
                       index === 0
                         ? "Write a TikTok caption..."
@@ -2828,7 +3108,13 @@ const PlayGround = forwardRef<
                       }
                     }}
                     maxLength={getPlatformCharacterLimit()}
+                    onAIModalHeightChange={setAiModalHeight}
                     platform={currentPlatform}
+                    postIndex={index}
+                    onShowAIModal={onShowAIModal}
+                    inlineDiff={
+                      inlineDiff?.postIndex === index ? inlineDiff : null
+                    }
                   />
                 )}
 
@@ -3102,6 +3388,59 @@ const PlayGround = forwardRef<
               </>
             )}
           </div>,
+          document.body
+        )}
+
+      {/* AI Rewrite Modal */}
+      {aiModal?.isVisible &&
+        typeof window !== "undefined" &&
+        createPortal(
+          <AIRewriteModal
+            isVisible={aiModal.isVisible}
+            selectedText={aiModal.selectedText}
+            fullContent={aiModal.fullContent}
+            selectionRange={aiModal.selectionRange}
+            position={aiModal.position}
+            platform={aiModal.platform}
+            onClose={() => {
+              setAiModal(null);
+              setInlineDiff(null);
+              setAiModalHeight(0); // Clear the modal height when closing
+            }}
+            onTextReplace={(newText: string) => {
+              if (aiModal) {
+                // Update the specific post content
+                const { start, end } = aiModal.selectionRange;
+                const currentPost = (
+                  editedContent.posts as Record<string, ContentPost[]>
+                )[draftType || "twitter"][aiModal.postIndex];
+                if (currentPost) {
+                  const newContent =
+                    currentPost.content.substring(0, start) +
+                    newText +
+                    currentPost.content.substring(end);
+                  handlePostChange(aiModal.postIndex, newContent);
+                }
+                setAiModal(null);
+                setInlineDiff(null);
+                setAiModalHeight(0); // Clear the modal height when accepting changes
+              }
+            }}
+            onShowInlineDiff={(originalText: string, suggestedText: string) => {
+              if (aiModal && originalText && suggestedText) {
+                setInlineDiff({
+                  postIndex: aiModal.postIndex,
+                  originalText,
+                  suggestedText,
+                  position: aiModal.selectionRange,
+                });
+              } else {
+                // Clear inline diff
+                setInlineDiff(null);
+              }
+            }}
+            onModalHeightChange={setAiModalHeight}
+          />,
           document.body
         )}
     </div>
