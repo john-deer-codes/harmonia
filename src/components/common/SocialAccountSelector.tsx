@@ -149,7 +149,7 @@ export const SocialAccountSelector: React.FC<SocialAccountSelectorProps> = ({
 
   return (
     <div className={`space-y-2 ${className}`}>
-      <label className="text-sm font-medium text-neutral-300">{label}</label>
+      <label className="text-sm font-medium text-muted-foreground">{label}</label>
       <Select value={selectedAccountId || ""} onValueChange={onAccountSelect}>
         <SelectTrigger className="bg-card border-border text-foreground focus:border-blue-500 focus:ring-blue-500">
           <SelectValue placeholder={placeholder}>

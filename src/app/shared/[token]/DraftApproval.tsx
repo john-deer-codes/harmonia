@@ -269,7 +269,7 @@ const DraftApproval = ({
             onClick={() => handleTransaction("requestRevision")}
             disabled={txStatus === "pending"}
             variant="outline"
-            className="flex-1 bg-transparent border border-gray-600 hover:bg-gray-800 text-gray-300 font-medium rounded-full transition-colors duration-200"
+            className="flex-1 bg-transparent border border-gray-600 hover:bg-accent text-muted-foreground font-medium rounded-full transition-colors duration-200"
           >
             {txStatus === "pending" && completedAction === "requestRevision" ? (
               <>
@@ -287,12 +287,12 @@ const DraftApproval = ({
       </div>
 
       <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
-        <DialogContent className="bg-gray-900 border border-gray-800 text-gray-100 shadow-lg">
+        <DialogContent className="bg-muted border border-border text-gray-100 shadow-lg">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-white">
+            <DialogTitle className="text-xl font-bold text-foreground">
               Request Revision
             </DialogTitle>
-            <DialogDescription className="text-gray-400">
+            <DialogDescription className="text-muted-foreground">
               Please provide a reason for requesting revision for this draft.
               This will be shared with the author.
             </DialogDescription>
@@ -304,7 +304,7 @@ const DraftApproval = ({
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                 setRejectReason(e.target.value)
               }
-              className="min-h-[100px] bg-gray-800 border border-gray-700 text-gray-200 placeholder:text-gray-500 focus:border-blue-500 focus:ring-blue-500"
+              className="min-h-[100px] bg-muted border border-gray-700 text-gray-200 placeholder:text-gray-500 focus:border-blue-500 focus:ring-blue-500"
             />
           </div>
           <DialogFooter className="flex gap-3">
@@ -312,7 +312,7 @@ const DraftApproval = ({
               variant="outline"
               onClick={() => setRejectDialogOpen(false)}
               disabled={txStatus === "pending"}
-              className="bg-transparent border border-gray-700 text-gray-300 hover:bg-gray-800 rounded-full"
+              className="bg-transparent border border-gray-700 text-muted-foreground hover:bg-accent rounded-full"
             >
               Cancel
             </Button>

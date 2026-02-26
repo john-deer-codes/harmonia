@@ -288,19 +288,19 @@ export default function CreatorMarketplace() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="container mx-auto px-4 py-6">
         <div className="mb-6">
-          <h1 className="text-3xl font-bold mb-2 text-white">
+          <h1 className="text-3xl font-bold mb-2 text-foreground">
             <span className="text-blue-400">Attention</span> Marketplace
           </h1>
-          <p className="text-neutral-400">
+          <p className="text-muted-foreground">
             Discover and invest in creator attention capital
           </p>
         </div>
 
         {/* Main search and filter bar */}
-        <div className="bg-neutral-900 rounded-xl p-4 mb-6 border border-neutral-800">
+        <div className="bg-card rounded-xl p-4 mb-6 border border-border">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative w-full">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -308,7 +308,7 @@ export default function CreatorMarketplace() {
               </div>
               <input
                 type="text"
-                className="block w-full pl-10 pr-3 py-2 bg-neutral-800 border-none rounded-full text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="block w-full pl-10 pr-3 py-2 bg-muted border-none rounded-full text-foreground placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Search by name or handle"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -317,7 +317,7 @@ export default function CreatorMarketplace() {
 
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className="inline-flex items-center justify-center rounded-full bg-neutral-800 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 transition-colors"
+              className="inline-flex items-center justify-center rounded-full bg-muted px-4 py-2 text-sm font-medium text-foreground hover:bg-neutral-700 transition-colors"
             >
               <SlidersHorizontal className="h-4 w-4 mr-2" />
               {showFilters ? "Hide Filters" : "Filters"}
@@ -326,16 +326,16 @@ export default function CreatorMarketplace() {
 
           {/* Advanced filters */}
           {showFilters && (
-            <div className="mt-4 pt-4 border-t border-neutral-800">
+            <div className="mt-4 pt-4 border-t border-border">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-neutral-400 mb-2">
+                  <label className="block text-sm font-medium text-muted-foreground mb-2">
                     Category
                   </label>
                   <select
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="block w-full bg-neutral-800 border-none rounded-md py-2 px-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="block w-full bg-muted border-none rounded-md py-2 px-3 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     {categories.map((category) => (
                       <option key={category} value={category}>
@@ -346,7 +346,7 @@ export default function CreatorMarketplace() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-neutral-400 mb-2">
+                  <label className="block text-sm font-medium text-muted-foreground mb-2">
                     Min Followers: {formatNumber(minFollowers)}+
                   </label>
                   <input
@@ -361,7 +361,7 @@ export default function CreatorMarketplace() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-neutral-400 mb-2">
+                  <label className="block text-sm font-medium text-muted-foreground mb-2">
                     Min Engagement Rate: {minEngagement}%+
                   </label>
                   <input
@@ -380,7 +380,7 @@ export default function CreatorMarketplace() {
         </div>
 
         {/* Creator tabs and listing */}
-        <div className="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden">
+        <div className="bg-card rounded-xl border border-border overflow-hidden">
           <Tabs
             defaultValue="all"
             value={activeTab}
@@ -390,20 +390,20 @@ export default function CreatorMarketplace() {
               <TabsList className="grid grid-cols-3 gap-4 bg-transparent">
                 <TabsTrigger
                   value="all"
-                  className="data-[state=active]:bg-blue-500 data-[state=active]:text-white bg-neutral-800 text-neutral-400 py-2 rounded-md"
+                  className="data-[state=active]:bg-blue-500 data-[state=active]:text-white bg-muted text-muted-foreground py-2 rounded-md"
                 >
                   All Creators
                 </TabsTrigger>
                 <TabsTrigger
                   value="trending"
-                  className="data-[state=active]:bg-blue-500 data-[state=active]:text-white bg-neutral-800 text-neutral-400 py-2 rounded-md"
+                  className="data-[state=active]:bg-blue-500 data-[state=active]:text-white bg-muted text-muted-foreground py-2 rounded-md"
                 >
                   <TrendingUp className="h-4 w-4 mr-2" />
                   Trending
                 </TabsTrigger>
                 <TabsTrigger
                   value="verified"
-                  className="data-[state=active]:bg-blue-500 data-[state=active]:text-white bg-neutral-800 text-neutral-400 py-2 rounded-md"
+                  className="data-[state=active]:bg-blue-500 data-[state=active]:text-white bg-muted text-muted-foreground py-2 rounded-md"
                 >
                   <Star className="h-4 w-4 mr-2" />
                   Verified
@@ -415,7 +415,7 @@ export default function CreatorMarketplace() {
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse">
                   <thead>
-                    <tr className="border-b border-neutral-800">
+                    <tr className="border-b border-border">
                       <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
                         Creator
                       </th>
@@ -499,7 +499,7 @@ export default function CreatorMarketplace() {
                       <tr>
                         <td
                           colSpan={7}
-                          className="text-center py-8 text-neutral-400"
+                          className="text-center py-8 text-muted-foreground"
                         >
                           No creators match your filters. Try adjusting your
                           search criteria.
@@ -509,21 +509,21 @@ export default function CreatorMarketplace() {
                       filteredCreators.map((creator, index) => (
                         <tr
                           key={creator.id}
-                          className={`hover:bg-neutral-800 transition-colors cursor-pointer ${index !== filteredCreators.length - 1 ? "border-b border-neutral-800" : ""}`}
+                          className={`hover:bg-accent transition-colors cursor-pointer ${index !== filteredCreators.length - 1 ? "border-b border-border" : ""}`}
                           onClick={() => viewCreatorProfile(creator)}
                         >
                           <td className="px-6 py-4">
                             <div className="flex items-center">
                               <div className="flex-shrink-0 h-10 w-10">
                                 <img
-                                  className="h-10 w-10 rounded-full object-cover border border-neutral-700"
+                                  className="h-10 w-10 rounded-full object-cover border border-border"
                                   src={creator.profileImageUrl}
                                   alt={creator.name}
                                 />
                               </div>
                               <div className="ml-4">
                                 <div className="flex items-center">
-                                  <div className="font-medium text-white">
+                                  <div className="font-medium text-foreground">
                                     {creator.name}
                                   </div>
                                   {creator.verified && (
@@ -540,7 +540,7 @@ export default function CreatorMarketplace() {
                                     </svg>
                                   )}
                                 </div>
-                                <div className="text-sm text-neutral-400">
+                                <div className="text-sm text-muted-foreground">
                                   @{creator.handle}
                                 </div>
                               </div>
@@ -556,17 +556,17 @@ export default function CreatorMarketplace() {
                                   }}
                                 ></div>
                               </div>
-                              <span className="ml-2 text-sm font-medium text-white">
+                              <span className="ml-2 text-sm font-medium text-foreground">
                                 {creator.attentionScore}
                               </span>
                             </div>
                           </td>
                           <td className="px-6 py-4 hidden md:table-cell">
-                            <div className="text-sm text-white flex items-center">
+                            <div className="text-sm text-foreground flex items-center">
                               <BarChart2 className="h-4 w-4 text-blue-400 mr-1" />
                               {creator.engagementRate}%
                             </div>
-                            <div className="mt-1 flex items-center space-x-2 text-xs text-neutral-400">
+                            <div className="mt-1 flex items-center space-x-2 text-xs text-muted-foreground">
                               <div className="flex items-center">
                                 <Heart className="h-3 w-3 text-red-400 mr-1" />
                                 {formatNumber(creator.avgLikes)}
@@ -578,11 +578,11 @@ export default function CreatorMarketplace() {
                             </div>
                           </td>
                           <td className="px-6 py-4 hidden lg:table-cell">
-                            <div className="text-sm text-white flex items-center">
+                            <div className="text-sm text-foreground flex items-center">
                               <Users className="h-4 w-4 text-blue-400 mr-1" />
                               {formatNumber(creator.followers)}
                             </div>
-                            <div className="mt-1 text-xs text-neutral-400 flex items-center">
+                            <div className="mt-1 text-xs text-muted-foreground flex items-center">
                               <Clock className="h-3 w-3 mr-1" />
                               {creator.postFrequency} posts/week
                             </div>
@@ -604,11 +604,11 @@ export default function CreatorMarketplace() {
                             </div>
                           </td>
                           <td className="px-6 py-4">
-                            <div className="text-sm font-medium text-white flex items-center">
+                            <div className="text-sm font-medium text-foreground flex items-center">
                               <DollarSign className="h-4 w-4 text-blue-400 mr-1" />
                               {creator.tokenPrice.toFixed(2)}
                             </div>
-                            <div className="text-xs text-neutral-400 mt-1">
+                            <div className="text-xs text-muted-foreground mt-1">
                               MCap: ${formatNumber(creator.marketCap)}
                             </div>
                           </td>
@@ -653,23 +653,23 @@ export default function CreatorMarketplace() {
             open={!!selectedCreator}
             onOpenChange={() => setSelectedCreator(null)}
           >
-            <DialogContent className="sm:max-w-md rounded-xl border border-neutral-800 bg-black shadow-lg">
-              <DialogHeader className="relative pb-4 border-b border-neutral-800">
+            <DialogContent className="sm:max-w-md rounded-xl border border-border bg-background shadow-lg">
+              <DialogHeader className="relative pb-4 border-b border-border">
                 <button
                   onClick={() => setSelectedCreator(null)}
-                  className="absolute right-0 top-0 p-2 rounded-full hover:bg-neutral-800"
+                  className="absolute right-0 top-0 p-2 rounded-full hover:bg-accent"
                 >
-                  <X className="h-5 w-5 text-neutral-400" />
+                  <X className="h-5 w-5 text-muted-foreground" />
                 </button>
                 <div className="flex items-center">
                   <img
                     src={selectedCreator.profileImageUrl}
                     alt={selectedCreator.name}
-                    className="h-16 w-16 rounded-full object-cover border border-neutral-700"
+                    className="h-16 w-16 rounded-full object-cover border border-border"
                   />
                   <div className="ml-4">
                     <div className="flex items-center">
-                      <DialogTitle className="text-xl font-bold text-white">
+                      <DialogTitle className="text-xl font-bold text-foreground">
                         {selectedCreator.name}
                       </DialogTitle>
                       {selectedCreator.verified && (
@@ -686,14 +686,14 @@ export default function CreatorMarketplace() {
                         </svg>
                       )}
                     </div>
-                    <div className="text-neutral-400">
+                    <div className="text-muted-foreground">
                       @{selectedCreator.handle}
                     </div>
                     <div className="flex flex-wrap gap-1 mt-2">
                       {selectedCreator.categories.map((category) => (
                         <span
                           key={category}
-                          className="inline-block px-2 py-1 text-xs font-medium bg-neutral-800 text-blue-400 rounded-full"
+                          className="inline-block px-2 py-1 text-xs font-medium bg-muted text-blue-400 rounded-full"
                         >
                           {category}
                         </span>
@@ -705,21 +705,21 @@ export default function CreatorMarketplace() {
 
               <div className="py-4">
                 <div className="grid grid-cols-2 gap-4 mb-6">
-                  <div className="bg-neutral-900 rounded-lg p-4 border border-neutral-800">
-                    <div className="text-sm text-neutral-400 mb-1">
+                  <div className="bg-card rounded-lg p-4 border border-border">
+                    <div className="text-sm text-muted-foreground mb-1">
                       Token Price
                     </div>
-                    <div className="text-xl font-bold text-white flex items-center">
+                    <div className="text-xl font-bold text-foreground flex items-center">
                       <DollarSign className="h-5 w-5 text-blue-400 mr-1" />
                       {selectedCreator.tokenPrice.toFixed(2)}
                     </div>
-                    <div className="text-xs text-neutral-400 mt-1">
+                    <div className="text-xs text-muted-foreground mt-1">
                       Market Cap: ${formatNumber(selectedCreator.marketCap)}
                     </div>
                   </div>
 
-                  <div className="bg-neutral-900 rounded-lg p-4 border border-neutral-800">
-                    <div className="text-sm text-neutral-400 mb-1">
+                  <div className="bg-card rounded-lg p-4 border border-border">
+                    <div className="text-sm text-muted-foreground mb-1">
                       Growth Rate
                     </div>
                     <div
@@ -736,90 +736,90 @@ export default function CreatorMarketplace() {
                       )}
                       {Math.abs(selectedCreator.growthRate)}%
                     </div>
-                    <div className="text-xs text-neutral-400 mt-1">
+                    <div className="text-xs text-muted-foreground mt-1">
                       Last 30 days
                     </div>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                  <div className="bg-neutral-900 rounded-lg p-3 border border-neutral-800">
-                    <div className="text-xs text-neutral-400 mb-1">
+                  <div className="bg-card rounded-lg p-3 border border-border">
+                    <div className="text-xs text-muted-foreground mb-1">
                       Influence Score
                     </div>
-                    <div className="text-lg font-medium text-white">
+                    <div className="text-lg font-medium text-foreground">
                       {selectedCreator.attentionScore}
                     </div>
                   </div>
 
-                  <div className="bg-neutral-900 rounded-lg p-3 border border-neutral-800">
-                    <div className="text-xs text-neutral-400 mb-1">
+                  <div className="bg-card rounded-lg p-3 border border-border">
+                    <div className="text-xs text-muted-foreground mb-1">
                       Followers
                     </div>
-                    <div className="text-lg font-medium text-white flex items-center">
+                    <div className="text-lg font-medium text-foreground flex items-center">
                       <Users className="h-4 w-4 text-blue-400 mr-1" />
                       {formatNumber(selectedCreator.followers)}
                     </div>
                   </div>
 
-                  <div className="bg-neutral-900 rounded-lg p-3 border border-neutral-800">
-                    <div className="text-xs text-neutral-400 mb-1">
+                  <div className="bg-card rounded-lg p-3 border border-border">
+                    <div className="text-xs text-muted-foreground mb-1">
                       Engagement
                     </div>
-                    <div className="text-lg font-medium text-white">
+                    <div className="text-lg font-medium text-foreground">
                       {selectedCreator.engagementRate}%
                     </div>
                   </div>
 
-                  <div className="bg-neutral-900 rounded-lg p-3 border border-neutral-800">
-                    <div className="text-xs text-neutral-400 mb-1">
+                  <div className="bg-card rounded-lg p-3 border border-border">
+                    <div className="text-xs text-muted-foreground mb-1">
                       24h Volume
                     </div>
-                    <div className="text-lg font-medium text-white">
+                    <div className="text-lg font-medium text-foreground">
                       ${formatNumber(selectedCreator.volume24h)}
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-neutral-900 rounded-lg p-4 border border-neutral-800 mb-6">
-                  <h3 className="text-sm font-medium text-neutral-400 mb-2">
+                <div className="bg-card rounded-lg p-4 border border-border mb-6">
+                  <h3 className="text-sm font-medium text-muted-foreground mb-2">
                     Engagement Metrics
                   </h3>
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <div className="flex items-center text-neutral-300">
+                      <div className="flex items-center text-muted-foreground">
                         <Heart className="h-4 w-4 text-red-400 mr-1" />
                         Likes
                       </div>
-                      <div className="text-lg font-medium text-white mt-1">
+                      <div className="text-lg font-medium text-foreground mt-1">
                         {formatNumber(selectedCreator.avgLikes)}
                       </div>
                     </div>
 
                     <div>
-                      <div className="flex items-center text-neutral-300">
+                      <div className="flex items-center text-muted-foreground">
                         <Repeat className="h-4 w-4 text-green-400 mr-1" />
                         Retweets
                       </div>
-                      <div className="text-lg font-medium text-white mt-1">
+                      <div className="text-lg font-medium text-foreground mt-1">
                         {formatNumber(selectedCreator.avgRetweets)}
                       </div>
                     </div>
 
                     <div>
-                      <div className="flex items-center text-neutral-300">
+                      <div className="flex items-center text-muted-foreground">
                         <MessageCircle className="h-4 w-4 text-blue-400 mr-1" />
                         Replies
                       </div>
-                      <div className="text-lg font-medium text-white mt-1">
+                      <div className="text-lg font-medium text-foreground mt-1">
                         {formatNumber(selectedCreator.avgReplies)}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="relative my-2 overflow-hidden rounded-lg bg-neutral-800 p-4 border border-neutral-700">
-                  <div className="text-sm text-neutral-300">
+                <div className="relative my-2 overflow-hidden rounded-lg bg-muted p-4 border border-border">
+                  <div className="text-sm text-muted-foreground">
                     <Info className="h-4 w-4 inline-block mr-1 text-blue-400" />
                     When you invest in @{selectedCreator.handle}, you earn from
                     their growth in attention capital.
@@ -828,7 +828,7 @@ export default function CreatorMarketplace() {
               </div>
 
               <div className="flex justify-between">
-                <button className="inline-flex items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900">
+                <button className="inline-flex items-center justify-center rounded-full border border-border bg-background px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent">
                   View Analytics
                 </button>
                 <button className="inline-flex items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600">
@@ -842,8 +842,8 @@ export default function CreatorMarketplace() {
 
         {/* Market insights section */}
         <div className="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="bg-neutral-900 p-6 rounded-xl shadow border border-neutral-800">
-            <h3 className="text-lg font-bold mb-4 text-white flex items-center">
+          <div className="bg-card p-6 rounded-xl shadow border border-border">
+            <h3 className="text-lg font-bold mb-4 text-foreground flex items-center">
               <TrendingUp className="mr-2 h-5 w-5 text-blue-400" />
               Top Growing Categories
             </h3>
@@ -851,7 +851,7 @@ export default function CreatorMarketplace() {
               <li className="flex justify-between items-center">
                 <div className="flex items-center">
                   <div className="w-3 h-3 bg-blue-500 rounded-full mr-2"></div>
-                  <span className="text-neutral-200">Web3</span>
+                  <span className="text-foreground">Web3</span>
                 </div>
                 <span className="text-green-500 flex items-center">
                   <TrendingUp className="h-4 w-4 mr-1" />
@@ -861,7 +861,7 @@ export default function CreatorMarketplace() {
               <li className="flex justify-between items-center">
                 <div className="flex items-center">
                   <div className="w-3 h-3 bg-purple-500 rounded-full mr-2"></div>
-                  <span className="text-neutral-200">AI & ML</span>
+                  <span className="text-foreground">AI & ML</span>
                 </div>
                 <span className="text-green-500 flex items-center">
                   <TrendingUp className="h-4 w-4 mr-1" />
@@ -871,7 +871,7 @@ export default function CreatorMarketplace() {
               <li className="flex justify-between items-center">
                 <div className="flex items-center">
                   <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
-                  <span className="text-neutral-200">Sustainability</span>
+                  <span className="text-foreground">Sustainability</span>
                 </div>
                 <span className="text-green-500 flex items-center">
                   <TrendingUp className="h-4 w-4 mr-1" />
@@ -881,7 +881,7 @@ export default function CreatorMarketplace() {
               <li className="flex justify-between items-center">
                 <div className="flex items-center">
                   <div className="w-3 h-3 bg-yellow-500 rounded-full mr-2"></div>
-                  <span className="text-neutral-200">DeFi</span>
+                  <span className="text-foreground">DeFi</span>
                 </div>
                 <span className="text-green-500 flex items-center">
                   <TrendingUp className="h-4 w-4 mr-1" />
@@ -891,8 +891,8 @@ export default function CreatorMarketplace() {
             </ul>
           </div>
 
-          <div className="bg-neutral-900 p-6 rounded-xl shadow border border-neutral-800">
-            <h3 className="text-lg font-bold mb-4 text-white flex items-center">
+          <div className="bg-card p-6 rounded-xl shadow border border-border">
+            <h3 className="text-lg font-bold mb-4 text-foreground flex items-center">
               <Star className="mr-2 h-5 w-5 text-blue-400" />
               Trending Creators
             </h3>
@@ -909,11 +909,11 @@ export default function CreatorMarketplace() {
                       <img
                         src={creator.profileImageUrl}
                         alt={creator.name}
-                        className="w-8 h-8 rounded-full mr-2 object-cover border border-neutral-700"
+                        className="w-8 h-8 rounded-full mr-2 object-cover border border-border"
                       />
                       <div>
                         <div className="flex items-center">
-                          <span className="text-white">@{creator.handle}</span>
+                          <span className="text-foreground">@{creator.handle}</span>
                           {creator.verified && (
                             <svg
                               className="ml-1 h-3 w-3 text-blue-400"
@@ -928,7 +928,7 @@ export default function CreatorMarketplace() {
                             </svg>
                           )}
                         </div>
-                        <div className="text-xs text-neutral-400">
+                        <div className="text-xs text-muted-foreground">
                           ${creator.tokenPrice.toFixed(2)}
                         </div>
                       </div>
@@ -942,26 +942,26 @@ export default function CreatorMarketplace() {
             </ul>
           </div>
 
-          <div className="bg-neutral-900 p-6 rounded-xl shadow border border-neutral-800">
-            <h3 className="text-lg font-bold mb-4 text-white flex items-center">
+          <div className="bg-card p-6 rounded-xl shadow border border-border">
+            <h3 className="text-lg font-bold mb-4 text-foreground flex items-center">
               <BarChart2 className="mr-2 h-5 w-5 text-blue-400" />
               Market Activity
             </h3>
             <div className="space-y-4">
-              <div className="flex justify-between items-center p-3 bg-neutral-800 rounded-lg">
-                <span className="text-neutral-300">24h Volume</span>
-                <span className="font-medium text-white">$1.45M</span>
+              <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
+                <span className="text-muted-foreground">24h Volume</span>
+                <span className="font-medium text-foreground">$1.45M</span>
               </div>
-              <div className="flex justify-between items-center p-3 bg-neutral-800 rounded-lg">
-                <span className="text-neutral-300">Active Creators</span>
-                <span className="font-medium text-white">382</span>
+              <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
+                <span className="text-muted-foreground">Active Creators</span>
+                <span className="font-medium text-foreground">382</span>
               </div>
-              <div className="flex justify-between items-center p-3 bg-neutral-800 rounded-lg">
-                <span className="text-neutral-300">New Listings (24h)</span>
-                <span className="font-medium text-white">24</span>
+              <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
+                <span className="text-muted-foreground">New Listings (24h)</span>
+                <span className="font-medium text-foreground">24</span>
               </div>
-              <div className="flex justify-between items-center p-3 bg-neutral-800 rounded-lg">
-                <span className="text-neutral-300">Avg. Token Performance</span>
+              <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
+                <span className="text-muted-foreground">Avg. Token Performance</span>
                 <span className="text-green-500 flex items-center">
                   <TrendingUp className="h-4 w-4 mr-1" />
                   4.2%

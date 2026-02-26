@@ -112,15 +112,15 @@ const TwitterValidationPage = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-black p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="w-full max-w-md space-y-6">
         {/* Header */}
         <div className="text-center">
           <Twitter className="mx-auto h-12 w-12 text-blue-400" />
-          <h1 className="mt-4 text-2xl font-bold text-white">
+          <h1 className="mt-4 text-2xl font-bold text-foreground">
             Twitter ID Verification
           </h1>
-          <p className="mt-2 text-neutral-400">
+          <p className="mt-2 text-muted-foreground">
             Verify your Twitter ID on the Solana blockchain
           </p>
         </div>
@@ -131,9 +131,9 @@ const TwitterValidationPage = () => {
             <WalletMultiButton className="rounded-full bg-blue-500 px-6 py-2.5 text-sm font-medium text-white hover:bg-blue-600 transition-all" />
           </div>
         ) : (
-          <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-4">
+          <div className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-white">Connected Wallet</span>
+              <span className="text-sm text-foreground">Connected Wallet</span>
               {isWalletValid ? (
                 <span className="inline-flex items-center rounded-full bg-green-900/30 px-2.5 py-0.5 text-xs font-medium text-green-400">
                   <CheckCircle className="mr-1 h-3 w-3" />
@@ -146,14 +146,14 @@ const TwitterValidationPage = () => {
                 </span>
               )}
             </div>
-            <div className="mt-2 overflow-hidden text-ellipsis text-xs text-neutral-400">
+            <div className="mt-2 overflow-hidden text-ellipsis text-xs text-muted-foreground">
               {publicKey?.toString()}
             </div>
 
             <div className="mt-3 flex justify-end">
               <button
                 onClick={handleChangeWallet}
-                className="inline-flex items-center rounded-md bg-neutral-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-700 transition-all"
+                className="inline-flex items-center rounded-md bg-muted px-3 py-1.5 text-xs font-medium text-foreground hover:bg-neutral-700 transition-all"
               >
                 <Wallet className="mr-1.5 h-3 w-3" />
                 Change Wallet
@@ -167,7 +167,7 @@ const TwitterValidationPage = () => {
           <div className="space-y-2">
             <label
               htmlFor="twitterId"
-              className="block text-sm font-medium text-neutral-300"
+              className="block text-sm font-medium text-muted-foreground"
             >
               Twitter ID
             </label>
@@ -181,7 +181,7 @@ const TwitterValidationPage = () => {
                 value={twitterId}
                 onChange={(e) => setTwitterId(e.target.value)}
                 placeholder="Enter your Twitter ID"
-                className="block w-full rounded-xl border border-neutral-800 bg-black px-10 py-2.5 text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="block w-full rounded-xl border border-border bg-background px-10 py-2.5 text-foreground placeholder-neutral-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 disabled={isValidating}
               />
             </div>
@@ -206,10 +206,10 @@ const TwitterValidationPage = () => {
           <button
             type="submit"
             className={cn(
-              "inline-flex w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-black",
+              "inline-flex w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-background",
               isWalletValid
                 ? "bg-blue-500 text-white hover:bg-blue-600 focus:ring-blue-500"
-                : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700 focus:ring-neutral-500"
+                : "bg-muted text-muted-foreground hover:bg-neutral-700 focus:ring-neutral-500"
             )}
             disabled={isValidating || !connected || !isWalletValid}
           >
@@ -225,8 +225,8 @@ const TwitterValidationPage = () => {
         </form>
 
         {/* Info Container */}
-        <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-4">
-          <div className="text-sm text-neutral-400">
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="text-sm text-muted-foreground">
             <p>
               This verification will create an on-chain record linking your
               Twitter ID to your Solana wallet. Only authorized wallets starting

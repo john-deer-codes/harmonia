@@ -60,7 +60,7 @@ const AnalyticsDataSection: React.FC<AnalyticsDataSectionProps> = ({
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
         <div
-          className={theme === "dark" ? "text-neutral-400" : "text-gray-500"}
+          className={theme === "dark" ? "text-muted-foreground" : "text-gray-500"}
         >
           <p className="text-lg font-medium mb-2">No analytics data yet</p>
           <p className="text-base">
@@ -74,7 +74,7 @@ const AnalyticsDataSection: React.FC<AnalyticsDataSectionProps> = ({
     <div
       className={
         theme === "dark"
-          ? "max-w-7xl mx-auto px-2 sm:px-3 lg:px-4 py-4 text-neutral-300"
+          ? "max-w-7xl mx-auto px-2 sm:px-3 lg:px-4 py-4 text-muted-foreground"
           : "max-w-7xl mx-auto px-2 sm:px-3 lg:px-4 py-4"
       }
     >
@@ -82,13 +82,13 @@ const AnalyticsDataSection: React.FC<AnalyticsDataSectionProps> = ({
         <h1
           className={
             theme === "dark"
-              ? "text-2xl font-bold text-white"
+              ? "text-2xl font-bold text-foreground"
               : "text-2xl font-bold text-gray-900"
           }
         >
           Analytics Dashboard
         </h1>
-        <p className={theme === "dark" ? "text-neutral-400" : "text-gray-600"}>
+        <p className={theme === "dark" ? "text-muted-foreground" : "text-gray-600"}>
           Monitor your social media performance
         </p>
       </div>

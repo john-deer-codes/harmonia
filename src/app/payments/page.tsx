@@ -215,7 +215,7 @@ export default function PaymentsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="container mx-auto py-8 px-4">
         <h1 className="text-3xl font-bold mb-8 text-blue-100">
           Payments & Transactions
@@ -223,12 +223,12 @@ export default function PaymentsPage() {
 
         {/* Summary cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <Card className="bg-neutral-900 border border-neutral-800 shadow-lg hover:border-blue-500/20 transition-all duration-300">
+          <Card className="bg-card border border-border shadow-lg hover:border-blue-500/20 transition-all duration-300">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-neutral-400">Available Balance</p>
-                  <p className="text-2xl font-bold text-white">
+                  <p className="text-sm text-muted-foreground">Available Balance</p>
+                  <p className="text-2xl font-bold text-foreground">
                     ${earningsSummary.available}
                   </p>
                 </div>
@@ -245,12 +245,12 @@ export default function PaymentsPage() {
             </CardContent>
           </Card>
 
-          <Card className="bg-neutral-900 border border-neutral-800 shadow-lg hover:border-amber-500/20 transition-all">
+          <Card className="bg-card border border-border shadow-lg hover:border-amber-500/20 transition-all">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-neutral-400">Pending Earnings</p>
-                  <p className="text-2xl font-bold text-white">
+                  <p className="text-sm text-muted-foreground">Pending Earnings</p>
+                  <p className="text-2xl font-bold text-foreground">
                     ${earningsSummary.pending}
                   </p>
                 </div>
@@ -258,18 +258,18 @@ export default function PaymentsPage() {
                   <Clock className="h-5 w-5 text-amber-400" />
                 </div>
               </div>
-              <div className="mt-4 text-xs text-neutral-400">
+              <div className="mt-4 text-xs text-muted-foreground">
                 Expected release in 3-5 days
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-neutral-900 border border-neutral-800 shadow-lg hover:border-emerald-500/20 transition-all">
+          <Card className="bg-card border border-border shadow-lg hover:border-emerald-500/20 transition-all">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-neutral-400">Total Earnings</p>
-                  <p className="text-2xl font-bold text-white">
+                  <p className="text-sm text-muted-foreground">Total Earnings</p>
+                  <p className="text-2xl font-bold text-foreground">
                     ${earningsSummary.total}
                   </p>
                 </div>
@@ -277,18 +277,18 @@ export default function PaymentsPage() {
                   <TrendingUp className="h-5 w-5 text-emerald-400" />
                 </div>
               </div>
-              <div className="mt-4 text-xs text-neutral-400">
+              <div className="mt-4 text-xs text-muted-foreground">
                 <span className="text-emerald-400">↑ 15%</span> from last month
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-neutral-900 border border-neutral-800 shadow-lg hover:border-purple-500/20 transition-all">
+          <Card className="bg-card border border-border shadow-lg hover:border-purple-500/20 transition-all">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-neutral-400">Withdrawable Now</p>
-                  <p className="text-2xl font-bold text-white">
+                  <p className="text-sm text-muted-foreground">Withdrawable Now</p>
+                  <p className="text-2xl font-bold text-foreground">
                     ${earningsSummary.withdrawable}
                   </p>
                 </div>
@@ -296,7 +296,7 @@ export default function PaymentsPage() {
                   <CircleDollarSign className="h-5 w-5 text-purple-400" />
                 </div>
               </div>
-              <div className="mt-4 text-xs text-neutral-400">
+              <div className="mt-4 text-xs text-muted-foreground">
                 No withdrawal fee
               </div>
             </CardContent>
@@ -305,7 +305,7 @@ export default function PaymentsPage() {
 
         {/* Main content tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="bg-neutral-900 border border-neutral-800 p-1 rounded-full mb-2">
+          <TabsList className="bg-card border border-border p-1 rounded-full mb-2">
             <TabsTrigger
               value="transactions"
               className="rounded-full data-[state=active]:bg-blue-500 data-[state=active]:text-white"
@@ -322,8 +322,8 @@ export default function PaymentsPage() {
 
           {/* Transactions tab */}
           <TabsContent value="transactions" className="mt-6">
-            <Card className="bg-neutral-900 border border-neutral-800 shadow-lg rounded-xl overflow-hidden">
-              <CardHeader className="border-b border-neutral-800">
+            <Card className="bg-card border border-border shadow-lg rounded-xl overflow-hidden">
+              <CardHeader className="border-b border-border">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <CardTitle className="text-blue-100">
                     Transaction History
@@ -335,13 +335,13 @@ export default function PaymentsPage() {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="bg-transparent border-neutral-700 text-neutral-300 hover:text-white hover:border-blue-500 rounded-full"
+                            className="bg-transparent border-border text-muted-foreground hover:text-foreground hover:border-blue-500 rounded-full"
                           >
                             <Download className="h-4 w-4 mr-2" />
                             Export CSV
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent className="bg-neutral-800 text-white border-neutral-700">
+                        <TooltipContent className="bg-muted text-foreground border-border">
                           Download transaction history
                         </TooltipContent>
                       </Tooltip>
@@ -356,7 +356,7 @@ export default function PaymentsPage() {
                     <Search className="absolute left-3 top-3 h-4 w-4 text-neutral-500" />
                     <Input
                       placeholder="Search transactions..."
-                      className="pl-10 bg-neutral-800 border-neutral-700 focus:border-blue-500 rounded-full text-neutral-300"
+                      className="pl-10 bg-muted border-border focus:border-blue-500 rounded-full text-muted-foreground"
                       value={searchQuery}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                         setSearchQuery(e.target.value)
@@ -369,11 +369,11 @@ export default function PaymentsPage() {
                       value={transactionType}
                       onValueChange={setTransactionType}
                     >
-                      <SelectTrigger className="w-[160px] bg-neutral-800 border-neutral-700 focus:border-blue-500 rounded-full text-neutral-300">
+                      <SelectTrigger className="w-[160px] bg-muted border-border focus:border-blue-500 rounded-full text-muted-foreground">
                         <Filter className="h-4 w-4 mr-2 text-neutral-500" />
                         <SelectValue placeholder="Type" />
                       </SelectTrigger>
-                      <SelectContent className="bg-neutral-800 border-neutral-700 text-white">
+                      <SelectContent className="bg-muted border-border text-foreground">
                         <SelectItem value="all">All Types</SelectItem>
                         <SelectItem value="payment">Payments</SelectItem>
                         <SelectItem value="refund">Refunds</SelectItem>
@@ -382,11 +382,11 @@ export default function PaymentsPage() {
                     </Select>
 
                     <Select value={dateRange} onValueChange={setDateRange}>
-                      <SelectTrigger className="w-[160px] bg-neutral-800 border-neutral-700 focus:border-blue-500 rounded-full text-neutral-300">
+                      <SelectTrigger className="w-[160px] bg-muted border-border focus:border-blue-500 rounded-full text-muted-foreground">
                         <CalendarRange className="h-4 w-4 mr-2 text-neutral-500" />
                         <SelectValue placeholder="Time Frame" />
                       </SelectTrigger>
-                      <SelectContent className="bg-neutral-800 border-neutral-700 text-white">
+                      <SelectContent className="bg-muted border-border text-foreground">
                         <SelectItem value="all">All Time</SelectItem>
                         <SelectItem value="week">Last 7 Days</SelectItem>
                         <SelectItem value="month">Last 30 Days</SelectItem>
@@ -396,7 +396,7 @@ export default function PaymentsPage() {
                     <Button
                       variant="outline"
                       size="icon"
-                      className="bg-neutral-800 border-neutral-700 focus:border-blue-500 hover:bg-neutral-700 rounded-full text-neutral-300"
+                      className="bg-muted border-border focus:border-blue-500 hover:bg-neutral-700 rounded-full text-muted-foreground"
                       onClick={() =>
                         setSortDirection(
                           sortDirection === "desc" ? "asc" : "desc"
@@ -413,36 +413,36 @@ export default function PaymentsPage() {
                 </div>
 
                 {/* Transaction table */}
-                <div className="rounded-xl border border-neutral-800 overflow-hidden">
+                <div className="rounded-xl border border-border overflow-hidden">
                   <Table>
-                    <TableHeader className="bg-neutral-800/50">
-                      <TableRow className="border-b-neutral-800 hover:bg-neutral-800/50">
-                        <TableHead className="text-neutral-400">Date</TableHead>
-                        <TableHead className="text-neutral-400">
+                    <TableHeader className="bg-muted/50">
+                      <TableRow className="border-b-border hover:bg-accent/50">
+                        <TableHead className="text-muted-foreground">Date</TableHead>
+                        <TableHead className="text-muted-foreground">
                           Description
                         </TableHead>
-                        <TableHead className="text-neutral-400">Type</TableHead>
-                        <TableHead className="text-neutral-400 text-right">
+                        <TableHead className="text-muted-foreground">Type</TableHead>
+                        <TableHead className="text-muted-foreground text-right">
                           Amount
                         </TableHead>
-                        <TableHead className="text-neutral-400">
+                        <TableHead className="text-muted-foreground">
                           Status
                         </TableHead>
-                        <TableHead className="text-neutral-400 text-right"></TableHead>
+                        <TableHead className="text-muted-foreground text-right"></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {filteredTransactions.length === 0 ? (
-                        <TableRow className="hover:bg-neutral-800/20 border-b border-neutral-800">
+                        <TableRow className="hover:bg-accent/20 border-b border-border">
                           <TableCell colSpan={6} className="text-center py-12">
                             <div className="flex flex-col items-center justify-center">
-                              <div className="bg-neutral-800 p-3 rounded-full mb-4">
+                              <div className="bg-muted p-3 rounded-full mb-4">
                                 <SearchIcon className="h-6 w-6 text-neutral-500" />
                               </div>
-                              <p className="text-white font-medium">
+                              <p className="text-foreground font-medium">
                                 No transactions found
                               </p>
-                              <p className="text-sm text-neutral-400 mt-1">
+                              <p className="text-sm text-muted-foreground mt-1">
                                 Try adjusting your search criteria
                               </p>
                             </div>
@@ -452,18 +452,18 @@ export default function PaymentsPage() {
                         filteredTransactions.map((tx) => (
                           <TableRow
                             key={tx.id}
-                            className="hover:bg-neutral-800/20 border-b border-neutral-800 cursor-pointer"
+                            className="hover:bg-accent/20 border-b border-border cursor-pointer"
                             onClick={() => openTxDetails(tx)}
                           >
-                            <TableCell className="py-4 text-neutral-300">
+                            <TableCell className="py-4 text-muted-foreground">
                               {new Date(tx.date).toLocaleDateString()}
                             </TableCell>
                             <TableCell className="py-4">
-                              <div className="font-medium text-white">
+                              <div className="font-medium text-foreground">
                                 {tx.description}
                               </div>
                               {tx.campaignName && (
-                                <div className="text-sm text-neutral-400">
+                                <div className="text-sm text-muted-foreground">
                                   Campaign: {tx.campaignName}
                                 </div>
                               )}
@@ -521,7 +521,7 @@ export default function PaymentsPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="rounded-full text-neutral-400 hover:text-white hover:bg-neutral-800"
+                                  className="rounded-full text-muted-foreground hover:text-foreground hover:bg-accent"
                                   onClick={(
                                     e: React.MouseEvent<HTMLButtonElement>
                                   ) => {
@@ -534,7 +534,7 @@ export default function PaymentsPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="rounded-full text-neutral-400 hover:text-white hover:bg-neutral-800"
+                                  className="rounded-full text-muted-foreground hover:text-foreground hover:bg-accent"
                                   onClick={(
                                     e: React.MouseEvent<HTMLButtonElement>
                                   ) => {
@@ -562,7 +562,7 @@ export default function PaymentsPage() {
                       <h4 className="font-medium text-blue-100 mb-1">
                         About Transactions
                       </h4>
-                      <p className="text-sm text-neutral-300">
+                      <p className="text-sm text-muted-foreground">
                         All transactions are recorded on the Solana blockchain
                         for transparency and security. Payments are processed
                         automatically when content is approved or performance
@@ -580,8 +580,8 @@ export default function PaymentsPage() {
 
           {/* Earnings tab */}
           <TabsContent value="earnings" className="mt-6">
-            <Card className="bg-neutral-900 border border-neutral-800 shadow-lg rounded-xl overflow-hidden">
-              <CardHeader className="border-b border-neutral-800">
+            <Card className="bg-card border border-border shadow-lg rounded-xl overflow-hidden">
+              <CardHeader className="border-b border-border">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <CardTitle className="text-blue-100">
                     Earnings Summary
@@ -590,7 +590,7 @@ export default function PaymentsPage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="bg-transparent border-neutral-700 text-neutral-300 hover:text-white hover:border-blue-500 rounded-full"
+                      className="bg-transparent border-border text-muted-foreground hover:text-foreground hover:border-blue-500 rounded-full"
                     >
                       <Download className="h-4 w-4 mr-2" />
                       Export Report
@@ -600,10 +600,10 @@ export default function PaymentsPage() {
               </CardHeader>
               <CardContent className="p-4">
                 {/* Earnings overview - this would be a chart in a real app */}
-                <div className="border border-neutral-800 rounded-xl p-4 h-72 bg-neutral-900/50 flex items-center justify-center mb-6">
+                <div className="border border-border rounded-xl p-4 h-72 bg-card/50 flex items-center justify-center mb-6">
                   <div className="text-center">
                     <TrendingUp className="h-10 w-10 text-blue-400 mx-auto mb-4" />
-                    <p className="text-neutral-300 max-w-sm">
+                    <p className="text-muted-foreground max-w-sm">
                       Your earnings visualization would be displayed here
                     </p>
                   </div>
@@ -613,39 +613,39 @@ export default function PaymentsPage() {
                 <h3 className="font-medium text-lg text-blue-100 mb-4">
                   Earnings by Campaign
                 </h3>
-                <div className="rounded-xl border border-neutral-800 overflow-hidden">
+                <div className="rounded-xl border border-border overflow-hidden">
                   <Table>
-                    <TableHeader className="bg-neutral-800/50">
-                      <TableRow className="border-b-neutral-800 hover:bg-neutral-800/50">
-                        <TableHead className="text-neutral-400">
+                    <TableHeader className="bg-muted/50">
+                      <TableRow className="border-b-border hover:bg-accent/50">
+                        <TableHead className="text-muted-foreground">
                           Campaign
                         </TableHead>
-                        <TableHead className="text-neutral-400 text-right">
+                        <TableHead className="text-muted-foreground text-right">
                           Base Payments
                         </TableHead>
-                        <TableHead className="text-neutral-400 text-right">
+                        <TableHead className="text-muted-foreground text-right">
                           Performance Bonuses
                         </TableHead>
-                        <TableHead className="text-neutral-400 text-right">
+                        <TableHead className="text-muted-foreground text-right">
                           Total
                         </TableHead>
-                        <TableHead className="text-neutral-400 text-right"></TableHead>
+                        <TableHead className="text-muted-foreground text-right"></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      <TableRow className="hover:bg-neutral-800/20 border-b border-neutral-800">
+                      <TableRow className="hover:bg-accent/20 border-b border-border">
                         <TableCell className="py-4">
-                          <div className="font-medium text-white">
+                          <div className="font-medium text-foreground">
                             Summer Product Launch
                           </div>
-                          <div className="text-sm text-neutral-400">
+                          <div className="text-sm text-muted-foreground">
                             Fashion Brand
                           </div>
                         </TableCell>
-                        <TableCell className="text-right py-4 text-neutral-300">
+                        <TableCell className="text-right py-4 text-muted-foreground">
                           $200
                         </TableCell>
-                        <TableCell className="text-right py-4 text-neutral-300">
+                        <TableCell className="text-right py-4 text-muted-foreground">
                           $100
                         </TableCell>
                         <TableCell className="text-right py-4 font-medium text-emerald-400">
@@ -655,26 +655,26 @@ export default function PaymentsPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="rounded-full text-neutral-400 hover:text-white hover:bg-neutral-800"
+                            className="rounded-full text-muted-foreground hover:text-foreground hover:bg-accent"
                             onClick={() => {}}
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </TableCell>
                       </TableRow>
-                      <TableRow className="hover:bg-neutral-800/20 border-b border-neutral-800">
+                      <TableRow className="hover:bg-accent/20 border-b border-border">
                         <TableCell className="py-4">
-                          <div className="font-medium text-white">
+                          <div className="font-medium text-foreground">
                             Crypto Education Series
                           </div>
-                          <div className="text-sm text-neutral-400">
+                          <div className="text-sm text-muted-foreground">
                             BlockChain Inc
                           </div>
                         </TableCell>
-                        <TableCell className="text-right py-4 text-neutral-300">
+                        <TableCell className="text-right py-4 text-muted-foreground">
                           $500
                         </TableCell>
-                        <TableCell className="text-right py-4 text-neutral-300">
+                        <TableCell className="text-right py-4 text-muted-foreground">
                           $0
                         </TableCell>
                         <TableCell className="text-right py-4 font-medium text-emerald-400">
@@ -684,36 +684,36 @@ export default function PaymentsPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="rounded-full text-neutral-400 hover:text-white hover:bg-neutral-800"
+                            className="rounded-full text-muted-foreground hover:text-foreground hover:bg-accent"
                             onClick={() => {}}
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </TableCell>
                       </TableRow>
-                      <TableRow className="hover:bg-neutral-800/20 border-b border-neutral-800">
+                      <TableRow className="hover:bg-accent/20 border-b border-border">
                         <TableCell className="py-4">
-                          <div className="font-medium text-white">
+                          <div className="font-medium text-foreground">
                             Fitness Challenge
                           </div>
-                          <div className="text-sm text-neutral-400">
+                          <div className="text-sm text-muted-foreground">
                             FitLife
                           </div>
                         </TableCell>
-                        <TableCell className="text-right py-4 text-neutral-300">
+                        <TableCell className="text-right py-4 text-muted-foreground">
                           $0
                         </TableCell>
-                        <TableCell className="text-right py-4 text-neutral-300">
+                        <TableCell className="text-right py-4 text-muted-foreground">
                           $0
                         </TableCell>
-                        <TableCell className="text-right py-4 font-medium text-neutral-300">
+                        <TableCell className="text-right py-4 font-medium text-muted-foreground">
                           $0
                         </TableCell>
                         <TableCell className="text-right py-4">
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="rounded-full text-neutral-400 hover:text-white hover:bg-neutral-800"
+                            className="rounded-full text-muted-foreground hover:text-foreground hover:bg-accent"
                             onClick={() => {}}
                           >
                             <MoreHorizontal className="h-4 w-4" />
@@ -725,14 +725,14 @@ export default function PaymentsPage() {
                 </div>
 
                 {/* Tax information */}
-                <div className="mt-6 p-4 rounded-xl bg-neutral-800/50 border border-neutral-700">
+                <div className="mt-6 p-4 rounded-xl bg-muted/50 border border-border">
                   <div className="flex items-start">
                     <AlertCircle className="h-5 w-5 mr-3 mt-0.5 text-amber-400 flex-shrink-0" />
                     <div>
-                      <h4 className="font-medium text-white mb-1">
+                      <h4 className="font-medium text-foreground mb-1">
                         Tax Information
                       </h4>
-                      <p className="text-sm text-neutral-300 mb-3">
+                      <p className="text-sm text-muted-foreground mb-3">
                         All earnings are subject to applicable taxes. You can
                         download your annual earnings report for tax purposes.
                         Please consult with a tax professional regarding your
@@ -741,7 +741,7 @@ export default function PaymentsPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="bg-transparent border-neutral-700 text-neutral-300 hover:text-white hover:border-blue-500 rounded-full"
+                        className="bg-transparent border-border text-muted-foreground hover:text-foreground hover:border-blue-500 rounded-full"
                       >
                         <Download className="h-4 w-4 mr-2" />
                         Download Tax Report
@@ -757,13 +757,13 @@ export default function PaymentsPage() {
 
       {/* Withdraw Dialog */}
       <Dialog open={withdrawDialogOpen} onOpenChange={setWithdrawDialogOpen}>
-        <DialogContent className="sm:max-w-md rounded-xl border border-neutral-800 bg-black shadow-lg">
+        <DialogContent className="sm:max-w-md rounded-xl border border-border bg-background shadow-lg">
           <DialogHeader className="space-y-3">
-            <DialogTitle className="flex items-center text-xl font-semibold text-white">
+            <DialogTitle className="flex items-center text-xl font-semibold text-foreground">
               <Wallet className="mr-2 h-5 w-5 text-blue-400" />
               Withdraw Funds
             </DialogTitle>
-            <DialogDescription className="text-neutral-400">
+            <DialogDescription className="text-muted-foreground">
               You're about to withdraw ${earningsSummary.withdrawable} to your
               connected wallet. This transaction will be processed on the Solana
               blockchain.
@@ -771,23 +771,23 @@ export default function PaymentsPage() {
           </DialogHeader>
 
           {/* Information container */}
-          <div className="relative my-2 overflow-hidden rounded-lg bg-neutral-900 p-4 border border-neutral-800">
-            <div className="text-sm text-neutral-300">
+          <div className="relative my-2 overflow-hidden rounded-lg bg-card p-4 border border-border">
+            <div className="text-sm text-muted-foreground">
               <div className="flex justify-between mb-2">
                 <span>Amount:</span>
-                <span className="font-medium text-white">
+                <span className="font-medium text-foreground">
                   ${earningsSummary.withdrawable}
                 </span>
               </div>
               <div className="flex justify-between mb-2">
                 <span>Network Fee:</span>
-                <span className="font-medium text-white">$0.00</span>
+                <span className="font-medium text-foreground">$0.00</span>
               </div>
               <div className="flex justify-between mb-2">
                 <span>Platform Fee:</span>
-                <span className="font-medium text-white">$0.00</span>
+                <span className="font-medium text-foreground">$0.00</span>
               </div>
-              <div className="h-px bg-neutral-800 my-2"></div>
+              <div className="h-px bg-muted my-2"></div>
               <div className="flex justify-between">
                 <span>Total to Receive:</span>
                 <span className="font-medium text-emerald-400">
@@ -799,7 +799,7 @@ export default function PaymentsPage() {
 
           <div className="flex items-start">
             <Info className="h-4 w-4 mr-2 mt-0.5 text-blue-400 flex-shrink-0" />
-            <div className="text-xs text-neutral-400">
+            <div className="text-xs text-muted-foreground">
               Withdrawals are typically processed within 24 hours. You'll
               receive a notification once the transaction is complete.
             </div>
@@ -808,14 +808,14 @@ export default function PaymentsPage() {
           <DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
               onClick={() => setWithdrawDialogOpen(false)}
-              className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 sm:w-auto"
+              className="inline-flex w-full items-center justify-center rounded-full border border-border bg-background px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 sm:w-auto"
               disabled={isWithdrawing}
             >
               Cancel
             </button>
             <button
               onClick={handleWithdrawFunds}
-              className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70 sm:w-auto"
+              className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-70 sm:w-auto"
               disabled={isWithdrawing}
             >
               {isWithdrawing ? (
@@ -837,33 +837,33 @@ export default function PaymentsPage() {
           open={txDetailsDialogOpen}
           onOpenChange={setTxDetailsDialogOpen}
         >
-          <DialogContent className="sm:max-w-md rounded-xl border border-neutral-800 bg-black shadow-lg">
+          <DialogContent className="sm:max-w-md rounded-xl border border-border bg-background shadow-lg">
             <DialogHeader className="space-y-3">
-              <DialogTitle className="flex items-center text-xl font-semibold text-white">
+              <DialogTitle className="flex items-center text-xl font-semibold text-foreground">
                 Transaction Details
               </DialogTitle>
-              <DialogDescription className="text-neutral-400">
+              <DialogDescription className="text-muted-foreground">
                 Details for transaction ID: {selectedTx.id}
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <div className="text-sm text-neutral-400">Description</div>
-                <div className="font-medium text-white">
+                <div className="text-sm text-muted-foreground">Description</div>
+                <div className="font-medium text-foreground">
                   {selectedTx.description}
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <div className="text-sm text-neutral-400">Date</div>
-                  <div className="font-medium text-white">
+                  <div className="text-sm text-muted-foreground">Date</div>
+                  <div className="font-medium text-foreground">
                     {new Date(selectedTx.date).toLocaleDateString()}
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <div className="text-sm text-neutral-400">Amount</div>
+                  <div className="text-sm text-muted-foreground">Amount</div>
                   <div
                     className={`font-medium ${selectedTx.amount < 0 ? "text-red-400" : "text-emerald-400"}`}
                   >
@@ -875,7 +875,7 @@ export default function PaymentsPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <div className="text-sm text-neutral-400">Type</div>
+                  <div className="text-sm text-muted-foreground">Type</div>
                   <Badge
                     variant="outline"
                     className={cn(
@@ -895,7 +895,7 @@ export default function PaymentsPage() {
                   </Badge>
                 </div>
                 <div className="space-y-2">
-                  <div className="text-sm text-neutral-400">Status</div>
+                  <div className="text-sm text-muted-foreground">Status</div>
                   <Badge
                     variant="outline"
                     className={cn(
@@ -918,15 +918,15 @@ export default function PaymentsPage() {
 
               {/* Transaction Hash */}
               <div className="space-y-2">
-                <div className="text-sm text-neutral-400">Transaction Hash</div>
+                <div className="text-sm text-muted-foreground">Transaction Hash</div>
                 <div className="flex items-center">
-                  <div className="font-mono text-xs text-neutral-300 truncate bg-neutral-900 p-3 rounded-lg border border-neutral-800 mr-2 flex-1">
+                  <div className="font-mono text-xs text-muted-foreground truncate bg-card p-3 rounded-lg border border-border mr-2 flex-1">
                     {selectedTx.txHash}
                   </div>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="rounded-full h-8 w-8 text-neutral-400 hover:text-white hover:bg-neutral-800"
+                    className="rounded-full h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-accent"
                     onClick={() => handleCopyTxHash(selectedTx.txHash)}
                   >
                     <Copy className="h-4 w-4" />
@@ -936,8 +936,8 @@ export default function PaymentsPage() {
 
               {selectedTx.campaignName && (
                 <div className="space-y-2">
-                  <div className="text-sm text-neutral-400">Campaign</div>
-                  <div className="font-medium text-white">
+                  <div className="text-sm text-muted-foreground">Campaign</div>
+                  <div className="font-medium text-foreground">
                     {selectedTx.campaignName}
                   </div>
                 </div>
@@ -948,13 +948,13 @@ export default function PaymentsPage() {
               <Button
                 variant="outline"
                 onClick={() => setTxDetailsDialogOpen(false)}
-                className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black sm:w-auto"
+                className="inline-flex w-full items-center justify-center rounded-full border border-border bg-background px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background sm:w-auto"
               >
                 Close
               </Button>
               <Button
                 onClick={() => handleViewOnExplorer(selectedTx.txHash)}
-                className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black sm:w-auto"
+                className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background sm:w-auto"
               >
                 <ExternalLink className="mr-2 h-4 w-4" />
                 View on Explorer

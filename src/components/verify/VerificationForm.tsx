@@ -133,7 +133,7 @@ const VerificationForm = ({ className }: VerificationFormProps = {}) => {
 
             <Button
               type="submit"
-              className="w-full rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-foreground transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-70"
+              className="w-full rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-70"
               disabled={status === "loading" || !url || !isValidUrl}
             >
               {status === "loading" ? (

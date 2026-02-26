@@ -34,13 +34,13 @@ const AnalyticsOverviewComp: React.FC<AnalyticsOverviewProps> = ({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
       <div
-        className={`p-6 rounded-lg border ${theme === "dark" ? "border-neutral-800" : "border-gray-200"}`}
+        className={`p-6 rounded-lg border ${theme === "dark" ? "border-border" : "border-gray-200"}`}
       >
         <div className="flex items-center justify-between mb-2">
           <h3
             className={
               theme === "dark"
-                ? "text-sm font-medium text-neutral-400"
+                ? "text-sm font-medium text-muted-foreground"
                 : "text-sm font-medium text-gray-600"
             }
           >
@@ -65,7 +65,7 @@ const AnalyticsOverviewComp: React.FC<AnalyticsOverviewProps> = ({
         <div
           className={
             theme === "dark"
-              ? "text-2xl font-bold text-white"
+              ? "text-2xl font-bold text-foreground"
               : "text-2xl font-bold text-gray-900"
           }
         >
@@ -77,13 +77,13 @@ const AnalyticsOverviewComp: React.FC<AnalyticsOverviewProps> = ({
       </div>
 
       <div
-        className={`p-6 rounded-lg border ${theme === "dark" ? "border-neutral-800" : "border-gray-200"}`}
+        className={`p-6 rounded-lg border ${theme === "dark" ? "border-border" : "border-gray-200"}`}
       >
         <div className="flex items-center justify-between mb-2">
           <h3
             className={
               theme === "dark"
-                ? "text-sm font-medium text-neutral-400"
+                ? "text-sm font-medium text-muted-foreground"
                 : "text-sm font-medium text-gray-600"
             }
           >
@@ -108,7 +108,7 @@ const AnalyticsOverviewComp: React.FC<AnalyticsOverviewProps> = ({
         <div
           className={
             theme === "dark"
-              ? "text-2xl font-bold text-white"
+              ? "text-2xl font-bold text-foreground"
               : "text-2xl font-bold text-gray-900"
           }
         >
@@ -120,13 +120,13 @@ const AnalyticsOverviewComp: React.FC<AnalyticsOverviewProps> = ({
       </div>
 
       <div
-        className={`p-6 rounded-lg border ${theme === "dark" ? "border-neutral-800" : "border-gray-200"}`}
+        className={`p-6 rounded-lg border ${theme === "dark" ? "border-border" : "border-gray-200"}`}
       >
         <div className="flex items-center justify-between mb-2">
           <h3
             className={
               theme === "dark"
-                ? "text-sm font-medium text-neutral-400"
+                ? "text-sm font-medium text-muted-foreground"
                 : "text-sm font-medium text-gray-600"
             }
           >
@@ -151,7 +151,7 @@ const AnalyticsOverviewComp: React.FC<AnalyticsOverviewProps> = ({
         <div
           className={
             theme === "dark"
-              ? "text-2xl font-bold text-white"
+              ? "text-2xl font-bold text-foreground"
               : "text-2xl font-bold text-gray-900"
           }
         >
@@ -163,13 +163,13 @@ const AnalyticsOverviewComp: React.FC<AnalyticsOverviewProps> = ({
       </div>
 
       <div
-        className={`p-6 rounded-lg border ${theme === "dark" ? "border-neutral-800" : "border-gray-200"}`}
+        className={`p-6 rounded-lg border ${theme === "dark" ? "border-border" : "border-gray-200"}`}
       >
         <div className="flex items-center justify-between mb-2">
           <h3
             className={
               theme === "dark"
-                ? "text-sm font-medium text-neutral-400"
+                ? "text-sm font-medium text-muted-foreground"
                 : "text-sm font-medium text-gray-600"
             }
           >
@@ -194,7 +194,7 @@ const AnalyticsOverviewComp: React.FC<AnalyticsOverviewProps> = ({
         <div
           className={
             theme === "dark"
-              ? "text-2xl font-bold text-white"
+              ? "text-2xl font-bold text-foreground"
               : "text-2xl font-bold text-gray-900"
           }
         >

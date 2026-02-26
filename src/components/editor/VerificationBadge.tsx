@@ -36,7 +36,7 @@ const VerificationBadge = ({
   const badgeSize = size || 16;
 
   return (
-    <span className="text-white font-bold flex items-center">
+    <span className="text-foreground font-bold flex items-center">
       <svg
         width={badgeSize}
         height={badgeSize}

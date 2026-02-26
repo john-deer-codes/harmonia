@@ -195,7 +195,7 @@ const AIAnalyzerModal: React.FC<AIAnalyzerModalProps> = ({
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-hidden rounded-xl border border-border bg-background shadow-lg">
         <DialogHeader className="space-y-3">
-          <DialogTitle className="flex items-center text-xl font-semibold text-white">
+          <DialogTitle className="flex items-center text-xl font-semibold text-foreground">
             <Sparkles className="mr-2 h-5 w-5 text-purple-400" />
             AI Content Analyzer
           </DialogTitle>
@@ -220,7 +220,7 @@ const AIAnalyzerModal: React.FC<AIAnalyzerModalProps> = ({
                 ></div>
               </div>
               <div className="text-center space-y-2">
-                <p className="text-white font-medium">Analyzing Content...</p>
+                <p className="text-foreground font-medium">Analyzing Content...</p>
                 <p className="text-sm text-muted-foreground">
                   This may take a few moments
                 </p>
@@ -246,11 +246,11 @@ const AIAnalyzerModal: React.FC<AIAnalyzerModalProps> = ({
               <div className="relative overflow-hidden rounded-lg bg-gradient-to-br from-blue-900/20 to-purple-900/20 p-6 border border-blue-800/30">
                 <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-purple-500/5"></div>
                 <div className="relative text-center space-y-3">
-                  <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 text-white text-2xl font-bold">
+                  <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 text-foreground text-2xl font-bold">
                     {analysis.overallScore}
                   </div>
                   <div className="space-y-1">
-                    <h3 className="text-xl font-semibold text-white">
+                    <h3 className="text-xl font-semibold text-foreground">
                       Overall Score
                     </h3>
                     <p className="text-sm text-foreground">
@@ -307,7 +307,7 @@ const AIAnalyzerModal: React.FC<AIAnalyzerModalProps> = ({
               {/* Score Breakdown */}
               {!showDetails ? (
                 <div className="space-y-3">
-                  <h4 className="text-white font-medium">Score Breakdown</h4>
+                  <h4 className="text-foreground font-medium">Score Breakdown</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {analysis.scores
                       ?.slice(0, 6)
@@ -329,7 +329,7 @@ const AIAnalyzerModal: React.FC<AIAnalyzerModalProps> = ({
                               {score.score}/100
                             </span>
                           </div>
-                          <div className="w-full bg-neutral-800 rounded-full h-1.5">
+                          <div className="w-full bg-muted rounded-full h-1.5">
                             <div
                               className={cn(
                                 "h-1.5 rounded-full",
@@ -351,7 +351,7 @@ const AIAnalyzerModal: React.FC<AIAnalyzerModalProps> = ({
               ) : (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-white font-medium">
+                    <h4 className="text-foreground font-medium">
                       Detailed Analysis
                     </h4>
                     <button
@@ -370,7 +370,7 @@ const AIAnalyzerModal: React.FC<AIAnalyzerModalProps> = ({
                         <div className="flex items-start justify-between mb-3">
                           <div className="flex items-center">
                             <div className="ml-3">
-                              <h5 className="font-medium text-white">
+                              <h5 className="font-medium text-foreground">
                                 {score.category}
                               </h5>
                               <p className="text-xs text-muted-foreground">
@@ -478,7 +478,7 @@ const AIAnalyzerModal: React.FC<AIAnalyzerModalProps> = ({
         <DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             onClick={handleClose}
-            className="inline-flex w-full items-center justify-center rounded-full border border-neutral-700 bg-background px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-card focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-card focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background sm:w-auto"
           >
             Close
           </button>

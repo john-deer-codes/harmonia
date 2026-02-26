@@ -456,7 +456,7 @@ export function SidebarItem({
             >
               {isChecked && (
                 <svg
-                  className="w-3 h-3 text-white"
+                  className="w-3 h-3 text-foreground"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="3"
@@ -549,7 +549,7 @@ export function SidebarItem({
         {showMenu && (
           <div
             ref={menuRef}
-            className="absolute right-4 top-8 z-50 w-56 gradient-background rounded-lg border border-neutral-200 dark:border-neutral-800"
+            className="absolute right-4 top-8 z-50 w-56 gradient-background rounded-lg border border-neutral-200 dark:border-border"
           >
             <div className="py-1 max-h-60 overflow-y-auto">
               {!showCopyMenu ? (

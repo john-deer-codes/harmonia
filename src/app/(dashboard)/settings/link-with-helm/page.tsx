@@ -167,11 +167,11 @@ const LinkWithHelmPage = () => {
   // Handle loading state
   if (isLoading) {
     return (
-      <div className="bg-black min-h-screen text-neutral-200">
+      <div className="bg-background min-h-screen text-foreground">
         <div className="max-w-xl mx-auto px-4 py-12">
           <div className="flex flex-col items-center justify-center py-12">
             <Loader className="h-8 w-8 text-blue-500 animate-spin mb-4" />
-            <p className="text-neutral-400">Loading your account data...</p>
+            <p className="text-muted-foreground">Loading your account data...</p>
           </div>
         </div>
       </div>
@@ -179,22 +179,22 @@ const LinkWithHelmPage = () => {
   }
 
   return (
-    <div className="bg-black min-h-screen text-neutral-200">
+    <div className="bg-background min-h-screen text-foreground">
       <div className="max-w-xl mx-auto px-4 py-12">
         {/* Header with back button */}
         <div className="mb-8">
           <Link
             href="/settings"
-            className="inline-flex items-center text-neutral-400 hover:text-white transition-colors mb-4"
+            className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors mb-4"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Settings
           </Link>
 
-          <h1 className="text-2xl font-bold text-white">
+          <h1 className="text-2xl font-bold text-foreground">
             Link with Harmonia Helm
           </h1>
-          <p className="text-neutral-400 mt-2">
+          <p className="text-muted-foreground mt-2">
             Connect your Twitter account with Harmonia Helm on Solana to create
             and manage content slots.
           </p>
@@ -219,7 +219,7 @@ const LinkWithHelmPage = () => {
                 <p className="text-green-400 font-medium">
                   Account successfully linked!
                 </p>
-                <p className="text-neutral-300 mt-1">
+                <p className="text-muted-foreground mt-1">
                   Your Twitter account is now registered with Harmonia Helm.
                 </p>
               </div>
@@ -233,7 +233,7 @@ const LinkWithHelmPage = () => {
                 <p className="text-green-400 font-medium">
                   Account already linked
                 </p>
-                <p className="text-neutral-300 mt-1">
+                <p className="text-muted-foreground mt-1">
                   Your Twitter account is already registered with Harmonia Helm.
                 </p>
               </div>
@@ -242,8 +242,8 @@ const LinkWithHelmPage = () => {
         ) : null}
 
         {/* Twitter account info */}
-        <div className="rounded-xl overflow-hidden border border-neutral-800 bg-neutral-950 p-6 mb-6">
-          <h2 className="text-lg font-bold text-white mb-4 flex items-center">
+        <div className="rounded-xl overflow-hidden border border-border bg-background p-6 mb-6">
+          <h2 className="text-lg font-bold text-foreground mb-4 flex items-center">
             <Twitter className="h-5 w-5 text-blue-400 mr-2" />
             Twitter Account
           </h2>
@@ -256,20 +256,20 @@ const LinkWithHelmPage = () => {
                 className="h-12 w-12 rounded-full border-2 border-blue-500"
               />
               <div className="ml-4">
-                <h3 className="font-bold text-white">
+                <h3 className="font-bold text-foreground">
                   {userDetails.handle
                     ? `@${userDetails.handle}`
                     : "Your Account"}
                 </h3>
-                <p className="text-sm text-neutral-400 mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   Twitter ID: {twitterId.substring(0, 6)}...
                   {twitterId.substring(twitterId.length - 4)}
                 </p>
               </div>
             </div>
           ) : (
-            <div className="bg-neutral-900 rounded-lg p-4">
-              <p className="text-neutral-400 mb-3">
+            <div className="bg-card rounded-lg p-4">
+              <p className="text-muted-foreground mb-3">
                 No Twitter account connected
               </p>
               <button
@@ -287,8 +287,8 @@ const LinkWithHelmPage = () => {
         </div>
 
         {/* Wallet connection panel */}
-        <div className="rounded-xl overflow-hidden border border-neutral-800 bg-neutral-950 p-6 mb-6">
-          <h2 className="text-lg font-bold text-white mb-4 flex items-center">
+        <div className="rounded-xl overflow-hidden border border-border bg-background p-6 mb-6">
+          <h2 className="text-lg font-bold text-foreground mb-4 flex items-center">
             <LinkIcon className="h-5 w-5 text-blue-400 mr-2" />
             Wallet Connection
           </h2>
@@ -299,8 +299,8 @@ const LinkWithHelmPage = () => {
                 <ShieldCheck className="h-6 w-6 text-blue-400" />
               </div>
               <div className="ml-4">
-                <h3 className="font-bold text-white">Wallet Connected</h3>
-                <p className="text-sm text-neutral-400 mt-1">
+                <h3 className="font-bold text-foreground">Wallet Connected</h3>
+                <p className="text-sm text-muted-foreground mt-1">
                   {publicKey.toString().substring(0, 6)}...
                   {publicKey
                     .toString()
@@ -309,8 +309,8 @@ const LinkWithHelmPage = () => {
               </div>
             </div>
           ) : (
-            <div className="bg-neutral-900 rounded-lg p-4">
-              <p className="text-neutral-400 mb-3">No wallet connected</p>
+            <div className="bg-card rounded-lg p-4">
+              <p className="text-muted-foreground mb-3">No wallet connected</p>
               <WalletMultiButton className="px-4 py-2 bg-blue-500 rounded-full text-white hover:bg-blue-600 transition-colors flex items-center text-sm" />
             </div>
           )}
@@ -325,7 +325,7 @@ const LinkWithHelmPage = () => {
                 <h3 className="text-md font-medium text-yellow-500">
                   Important: Wallet Linkage
                 </h3>
-                <div className="mt-2 text-sm text-neutral-300 space-y-2">
+                <div className="mt-2 text-sm text-muted-foreground space-y-2">
                   <p>
                     The wallet you use to sign this transaction will be{" "}
                     <strong>permanently linked</strong> to your Twitter account
@@ -356,7 +356,7 @@ const LinkWithHelmPage = () => {
                       disabled={!connected}
                     />
                     <div className="relative w-11 h-6 bg-neutral-700 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-500 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
-                    <span className="ms-3 text-sm font-medium text-white">
+                    <span className="ms-3 text-sm font-medium text-foreground">
                       I understand and have secure access to this wallet
                     </span>
                   </label>
@@ -378,7 +378,7 @@ const LinkWithHelmPage = () => {
               </Link>
               <Link
                 href="/auctions/create"
-                className="w-full flex justify-center py-3 px-4 border border-neutral-600 rounded-full text-sm font-medium text-white hover:bg-neutral-800 transition-colors"
+                className="w-full flex justify-center py-3 px-4 border border-neutral-600 rounded-full text-sm font-medium text-foreground hover:bg-accent transition-colors"
               >
                 Create Slot Auction
               </Link>
@@ -394,7 +394,7 @@ const LinkWithHelmPage = () => {
                   !walletConfirmed ||
                   isRegisteringAccount
                 }
-                className={`w-full flex justify-center py-3 px-4 border border-transparent rounded-full shadow-sm text-sm font-medium text-white ${
+                className={`w-full flex justify-center py-3 px-4 border border-transparent rounded-full shadow-sm text-sm font-medium text-foreground ${
                   submitting ||
                   !connected ||
                   !twitterId ||
@@ -402,7 +402,7 @@ const LinkWithHelmPage = () => {
                   isRegisteringAccount
                     ? "bg-blue-700 cursor-not-allowed opacity-70"
                     : "bg-blue-500 hover:bg-blue-600"
-                } transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 focus:ring-offset-black`}
+                } transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 focus:ring-offset-background`}
               >
                 {submitting || isRegisteringAccount ? (
                   <>
@@ -424,12 +424,12 @@ const LinkWithHelmPage = () => {
         </div>
 
         {/* Help section */}
-        <div className="mt-6 p-4 rounded-xl border border-neutral-800 bg-neutral-900">
+        <div className="mt-6 p-4 rounded-xl border border-border bg-card">
           <div className="flex items-start">
             <Info className="h-5 w-5 text-blue-400 flex-shrink-0 mt-0.5" />
             <div className="ml-3">
-              <h3 className="text-sm font-medium text-white">Need Help?</h3>
-              <p className="mt-1 text-sm text-neutral-400">
+              <h3 className="text-sm font-medium text-foreground">Need Help?</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
                 Having trouble linking your account? Check our{" "}
                 <a href="#" className="text-blue-400 hover:underline">
                   help documentation

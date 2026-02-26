@@ -306,7 +306,7 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
         <div className="flex items-center justify-center h-32">
           <Loader2
             size={24}
-            className={`animate-spin ${darkMode ? "text-neutral-400" : "text-gray-400"}`}
+            className={`animate-spin ${darkMode ? "text-muted-foreground" : "text-muted-foreground"}`}
           />
           <span
             className={`ml-2 ${darkMode ? "text-muted-foreground" : "text-gray-500"}`}
@@ -471,7 +471,7 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
                               );
                             })
                           ) : (
-                            <platformIcons.default className="w-4 h-4 text-neutral-400" />
+                            <platformIcons.default className="w-4 h-4 text-muted-foreground" />
                           )}
                           <span
                             className={`text-sm ${darkMode ? "text-muted-foreground" : "text-gray-500"}`}
@@ -570,7 +570,7 @@ const DraftPicker: React.FC<SchedulePostModalProps> = ({
           </h2>
           <button
             onClick={onClose}
-            className={`${darkMode ? "text-muted-foreground hover:text-foreground" : "text-gray-400 hover:text-gray-600"} transition-colors`}
+            className={`${darkMode ? "text-muted-foreground hover:text-foreground" : "text-muted-foreground hover:text-gray-600"} transition-colors`}
           >
             <X size={24} />
           </button>

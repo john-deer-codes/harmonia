@@ -265,7 +265,7 @@ export default function ContentStudioPage() {
               >
                 <div className="flex items-center gap-2 md:gap-3">
                   <div className="w-8 h-8 rounded-full bg-gradient-to-r from-purple-400 to-pink-400 flex items-center justify-center">
-                    <Plus className="w-3 h-3 md:w-4 md:h-4 text-white" />
+                    <Plus className="w-3 h-3 md:w-4 md:h-4 text-foreground" />
                   </div>
                   <div>
                     <p className="text-xs md:text-sm font-medium text-zinc-900 dark:text-zinc-50">
@@ -288,7 +288,7 @@ export default function ContentStudioPage() {
               >
                 <div className="flex items-center gap-2 md:gap-3">
                   <div className="w-8 h-8 rounded-full bg-gradient-to-r from-green-400 to-emerald-400 flex items-center justify-center">
-                    <Menu className="w-3 h-3 md:w-4 md:h-4 text-white" />
+                    <Menu className="w-3 h-3 md:w-4 md:h-4 text-foreground" />
                   </div>
                   <div>
                     <p className="text-xs md:text-sm font-medium text-zinc-900 dark:text-zinc-50">
@@ -311,7 +311,7 @@ export default function ContentStudioPage() {
               >
                 <div className="flex items-center gap-2 md:gap-3">
                   <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-400 to-cyan-400 flex items-center justify-center">
-                    <Signature className="w-3 h-3 md:w-4 md:h-4 text-white" />
+                    <Signature className="w-3 h-3 md:w-4 md:h-4 text-foreground" />
                   </div>
                   <div>
                     <p className="text-xs md:text-sm font-medium text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
@@ -334,7 +334,7 @@ export default function ContentStudioPage() {
               <div className="flex items-center justify-between p-3 md:p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/50 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer">
                 <div className="flex items-center gap-2 md:gap-3">
                   <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-400 to-cyan-400 flex items-center justify-center">
-                    <Signature className="w-3 h-3 md:w-4 md:h-4 text-white" />
+                    <Signature className="w-3 h-3 md:w-4 md:h-4 text-foreground" />
                   </div>
                   <div>
                     <p className="text-xs md:text-sm font-medium text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
@@ -437,14 +437,14 @@ export default function ContentStudioPage() {
       </div>
 
       {/* Divider and Activity Calendar Section */}
-      <div className="border-t border-neutral-200 dark:border-neutral-800 my-8" />
-      <Card className="rounded-2xl shadow-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black">
+      <div className="border-t border-neutral-200 dark:border-border my-8" />
+      <Card className="rounded-2xl shadow-xl overflow-hidden border border-neutral-200 dark:border-border bg-white dark:bg-background">
         <CardHeader className="p-6 bg-gradient-to-r from-orange-100/40 to-orange-200/10 dark:from-orange-400/20 dark:to-orange-600/10">
           <CardTitle className="text-xl font-bold flex items-center gap-2 text-zinc-900 dark:text-orange-400">
             <Calendar className="h-6 w-6 text-orange-400" />
             Your Activity Calendar
           </CardTitle>
-          <CardDescription className="mt-1 text-zinc-500 dark:text-neutral-400">
+          <CardDescription className="mt-1 text-zinc-500 dark:text-muted-foreground">
             Track your posts, drafts, and streaks. Stay consistent and celebrate
             your progress!
           </CardDescription>
@@ -457,7 +457,7 @@ export default function ContentStudioPage() {
           <Link href="/content/activity" passHref>
             <Button
               variant="outline"
-              className="group relative overflow-hidden border-orange-400 text-orange-400 hover:bg-orange-500 hover:text-white transition-all duration-300 rounded-full px-6 py-2 shadow-lg flex items-center gap-2"
+              className="group relative overflow-hidden border-orange-400 text-orange-400 hover:bg-orange-500 hover:text-foreground transition-all duration-300 rounded-full px-6 py-2 shadow-lg flex items-center gap-2"
             >
               <span className="absolute left-0 top-0 w-full h-full bg-gradient-to-r from-orange-400 via-orange-500 to-orange-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-0" />
               <Calendar className="h-5 w-5 z-10" />

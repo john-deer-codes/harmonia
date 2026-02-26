@@ -306,10 +306,10 @@ const AuctionDetails = () => {
   // Loading state
   if (isLoading) {
     return (
-      <div className="bg-black min-h-screen text-neutral-300 flex items-center justify-center">
+      <div className="bg-background min-h-screen text-muted-foreground flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="h-10 w-10 text-blue-500 animate-spin mb-4 mx-auto" />
-          <p className="text-neutral-400">Loading auction details...</p>
+          <p className="text-muted-foreground">Loading auction details...</p>
         </div>
       </div>
     );
@@ -318,28 +318,28 @@ const AuctionDetails = () => {
   // Error state
   if ((auctionError || error) && !auctionData) {
     return (
-      <div className="bg-black min-h-screen text-neutral-300">
-        <header className="bg-black border-b border-neutral-800">
+      <div className="bg-background min-h-screen text-muted-foreground">
+        <header className="bg-background border-b border-border">
           <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
             <div className="flex items-center">
               <Link href="/auctions">
-                <button className="mr-4 text-neutral-400 hover:text-blue-400 transition-colors">
+                <button className="mr-4 text-muted-foreground hover:text-blue-400 transition-colors">
                   <ArrowLeft className="h-6 w-6" />
                 </button>
               </Link>
-              <h1 className="text-2xl font-bold text-white">Auction Details</h1>
+              <h1 className="text-2xl font-bold text-foreground">Auction Details</h1>
             </div>
           </div>
         </header>
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="bg-red-900/30 border border-red-800 rounded-xl p-6 text-center">
-            <h2 className="text-xl font-bold text-white mb-2">
+            <h2 className="text-xl font-bold text-foreground mb-2">
               Error Loading Auction
             </h2>
             <p className="text-red-400">{auctionError?.message || error}</p>
             <Link href="/auctions">
-              <button className="mt-4 bg-neutral-800 hover:bg-neutral-700 text-white px-4 py-2 rounded-full font-medium transition-colors">
+              <button className="mt-4 bg-muted hover:bg-neutral-700 text-foreground px-4 py-2 rounded-full font-medium transition-colors">
                 Return to Marketplace
               </button>
             </Link>
@@ -351,11 +351,11 @@ const AuctionDetails = () => {
 
   if (!auctionData || !auctionDetails) {
     return (
-      <div className="bg-black min-h-screen text-neutral-300 flex items-center justify-center">
+      <div className="bg-background min-h-screen text-muted-foreground flex items-center justify-center">
         <div className="text-center">
-          <p className="text-neutral-400">No auction found</p>
+          <p className="text-muted-foreground">No auction found</p>
           <Link href="/auctions">
-            <button className="mt-4 bg-neutral-800 hover:bg-neutral-700 text-white px-4 py-2 rounded-full font-medium transition-colors">
+            <button className="mt-4 bg-muted hover:bg-neutral-700 text-foreground px-4 py-2 rounded-full font-medium transition-colors">
               Return to Marketplace
             </button>
           </Link>
@@ -365,17 +365,17 @@ const AuctionDetails = () => {
   }
 
   return (
-    <div className="bg-black min-h-screen text-neutral-300">
+    <div className="bg-background min-h-screen text-muted-foreground">
       {/* Header */}
-      <header className="bg-black border-b border-neutral-800">
+      <header className="bg-background border-b border-border">
         <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
           <div className="flex items-center">
             <Link href="/auctions">
-              <button className="mr-4 text-neutral-400 hover:text-blue-400 transition-colors">
+              <button className="mr-4 text-muted-foreground hover:text-blue-400 transition-colors">
                 <ArrowLeft className="h-6 w-6" />
               </button>
             </Link>
-            <h1 className="text-2xl font-bold text-white">Auction Details</h1>
+            <h1 className="text-2xl font-bold text-foreground">Auction Details</h1>
           </div>
         </div>
       </header>
@@ -392,17 +392,17 @@ const AuctionDetails = () => {
         <div className="lg:grid lg:grid-cols-3 lg:gap-8">
           {/* Left Column - Auction Details */}
           <div className="lg:col-span-2">
-            <div className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden mb-6 shadow-lg">
+            <div className="bg-card border border-border rounded-xl overflow-hidden mb-6 shadow-lg">
               {/* Status Badge */}
               <div className="flex">
                 {auctionDetails.status === "ending-soon" && (
-                  <div className="bg-gradient-to-r from-red-500 to-red-600 text-white px-4 py-2 text-sm font-medium flex items-center justify-center">
+                  <div className="bg-gradient-to-r from-red-500 to-red-600 text-foreground px-4 py-2 text-sm font-medium flex items-center justify-center">
                     <Flame className="h-4 w-4 mr-2" />
                     Ending Soon - {auctionDetails.endsIn} left
                   </div>
                 )}
                 {auctionDetails.visibility === "nft-gated" && (
-                  <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white px-4 py-2 text-sm font-medium flex items-center justify-center ml-auto">
+                  <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-foreground px-4 py-2 text-sm font-medium flex items-center justify-center ml-auto">
                     <ShieldCheck className="h-4 w-4 mr-2" />
                     NFT-Gated Auction
                   </div>
@@ -419,10 +419,10 @@ const AuctionDetails = () => {
                     className="h-16 w-16 rounded-full border-2 border-blue-500"
                   />
                   <div className="ml-4">
-                    <h3 className="text-lg font-bold text-white">
+                    <h3 className="text-lg font-bold text-foreground">
                       {auctionDetails.creator?.username}
                     </h3>
-                    <div className="flex items-center text-sm text-neutral-400 mt-1">
+                    <div className="flex items-center text-sm text-muted-foreground mt-1">
                       <Users className="h-4 w-4 mr-1 text-blue-400" />
                       <span>{auctionDetails.followers} followers</span>
                       <span className="mx-2">•</span>
@@ -432,47 +432,47 @@ const AuctionDetails = () => {
                 </div>
 
                 {/* Auction Details */}
-                <h2 className="text-2xl font-bold text-white mb-3">
+                <h2 className="text-2xl font-bold text-foreground mb-3">
                   {auctionDetails.title}
                 </h2>
-                <p className="text-neutral-300 mb-6">
+                <p className="text-muted-foreground mb-6">
                   {auctionDetails.description}
                 </p>
 
                 {/* Slot Details */}
-                <div className="bg-neutral-950 p-5 rounded-xl mb-6 border border-neutral-800">
+                <div className="bg-background p-5 rounded-xl mb-6 border border-border">
                   <div className="flex items-center mb-4">
                     <Calendar className="h-5 w-5 text-blue-400 mr-2" />
-                    <h3 className="text-lg font-semibold text-white">
+                    <h3 className="text-lg font-semibold text-foreground">
                       Content Slot Details
                     </h3>
                   </div>
                   <div className="grid md:grid-cols-2 gap-4">
-                    <div className="bg-neutral-900 p-3 rounded-lg">
-                      <div className="text-sm text-neutral-400">Slot Date</div>
-                      <div className="text-base font-semibold text-white">
+                    <div className="bg-card p-3 rounded-lg">
+                      <div className="text-sm text-muted-foreground">Slot Date</div>
+                      <div className="text-base font-semibold text-foreground">
                         {formatDate(auctionDetails.slotDateTime)}
                       </div>
                     </div>
-                    <div className="bg-neutral-900 p-3 rounded-lg">
-                      <div className="text-sm text-neutral-400">Slot Time</div>
-                      <div className="text-base font-semibold text-white">
+                    <div className="bg-card p-3 rounded-lg">
+                      <div className="text-sm text-muted-foreground">Slot Time</div>
+                      <div className="text-base font-semibold text-foreground">
                         {auctionDetails.slotDateTime.toLocaleTimeString()}
                       </div>
                     </div>
-                    <div className="bg-neutral-900 p-3 rounded-lg">
-                      <div className="text-sm text-neutral-400">
+                    <div className="bg-card p-3 rounded-lg">
+                      <div className="text-sm text-muted-foreground">
                         Expected Engagement
                       </div>
-                      <div className="text-base font-semibold text-white">
+                      <div className="text-base font-semibold text-foreground">
                         {auctionDetails.expectedEngagement}
                       </div>
                     </div>
-                    <div className="bg-neutral-900 p-3 rounded-lg">
-                      <div className="text-sm text-neutral-400">
+                    <div className="bg-card p-3 rounded-lg">
+                      <div className="text-sm text-muted-foreground">
                         Revisions Included
                       </div>
-                      <div className="text-base font-semibold text-white">
+                      <div className="text-base font-semibold text-foreground">
                         {auctionDetails.maxRevisions === "unlimited"
                           ? "Unlimited"
                           : `${auctionDetails.maxRevisions} revisions`}
@@ -483,20 +483,20 @@ const AuctionDetails = () => {
 
                 {/* NFT Collection Details */}
                 {auctionDetails.visibility === "nft-gated" && (
-                  <div className="bg-neutral-950 p-5 rounded-xl mb-6 border border-purple-900">
+                  <div className="bg-background p-5 rounded-xl mb-6 border border-purple-900">
                     <div className="flex items-center mb-4">
                       <ShieldCheck className="h-5 w-5 text-purple-400 mr-2" />
-                      <h3 className="text-lg font-semibold text-white">
+                      <h3 className="text-lg font-semibold text-foreground">
                         NFT Requirement
                       </h3>
                     </div>
-                    <div className="bg-neutral-900 p-4 rounded-lg">
+                    <div className="bg-card p-4 rounded-lg">
                       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                         <div className="mb-3 md:mb-0">
-                          <div className="text-base font-semibold text-white mb-1">
+                          <div className="text-base font-semibold text-foreground mb-1">
                             {auctionDetails.nftCollection}
                           </div>
-                          <div className="text-sm text-neutral-400">
+                          <div className="text-sm text-muted-foreground">
                             Symbol: {auctionDetails.nftCollectionSymbol} • Size:{" "}
                             {auctionDetails.nftCollectionSize?.toLocaleString()}{" "}
                             items
@@ -517,7 +517,7 @@ const AuctionDetails = () => {
                         </div>
                       </div>
                     </div>
-                    <div className="mt-3 text-sm text-neutral-400 flex items-start">
+                    <div className="mt-3 text-sm text-muted-foreground flex items-start">
                       <Info className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-purple-400" />
                       <p>
                         This auction is only available to users who own an NFT
@@ -539,38 +539,38 @@ const AuctionDetails = () => {
                 )}
 
                 {/* Key Details */}
-                <div className="border-t border-neutral-800 pt-6 pb-2">
-                  <h3 className="text-lg font-semibold mb-4 text-white">
+                <div className="border-t border-border pt-6 pb-2">
+                  <h3 className="text-lg font-semibold mb-4 text-foreground">
                     Auction Details
                   </h3>
                   <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div className="bg-neutral-800 p-4 rounded-xl">
-                      <div className="text-sm text-neutral-400">Base Price</div>
-                      <div className="text-lg font-bold text-white">
+                    <div className="bg-muted p-4 rounded-xl">
+                      <div className="text-sm text-muted-foreground">Base Price</div>
+                      <div className="text-lg font-bold text-foreground">
                         ${auctionDetails.basePrice}
                       </div>
                     </div>
-                    <div className="bg-neutral-800 p-4 rounded-xl">
-                      <div className="text-sm text-neutral-400">
+                    <div className="bg-muted p-4 rounded-xl">
+                      <div className="text-sm text-muted-foreground">
                         Current Bid
                       </div>
                       <div className="text-lg font-bold text-blue-400">
                         ${auctionDetails.currentBid}
                       </div>
                     </div>
-                    <div className="bg-neutral-800 p-4 rounded-xl">
-                      <div className="text-sm text-neutral-400">
+                    <div className="bg-muted p-4 rounded-xl">
+                      <div className="text-sm text-muted-foreground">
                         Auction Started
                       </div>
-                      <div className="text-lg font-bold text-white">
+                      <div className="text-lg font-bold text-foreground">
                         {formatDate(auctionDetails.startsAt)}
                       </div>
                     </div>
-                    <div className="bg-neutral-800 p-4 rounded-xl">
-                      <div className="text-sm text-neutral-400">
+                    <div className="bg-muted p-4 rounded-xl">
+                      <div className="text-sm text-muted-foreground">
                         Auction Ends
                       </div>
-                      <div className="text-lg font-bold text-white">
+                      <div className="text-lg font-bold text-foreground">
                         {formatDate(auctionDetails.endsAt)}
                       </div>
                     </div>
@@ -578,24 +578,24 @@ const AuctionDetails = () => {
                 </div>
 
                 {/* Requirements */}
-                <div className="border-t border-neutral-800 pt-6 pb-2">
-                  <h3 className="text-lg font-semibold mb-3 text-white">
+                <div className="border-t border-border pt-6 pb-2">
+                  <h3 className="text-lg font-semibold mb-3 text-foreground">
                     Content Requirements
                   </h3>
-                  <div className="bg-neutral-800 p-4 rounded-xl">
-                    <p className="text-neutral-300">
+                  <div className="bg-muted p-4 rounded-xl">
+                    <p className="text-muted-foreground">
                       {auctionDetails.requirements}
                     </p>
                   </div>
                 </div>
 
                 {/* Terms and Conditions */}
-                <div className="border-t border-neutral-800 pt-6">
-                  <h3 className="text-lg font-semibold mb-3 text-white">
+                <div className="border-t border-border pt-6">
+                  <h3 className="text-lg font-semibold mb-3 text-foreground">
                     Terms and Conditions
                   </h3>
-                  <div className="bg-neutral-800 p-4 rounded-xl">
-                    <ul className="space-y-2 text-neutral-300">
+                  <div className="bg-muted p-4 rounded-xl">
+                    <ul className="space-y-2 text-muted-foreground">
                       <li className="flex items-start">
                         <span className="inline-block h-2 w-2 rounded-full bg-blue-400 mt-2 mr-2"></span>
                         Winning bidder will be notified immediately when the
@@ -639,10 +639,10 @@ const AuctionDetails = () => {
           {/* Right Column - Bidding and History */}
           <div>
             {/* Bid Now Card */}
-            <div className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden mb-6 shadow-lg">
+            <div className="bg-card border border-border rounded-xl overflow-hidden mb-6 shadow-lg">
               <div className="p-6">
                 <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-bold text-white">Place a Bid</h3>
+                  <h3 className="text-lg font-bold text-foreground">Place a Bid</h3>
                   <div className="flex items-center text-sm text-red-400">
                     <Clock className="h-4 w-4 mr-1" />
                     <span>
@@ -653,18 +653,18 @@ const AuctionDetails = () => {
                   </div>
                 </div>
 
-                <div className="bg-neutral-800 rounded-xl p-4 mb-4 border border-neutral-700">
+                <div className="bg-muted rounded-xl p-4 mb-4 border border-border">
                   <div className="flex justify-between">
                     <div>
-                      <div className="text-sm text-neutral-400">
+                      <div className="text-sm text-muted-foreground">
                         Current Bid
                       </div>
-                      <div className="text-xl font-bold text-white">
+                      <div className="text-xl font-bold text-foreground">
                         ${auctionDetails.currentBid}
                       </div>
                     </div>
                     <div>
-                      <div className="text-sm text-neutral-400">
+                      <div className="text-sm text-muted-foreground">
                         Next Min. Bid
                       </div>
                       <div className="text-xl font-bold text-blue-400">
@@ -679,11 +679,11 @@ const AuctionDetails = () => {
                 {auctionDetails?.visibility === "nft-gated" &&
                 !hasRequiredNFT ? (
                   <div className="mb-4">
-                    <div className="bg-neutral-800 p-4 rounded-xl border border-purple-900">
+                    <div className="bg-muted p-4 rounded-xl border border-purple-900">
                       <div className="flex items-start">
                         <ShieldCheck className="h-5 w-5 text-purple-400 mr-2 mt-0.5 flex-shrink-0" />
                         <div>
-                          <p className="text-sm text-neutral-300 mb-2">
+                          <p className="text-sm text-muted-foreground mb-2">
                             You need to own an NFT from the{" "}
                             <span className="text-purple-400 font-medium">
                               {auctionDetails.nftCollection}
@@ -718,7 +718,7 @@ const AuctionDetails = () => {
                         isOwnAuction
                           ? "bg-blue-700 opacity-70 cursor-not-allowed"
                           : "bg-blue-500 hover:bg-blue-600"
-                      } text-white py-3 px-4 rounded-full font-medium flex items-center justify-center mb-4 transition-colors`}
+                      } text-foreground py-3 px-4 rounded-full font-medium flex items-center justify-center mb-4 transition-colors`}
                     >
                       <DollarSign className="mr-1 h-5 w-5" />
                       {submitting || isBidding ? (
@@ -736,11 +736,11 @@ const AuctionDetails = () => {
                     </button>
 
                     {showBidForm && (
-                      <div className="border-t border-neutral-800 pt-4">
+                      <div className="border-t border-border pt-4">
                         <div className="mb-4">
                           <label
                             htmlFor="bid-amount"
-                            className="block text-sm font-medium text-neutral-300 mb-1"
+                            className="block text-sm font-medium text-muted-foreground mb-1"
                           >
                             Your Bid Amount ($)
                           </label>
@@ -754,7 +754,7 @@ const AuctionDetails = () => {
                               type="number"
                               name="bid-amount"
                               id="bid-amount"
-                              className="bg-neutral-800 border-neutral-700 focus:ring-blue-500 focus:border-blue-500 block w-full pl-7 pr-12 sm:text-sm rounded-md text-white"
+                              className="bg-muted border-border focus:ring-blue-500 focus:border-blue-500 block w-full pl-7 pr-12 sm:text-sm rounded-md text-foreground"
                               placeholder="0.00"
                               value={bidAmount}
                               onChange={(e) => setBidAmount(e.target.value)}
@@ -784,7 +784,7 @@ const AuctionDetails = () => {
                               isOwnAuction
                                 ? "bg-blue-700 cursor-not-allowed"
                                 : "bg-blue-500 hover:bg-blue-600"
-                            } py-2 px-4 border border-transparent rounded-full shadow-sm text-sm font-medium text-white transition-colors flex items-center`}
+                            } py-2 px-4 border border-transparent rounded-full shadow-sm text-sm font-medium text-foreground transition-colors flex items-center`}
                           >
                             {submitting || isBidding ? (
                               <>
@@ -805,7 +805,7 @@ const AuctionDetails = () => {
                   </>
                 )}
 
-                <div className="flex items-center text-sm text-neutral-400 mt-2">
+                <div className="flex items-center text-sm text-muted-foreground mt-2">
                   <Bell className="h-4 w-4 mr-1 text-blue-400" />
                   <span>You'll be notified when you're outbid</span>
                 </div>
@@ -813,19 +813,19 @@ const AuctionDetails = () => {
             </div>
 
             {/* Content Slot Details Card */}
-            <div className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden mb-6 shadow-lg">
-              <div className="px-6 py-4 border-b border-neutral-800">
-                <h3 className="text-lg font-bold text-white">Slot Summary</h3>
+            <div className="bg-card border border-border rounded-xl overflow-hidden mb-6 shadow-lg">
+              <div className="px-6 py-4 border-b border-border">
+                <h3 className="text-lg font-bold text-foreground">Slot Summary</h3>
               </div>
               <div className="p-4">
                 <ul className="space-y-3">
                   <li className="flex items-start">
                     <Calendar className="h-4 w-4 text-blue-400 mr-2 mt-0.5 flex-shrink-0" />
                     <div>
-                      <div className="text-sm font-medium text-neutral-300">
+                      <div className="text-sm font-medium text-muted-foreground">
                         Content Date
                       </div>
-                      <div className="text-xs text-neutral-400">
+                      <div className="text-xs text-muted-foreground">
                         {formatDate(auctionDetails.slotDateTime)}
                       </div>
                     </div>
@@ -833,10 +833,10 @@ const AuctionDetails = () => {
                   <li className="flex items-start">
                     <Users className="h-4 w-4 text-blue-400 mr-2 mt-0.5 flex-shrink-0" />
                     <div>
-                      <div className="text-sm font-medium text-neutral-300">
+                      <div className="text-sm font-medium text-muted-foreground">
                         Audience Reach
                       </div>
-                      <div className="text-xs text-neutral-400">
+                      <div className="text-xs text-muted-foreground">
                         {auctionDetails.followers} followers with{" "}
                         {auctionDetails.expectedEngagement} expected engagement
                       </div>
@@ -845,10 +845,10 @@ const AuctionDetails = () => {
                   <li className="flex items-start">
                     <ListChecks className="h-4 w-4 text-blue-400 mr-2 mt-0.5 flex-shrink-0" />
                     <div>
-                      <div className="text-sm font-medium text-neutral-300">
+                      <div className="text-sm font-medium text-muted-foreground">
                         Revisions
                       </div>
-                      <div className="text-xs text-neutral-400">
+                      <div className="text-xs text-muted-foreground">
                         {auctionDetails.maxRevisions === "unlimited"
                           ? "Unlimited revisions"
                           : `${auctionDetails.maxRevisions} revisions included`}
@@ -859,10 +859,10 @@ const AuctionDetails = () => {
                     <li className="flex items-start">
                       <ShieldCheck className="h-4 w-4 text-purple-400 mr-2 mt-0.5 flex-shrink-0" />
                       <div>
-                        <div className="text-sm font-medium text-neutral-300">
+                        <div className="text-sm font-medium text-muted-foreground">
                           Access Requirement
                         </div>
-                        <div className="text-xs text-neutral-400">
+                        <div className="text-xs text-muted-foreground">
                           NFT-gated ({auctionDetails.nftCollection})
                         </div>
                       </div>
@@ -873,12 +873,12 @@ const AuctionDetails = () => {
             </div>
 
             {/* Bid History */}
-            <div className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-lg">
-              <div className="px-6 py-4 border-b border-neutral-800">
-                <h3 className="text-lg font-bold text-white">Bid History</h3>
+            <div className="bg-card border border-border rounded-xl overflow-hidden shadow-lg">
+              <div className="px-6 py-4 border-b border-border">
+                <h3 className="text-lg font-bold text-foreground">Bid History</h3>
               </div>
               <div className="px-6 py-2">
-                <div className="text-sm text-neutral-400 mb-2">
+                <div className="text-sm text-muted-foreground mb-2">
                   {auctionDetails.bidCount} bids so far
                 </div>
                 {bids.length === 0 ? (
@@ -888,7 +888,7 @@ const AuctionDetails = () => {
                     </p>
                   </div>
                 ) : (
-                  <ul className="divide-y divide-neutral-800">
+                  <ul className="divide-y divide-border">
                     {bids.map((bid) => (
                       <li
                         key={bid.id}
@@ -903,7 +903,7 @@ const AuctionDetails = () => {
                             className="h-10 w-10 rounded-full mr-3"
                           />
                           <div>
-                            <div className="font-medium text-white">
+                            <div className="font-medium text-foreground">
                               {currentSocialAccount?.username &&
                               bid.bidder === currentSocialAccount.username
                                 ? "You"

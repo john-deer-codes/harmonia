@@ -475,7 +475,7 @@ export default function SharedDraftPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black text-white">
+      <div className="min-h-screen bg-background text-foreground">
         <Header />
         <LoadingState message="Loading shared draft..." />
       </div>
@@ -484,7 +484,7 @@ export default function SharedDraftPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-black text-white">
+      <div className="min-h-screen bg-background text-foreground">
         <Header />
         <ErrorState error={error} onRetry={fetchDraft} />
       </div>
@@ -504,7 +504,7 @@ export default function SharedDraftPage() {
         <div className="p-4">
           <label
             htmlFor="platform-select"
-            className="mr-2 text-sm text-gray-300"
+            className="mr-2 text-sm text-muted-foreground"
           >
             Platform:
           </label>
@@ -512,7 +512,7 @@ export default function SharedDraftPage() {
             id="platform-select"
             value={selectedPlatform}
             onChange={(e) => setSelectedPlatform(e.target.value)}
-            className="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white"
+            className="bg-muted border border-gray-700 rounded px-2 py-1 text-foreground"
           >
             {availablePlatforms.map((platform) => (
               <option key={platform} value={platform}>
@@ -544,7 +544,7 @@ export default function SharedDraftPage() {
 
           {/* Author Info Section */}
           {author && (
-            <div className="mt-4 p-3 bg-gray-800/50 rounded-lg border border-gray-700">
+            <div className="mt-4 p-3 bg-muted/50 rounded-lg border border-gray-700">
               <div className="flex items-center gap-3">
                 {author.profileUrl ? (
                   <img
@@ -557,7 +557,7 @@ export default function SharedDraftPage() {
                 )}
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-white">
+                    <span className="font-semibold text-foreground">
                       {author.name}
                     </span>
                     {author.verifiedType && (
@@ -566,7 +566,7 @@ export default function SharedDraftPage() {
                       />
                     )}
                   </div>
-                  <span className="text-sm text-gray-400">
+                  <span className="text-sm text-muted-foreground">
                     {teamOwner ? "Content Creator" : "Author"} • @
                     {author.handle}
                   </span>
@@ -624,7 +624,7 @@ export default function SharedDraftPage() {
   );
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
       <Header />
 
@@ -672,7 +672,7 @@ export default function SharedDraftPage() {
             className="fixed z-50"
             style={{ top: contextMenuPosition.y, left: contextMenuPosition.x }}
           >
-            <div className="bg-gray-800 border border-gray-700 rounded shadow-lg p-1">
+            <div className="bg-muted border border-gray-700 rounded shadow-lg p-1">
               <Button
                 size="sm"
                 variant="secondary"

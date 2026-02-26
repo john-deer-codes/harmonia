@@ -198,7 +198,7 @@ const DragPreview = memo(
         )}
       >
         <div className="text-sm font-medium truncate">{event.title}</div>
-        <div className="text-xs text-gray-300 mt-1">
+        <div className="text-xs text-muted-foreground mt-1">
           {format(new Date(event.start), "MMM d, h:mm a")}
         </div>
       </Card>
@@ -267,7 +267,7 @@ const MonthSlotCard: React.FC<
         className={cn(
           "rounded-lg p-3 shadow-md cursor-pointer transition-all duration-200 group text-left relative min-w-32 max-w-[220px]",
           darkMode
-            ? "bg-gradient-to-br from-neutral-900/90 to-neutral-800/90 backdrop-blur-sm border border-neutral-700/50 hover:shadow-lg hover:border-neutral-600/60 hover:scale-[1.02]"
+            ? "bg-gradient-to-br from-card/90 to-muted/90 backdrop-blur-sm border border-border/50 hover:shadow-lg hover:border-neutral-600/60 hover:scale-[1.02]"
             : "bg-gray-50 border border-gray-200 hover:shadow-md hover:border-gray-300 hover:scale-[1.02]"
         )}
         onClick={onSlotClick}
@@ -279,7 +279,7 @@ const MonthSlotCard: React.FC<
             <span
               className={cn(
                 "text-xs font-semibold",
-                darkMode ? "text-neutral-200" : "text-gray-700"
+                darkMode ? "text-foreground" : "text-gray-700"
               )}
             >
               {totalSlots}
@@ -303,10 +303,10 @@ const MonthSlotCard: React.FC<
                 "ml-2 p-1 rounded-full border transition-colors",
                 darkMode
                   ? isUnavailable || isPastSlot
-                    ? "bg-neutral-700 border-neutral-700 text-neutral-300 cursor-not-allowed opacity-50"
-                    : "bg-neutral-800 hover:bg-neutral-700 border-neutral-700 text-neutral-300 hover:text-white"
+                    ? "bg-neutral-700 border-border text-muted-foreground cursor-not-allowed opacity-50"
+                    : "bg-muted hover:bg-neutral-700 border-border text-muted-foreground hover:text-foreground"
                   : isUnavailable || isPastSlot
-                    ? "bg-gray-100 border-gray-200 text-gray-300 cursor-not-allowed opacity-50"
+                    ? "bg-gray-100 border-gray-200 text-muted-foreground cursor-not-allowed opacity-50"
                     : "bg-white hover:bg-gray-100 border-gray-200 text-gray-500 hover:text-black"
               )}
               onClick={(e) => {
@@ -362,7 +362,7 @@ const MonthSlotCard: React.FC<
                 <span
                   className={cn(
                     "text-xs",
-                    darkMode ? "text-neutral-400" : "text-gray-400"
+                    darkMode ? "text-muted-foreground" : "text-muted-foreground"
                   )}
                 >
                   ×{group.count}
@@ -376,7 +376,7 @@ const MonthSlotCard: React.FC<
             <div
               className={cn(
                 "text-xs font-medium",
-                darkMode ? "text-neutral-500" : "text-gray-400"
+                darkMode ? "text-neutral-500" : "text-muted-foreground"
               )}
             >
               +{tagGroups.length - 2} more
@@ -388,14 +388,14 @@ const MonthSlotCard: React.FC<
         <div
           className={cn(
             "mt-1.5 pt-1.5 border-t",
-            darkMode ? "border-neutral-700/40" : "border-gray-200"
+            darkMode ? "border-border/40" : "border-gray-200"
           )}
         >
           <div className="flex items-center justify-start gap-1">
             <span
               className={cn(
                 "text-xs",
-                darkMode ? "text-neutral-400" : "text-gray-500"
+                darkMode ? "text-muted-foreground" : "text-gray-500"
               )}
             >
               {hasEvents ? "Scheduled" : "Available"}
@@ -594,7 +594,7 @@ export default function MonthView({
       className={cn(
         "grid grid-cols-7 grid-rows-6",
         darkMode
-          ? "bg-black border-l border-neutral-800/70"
+          ? "bg-background border-l border-border/70"
           : "bg-white border-l border-gray-200"
       )}
     >
@@ -626,16 +626,16 @@ export default function MonthView({
             className={cn(
               "min-h-[120px] p-2 border-b border-r relative transition-colors duration-150",
               darkMode
-                ? "border-neutral-800/70 hover:bg-neutral-900/40"
+                ? "border-border/70 hover:bg-accent/40"
                 : "border-gray-200 hover:bg-gray-100",
               !isCurrentMonth &&
                 (darkMode
-                  ? "bg-neutral-900/30 text-neutral-600"
-                  : "bg-gray-100 text-gray-400"),
+                  ? "bg-card/30 text-neutral-600"
+                  : "bg-gray-100 text-muted-foreground"),
               isCurrentDay && (darkMode ? "bg-[#1D9BF0]/10" : "bg-blue-50"),
               isPastDay &&
                 !isCurrentDay &&
-                (darkMode ? "bg-neutral-900/20" : "bg-gray-50"),
+                (darkMode ? "bg-card/20" : "bg-gray-50"),
               isDragTarget && (darkMode ? "bg-[#1D9BF0]/20" : "bg-blue-100/40"),
               hasSlotTypes && "border-t-2"
             )}
@@ -654,7 +654,7 @@ export default function MonthView({
               <span
                 className={cn(
                   "text-sm font-medium",
-                  !isCurrentMonth ? "text-neutral-600" : "text-neutral-300",
+                  !isCurrentMonth ? "text-neutral-600" : "text-muted-foreground",
                   isCurrentDay && "text-[#1D9BF0] font-semibold"
                 )}
               >

@@ -64,7 +64,7 @@ export const SlotIndicator: React.FC<SlotIndicatorProps> = ({
           key={slot.id}
           className={
             darkMode
-              ? `flex items-center gap-2 p-2 rounded-md border border-dashed ${slot.tagInfo ? "border-opacity-40 bg-opacity-10" : "border-neutral-600 bg-neutral-800/30"}`
+              ? `flex items-center gap-2 p-2 rounded-md border border-dashed ${slot.tagInfo ? "border-opacity-40 bg-opacity-10" : "border-neutral-600 bg-muted/30"}`
               : `flex items-center gap-2 p-2 rounded-md border border-dashed ${slot.tagInfo ? "border-gray-300 bg-gray-50" : "border-gray-300 bg-white"}`
           }
           style={{
@@ -79,7 +79,7 @@ export const SlotIndicator: React.FC<SlotIndicatorProps> = ({
             <div
               className={
                 darkMode
-                  ? "flex items-center gap-1 text-xs text-neutral-400"
+                  ? "flex items-center gap-1 text-xs text-muted-foreground"
                   : "flex items-center gap-1 text-xs text-gray-500"
               }
             >
@@ -112,7 +112,7 @@ export const SlotIndicator: React.FC<SlotIndicatorProps> = ({
               className={
                 darkMode
                   ? "flex items-center gap-1 text-xs text-neutral-500"
-                  : "flex items-center gap-1 text-xs text-gray-400"
+                  : "flex items-center gap-1 text-xs text-muted-foreground"
               }
             >
               <Tag className="w-3 h-3" />

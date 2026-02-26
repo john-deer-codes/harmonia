@@ -525,7 +525,7 @@ export default function SocialAccountsSettings({
                           e.stopPropagation();
                           handleSetDefault(account.id);
                         }}
-                        className="border-neutral-600 text-neutral-300 hover:bg-blue-500 hover:text-foreground"
+                        className="border-neutral-600 text-muted-foreground hover:bg-blue-500 hover:text-foreground"
                       >
                         <Crown className="h-5 w-5" />
                       </Button>
@@ -551,12 +551,12 @@ export default function SocialAccountsSettings({
                             setNewAlias(account.alias || "");
                             setEditAliasDialogOpen(true);
                           }}
-                          className="border-neutral-600 text-neutral-300 hover:bg-neutral-700 hover:text-foreground"
+                          className="border-neutral-600 text-muted-foreground hover:bg-neutral-700 hover:text-foreground"
                         >
                           <Settings2 className="h-5 w-5" />
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="bg-black border-border">
+                      <DialogContent className="bg-background border-border">
                         <DialogHeader>
                           <DialogTitle className="text-foreground">
                             Edit Account Alias
@@ -589,7 +589,7 @@ export default function SocialAccountsSettings({
                                 setEditingAccount(null);
                                 setNewAlias("");
                               }}
-                              className="border-border text-neutral-300 hover:bg-muted"
+                              className="border-border text-muted-foreground hover:bg-muted"
                             >
                               Cancel
                             </Button>
@@ -620,7 +620,7 @@ export default function SocialAccountsSettings({
                           <X className="h-5 w-5" />
                         </Button>
                       </AlertDialogTrigger>
-                      <AlertDialogContent className="bg-black border-border">
+                      <AlertDialogContent className="bg-background border-border">
                         <AlertDialogHeader>
                           <AlertDialogTitle className="text-foreground flex items-center">
                             <AlertTriangle className="mr-2 h-5 w-5 text-red-400" />
@@ -645,7 +645,7 @@ export default function SocialAccountsSettings({
 
                         {/* Info container similar to LogoutModal */}
                         <div className="relative my-2 overflow-hidden rounded-lg bg-card p-4 border border-border">
-                          <div className="text-sm text-neutral-300">
+                          <div className="text-sm text-muted-foreground">
                             <div className="flex items-center space-x-2 mb-2">
                               {getProviderIcon(account.provider, "h-4 w-4")}
                               <span className="font-medium">
@@ -669,12 +669,12 @@ export default function SocialAccountsSettings({
                         </div>
 
                         <AlertDialogFooter>
-                          <AlertDialogCancel className="border-border text-neutral-300 hover:bg-muted">
+                          <AlertDialogCancel className="border-border text-muted-foreground hover:bg-muted">
                             Cancel
                           </AlertDialogCancel>
                           <AlertDialogAction
                             onClick={() => handleDisconnectAccount(account.id)}
-                            className="bg-red-500 text-foreground hover:bg-red-600 focus:ring-red-500"
+                            className="bg-red-500 text-white hover:bg-red-600 focus:ring-red-500"
                           >
                             Disconnect Account
                           </AlertDialogAction>
@@ -731,7 +731,7 @@ export default function SocialAccountsSettings({
         open={showAddAccountDialog}
         onOpenChange={setShowAddAccountDialog}
       >
-        <DialogContent className="bg-black border-border max-w-md">
+        <DialogContent className="bg-background border-border max-w-md">
           <DialogHeader>
             <DialogTitle className="text-foreground flex items-center">
               <Plus className="h-6 w-6 mr-2" />
@@ -776,7 +776,7 @@ export default function SocialAccountsSettings({
             <Button
               variant="outline"
               onClick={() => setShowAddAccountDialog(false)}
-              className="border-border text-neutral-300 hover:bg-muted"
+              className="border-border text-muted-foreground hover:bg-muted"
             >
               Cancel
             </Button>

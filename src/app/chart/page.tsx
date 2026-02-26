@@ -10,7 +10,7 @@ const CryptoChart = dynamic(() => import("@/components/CryptoChart"), {
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-background">
       <CryptoChart />
     </div>
   );

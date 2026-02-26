@@ -63,7 +63,7 @@ export default function ReadOnlyTweetViewer({
               {/* User info header */}
               <div className="flex flex-col sm:flex-row sm:items-center text-muted-foreground">
                 <div className="flex items-center">
-                  <span className="font-bold text-sm sm:text-base text-white">
+                  <span className="font-bold text-sm sm:text-base text-foreground">
                     {author.name}
                   </span>
                   <VerificationBadge
@@ -80,7 +80,7 @@ export default function ReadOnlyTweetViewer({
                 <TwitterInputBox
                   value={post.content}
                   onChange={() => {}} // No-op function for displayOnly mode
-                  className="text-white text-sm sm:text-base min-h-[60px] mt-2 w-full"
+                  className="text-foreground text-sm sm:text-base min-h-[60px] mt-2 w-full"
                   displayOnly
                   readOnly
                   isVerified={hasExtendedCharacters}

@@ -93,25 +93,25 @@ export default function InitializePlatformPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="container mx-auto max-w-2xl px-4 py-12">
         <div className="mb-8 flex items-center">
           <Settings className="mr-3 h-8 w-8 text-blue-400" />
           <h1 className="text-2xl font-bold">Initialize Platform</h1>
         </div>
         {isSuccess ? (
-          <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-6 shadow-lg">
+          <div className="rounded-xl border border-border bg-card p-6 shadow-lg">
             <div className="mb-4 flex items-center text-green-400">
               <CheckCircle className="mr-2 h-6 w-6" />
               <h2 className="text-xl font-semibold">
                 Platform Initialized Successfully
               </h2>
             </div>
-            <p className="mb-4 text-neutral-300">
+            <p className="mb-4 text-muted-foreground">
               The platform has been successfully initialized with the following
               parameters:
             </p>
-            <div className="space-y-2 rounded-lg bg-black p-4 text-sm text-neutral-300">
+            <div className="space-y-2 rounded-lg bg-background p-4 text-sm text-muted-foreground">
               <div>
                 <span className="text-neutral-500">Fee:</span>{" "}
                 {feeBasisPoints / 100}%
@@ -137,11 +137,11 @@ export default function InitializePlatformPage() {
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="rounded-xl border border-neutral-800 bg-neutral-900 p-6 shadow-lg"
+            className="rounded-xl border border-border bg-card p-6 shadow-lg"
           >
             {!publicKey && (
-              <div className="mb-6 rounded-lg border border-neutral-800 bg-black p-4">
-                <p className="mb-4 text-neutral-300">
+              <div className="mb-6 rounded-lg border border-border bg-background p-4">
+                <p className="mb-4 text-muted-foreground">
                   Connect your wallet to initialize the platform
                 </p>
                 <div className="flex justify-center">
@@ -151,7 +151,7 @@ export default function InitializePlatformPage() {
             )}
             <div className="space-y-6">
               <div className="relative">
-                <label className="mb-2 block text-sm font-medium text-neutral-300">
+                <label className="mb-2 block text-sm font-medium text-muted-foreground">
                   Fee Basis Points (100 = 1%)
                 </label>
                 <input
@@ -159,10 +159,10 @@ export default function InitializePlatformPage() {
                   value={feeBasisPoints}
                   onChange={(e) => setFeeBasisPoints(parseInt(e.target.value))}
                   className={cn(
-                    "w-full rounded-lg border bg-black px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    "w-full rounded-lg border bg-background px-4 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500",
                     formErrors.feeBasisPoints
                       ? "border-red-500"
-                      : "border-neutral-700 focus:border-blue-500"
+                      : "border-border focus:border-blue-500"
                   )}
                   disabled={isPending}
                 />
@@ -176,7 +176,7 @@ export default function InitializePlatformPage() {
                 </p>
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-neutral-300">
+                <label className="mb-2 block text-sm font-medium text-muted-foreground">
                   Minimum Auction Duration (seconds)
                 </label>
                 <input
@@ -186,10 +186,10 @@ export default function InitializePlatformPage() {
                     setMinAuctionDuration(parseInt(e.target.value))
                   }
                   className={cn(
-                    "w-full rounded-lg border bg-black px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    "w-full rounded-lg border bg-background px-4 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500",
                     formErrors.minAuctionDuration
                       ? "border-red-500"
-                      : "border-neutral-700 focus:border-blue-500"
+                      : "border-border focus:border-blue-500"
                   )}
                   disabled={isPending}
                 />
@@ -203,7 +203,7 @@ export default function InitializePlatformPage() {
                 </p>
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-neutral-300">
+                <label className="mb-2 block text-sm font-medium text-muted-foreground">
                   Maximum Auction Duration (seconds)
                 </label>
                 <input
@@ -213,10 +213,10 @@ export default function InitializePlatformPage() {
                     setMaxAuctionDuration(parseInt(e.target.value))
                   }
                   className={cn(
-                    "w-full rounded-lg border bg-black px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    "w-full rounded-lg border bg-background px-4 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500",
                     formErrors.maxAuctionDuration
                       ? "border-red-500"
-                      : "border-neutral-700 focus:border-blue-500"
+                      : "border-border focus:border-blue-500"
                   )}
                   disabled={isPending}
                 />
@@ -230,7 +230,7 @@ export default function InitializePlatformPage() {
                 </p>
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-neutral-300">
+                <label className="mb-2 block text-sm font-medium text-muted-foreground">
                   Minimum Bid Increment (%)
                 </label>
                 <input
@@ -238,10 +238,10 @@ export default function InitializePlatformPage() {
                   value={minBidIncrement}
                   onChange={(e) => setMinBidIncrement(parseInt(e.target.value))}
                   className={cn(
-                    "w-full rounded-lg border bg-black px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    "w-full rounded-lg border bg-background px-4 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500",
                     formErrors.minBidIncrement
                       ? "border-red-500"
-                      : "border-neutral-700 focus:border-blue-500"
+                      : "border-border focus:border-blue-500"
                   )}
                   disabled={isPending}
                 />
@@ -254,15 +254,15 @@ export default function InitializePlatformPage() {
               </div>
 
               {/* Info box */}
-              <div className="relative overflow-hidden rounded-lg border border-neutral-800 bg-black p-4">
+              <div className="relative overflow-hidden rounded-lg border border-border bg-background p-4">
                 <div className="flex items-start">
                   <Info className="mr-2 h-5 w-5 flex-shrink-0 text-blue-400" />
-                  <div className="text-sm text-neutral-300">
+                  <div className="text-sm text-muted-foreground">
                     <p>
                       This action will initialize the platform with these
                       parameters:
                     </p>
-                    <ul className="mt-2 ml-5 list-disc space-y-1 text-xs text-neutral-400">
+                    <ul className="mt-2 ml-5 list-disc space-y-1 text-xs text-muted-foreground">
                       <li>Platform fees applied to transactions</li>
                       <li>Auction duration constraints</li>
                       <li>Minimum bid increment percentages</li>
@@ -287,7 +287,7 @@ export default function InitializePlatformPage() {
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center rounded-full bg-blue-500 px-6 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70"
+                  className="inline-flex items-center justify-center rounded-full bg-blue-500 px-6 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-70"
                   disabled={isPending || !publicKey}
                 >
                   {isPending ? (

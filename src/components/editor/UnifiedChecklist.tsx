@@ -168,7 +168,7 @@ export const UnifiedChecklist: React.FC = () => {
               } transition-colors`}
             >
               {item.completed && (
-                <Check size={16} className="text-white m-auto" />
+                <Check size={16} className="text-foreground m-auto" />
               )}
             </button>
             <span

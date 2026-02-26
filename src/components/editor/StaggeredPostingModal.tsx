@@ -251,7 +251,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
         style={{ boxShadow: "0 8px 32px 0 rgba(0,0,0,0.35)" }}
       >
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-white p-4">
+          <DialogTitle className="text-xl font-semibold text-foreground p-4">
             Staggered Posting
           </DialogTitle>
         </DialogHeader>
@@ -260,7 +260,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
           <div className="space-y-6">
             {/* Description */}
             <div className="space-y-3">
-              <h3 className="text-lg font-medium text-white">
+              <h3 className="text-lg font-medium text-foreground">
                 Natural Posting Times
               </h3>
               <p className="text-foreground leading-relaxed">
@@ -315,7 +315,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
 
             {/* Offset Configuration */}
             <div className="space-y-4">
-              <h4 className="text-white font-medium">Publishing Offset</h4>
+              <h4 className="text-foreground font-medium">Publishing Offset</h4>
 
               <div className="grid grid-cols-2 gap-4">
                 {/* Offset Type Dropdown */}
@@ -329,7 +329,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
                       );
                       setOffsetValue(5);
                     }}
-                    className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="minutes">Minutes</option>
                     <option value="hours">Hours</option>
@@ -343,7 +343,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
                   <select
                     value={offsetValue}
                     onChange={(e) => setOffsetValue(Number(e.target.value))}
-                    className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     {getOffsetOptions().map((value) => (
                       <option key={value} value={value}>
@@ -356,14 +356,14 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
 
               {/* Natural Posting Toggle */}
               <div className="space-y-3">
-                <h4 className="text-white font-medium">Natural Posting</h4>
+                <h4 className="text-foreground font-medium">Natural Posting</h4>
                 <div className="flex items-center justify-between p-4 bg-card/50 border border-border rounded-lg">
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-2">
                         <label
                           htmlFor="natural-posting"
-                          className="text-sm font-medium text-white cursor-pointer"
+                          className="text-sm font-medium text-foreground cursor-pointer"
                         >
                           Randomize timing
                         </label>
@@ -399,7 +399,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
                       {naturalPosting && (
                         <button
                           onClick={() => setShowOffsetEdit(!showOffsetEdit)}
-                          className="p-1.5 text-muted-foreground hover:text-white hover:bg-muted rounded transition-colors"
+                          className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
                           title="Edit offset settings"
                         >
                           <Edit3 className="w-4 h-4" />
@@ -422,7 +422,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
                       <select
                         value={maxOffset}
                         onChange={(e) => setMaxOffset(Number(e.target.value))}
-                        className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
                       >
                         {getMaxOffsetOptions().map((value) => (
                           <option key={value} value={value}>
@@ -451,7 +451,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
                     <CalendarIcon className="w-4 h-4 text-blue-400" />
                   </div>
                   <div className="flex-1">
-                    <p className="text-white font-medium">Preview</p>
+                    <p className="text-foreground font-medium">Preview</p>
                     <p className="text-muted-foreground text-sm">
                       Posts will be published {offsetValue} {offsetType} after
                       scheduled time
@@ -496,7 +496,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
 
               {/* Example Timeline */}
               <div className="bg-card/30 border border-border rounded-lg p-4">
-                <h5 className="text-white font-medium mb-3">
+                <h5 className="text-foreground font-medium mb-3">
                   Example Timeline
                 </h5>
                 <div className="space-y-3 text-sm">
@@ -522,7 +522,7 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
                           <span className="text-muted-foreground">
                             Scheduled for:
                           </span>
-                          <span className="text-white font-mono">
+                          <span className="text-foreground font-mono">
                             {formatTime(baseTime)}
                             {!scheduledTime && (
                               <span className="text-muted-foreground text-xs ml-1">
@@ -567,14 +567,14 @@ const StaggeredPostingModal: React.FC<StaggeredPostingModalProps> = ({
         <div className="flex items-center justify-between p-6 border-t border-border bg-background">
           <button
             onClick={handleResetDefaults}
-            className="text-muted-foreground hover:text-white transition-colors text-sm font-medium"
+            className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium"
           >
             Reset to defaults
           </button>
           <div className="flex gap-3">
             <button
               onClick={handleCancel}
-              className="px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:text-white"
+              className="px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:text-foreground"
             >
               Cancel
             </button>

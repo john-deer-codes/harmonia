@@ -60,7 +60,7 @@ function TwitterAuthPageContent() {
           <div className="w-16 h-16 bg-blue-600/10 rounded-full flex items-center justify-center">
             <Twitter className="w-8 h-8 text-blue-500" />
           </div>
-          <h2 className="text-2xl font-bold text-white">Connect Twitter</h2>
+          <h2 className="text-2xl font-bold text-foreground">Connect Twitter</h2>
           <p className="text-slate-400 text-center">
             To use the content composer, please connect your Twitter account.
             This allows us to post tweets on your behalf.

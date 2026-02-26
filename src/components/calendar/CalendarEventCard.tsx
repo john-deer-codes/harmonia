@@ -41,7 +41,7 @@ export const EVENT_TYPE_STYLES: Record<string, string> = {
   challenge: "bg-[#FFD400]/30 border-[#FFD400]/40",
   tweet: "bg-[#1D9BF0]/70 border-[#1D9BF0]/80",
   thread: "bg-[#1D9BF0]/70 border-[#1D9BF0]/80",
-  published: "bg-neutral-700/30 border-neutral-700/40 opacity-75",
+  published: "bg-neutral-700/30 border-border/40 opacity-75",
 };
 
 export { getDraftColorClass };
@@ -116,15 +116,15 @@ export default function CalendarEventCard({
         className={
           lightMode
             ? "absolute inset-x-0 inset-y-0 flex items-center justify-center bg-gray-100 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:bg-gray-200 transition-all"
-            : "absolute inset-x-0 inset-y-0 flex items-center justify-center bg-neutral-900/40 border-2 border-dashed border-neutral-700 rounded-xl cursor-pointer hover:bg-neutral-800/60 transition-all"
+            : "absolute inset-x-0 inset-y-0 flex items-center justify-center bg-card/40 border-2 border-dashed border-border rounded-xl cursor-pointer hover:bg-accent/60 transition-all"
         }
         onClick={() => setShowPicker(true)}
       >
         <Plus
           className={
             lightMode
-              ? "w-8 h-8 text-gray-400 hover:text-gray-700 transition-colors"
-              : "w-8 h-8 text-neutral-400 hover:text-white transition-colors"
+              ? "w-8 h-8 text-muted-foreground hover:text-gray-700 transition-colors"
+              : "w-8 h-8 text-muted-foreground hover:text-foreground transition-colors"
           }
         />
         {showPicker && (
@@ -164,7 +164,7 @@ export default function CalendarEventCard({
         event.isEmptySlot
           ? lightMode
             ? "border-dashed border-gray-300 bg-gray-100"
-            : "border-dashed border-neutral-700 bg-neutral-900/40"
+            : "border-dashed border-border bg-card/40"
           : event.status &&
               (lightMode
                 ? LIGHT_EVENT_TYPE_STYLES[event.status]
@@ -179,7 +179,7 @@ export default function CalendarEventCard({
         totalEvents > 1 && index > 0
           ? lightMode
             ? "bg-gray-100 !bg-opacity-100 shadow-2xl shadow-gray-400/40"
-            : "bg-neutral-900 !bg-opacity-100 shadow-2xl shadow-black/40"
+            : "bg-card !bg-opacity-100 shadow-2xl shadow-black/40"
           : "",
         isSlotOrCampaign ? "cursor-not-allowed opacity-70" : ""
       )}
@@ -194,7 +194,7 @@ export default function CalendarEventCard({
         <span
           className={
             lightMode
-              ? "text-[11px] font-bold text-white bg-gray-900/80 rounded px-1.5 py-0.5 shadow-sm"
+              ? "text-[11px] font-bold text-foreground bg-muted/80 rounded px-1.5 py-0.5 shadow-sm"
               : "text-[11px] font-bold text-gray-900 bg-white/80 rounded px-1.5 py-0.5 shadow-sm"
           }
         >
@@ -251,8 +251,8 @@ export default function CalendarEventCard({
           <button
             className={
               lightMode
-                ? "text-gray-400 hover:text-gray-700 p-0.5 rounded hover:bg-gray-200/60 text-[11px]"
-                : "text-gray-400 hover:text-white p-0.5 rounded hover:bg-neutral-800/60 text-[11px]"
+                ? "text-muted-foreground hover:text-gray-700 p-0.5 rounded hover:bg-gray-200/60 text-[11px]"
+                : "text-muted-foreground hover:text-foreground p-0.5 rounded hover:bg-accent/60 text-[11px]"
             }
           >
             <span aria-label="More">⋯</span>
@@ -277,7 +277,7 @@ export default function CalendarEventCard({
               key={tag}
               className={
                 lightMode
-                  ? "rounded-full px-2 py-0.5 text-[11px] font-medium bg-gray-900 text-white"
+                  ? "rounded-full px-2 py-0.5 text-[11px] font-medium bg-muted text-foreground"
                   : "rounded-full px-2 py-0.5 text-[11px] font-medium bg-gray-200 text-gray-800"
               }
               title="Tag (may be from slot)"
@@ -290,7 +290,7 @@ export default function CalendarEventCard({
               className={
                 lightMode
                   ? "text-[11px] text-gray-500"
-                  : "text-[11px] text-gray-400"
+                  : "text-[11px] text-muted-foreground"
               }
             >
               +{event.tags.length - 3}

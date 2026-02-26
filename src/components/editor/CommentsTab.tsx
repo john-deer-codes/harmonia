@@ -215,7 +215,7 @@ export default function CommentsTab() {
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-gray-400 text-sm">Loading comments...</p>
+          <p className="text-muted-foreground text-sm">Loading comments...</p>
         </div>
       </div>
     );
@@ -226,7 +226,7 @@ export default function CommentsTab() {
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
           <MessageCircle className="h-12 w-12 text-gray-600 mx-auto mb-4" />
-          <p className="text-gray-400 text-sm">Error loading comments</p>
+          <p className="text-muted-foreground text-sm">Error loading comments</p>
           <p className="text-gray-500 text-xs mt-2">{error}</p>
         </div>
       </div>
@@ -238,7 +238,7 @@ export default function CommentsTab() {
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
           <MessageCircle className="h-12 w-12 text-gray-600 mx-auto mb-4" />
-          <p className="text-gray-400 text-sm">No shared draft available</p>
+          <p className="text-muted-foreground text-sm">No shared draft available</p>
           <p className="text-gray-500 text-xs mt-2">
             This draft hasn't been shared for collaboration
           </p>
@@ -252,7 +252,7 @@ export default function CommentsTab() {
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
           <MessageCircle className="h-12 w-12 text-gray-600 mx-auto mb-4" />
-          <p className="text-gray-400 text-sm">No comments yet</p>
+          <p className="text-muted-foreground text-sm">No comments yet</p>
           <p className="text-gray-500 text-xs mt-2">
             Comments will appear here when collaborators add feedback
           </p>
@@ -275,7 +275,7 @@ export default function CommentsTab() {
         className={`${depth > 0 ? "ml-4 border-l-2 border-gray-700 pl-4" : ""} mb-6`}
       >
         <div
-          className={`bg-gray-800 rounded-lg p-4 ${comment.resolved ? "opacity-75" : ""}`}
+          className={`bg-muted rounded-lg p-4 ${comment.resolved ? "opacity-75" : ""}`}
         >
           {/* Comment Header */}
           <div className="flex items-start justify-between mb-3">
@@ -288,14 +288,14 @@ export default function CommentsTab() {
                 />
               ) : (
                 <div className="w-8 h-8 bg-gray-700 rounded-full flex items-center justify-center">
-                  <User className="h-4 w-4 text-gray-400" />
+                  <User className="h-4 w-4 text-muted-foreground" />
                 </div>
               )}
               <div>
-                <p className="text-sm font-medium text-white">
+                <p className="text-sm font-medium text-foreground">
                   {comment.authorName}
                 </p>
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-muted-foreground">
                   {formatTime(comment.createdAt)}
                 </p>
               </div>
@@ -312,7 +312,7 @@ export default function CommentsTab() {
           {/* Highlighted Content (if any) */}
           {comment.metadata.highlightedContent && (
             <div className="mb-3 p-3 bg-gray-700 rounded border-l-2 border-blue-500">
-              <p className="text-sm text-gray-300 italic">
+              <p className="text-sm text-muted-foreground italic">
                 "{comment.metadata.highlightedContent}"
               </p>
             </div>
@@ -374,7 +374,7 @@ export default function CommentsTab() {
             {visibleReplies.map((reply) => (
               <div
                 key={reply.id}
-                className="bg-gray-800 rounded-lg p-3 border-l-2 border-gray-600"
+                className="bg-muted rounded-lg p-3 border-l-2 border-gray-600"
               >
                 {/* Reply Header */}
                 <div className="flex items-start justify-between mb-2">
@@ -387,14 +387,14 @@ export default function CommentsTab() {
                       />
                     ) : (
                       <div className="w-6 h-6 bg-gray-700 rounded-full flex items-center justify-center">
-                        <User className="h-3 w-3 text-gray-400" />
+                        <User className="h-3 w-3 text-muted-foreground" />
                       </div>
                     )}
                     <div>
-                      <p className="text-xs font-medium text-white">
+                      <p className="text-xs font-medium text-foreground">
                         {reply.authorName}
                       </p>
-                      <p className="text-xs text-gray-400">
+                      <p className="text-xs text-muted-foreground">
                         {formatTime(reply.createdAt)}
                       </p>
                     </div>
@@ -411,7 +411,7 @@ export default function CommentsTab() {
                 {/* Reply Highlighted Content (if any) */}
                 {reply.metadata.highlightedContent && (
                   <div className="mb-2 p-2 bg-gray-700 rounded border-l-2 border-blue-500">
-                    <p className="text-xs text-gray-300 italic">
+                    <p className="text-xs text-muted-foreground italic">
                       "{reply.metadata.highlightedContent}"
                     </p>
                   </div>
@@ -473,7 +473,7 @@ export default function CommentsTab() {
                 {visibleCount > REPLIES_PAGE_SIZE && (
                   <button
                     onClick={() => collapseReplies(comment.id)}
-                    className="text-xs text-gray-400 hover:text-gray-300 transition-colors"
+                    className="text-xs text-muted-foreground hover:text-muted-foreground transition-colors"
                   >
                     Collapse replies
                   </button>
@@ -489,10 +489,10 @@ export default function CommentsTab() {
   return (
     <div className="h-full flex flex-col">
       {/* Header */}
-      <div className="flex items-center gap-2 p-4 border-b border-gray-800">
+      <div className="flex items-center gap-2 p-4 border-b border-border">
         <MessageCircle className="h-5 w-5 text-blue-500" />
-        <h2 className="text-lg font-semibold text-white">Comments</h2>
-        <span className="bg-gray-800 text-gray-300 text-xs px-2 py-1 rounded-full">
+        <h2 className="text-lg font-semibold text-foreground">Comments</h2>
+        <span className="bg-muted text-muted-foreground text-xs px-2 py-1 rounded-full">
           {comments.length}
         </span>
       </div>

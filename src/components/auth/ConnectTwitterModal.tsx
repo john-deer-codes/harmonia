@@ -118,7 +118,7 @@ const ConnectTwitterModal = ({
           {/* Second row: Connect Twitter button full width */}
           <button
             onClick={handleConnectTwitter}
-            className="w-full inline-flex items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-all hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-70 shadow-lg shadow-blue-500/25"
+            className="w-full inline-flex items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-blue-600 px-4 py-2.5 text-sm font-medium text-foreground transition-all hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-70 shadow-lg shadow-blue-500/25"
             disabled={isConnecting}
           >
             {isConnecting ? (

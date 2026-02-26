@@ -195,7 +195,7 @@ export function UserAccountProvider({
   const [count, setCount] = useState(0);
   // Loading avatar component
   const LoadingAvatar = () => (
-    <div className="w-12 h-12 rounded-full bg-gray-800 flex items-center justify-center animate-pulse">
+    <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center animate-pulse">
       <Loader2 className="w-6 h-6 text-gray-600 animate-spin" />
     </div>
   );
@@ -209,7 +209,7 @@ export function UserAccountProvider({
 
   // Default avatar component
   const DefaultAvatar = () => (
-    <div className="w-12 h-12 rounded-full bg-gray-800/50 border-2 border-gray-700 flex items-center justify-center">
+    <div className="w-12 h-12 rounded-full bg-muted/50 border-2 border-gray-700 flex items-center justify-center">
       <User className="w-6 h-6 text-gray-600" />
     </div>
   );

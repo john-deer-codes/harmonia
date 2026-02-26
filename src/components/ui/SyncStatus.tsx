@@ -85,7 +85,7 @@ export function SyncStatus({
 
       {/* Last sync time - only show if we have accounts */}
       {isOnline && hasTwitterAccounts && (
-        <span className="text-gray-400 text-xs">
+        <span className="text-muted-foreground text-xs">
           {formatLastSync(lastSync)}
         </span>
       )}
@@ -112,7 +112,7 @@ export function SyncStatus({
 
       {/* Offline indicator */}
       {!isOnline && (
-        <span className="text-xs px-2 py-1 bg-gray-500/20 text-gray-400 rounded">
+        <span className="text-xs px-2 py-1 bg-gray-500/20 text-muted-foreground rounded">
           Changes saved locally
         </span>
       )}

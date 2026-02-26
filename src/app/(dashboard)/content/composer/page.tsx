@@ -668,18 +668,18 @@ const SearchPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       <div ref={containerRef} className="flex h-screen relative">
         {/* Left Panel - Chat Interface */}
         <div
-          className="border-r border-neutral-800 flex flex-col transition-all duration-200"
+          className="border-r border-border flex flex-col transition-all duration-200"
           style={{ width: `${leftPanelWidth}%` }}
         >
           {/* Chat Header */}
-          <div className="border-b border-neutral-800 p-4">
+          <div className="border-b border-border p-4">
             <div className="flex items-center gap-2">
               <span className="text-xl">✨</span>
-              <h1 className="text-lg font-semibold text-neutral-300">
+              <h1 className="text-lg font-semibold text-muted-foreground">
                 Tweet Composer
               </h1>
             </div>
@@ -689,7 +689,7 @@ const SearchPage = () => {
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {chatHistory.length === 0 && !isLoading && (
               <div className="flex items-center justify-center h-full">
-                <div className="text-center text-neutral-400">
+                <div className="text-center text-muted-foreground">
                   <div className="text-4xl mb-4">💭</div>
                   <p className="mb-2">Start a conversation</p>
                   <p className="text-sm">
@@ -704,7 +704,7 @@ const SearchPage = () => {
                 {message.type === "user" ? (
                   <div className="flex justify-end">
                     <div className="bg-blue-500 rounded-2xl rounded-br-sm px-4 py-3 max-w-[80%]">
-                      <p className="text-white whitespace-pre-line">
+                      <p className="text-foreground whitespace-pre-line">
                         {message.content}
                       </p>
                       {message.attachments &&
@@ -727,8 +727,8 @@ const SearchPage = () => {
                   </div>
                 ) : (
                   <div className="flex justify-start">
-                    <div className="bg-neutral-800 rounded-2xl rounded-bl-sm px-4 py-3 max-w-[80%]">
-                      <p className="text-neutral-300 whitespace-pre-line">
+                    <div className="bg-muted rounded-2xl rounded-bl-sm px-4 py-3 max-w-[80%]">
+                      <p className="text-muted-foreground whitespace-pre-line">
                         {message.content}
                       </p>
                       {message.suggestions &&
@@ -743,7 +743,7 @@ const SearchPage = () => {
                             className={`mt-3 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
                               selectedMessageId === message.id
                                 ? "bg-blue-500 text-white"
-                                : "bg-neutral-700 text-neutral-300 hover:bg-neutral-600"
+                                : "bg-neutral-700 text-muted-foreground hover:bg-neutral-600"
                             }`}
                           >
                             {selectedMessageId === message.id
@@ -764,8 +764,8 @@ const SearchPage = () => {
             {/* Loading Message */}
             {isLoading && (
               <div className="flex justify-start">
-                <div className="bg-neutral-800 rounded-2xl rounded-bl-sm px-4 py-3">
-                  <div className="flex items-center gap-2 text-neutral-300">
+                <div className="bg-muted rounded-2xl rounded-bl-sm px-4 py-3">
+                  <div className="flex items-center gap-2 text-muted-foreground">
                     <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
                     Generating suggestions...
                   </div>
@@ -777,31 +777,31 @@ const SearchPage = () => {
           </div>
 
           {/* Input Area */}
-          <div className="border-t border-neutral-800 p-4">
-            <div className="bg-neutral-900 rounded-2xl p-4 border border-neutral-800">
+          <div className="border-t border-border p-4">
+            <div className="bg-card rounded-2xl p-4 border border-border">
               {/* Attachments Display */}
               {attachments.length > 0 && (
                 <div className="mb-4 space-y-3">
                   {attachments.map((attachment) => (
                     <div
                       key={attachment.id}
-                      className="bg-black rounded-xl p-4 border border-neutral-700 relative"
+                      className="bg-background rounded-xl p-4 border border-border relative"
                     >
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
-                          <Paperclip className="w-4 h-4 text-neutral-400" />
-                          <span className="text-sm font-medium text-neutral-300">
+                          <Paperclip className="w-4 h-4 text-muted-foreground" />
+                          <span className="text-sm font-medium text-muted-foreground">
                             {attachment.title}
                           </span>
                         </div>
                         <button
                           onClick={() => removeAttachment(attachment.id)}
-                          className="text-neutral-400 hover:text-white transition-colors"
+                          className="text-muted-foreground hover:text-foreground transition-colors"
                         >
                           <X className="w-4 h-4" />
                         </button>
                       </div>
-                      <div className="text-xs text-neutral-500 bg-neutral-800 rounded p-2 max-h-20 overflow-y-auto">
+                      <div className="text-xs text-neutral-500 bg-muted rounded p-2 max-h-20 overflow-y-auto">
                         {attachment.content.slice(0, 200)}
                         {attachment.content.length > 200 && "..."}
                       </div>
@@ -809,7 +809,7 @@ const SearchPage = () => {
                   ))}
 
                   {attachments.length >= MAX_ATTACHMENTS && (
-                    <div className="text-xs text-neutral-400 bg-neutral-800 rounded p-2 border border-neutral-700">
+                    <div className="text-xs text-muted-foreground bg-muted rounded p-2 border border-border">
                       Maximum of {MAX_ATTACHMENTS} attachments reached
                     </div>
                   )}
@@ -825,21 +825,21 @@ const SearchPage = () => {
                   onPaste={handlePaste}
                   onKeyDown={handleKeyPress}
                   placeholder="What would you like to tweet about?"
-                  className="w-full bg-transparent text-white placeholder-neutral-400 border-none outline-none resize-none min-h-[60px] text-lg"
+                  className="w-full bg-transparent text-foreground placeholder-neutral-400 border-none outline-none resize-none min-h-[60px] text-lg"
                   style={{ maxHeight: "150px" }}
                 />
               </div>
 
               {/* Footer */}
-              <div className="flex items-center justify-between mt-4 pt-4 border-t border-neutral-700">
+              <div className="flex items-center justify-between mt-4 pt-4 border-t border-border">
                 <div className="flex items-center gap-3">
                   <button
                     onClick={handleFileSelect}
                     disabled={attachments.length >= MAX_ATTACHMENTS}
-                    className="flex items-center justify-center w-9 h-9 bg-neutral-800 border border-neutral-700 rounded-full hover:bg-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="flex items-center justify-center w-9 h-9 bg-muted border border-border rounded-full hover:bg-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     title="Add files"
                   >
-                    <Plus className="w-4 h-4 text-neutral-400" />
+                    <Plus className="w-4 h-4 text-muted-foreground" />
                   </button>
 
                   <input
@@ -854,19 +854,19 @@ const SearchPage = () => {
                   <div className="relative" ref={dropdownRef}>
                     <button
                       onClick={() => setShowDropdown(!showDropdown)}
-                      className="flex items-center gap-2 px-4 py-2 bg-neutral-800 border border-neutral-700 rounded-full hover:bg-neutral-700 transition-colors"
+                      className="flex items-center gap-2 px-4 py-2 bg-muted border border-border rounded-full hover:bg-neutral-700 transition-colors"
                     >
                       <selectedLevelData.icon
                         className={`w-4 h-4 ${selectedLevelData.color}`}
                       />
-                      <span className="text-sm font-medium text-neutral-300">
+                      <span className="text-sm font-medium text-muted-foreground">
                         {selectedLevel}
                       </span>
-                      <ChevronDown className="w-4 h-4 text-neutral-400" />
+                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
                     </button>
 
                     {showDropdown && (
-                      <div className="absolute bottom-full mb-2 left-0 bg-neutral-900 border border-neutral-700 rounded-xl shadow-xl z-10 min-w-[200px] overflow-hidden">
+                      <div className="absolute bottom-full mb-2 left-0 bg-card border border-border rounded-xl shadow-xl z-10 min-w-[200px] overflow-hidden">
                         {levels.map((level) => (
                           <button
                             key={level.name}
@@ -874,14 +874,14 @@ const SearchPage = () => {
                               setSelectedLevel(level.name);
                               setShowDropdown(false);
                             }}
-                            className="w-full flex items-center gap-3 px-4 py-3 hover:bg-neutral-800 transition-colors"
+                            className="w-full flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors"
                           >
                             <level.icon className={`w-4 h-4 ${level.color}`} />
                             <div className="text-left">
-                              <div className="font-medium text-white">
+                              <div className="font-medium text-foreground">
                                 {level.name}
                               </div>
-                              <div className="text-xs text-neutral-400">
+                              <div className="text-xs text-muted-foreground">
                                 {level.description}
                               </div>
                             </div>
@@ -900,7 +900,7 @@ const SearchPage = () => {
                   disabled={
                     (!input.trim() && attachments.length === 0) || isLoading
                   }
-                  className="inline-flex items-center gap-2 px-6 py-2.5 bg-blue-500 hover:bg-blue-600 disabled:bg-neutral-600 disabled:cursor-not-allowed rounded-full transition-all font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 bg-blue-500 hover:bg-blue-600 disabled:bg-neutral-600 disabled:cursor-not-allowed rounded-full transition-all font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-70"
                 >
                   <Send className="w-4 h-4" />
                   Send
@@ -928,14 +928,14 @@ const SearchPage = () => {
           style={{ width: `${rightPanelWidth}%` }}
         >
           {/* Templates Header */}
-          <div className="border-b border-neutral-800 p-4">
-            <h2 className="text-lg font-semibold text-white">
+          <div className="border-b border-border p-4">
+            <h2 className="text-lg font-semibold text-foreground">
               {currentTemplates.length > 0
                 ? `Tweet Templates (${currentTemplates.length})`
                 : "Templates"}
             </h2>
             {selectedMessageId && currentTemplates.length > 0 && (
-              <p className="text-sm text-neutral-400 mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 Generated templates ready to use
               </p>
             )}
@@ -945,7 +945,7 @@ const SearchPage = () => {
           <div className="flex-1 overflow-y-auto p-4">
             {currentTemplates.length === 0 ? (
               <div className="flex items-center justify-center h-full">
-                <div className="text-center text-neutral-400">
+                <div className="text-center text-muted-foreground">
                   <div className="text-4xl mb-4">📝</div>
                   <p className="mb-2">No templates to show</p>
                   <p className="text-sm">
@@ -965,7 +965,7 @@ const SearchPage = () => {
                   {currentTemplates.map((suggestion) => (
                     <div
                       key={suggestion.id}
-                      className="break-inside-avoid relative overflow-hidden bg-gradient-to-br from-neutral-900 via-neutral-900 to-neutral-800 rounded-2xl p-6 border border-neutral-800 hover:border-blue-500/50 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/10 group"
+                      className="break-inside-avoid relative overflow-hidden bg-gradient-to-br from-card via-neutral-900 to-muted rounded-2xl p-6 border border-border hover:border-blue-500/50 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/10 group"
                     >
                       {/* Header */}
                       <div className="flex items-center justify-between mb-4">
@@ -973,7 +973,7 @@ const SearchPage = () => {
                           <span className="text-lg">
                             {suggestion.content.length > 1 ? "🧵" : "💭"}
                           </span>
-                          <span className="text-sm font-medium text-neutral-300 capitalize">
+                          <span className="text-sm font-medium text-muted-foreground capitalize">
                             {suggestion.content.length > 1 ? "Thread" : "Tweet"}
                           </span>
                         </div>
@@ -984,7 +984,7 @@ const SearchPage = () => {
                                 ? "bg-green-500/20 text-green-400 border-green-500/30"
                                 : suggestion.engagement_potential === "medium"
                                   ? "bg-yellow-500/20 text-yellow-400 border-yellow-500/30"
-                                  : "bg-neutral-500/20 text-neutral-400 border-neutral-500/30"
+                                  : "bg-neutral-500/20 text-muted-foreground border-neutral-500/30"
                             }`}
                           >
                             {suggestion.engagement_potential} engagement
@@ -993,16 +993,16 @@ const SearchPage = () => {
                       </div>
 
                       {/* Content Preview */}
-                      <div className="bg-black/50 rounded-xl p-4 mb-4 border border-neutral-700">
+                      <div className="bg-black/50 rounded-xl p-4 mb-4 border border-border">
                         <div className="mb-3 flex items-center gap-3">
                           {profileImageUrl ? (
                             <img
                               src={profileImageUrl}
                               alt={displayName}
-                              className="w-8 h-8 rounded-full object-cover flex-shrink-0 ring-2 ring-neutral-700"
+                              className="w-8 h-8 rounded-full object-cover flex-shrink-0 ring-2 ring-border"
                             />
                           ) : (
-                            <div className="w-8 h-8 rounded-full bg-gray-800/50 border-2 border-gray-700 flex items-center justify-center flex-shrink-0">
+                            <div className="w-8 h-8 rounded-full bg-muted/50 border-2 border-gray-700 flex items-center justify-center flex-shrink-0">
                               <span className="text-xs text-gray-600">
                                 {displayName
                                   ? displayName.charAt(0).toUpperCase()
@@ -1012,7 +1012,7 @@ const SearchPage = () => {
                           )}
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1">
-                              <p className="text-sm font-medium text-white truncate">
+                              <p className="text-sm font-medium text-foreground truncate">
                                 {userLoading ? "Loading..." : displayName}
                               </p>
                               {isVerified && (
@@ -1036,19 +1036,19 @@ const SearchPage = () => {
                                 </svg>
                               )}
                             </div>
-                            <p className="text-xs text-neutral-400 truncate">
+                            <p className="text-xs text-muted-foreground truncate">
                               {userLoading ? "Loading..." : handle}
                             </p>
                           </div>
                         </div>
                         <div>
-                          <p className="text-neutral-300 whitespace-pre-line">
+                          <p className="text-muted-foreground whitespace-pre-line">
                             {suggestion.content[0]}
                           </p>
                           {suggestion.content.length > 1 && (
                             <button
                               onClick={() => handlePreviewThread(suggestion)}
-                              className="mt-3 flex items-center gap-2 text-neutral-400 text-sm hover:text-blue-400 transition-colors cursor-pointer group"
+                              className="mt-3 flex items-center gap-2 text-muted-foreground text-sm hover:text-blue-400 transition-colors cursor-pointer group"
                             >
                               <div className="flex gap-1">
                                 <div className="w-1.5 h-1.5 bg-neutral-500 rounded-full group-hover:bg-blue-400 transition-colors"></div>
@@ -1083,7 +1083,7 @@ const SearchPage = () => {
                               handleUseSuggestion(suggestion);
                             }}
                             className={cn(
-                              "inline-flex items-center gap-2 rounded-l-full bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-500/25 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black",
+                              "inline-flex items-center gap-2 rounded-l-full bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-500/25 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background",
                               isSaving && "opacity-50 cursor-not-allowed"
                             )}
                           >
@@ -1105,7 +1105,7 @@ const SearchPage = () => {
                               );
                             }}
                             className={cn(
-                              "inline-flex items-center rounded-r-full border-l border-blue-600 bg-blue-500 px-2 py-2 text-sm font-medium text-white transition-all hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-500/25 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black",
+                              "inline-flex items-center rounded-r-full border-l border-blue-600 bg-blue-500 px-2 py-2 text-sm font-medium text-white transition-all hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-500/25 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background",
                               isSaving && "opacity-50 cursor-not-allowed"
                             )}
                           >
@@ -1124,7 +1124,7 @@ const SearchPage = () => {
                       {/* Dropdown Menu */}
                       <div
                         className={cn(
-                          "border-t border-neutral-800 transition-all duration-200 ease-in-out",
+                          "border-t border-border transition-all duration-200 ease-in-out",
                           dropdownOpen === suggestion.id
                             ? "opacity-100"
                             : "opacity-0 hidden"
@@ -1140,7 +1140,7 @@ const SearchPage = () => {
                               handleSaveAsDraft(suggestion);
                             }}
                             className={cn(
-                              "flex items-center rounded-lg px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 transition-colors cursor-pointer",
+                              "flex items-center rounded-lg px-4 py-2 text-sm text-muted-foreground hover:bg-accent transition-colors cursor-pointer",
                               isSaving && "opacity-50 cursor-not-allowed"
                             )}
                           >
@@ -1155,7 +1155,7 @@ const SearchPage = () => {
                           <div className="flex gap-2 items-center">
                             <input
                               type="text"
-                              className="flex-1 rounded-lg bg-neutral-800 border border-neutral-700 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="flex-1 rounded-lg bg-muted border border-border px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
                               placeholder="How should I improve this? (e.g. Make it funnier)"
                               value={refineInput[suggestion.id] || ""}
                               onChange={(e) =>
@@ -1184,7 +1184,7 @@ const SearchPage = () => {
                                 : "Send"}
                             </button>
                             <button
-                              className="ml-2 text-neutral-400 hover:text-white"
+                              className="ml-2 text-muted-foreground hover:text-foreground"
                               onClick={() => setRefiningId(null)}
                               disabled={isLoading}
                             >

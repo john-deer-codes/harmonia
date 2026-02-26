@@ -1948,7 +1948,7 @@ const SchedulingPage: React.FC = () => {
                 {detectingTimezone ? (
                   <span className="flex items-center">
                     <svg
-                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-foreground"
                       xmlns="http://www.w3.org/2000/svg"
                       fill="none"
                       viewBox="0 0 24 24"
@@ -3652,7 +3652,7 @@ ${hasOneOff ? "border-green-500 border-opacity-50" : ""}
         </div>
         {/* Tag Delete Modal */}
         {showTagDeleteModal && tagToDelete && (
-          <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50">
+          <div className="fixed inset-0 bg-background bg-opacity-70 flex items-center justify-center p-4 z-50">
             <div className="bg-card rounded-xl border border-border max-w-sm w-full p-5">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-semibold">Delete Tag</h3>

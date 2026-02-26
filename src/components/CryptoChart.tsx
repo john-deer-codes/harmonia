@@ -196,18 +196,18 @@ const CreatorMetrics: React.FC<CreatorMetricsProps> = ({ metrics, trend }) => {
         return (
           <div
             key={key}
-            className="bg-neutral-900 rounded-xl border border-neutral-800 p-3 hover:bg-neutral-800 transition-colors"
+            className="bg-card rounded-xl border border-border p-3 hover:bg-accent transition-colors"
           >
             <div className="flex items-center mb-1">
               <span className="text-blue-400 mr-2">
                 <IconComponent size={16} />
               </span>
-              <span className="text-sm font-medium text-gray-300">
+              <span className="text-sm font-medium text-muted-foreground">
                 {metricDetails[key].label}
               </span>
             </div>
             <div className="flex items-end">
-              <span className="text-2xl font-bold text-white">
+              <span className="text-2xl font-bold text-foreground">
                 {metrics[key]}
               </span>
               <span
@@ -274,18 +274,18 @@ const VideoCompletionFunnel: React.FC<VideoCompletionFunnelProps> = ({
   ];
 
   return (
-    <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4">
-      <h3 className="text-lg font-bold text-white mb-4">Video Completion</h3>
+    <div className="bg-card rounded-xl border border-border p-4">
+      <h3 className="text-lg font-bold text-foreground mb-4">Video Completion</h3>
       <div className="space-y-4">
         {videoFunnel.map((stage, i) => (
           <div key={`funnel-${i}`} className="relative">
             <div className="flex justify-between text-sm mb-1">
-              <span className="text-gray-300">{stage.stage}</span>
-              <span className="text-gray-400">
+              <span className="text-muted-foreground">{stage.stage}</span>
+              <span className="text-muted-foreground">
                 {stage.count.toLocaleString()} ({stage.percentage}%)
               </span>
             </div>
-            <div className="h-4 bg-neutral-800 rounded-full overflow-hidden">
+            <div className="h-4 bg-muted rounded-full overflow-hidden">
               <div
                 className="h-full bg-blue-500 rounded-full"
                 style={{ width: `${stage.percentage}%` }}
@@ -310,32 +310,32 @@ const MonetizationBox: React.FC<MonetizationBoxProps> = ({
   monetizationEstimates,
 }) => {
   return (
-    <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4">
-      <h3 className="text-lg font-bold text-white mb-4">
+    <div className="bg-card rounded-xl border border-border p-4">
+      <h3 className="text-lg font-bold text-foreground mb-4">
         Monetization Potential
       </h3>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="p-3 bg-neutral-800 rounded-lg text-center">
-          <div className="text-sm text-gray-400 mb-1">Sponsored Post</div>
-          <div className="text-xl font-bold text-white">
+        <div className="p-3 bg-muted rounded-lg text-center">
+          <div className="text-sm text-muted-foreground mb-1">Sponsored Post</div>
+          <div className="text-xl font-bold text-foreground">
             {monetizationEstimates.sponsored_post}
           </div>
         </div>
-        <div className="p-3 bg-neutral-800 rounded-lg text-center">
-          <div className="text-sm text-gray-400 mb-1">Monthly</div>
-          <div className="text-xl font-bold text-white">
+        <div className="p-3 bg-muted rounded-lg text-center">
+          <div className="text-sm text-muted-foreground mb-1">Monthly</div>
+          <div className="text-xl font-bold text-foreground">
             {monetizationEstimates.monthly_potential}
           </div>
         </div>
-        <div className="p-3 bg-neutral-800 rounded-lg text-center">
-          <div className="text-sm text-gray-400 mb-1">Per Video</div>
-          <div className="text-xl font-bold text-white">
+        <div className="p-3 bg-muted rounded-lg text-center">
+          <div className="text-sm text-muted-foreground mb-1">Per Video</div>
+          <div className="text-xl font-bold text-foreground">
             {monetizationEstimates.per_video}
           </div>
         </div>
       </div>
       <div className="mt-3 text-center">
-        <span className="text-sm text-gray-400">Monetization Tier: </span>
+        <span className="text-sm text-muted-foreground">Monetization Tier: </span>
         <span className="text-sm font-semibold text-blue-400">
           {monetizationEstimates.monetization_tier}
         </span>
@@ -353,24 +353,24 @@ const RecentTweetsSection: React.FC<RecentTweetsSectionProps> = ({
   recentTweets,
 }) => {
   return (
-    <div className="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden">
+    <div className="bg-card rounded-xl border border-border overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-neutral-800">
-              <th className="py-3 px-4 text-left text-sm font-medium text-gray-400">
+            <tr className="border-b border-border">
+              <th className="py-3 px-4 text-left text-sm font-medium text-muted-foreground">
                 Date
               </th>
-              <th className="py-3 px-4 text-right text-sm font-medium text-gray-400">
+              <th className="py-3 px-4 text-right text-sm font-medium text-muted-foreground">
                 Impressions
               </th>
-              <th className="py-3 px-4 text-right text-sm font-medium text-gray-400">
+              <th className="py-3 px-4 text-right text-sm font-medium text-muted-foreground">
                 Engagement
               </th>
-              <th className="py-3 px-4 text-right text-sm font-medium text-gray-400">
+              <th className="py-3 px-4 text-right text-sm font-medium text-muted-foreground">
                 Retweets
               </th>
-              <th className="py-3 px-4 text-right text-sm font-medium text-gray-400">
+              <th className="py-3 px-4 text-right text-sm font-medium text-muted-foreground">
                 Video
               </th>
             </tr>
@@ -379,22 +379,22 @@ const RecentTweetsSection: React.FC<RecentTweetsSectionProps> = ({
             {recentTweets.map((tweet: Tweet, i: number) => (
               <tr
                 key={tweet.id}
-                className={`${i !== recentTweets.length - 1 ? "border-b border-neutral-800" : ""} hover:bg-neutral-800 transition-colors`}
+                className={`${i !== recentTweets.length - 1 ? "border-b border-border" : ""} hover:bg-accent transition-colors`}
               >
-                <td className="py-3 px-4 text-white">{tweet.date}</td>
-                <td className="py-3 px-4 text-right text-white">
+                <td className="py-3 px-4 text-foreground">{tweet.date}</td>
+                <td className="py-3 px-4 text-right text-foreground">
                   {tweet.metrics.impression_count.toLocaleString()}
                 </td>
-                <td className="py-3 px-4 text-right text-white">
+                <td className="py-3 px-4 text-right text-foreground">
                   {tweet.metrics.like_count.toLocaleString()}
                   <span className="text-gray-500 ml-1">likes</span>
                 </td>
-                <td className="py-3 px-4 text-right text-white">
+                <td className="py-3 px-4 text-right text-foreground">
                   {tweet.metrics.retweet_count.toLocaleString()}
                 </td>
                 <td className="py-3 px-4 text-right">
                   {tweet.hasVideo ? (
-                    <div className="text-white">
+                    <div className="text-foreground">
                       {Math.round(
                         (tweet.metrics.video_metrics!.playback_100_count /
                           tweet.metrics.video_metrics!.view_count) *
@@ -921,15 +921,15 @@ const CreatorTokenChart: React.FC = () => {
   const totalCost = (currentPrice * amount).toFixed(2);
 
   return (
-    <div className="flex flex-col h-screen bg-black text-white">
+    <div className="flex flex-col h-screen bg-background text-foreground">
       {/* Header with creator profile */}
-      <div className="border-b border-neutral-800 p-4">
+      <div className="border-b border-border p-4">
         <div className="flex items-center justify-between max-w-screen-2xl mx-auto">
           <div className="flex items-center">
             <img
               src={userData.profileImage}
               alt="Profile"
-              className="w-12 h-12 rounded-full mr-3 border border-neutral-800"
+              className="w-12 h-12 rounded-full mr-3 border border-border"
             />
             <div>
               <h2 className="font-bold text-xl">{userData.displayName}</h2>
@@ -937,7 +937,7 @@ const CreatorTokenChart: React.FC = () => {
             </div>
           </div>
           <div className="text-right">
-            <div className="text-sm text-gray-400">Attention Score</div>
+            <div className="text-sm text-muted-foreground">Attention Score</div>
             <div className="text-2xl font-bold text-blue-400">
               {userData.attentionScore}
             </div>
@@ -958,12 +958,12 @@ const CreatorTokenChart: React.FC = () => {
                 </h2>
 
                 {/* Toggle between Price and Market Cap views */}
-                <div className="flex bg-neutral-900 rounded-full p-1">
+                <div className="flex bg-card rounded-full p-1">
                   <button
                     className={`px-3 py-1 text-sm rounded-full transition-colors ${
                       viewMode === "price"
                         ? "bg-blue-500 text-white"
-                        : "text-neutral-400 hover:text-white"
+                        : "text-muted-foreground hover:text-foreground"
                     }`}
                     onClick={() => setViewMode("price")}
                   >
@@ -973,7 +973,7 @@ const CreatorTokenChart: React.FC = () => {
                     className={`px-3 py-1 text-sm rounded-full transition-colors ${
                       viewMode === "marketCap"
                         ? "bg-blue-500 text-white"
-                        : "text-neutral-400 hover:text-white"
+                        : "text-muted-foreground hover:text-foreground"
                     }`}
                     onClick={() => setViewMode("marketCap")}
                   >
@@ -984,7 +984,7 @@ const CreatorTokenChart: React.FC = () => {
 
               {viewMode === "price" ? (
                 <>
-                  <div className="text-2xl font-bold text-white mb-1">
+                  <div className="text-2xl font-bold text-foreground mb-1">
                     ${formatPrice(currentPrice)}
                     <span
                       className={`text-sm ml-2 ${priceChange >= 0 ? "text-green-400" : "text-red-400"}`}
@@ -994,7 +994,7 @@ const CreatorTokenChart: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="flex gap-4 text-sm text-neutral-400">
+                  <div className="flex gap-4 text-sm text-muted-foreground">
                     <span>
                       O
                       <span className="text-blue-400 ml-1">
@@ -1023,7 +1023,7 @@ const CreatorTokenChart: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <div className="text-2xl font-bold text-white mb-1">
+                  <div className="text-2xl font-bold text-foreground mb-1">
                     ${formatLargeNumber(tokenStats.marketCap)}
                     <span
                       className={`text-sm ml-2 ${priceChange >= 0 ? "text-green-400" : "text-red-400"}`}
@@ -1033,7 +1033,7 @@ const CreatorTokenChart: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="flex gap-4 text-sm text-neutral-400">
+                  <div className="flex gap-4 text-sm text-muted-foreground">
                     <span>
                       Price
                       <span className="text-blue-400 ml-1">
@@ -1063,7 +1063,7 @@ const CreatorTokenChart: React.FC = () => {
             </div>
 
             {/* Bottom toolbar */}
-            <div className="flex justify-between items-center p-4 border-t border-neutral-800">
+            <div className="flex justify-between items-center p-4 border-t border-border">
               <div className="flex gap-2">
                 {["1D", "1W", "1M", "ALL"].map((tf) => (
                   <button
@@ -1071,7 +1071,7 @@ const CreatorTokenChart: React.FC = () => {
                     className={`px-3 py-1 rounded-full ${
                       timeFrame === tf
                         ? "bg-blue-500 text-white"
-                        : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
+                        : "bg-muted text-muted-foreground hover:bg-neutral-700"
                     }`}
                     onClick={() => handleTimeFrameChange(tf)}
                   >
@@ -1080,31 +1080,31 @@ const CreatorTokenChart: React.FC = () => {
                 ))}
               </div>
 
-              <div className="flex items-center gap-4 text-sm text-neutral-400">
+              <div className="flex items-center gap-4 text-sm text-muted-foreground">
                 <span>Last update: {lastUpdate.toLocaleTimeString()}</span>
               </div>
             </div>
           </div>
 
           {/* Trading component - takes 30% of the width */}
-          <div className="w-full md:w-4/12 p-4 border-t md:border-t-0 md:border-l border-neutral-800">
-            <div className="bg-black h-full flex flex-col">
-              <h3 className="text-white font-bold mb-3">
+          <div className="w-full md:w-4/12 p-4 border-t md:border-t-0 md:border-l border-border">
+            <div className="bg-background h-full flex flex-col">
+              <h3 className="text-foreground font-bold mb-3">
                 Trade {userData.displayName} Token
               </h3>
 
               {/* User balance display */}
-              <div className="bg-neutral-900 rounded-lg p-3 mb-4">
-                <h4 className="text-sm text-neutral-400 mb-2">Your Balance</h4>
+              <div className="bg-card rounded-lg p-3 mb-4">
+                <h4 className="text-sm text-muted-foreground mb-2">Your Balance</h4>
                 <div className="flex justify-between mb-1">
-                  <span className="text-white">USDC</span>
-                  <span className="text-white">${balance.usdc.toFixed(2)}</span>
+                  <span className="text-foreground">USDC</span>
+                  <span className="text-foreground">${balance.usdc.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white">
+                  <span className="text-foreground">
                     {userData.displayName} Tokens
                   </span>
-                  <span className="text-white">
+                  <span className="text-foreground">
                     {balance.tokens.toFixed(2)}
                   </span>
                 </div>
@@ -1115,7 +1115,7 @@ const CreatorTokenChart: React.FC = () => {
                   className={`flex-1 py-2 rounded-full text-sm font-medium ${
                     action === "buy"
                       ? "bg-blue-500 text-white"
-                      : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
+                      : "bg-muted text-muted-foreground hover:bg-neutral-700"
                   }`}
                   onClick={() => setAction("buy")}
                 >
@@ -1125,7 +1125,7 @@ const CreatorTokenChart: React.FC = () => {
                   className={`flex-1 py-2 rounded-full text-sm font-medium ${
                     action === "sell"
                       ? "bg-blue-500 text-white"
-                      : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
+                      : "bg-muted text-muted-foreground hover:bg-neutral-700"
                   }`}
                   onClick={() => setAction("sell")}
                 >
@@ -1134,7 +1134,7 @@ const CreatorTokenChart: React.FC = () => {
               </div>
 
               <div className="mb-4">
-                <label className="block text-neutral-400 text-sm mb-1">
+                <label className="block text-muted-foreground text-sm mb-1">
                   Amount
                 </label>
                 <input
@@ -1143,7 +1143,7 @@ const CreatorTokenChart: React.FC = () => {
                   onChange={handleAmountChange}
                   min="0.01"
                   step="0.01"
-                  className="w-full bg-neutral-800 border border-neutral-700 rounded-lg p-2 text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full bg-muted border border-border rounded-lg p-2 text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
               </div>
 
@@ -1152,7 +1152,7 @@ const CreatorTokenChart: React.FC = () => {
                 {[25, 50, 75, "Max"].map((val) => (
                   <button
                     key={val}
-                    className="py-1 bg-neutral-800 text-neutral-300 hover:bg-neutral-700 rounded text-sm"
+                    className="py-1 bg-muted text-muted-foreground hover:bg-neutral-700 rounded text-sm"
                     onClick={() => {
                       if (val === "Max") {
                         if (action === "buy") {
@@ -1188,19 +1188,19 @@ const CreatorTokenChart: React.FC = () => {
               </div>
 
               <div className="flex justify-between mb-2 text-sm">
-                <span className="text-neutral-400">Price per token:</span>
-                <span className="text-white">
+                <span className="text-muted-foreground">Price per token:</span>
+                <span className="text-foreground">
                   ${formatPrice(currentPrice)} USDC
                 </span>
               </div>
 
               <div className="flex justify-between mb-4 text-sm">
-                <span className="text-neutral-400">Total:</span>
-                <span className="text-white">${totalCost} USDC</span>
+                <span className="text-muted-foreground">Total:</span>
+                <span className="text-foreground">${totalCost} USDC</span>
               </div>
 
               {/* Advanced trading options (collapsible) */}
-              <div className="border-t border-neutral-800 py-3 mb-4">
+              <div className="border-t border-border py-3 mb-4">
                 <button className="text-sm text-blue-400 mb-2 flex items-center">
                   <span>Advanced options</span>
                   <svg className="w-4 h-4 ml-1" viewBox="0 0 24 24" fill="none">
@@ -1220,7 +1220,7 @@ const CreatorTokenChart: React.FC = () => {
 
               {/* Price impact warning when amount is large */}
               {amount > 1000 && (
-                <div className="bg-neutral-900 rounded p-2 mb-4 text-xs text-yellow-400 flex items-start">
+                <div className="bg-card rounded p-2 mb-4 text-xs text-yellow-400 flex items-start">
                   <Info size={14} className="mr-1 mt-0.5 flex-shrink-0" />
                   <span>
                     Large trade detected. This may impact the token price by
@@ -1250,14 +1250,14 @@ const CreatorTokenChart: React.FC = () => {
         </div>
 
         {/* Creator info and metrics section */}
-        <div className="p-4 border-t border-neutral-800">
+        <div className="p-4 border-t border-border">
           <div className="max-w-screen-2xl mx-auto">
             {/* Tabs */}
-            <div className="border-b border-neutral-800 mb-4">
+            <div className="border-b border-border mb-4">
               <div className="flex overflow-x-auto">
                 <button
                   onClick={() => setTab("metrics")}
-                  className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === "metrics" ? "border-blue-500 text-blue-500" : "border-transparent text-gray-500 hover:text-gray-300"}`}
+                  className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === "metrics" ? "border-blue-500 text-blue-500" : "border-transparent text-gray-500 hover:text-muted-foreground"}`}
                 >
                   <div className="flex items-center">
                     <BarChart3 size={16} className="mr-2" />
@@ -1266,7 +1266,7 @@ const CreatorTokenChart: React.FC = () => {
                 </button>
                 <button
                   onClick={() => setTab("video")}
-                  className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === "video" ? "border-blue-500 text-blue-500" : "border-transparent text-gray-500 hover:text-gray-300"}`}
+                  className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === "video" ? "border-blue-500 text-blue-500" : "border-transparent text-gray-500 hover:text-muted-foreground"}`}
                 >
                   <div className="flex items-center">
                     <Play size={16} className="mr-2" />
@@ -1275,7 +1275,7 @@ const CreatorTokenChart: React.FC = () => {
                 </button>
                 <button
                   onClick={() => setTab("monetization")}
-                  className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === "monetization" ? "border-blue-500 text-blue-500" : "border-transparent text-gray-500 hover:text-gray-300"}`}
+                  className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === "monetization" ? "border-blue-500 text-blue-500" : "border-transparent text-gray-500 hover:text-muted-foreground"}`}
                 >
                   <div className="flex items-center">
                     <Award size={16} className="mr-2" />
@@ -1284,7 +1284,7 @@ const CreatorTokenChart: React.FC = () => {
                 </button>
                 <button
                   onClick={() => setTab("activity")}
-                  className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === "activity" ? "border-blue-500 text-blue-500" : "border-transparent text-gray-500 hover:text-gray-300"}`}
+                  className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === "activity" ? "border-blue-500 text-blue-500" : "border-transparent text-gray-500 hover:text-muted-foreground"}`}
                 >
                   <div className="flex items-center">
                     <TrendingUp size={16} className="mr-2" />
@@ -1301,33 +1301,33 @@ const CreatorTokenChart: React.FC = () => {
                   metrics={userData.metrics}
                   trend={userData.trend}
                 />
-                <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4 mb-4">
-                  <h3 className="text-lg font-bold text-white mb-3">
+                <div className="bg-card rounded-xl border border-border p-4 mb-4">
+                  <h3 className="text-lg font-bold text-foreground mb-3">
                     Consistency Metrics
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="bg-neutral-800 rounded-lg p-3">
-                      <div className="text-xs text-gray-400 mb-1">
+                    <div className="bg-muted rounded-lg p-3">
+                      <div className="text-xs text-muted-foreground mb-1">
                         Posting Frequency
                       </div>
-                      <div className="text-lg font-bold text-white">
+                      <div className="text-lg font-bold text-foreground">
                         {userData.consistencyMetrics.posting_frequency}{" "}
                         posts/day
                       </div>
                     </div>
-                    <div className="bg-neutral-800 rounded-lg p-3">
-                      <div className="text-xs text-gray-400 mb-1">
+                    <div className="bg-muted rounded-lg p-3">
+                      <div className="text-xs text-muted-foreground mb-1">
                         Content Diversity
                       </div>
-                      <div className="text-lg font-bold text-white">
+                      <div className="text-lg font-bold text-foreground">
                         {userData.consistencyMetrics.content_diversity}
                       </div>
                     </div>
-                    <div className="bg-neutral-800 rounded-lg p-3">
-                      <div className="text-xs text-gray-400 mb-1">
+                    <div className="bg-muted rounded-lg p-3">
+                      <div className="text-xs text-muted-foreground mb-1">
                         Schedule Adherence
                       </div>
-                      <div className="text-lg font-bold text-white">
+                      <div className="text-lg font-bold text-foreground">
                         {userData.consistencyMetrics.posting_schedule_adherence}
                       </div>
                     </div>
@@ -1339,38 +1339,38 @@ const CreatorTokenChart: React.FC = () => {
             {tab === "video" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <VideoCompletionFunnel videoMetrics={userData.videoMetrics} />
-                <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4">
-                  <h3 className="text-lg font-bold text-white mb-3">
+                <div className="bg-card rounded-xl border border-border p-4">
+                  <h3 className="text-lg font-bold text-foreground mb-3">
                     Video Content Analysis
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="bg-neutral-800 rounded-lg p-3">
-                      <div className="text-xs text-gray-400 mb-1">
+                    <div className="bg-muted rounded-lg p-3">
+                      <div className="text-xs text-muted-foreground mb-1">
                         Optimal Length
                       </div>
-                      <div className="text-lg font-bold text-white">
+                      <div className="text-lg font-bold text-foreground">
                         30-45 sec
                       </div>
                       <div className="text-xs text-gray-500 mt-1">
                         For highest completion
                       </div>
                     </div>
-                    <div className="bg-neutral-800 rounded-lg p-3">
-                      <div className="text-xs text-gray-400 mb-1">
+                    <div className="bg-muted rounded-lg p-3">
+                      <div className="text-xs text-muted-foreground mb-1">
                         Best Format
                       </div>
-                      <div className="text-lg font-bold text-white">
+                      <div className="text-lg font-bold text-foreground">
                         With Captions
                       </div>
                       <div className="text-xs text-gray-500 mt-1">
                         42% higher engagement
                       </div>
                     </div>
-                    <div className="bg-neutral-800 rounded-lg p-3">
-                      <div className="text-xs text-gray-400 mb-1">
+                    <div className="bg-muted rounded-lg p-3">
+                      <div className="text-xs text-muted-foreground mb-1">
                         Top Category
                       </div>
-                      <div className="text-lg font-bold text-white">
+                      <div className="text-lg font-bold text-foreground">
                         Tech/AI
                       </div>
                       <div className="text-xs text-gray-500 mt-1">
@@ -1387,48 +1387,48 @@ const CreatorTokenChart: React.FC = () => {
                 <MonetizationBox
                   monetizationEstimates={userData.monetizationEstimates}
                 />
-                <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4">
-                  <h3 className="text-lg font-bold text-white mb-4">
+                <div className="bg-card rounded-xl border border-border p-4">
+                  <h3 className="text-lg font-bold text-foreground mb-4">
                     Creator Token Fundamentals
                   </h3>
                   <div className="space-y-3">
-                    <div className="flex justify-between bg-neutral-800 p-3 rounded-lg">
-                      <span className="text-sm text-gray-400">
+                    <div className="flex justify-between bg-muted p-3 rounded-lg">
+                      <span className="text-sm text-muted-foreground">
                         Total Supply
                       </span>
-                      <span className="text-sm font-medium text-white">
+                      <span className="text-sm font-medium text-foreground">
                         1,000,000,000 tokens
                       </span>
                     </div>
-                    <div className="flex justify-between bg-neutral-800 p-3 rounded-lg">
-                      <span className="text-sm text-gray-400">
+                    <div className="flex justify-between bg-muted p-3 rounded-lg">
+                      <span className="text-sm text-muted-foreground">
                         Creator Allocation
                       </span>
-                      <span className="text-sm font-medium text-white">
+                      <span className="text-sm font-medium text-foreground">
                         35%
                       </span>
                     </div>
-                    <div className="flex justify-between bg-neutral-800 p-3 rounded-lg">
-                      <span className="text-sm text-gray-400">
+                    <div className="flex justify-between bg-muted p-3 rounded-lg">
+                      <span className="text-sm text-muted-foreground">
                         Community Allocation
                       </span>
-                      <span className="text-sm font-medium text-white">
+                      <span className="text-sm font-medium text-foreground">
                         45%
                       </span>
                     </div>
-                    <div className="flex justify-between bg-neutral-800 p-3 rounded-lg">
-                      <span className="text-sm text-gray-400">
+                    <div className="flex justify-between bg-muted p-3 rounded-lg">
+                      <span className="text-sm text-muted-foreground">
                         Reserve Fund
                       </span>
-                      <span className="text-sm font-medium text-white">
+                      <span className="text-sm font-medium text-foreground">
                         20%
                       </span>
                     </div>
-                    <div className="flex justify-between bg-neutral-800 p-3 rounded-lg">
-                      <span className="text-sm text-gray-400">
+                    <div className="flex justify-between bg-muted p-3 rounded-lg">
+                      <span className="text-sm text-muted-foreground">
                         Token Utility
                       </span>
-                      <span className="text-sm font-medium text-white">
+                      <span className="text-sm font-medium text-foreground">
                         Access, Governance, Rewards
                       </span>
                     </div>

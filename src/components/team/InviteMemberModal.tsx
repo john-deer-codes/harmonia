@@ -368,7 +368,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
         </div>
 
         {/* Info container */}
-        <div className="relative my-2 overflow-hidden rounded-lg bg-card p-4 border border-neutral-800">
+        <div className="relative my-2 overflow-hidden rounded-lg bg-card p-4 border border-border">
           <div className="text-sm text-foreground">
             The invited member will receive an email with a secure invitation
             link. They'll need to connect their{" "}
@@ -381,14 +381,14 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
           <button
             onClick={handleClose}
             disabled={isLoading}
-            className="inline-flex w-full items-center justify-center rounded-full border border-border bg-black px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-card focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-50 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-card focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 sm:w-auto"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
             disabled={isLoading || !isFormValid}
-            className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-foreground transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black disabled:opacity-70 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-70 sm:w-auto"
           >
             {isLoading ? (
               <>

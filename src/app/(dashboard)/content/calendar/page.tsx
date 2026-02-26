@@ -98,14 +98,14 @@ export default function CalendarPage() {
       <div
         className={
           darkMode
-            ? "h-screen bg-black text-gray-100 flex flex-col"
+            ? "h-screen bg-background text-gray-100 flex flex-col"
             : "h-screen bg-white text-gray-900 flex flex-col"
         }
       >
         {syncing && (
           <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/80">
             <Loader2 className="animate-spin h-8 w-8 text-[#1D9BF0] mb-2" />
-            <p className="text-neutral-300">Syncing content...</p>
+            <p className="text-muted-foreground">Syncing content...</p>
             {syncProgress && (
               <p className="text-xs text-neutral-500 mt-1">
                 Synced {syncProgress.synced} of {syncProgress.total}
@@ -122,7 +122,7 @@ export default function CalendarPage() {
           <div className="flex-1 flex items-center justify-center">
             <div className="flex flex-col items-center gap-3">
               <Users className="h-8 w-8 text-[#1D9BF0]" />
-              <p className="text-neutral-400">
+              <p className="text-muted-foreground">
                 Please select a team to view the calendar
               </p>
             </div>

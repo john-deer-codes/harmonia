@@ -421,7 +421,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
         onMouseEnter={() => setHoveredRetweet(retweet.id)}
         onMouseLeave={() => setHoveredRetweet(null)}
       >
-        <div className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-900 border-2 border-blue-400 flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-card border-2 border-blue-400 flex items-center justify-center">
           <Repeat2 className="w-4 h-4 text-blue-400" />
         </div>
         <div className="flex-1">
@@ -438,7 +438,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                     parseInt(e.target.value) || 0
                   )
                 }
-                className="w-16 px-2 py-1 bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-16 px-2 py-1 bg-neutral-200 dark:bg-muted border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
                 min="1"
                 max="24"
               />
@@ -459,7 +459,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                     parseInt(e.target.value) || 0
                   )
                 }
-                className="w-12 px-2 py-1 bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-12 px-2 py-1 bg-neutral-200 dark:bg-muted border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
                 min="0"
               />
               <p className="text-foreground font-medium">days, and</p>
@@ -473,7 +473,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                     parseInt(e.target.value) || 0
                   )
                 }
-                className="w-12 px-2 py-1 bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-12 px-2 py-1 bg-neutral-200 dark:bg-muted border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
                 min="0"
                 max="23"
               />
@@ -497,7 +497,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                     parseInt(e.target.value) || 0
                   )
                 }
-                className="w-12 px-2 py-1 bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-12 px-2 py-1 bg-neutral-200 dark:bg-muted border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
                 min="0"
               />
               <p className="text-foreground font-medium">days, at</p>
@@ -507,7 +507,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                 onChange={(e) =>
                   handleRetweetChange(retweet.id, "time", e.target.value)
                 }
-                className="px-2 py-1 bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-2 py-1 bg-neutral-200 dark:bg-muted border border-neutral-300 dark:border-neutral-600 rounded text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           )}
@@ -543,7 +543,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={handleCancel}>
       <DialogContent
-        className="sm:max-w-lg rounded-xl border border-neutral-200 dark:border-neutral-800 gradient-background p-0 overflow-hidden max-h-[80vh] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
+        className="sm:max-w-lg rounded-xl border border-neutral-200 dark:border-border gradient-background p-0 overflow-hidden max-h-[80vh] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
       >
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold text-foreground p-4">
@@ -581,7 +581,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
               <div className="space-y-6">
                 {/* Post gets published */}
                 <div className="flex items-center gap-4 relative z-10">
-                  <div className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-900 border-2 border-green-400 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-card border-2 border-green-400 flex items-center justify-center">
                     <SendIcon className="w-4 h-4 text-green-400" />
                   </div>
                   <div className="flex-1">
@@ -600,7 +600,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
 
                 {/* Add a retweet */}
                 <div className="flex items-center gap-4 relative z-10">
-                  <div className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-900 border-2 border-dashed border-neutral-400 dark:border-neutral-600 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-card border-2 border-dashed border-neutral-400 dark:border-neutral-600 flex items-center justify-center">
                     <Plus className="w-4 h-4 text-muted-foreground" />
                   </div>
                   <div className="flex-1">
@@ -617,7 +617,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
                   {showAddRetweetMenu && (
                     <div
                       ref={dropdownRef}
-                      className="absolute top-full left-12 mt-2 bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg shadow-xl z-50 min-w-[280px]"
+                      className="absolute top-full left-12 mt-2 bg-neutral-100 dark:bg-muted border border-neutral-300 dark:border-border rounded-lg shadow-xl z-50 min-w-[280px]"
                     >
                       <div className="py-2">
                         <button
@@ -655,7 +655,7 @@ const AutoRTModal: React.FC<AutoRTModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between p-6 py-3 border-t border-neutral-300 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-950">
+        <div className="flex items-center justify-between p-6 py-3 border-t border-neutral-300 dark:border-border bg-neutral-100 dark:bg-background">
           <button
             onClick={handleResetDefaults}
             className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium"

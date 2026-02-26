@@ -35,7 +35,7 @@ const TwitterSignup: React.FC<TwitterSignupProps> = ({
           <div className="space-y-4">
             <div className="flex flex-col items-center space-y-4">
               <div className="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center">
-                <Twitter className="w-8 h-8 text-white" />
+                <Twitter className="w-8 h-8 text-foreground" />
               </div>
 
               <div className="text-center space-y-2">

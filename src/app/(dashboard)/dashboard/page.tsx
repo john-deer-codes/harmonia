@@ -343,7 +343,7 @@ export default function UnifiedDashboard() {
           variant: "destructive" as const,
           icon: <XCircle className="mr-1 h-3 w-3" />,
           text: "Rejected",
-          className: "bg-red-500 hover:bg-red-600 text-foreground",
+          className: "bg-red-500 hover:bg-red-600 text-white",
         };
       case "pending":
         return {
@@ -807,7 +807,7 @@ export default function UnifiedDashboard() {
                                     </div>
 
                                     <div className="mt-3 p-3 bg-muted border border-border rounded-lg">
-                                      <p className="text-neutral-200">
+                                      <p className="text-foreground">
                                         {content.content}
                                       </p>
                                       {content.hasMedia && (
@@ -1171,7 +1171,7 @@ export default function UnifiedDashboard() {
                                   </div>
 
                                   <div className="mt-4 p-4 bg-muted border border-border rounded-lg">
-                                    <p className="text-neutral-200">
+                                    <p className="text-foreground">
                                       {content.content}
                                     </p>
                                     {content.hasMedia && (
@@ -1512,7 +1512,7 @@ export default function UnifiedDashboard() {
                     <TabsTrigger
                       value="overview"
                       className={cn(
-                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-foreground text-muted-foreground",
+                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-muted-foreground",
                         brandTab === "overview" && "border-blue-500 text-foreground"
                       )}
                     >
@@ -1521,7 +1521,7 @@ export default function UnifiedDashboard() {
                     <TabsTrigger
                       value="applications"
                       className={cn(
-                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-foreground text-muted-foreground",
+                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-muted-foreground",
                         brandTab === "applications" &&
                           "border-blue-500 text-foreground"
                       )}
@@ -1538,7 +1538,7 @@ export default function UnifiedDashboard() {
                     <TabsTrigger
                       value="content"
                       className={cn(
-                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-foreground text-muted-foreground",
+                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-muted-foreground",
                         brandTab === "content" && "border-blue-500 text-foreground"
                       )}
                     >
@@ -1554,7 +1554,7 @@ export default function UnifiedDashboard() {
                     <TabsTrigger
                       value="analytics"
                       className={cn(
-                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-foreground text-muted-foreground",
+                        "flex-1 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-muted-foreground",
                         brandTab === "analytics" && "border-blue-500 text-foreground"
                       )}
                     >

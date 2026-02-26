@@ -369,7 +369,7 @@ export default function CalendarView({
     <div
       className={cn(
         "flex flex-col h-full",
-        darkMode ? "bg-black text-gray-100" : "bg-white text-gray-900"
+        darkMode ? "bg-background text-gray-100" : "bg-white text-gray-900"
       )}
     >
       {/* Unified Header - Date, Controls, Timezone, and Settings */}
@@ -377,7 +377,7 @@ export default function CalendarView({
         className={cn(
           "sticky top-0 z-10 backdrop-blur-sm border-b",
           darkMode
-            ? "bg-black/95 border-neutral-800"
+            ? "bg-black/95 border-border"
             : "bg-white/95 border-gray-200"
         )}
       >
@@ -392,7 +392,7 @@ export default function CalendarView({
             <h1
               className={cn(
                 "text-2xl font-bold",
-                darkMode ? "text-white" : "text-gray-900"
+                darkMode ? "text-foreground" : "text-gray-900"
               )}
             >
               {viewType === "week"
@@ -412,7 +412,7 @@ export default function CalendarView({
               className={cn(
                 "rounded-full transition-all px-4 py-2 text-sm font-medium border shadow-sm hover:shadow-md",
                 darkMode
-                  ? "bg-neutral-900 text-gray-300 hover:bg-neutral-800 hover:text-white border-neutral-700"
+                  ? "bg-card text-muted-foreground hover:bg-accent hover:text-foreground border-border"
                   : "bg-white text-gray-700 hover:bg-gray-100 hover:text-black border-gray-200"
               )}
             >
@@ -424,7 +424,7 @@ export default function CalendarView({
               className={cn(
                 "flex items-center rounded-lg border",
                 darkMode
-                  ? "border-neutral-700 bg-neutral-900/50"
+                  ? "border-border bg-card/50"
                   : "border-gray-200 bg-white"
               )}
             >
@@ -434,8 +434,8 @@ export default function CalendarView({
                 className={cn(
                   "rounded-r-none",
                   darkMode
-                    ? "hover:bg-neutral-800 text-neutral-400 hover:text-white"
-                    : "hover:bg-gray-100 text-gray-400 hover:text-black"
+                    ? "hover:bg-accent text-muted-foreground hover:text-foreground"
+                    : "hover:bg-gray-100 text-muted-foreground hover:text-black"
                 )}
                 onClick={handlePrevious}
               >
@@ -447,8 +447,8 @@ export default function CalendarView({
                 className={cn(
                   "rounded-l-none",
                   darkMode
-                    ? "hover:bg-neutral-800 text-neutral-400 hover:text-white"
-                    : "hover:bg-gray-100 text-gray-400 hover:text-black"
+                    ? "hover:bg-accent text-muted-foreground hover:text-foreground"
+                    : "hover:bg-gray-100 text-muted-foreground hover:text-black"
                 )}
                 onClick={handleNext}
               >
@@ -461,7 +461,7 @@ export default function CalendarView({
               className={cn(
                 "flex rounded-lg border overflow-hidden",
                 darkMode
-                  ? "border-neutral-700 bg-neutral-900/50"
+                  ? "border-border bg-card/50"
                   : "border-gray-200 bg-white"
               )}
             >
@@ -474,7 +474,7 @@ export default function CalendarView({
                     viewType === view
                       ? "bg-[#1D9BF0] text-white shadow-sm"
                       : darkMode
-                        ? "text-gray-300 hover:bg-neutral-800 hover:text-white"
+                        ? "text-muted-foreground hover:bg-accent hover:text-foreground"
                         : "text-gray-700 hover:bg-gray-100 hover:text-black"
                   )}
                 >
@@ -489,13 +489,13 @@ export default function CalendarView({
             <div
               className={cn(
                 "flex items-center gap-2 text-xs",
-                darkMode ? "text-gray-400" : "text-gray-500"
+                darkMode ? "text-muted-foreground" : "text-gray-500"
               )}
             >
               <Globe
                 className={cn(
                   "w-3.5 h-3.5",
-                  darkMode ? "text-gray-400" : "text-gray-500"
+                  darkMode ? "text-muted-foreground" : "text-gray-500"
                 )}
               />
               <span>{timezone}</span>
@@ -504,7 +504,7 @@ export default function CalendarView({
             <button
               className={cn(
                 "p-2 rounded-full transition-colors",
-                darkMode ? "hover:bg-neutral-900" : "hover:bg-gray-100"
+                darkMode ? "hover:bg-accent" : "hover:bg-gray-100"
               )}
               aria-label="Calendar Settings"
             >
@@ -512,7 +512,7 @@ export default function CalendarView({
                 className={cn(
                   "w-4 h-4",
                   darkMode
-                    ? "text-gray-400 hover:text-white"
+                    ? "text-muted-foreground hover:text-foreground"
                     : "text-gray-500 hover:text-black"
                 )}
               />
@@ -522,9 +522,9 @@ export default function CalendarView({
 
         {/* Day Headers - Week View */}
         {viewType === "week" && (
-          <div className="flex border-t border-neutral-800/50">
+          <div className="flex border-t border-border/50">
             {/* Time column spacer */}
-            <div className="flex-none w-16 border-r border-neutral-800/70"></div>
+            <div className="flex-none w-16 border-r border-border/70"></div>
 
             {/* Day headers */}
             <div className="flex-1 grid grid-cols-7">
@@ -537,9 +537,9 @@ export default function CalendarView({
                   <div
                     key={i}
                     className={cn(
-                      "h-16 border-r border-neutral-800/70 px-2 py-2 relative",
+                      "h-16 border-r border-border/70 px-2 py-2 relative",
                       isCurrentDay && "bg-[#1D9BF0]/10",
-                      isPastDay && !isCurrentDay && "bg-neutral-900/30"
+                      isPastDay && !isCurrentDay && "bg-card/30"
                     )}
                   >
                     <div className="flex items-center justify-between">
@@ -547,7 +547,7 @@ export default function CalendarView({
                         <div
                           className={cn(
                             "text-sm font-medium",
-                            isCurrentDay ? "text-[#1D9BF0]" : "text-neutral-300"
+                            isCurrentDay ? "text-[#1D9BF0]" : "text-muted-foreground"
                           )}
                         >
                           {format(date, "EEE")}
@@ -555,7 +555,7 @@ export default function CalendarView({
                         <div
                           className={cn(
                             "text-lg font-semibold",
-                            isCurrentDay ? "text-[#1D9BF0]" : "text-neutral-300"
+                            isCurrentDay ? "text-[#1D9BF0]" : "text-muted-foreground"
                           )}
                         >
                           {format(date, "d")}
@@ -571,11 +571,11 @@ export default function CalendarView({
 
         {/* Day Headers - Month View */}
         {viewType === "month" && (
-          <div className="grid grid-cols-7 border-t border-neutral-800/50">
+          <div className="grid grid-cols-7 border-t border-border/50">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
               <div
                 key={day}
-                className="p-3 text-sm font-medium border-r border-neutral-800/70 text-neutral-400 text-center"
+                className="p-3 text-sm font-medium border-r border-border/70 text-muted-foreground text-center"
               >
                 {day}
               </div>

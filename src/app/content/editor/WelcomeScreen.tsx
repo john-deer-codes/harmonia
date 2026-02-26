@@ -394,8 +394,8 @@ export default function WelcomeScreen() {
           <PenSquare size={48} className="text-blue-400 mx-auto" />
         )}
 
-        <h1 className="text-2xl font-bold text-white">{getWelcomeTitle()}</h1>
-        <p className="text-gray-400 text-sm sm:text-base">
+        <h1 className="text-2xl font-bold text-foreground">{getWelcomeTitle()}</h1>
+        <p className="text-muted-foreground text-sm sm:text-base">
           {getWelcomeDescription()}
         </p>
 

@@ -261,7 +261,7 @@ const VideoPlayer: React.FC<{
 
   return (
     <div
-      className="relative bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden"
+      className="relative bg-card border border-border rounded-xl overflow-hidden"
       style={{
         width: `${previewDisplayWidth}px`,
         height: `${previewDisplayHeight}px`,
@@ -325,10 +325,10 @@ const VideoPlayer: React.FC<{
                   onPlay={() => {}}
                   onPause={() => {}}
                 />
-                <p className="text-white text-lg font-medium">
+                <p className="text-foreground text-lg font-medium">
                   {selectedMedia.name}
                 </p>
-                <p className="text-neutral-400 text-sm mt-2">
+                <p className="text-muted-foreground text-sm mt-2">
                   Audio file preview
                 </p>
               </div>
@@ -336,14 +336,14 @@ const VideoPlayer: React.FC<{
           </>
         ) : (
           <div className="text-center">
-            <div className="w-16 h-16 bg-neutral-800 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
               {isPlaying ? (
                 <Pause className="h-8 w-8 text-blue-400" />
               ) : (
                 <Play className="h-8 w-8 text-blue-400" />
               )}
             </div>
-            <p className="text-neutral-400 text-lg">Preview Area</p>
+            <p className="text-muted-foreground text-lg">Preview Area</p>
             <p className="text-neutral-500 text-sm mt-2">
               Select media to preview or import to start editing
             </p>
@@ -408,7 +408,7 @@ const TimelinePlayhead: React.FC<{
         />
 
         {/* Time display on hover */}
-        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-lg">
+        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-foreground text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-lg">
           {formatTime(currentTime)}
         </div>
       </div>
@@ -491,10 +491,10 @@ const TimelineControls: React.FC<{
 
   return (
     <div className="flex items-center space-x-4">
-      <h3 className="text-lg font-semibold text-white">Timeline</h3>
+      <h3 className="text-lg font-semibold text-foreground">Timeline</h3>
 
       {/* Transport Controls */}
-      <div className="flex items-center space-x-2 bg-neutral-800 rounded-lg p-2">
+      <div className="flex items-center space-x-2 bg-muted rounded-lg p-2">
         <button
           onClick={handleSeekToStart}
           className="p-2 hover:bg-neutral-700 rounded transition-colors"
@@ -540,19 +540,19 @@ const TimelineControls: React.FC<{
 
         <div className="w-px h-6 bg-neutral-700 mx-2" />
 
-        <span className="text-sm text-neutral-400">
+        <span className="text-sm text-muted-foreground">
           {formatTime(currentTime)} / {formatTime(duration)}
         </span>
       </div>
 
       <div className="flex items-center space-x-2">
-        <span className="text-sm text-neutral-400">
+        <span className="text-sm text-muted-foreground">
           Frame: {displayFrame}/{Math.round(duration * fps)}
         </span>
 
         <div className="w-px h-6 bg-neutral-700 mx-2" />
 
-        <span className="text-sm text-neutral-400">Zoom:</span>
+        <span className="text-sm text-muted-foreground">Zoom:</span>
         <input
           type="range"
           min="0.1"
@@ -562,7 +562,7 @@ const TimelineControls: React.FC<{
           onChange={(e) => onZoomChange(parseFloat(e.target.value))}
           className="w-24 accent-blue-500"
         />
-        <span className="text-xs text-neutral-400 w-8">{zoom.toFixed(1)}x</span>
+        <span className="text-xs text-muted-foreground w-8">{zoom.toFixed(1)}x</span>
       </div>
     </div>
   );
@@ -1796,7 +1796,7 @@ export default function VideoEditorPage() {
   };
 
   return (
-    <div className="h-screen bg-black text-white flex flex-col overflow-hidden">
+    <div className="h-screen bg-background text-foreground flex flex-col overflow-hidden">
       {/* Toast Notifications */}
       <div className="fixed top-4 right-4 z-50 space-y-2">
         {toasts.map((toast) => (
@@ -1837,26 +1837,26 @@ export default function VideoEditorPage() {
             <div className="flex items-center space-x-3">
               <Search className="h-5 w-5 text-blue-400" />
               <div className="text-center">
-                <div className="text-lg font-bold text-white">
+                <div className="text-lg font-bold text-foreground">
                   {Math.round(zoom * 100)}%
                 </div>
-                <div className="text-xs text-neutral-400">Timeline Zoom</div>
+                <div className="text-xs text-muted-foreground">Timeline Zoom</div>
               </div>
             </div>
           </div>
         </div>
       )}
       {/* Top Toolbar */}
-      <div className="h-16 bg-neutral-900 border-b border-neutral-800 flex items-center justify-between px-4">
+      <div className="h-16 bg-card border-b border-border flex items-center justify-between px-4">
         <div className="flex items-center space-x-4">
-          <h1 className="text-xl font-semibold text-white">Video Editor</h1>
+          <h1 className="text-xl font-semibold text-foreground">Video Editor</h1>
         </div>
 
         <div className="flex items-center space-x-2">
           <button className="px-4 py-2 bg-blue-500 hover:bg-blue-600 rounded-lg text-sm font-medium transition-colors">
             Export
           </button>
-          <button className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 rounded-lg text-sm font-medium transition-colors">
+          <button className="px-4 py-2 bg-muted hover:bg-neutral-700 rounded-lg text-sm font-medium transition-colors">
             Share
           </button>
         </div>
@@ -1868,7 +1868,7 @@ export default function VideoEditorPage() {
         <div className="flex flex-1 min-h-0 overflow-hidden">
           {/* Left Sidebar - Media Library */}
           <div
-            className="bg-neutral-900 border-r border-neutral-800 flex flex-col relative"
+            className="bg-card border-r border-border flex flex-col relative"
             style={{
               width: `${leftPanelWidth}px`,
               minWidth: "280px",
@@ -1888,7 +1888,7 @@ export default function VideoEditorPage() {
             />
 
             {/* Assets / Tools Header (sticky) */}
-            <div className="p-4 border-b border-neutral-800 sticky top-0 z-10 bg-neutral-900">
+            <div className="p-4 border-b border-border sticky top-0 z-10 bg-card">
               {/* Tool Tabs */}
               <div className="flex items-center gap-1 mb-3 overflow-x-auto">
                 {toolTabs.map(({ key, label, Icon }) => (
@@ -1899,7 +1899,7 @@ export default function VideoEditorPage() {
                     className={`p-2 rounded-lg transition-colors flex-shrink-0 ${
                       selectedToolTab === key
                         ? "bg-blue-500 text-white"
-                        : "bg-neutral-800 hover:bg-neutral-700 text-neutral-400"
+                        : "bg-muted hover:bg-neutral-700 text-muted-foreground"
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -1908,7 +1908,7 @@ export default function VideoEditorPage() {
               </div>
 
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white uppercase tracking-wider">
+                <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider">
                   {toolTabs.find((t) => t.key === selectedToolTab)?.label}
                 </h2>
                 {selectedToolTab === "assets" && (
@@ -1924,20 +1924,20 @@ export default function VideoEditorPage() {
 
               {selectedToolTab === "assets" && (
                 <div className="relative mt-3">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <input
                     type="text"
                     placeholder="Search..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-10 pr-3 py-1.5 bg-neutral-800 border border-neutral-700 rounded-lg text-xs text-white placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full pl-10 pr-3 py-1.5 bg-muted border border-border rounded-lg text-xs text-foreground placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               )}
             </div>
 
             {selectedToolTab === "assets" && (
-              <div className="px-4 border-b border-neutral-800 flex flex-col justify-center min-h-[38px] sticky top-[72px] z-10 bg-neutral-900">
+              <div className="px-4 border-b border-border flex flex-col justify-center min-h-[38px] sticky top-[72px] z-10 bg-card">
                 <div className="flex flex-row gap-1 items-center justify-center">
                   {["All", "Videos", "Images", "Audio"].map((category) => (
                     <button
@@ -1946,8 +1946,8 @@ export default function VideoEditorPage() {
                       className={`relative px-1 py-0.5 text-xs font-medium rounded-t-lg transition-colors focus:outline-none
                         ${
                           selectedCategory === category
-                            ? "text-blue-400 bg-neutral-900"
-                            : "text-neutral-300 hover:text-white hover:bg-neutral-800"
+                            ? "text-blue-400 bg-card"
+                            : "text-muted-foreground hover:text-foreground hover:bg-accent"
                         }
                       `}
                       style={{ minWidth: 48 }}
@@ -1973,12 +1973,12 @@ export default function VideoEditorPage() {
                     className={`h-full border-2 border-dashed rounded-lg flex flex-col items-center justify-center transition-colors cursor-pointer ${
                       isDragOver
                         ? "border-blue-500 bg-blue-500/10"
-                        : "border-neutral-700 hover:border-neutral-600"
+                        : "border-border hover:border-neutral-600"
                     }`}
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Upload className="h-12 w-12 text-neutral-500 mb-4" />
-                    <p className="text-neutral-400 text-center mb-2">
+                    <p className="text-muted-foreground text-center mb-2">
                       Drag & drop assets here
                     </p>
                     <p className="text-neutral-500 text-sm text-center">
@@ -2003,10 +2003,10 @@ export default function VideoEditorPage() {
                           }}
                           onDragStart={(e) => handleMediaDragStart(e, file)}
                           onDragEnd={handleMediaDragEnd}
-                          className={`relative group aspect-video bg-neutral-800 border rounded-lg overflow-hidden transition-all cursor-pointer ${
+                          className={`relative group aspect-video bg-muted border rounded-lg overflow-hidden transition-all cursor-pointer ${
                             selectedMedia?.id === file.id
                               ? "border-blue-500 ring-2 ring-blue-500/30"
-                              : "border-neutral-700 hover:border-blue-500"
+                              : "border-border hover:border-blue-500"
                           } ${
                             draggedMedia?.id === file.id
                               ? "opacity-50 scale-95"
@@ -2038,7 +2038,7 @@ export default function VideoEditorPage() {
                                   }}
                                 />
                               </div>
-                              <span className="text-xs text-neutral-400 mt-1">
+                              <span className="text-xs text-muted-foreground mt-1">
                                 {file.uploadProgress || 0}%
                               </span>
                             </div>
@@ -2070,11 +2070,11 @@ export default function VideoEditorPage() {
 
                           {/* File Info Overlay */}
                           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2">
-                            <p className="text-xs text-white truncate font-medium">
+                            <p className="text-xs text-foreground truncate font-medium">
                               {file.name}
                             </p>
                             <div className="flex items-center justify-between">
-                              <p className="text-xs text-neutral-400">
+                              <p className="text-xs text-muted-foreground">
                                 {formatFileSize(file.size)}
                               </p>
                               {file.status === "success" && (
@@ -2094,10 +2094,10 @@ export default function VideoEditorPage() {
                     {/* Add more tile */}
                     <div
                       onClick={() => fileInputRef.current?.click()}
-                      className={`relative group aspect-video bg-neutral-800 border-2 border-dashed rounded-lg flex flex-col items-center justify-center transition-all cursor-pointer hover:border-blue-500 hover:bg-blue-500/5 ${isDragOver ? "border-blue-500 bg-blue-500/10" : "border-neutral-700"}`}
+                      className={`relative group aspect-video bg-muted border-2 border-dashed rounded-lg flex flex-col items-center justify-center transition-all cursor-pointer hover:border-blue-500 hover:bg-blue-500/5 ${isDragOver ? "border-blue-500 bg-blue-500/10" : "border-border"}`}
                     >
                       <Upload className="h-6 w-6 text-neutral-500 group-hover:text-blue-400 transition-colors" />
-                      <span className="mt-1 text-xs text-neutral-400 group-hover:text-blue-400">
+                      <span className="mt-1 text-xs text-muted-foreground group-hover:text-blue-400">
                         Add more
                       </span>
                     </div>
@@ -2144,8 +2144,8 @@ export default function VideoEditorPage() {
                 document.addEventListener("mouseup", handleMouseUp);
               }}
             >
-              <div className="absolute inset-y-0 -left-1 -right-1 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-neutral-800 group-hover:bg-blue-500 rounded">
-                <GripVertical className="h-4 w-4 text-neutral-400 group-hover:text-white" />
+              <div className="absolute inset-y-0 -left-1 -right-1 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-muted group-hover:bg-blue-500 rounded">
+                <GripVertical className="h-4 w-4 text-muted-foreground group-hover:text-foreground" />
               </div>
             </div>
           </div>
@@ -2154,7 +2154,7 @@ export default function VideoEditorPage() {
           <div className="flex-1 min-h-0 flex flex-col">
             {/* Preview Pane */}
             <div
-              className="flex-1 min-h-0 bg-black flex items-center justify-center h-full"
+              className="flex-1 min-h-0 bg-background flex items-center justify-center h-full"
               style={{
                 paddingTop: previewVerticalPadding,
                 paddingBottom: previewVerticalPadding,
@@ -2213,7 +2213,7 @@ export default function VideoEditorPage() {
                     className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
                       isPreviewMode
                         ? "bg-blue-500 text-white"
-                        : "bg-neutral-700 text-neutral-300 hover:bg-neutral-600"
+                        : "bg-neutral-700 text-muted-foreground hover:bg-neutral-600"
                     }`}
                   >
                     {isPreviewMode ? "Edit Mode" : "Play Mode"}
@@ -2225,7 +2225,7 @@ export default function VideoEditorPage() {
 
           {/* Right Panel Resize Handle */}
           <div
-            className="w-1 bg-neutral-800 hover:bg-blue-500 cursor-col-resize transition-colors relative group"
+            className="w-1 bg-muted hover:bg-blue-500 cursor-col-resize transition-colors relative group"
             onMouseDown={(e) => {
               const startX = e.clientX;
               const startWidth = rightPanelWidth;
@@ -2248,13 +2248,13 @@ export default function VideoEditorPage() {
             }}
           >
             <div className="absolute inset-y-0 -left-1 -right-1 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <GripVertical className="h-4 w-4 text-neutral-400" />
+              <GripVertical className="h-4 w-4 text-muted-foreground" />
             </div>
           </div>
 
           {/* Right Sidebar - Properties Panel */}
           <div
-            className="bg-neutral-900 border-l border-neutral-800 flex flex-col overflow-hidden"
+            className="bg-card border-l border-border flex flex-col overflow-hidden"
             style={{
               width: `${rightPanelWidth}px`,
               minWidth: "240px",
@@ -2263,7 +2263,7 @@ export default function VideoEditorPage() {
           >
             <div className="flex-1 overflow-y-auto min-h-0">
               {/* Right panel tabs header (sticky) */}
-              <div className="p-4 border-b border-neutral-800 sticky top-0 z-10 bg-neutral-900">
+              <div className="p-4 border-b border-border sticky top-0 z-10 bg-card">
                 <div className="flex items-center gap-1 mb-3 overflow-x-auto">
                   {propertyTabs.map(({ key, label, Icon }) => (
                     <button
@@ -2273,31 +2273,31 @@ export default function VideoEditorPage() {
                       className={`p-2 rounded-lg transition-colors flex-shrink-0 ${
                         selectedPropTab === key
                           ? "bg-blue-500 text-white"
-                          : "bg-neutral-800 hover:bg-neutral-700 text-neutral-400"
+                          : "bg-muted hover:bg-neutral-700 text-muted-foreground"
                       }`}
                     >
                       <Icon className="h-4 w-4" />
                     </button>
                   ))}
                 </div>
-                <h2 className="text-sm font-semibold text-white uppercase tracking-wider">
+                <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider">
                   {propertyTabs.find((t) => t.key === selectedPropTab)?.label}
                 </h2>
               </div>
 
               {/* Transform Section */}
               <div
-                className={`p-4 border-b border-neutral-800 ${
+                className={`p-4 border-b border-border ${
                   selectedPropTab === "properties" ? "" : "hidden"
                 }`}
               >
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-2">
+                  <label className="block text-sm font-medium text-muted-foreground mb-2">
                     Transform
                   </label>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs text-neutral-400 mb-1">
+                      <label className="block text-xs text-muted-foreground mb-1">
                         Scale
                       </label>
                       <input
@@ -2323,11 +2323,11 @@ export default function VideoEditorPage() {
                             prev ? { ...prev, scale: newScale } : null
                           );
                         }}
-                        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                        className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-neutral-400 mb-1">
+                      <label className="block text-xs text-muted-foreground mb-1">
                         Rotation
                       </label>
                       <input
@@ -2350,19 +2350,19 @@ export default function VideoEditorPage() {
                             prev ? { ...prev, rotation: newRotation } : null
                           );
                         }}
-                        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                        className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
                       />
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-2">
+                  <label className="block text-sm font-medium text-muted-foreground mb-2">
                     Position
                   </label>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs text-neutral-400 mb-1">
+                      <label className="block text-xs text-muted-foreground mb-1">
                         X
                       </label>
                       <input
@@ -2381,11 +2381,11 @@ export default function VideoEditorPage() {
                             prev ? { ...prev, x: newX } : null
                           );
                         }}
-                        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                        className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-neutral-400 mb-1">
+                      <label className="block text-xs text-muted-foreground mb-1">
                         Y
                       </label>
                       <input
@@ -2404,17 +2404,17 @@ export default function VideoEditorPage() {
                             prev ? { ...prev, y: newY } : null
                           );
                         }}
-                        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                        className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
                       />
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-2">
+                  <label className="block text-sm font-medium text-muted-foreground mb-2">
                     Blend Mode
                   </label>
-                  <select className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <select className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <option>Normal</option>
                     <option>Multiply</option>
                     <option>Screen</option>
@@ -2423,7 +2423,7 @@ export default function VideoEditorPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-2">
+                  <label className="block text-sm font-medium text-muted-foreground mb-2">
                     Opacity
                   </label>
                   <input
@@ -2433,20 +2433,20 @@ export default function VideoEditorPage() {
                     defaultValue="100"
                     className="w-full accent-blue-500"
                   />
-                  <div className="text-xs text-neutral-400 mt-1">100%</div>
+                  <div className="text-xs text-muted-foreground mt-1">100%</div>
                 </div>
               </div>
 
               {/* Effects Section */}
               <div
-                className={`p-4 border-b border-neutral-800 ${
+                className={`p-4 border-b border-border ${
                   selectedPropTab === "properties" ? "" : "hidden"
                 }`}
               >
-                <h3 className="text-sm font-semibold text-white mb-3">
+                <h3 className="text-sm font-semibold text-foreground mb-3">
                   Effects
                 </h3>
-                <button className="w-full p-3 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded-lg text-sm text-neutral-300 transition-colors flex items-center justify-center space-x-2">
+                <button className="w-full p-3 bg-muted hover:bg-neutral-700 border border-border rounded-lg text-sm text-muted-foreground transition-colors flex items-center justify-center space-x-2">
                   <SlidersHorizontal className="h-4 w-4" />
                   <span>Add Effect</span>
                 </button>
@@ -2458,16 +2458,16 @@ export default function VideoEditorPage() {
                   selectedPropTab === "properties" ? "" : "hidden"
                 }`}
               >
-                <h3 className="text-sm font-semibold text-white mb-3">
+                <h3 className="text-sm font-semibold text-foreground mb-3">
                   Export Quality
                 </h3>
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-xs text-neutral-400 mb-1">
+                    <label className="block text-xs text-muted-foreground mb-1">
                       Resolution
                     </label>
                     <select
-                      className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
                       value={`${resolution.width}x${resolution.height}`}
                       onChange={(e) => {
                         const [w, h] = e.target.value.split("x").map(Number);
@@ -2485,11 +2485,11 @@ export default function VideoEditorPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs text-neutral-400 mb-1">
+                    <label className="block text-xs text-muted-foreground mb-1">
                       Frame Rate
                     </label>
                     <select
-                      className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
                       value={`${fps} FPS`}
                       onChange={(e) => {
                         const newFps = parseInt(
@@ -2516,7 +2516,7 @@ export default function VideoEditorPage() {
                   <>
                     {/* Text Content */}
                     <div>
-                      <label className="block text-sm font-medium text-neutral-300 mb-2">
+                      <label className="block text-sm font-medium text-muted-foreground mb-2">
                         Text Content
                       </label>
                       <textarea
@@ -2535,13 +2535,13 @@ export default function VideoEditorPage() {
                             prev ? { ...prev, text: newText } : null
                           );
                         }}
-                        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
 
                     {/* Font Size */}
                     <div>
-                      <label className="block text-sm font-medium text-neutral-300 mb-2">
+                      <label className="block text-sm font-medium text-muted-foreground mb-2">
                         Font Size ({selectedLayer.fontSize ?? 48}px)
                       </label>
                       <input
@@ -2568,7 +2568,7 @@ export default function VideoEditorPage() {
 
                     {/* Color Picker */}
                     <div>
-                      <label className="block text-sm font-medium text-neutral-300 mb-2">
+                      <label className="block text-sm font-medium text-muted-foreground mb-2">
                         Color
                       </label>
                       <ColorPicker
@@ -2592,11 +2592,11 @@ export default function VideoEditorPage() {
 
                     {/* Font Family */}
                     <div>
-                      <label className="block text-sm font-medium text-neutral-300 mb-2">
+                      <label className="block text-sm font-medium text-muted-foreground mb-2">
                         Font Family
                       </label>
                       <select
-                        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
                         value={selectedLayer.fontFamily || "Inter, sans-serif"}
                         onChange={(e) => {
                           const newFamily = e.target.value;
@@ -2635,7 +2635,7 @@ export default function VideoEditorPage() {
 
                     {/* Text Case */}
                     <div>
-                      <label className="block text-sm font-medium text-neutral-300 mb-2">
+                      <label className="block text-sm font-medium text-muted-foreground mb-2">
                         Text Case
                       </label>
                       <div className="flex items-center space-x-2">
@@ -2664,7 +2664,7 @@ export default function VideoEditorPage() {
                             className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
                               selectedLayer.textCase === opt.key
                                 ? "bg-blue-500 text-white"
-                                : "bg-neutral-800 hover:bg-neutral-700 text-neutral-300"
+                                : "bg-muted hover:bg-neutral-700 text-muted-foreground"
                             }`}
                           >
                             {opt.label}
@@ -2674,7 +2674,7 @@ export default function VideoEditorPage() {
                     </div>
                   </>
                 ) : (
-                  <div className="text-neutral-400 text-sm">
+                  <div className="text-muted-foreground text-sm">
                     Select a text layer to edit its properties.
                   </div>
                 )}
@@ -2682,7 +2682,7 @@ export default function VideoEditorPage() {
 
               {/* Placeholder for non-implemented right-panel tabs */}
               {!["properties", "text"].includes(selectedPropTab) && (
-                <div className="p-4 text-neutral-400 text-sm">
+                <div className="p-4 text-muted-foreground text-sm">
                   Controls for the "
                   {propertyTabs.find((t) => t.key === selectedPropTab)?.label}"
                   tab will be added soon.
@@ -2694,7 +2694,7 @@ export default function VideoEditorPage() {
 
         {/* Full-Width Timeline Section */}
         <div
-          className="bg-neutral-900 border-t border-neutral-800"
+          className="bg-card border-t border-border"
           style={{
             height: `${timelineHeight}vh`,
             minHeight: "25vh",
@@ -2703,7 +2703,7 @@ export default function VideoEditorPage() {
         >
           {/* Timeline Resize Handle */}
           <div
-            className="h-1 bg-neutral-800 hover:bg-blue-500 cursor-row-resize transition-colors relative group"
+            className="h-1 bg-muted hover:bg-blue-500 cursor-row-resize transition-colors relative group"
             onMouseDown={(e) => {
               e.preventDefault();
               const startY = e.clientY;
@@ -2729,7 +2729,7 @@ export default function VideoEditorPage() {
             }}
           >
             <div className="absolute inset-x-0 -top-1 -bottom-1 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <GripVertical className="h-4 w-4 text-neutral-400 rotate-90" />
+              <GripVertical className="h-4 w-4 text-muted-foreground rotate-90" />
             </div>
           </div>
 
@@ -2763,7 +2763,7 @@ export default function VideoEditorPage() {
                     style={{ width: TRACK_SIDEBAR_W }}
                   >
                     {/* space for the time ruler height (matches ruler height + margin) */}
-                    <div className="h-12 mb-2 bg-neutral-900" />
+                    <div className="h-12 mb-2 bg-card" />
                     {trackIndexes.map((ti) => {
                       const layersOfTrack = timelineLayers.filter(
                         (l) => l.trackIndex === ti
@@ -2781,11 +2781,11 @@ export default function VideoEditorPage() {
                       return (
                         <div
                           key={`header-${ti}`}
-                          className="h-16 flex items-center justify-center bg-neutral-800 border border-neutral-700 space-x-1"
+                          className="h-16 flex items-center justify-center bg-muted border border-border space-x-1"
                         >
                           {/* visibility toggle */}
                           <button
-                            className="p-1 hover:bg-neutral-800 rounded"
+                            className="p-1 hover:bg-accent rounded"
                             onClick={() =>
                               setTimelineLayers((prev) =>
                                 prev.map((l) =>
@@ -2806,7 +2806,7 @@ export default function VideoEditorPage() {
 
                           {/* lock toggle */}
                           <button
-                            className="p-1 hover:bg-neutral-800 rounded"
+                            className="p-1 hover:bg-accent rounded"
                             onClick={() =>
                               setTimelineLayers((prev) =>
                                 prev.map((l) =>
@@ -2828,7 +2828,7 @@ export default function VideoEditorPage() {
                           {/* mute toggle (for audio or video tracks) */}
                           {hasAudioCapable && (
                             <button
-                              className="p-1 hover:bg-neutral-800 rounded"
+                              className="p-1 hover:bg-accent rounded"
                               onClick={() =>
                                 setTimelineLayers((prev) =>
                                   prev.map((l) =>
@@ -2858,7 +2858,7 @@ export default function VideoEditorPage() {
                   <div className="flex-1 flex flex-col">
                     {/* Time Ruler */}
                     <div
-                      className="relative h-12 mb-1 sticky top-0 z-30 bg-neutral-800 cursor-pointer"
+                      className="relative h-12 mb-1 sticky top-0 z-30 bg-muted cursor-pointer"
                       style={{
                         paddingLeft: TRACK_SIDEBAR_W,
                         width: `${zoom * 100}%`,
@@ -2868,7 +2868,7 @@ export default function VideoEditorPage() {
                     >
                       {/* Major Timestamps (dynamic) */}
                       <div
-                        className="absolute inset-0 flex text-xs text-neutral-400 h-12 items-center"
+                        className="absolute inset-0 flex text-xs text-muted-foreground h-12 items-center"
                         style={{ zIndex: 5 }}
                       >
                         {(() => {
@@ -3048,7 +3048,7 @@ export default function VideoEditorPage() {
                       >
                         {/* Tracks */}
                         {timelineLayers.length === 0 ? (
-                          <div className="h-32 bg-neutral-800 border border-neutral-700 rounded-lg flex items-center justify-center">
+                          <div className="h-32 bg-muted border border-border rounded-lg flex items-center justify-center">
                             <div className="text-center">
                               <div className="text-neutral-500 mb-2">
                                 No media in timeline
@@ -3075,7 +3075,7 @@ export default function VideoEditorPage() {
                               return (
                                 <div
                                   key={trackIndex}
-                                  className="relative h-16 bg-neutral-800 border border-neutral-700 p-2 transition-all hover:border-neutral-600"
+                                  className="relative h-16 bg-muted border border-border p-2 transition-all hover:border-neutral-600"
                                   style={{ width: "100%" }}
                                 >
                                   {/* Track Timeline */}
@@ -3193,7 +3193,7 @@ export default function VideoEditorPage() {
                                               />
                                             );
                                           })()}
-                                          <span className="text-xs text-white truncate font-medium flex-1">
+                                          <span className="text-xs text-foreground truncate font-medium flex-1">
                                             {layer.name}
                                           </span>
                                           {/* Inline action buttons removed in favor of context-menu to keep UI clean */}
@@ -3209,7 +3209,7 @@ export default function VideoEditorPage() {
                         {draggedMedia && (
                           <div className="absolute inset-0 pointer-events-none flex items-center justify-center bg-blue-500/5 border-2 border-dashed border-blue-500/30 rounded z-10">
                             <div className="bg-blue-500/90 px-4 py-2 rounded-lg">
-                              <span className="text-white text-sm font-medium">
+                              <span className="text-foreground text-sm font-medium">
                                 Drop {draggedMedia.name} to create new layer
                               </span>
                             </div>
@@ -3234,7 +3234,7 @@ export default function VideoEditorPage() {
           const locked = ctxLayer?.locked ?? false;
           return (
             <div
-              className="fixed bg-neutral-800 border border-neutral-700 rounded-lg shadow-lg py-2 z-50 max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-blue-700 scrollbar-track-neutral-800"
+              className="fixed bg-muted border border-border rounded-lg shadow-lg py-2 z-50 max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-blue-700 scrollbar-track-neutral-800"
               style={{
                 left: contextMenu.x,
                 top: contextMenu.y,
@@ -3245,43 +3245,43 @@ export default function VideoEditorPage() {
               <button
                 onClick={() => cutLayer(contextMenu.layerId)}
                 disabled={locked}
-                className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${locked ? "opacity-40 cursor-not-allowed" : "text-white hover:bg-neutral-700"}`}
+                className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${locked ? "opacity-40 cursor-not-allowed" : "text-foreground hover:bg-neutral-700"}`}
               >
                 <span>✂️</span>
                 <span>Cut</span>
               </button>
               <button
                 onClick={() => copyLayer(contextMenu.layerId)}
-                className="w-full px-4 py-2 text-left text-sm text-white hover:bg-neutral-700 transition-colors flex items-center space-x-2"
+                className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-neutral-700 transition-colors flex items-center space-x-2"
               >
                 <span>📋</span>
                 <span>Copy</span>
               </button>
               <button
                 onClick={pasteLayer}
-                className="w-full px-4 py-2 text-left text-sm text-white hover:bg-neutral-700 transition-colors flex items-center space-x-2"
+                className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-neutral-700 transition-colors flex items-center space-x-2"
                 disabled={!localStorage.getItem("clipboard-layer")}
               >
                 <span>📄</span>
                 <span>Paste</span>
               </button>
-              <div className="border-t border-neutral-700 my-1" />
+              <div className="border-t border-border my-1" />
               <button
                 onClick={() => duplicateLayer(contextMenu.layerId)}
                 disabled={locked}
-                className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${locked ? "opacity-40 cursor-not-allowed" : "text-white hover:bg-neutral-700"}`}
+                className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${locked ? "opacity-40 cursor-not-allowed" : "text-foreground hover:bg-neutral-700"}`}
               >
                 <span>📄</span>
                 <span>Duplicate</span>
               </button>
-              <div className="border-t border-neutral-700 my-1" />
+              <div className="border-t border-border my-1" />
               <button
                 onClick={() => {
                   moveLayerUp(contextMenu.layerId);
                   setContextMenu(null);
                 }}
                 disabled={locked}
-                className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${locked ? "opacity-40 cursor-not-allowed" : "text-white hover:bg-neutral-700"}`}
+                className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${locked ? "opacity-40 cursor-not-allowed" : "text-foreground hover:bg-neutral-700"}`}
               >
                 <ArrowUp className="h-3 w-3" />
                 <span>Move Up</span>
@@ -3292,12 +3292,12 @@ export default function VideoEditorPage() {
                   setContextMenu(null);
                 }}
                 disabled={locked}
-                className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${locked ? "opacity-40 cursor-not-allowed" : "text-white hover:bg-neutral-700"}`}
+                className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${locked ? "opacity-40 cursor-not-allowed" : "text-foreground hover:bg-neutral-700"}`}
               >
                 <ArrowDown className="h-3 w-3" />
                 <span>Move Down</span>
               </button>
-              <div className="border-t border-neutral-700 my-1" />
+              <div className="border-t border-border my-1" />
               <button
                 onClick={() => {
                   removeTimelineLayer(contextMenu.layerId);
@@ -3313,12 +3313,12 @@ export default function VideoEditorPage() {
                 (ctxLayer.mediaFile.type === "video" ||
                   ctxLayer.mediaFile.type === "audio") && (
                   <>
-                    <div className="border-t border-neutral-700 my-1" />
+                    <div className="border-t border-border my-1" />
                     <button
                       className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center space-x-2 ${
                         ctxLayer.mediaFile.isTranscribing
-                          ? "opacity-40 cursor-not-allowed text-white"
-                          : "text-white hover:bg-neutral-700"
+                          ? "opacity-40 cursor-not-allowed text-foreground"
+                          : "text-foreground hover:bg-neutral-700"
                       }`}
                       onClick={() => {
                         if (ctxLayer.mediaFile) {

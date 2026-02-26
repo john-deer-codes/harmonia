@@ -17,7 +17,7 @@ const TimeRangeSelector: React.FC<TimeRangeSelectorProps> = ({
     <div
       className={
         theme === "dark"
-          ? "flex space-x-1 bg-neutral-900 rounded-lg p-1"
+          ? "flex space-x-1 bg-card rounded-lg p-1"
           : "flex space-x-1 bg-gray-100 rounded-lg p-1"
       }
     >
@@ -31,7 +31,7 @@ const TimeRangeSelector: React.FC<TimeRangeSelectorProps> = ({
                 ? "bg-blue-500 text-white shadow-sm"
                 : "bg-white text-gray-900 shadow-sm"
               : theme === "dark"
-                ? "text-neutral-300 hover:text-white"
+                ? "text-muted-foreground hover:text-foreground"
                 : "text-gray-600 hover:text-gray-900"
           }`}
         >

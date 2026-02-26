@@ -182,7 +182,7 @@ const getCellColor = (
     const intensity = Math.min(Math.ceil((activity.count / maxCount) * 10), 10);
     return `${pastelScale[intensity - 1]} ring-2 ring-white`;
   }
-  if (activity.type === "none" || activity.count === 0) return "bg-neutral-800";
+  if (activity.type === "none" || activity.count === 0) return "bg-muted";
   const safeMaxCount = maxCount === 0 ? 1 : maxCount;
   const intensity = Math.min(
     Math.ceil((activity.count / safeMaxCount) * 10),
@@ -640,7 +640,7 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
     <div className={cn("space-y-4", className)}>
       {/* Header section */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <h1 className="text-2xl font-bold text-white flex items-center">
+        <h1 className="text-2xl font-bold text-foreground flex items-center">
           <Calendar className="h-6 w-6 mr-2 text-orange-400" />
           Activity Calendar{" "}
           <span className="text-orange-400 ml-2">(WAT/GMT+1)</span>
@@ -648,7 +648,7 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
 
         <div className="flex flex-wrap gap-2">
           <select
-            className="px-3 py-2 rounded-full border border-neutral-700 bg-black text-neutral-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+            className="px-3 py-2 rounded-full border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
             value={timeRange}
             onChange={(e) => {
               const newValue = e.target.value as
@@ -668,7 +668,7 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
           </select>
 
           <select
-            className="px-3 py-2 rounded-full border border-neutral-700 bg-black text-neutral-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+            className="px-3 py-2 rounded-full border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
             value={activityFilter}
             onChange={(e) => setActivityFilter(e.target.value as any)}
           >
@@ -683,12 +683,12 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         {/* Platform Filter */}
         <div>
-          <label className="block text-sm font-medium text-neutral-300 mb-2 flex items-center">
+          <label className="block text-sm font-medium text-muted-foreground mb-2 flex items-center">
             <Globe className="h-4 w-4 mr-1" />
             Platform
           </label>
           <select
-            className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+            className="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
             value={platformFilter}
             onChange={(e) => {
               onPlatformFilterChange(e.target.value);
@@ -709,12 +709,12 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
 
         {/* Social Account Filter */}
         <div>
-          <label className="block text-sm font-medium text-neutral-300 mb-2 flex items-center">
+          <label className="block text-sm font-medium text-muted-foreground mb-2 flex items-center">
             <User className="h-4 w-4 mr-1" />
             Social Account
           </label>
           <select
-            className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+            className="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
             value={socialAccountFilter}
             onChange={(e) => onSocialAccountFilterChange(e.target.value)}
             disabled={filteredSocialAccounts.length === 0}
@@ -740,12 +740,12 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
 
         {/* Team Filter */}
         <div>
-          <label className="block text-sm font-medium text-neutral-300 mb-2 flex items-center">
+          <label className="block text-sm font-medium text-muted-foreground mb-2 flex items-center">
             <Users className="h-4 w-4 mr-1" />
             Team
           </label>
           <select
-            className="w-full px-3 py-2 bg-black border border-neutral-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+            className="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
             value={teamFilter}
             onChange={(e) => onTeamFilterChange(e.target.value)}
           >
@@ -762,49 +762,49 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
 
       {/* Stats cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
-        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
-          <h2 className="text-sm font-medium text-neutral-400 mb-1">
+        <div className="p-4 bg-background border border-border rounded-xl shadow">
+          <h2 className="text-sm font-medium text-muted-foreground mb-1">
             Total Content
           </h2>
-          <p className="text-2xl font-bold text-white flex items-center">
+          <p className="text-2xl font-bold text-foreground flex items-center">
             <span className="text-blue-400 mr-2">•</span>
             {totalContents}
           </p>
         </div>
 
-        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
-          <h2 className="text-sm font-medium text-neutral-400 mb-1">
+        <div className="p-4 bg-background border border-border rounded-xl shadow">
+          <h2 className="text-sm font-medium text-muted-foreground mb-1">
             Published
           </h2>
-          <p className="text-2xl font-bold text-white flex items-center">
+          <p className="text-2xl font-bold text-foreground flex items-center">
             <span className="text-green-400 mr-2">•</span>
             {totalPublished}
           </p>
         </div>
 
-        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
-          <h2 className="text-sm font-medium text-neutral-400 mb-1">Drafts</h2>
-          <p className="text-2xl font-bold text-white flex items-center">
+        <div className="p-4 bg-background border border-border rounded-xl shadow">
+          <h2 className="text-sm font-medium text-muted-foreground mb-1">Drafts</h2>
+          <p className="text-2xl font-bold text-foreground flex items-center">
             <span className="text-purple-400 mr-2">•</span>
             {totalDrafts}
           </p>
         </div>
 
-        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
-          <h2 className="text-sm font-medium text-neutral-400 mb-1">
+        <div className="p-4 bg-background border border-border rounded-xl shadow">
+          <h2 className="text-sm font-medium text-muted-foreground mb-1">
             Scheduled
           </h2>
-          <p className="text-2xl font-bold text-white flex items-center">
+          <p className="text-2xl font-bold text-foreground flex items-center">
             <span className="text-yellow-400 mr-2">•</span>
             {totalScheduled}
           </p>
         </div>
 
-        <div className="p-4 bg-black border border-neutral-800 rounded-xl shadow">
-          <h2 className="text-sm font-medium text-neutral-400 mb-1">
+        <div className="p-4 bg-background border border-border rounded-xl shadow">
+          <h2 className="text-sm font-medium text-muted-foreground mb-1">
             Current Streak
           </h2>
-          <p className="text-2xl font-bold text-white flex items-center">
+          <p className="text-2xl font-bold text-foreground flex items-center">
             <span className="text-orange-400 mr-2">•</span>
             {currentStreak} days
           </p>
@@ -812,12 +812,12 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
       </div>
 
       {/* Calendar container */}
-      <div className="bg-black border border-neutral-800 rounded-xl shadow-lg p-6">
+      <div className="bg-background border border-border rounded-xl shadow-lg p-6">
         {/* Legend */}
         <div className="flex items-center gap-3 text-sm flex-wrap mb-4">
           <div className="flex items-center">
-            <span className="text-neutral-400 mr-2">Less</span>
-            <div className="w-3 h-3 rounded-sm bg-neutral-800"></div>
+            <span className="text-muted-foreground mr-2">Less</span>
+            <div className="w-3 h-3 rounded-sm bg-muted"></div>
             <div className="w-3 h-3 rounded-sm bg-[#FFF7ED]"></div>
             <div className="w-3 h-3 rounded-sm bg-[#FFEAD1]"></div>
             <div className="w-3 h-3 rounded-sm bg-[#FFDDB3]"></div>
@@ -828,12 +828,12 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
             <div className="w-3 h-3 rounded-sm bg-[#FF9A1A]"></div>
             <div className="w-3 h-3 rounded-sm bg-[#FF8C00]"></div>
             <div className="w-3 h-3 rounded-sm bg-[#FF7300]"></div>
-            <span className="text-neutral-400 ml-2">More</span>
+            <span className="text-muted-foreground ml-2">More</span>
           </div>
 
           <div className="ml-4 flex items-center">
             <div className="w-3 h-3 rounded-sm bg-[#FF7300] ring-2 ring-white mr-1"></div>
-            <span className="text-neutral-400">Today</span>
+            <span className="text-muted-foreground">Today</span>
           </div>
         </div>
 
@@ -848,7 +848,7 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
               {monthLabels.map((monthLabel, i) => (
                 <div
                   key={`month-${i}`}
-                  className="text-xs text-neutral-400 absolute whitespace-nowrap"
+                  className="text-xs text-muted-foreground absolute whitespace-nowrap"
                   style={{
                     gridColumnStart: monthLabel.startWeek + 1,
                   }}
@@ -865,7 +865,7 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
               {dayLabels.map((day, index) => (
                 <div
                   key={`day-${index}`}
-                  className="h-4 text-xs text-neutral-400 flex items-center"
+                  className="h-4 text-xs text-muted-foreground flex items-center"
                   style={{ marginBottom: "2px" }}
                 >
                   {day}
@@ -922,15 +922,15 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
 
       {/* Selected day details */}
       {selectedDate && selectedActivity && (
-        <div className="mt-4 p-5 bg-black border border-neutral-800 rounded-xl shadow-lg">
-          <h2 className="text-lg font-medium mb-3 text-white">
+        <div className="mt-4 p-5 bg-background border border-border rounded-xl shadow-lg">
+          <h2 className="text-lg font-medium mb-3 text-foreground">
             {formatDateString(selectedDate)}
           </h2>
           {selectedActivity.type === "none" ? (
-            <p className="text-neutral-400">No activity on this day</p>
+            <p className="text-muted-foreground">No activity on this day</p>
           ) : (
             <div className="space-y-3">
-              <p className="font-medium text-white flex items-center">
+              <p className="font-medium text-foreground flex items-center">
                 <span
                   className={
                     selectedActivity.type === "post"
@@ -943,13 +943,13 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
                 {selectedActivity.count}{" "}
                 {selectedActivity.type === "post" ? "posts" : "drafts"}
               </p>
-              <div className="pl-4 border-l-2 border-neutral-800">
+              <div className="pl-4 border-l-2 border-border">
                 {getActivitiesForDate(selectedDate).length === 0 ? (
                   <div className="text-sm py-1.5 text-neutral-500">
                     No activity details for this day.
                   </div>
                 ) : getActivitiesForDate(selectedDate).length === 1 ? (
-                  <div className="text-sm py-1.5 text-neutral-400">
+                  <div className="text-sm py-1.5 text-muted-foreground">
                     {(() => {
                       const activity = getActivitiesForDate(selectedDate)[0];
                       if (activity.type === "post") {
@@ -977,7 +977,7 @@ const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
                         >
                           {activity.type === "post" ? "Published" : "Edited"}
                         </span>
-                        <span className="ml-2 text-neutral-300">
+                        <span className="ml-2 text-muted-foreground">
                           {activity.label}
                         </span>
                         <span className="text-neutral-500 ml-2">
@@ -1134,7 +1134,7 @@ export const ActivityPage: React.FC = () => {
   }, [contents, timeRange, platformFilter, socialAccountFilter, teamFilter]);
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="container mx-auto max-w-6xl px-4 py-8">
         {isLoading ? (
           <div className="flex justify-center items-center h-64">

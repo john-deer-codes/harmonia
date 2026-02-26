@@ -1063,7 +1063,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                                     />
                                   ) : (
                                     <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-                                      <Bot size={12} className="text-white" />
+                                      <Bot size={12} className="text-foreground" />
                                     </div>
                                   )}
                                   <div>
@@ -1080,7 +1080,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                                   <div title={angle.strategy}>
                                     <Info
                                       size={10}
-                                      className="text-white/80 hover:text-white cursor-help"
+                                      className="text-foreground/80 hover:text-foreground cursor-help"
                                     />
                                   </div>
                                 </div>
@@ -1167,7 +1167,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                               />
                             ) : (
                               <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-                                <Bot size={12} className="text-white" />
+                                <Bot size={12} className="text-foreground" />
                               </div>
                             )}
                             <div>
@@ -1256,7 +1256,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                                       />
                                     ) : (
                                       <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-                                        <Bot size={12} className="text-white" />
+                                        <Bot size={12} className="text-foreground" />
                                       </div>
                                     )}
                                     <div>
@@ -1389,7 +1389,7 @@ const AIChatTab: React.FC<AIChatTabProps> = ({ className }) => {
                     <div className="flex justify-end mt-2">
                       <button
                         onClick={() => handleRevertToMessage(index)}
-                        className="p-1 rounded-full hover:bg-black/10 text-white/70 hover:text-white opacity-0 group-hover:opacity-100 transition-all duration-200"
+                        className="p-1 rounded-full hover:bg-black/10 text-foreground/70 hover:text-foreground opacity-0 group-hover:opacity-100 transition-all duration-200"
                         title="Revert to this point"
                       >
                         <Undo2 size={12} />

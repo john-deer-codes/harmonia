@@ -759,7 +759,7 @@ const NotificationsPage = () => {
         {/* Bulk actions bar for selected notifications */}
         {selectMode && selectedIds.length > 0 && (
           <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex gap-4 bg-background/80 border border-border rounded-xl px-6 py-3 shadow-xl backdrop-blur-md">
-            <span className="text-sm text-neutral-200 font-medium">
+            <span className="text-sm text-foreground font-medium">
               {selectedIds.length} selected
             </span>
             <Button
@@ -773,7 +773,7 @@ const NotificationsPage = () => {
             <Button
               onClick={handleBulkDeleteSelected}
               size="sm"
-              className="bg-red-500 hover:bg-red-600 text-foreground"
+              className="bg-red-500 hover:bg-red-600 text-white"
             >
               <X className="mr-2 h-4 w-4" />
               Delete

@@ -379,7 +379,7 @@ const MetadataTab: React.FC<MetadataTabProps> = ({ className }) => {
               setDraftData((prev) => ({ ...prev, title: e.target.value }))
             }
             placeholder="Draft title..."
-            className="text-xl font-medium bg-transparent border-0 outline-none w-full focus:outline-none focus:ring-0 text-white placeholder-muted-foreground"
+            className="text-xl font-medium bg-transparent border-0 outline-none w-full focus:outline-none focus:ring-0 text-foreground placeholder-muted-foreground"
           />
           <button
             onClick={() => {

@@ -1657,7 +1657,7 @@ const TwitterInputBox = forwardRef<HTMLTextAreaElement, MentionInputProps>(
               className="w-full px-3 py-2 text-left hover:bg-muted text-sm text-muted-foreground flex items-center gap-2"
               disabled
             >
-              <span className="text-gray-400">💬</span>
+              <span className="text-muted-foreground">💬</span>
               Comment (disabled)
             </button>
           </div>

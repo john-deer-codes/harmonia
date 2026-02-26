@@ -351,18 +351,18 @@ export default function EditCampaignPage({
   }
 
   return (
-    <div className="container mx-auto py-8 text-neutral-200 px-10">
+    <div className="container mx-auto py-8 text-foreground px-10">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white bg-gradient-to-r from-blue-500 via-sky-400 to-blue-700 bg-clip-text text-transparent">
+        <h1 className="text-3xl font-bold text-foreground bg-gradient-to-r from-blue-500 via-sky-400 to-blue-700 bg-clip-text text-transparent">
           Edit Campaign
         </h1>
-        <p className="text-neutral-400 mt-2">
+        <p className="text-muted-foreground mt-2">
           Update your campaign details. Some fields (budget, base fee, prizes)
           can only be increased.
         </p>
       </div>
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid grid-cols-4 mb-6 bg-neutral-900 p-1 rounded-xl">
+        <TabsList className="grid grid-cols-4 mb-6 bg-card p-1 rounded-xl">
           <TabsTrigger
             value="basics"
             className="data-[state=active]:bg-blue-600 data-[state=active]:text-white rounded-lg"
@@ -390,31 +390,31 @@ export default function EditCampaignPage({
         </TabsList>
         {/* BASICS TAB */}
         <TabsContent value="basics">
-          <Card className="bg-black border border-neutral-800 shadow-lg rounded-xl">
+          <Card className="bg-background border border-border shadow-lg rounded-xl">
             <CardHeader>
-              <CardTitle className="text-white text-xl">
+              <CardTitle className="text-foreground text-xl">
                 Campaign Details
               </CardTitle>
-              <CardDescription className="text-neutral-400">
+              <CardDescription className="text-muted-foreground">
                 Edit the basic information about your campaign
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="campaign-name" className="text-neutral-300">
+                <Label htmlFor="campaign-name" className="text-muted-foreground">
                   Campaign Name <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   id="campaign-name"
                   value={campaignName}
                   onChange={(e: any) => setCampaignName(e.target.value)}
-                  className="bg-neutral-900 border-neutral-700 text-white"
+                  className="bg-card border-border text-foreground"
                 />
               </div>
               <div className="space-y-2">
                 <Label
                   htmlFor="campaign-description"
-                  className="text-neutral-300"
+                  className="text-muted-foreground"
                 >
                   Description <span className="text-red-500">*</span>
                 </Label>
@@ -424,13 +424,13 @@ export default function EditCampaignPage({
                   onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                     setCampaignDescription(e.target.value)
                   }
-                  className="bg-neutral-900 border-neutral-700 text-white resize-none"
+                  className="bg-card border-border text-foreground resize-none"
                 />
               </div>
               <div className="space-y-2">
                 <Label
                   htmlFor="content-guidelines"
-                  className="text-neutral-300"
+                  className="text-muted-foreground"
                 >
                   Content Guidelines
                 </Label>
@@ -440,11 +440,11 @@ export default function EditCampaignPage({
                   onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                     setContentGuidelines(e.target.value)
                   }
-                  className="bg-neutral-900 border-neutral-700 text-white resize-none"
+                  className="bg-card border-border text-foreground resize-none"
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-neutral-300">Tags</Label>
+                <Label className="text-muted-foreground">Tags</Label>
                 <div className="flex items-center space-x-2">
                   <Input
                     placeholder="Add a tag..."
@@ -461,7 +461,7 @@ export default function EditCampaignPage({
                         }
                       }
                     }}
-                    className="bg-neutral-900 border-neutral-700 text-white"
+                    className="bg-card border-border text-foreground"
                   />
                   <Button
                     type="button"
@@ -482,14 +482,14 @@ export default function EditCampaignPage({
                     {campaignTags.map((tag) => (
                       <div
                         key={tag}
-                        className="flex items-center bg-neutral-800 text-neutral-200 rounded-full px-3 py-1 text-sm"
+                        className="flex items-center bg-muted text-foreground rounded-full px-3 py-1 text-sm"
                       >
                         {tag}
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-5 w-5 p-0 ml-1 text-neutral-400 hover:text-white"
+                          className="h-5 w-5 p-0 ml-1 text-muted-foreground hover:text-foreground"
                           onClick={() =>
                             setCampaignTags(
                               campaignTags.filter((t) => t !== tag)
@@ -505,7 +505,7 @@ export default function EditCampaignPage({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="campaign-budget" className="text-neutral-300">
+                  <Label htmlFor="campaign-budget" className="text-muted-foreground">
                     Budget (USDC)
                   </Label>
                   <Input
@@ -517,7 +517,7 @@ export default function EditCampaignPage({
                       setCampaignBudget(Number(e.target.value))
                     }
                     className={cn(
-                      "bg-neutral-900 border-neutral-700 text-white",
+                      "bg-card border-border text-foreground",
                       campaignBudget < original.budget && "border-red-500"
                     )}
                   />
@@ -528,7 +528,7 @@ export default function EditCampaignPage({
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-neutral-300">
+                  <Label className="text-muted-foreground">
                     Campaign Duration <span className="text-red-500">*</span>
                   </Label>
                   <div className="flex gap-2">
@@ -537,7 +537,7 @@ export default function EditCampaignPage({
                         <Button
                           variant="outline"
                           className={cn(
-                            "w-full justify-start text-left font-normal bg-neutral-900 border-neutral-700 text-white hover:bg-neutral-800",
+                            "w-full justify-start text-left font-normal bg-card border-border text-foreground hover:bg-accent",
                             !startDate && "text-neutral-500"
                           )}
                         >
@@ -548,13 +548,13 @@ export default function EditCampaignPage({
                             : "Select start date"}
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 bg-neutral-900 border border-neutral-700">
+                      <PopoverContent className="w-auto p-0 bg-card border border-border">
                         <Calendar
                           mode="single"
                           selected={startDate}
                           onSelect={setStartDate}
                           initialFocus
-                          className="bg-neutral-900 text-white"
+                          className="bg-card text-foreground"
                         />
                       </PopoverContent>
                     </Popover>
@@ -563,7 +563,7 @@ export default function EditCampaignPage({
                         <Button
                           variant="outline"
                           className={cn(
-                            "w-full justify-start text-left font-normal bg-neutral-900 border-neutral-700 text-white hover:bg-neutral-800",
+                            "w-full justify-start text-left font-normal bg-card border-border text-foreground hover:bg-accent",
                             !endDate && "text-neutral-500"
                           )}
                         >
@@ -572,13 +572,13 @@ export default function EditCampaignPage({
                           {endDate ? format(endDate, "PPP") : "Select end date"}
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 bg-neutral-900 border border-neutral-700">
+                      <PopoverContent className="w-auto p-0 bg-card border border-border">
                         <Calendar
                           mode="single"
                           selected={endDate}
                           onSelect={setEndDate}
                           initialFocus
-                          className="bg-neutral-900 text-white"
+                          className="bg-card text-foreground"
                         />
                       </PopoverContent>
                     </Popover>
@@ -587,7 +587,7 @@ export default function EditCampaignPage({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label className="text-neutral-300">
+                  <Label className="text-muted-foreground">
                     Application Period <span className="text-red-500">*</span>
                   </Label>
                   <div className="flex gap-2">
@@ -596,7 +596,7 @@ export default function EditCampaignPage({
                         <Button
                           variant="outline"
                           className={cn(
-                            "w-full justify-start text-left font-normal bg-neutral-900 border-neutral-700 text-white hover:bg-neutral-800",
+                            "w-full justify-start text-left font-normal bg-card border-border text-foreground hover:bg-accent",
                             !applicationStartDate && "text-neutral-500"
                           )}
                         >
@@ -607,7 +607,7 @@ export default function EditCampaignPage({
                             : "Select application start date"}
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 bg-neutral-900 border border-neutral-700">
+                      <PopoverContent className="w-auto p-0 bg-card border border-border">
                         <Calendar
                           mode="single"
                           selected={applicationStartDate}
@@ -620,7 +620,7 @@ export default function EditCampaignPage({
                             setApplicationStartDate(date);
                           }}
                           initialFocus
-                          className="bg-neutral-900 text-white"
+                          className="bg-card text-foreground"
                         />
                       </PopoverContent>
                     </Popover>
@@ -629,7 +629,7 @@ export default function EditCampaignPage({
                         <Button
                           variant="outline"
                           className={cn(
-                            "w-full justify-start text-left font-normal bg-neutral-900 border-neutral-700 text-white hover:bg-neutral-800",
+                            "w-full justify-start text-left font-normal bg-card border-border text-foreground hover:bg-accent",
                             !applicationEndDate && "text-neutral-500"
                           )}
                         >
@@ -640,7 +640,7 @@ export default function EditCampaignPage({
                             : "Select application end date"}
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 bg-neutral-900 border border-neutral-700">
+                      <PopoverContent className="w-auto p-0 bg-card border border-border">
                         <Calendar
                           mode="single"
                           selected={applicationEndDate}
@@ -653,7 +653,7 @@ export default function EditCampaignPage({
                             setApplicationEndDate(date);
                           }}
                           initialFocus
-                          className="bg-neutral-900 text-white"
+                          className="bg-card text-foreground"
                         />
                       </PopoverContent>
                     </Popover>
@@ -666,11 +666,11 @@ export default function EditCampaignPage({
                 </div>
               </div>
             </CardContent>
-            <CardFooter className="flex justify-between border-t border-neutral-800 pt-6">
+            <CardFooter className="flex justify-between border-t border-border pt-6">
               <Button
                 variant="outline"
                 onClick={() => router.push(`/campaigns/${campaignId}`)}
-                className="bg-transparent border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+                className="bg-transparent border-border text-muted-foreground hover:bg-accent"
               >
                 Cancel
               </Button>
@@ -685,25 +685,25 @@ export default function EditCampaignPage({
         </TabsContent>
         {/* PAYMENT TAB */}
         <TabsContent value="payment">
-          <Card className="bg-black border border-neutral-800 shadow-lg rounded-xl">
+          <Card className="bg-background border border-border shadow-lg rounded-xl">
             <CardHeader>
-              <CardTitle className="text-white text-xl">
+              <CardTitle className="text-foreground text-xl">
                 Payment Structure
               </CardTitle>
-              <CardDescription className="text-neutral-400">
+              <CardDescription className="text-muted-foreground">
                 Edit how creators are compensated
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               {campaignType === "bounty" ? (
                 <div className="space-y-6">
-                  <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
+                  <div className="border border-border rounded-xl p-4 space-y-4 bg-card/50">
                     <div className="flex items-center justify-between">
                       <div className="flex flex-col">
-                        <h3 className="font-medium text-white">
+                        <h3 className="font-medium text-foreground">
                           Contest Prizes
                         </h3>
-                        <p className="text-sm text-neutral-400">
+                        <p className="text-sm text-muted-foreground">
                           Edit prizes for the best performing content
                         </p>
                       </div>
@@ -712,15 +712,15 @@ export default function EditCampaignPage({
                       {prizes.map((prize: any, idx: number) => (
                         <div
                           key={prize.rank}
-                          className="flex items-center gap-3 p-3 border border-neutral-700 rounded-lg bg-neutral-800/30"
+                          className="flex items-center gap-3 p-3 border border-border rounded-lg bg-muted/30"
                         >
                           <div className="flex-shrink-0">
-                            <div className="h-8 w-8 rounded-full bg-gradient-to-r from-yellow-400 to-orange-500 flex items-center justify-center text-white text-sm font-bold">
+                            <div className="h-8 w-8 rounded-full bg-gradient-to-r from-yellow-400 to-orange-500 flex items-center justify-center text-foreground text-sm font-bold">
                               {prize.rank}
                             </div>
                           </div>
                           <div className="flex-1">
-                            <Label className="text-neutral-300 text-sm">
+                            <Label className="text-muted-foreground text-sm">
                               {prize.label}
                             </Label>
                           </div>
@@ -742,14 +742,14 @@ export default function EditCampaignPage({
                                   );
                                 }}
                                 className={cn(
-                                  "bg-neutral-900 border-neutral-700 text-white pl-10 w-24",
+                                  "bg-card border-border text-foreground pl-10 w-24",
                                   prize.amount <
                                     (original.prizes[idx]?.amount || 0) &&
                                     "border-red-500"
                                 )}
                               />
                             </div>
-                            <span className="text-neutral-400 text-sm">
+                            <span className="text-muted-foreground text-sm">
                               USDC
                             </span>
                             {prizes.length > 1 && (
@@ -764,7 +764,7 @@ export default function EditCampaignPage({
                                     )
                                   )
                                 }
-                                className="text-neutral-400 hover:text-red-400 h-8 w-8 p-0"
+                                className="text-muted-foreground hover:text-red-400 h-8 w-8 p-0"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
@@ -799,7 +799,7 @@ export default function EditCampaignPage({
               ) : (
                 <>
                   <div className="space-y-2">
-                    <Label htmlFor="base-fee" className="text-neutral-300">
+                    <Label htmlFor="base-fee" className="text-muted-foreground">
                       Base Payment per Post (USDC)
                     </Label>
                     <Input
@@ -811,7 +811,7 @@ export default function EditCampaignPage({
                         setBaseFee(Number(e.target.value))
                       }
                       className={cn(
-                        "bg-neutral-900 border-neutral-700 text-white",
+                        "bg-card border-border text-foreground",
                         baseFee < original.baseFee && "border-red-500"
                       )}
                     />
@@ -821,13 +821,13 @@ export default function EditCampaignPage({
                       </div>
                     )}
                   </div>
-                  <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
+                  <div className="border border-border rounded-xl p-4 space-y-4 bg-card/50">
                     <div className="flex items-center justify-between">
                       <div className="flex flex-col">
-                        <h3 className="font-medium text-white">
+                        <h3 className="font-medium text-foreground">
                           Performance-Based Bonuses
                         </h3>
-                        <p className="text-sm text-neutral-400">
+                        <p className="text-sm text-muted-foreground">
                           Edit payment rates for engagement metrics
                         </p>
                       </div>
@@ -846,8 +846,8 @@ export default function EditCampaignPage({
                               className={cn(
                                 "border rounded-xl p-4 transition-colors",
                                 metric.enabled
-                                  ? "border-neutral-700 bg-neutral-800/30"
-                                  : "border-neutral-800 bg-transparent"
+                                  ? "border-border bg-muted/30"
+                                  : "border-border bg-transparent"
                               )}
                             >
                               {" "}
@@ -870,8 +870,8 @@ export default function EditCampaignPage({
                                     className={cn(
                                       "font-medium",
                                       metric.enabled
-                                        ? "text-white"
-                                        : "text-neutral-400"
+                                        ? "text-foreground"
+                                        : "text-muted-foreground"
                                     )}
                                   >
                                     {metric.name}
@@ -883,7 +883,7 @@ export default function EditCampaignPage({
                                   <div className="space-y-2">
                                     <Label
                                       htmlFor={`${metric.type}-value`}
-                                      className="text-neutral-300 text-sm"
+                                      className="text-muted-foreground text-sm"
                                     >
                                       Value per{" "}
                                       {metric.type === "views"
@@ -916,7 +916,7 @@ export default function EditCampaignPage({
                                   <div className="space-y-2">
                                     <Label
                                       htmlFor={`${metric.type}-threshold`}
-                                      className="text-neutral-300 text-sm"
+                                      className="text-muted-foreground text-sm"
                                     >
                                       Threshold for Max Payout
                                     </Label>
@@ -951,11 +951,11 @@ export default function EditCampaignPage({
                 </>
               )}
             </CardContent>
-            <CardFooter className="flex justify-between border-t border-neutral-800 pt-6">
+            <CardFooter className="flex justify-between border-t border-border pt-6">
               <Button
                 variant="outline"
                 onClick={() => setActiveTab("basics")}
-                className="bg-transparent border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+                className="bg-transparent border-border text-muted-foreground hover:bg-accent"
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back
@@ -971,19 +971,19 @@ export default function EditCampaignPage({
         </TabsContent>
         {/* TARGETING TAB */}
         <TabsContent value="targeting">
-          <Card className="bg-black border border-neutral-800 shadow-lg rounded-xl">
+          <Card className="bg-background border border-border shadow-lg rounded-xl">
             <CardHeader>
-              <CardTitle className="text-white text-xl">
+              <CardTitle className="text-foreground text-xl">
                 Creator Targeting
               </CardTitle>
-              <CardDescription className="text-neutral-400">
+              <CardDescription className="text-muted-foreground">
                 Edit which creators are eligible for your campaign
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <Label htmlFor="min-followers" className="text-neutral-300">
+                  <Label htmlFor="min-followers" className="text-muted-foreground">
                     Minimum Followers
                   </Label>
                   <span className="text-blue-400 font-medium">
@@ -999,8 +999,8 @@ export default function EditCampaignPage({
                   className="py-2"
                 />
               </div>
-              <div className="space-y-4 border-t border-neutral-800 pt-6">
-                <Label className="text-lg font-medium text-white block">
+              <div className="space-y-4 border-t border-border pt-6">
+                <Label className="text-lg font-medium text-foreground block">
                   Creator Categories
                 </Label>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -1027,7 +1027,7 @@ export default function EditCampaignPage({
                         "flex items-center px-3 py-2 rounded-lg border cursor-pointer transition-all",
                         creatorCategories.includes(category)
                           ? "bg-blue-900/20 border-blue-600/50 text-white"
-                          : "bg-neutral-900 border-neutral-800 text-neutral-400 hover:border-neutral-700"
+                          : "bg-card border-border text-muted-foreground hover:border-border"
                       )}
                       onClick={() =>
                         setCreatorCategories(
@@ -1045,16 +1045,16 @@ export default function EditCampaignPage({
                   ))}
                 </div>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-neutral-800 pt-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-border pt-6">
                 <div className="space-y-2">
-                  <Label htmlFor="audience-type" className="text-neutral-300">
+                  <Label htmlFor="audience-type" className="text-muted-foreground">
                     Target Audience
                   </Label>
                   <Select value={audienceType} onValueChange={setAudienceType}>
-                    <SelectTrigger className="bg-neutral-900 border-neutral-700 text-white">
+                    <SelectTrigger className="bg-card border-border text-foreground">
                       <SelectValue placeholder="Select audience type" />
                     </SelectTrigger>
-                    <SelectContent className="bg-neutral-900 border-neutral-700 text-white">
+                    <SelectContent className="bg-card border-border text-foreground">
                       <SelectItem value="tech">Technology</SelectItem>
                       <SelectItem value="finance">Finance</SelectItem>
                       <SelectItem value="crypto">Crypto/Web3</SelectItem>
@@ -1072,7 +1072,7 @@ export default function EditCampaignPage({
                 <div className="space-y-2">
                   <Label
                     htmlFor="preferred-timezone"
-                    className="text-neutral-300"
+                    className="text-muted-foreground"
                   >
                     Preferred Creator Timezone
                   </Label>
@@ -1080,10 +1080,10 @@ export default function EditCampaignPage({
                     value={preferredTimezone}
                     onValueChange={setPreferredTimezone}
                   >
-                    <SelectTrigger className="bg-neutral-900 border-neutral-700 text-white">
+                    <SelectTrigger className="bg-card border-border text-foreground">
                       <SelectValue placeholder="Select timezone" />
                     </SelectTrigger>
-                    <SelectContent className="bg-neutral-900 border-neutral-700 text-white">
+                    <SelectContent className="bg-card border-border text-foreground">
                       <SelectItem value="global">
                         Global (No Preference)
                       </SelectItem>
@@ -1096,7 +1096,7 @@ export default function EditCampaignPage({
                   </Select>
                 </div>
               </div>
-              <div className="flex items-center space-x-3 border-t border-neutral-800 pt-6">
+              <div className="flex items-center space-x-3 border-t border-border pt-6">
                 <Switch
                   id="verified-only"
                   checked={verifiedOnly}
@@ -1104,20 +1104,20 @@ export default function EditCampaignPage({
                   className="data-[state=checked]:bg-blue-600"
                 />
                 <div>
-                  <Label htmlFor="verified-only" className="text-white">
+                  <Label htmlFor="verified-only" className="text-foreground">
                     Verified creators only
                   </Label>
-                  <p className="text-sm text-neutral-400 mt-1">
+                  <p className="text-sm text-muted-foreground mt-1">
                     Limit your campaign to creators with verified status
                   </p>
                 </div>
               </div>
             </CardContent>
-            <CardFooter className="flex justify-between border-t border-neutral-800 pt-6">
+            <CardFooter className="flex justify-between border-t border-border pt-6">
               <Button
                 variant="outline"
                 onClick={() => setActiveTab("payment")}
-                className="bg-transparent border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+                className="bg-transparent border-border text-muted-foreground hover:bg-accent"
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back
@@ -1133,23 +1133,23 @@ export default function EditCampaignPage({
         </TabsContent>
         {/* TERMS TAB */}
         <TabsContent value="terms">
-          <Card className="bg-black border border-neutral-800 shadow-lg rounded-xl">
+          <Card className="bg-background border border-border shadow-lg rounded-xl">
             <CardHeader>
-              <CardTitle className="text-white text-xl">
+              <CardTitle className="text-foreground text-xl">
                 Terms & Conditions
               </CardTitle>
-              <CardDescription className="text-neutral-400">
+              <CardDescription className="text-muted-foreground">
                 Edit additional terms for your campaign
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
+              <div className="border border-border rounded-xl p-4 space-y-4 bg-card/50">
                 <div className="flex items-center justify-between">
                   <div className="flex flex-col">
-                    <h3 className="font-medium text-white">
+                    <h3 className="font-medium text-foreground">
                       Exclusivity Period
                     </h3>
-                    <p className="text-sm text-neutral-400">
+                    <p className="text-sm text-muted-foreground">
                       Creators cannot promote competing products during this
                       period
                     </p>
@@ -1164,7 +1164,7 @@ export default function EditCampaignPage({
                   <div className="space-y-2 pt-2">
                     <Label
                       htmlFor="exclusivity-days"
-                      className="text-neutral-300"
+                      className="text-muted-foreground"
                     >
                       Exclusivity Period (Days)
                     </Label>
@@ -1175,18 +1175,18 @@ export default function EditCampaignPage({
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                         setExclusivityDays(Number(e.target.value))
                       }
-                      className="bg-neutral-900 border-neutral-700 text-white pl-10"
+                      className="bg-card border-border text-foreground pl-10"
                     />
                   </div>
                 )}
               </div>
-              <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
+              <div className="border border-border rounded-xl p-4 space-y-4 bg-card/50">
                 <div className="flex items-center justify-between">
                   <div className="flex flex-col">
-                    <h3 className="font-medium text-white">
+                    <h3 className="font-medium text-foreground">
                       Content Pre-Approval
                     </h3>
-                    <p className="text-sm text-neutral-400">
+                    <p className="text-sm text-muted-foreground">
                       Review and approve content before it goes live
                     </p>
                   </div>
@@ -1198,17 +1198,17 @@ export default function EditCampaignPage({
                 </div>
                 {contentApproval && (
                   <div className="space-y-2 pt-2">
-                    <Label htmlFor="max-revisions" className="text-neutral-300">
+                    <Label htmlFor="max-revisions" className="text-muted-foreground">
                       Maximum Revisions
                     </Label>
                     <Select
                       value={maxRevisions.toString()}
                       onValueChange={(val) => setMaxRevisions(Number(val))}
                     >
-                      <SelectTrigger className="bg-neutral-900 border-neutral-700 text-white">
+                      <SelectTrigger className="bg-card border-border text-foreground">
                         <SelectValue placeholder="Select maximum revisions" />
                       </SelectTrigger>
-                      <SelectContent className="bg-neutral-900 border-neutral-700 text-white">
+                      <SelectContent className="bg-card border-border text-foreground">
                         <SelectItem value="1">1 revision</SelectItem>
                         <SelectItem value="2">2 revisions</SelectItem>
                         <SelectItem value="3">3 revisions</SelectItem>
@@ -1221,13 +1221,13 @@ export default function EditCampaignPage({
                   </div>
                 )}
               </div>
-              <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
+              <div className="border border-border rounded-xl p-4 space-y-4 bg-card/50">
                 <div className="flex items-center justify-between">
                   <div className="flex flex-col">
-                    <h3 className="font-medium text-white">
+                    <h3 className="font-medium text-foreground">
                       Performance Verification
                     </h3>
-                    <p className="text-sm text-neutral-400">
+                    <p className="text-sm text-muted-foreground">
                       Require creators to provide proof of performance metrics
                     </p>
                   </div>
@@ -1238,13 +1238,13 @@ export default function EditCampaignPage({
                   />
                 </div>
               </div>
-              <div className="border border-neutral-800 rounded-xl p-4 space-y-4 bg-neutral-900/50">
+              <div className="border border-border rounded-xl p-4 space-y-4 bg-card/50">
                 <div className="flex items-center justify-between">
                   <div className="flex flex-col">
-                    <h3 className="font-medium text-white">
+                    <h3 className="font-medium text-foreground">
                       Content Type Restrictions
                     </h3>
-                    <p className="text-sm text-neutral-400">
+                    <p className="text-sm text-muted-foreground">
                       Specify what types of content are allowed for this
                       campaign
                     </p>
@@ -1257,7 +1257,7 @@ export default function EditCampaignPage({
                 </div>
                 {restrictContentTypes && (
                   <div className="space-y-3 pt-2">
-                    <Label className="text-neutral-300 block">
+                    <Label className="text-muted-foreground block">
                       Allowed Content Types
                     </Label>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -1269,7 +1269,7 @@ export default function EditCampaignPage({
                               "flex items-center px-3 py-2 rounded-lg border cursor-pointer transition-all",
                               allowedContentTypes.includes(type)
                                 ? "bg-blue-900/20 border-blue-600/50 text-white"
-                                : "bg-neutral-900 border-neutral-800 text-neutral-400 hover:border-neutral-700"
+                                : "bg-card border-border text-muted-foreground hover:border-border"
                             )}
                             onClick={() =>
                               setAllowedContentTypes(
@@ -1293,12 +1293,12 @@ export default function EditCampaignPage({
                 )}
               </div>
             </CardContent>
-            <CardFooter className="flex flex-col space-y-4 border-t border-neutral-800 pt-6">
+            <CardFooter className="flex flex-col space-y-4 border-t border-border pt-6">
               <div className="w-full flex justify-between">
                 <Button
                   variant="outline"
                   onClick={() => setActiveTab("targeting")}
-                  className="bg-transparent border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+                  className="bg-transparent border-border text-muted-foreground hover:bg-accent"
                 >
                   <ArrowLeft className="mr-2 h-4 w-4" />
                   Back
@@ -1317,29 +1317,29 @@ export default function EditCampaignPage({
       </Tabs>
       {/* Confirmation Dialog */}
       <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-        <DialogContent className="sm:max-w-md rounded-xl border border-neutral-800 bg-black shadow-lg">
+        <DialogContent className="sm:max-w-md rounded-xl border border-border bg-background shadow-lg">
           <DialogHeader className="space-y-3">
-            <DialogTitle className="text-xl font-semibold text-white">
+            <DialogTitle className="text-xl font-semibold text-foreground">
               Confirm Campaign Update
             </DialogTitle>
-            <DialogDescription className="text-neutral-400">
+            <DialogDescription className="text-muted-foreground">
               You're about to update your campaign. Some changes are
               irreversible.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 my-2">
-            <div className="bg-neutral-900 rounded-lg p-3 border border-neutral-800">
-              <h4 className="text-sm font-medium text-white mb-2">
+            <div className="bg-card rounded-lg p-3 border border-border">
+              <h4 className="text-sm font-medium text-foreground mb-2">
                 Summary of Changes
               </h4>
               <div className="space-y-1 text-sm">
                 {Object.entries(buildPatchPayload()).length === 0 ? (
-                  <span className="text-neutral-400">No changes detected.</span>
+                  <span className="text-muted-foreground">No changes detected.</span>
                 ) : (
                   Object.entries(buildPatchPayload()).map(([key, value]) => (
                     <div key={key} className="flex justify-between">
-                      <span className="text-neutral-400">{key}:</span>
-                      <span className="text-neutral-200">
+                      <span className="text-muted-foreground">{key}:</span>
+                      <span className="text-foreground">
                         {renderSummaryValue(value)}
                       </span>
                     </div>
@@ -1352,7 +1352,7 @@ export default function EditCampaignPage({
             <Button
               variant="outline"
               onClick={() => setShowConfirmDialog(false)}
-              className="bg-transparent border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+              className="bg-transparent border-border text-muted-foreground hover:bg-accent"
             >
               Cancel
             </Button>

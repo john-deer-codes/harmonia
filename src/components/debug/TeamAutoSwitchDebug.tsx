@@ -46,7 +46,7 @@ export function TeamAutoSwitchDebug() {
   );
 
   return (
-    <div className="bg-gray-900 p-4 rounded-lg border border-gray-700 text-white">
+    <div className="bg-muted p-4 rounded-lg border border-gray-700 text-foreground">
       <h3 className="text-lg font-semibold mb-4">🔄 Team Auto-Switch Debug</h3>
 
       <div className="space-y-3">
@@ -57,7 +57,7 @@ export function TeamAutoSwitchDebug() {
         <div>
           <strong>Content Accounts:</strong> {contentAccounts.length}
           {contentAccounts.map((acc) => (
-            <div key={acc.id} className="ml-4 text-sm text-gray-300">
+            <div key={acc.id} className="ml-4 text-sm text-muted-foreground">
               {acc.provider}: @{acc.username} ({acc.displayName})
             </div>
           ))}
@@ -66,7 +66,7 @@ export function TeamAutoSwitchDebug() {
         <div>
           <strong>Owned Teams:</strong> {ownedTeams.length}
           {ownedTeams.map((team) => (
-            <div key={team.id} className="ml-4 text-sm text-gray-300">
+            <div key={team.id} className="ml-4 text-sm text-muted-foreground">
               {team.name} (Role: {team.role})
             </div>
           ))}
@@ -91,7 +91,7 @@ export function TeamAutoSwitchDebug() {
           >
             🧪 Simulate Twitter Connection
           </button>
-          <div className="text-xs text-gray-400 mt-1">
+          <div className="text-xs text-muted-foreground mt-1">
             This will add the URL parameter and reload the page to test
             auto-switching
           </div>

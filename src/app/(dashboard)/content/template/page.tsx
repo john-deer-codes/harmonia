@@ -107,23 +107,23 @@ export default function TemplatePage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8">
       {/* Page Heading */}
-      <h1 className="text-2xl font-bold text-white sm:text-3xl">
+      <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
         Content Studio
       </h1>
 
       {/* Highlighted AI Creator card */}
       <Card
         className={cn(
-          "mt-6 overflow-hidden border border-neutral-800 bg-gradient-to-br from-[#1D9BF0]/20 to-transparent", // subtle blue gradient
+          "mt-6 overflow-hidden border border-border bg-gradient-to-br from-[#1D9BF0]/20 to-transparent", // subtle blue gradient
           "shadow-lg"
         )}
       >
         <CardContent className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl">
-            <h2 className="mt-4 text-xl font-semibold text-white sm:text-2xl">
+            <h2 className="mt-4 text-xl font-semibold text-foreground sm:text-2xl">
               AI UGC Video Creator
             </h2>
-            <p className="mt-2 text-sm text-neutral-400">
+            <p className="mt-2 text-sm text-muted-foreground">
               Instantly turn your ideas into authentic UGC-style videos with the
               help of our AI-powered templates. Whether you want to showcase
               your product, share a testimonial, or create viral content, we've
@@ -131,7 +131,7 @@ export default function TemplatePage() {
             </p>
 
             {/* Meta info */}
-            <div className="mt-4 flex items-center gap-4 text-xs font-medium text-neutral-400">
+            <div className="mt-4 flex items-center gap-4 text-xs font-medium text-muted-foreground">
               <span className="flex items-center gap-1 text-green-400">
                 <Flame className="h-3 w-3" /> TRENDING
               </span>
@@ -157,7 +157,7 @@ export default function TemplatePage() {
           return (
             <Card
               key={id}
-              className="relative flex flex-col justify-between border border-neutral-800 bg-black/50 p-6 shadow-sm transition hover:bg-neutral-900"
+              className="relative flex flex-col justify-between border border-border bg-black/50 p-6 shadow-sm transition hover:bg-accent"
             >
               {/* Icon */}
               <Icon className="h-8 w-8 text-blue-400" />
@@ -168,24 +168,24 @@ export default function TemplatePage() {
                   e.stopPropagation();
                   setPreviewTemplate(template);
                 }}
-                className="absolute top-4 right-4 rounded-full p-1 text-neutral-600 transition hover:bg-neutral-800 hover:text-neutral-300 focus:outline-none"
+                className="absolute top-4 right-4 rounded-full p-1 text-neutral-600 transition hover:bg-accent hover:text-muted-foreground focus:outline-none"
               >
                 <Eye className="h-4 w-4" />
               </button>
 
               {/* Header */}
               <div className="mt-4">
-                <CardTitle className="text-lg font-semibold text-white">
+                <CardTitle className="text-lg font-semibold text-foreground">
                   {title}
                 </CardTitle>
-                <CardDescription className="mt-1 text-sm text-neutral-400">
+                <CardDescription className="mt-1 text-sm text-muted-foreground">
                   {description}
                 </CardDescription>
               </div>
 
               {/* Footer */}
               <div className="mt-4 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 text-xs text-neutral-400">
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   {trending && <span className="text-green-400">Trending</span>}
                   <span className="flex items-center gap-1">
                     <Eye className="h-3 w-3" /> {views}
@@ -207,11 +207,11 @@ export default function TemplatePage() {
           if (!open) setPreviewTemplate(null);
         }}
       >
-        <DialogContent className="sm:max-w-lg rounded-xl border border-neutral-800 bg-black shadow-lg">
+        <DialogContent className="sm:max-w-lg rounded-xl border border-border bg-background shadow-lg">
           {previewTemplate && (
             <>
               <DialogHeader>
-                <DialogTitle className="text-white text-lg font-semibold">
+                <DialogTitle className="text-foreground text-lg font-semibold">
                   {previewTemplate.title} Example Output
                 </DialogTitle>
               </DialogHeader>
@@ -222,13 +222,13 @@ export default function TemplatePage() {
                   controls
                   autoPlay
                   loop
-                  className="w-full rounded-lg border border-neutral-800"
+                  className="w-full rounded-lg border border-border"
                 />
 
                 {/* Close Button */}
                 <button
                   onClick={() => setPreviewTemplate(null)}
-                  className="absolute -right-3 -top-3 rounded-full bg-neutral-800 p-1 text-neutral-200 hover:bg-neutral-700"
+                  className="absolute -right-3 -top-3 rounded-full bg-muted p-1 text-foreground hover:bg-neutral-700"
                 >
                   <X className="h-4 w-4" />
                 </button>

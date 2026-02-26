@@ -454,7 +454,7 @@ const TweetTemplatesPage = () => {
           {filteredTemplates.map((template) => (
             <div
               key={template.id}
-              className="group relative mb-6 break-inside-avoid rounded-2xl border border-border bg-gradient-to-br from-neutral-900 via-neutral-900 to-neutral-800 transition-all duration-300 hover:border-blue-500/50 hover:shadow-xl hover:shadow-blue-500/10"
+              className="group relative mb-6 break-inside-avoid rounded-2xl border border-border bg-gradient-to-br from-card via-neutral-900 to-muted transition-all duration-300 hover:border-blue-500/50 hover:shadow-xl hover:shadow-blue-500/10"
             >
               <div className="p-6">
                 {/* Header */}
@@ -476,10 +476,10 @@ const TweetTemplatesPage = () => {
                       <img
                         src={profileImageUrl}
                         alt={displayName}
-                        className="w-8 h-8 rounded-full object-cover flex-shrink-0 ring-2 ring-neutral-700"
+                        className="w-8 h-8 rounded-full object-cover flex-shrink-0 ring-2 ring-border"
                       />
                     ) : (
-                      <div className="w-8 h-8 rounded-full bg-gray-800/50 border-2 border-gray-700 flex items-center justify-center flex-shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-muted/50 border-2 border-gray-700 flex items-center justify-center flex-shrink-0">
                         <span className="text-xs text-gray-600">
                           {displayName
                             ? displayName.charAt(0).toUpperCase()
@@ -557,7 +557,7 @@ const TweetTemplatesPage = () => {
                         handleUseTemplate(template);
                       }}
                       className={cn(
-                        "inline-flex items-center gap-2 rounded-l-full bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-500/25 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black",
+                        "inline-flex items-center gap-2 rounded-l-full bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-500/25 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background",
                         isSaving && "opacity-50 cursor-not-allowed"
                       )}
                     >
@@ -575,7 +575,7 @@ const TweetTemplatesPage = () => {
                         );
                       }}
                       className={cn(
-                        "inline-flex items-center rounded-r-full border-l border-blue-600 bg-blue-500 px-2 py-2 text-sm font-medium text-white transition-all hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-500/25 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black",
+                        "inline-flex items-center rounded-r-full border-l border-blue-600 bg-blue-500 px-2 py-2 text-sm font-medium text-white transition-all hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-500/25 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background",
                         isSaving && "opacity-50 cursor-not-allowed"
                       )}
                     >

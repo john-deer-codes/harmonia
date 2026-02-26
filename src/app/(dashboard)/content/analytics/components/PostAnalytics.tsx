@@ -64,14 +64,14 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
     <div
       className={
         theme === "dark"
-          ? "bg-black rounded-lg shadow-sm border-[0.5px] border-neutral-800"
+          ? "bg-background rounded-lg shadow-sm border-[0.5px] border-border"
           : "bg-white rounded-lg shadow-sm border-[0.5px] border-gray-200"
       }
     >
       <div
         className={
           theme === "dark"
-            ? "px-6 py-4 border-b border-neutral-800"
+            ? "px-6 py-4 border-b border-border"
             : "px-6 py-4 border-b border-gray-200"
         }
       >
@@ -79,7 +79,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
           <h3
             className={
               theme === "dark"
-                ? "text-lg font-semibold text-white"
+                ? "text-lg font-semibold text-foreground"
                 : "text-lg font-semibold text-gray-900"
             }
           >
@@ -88,7 +88,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
           <div
             className={
               theme === "dark"
-                ? "flex space-x-1 bg-neutral-900 rounded-lg p-1"
+                ? "flex space-x-1 bg-card rounded-lg p-1"
                 : "flex space-x-1 bg-gray-100 rounded-lg p-1"
             }
           >
@@ -102,7 +102,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
                       ? "bg-blue-500 text-white shadow-sm"
                       : "bg-white text-gray-900 shadow-sm"
                     : theme === "dark"
-                      ? "text-neutral-300 hover:text-white"
+                      ? "text-muted-foreground hover:text-foreground"
                       : "text-gray-600 hover:text-gray-900"
                 }`}
               >
@@ -117,7 +117,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
       <div
         className={
           theme === "dark"
-            ? "overflow-x-auto bg-neutral-900 rounded-lg border-[0.5px] border-neutral-800 mx-6 my-6"
+            ? "overflow-x-auto bg-card rounded-lg border-[0.5px] border-border mx-6 my-6"
             : "overflow-x-auto bg-gray-50 rounded-lg border-[0.5px] border-gray-200 mx-6 my-6"
         }
         style={{ maxHeight: 400, overflowY: "auto" }}
@@ -126,7 +126,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
           <thead
             className={
               theme === "dark"
-                ? "bg-neutral-900 sticky top-0 z-10"
+                ? "bg-card sticky top-0 z-10"
                 : "bg-gray-50 sticky top-0 z-10"
             }
           >
@@ -134,7 +134,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
               <th
                 className={
                   theme === "dark"
-                    ? "px-6 py-3 text-left text-xs font-medium text-neutral-400 uppercase tracking-wider"
+                    ? "px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider"
                     : "px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
                 }
               >
@@ -143,7 +143,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
               <th
                 className={
                   theme === "dark"
-                    ? "px-6 py-3 text-center text-xs font-medium text-neutral-400 uppercase tracking-wider"
+                    ? "px-6 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider"
                     : "px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
                 }
               >
@@ -154,7 +154,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
               <th
                 className={
                   theme === "dark"
-                    ? "px-6 py-3 text-center text-xs font-medium text-neutral-400 uppercase tracking-wider"
+                    ? "px-6 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider"
                     : "px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
                 }
               >
@@ -165,7 +165,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
               <th
                 className={
                   theme === "dark"
-                    ? "px-6 py-3 text-center text-xs font-medium text-neutral-400 uppercase tracking-wider"
+                    ? "px-6 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider"
                     : "px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
                 }
               >
@@ -176,7 +176,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
               <th
                 className={
                   theme === "dark"
-                    ? "px-6 py-3 text-center text-xs font-medium text-neutral-400 uppercase tracking-wider"
+                    ? "px-6 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider"
                     : "px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
                 }
               >
@@ -187,7 +187,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
               <th
                 className={
                   theme === "dark"
-                    ? "px-6 py-3 text-center text-xs font-medium text-neutral-400 uppercase tracking-wider"
+                    ? "px-6 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider"
                     : "px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
                 }
               >
@@ -198,7 +198,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
               <th
                 className={
                   theme === "dark"
-                    ? "px-6 py-3 text-center text-xs font-medium text-neutral-400 uppercase tracking-wider"
+                    ? "px-6 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider"
                     : "px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
                 }
               >
@@ -209,7 +209,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
               <th
                 className={
                   theme === "dark"
-                    ? "px-6 py-3 text-center text-xs font-medium text-neutral-400 uppercase tracking-wider"
+                    ? "px-6 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider"
                     : "px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
                 }
               >
@@ -220,7 +220,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
               <th
                 className={
                   theme === "dark"
-                    ? "px-6 py-3 text-center text-xs font-medium text-neutral-400 uppercase tracking-wider"
+                    ? "px-6 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider"
                     : "px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
                 }
               >
@@ -231,7 +231,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
               <th
                 className={
                   theme === "dark"
-                    ? "px-6 py-3 text-center text-xs font-medium text-neutral-400 uppercase tracking-wider"
+                    ? "px-6 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider"
                     : "px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
                 }
               >
@@ -244,7 +244,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
           <tbody
             className={
               theme === "dark"
-                ? "bg-black divide-y divide-neutral-800"
+                ? "bg-background divide-y divide-border"
                 : "bg-white divide-y divide-gray-200"
             }
           >
@@ -252,7 +252,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
               <tr
                 key={post.id}
                 className={
-                  theme === "dark" ? "hover:bg-neutral-900" : "hover:bg-gray-50"
+                  theme === "dark" ? "hover:bg-accent" : "hover:bg-gray-50"
                 }
               >
                 <td className="px-6 py-4">
@@ -260,7 +260,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
                     <p
                       className={
                         theme === "dark"
-                          ? "text-sm text-white mb-1"
+                          ? "text-sm text-foreground mb-1"
                           : "text-sm text-gray-900 mb-1"
                       }
                     >
@@ -280,7 +280,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
                     <p
                       className={
                         theme === "dark"
-                          ? "text-xs text-neutral-400"
+                          ? "text-xs text-muted-foreground"
                           : "text-xs text-gray-500"
                       }
                     >
@@ -291,7 +291,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
                 <td
                   className={
                     theme === "dark"
-                      ? "px-6 py-4 text-center text-sm text-white"
+                      ? "px-6 py-4 text-center text-sm text-foreground"
                       : "px-6 py-4 text-center text-sm text-gray-900"
                   }
                 >
@@ -300,7 +300,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
                 <td
                   className={
                     theme === "dark"
-                      ? "px-6 py-4 text-center text-sm text-white"
+                      ? "px-6 py-4 text-center text-sm text-foreground"
                       : "px-6 py-4 text-center text-sm text-gray-900"
                   }
                 >
@@ -318,7 +318,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
                 <td
                   className={
                     theme === "dark"
-                      ? "px-6 py-4 text-center text-sm text-white"
+                      ? "px-6 py-4 text-center text-sm text-foreground"
                       : "px-6 py-4 text-center text-sm text-gray-900"
                   }
                 >
@@ -327,7 +327,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
                 <td
                   className={
                     theme === "dark"
-                      ? "px-6 py-4 text-center text-sm text-white"
+                      ? "px-6 py-4 text-center text-sm text-foreground"
                       : "px-6 py-4 text-center text-sm text-gray-900"
                   }
                 >
@@ -345,7 +345,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
                 <td
                   className={
                     theme === "dark"
-                      ? "px-6 py-4 text-center text-sm text-white"
+                      ? "px-6 py-4 text-center text-sm text-foreground"
                       : "px-6 py-4 text-center text-sm text-gray-900"
                   }
                 >
@@ -354,7 +354,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
                 <td
                   className={
                     theme === "dark"
-                      ? "px-6 py-4 text-center text-sm text-white"
+                      ? "px-6 py-4 text-center text-sm text-foreground"
                       : "px-6 py-4 text-center text-sm text-gray-900"
                   }
                 >
@@ -363,7 +363,7 @@ const PostAnalyticsComp: React.FC<PostAnalyticsProps> = ({ posts, theme }) => {
                 <td
                   className={
                     theme === "dark"
-                      ? "px-6 py-4 text-center text-sm text-white"
+                      ? "px-6 py-4 text-center text-sm text-foreground"
                       : "px-6 py-4 text-center text-sm text-gray-900"
                   }
                 >

@@ -522,17 +522,17 @@ const TwitterUserRating: React.FC = () => {
     };
 
     return (
-      <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-3 hover:bg-neutral-800 transition-colors">
+      <div className="bg-card rounded-xl border border-border p-3 hover:bg-accent transition-colors">
         <div className="flex items-center mb-1">
           <span className="text-blue-400 mr-2">
             <Icon size={16} />
           </span>
-          <span className="text-sm font-medium text-gray-300">
+          <span className="text-sm font-medium text-muted-foreground">
             {metricDisplayNames[metric]}
           </span>
         </div>
         <div className="flex items-end">
-          <span className="text-2xl font-bold text-white">{value}</span>
+          <span className="text-2xl font-bold text-foreground">{value}</span>
           <span
             className={`ml-2 text-sm ${
               trend > 0
@@ -566,7 +566,7 @@ const TwitterUserRating: React.FC = () => {
         className={`px-4 py-2 text-sm font-medium border-b-2 ${
           active
             ? "border-blue-500 text-blue-500"
-            : "border-transparent text-gray-500 hover:text-gray-300"
+            : "border-transparent text-gray-500 hover:text-muted-foreground"
         } transition-colors`}
       >
         <div className="flex items-center">
@@ -615,18 +615,18 @@ const TwitterUserRating: React.FC = () => {
     ];
 
     return (
-      <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4">
-        <h3 className="text-lg font-bold text-white mb-4">Video Completion</h3>
+      <div className="bg-card rounded-xl border border-border p-4">
+        <h3 className="text-lg font-bold text-foreground mb-4">Video Completion</h3>
         <div className="space-y-4">
           {videoFunnel.map((stage, i) => (
             <div key={`funnel-${i}`} className="relative">
               <div className="flex justify-between text-sm mb-1">
-                <span className="text-gray-300">{stage.stage}</span>
-                <span className="text-gray-400">
+                <span className="text-muted-foreground">{stage.stage}</span>
+                <span className="text-muted-foreground">
                   {stage.count.toLocaleString()} ({stage.percentage}%)
                 </span>
               </div>
-              <div className="h-4 bg-neutral-800 rounded-full overflow-hidden">
+              <div className="h-4 bg-muted rounded-full overflow-hidden">
                 <div
                   className="h-full bg-blue-500 rounded-full"
                   style={{ width: `${stage.percentage}%` }}
@@ -647,32 +647,32 @@ const TwitterUserRating: React.FC = () => {
     if (!userData) return null;
 
     return (
-      <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4">
-        <h3 className="text-lg font-bold text-white mb-4">
+      <div className="bg-card rounded-xl border border-border p-4">
+        <h3 className="text-lg font-bold text-foreground mb-4">
           Monetization Potential
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="p-3 bg-neutral-800 rounded-lg text-center">
-            <div className="text-sm text-gray-400 mb-1">Sponsored Post</div>
-            <div className="text-xl font-bold text-white">
+          <div className="p-3 bg-muted rounded-lg text-center">
+            <div className="text-sm text-muted-foreground mb-1">Sponsored Post</div>
+            <div className="text-xl font-bold text-foreground">
               {userData.monetizationEstimates.sponsored_post}
             </div>
           </div>
-          <div className="p-3 bg-neutral-800 rounded-lg text-center">
-            <div className="text-sm text-gray-400 mb-1">Monthly</div>
-            <div className="text-xl font-bold text-white">
+          <div className="p-3 bg-muted rounded-lg text-center">
+            <div className="text-sm text-muted-foreground mb-1">Monthly</div>
+            <div className="text-xl font-bold text-foreground">
               {userData.monetizationEstimates.monthly_potential}
             </div>
           </div>
-          <div className="p-3 bg-neutral-800 rounded-lg text-center">
-            <div className="text-sm text-gray-400 mb-1">Per Video</div>
-            <div className="text-xl font-bold text-white">
+          <div className="p-3 bg-muted rounded-lg text-center">
+            <div className="text-sm text-muted-foreground mb-1">Per Video</div>
+            <div className="text-xl font-bold text-foreground">
               {userData.monetizationEstimates.per_video}
             </div>
           </div>
         </div>
         <div className="mt-3 text-center">
-          <span className="text-sm text-gray-400">Monetization Tier: </span>
+          <span className="text-sm text-muted-foreground">Monetization Tier: </span>
           <span className="text-sm font-semibold text-blue-400">
             {userData.monetizationEstimates.monetization_tier}
           </span>
@@ -689,24 +689,24 @@ const TwitterUserRating: React.FC = () => {
     if (!userData) return null;
 
     return (
-      <div className="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden">
+      <div className="bg-card rounded-xl border border-border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-neutral-800">
-                <th className="py-3 px-4 text-left text-sm font-medium text-gray-400">
+              <tr className="border-b border-border">
+                <th className="py-3 px-4 text-left text-sm font-medium text-muted-foreground">
                   Date
                 </th>
-                <th className="py-3 px-4 text-right text-sm font-medium text-gray-400">
+                <th className="py-3 px-4 text-right text-sm font-medium text-muted-foreground">
                   Impressions
                 </th>
-                <th className="py-3 px-4 text-right text-sm font-medium text-gray-400">
+                <th className="py-3 px-4 text-right text-sm font-medium text-muted-foreground">
                   Engagement
                 </th>
-                <th className="py-3 px-4 text-right text-sm font-medium text-gray-400">
+                <th className="py-3 px-4 text-right text-sm font-medium text-muted-foreground">
                   Retweets
                 </th>
-                <th className="py-3 px-4 text-right text-sm font-medium text-gray-400">
+                <th className="py-3 px-4 text-right text-sm font-medium text-muted-foreground">
                   Video
                 </th>
               </tr>
@@ -715,22 +715,22 @@ const TwitterUserRating: React.FC = () => {
               {userData.recentTweets.map((tweet, i) => (
                 <tr
                   key={tweet.id}
-                  className={`${i !== userData.recentTweets.length - 1 ? "border-b border-neutral-800" : ""} hover:bg-neutral-800 transition-colors`}
+                  className={`${i !== userData.recentTweets.length - 1 ? "border-b border-border" : ""} hover:bg-accent transition-colors`}
                 >
-                  <td className="py-3 px-4 text-white">{tweet.date}</td>
-                  <td className="py-3 px-4 text-right text-white">
+                  <td className="py-3 px-4 text-foreground">{tweet.date}</td>
+                  <td className="py-3 px-4 text-right text-foreground">
                     {tweet.metrics.impression_count.toLocaleString()}
                   </td>
-                  <td className="py-3 px-4 text-right text-white">
+                  <td className="py-3 px-4 text-right text-foreground">
                     {tweet.metrics.like_count.toLocaleString()}
                     <span className="text-gray-500 ml-1">likes</span>
                   </td>
-                  <td className="py-3 px-4 text-right text-white">
+                  <td className="py-3 px-4 text-right text-foreground">
                     {tweet.metrics.retweet_count.toLocaleString()}
                   </td>
                   <td className="py-3 px-4 text-right">
                     {tweet.hasVideo ? (
-                      <div className="text-white">
+                      <div className="text-foreground">
                         {Math.round(
                           (tweet.metrics.video_metrics!.playback_100_count /
                             tweet.metrics.video_metrics!.view_count) *
@@ -756,14 +756,14 @@ const TwitterUserRating: React.FC = () => {
     <div className="flex items-center justify-center py-16 px-4">
       <div className="text-center">
         <Loader2 className="h-8 w-8 animate-spin text-blue-500 mx-auto" />
-        <p className="mt-4 text-gray-400">Loading user metrics...</p>
+        <p className="mt-4 text-muted-foreground">Loading user metrics...</p>
       </div>
     </div>
   );
 
   if (loading)
     return (
-      <div className="bg-black text-white min-h-screen">
+      <div className="bg-background text-foreground min-h-screen">
         <div className="max-w-4xl mx-auto">
           <LoadingSkeleton />
         </div>
@@ -772,10 +772,10 @@ const TwitterUserRating: React.FC = () => {
 
   if (error)
     return (
-      <div className="bg-black text-white min-h-screen p-4 sm:p-6">
+      <div className="bg-background text-foreground min-h-screen p-4 sm:p-6">
         <div className="max-w-4xl mx-auto text-center py-10">
           <div className="text-red-500 mb-2">Error loading data</div>
-          <div className="text-neutral-400">{error}</div>
+          <div className="text-muted-foreground">{error}</div>
           <button
             onClick={() => {
               fetchRealUserData();
@@ -790,10 +790,10 @@ const TwitterUserRating: React.FC = () => {
     );
 
   return (
-    <div className="bg-black text-white min-h-screen p-4">
+    <div className="bg-background text-foreground min-h-screen p-4">
       <div className="max-w-4xl mx-auto">
         {/* Header with profile info and attention score */}
-        <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-4 mb-4">
+        <div className="rounded-xl border border-border bg-card p-4 mb-4">
           <div className="flex items-center">
             <img
               src={
@@ -802,7 +802,7 @@ const TwitterUserRating: React.FC = () => {
                 "https://avatar.iran.liara.run/public"
               }
               alt="Profile"
-              className="w-12 h-12 rounded-full mr-3 border border-neutral-800"
+              className="w-12 h-12 rounded-full mr-3 border border-border"
             />
             <div>
               <h2 className="font-bold text-xl">
@@ -816,7 +816,7 @@ const TwitterUserRating: React.FC = () => {
               </p>
             </div>
             <div className="ml-auto text-right">
-              <div className="text-sm text-gray-400">Attention Score</div>
+              <div className="text-sm text-muted-foreground">Attention Score</div>
               <div className="text-2xl font-bold text-blue-400">
                 {realUserData?.metrics?.overallScore ||
                   userData?.attentionScore ||
@@ -829,21 +829,21 @@ const TwitterUserRating: React.FC = () => {
         {/* Time selector */}
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-bold">Profile Analytics</h2>
-          <div className="flex overflow-hidden rounded-full border border-neutral-800 bg-neutral-900">
+          <div className="flex overflow-hidden rounded-full border border-border bg-card">
             <button
-              className={`px-4 py-1.5 text-sm font-medium transition-colors ${timeframe === 30 ? "bg-blue-500 text-white" : "text-gray-400 hover:text-white hover:bg-neutral-800"}`}
+              className={`px-4 py-1.5 text-sm font-medium transition-colors ${timeframe === 30 ? "bg-blue-500 text-white" : "text-muted-foreground hover:text-foreground hover:bg-accent"}`}
               onClick={() => setTimeframe(30)}
             >
               30 days
             </button>
             <button
-              className={`px-4 py-1.5 text-sm font-medium transition-colors ${timeframe === 60 ? "bg-blue-500 text-white" : "text-gray-400 hover:text-white hover:bg-neutral-800"}`}
+              className={`px-4 py-1.5 text-sm font-medium transition-colors ${timeframe === 60 ? "bg-blue-500 text-white" : "text-muted-foreground hover:text-foreground hover:bg-accent"}`}
               onClick={() => setTimeframe(60)}
             >
               60 days
             </button>
             <button
-              className={`px-4 py-1.5 text-sm font-medium transition-colors ${timeframe === 90 ? "bg-blue-500 text-white" : "text-gray-400 hover:text-white hover:bg-neutral-800"}`}
+              className={`px-4 py-1.5 text-sm font-medium transition-colors ${timeframe === 90 ? "bg-blue-500 text-white" : "text-muted-foreground hover:text-foreground hover:bg-accent"}`}
               onClick={() => setTimeframe(90)}
             >
               90 days
@@ -852,12 +852,12 @@ const TwitterUserRating: React.FC = () => {
         </div>
 
         {/* Spider chart in its own section */}
-        <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-4 mb-4">
+        <div className="rounded-xl border border-border bg-card p-4 mb-4">
           {drawSpiderChart()}
         </div>
 
         {/* Tabs */}
-        <div className="border-b border-neutral-800 mb-4">
+        <div className="border-b border-border mb-4">
           <div className="flex overflow-x-auto no-scrollbar">
             <TabButton
               id="overview"
@@ -933,7 +933,7 @@ const TwitterUserRating: React.FC = () => {
               {Object.keys(userData.metrics).map((metric) => (
                 <div
                   key={metric}
-                  className="bg-neutral-900 rounded-xl border border-neutral-800 p-4"
+                  className="bg-card rounded-xl border border-border p-4"
                 >
                   <div className="flex items-center mb-3">
                     <span className="text-blue-400 mr-2">
@@ -942,7 +942,7 @@ const TwitterUserRating: React.FC = () => {
                         { size: 18 }
                       )}
                     </span>
-                    <h3 className="text-lg font-bold text-white">
+                    <h3 className="text-lg font-bold text-foreground">
                       {metric === "reach_score"
                         ? "Reach"
                         : metric === "engagement_score"
@@ -958,7 +958,7 @@ const TwitterUserRating: React.FC = () => {
                   </div>
 
                   <div className="flex items-center mb-3">
-                    <div className="text-3xl font-bold text-white">
+                    <div className="text-3xl font-bold text-foreground">
                       {userData.metrics[metric as keyof UserData["metrics"]]}
                     </div>
                     <div
@@ -982,12 +982,12 @@ const TwitterUserRating: React.FC = () => {
                     </div>
                   </div>
 
-                  <p className="text-sm text-gray-400 mb-4">
+                  <p className="text-sm text-muted-foreground mb-4">
                     {metricDescriptions[metric as keyof UserData["metrics"]]}
                   </p>
 
                   {/* Metric-specific visualization would go here */}
-                  <div className="h-32 bg-neutral-800 rounded-lg flex items-center justify-center">
+                  <div className="h-32 bg-muted rounded-lg flex items-center justify-center">
                     <span className="text-gray-500 text-xs">
                       Detailed {metric.split("_")[0]} trends
                     </span>
@@ -1001,8 +1001,8 @@ const TwitterUserRating: React.FC = () => {
               ))}
             </div>
 
-            <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4 mt-4">
-              <h3 className="text-lg font-bold text-white mb-3">
+            <div className="bg-card rounded-xl border border-border p-4 mt-4">
+              <h3 className="text-lg font-bold text-foreground mb-3">
                 How This Rating Works
               </h3>
               <div className="space-y-4">
@@ -1022,7 +1022,7 @@ const TwitterUserRating: React.FC = () => {
                           )}
                         </span>
                         <div>
-                          <div className="text-white font-medium">
+                          <div className="text-foreground font-medium">
                             {metric === "reach_score"
                               ? "Reach"
                               : metric === "engagement_score"
@@ -1035,7 +1035,7 @@ const TwitterUserRating: React.FC = () => {
                                       ? "Loyalty"
                                       : "Consistency"}
                           </div>
-                          <div className="text-sm text-gray-400">
+                          <div className="text-sm text-muted-foreground">
                             {
                               metricDescriptions[
                                 metric as keyof UserData["metrics"]
@@ -1052,7 +1052,7 @@ const TwitterUserRating: React.FC = () => {
                   <h4 className="font-semibold text-gray-200 mb-2">
                     Calculation Method
                   </h4>
-                  <ul className="space-y-1 text-sm text-gray-400">
+                  <ul className="space-y-1 text-sm text-muted-foreground">
                     <li>• All metrics normalized to 0-100 scores</li>
                     <li>• Posts from the last 7 days have 3x weight</li>
                     <li>• Posts from 8-14 days ago have 2x weight</li>
@@ -1076,52 +1076,52 @@ const TwitterUserRating: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-              <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4">
-                <h3 className="text-lg font-bold text-white mb-3">
+              <div className="bg-card rounded-xl border border-border p-4">
+                <h3 className="text-lg font-bold text-foreground mb-3">
                   Best Performing Content
                 </h3>
                 <div className="space-y-4">
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Highest impressions</span>
-                    <span className="text-white font-medium">
+                    <span className="text-muted-foreground">Highest impressions</span>
+                    <span className="text-foreground font-medium">
                       Video content
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Best engagement</span>
-                    <span className="text-white font-medium">
+                    <span className="text-muted-foreground">Best engagement</span>
+                    <span className="text-foreground font-medium">
                       Question tweets
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Most shares</span>
-                    <span className="text-white font-medium">
+                    <span className="text-muted-foreground">Most shares</span>
+                    <span className="text-foreground font-medium">
                       Thread format
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4">
-                <h3 className="text-lg font-bold text-white mb-3">
+              <div className="bg-card rounded-xl border border-border p-4">
+                <h3 className="text-lg font-bold text-foreground mb-3">
                   Performance Trends
                 </h3>
                 <div className="space-y-4">
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Best posting time</span>
-                    <span className="text-white font-medium">
+                    <span className="text-muted-foreground">Best posting time</span>
+                    <span className="text-foreground font-medium">
                       8-10 AM weekdays
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Optimal frequency</span>
-                    <span className="text-white font-medium">
+                    <span className="text-muted-foreground">Optimal frequency</span>
+                    <span className="text-foreground font-medium">
                       2-3 posts per day
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Trending topics</span>
-                    <span className="text-white font-medium">
+                    <span className="text-muted-foreground">Trending topics</span>
+                    <span className="text-foreground font-medium">
                       Tech, AI, Data
                     </span>
                   </div>
@@ -1135,16 +1135,16 @@ const TwitterUserRating: React.FC = () => {
         {activeTab === "video" && userData && (
           <div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-              <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4">
+              <div className="bg-card rounded-xl border border-border p-4">
                 <div className="flex items-center mb-3">
                   <Play className="h-5 w-5 text-blue-400 mr-2" />
-                  <h3 className="text-lg font-bold text-white">
+                  <h3 className="text-lg font-bold text-foreground">
                     Video Performance
                   </h3>
                 </div>
 
                 <div className="flex items-center mb-3">
-                  <div className="text-3xl font-bold text-white">
+                  <div className="text-3xl font-bold text-foreground">
                     {userData.metrics.loyalty_score}
                   </div>
                   <div
@@ -1166,32 +1166,32 @@ const TwitterUserRating: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 mb-4">
-                  <div className="bg-neutral-800 rounded-lg p-3">
-                    <div className="text-xs text-gray-400 mb-1">
+                  <div className="bg-muted rounded-lg p-3">
+                    <div className="text-xs text-muted-foreground mb-1">
                       Total Videos
                     </div>
-                    <div className="text-lg font-bold text-white">
+                    <div className="text-lg font-bold text-foreground">
                       {userData.videoMetrics.total_videos}
                     </div>
                   </div>
-                  <div className="bg-neutral-800 rounded-lg p-3">
-                    <div className="text-xs text-gray-400 mb-1">Avg. Views</div>
-                    <div className="text-lg font-bold text-white">
+                  <div className="bg-muted rounded-lg p-3">
+                    <div className="text-xs text-muted-foreground mb-1">Avg. Views</div>
+                    <div className="text-lg font-bold text-foreground">
                       {userData.videoMetrics.avg_view_count.toLocaleString()}
                     </div>
                   </div>
                 </div>
 
                 <div className="flex justify-between text-sm mb-1">
-                  <span className="text-gray-400">Completion rate</span>
-                  <span className="text-white">
+                  <span className="text-muted-foreground">Completion rate</span>
+                  <span className="text-foreground">
                     {Math.round(
                       userData.videoMetrics.avg_completion_rate * 100
                     )}
                     %
                   </span>
                 </div>
-                <div className="w-full bg-neutral-800 rounded-full h-2">
+                <div className="w-full bg-muted rounded-full h-2">
                   <div
                     className="bg-blue-500 h-2 rounded-full"
                     style={{
@@ -1204,32 +1204,32 @@ const TwitterUserRating: React.FC = () => {
               <VideoCompletionFunnel />
             </div>
 
-            <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4 mb-6">
-              <h3 className="text-lg font-bold text-white mb-3">
+            <div className="bg-card rounded-xl border border-border p-4 mb-6">
+              <h3 className="text-lg font-bold text-foreground mb-3">
                 Video Content Analysis
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="bg-neutral-800 rounded-lg p-3">
-                  <div className="text-xs text-gray-400 mb-1">
+                <div className="bg-muted rounded-lg p-3">
+                  <div className="text-xs text-muted-foreground mb-1">
                     Optimal Length
                   </div>
-                  <div className="text-lg font-bold text-white">30-45 sec</div>
+                  <div className="text-lg font-bold text-foreground">30-45 sec</div>
                   <div className="text-xs text-gray-500 mt-1">
                     For highest completion
                   </div>
                 </div>
-                <div className="bg-neutral-800 rounded-lg p-3">
-                  <div className="text-xs text-gray-400 mb-1">Best Format</div>
-                  <div className="text-lg font-bold text-white">
+                <div className="bg-muted rounded-lg p-3">
+                  <div className="text-xs text-muted-foreground mb-1">Best Format</div>
+                  <div className="text-lg font-bold text-foreground">
                     With Captions
                   </div>
                   <div className="text-xs text-gray-500 mt-1">
                     42% higher engagement
                   </div>
                 </div>
-                <div className="bg-neutral-800 rounded-lg p-3">
-                  <div className="text-xs text-gray-400 mb-1">Top Category</div>
-                  <div className="text-lg font-bold text-white">Tutorials</div>
+                <div className="bg-muted rounded-lg p-3">
+                  <div className="text-xs text-muted-foreground mb-1">Top Category</div>
+                  <div className="text-lg font-bold text-foreground">Tutorials</div>
                   <div className="text-xs text-gray-500 mt-1">
                     Highest view duration
                   </div>
@@ -1237,18 +1237,18 @@ const TwitterUserRating: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4">
-              <h3 className="text-lg font-bold text-white mb-3">
+            <div className="bg-card rounded-xl border border-border p-4">
+              <h3 className="text-lg font-bold text-foreground mb-3">
                 Improvement Opportunities
               </h3>
               <ul className="space-y-2 text-sm">
                 <li className="flex">
                   <span className="text-blue-400 mr-2">•</span>
                   <div>
-                    <span className="text-white font-medium">
+                    <span className="text-foreground font-medium">
                       Add strong hooks in first 3 seconds
                     </span>
-                    <span className="text-gray-400 ml-1">
+                    <span className="text-muted-foreground ml-1">
                       to reduce 25% drop-off
                     </span>
                   </div>
@@ -1256,10 +1256,10 @@ const TwitterUserRating: React.FC = () => {
                 <li className="flex">
                   <span className="text-blue-400 mr-2">•</span>
                   <div>
-                    <span className="text-white font-medium">
+                    <span className="text-foreground font-medium">
                       Include captions on all videos
                     </span>
-                    <span className="text-gray-400 ml-1">
+                    <span className="text-muted-foreground ml-1">
                       for 38% better retention
                     </span>
                   </div>
@@ -1267,10 +1267,10 @@ const TwitterUserRating: React.FC = () => {
                 <li className="flex">
                   <span className="text-blue-400 mr-2">•</span>
                   <div>
-                    <span className="text-white font-medium">
+                    <span className="text-foreground font-medium">
                       Create more tutorial-style content
                     </span>
-                    <span className="text-gray-400 ml-1">
+                    <span className="text-muted-foreground ml-1">
                       which has your highest completion rate
                     </span>
                   </div>
@@ -1278,10 +1278,10 @@ const TwitterUserRating: React.FC = () => {
                 <li className="flex">
                   <span className="text-blue-400 mr-2">•</span>
                   <div>
-                    <span className="text-white font-medium">
+                    <span className="text-foreground font-medium">
                       Front-load key information
                     </span>
-                    <span className="text-gray-400 ml-1">
+                    <span className="text-muted-foreground ml-1">
                       as 32% drop off after 25% mark
                     </span>
                   </div>
@@ -1295,13 +1295,13 @@ const TwitterUserRating: React.FC = () => {
         {activeTab === "monetization" && userData && (
           <div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-              <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4">
-                <h3 className="text-lg font-bold text-white mb-4">
+              <div className="bg-card rounded-xl border border-border p-4">
+                <h3 className="text-lg font-bold text-foreground mb-4">
                   Monetization Summary
                 </h3>
                 <div className="flex items-center justify-between mb-6">
                   <div>
-                    <div className="text-sm text-gray-400">
+                    <div className="text-sm text-muted-foreground">
                       Monetization Tier
                     </div>
                     <div className="text-xl font-bold text-blue-400">
@@ -1309,10 +1309,10 @@ const TwitterUserRating: React.FC = () => {
                     </div>
                   </div>
                   <div>
-                    <div className="text-sm text-gray-400 text-right">
+                    <div className="text-sm text-muted-foreground text-right">
                       Influence Score
                     </div>
-                    <div className="text-xl font-bold text-white text-right">
+                    <div className="text-xl font-bold text-foreground text-right">
                       {userData.attentionScore}/100
                     </div>
                   </div>
@@ -1321,10 +1321,10 @@ const TwitterUserRating: React.FC = () => {
                 <div className="space-y-4 mb-4">
                   <div>
                     <div className="flex justify-between text-sm mb-1">
-                      <span className="text-gray-400">Reach quality</span>
-                      <span className="text-white">High</span>
+                      <span className="text-muted-foreground">Reach quality</span>
+                      <span className="text-foreground">High</span>
                     </div>
-                    <div className="w-full bg-neutral-800 rounded-full h-2">
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div
                         className="bg-blue-500 h-2 rounded-full"
                         style={{ width: "78%" }}
@@ -1333,10 +1333,10 @@ const TwitterUserRating: React.FC = () => {
                   </div>
                   <div>
                     <div className="flex justify-between text-sm mb-1">
-                      <span className="text-gray-400">Engagement value</span>
-                      <span className="text-white">Medium</span>
+                      <span className="text-muted-foreground">Engagement value</span>
+                      <span className="text-foreground">Medium</span>
                     </div>
-                    <div className="w-full bg-neutral-800 rounded-full h-2">
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div
                         className="bg-blue-500 h-2 rounded-full"
                         style={{ width: "65%" }}
@@ -1345,12 +1345,12 @@ const TwitterUserRating: React.FC = () => {
                   </div>
                   <div>
                     <div className="flex justify-between text-sm mb-1">
-                      <span className="text-gray-400">
+                      <span className="text-muted-foreground">
                         Audience authenticity
                       </span>
-                      <span className="text-white">Very High</span>
+                      <span className="text-foreground">Very High</span>
                     </div>
-                    <div className="w-full bg-neutral-800 rounded-full h-2">
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div
                         className="bg-blue-500 h-2 rounded-full"
                         style={{ width: "91%" }}
@@ -1364,8 +1364,8 @@ const TwitterUserRating: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4">
-                <h3 className="text-lg font-bold text-white mb-4">
+              <div className="bg-card rounded-xl border border-border p-4">
+                <h3 className="text-lg font-bold text-foreground mb-4">
                   Earning Potential
                 </h3>
                 <div className="grid grid-cols-1 gap-3 mb-6">
@@ -1373,7 +1373,7 @@ const TwitterUserRating: React.FC = () => {
                     <div className="text-sm text-blue-100 mb-1">
                       Sponsored Post
                     </div>
-                    <div className="text-3xl font-bold text-white">
+                    <div className="text-3xl font-bold text-foreground">
                       {userData.monetizationEstimates.sponsored_post}
                     </div>
                     <div className="text-xs text-blue-200 mt-1">
@@ -1381,20 +1381,20 @@ const TwitterUserRating: React.FC = () => {
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-neutral-800 rounded-lg p-3">
-                      <div className="text-sm text-gray-400 mb-1">Monthly</div>
-                      <div className="text-xl font-bold text-white">
+                    <div className="bg-muted rounded-lg p-3">
+                      <div className="text-sm text-muted-foreground mb-1">Monthly</div>
+                      <div className="text-xl font-bold text-foreground">
                         {userData.monetizationEstimates.monthly_potential}
                       </div>
                       <div className="text-xs text-gray-500 mt-1">
                         Potential earnings
                       </div>
                     </div>
-                    <div className="bg-neutral-800 rounded-lg p-3">
-                      <div className="text-sm text-gray-400 mb-1">
+                    <div className="bg-muted rounded-lg p-3">
+                      <div className="text-sm text-muted-foreground mb-1">
                         Per Video
                       </div>
-                      <div className="text-xl font-bold text-white">
+                      <div className="text-xl font-bold text-foreground">
                         {userData.monetizationEstimates.per_video}
                       </div>
                       <div className="text-xs text-gray-500 mt-1">
@@ -1404,7 +1404,7 @@ const TwitterUserRating: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="text-sm text-gray-400 mb-1">
+                <div className="text-sm text-muted-foreground mb-1">
                   Industry rates for your metrics:
                 </div>
                 <div className="text-xs text-gray-500">
@@ -1419,8 +1419,8 @@ const TwitterUserRating: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4 mb-6">
-              <h3 className="text-lg font-bold text-white mb-3">
+            <div className="bg-card rounded-xl border border-border p-4 mb-6">
+              <h3 className="text-lg font-bold text-foreground mb-3">
                 Optimization Recommendations
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1432,10 +1432,10 @@ const TwitterUserRating: React.FC = () => {
                     <li className="flex">
                       <span className="text-blue-400 mr-2">•</span>
                       <div>
-                        <span className="text-white font-medium">
+                        <span className="text-foreground font-medium">
                           Improve video completion rates
                         </span>
-                        <span className="text-gray-400 ml-1">
+                        <span className="text-muted-foreground ml-1">
                           to boost loyalty score
                         </span>
                       </div>
@@ -1443,10 +1443,10 @@ const TwitterUserRating: React.FC = () => {
                     <li className="flex">
                       <span className="text-blue-400 mr-2">•</span>
                       <div>
-                        <span className="text-white font-medium">
+                        <span className="text-foreground font-medium">
                           Increase URL click-through rate
                         </span>
-                        <span className="text-gray-400 ml-1">
+                        <span className="text-muted-foreground ml-1">
                           for higher conversion value
                         </span>
                       </div>
@@ -1454,10 +1454,10 @@ const TwitterUserRating: React.FC = () => {
                     <li className="flex">
                       <span className="text-blue-400 mr-2">•</span>
                       <div>
-                        <span className="text-white font-medium">
+                        <span className="text-foreground font-medium">
                           Post at optimal times
                         </span>
-                        <span className="text-gray-400 ml-1">
+                        <span className="text-muted-foreground ml-1">
                           to maximize engagement
                         </span>
                       </div>
@@ -1473,10 +1473,10 @@ const TwitterUserRating: React.FC = () => {
                     <li className="flex">
                       <span className="text-blue-400 mr-2">•</span>
                       <div>
-                        <span className="text-white font-medium">
+                        <span className="text-foreground font-medium">
                           Create more tutorial videos
                         </span>
-                        <span className="text-gray-400 ml-1">
+                        <span className="text-muted-foreground ml-1">
                           which get highest completion
                         </span>
                       </div>
@@ -1484,10 +1484,10 @@ const TwitterUserRating: React.FC = () => {
                     <li className="flex">
                       <span className="text-blue-400 mr-2">•</span>
                       <div>
-                        <span className="text-white font-medium">
+                        <span className="text-foreground font-medium">
                           Use question formats
                         </span>
-                        <span className="text-gray-400 ml-1">
+                        <span className="text-muted-foreground ml-1">
                           to boost engagement rate
                         </span>
                       </div>
@@ -1495,10 +1495,10 @@ const TwitterUserRating: React.FC = () => {
                     <li className="flex">
                       <span className="text-blue-400 mr-2">•</span>
                       <div>
-                        <span className="text-white font-medium">
+                        <span className="text-foreground font-medium">
                           Focus on tech topics
                         </span>
-                        <span className="text-gray-400 ml-1">
+                        <span className="text-muted-foreground ml-1">
                           which have highest brand interest
                         </span>
                       </div>
@@ -1509,7 +1509,7 @@ const TwitterUserRating: React.FC = () => {
             </div>
 
             {/* CTA section for monetization */}
-            <div className="rounded-xl border border-neutral-800 bg-gradient-to-r from-blue-900 to-blue-600 p-4 text-center">
+            <div className="rounded-xl border border-border bg-gradient-to-r from-blue-900 to-blue-600 p-4 text-center">
               <h3 className="text-lg font-bold mb-2">
                 Ready to monetize your audience?
               </h3>
@@ -1523,7 +1523,7 @@ const TwitterUserRating: React.FC = () => {
           </div>
         )}
 
-        <div className="mt-8 border-t border-neutral-800 pt-4 text-xs text-neutral-500 text-center">
+        <div className="mt-8 border-t border-border pt-4 text-xs text-neutral-500 text-center">
           Twitter User Rating System • Data reflects activity from{" "}
           {new Date(Date.now() - timeframe * 86400000).toLocaleDateString()} to{" "}
           {new Date().toLocaleDateString()}

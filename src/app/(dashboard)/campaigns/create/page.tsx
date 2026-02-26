@@ -705,7 +705,7 @@ export default function CreateCampaignPage() {
   }, [campaignType]);
 
   return (
-    <div className="container mx-auto py-8 text-neutral-200 px-10">
+    <div className="container mx-auto py-8 text-foreground px-10">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-foreground">Create Campaign Offer</h1>
         <p className="text-muted-foreground mt-2">
@@ -835,7 +835,7 @@ export default function CreateCampaignPage() {
                     {campaignTags.map((tag) => (
                       <div
                         key={tag}
-                        className="flex items-center bg-muted text-neutral-200 rounded-full px-3 py-1 text-sm"
+                        className="flex items-center bg-muted text-foreground rounded-full px-3 py-1 text-sm"
                       >
                         {tag}
                         <Button
@@ -1136,7 +1136,7 @@ export default function CreateCampaignPage() {
                           </span>
                         </div>
                       ))}
-                      <div className="flex justify-between font-medium pt-2 border-t border-blue-800/30 mt-2 text-neutral-200">
+                      <div className="flex justify-between font-medium pt-2 border-t border-blue-800/30 mt-2 text-foreground">
                         <span>Total Prize Pool:</span>
                         <span className="text-blue-400">
                           {prizes.reduce((sum, prize) => sum + prize.amount, 0)}{" "}
@@ -1355,7 +1355,7 @@ export default function CreateCampaignPage() {
                           </span>
                         </div>
                       )}
-                      <div className="flex justify-between font-medium pt-2 border-t border-blue-800/30 mt-2 text-neutral-200">
+                      <div className="flex justify-between font-medium pt-2 border-t border-blue-800/30 mt-2 text-foreground">
                         <span>Maximum payment per creator:</span>
                         <span className="text-blue-400">
                           {enablePerformanceBonus
@@ -1462,7 +1462,7 @@ export default function CreateCampaignPage() {
                       className={cn(
                         "flex items-center px-3 py-2 rounded-lg border cursor-pointer transition-all",
                         creatorCategories.includes(category)
-                          ? "bg-blue-900/20 border-blue-600/50 text-foreground"
+                          ? "bg-blue-900/20 border-blue-600/50 text-white"
                           : "bg-card border-border text-muted-foreground hover:border-border"
                       )}
                       onClick={() => handleCreatorCategoryChange(category)}
@@ -1714,7 +1714,7 @@ export default function CreateCampaignPage() {
                             className={cn(
                               "flex items-center px-3 py-2 rounded-lg border cursor-pointer transition-all",
                               allowedContentTypes.includes(type)
-                                ? "bg-blue-900/20 border-blue-600/50 text-foreground"
+                                ? "bg-blue-900/20 border-blue-600/50 text-white"
                                 : "bg-card border-border text-muted-foreground hover:border-border"
                             )}
                             onClick={() => handleContentTypeChange(type)}
@@ -1880,29 +1880,29 @@ export default function CreateCampaignPage() {
               <div className="space-y-1 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Name:</span>
-                  <span className="text-neutral-200">{campaignName}</span>
+                  <span className="text-foreground">{campaignName}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Type:</span>
-                  <span className="text-neutral-200 capitalize">
+                  <span className="text-foreground capitalize">
                     {campaignType}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Budget:</span>
-                  <span className="text-neutral-200">
+                  <span className="text-foreground">
                     {campaignBudget} USDC
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Max creators:</span>
-                  <span className="text-neutral-200">{maxCreators}</span>
+                  <span className="text-foreground">{maxCreators}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">
                     Max submissions to review:
                   </span>
-                  <span className="text-neutral-200">{maxSubmissions}</span>
+                  <span className="text-foreground">{maxSubmissions}</span>
                 </div>
 
                 {campaignType === "bounty" ? (
@@ -1911,7 +1911,7 @@ export default function CreateCampaignPage() {
                       <span className="text-muted-foreground">
                         Total prize pool:
                       </span>
-                      <span className="text-neutral-200">
+                      <span className="text-foreground">
                         {prizes.reduce((sum, prize) => sum + prize.amount, 0)}{" "}
                         USDC
                       </span>
@@ -1920,7 +1920,7 @@ export default function CreateCampaignPage() {
                       <span className="text-muted-foreground">
                         Number of prizes:
                       </span>
-                      <span className="text-neutral-200">{prizes.length}</span>
+                      <span className="text-foreground">{prizes.length}</span>
                     </div>
                   </>
                 ) : (
@@ -1928,7 +1928,7 @@ export default function CreateCampaignPage() {
                     <span className="text-muted-foreground">
                       Max pay per creator:
                     </span>
-                    <span className="text-neutral-200">
+                    <span className="text-foreground">
                       {enablePerformanceBonus
                         ? (baseFee + maxBonus).toFixed(2)
                         : baseFee}{" "}

@@ -99,7 +99,7 @@ const Header = ({ className, onMenuClick }: HeaderProps) => {
       case "tiktok":
         return "text-pink-500";
       default:
-        return "text-gray-400";
+        return "text-muted-foreground";
     }
   };
 

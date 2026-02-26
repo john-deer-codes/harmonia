@@ -259,7 +259,7 @@ const TwitterPreview = () => {
     <div className="relative">
       {/* Thread connector line */}
       {showConnector && !isLast && (
-        <div className="absolute left-[28px] top-[50px] w-0.5 h-full bg-gray-800 z-0"></div>
+        <div className="absolute left-[28px] top-[50px] w-0.5 h-full bg-muted z-0"></div>
       )}
 
       <div
@@ -275,7 +275,7 @@ const TwitterPreview = () => {
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center space-x-2">
-              <span className="font-bold text-white">{post.displayName}</span>
+              <span className="font-bold text-foreground">{post.displayName}</span>
               {/* Show verification badge if verified */}
               {post.verified && (
                 <span className="ml-0.5 align-middle inline-block">
@@ -303,11 +303,11 @@ const TwitterPreview = () => {
               <span className="text-gray-500">{post.handle}</span>
             </div>
             {post.content && (
-              <div className="mt-2 text-white text-[15px] leading-5">
+              <div className="mt-2 text-foreground text-[15px] leading-5">
                 <TwitterInputBox
                   value={post.content}
                   onChange={() => {}}
-                  className="text-white text-[15px] leading-5"
+                  className="text-foreground text-[15px] leading-5"
                   displayOnly
                   readOnly
                   isVerified={true}
@@ -367,7 +367,7 @@ const TwitterPreview = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-black text-white">
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
         <span className="text-lg">Loading thread...</span>
       </div>
     );
@@ -375,7 +375,7 @@ const TwitterPreview = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-black text-white">
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
         <span className="text-lg text-red-400">{error}</span>
       </div>
     );
@@ -383,7 +383,7 @@ const TwitterPreview = () => {
 
   if (!threadPosts) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-black text-white">
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
         <span className="text-lg text-red-400">No thread found.</span>
       </div>
     );
@@ -392,10 +392,10 @@ const TwitterPreview = () => {
   // Mobile Layout
   if (isMobile) {
     return (
-      <div className="min-h-screen bg-black text-white max-w-md mx-auto border-x border-gray-800">
+      <div className="min-h-screen bg-background text-foreground max-w-md mx-auto border-x border-border">
         {/* Mobile Header */}
-        <div className="sticky top-0 bg-black bg-opacity-90 backdrop-blur-md z-50">
-          <div className="flex items-center justify-between p-4 border-b border-gray-800">
+        <div className="sticky top-0 bg-background bg-opacity-90 backdrop-blur-md z-50">
+          <div className="flex items-center justify-between p-4 border-b border-border">
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
                 <img
@@ -406,18 +406,18 @@ const TwitterPreview = () => {
                 <span className="font-bold text-blue-500">Harmonia</span>
               </div>
             </div>
-            <div className="flex items-center space-x-2 text-gray-400">
+            <div className="flex items-center space-x-2 text-muted-foreground">
               <Lock size={16} />
               <span className="text-sm">Preview</span>
             </div>
             {/* Mobile/Desktop Toggle */}
-            <div className="flex items-center space-x-2 bg-gray-900 rounded-full p-1 ml-2">
+            <div className="flex items-center space-x-2 bg-muted rounded-full p-1 ml-2">
               <button
                 onClick={() => setIsMobile(false)}
                 className={`p-2 rounded-full transition-colors ${
                   !isMobile
                     ? "bg-blue-600 text-white"
-                    : "text-gray-400 hover:text-white"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
                 aria-label="Desktop view"
               >
@@ -428,7 +428,7 @@ const TwitterPreview = () => {
                 className={`p-2 rounded-full transition-colors ${
                   isMobile
                     ? "bg-blue-600 text-white"
-                    : "text-gray-400 hover:text-white"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
                 aria-label="Mobile view"
               >
@@ -448,8 +448,8 @@ const TwitterPreview = () => {
               onClick={() => setActiveTab("foryou")}
               className={`flex-1 p-4 text-center font-medium transition-colors relative ${
                 activeTab === "foryou"
-                  ? "text-white"
-                  : "text-gray-500 hover:text-white"
+                  ? "text-foreground"
+                  : "text-gray-500 hover:text-foreground"
               }`}
             >
               For you
@@ -461,8 +461,8 @@ const TwitterPreview = () => {
               onClick={() => setActiveTab("following")}
               className={`flex-1 p-4 text-center font-medium transition-colors relative ${
                 activeTab === "following"
-                  ? "text-white"
-                  : "text-gray-500 hover:text-white"
+                  ? "text-foreground"
+                  : "text-gray-500 hover:text-foreground"
               }`}
             >
               Following
@@ -475,7 +475,7 @@ const TwitterPreview = () => {
 
         {/* Mobile Thread */}
         <div
-          className="bg-gray-900 mx-4 my-4 rounded-2xl overflow-hidden"
+          className="bg-muted mx-4 my-4 rounded-2xl overflow-hidden"
           ref={threadRef}
         >
           <EmojiProvider>
@@ -512,9 +512,9 @@ const TwitterPreview = () => {
 
   // Desktop Layout
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Top Bar */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-800">
+      <div className="flex items-center justify-between p-4 border-b border-border">
         <div className="flex items-center space-x-4">
           <img
             src="/logo.png"
@@ -524,17 +524,17 @@ const TwitterPreview = () => {
           <span className="font-bold text-blue-500">Harmonia</span>
         </div>
         <div className="flex items-center space-x-4">
-          <div className="flex items-center space-x-2 text-gray-400">
+          <div className="flex items-center space-x-2 text-muted-foreground">
             <Lock size={16} />
             <span className="text-sm">Preview</span>
           </div>
-          <div className="flex items-center space-x-2 bg-gray-900 rounded-full p-1">
+          <div className="flex items-center space-x-2 bg-muted rounded-full p-1">
             <button
               onClick={() => setIsMobile(false)}
               className={`p-2 rounded-full transition-colors ${
                 !isMobile
                   ? "bg-blue-600 text-white"
-                  : "text-gray-400 hover:text-white"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <Monitor size={20} />
@@ -544,7 +544,7 @@ const TwitterPreview = () => {
               className={`p-2 rounded-full transition-colors ${
                 isMobile
                   ? "bg-blue-600 text-white"
-                  : "text-gray-400 hover:text-white"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <Smartphone size={20} />
@@ -554,7 +554,7 @@ const TwitterPreview = () => {
       </div>
       <div className="flex max-w-6xl mx-auto">
         {/* Desktop Sidebar */}
-        <div className="w-64 p-4 border-r border-gray-800 min-h-screen flex flex-col items-start">
+        <div className="w-64 p-4 border-r border-border min-h-screen flex flex-col items-start">
           {/* X logo in sidebar (DESKTOP ONLY) */}
           <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center mb-8 mt-4">
             <span className="text-black font-bold text-lg">𝕏</span>
@@ -563,14 +563,14 @@ const TwitterPreview = () => {
             {sidebarItems.map((item, index) => (
               <div
                 key={index}
-                className="flex items-center space-x-4 p-3 rounded-full hover:bg-gray-900 cursor-pointer w-11/12"
+                className="flex items-center space-x-4 p-3 rounded-full hover:bg-muted cursor-pointer w-11/12"
               >
                 <item.icon
                   size={26}
-                  className={item.active ? "text-white" : "text-gray-400"}
+                  className={item.active ? "text-foreground" : "text-muted-foreground"}
                 />
                 <span
-                  className={`text-xl ${item.active ? "text-white font-bold" : "text-gray-400"}`}
+                  className={`text-xl ${item.active ? "text-foreground font-bold" : "text-muted-foreground"}`}
                 >
                   {item.label}
                 </span>
@@ -579,9 +579,9 @@ const TwitterPreview = () => {
           </nav>
         </div>
         {/* Main Content */}
-        <div className="flex-1 max-w-2xl border-r border-gray-800">
+        <div className="flex-1 max-w-2xl border-r border-border">
           {/* Header */}
-          <div className="sticky top-0 bg-black bg-opacity-90 backdrop-blur-md border-b border-gray-800 z-40">
+          <div className="sticky top-0 bg-background bg-opacity-90 backdrop-blur-md border-b border-border z-40">
             <div className="p-4">
               <h1 className="text-xl font-bold">Home</h1>
             </div>
@@ -590,8 +590,8 @@ const TwitterPreview = () => {
                 onClick={() => setActiveTab("foryou")}
                 className={`flex-1 p-4 text-center font-medium transition-colors relative ${
                   activeTab === "foryou"
-                    ? "text-white"
-                    : "text-gray-500 hover:text-white"
+                    ? "text-foreground"
+                    : "text-gray-500 hover:text-foreground"
                 }`}
               >
                 For you
@@ -603,8 +603,8 @@ const TwitterPreview = () => {
                 onClick={() => setActiveTab("following")}
                 className={`flex-1 p-4 text-center font-medium transition-colors relative ${
                   activeTab === "following"
-                    ? "text-white"
-                    : "text-gray-500 hover:text-white"
+                    ? "text-foreground"
+                    : "text-gray-500 hover:text-foreground"
                 }`}
               >
                 Following
@@ -657,12 +657,12 @@ const TwitterPreview = () => {
               <input
                 type="text"
                 placeholder="Search"
-                className="w-full bg-gray-900 text-white rounded-full py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full bg-muted text-foreground rounded-full py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
 
-          <div className="bg-gray-900 rounded-2xl p-4 mb-4 flex justify-center items-center">
+          <div className="bg-muted rounded-2xl p-4 mb-4 flex justify-center items-center">
             <div className="flex flex-col items-center justify-center w-full">
               <img
                 src="/logo.png"
@@ -673,7 +673,7 @@ const TwitterPreview = () => {
             </div>
           </div>
 
-          <div className="bg-gray-900 rounded-2xl p-4">
+          <div className="bg-muted rounded-2xl p-4">
             <h3 className="text-xl font-bold mb-4">Who to follow</h3>
             {suggestedUsers.map((user, idx) => (
               <div

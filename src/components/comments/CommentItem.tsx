@@ -73,13 +73,13 @@ export const CommentItem: React.FC<CommentItemProps> = ({
   profileImageUrl,
 }) => (
   <div
-    className={`relative overflow-hidden rounded-xl border border-neutral-800 bg-black shadow-lg transition-opacity ${
+    className={`relative overflow-hidden rounded-xl border border-border bg-background shadow-lg transition-opacity ${
       comment.resolved ? "opacity-80" : ""
     }`}
   >
     <div className="flex gap-4 p-4">
       {/* Avatar */}
-      <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border border-neutral-700 bg-neutral-900 overflow-hidden">
+      <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border border-border bg-card overflow-hidden">
         {profileImageUrl ? (
           <img
             src={profileImageUrl}
@@ -87,7 +87,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
             className="w-full h-full object-cover rounded-full"
           />
         ) : (
-          <span className="text-lg text-neutral-300 font-semibold">
+          <span className="text-lg text-muted-foreground font-semibold">
             {comment.authorName[0].toUpperCase()}
           </span>
         )}
@@ -98,7 +98,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-white">
+            <span className="font-semibold text-foreground">
               {comment.authorName}
             </span>
             <span className="text-xs text-neutral-500">
@@ -122,7 +122,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
         )}
 
         {/* Comment Text */}
-        <p className="text-neutral-300 text-sm leading-relaxed">
+        <p className="text-muted-foreground text-sm leading-relaxed">
           {renderCommentContent(comment.content)}
         </p>
 

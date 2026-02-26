@@ -42,13 +42,13 @@ export default function SingleFadeVideoPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="text-2xl font-bold text-white sm:text-3xl">
+      <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
         Single Fade-in Video
       </h1>
 
       {/* Main caption */}
       <div className="mt-8">
-        <label className="mb-2 block text-sm font-medium text-neutral-300">
+        <label className="mb-2 block text-sm font-medium text-muted-foreground">
           Main Caption
         </label>
         <Textarea
@@ -57,7 +57,7 @@ export default function SingleFadeVideoPage() {
           onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
             setCaption(e.target.value)
           }
-          className="border-neutral-700 bg-neutral-950 placeholder:text-neutral-500"
+          className="border-border bg-background placeholder:text-neutral-500"
         />
       </div>
 
@@ -67,7 +67,7 @@ export default function SingleFadeVideoPage() {
         <div className="flex-1">
           <label
             className={cn(
-              "relative flex aspect-video w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-neutral-700 bg-neutral-900 text-neutral-500 transition hover:border-blue-500 hover:bg-neutral-800",
+              "relative flex aspect-video w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card text-neutral-500 transition hover:border-blue-500 hover:bg-accent",
               image && "border-blue-500"
             )}
           >
@@ -104,7 +104,7 @@ export default function SingleFadeVideoPage() {
         {/* Sidebar */}
         <div className="w-full max-w-sm space-y-6">
           {/* Music card */}
-          <Card className="border border-neutral-800 bg-neutral-900 p-6 text-center space-y-6">
+          <Card className="border border-border bg-card p-6 text-center space-y-6">
             <h2 className="text-lg font-semibold text-neutral-100 flex items-center justify-center gap-2">
               Music <Music4 className="h-5 w-5" />
             </h2>
@@ -120,7 +120,7 @@ export default function SingleFadeVideoPage() {
                 }
               }}
             >
-              <SelectTrigger className="border-neutral-700 bg-neutral-950">
+              <SelectTrigger className="border-border bg-background">
                 <SelectValue placeholder="Choose a free track" />
               </SelectTrigger>
               <SelectContent>
@@ -137,7 +137,7 @@ export default function SingleFadeVideoPage() {
             </div>
 
             {/* Upload custom music */}
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-700 bg-neutral-950 py-8 text-neutral-500 transition hover:border-blue-500 hover:bg-neutral-900">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background py-8 text-neutral-500 transition hover:border-blue-500 hover:bg-accent">
               <Upload className="h-6 w-6" />
               <span className="text-sm">
                 Click or drag to upload music
@@ -159,11 +159,11 @@ export default function SingleFadeVideoPage() {
           </Card>
 
           {/* About template */}
-          <Card className="border border-neutral-800 bg-neutral-900 p-6">
+          <Card className="border border-border bg-card p-6">
             <h3 className="mb-3 text-lg font-semibold text-neutral-100">
               About This Template
             </h3>
-            <p className="text-sm text-neutral-400">
+            <p className="text-sm text-muted-foreground">
               This simple fade-in format has amassed billions of views. Pair a
               single striking image with catchy audio. Perfect for inspirational
               quotes, product reveals, or quick promos.

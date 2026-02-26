@@ -164,7 +164,7 @@ const PublishingModal: React.FC<PublishingModalProps> = ({
               {status === "error" && (
                 <button
                   onClick={onClose}
-                  className="mt-4 px-6 py-2 outline text-foreground rounded-lg hover:bg-red-600 transition-colors"
+                  className="mt-4 px-6 py-2 outline text-white rounded-lg hover:bg-red-600 transition-colors"
                 >
                   Try Again
                 </button>

@@ -40,24 +40,24 @@ export function SocialAccountDebugPanel() {
   };
 
   return (
-    <Card className="bg-gray-900 border-gray-700">
+    <Card className="bg-muted border-gray-700">
       <CardHeader>
-        <CardTitle className="text-white text-sm">
+        <CardTitle className="text-foreground text-sm">
           Social Account Context Debug
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div>
-          <h4 className="text-sm font-medium text-gray-300 mb-2">
+          <h4 className="text-sm font-medium text-muted-foreground mb-2">
             Current Selection
           </h4>
           <div className="space-y-2">
             <div className="flex items-center space-x-2">
-              <span className="text-xs text-gray-400">Account:</span>
+              <span className="text-xs text-muted-foreground">Account:</span>
               {currentAccount ? (
                 <div className="flex items-center space-x-2">
                   {getProviderIcon(currentAccount.provider)}
-                  <span className="text-sm text-white">
+                  <span className="text-sm text-foreground">
                     {currentAccount.alias ||
                       currentAccount.displayName ||
                       currentAccount.username}
@@ -72,10 +72,10 @@ export function SocialAccountDebugPanel() {
             </div>
 
             <div className="flex items-center space-x-2">
-              <span className="text-xs text-gray-400">Team:</span>
+              <span className="text-xs text-muted-foreground">Team:</span>
               {currentTeam ? (
                 <div className="flex items-center space-x-2">
-                  <span className="text-sm text-white">
+                  <span className="text-sm text-foreground">
                     {currentTeam.id === userId ? "Personal" : currentTeam.name}
                   </span>
                   <Badge variant="outline" className="text-xs">
@@ -90,7 +90,7 @@ export function SocialAccountDebugPanel() {
         </div>
 
         <div>
-          <h4 className="text-sm font-medium text-gray-300 mb-2">
+          <h4 className="text-sm font-medium text-muted-foreground mb-2">
             All Social Accounts ({socialAccounts?.length || 0})
           </h4>
           <div className="space-y-1">
@@ -100,7 +100,7 @@ export function SocialAccountDebugPanel() {
                 className="flex items-center space-x-2 text-xs"
               >
                 {getProviderIcon(account.provider)}
-                <span className="text-gray-300">
+                <span className="text-muted-foreground">
                   {account.alias || account.displayName || account.username}
                 </span>
                 {account.provider === "google" && (
@@ -124,7 +124,7 @@ export function SocialAccountDebugPanel() {
         </div>
 
         <div>
-          <h4 className="text-sm font-medium text-gray-300 mb-2">
+          <h4 className="text-sm font-medium text-muted-foreground mb-2">
             Content Publishing Accounts (
             {socialAccounts?.filter((a) => a.provider !== "google").length || 0}
             )
@@ -138,7 +138,7 @@ export function SocialAccountDebugPanel() {
                   className="flex items-center space-x-2 text-xs"
                 >
                   {getProviderIcon(account.provider)}
-                  <span className="text-gray-300">
+                  <span className="text-muted-foreground">
                     {account.alias || account.displayName || account.username}
                   </span>
                   {account.isDefault && (
@@ -157,7 +157,7 @@ export function SocialAccountDebugPanel() {
         </div>
 
         <div>
-          <h4 className="text-sm font-medium text-gray-300 mb-2">
+          <h4 className="text-sm font-medium text-muted-foreground mb-2">
             Content Account Team Memberships (
             {socialAccountTeamMemberships?.filter(
               (m) => m.socialAccount.provider !== "google"
@@ -173,7 +173,7 @@ export function SocialAccountDebugPanel() {
                 <div key={i} className="border border-gray-700 rounded p-2">
                   <div className="flex items-center space-x-2 mb-1">
                     {getProviderIcon(membership.socialAccount.provider)}
-                    <span className="text-xs text-gray-300">
+                    <span className="text-xs text-muted-foreground">
                       {membership.socialAccount.alias ||
                         membership.socialAccount.displayName ||
                         membership.socialAccount.username}
@@ -185,7 +185,7 @@ export function SocialAccountDebugPanel() {
                         key={team.id}
                         className="flex items-center space-x-2 text-xs"
                       >
-                        <span className="text-gray-400">
+                        <span className="text-muted-foreground">
                           {team.id === userId ? "Personal" : team.name}
                         </span>
                         <Badge variant="outline" className="text-xs">
@@ -207,8 +207,8 @@ export function SocialAccountDebugPanel() {
         </div>
 
         <div>
-          <h4 className="text-sm font-medium text-gray-300 mb-2">Raw State</h4>
-          <div className="text-xs text-gray-400 space-y-1">
+          <h4 className="text-sm font-medium text-muted-foreground mb-2">Raw State</h4>
+          <div className="text-xs text-muted-foreground space-y-1">
             <div>
               currentSocialAccountId: {currentSocialAccountId || "null"}
             </div>

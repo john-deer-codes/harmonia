@@ -261,11 +261,11 @@ const PremiumSlotMarketplace: React.FC = () => {
   };
 
   return (
-    <div className="bg-black min-h-screen text-white">
+    <div className="bg-background min-h-screen text-foreground">
       {/* Header */}
-      <header className="bg-black border-b border-neutral-800">
+      <header className="bg-background border-b border-border">
         <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 flex justify-between items-center">
-          <h1 className="text-3xl font-bold text-white">
+          <h1 className="text-3xl font-bold text-foreground">
             Premium Slot Marketplace
           </h1>
           <Link href="/auctions/create">
@@ -280,14 +280,14 @@ const PremiumSlotMarketplace: React.FC = () => {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Tabs */}
-        <div className="border-b border-neutral-800 mb-6 overflow-x-auto">
+        <div className="border-b border-border mb-6 overflow-x-auto">
           <nav className="flex space-x-8 pb-1">
             <button
               onClick={() => setSelectedTab("all")}
               className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm ${
                 selectedTab === "all"
                   ? "border-blue-500 text-blue-400"
-                  : "border-transparent text-neutral-400 hover:text-neutral-300 hover:border-neutral-700"
+                  : "border-transparent text-muted-foreground hover:text-muted-foreground hover:border-border"
               }`}
             >
               All Slots
@@ -297,7 +297,7 @@ const PremiumSlotMarketplace: React.FC = () => {
               className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm ${
                 selectedTab === "ending-soon"
                   ? "border-blue-500 text-blue-400"
-                  : "border-transparent text-neutral-400 hover:text-neutral-300 hover:border-neutral-700"
+                  : "border-transparent text-muted-foreground hover:text-muted-foreground hover:border-border"
               }`}
             >
               Ending Soon
@@ -307,7 +307,7 @@ const PremiumSlotMarketplace: React.FC = () => {
               className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm ${
                 selectedTab === "nft-gated"
                   ? "border-blue-500 text-blue-400"
-                  : "border-transparent text-neutral-400 hover:text-neutral-300 hover:border-neutral-700"
+                  : "border-transparent text-muted-foreground hover:text-muted-foreground hover:border-border"
               }`}
             >
               NFT Gated
@@ -317,7 +317,7 @@ const PremiumSlotMarketplace: React.FC = () => {
               className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm ${
                 selectedTab === "tech"
                   ? "border-blue-500 text-blue-400"
-                  : "border-transparent text-neutral-400 hover:text-neutral-300 hover:border-neutral-700"
+                  : "border-transparent text-muted-foreground hover:text-muted-foreground hover:border-border"
               }`}
             >
               Tech
@@ -327,7 +327,7 @@ const PremiumSlotMarketplace: React.FC = () => {
               className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm ${
                 selectedTab === "crypto"
                   ? "border-blue-500 text-blue-400"
-                  : "border-transparent text-neutral-400 hover:text-neutral-300 hover:border-neutral-700"
+                  : "border-transparent text-muted-foreground hover:text-muted-foreground hover:border-border"
               }`}
             >
               Crypto
@@ -337,7 +337,7 @@ const PremiumSlotMarketplace: React.FC = () => {
               className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm ${
                 selectedTab === "food"
                   ? "border-blue-500 text-blue-400"
-                  : "border-transparent text-neutral-400 hover:text-neutral-300 hover:border-neutral-700"
+                  : "border-transparent text-muted-foreground hover:text-muted-foreground hover:border-border"
               }`}
             >
               Food
@@ -347,7 +347,7 @@ const PremiumSlotMarketplace: React.FC = () => {
               className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm ${
                 selectedTab === "fashion"
                   ? "border-blue-500 text-blue-400"
-                  : "border-transparent text-neutral-400 hover:text-neutral-300 hover:border-neutral-700"
+                  : "border-transparent text-muted-foreground hover:text-muted-foreground hover:border-border"
               }`}
             >
               Fashion
@@ -359,7 +359,7 @@ const PremiumSlotMarketplace: React.FC = () => {
         {(loading || isLoadingAuctions) && (
           <div className="flex flex-col items-center justify-center py-12">
             <Loader className="h-8 w-8 text-blue-500 animate-spin mb-4" />
-            <p className="text-neutral-400">Loading auctions...</p>
+            <p className="text-muted-foreground">Loading auctions...</p>
           </div>
         )}
 
@@ -375,12 +375,12 @@ const PremiumSlotMarketplace: React.FC = () => {
           !isLoadingAuctions &&
           !error &&
           filteredAuctions.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 bg-neutral-900 rounded-xl border border-neutral-800">
+            <div className="flex flex-col items-center justify-center py-12 bg-card rounded-xl border border-border">
               <Calendar className="h-12 w-12 text-neutral-700 mb-4" />
-              <h3 className="text-xl font-bold text-white mb-2">
+              <h3 className="text-xl font-bold text-foreground mb-2">
                 No Auctions Found
               </h3>
-              <p className="text-neutral-400">
+              <p className="text-muted-foreground">
                 {selectedTab === "all"
                   ? "There are no active auctions at the moment."
                   : `No "${selectedTab}" auctions are currently available.`}
@@ -397,7 +397,7 @@ const PremiumSlotMarketplace: React.FC = () => {
               {filteredAuctions.map((auction) => (
                 <div
                   key={auction.id}
-                  className="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden shadow-md hover:border-neutral-700 transition-all"
+                  className="bg-card rounded-xl border border-border overflow-hidden shadow-md hover:border-border transition-all"
                 >
                   {/* Status Badges */}
                   <div className="flex">
@@ -423,13 +423,13 @@ const PremiumSlotMarketplace: React.FC = () => {
                         <img
                           src={auction.creatorImg}
                           alt={auction.creator?.username || ""}
-                          className="h-10 w-10 rounded-full border border-neutral-700"
+                          className="h-10 w-10 rounded-full border border-border"
                         />
                         <div className="ml-3">
-                          <h3 className="text-sm font-medium text-white">
+                          <h3 className="text-sm font-medium text-foreground">
                             {auction.creator?.username?.replace("@", "") || ""}
                           </h3>
-                          <div className="flex items-center text-xs text-neutral-400">
+                          <div className="flex items-center text-xs text-muted-foreground">
                             <Users className="h-3 w-3 mr-1" />
                             <span>{auction.followers} followers</span>
                             <span className="mx-1">•</span>
@@ -440,25 +440,25 @@ const PremiumSlotMarketplace: React.FC = () => {
                     </Link>
 
                     {/* Auction Details */}
-                    <h2 className="text-xl font-bold text-white mb-2">
+                    <h2 className="text-xl font-bold text-foreground mb-2">
                       {auction.title}
                     </h2>
-                    <p className="text-neutral-400 text-sm mb-4">
+                    <p className="text-muted-foreground text-sm mb-4">
                       {auction.description}
                     </p>
 
                     {/* Slot Details */}
-                    <div className="bg-neutral-950 rounded-lg p-3 mb-4 border border-neutral-800">
+                    <div className="bg-background rounded-lg p-3 mb-4 border border-border">
                       <div className="flex items-center mb-2">
                         <Calendar className="h-4 w-4 text-blue-400 mr-2" />
-                        <span className="text-sm text-neutral-300">
+                        <span className="text-sm text-muted-foreground">
                           Slot Details
                         </span>
                       </div>
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div>
                           <span className="text-neutral-500">Date: </span>
-                          <span className="text-neutral-300">
+                          <span className="text-muted-foreground">
                             {/* {formatDate(auction.slotDateTime.toDateString())} */}
                             {new Date(
                               auction.slotDateTime
@@ -468,7 +468,7 @@ const PremiumSlotMarketplace: React.FC = () => {
 
                         <div>
                           <span className="text-neutral-500">Time: </span>
-                          <span className="text-neutral-300">
+                          <span className="text-muted-foreground">
                             {auction.slotDateTime.toLocaleTimeString("en-US", {
                               hour: "2-digit",
                               minute: "2-digit",
@@ -481,13 +481,13 @@ const PremiumSlotMarketplace: React.FC = () => {
                           <span className="text-neutral-500">
                             Expected Engagement:{" "}
                           </span>
-                          <span className="text-neutral-300">
+                          <span className="text-muted-foreground">
                             {auction.expectedEngagement}
                           </span>
                         </div>
                         <div>
                           <span className="text-neutral-500">Revisions: </span>
-                          <span className="text-neutral-300">
+                          <span className="text-muted-foreground">
                             {auction.maxRevisions === "unlimited"
                               ? "Unlimited"
                               : `${auction.maxRevisions}`}
@@ -499,10 +499,10 @@ const PremiumSlotMarketplace: React.FC = () => {
                     {/* NFT Collection Info (if applicable) */}
                     {auction.visibility === "nft-gated" &&
                       auction.nftCollection && (
-                        <div className="bg-neutral-950 rounded-lg p-3 mb-4 border border-neutral-800 flex items-start">
+                        <div className="bg-background rounded-lg p-3 mb-4 border border-border flex items-start">
                           <ShieldCheck className="h-4 w-4 text-purple-400 mr-2 mt-0.5 flex-shrink-0" />
                           <div>
-                            <span className="text-sm text-neutral-300">
+                            <span className="text-sm text-muted-foreground">
                               NFT Required
                             </span>
                             <p className="text-xs text-neutral-500 mt-1">
@@ -513,18 +513,18 @@ const PremiumSlotMarketplace: React.FC = () => {
                       )}
 
                     {/* Stats */}
-                    <div className="bg-neutral-800 rounded-lg p-4 mb-4">
+                    <div className="bg-muted rounded-lg p-4 mb-4">
                       <div className="grid grid-cols-3 gap-4">
                         <div>
-                          <div className="text-xs text-neutral-400">
+                          <div className="text-xs text-muted-foreground">
                             Base Price
                           </div>
-                          <div className="text-lg font-bold text-white">
+                          <div className="text-lg font-bold text-foreground">
                             ${auction.basePrice}
                           </div>
                         </div>
                         <div>
-                          <div className="text-xs text-neutral-400">
+                          <div className="text-xs text-muted-foreground">
                             Current Bid
                           </div>
                           <div className="text-lg font-bold text-blue-400">
@@ -532,8 +532,8 @@ const PremiumSlotMarketplace: React.FC = () => {
                           </div>
                         </div>
                         <div>
-                          <div className="text-xs text-neutral-400">Bids</div>
-                          <div className="text-lg font-bold text-white">
+                          <div className="text-xs text-muted-foreground">Bids</div>
+                          <div className="text-lg font-bold text-foreground">
                             {auction.bidCount}
                           </div>
                         </div>
@@ -545,7 +545,7 @@ const PremiumSlotMarketplace: React.FC = () => {
                       {calculateTimeRemaining(
                         new Date(auction.startsAt * 1000)
                       ) != "Ended" && (
-                        <div className="flex items-center text-sm text-neutral-400 mb-5">
+                        <div className="flex items-center text-sm text-muted-foreground mb-5">
                           <Clock className="h-4 w-4 mr-1" />
                           <span>
                             Starts in{" "}
@@ -557,7 +557,7 @@ const PremiumSlotMarketplace: React.FC = () => {
                       )}
 
                       {/* Timer */}
-                      <div className="flex items-center text-sm text-neutral-400 mb-5">
+                      <div className="flex items-center text-sm text-muted-foreground mb-5">
                         <Clock className="h-4 w-4 mr-1" />
                         <span>Ends in {auction.endsIn}</span>
                       </div>
@@ -565,7 +565,7 @@ const PremiumSlotMarketplace: React.FC = () => {
 
                     {/* Action Button */}
                     <Link href={`/auctions/${auction.id}`}>
-                      <button className="w-full bg-neutral-800 hover:bg-neutral-700 text-white py-2 px-4 rounded-full font-medium flex items-center justify-center transition-colors mb-2">
+                      <button className="w-full bg-muted hover:bg-neutral-700 text-foreground py-2 px-4 rounded-full font-medium flex items-center justify-center transition-colors mb-2">
                         View Details
                       </button>
                     </Link>
@@ -603,13 +603,13 @@ const PremiumSlotMarketplace: React.FC = () => {
 
       {/* Bid Modal */}
       {showBidModal && selectedAuction && (
-        <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
-          <div className="bg-black rounded-xl border border-neutral-800 shadow-xl max-w-md w-full">
-            <div className="flex justify-between items-center border-b border-neutral-800 p-4">
-              <h3 className="text-lg font-bold text-white">Place Bid</h3>
+        <div className="fixed inset-0 bg-background bg-opacity-70 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
+          <div className="bg-background rounded-xl border border-border shadow-xl max-w-md w-full">
+            <div className="flex justify-between items-center border-b border-border p-4">
+              <h3 className="text-lg font-bold text-foreground">Place Bid</h3>
               <button
                 onClick={() => setShowBidModal(false)}
-                className="text-neutral-400 hover:text-neutral-300 transition-colors"
+                className="text-muted-foreground hover:text-muted-foreground transition-colors"
               >
                 <X className="h-6 w-6" />
               </button>
@@ -619,36 +619,36 @@ const PremiumSlotMarketplace: React.FC = () => {
                 <img
                   src={selectedAuction.creatorImg}
                   alt={selectedAuction.creator?.username || ""}
-                  className="h-12 w-12 rounded-full border border-neutral-700"
+                  className="h-12 w-12 rounded-full border border-border"
                 />
                 <div className="ml-4">
-                  <h3 className="font-bold text-white">
+                  <h3 className="font-bold text-foreground">
                     {selectedAuction.title}
                   </h3>
-                  <p className="text-sm text-neutral-400">
+                  <p className="text-sm text-muted-foreground">
                     by {selectedAuction.creator?.username || ""}
                   </p>
                 </div>
               </div>
 
               {/* Slot Details in Modal */}
-              <div className="mb-4 p-3 rounded-lg bg-neutral-900 border border-neutral-800">
+              <div className="mb-4 p-3 rounded-lg bg-card border border-border">
                 <div className="flex items-center mb-2">
                   <Calendar className="h-4 w-4 text-blue-400 mr-2" />
-                  <span className="text-sm font-medium text-white">
+                  <span className="text-sm font-medium text-foreground">
                     Content Slot Details
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs mt-2">
                   <div>
                     <span className="text-neutral-500">Date: </span>
-                    <span className="text-neutral-300">
+                    <span className="text-muted-foreground">
                       {formatDate(selectedAuction.slotDateTime.toDateString())}
                     </span>
                   </div>
                   <div>
                     <span className="text-neutral-500">Time: </span>
-                    <span className="text-neutral-300">
+                    <span className="text-muted-foreground">
                       {selectedAuction.slotDateTime.toLocaleTimeString()}
                     </span>
                   </div>
@@ -656,13 +656,13 @@ const PremiumSlotMarketplace: React.FC = () => {
                     <span className="text-neutral-500">
                       Expected Engagement:{" "}
                     </span>
-                    <span className="text-neutral-300">
+                    <span className="text-muted-foreground">
                       {selectedAuction.expectedEngagement}
                     </span>
                   </div>
                   <div>
                     <span className="text-neutral-500">Revisions: </span>
-                    <span className="text-neutral-300">
+                    <span className="text-muted-foreground">
                       {selectedAuction.maxRevisions === "unlimited"
                         ? "Unlimited"
                         : `${selectedAuction.maxRevisions}`}
@@ -674,14 +674,14 @@ const PremiumSlotMarketplace: React.FC = () => {
               {/* NFT Requirement (if applicable) */}
               {selectedAuction.visibility === "nft-gated" &&
                 selectedAuction.nftCollection && (
-                  <div className="mb-4 p-3 rounded-lg bg-neutral-900 border border-neutral-800">
+                  <div className="mb-4 p-3 rounded-lg bg-card border border-border">
                     <div className="flex items-center">
                       <ShieldCheck className="h-4 w-4 text-purple-400 mr-2" />
-                      <span className="text-sm font-medium text-white">
+                      <span className="text-sm font-medium text-foreground">
                         NFT Requirement
                       </span>
                     </div>
-                    <p className="mt-2 text-xs text-neutral-400">
+                    <p className="mt-2 text-xs text-muted-foreground">
                       This auction requires you to own an NFT from the{" "}
                       <span className="text-purple-400">
                         {selectedAuction.nftCollection}
@@ -692,14 +692,14 @@ const PremiumSlotMarketplace: React.FC = () => {
 
               <div className="mb-6">
                 <div className="flex justify-between text-sm mb-2">
-                  <span className="text-neutral-400">Current Highest Bid</span>
-                  <span className="font-bold text-white">
+                  <span className="text-muted-foreground">Current Highest Bid</span>
+                  <span className="font-bold text-foreground">
                     ${selectedAuction.currentBid.toFixed(2)}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm mb-4">
-                  <span className="text-neutral-400">Minimum Bid</span>
-                  <span className="font-bold text-white">
+                  <span className="text-muted-foreground">Minimum Bid</span>
+                  <span className="font-bold text-foreground">
                     ${Math.ceil(selectedAuction.currentBid * 1.05).toFixed(2)}
                   </span>
                 </div>
@@ -708,19 +708,19 @@ const PremiumSlotMarketplace: React.FC = () => {
               <div className="mb-6">
                 <label
                   htmlFor="bid-amount"
-                  className="block text-sm font-medium text-neutral-300 mb-1"
+                  className="block text-sm font-medium text-muted-foreground mb-1"
                 >
                   Your Bid Amount ($)
                 </label>
                 <div className="relative rounded-md">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <span className="text-neutral-400 sm:text-sm">$</span>
+                    <span className="text-muted-foreground sm:text-sm">$</span>
                   </div>
                   <input
                     type="number"
                     name="bid-amount"
                     id="bid-amount"
-                    className="bg-neutral-900 border-neutral-700 focus:ring-blue-500 focus:border-blue-500 block w-full pl-7 pr-12 sm:text-sm rounded-md text-white"
+                    className="bg-card border-border focus:ring-blue-500 focus:border-blue-500 block w-full pl-7 pr-12 sm:text-sm rounded-md text-foreground"
                     placeholder="0.00"
                     value={bidAmount}
                     onChange={(e) => setBidAmount(e.target.value)}
@@ -737,24 +737,24 @@ const PremiumSlotMarketplace: React.FC = () => {
 
               {/* Wallet Status */}
               {!connected && (
-                <div className="bg-neutral-900 p-4 rounded-lg mb-6 border border-neutral-800">
-                  <p className="text-sm text-neutral-400 flex items-center">
+                <div className="bg-card p-4 rounded-lg mb-6 border border-border">
+                  <p className="text-sm text-muted-foreground flex items-center">
                     <Bell className="h-4 w-4 text-yellow-500 mr-2 flex-shrink-0" />
                     You need to connect your wallet to place a bid.
                   </p>
                 </div>
               )}
 
-              <div className="bg-neutral-900 p-4 rounded-xl mb-6 border border-neutral-800">
+              <div className="bg-card p-4 rounded-xl mb-6 border border-border">
                 <div className="flex items-start">
                   <div className="flex-shrink-0">
                     <Bell className="h-5 w-5 text-blue-400" />
                   </div>
                   <div className="ml-3">
-                    <h3 className="text-sm font-medium text-white">
+                    <h3 className="text-sm font-medium text-foreground">
                       Bid Notifications
                     </h3>
-                    <p className="text-xs text-neutral-400">
+                    <p className="text-xs text-muted-foreground">
                       You'll be notified when you're outbid or when the auction
                       ends.
                     </p>
@@ -765,7 +765,7 @@ const PremiumSlotMarketplace: React.FC = () => {
               <div className="flex justify-end gap-2">
                 <button
                   onClick={() => setShowBidModal(false)}
-                  className="inline-flex items-center justify-center rounded-full border border-neutral-700 bg-black px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black"
+                  className="inline-flex items-center justify-center rounded-full border border-border bg-background px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background"
                 >
                   Cancel
                 </button>
@@ -784,7 +784,7 @@ const PremiumSlotMarketplace: React.FC = () => {
                     selectedAuction.status === "ended"
                       ? "bg-blue-700 cursor-not-allowed opacity-70"
                       : "bg-blue-500 hover:bg-blue-600"
-                  } px-4 py-2.5 text-sm font-medium text-white transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black`}
+                  } px-4 py-2.5 text-sm font-medium text-foreground transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background`}
                 >
                   {isPlacingBid ? (
                     <>

@@ -42,50 +42,50 @@ export function TeamSocialAccountDebug() {
   const currentSocialAccount = getCurrentSocialAccount?.();
 
   return (
-    <div className="fixed top-4 right-4 bg-black border border-gray-700 rounded-lg p-4 text-xs max-w-md z-50 max-h-96 overflow-y-auto">
-      <h3 className="text-white font-bold mb-2">
+    <div className="fixed top-4 right-4 bg-background border border-gray-700 rounded-lg p-4 text-xs max-w-md z-50 max-h-96 overflow-y-auto">
+      <h3 className="text-foreground font-bold mb-2">
         🐛 Team Social Account Debug
       </h3>
 
-      <div className="space-y-3 text-gray-300">
+      <div className="space-y-3 text-muted-foreground">
         {/* Current Selection */}
-        <div className="bg-gray-800 p-2 rounded">
+        <div className="bg-muted p-2 rounded">
           <h4 className="text-yellow-400 font-bold">Current Selection</h4>
           <div>
             Selected Team ID:{" "}
-            <span className="text-white">{selectedTeam?.id || "None"}</span>
+            <span className="text-foreground">{selectedTeam?.id || "None"}</span>
           </div>
           <div>
             Current Social Account ID:{" "}
-            <span className="text-white">
+            <span className="text-foreground">
               {currentSocialAccountId || "None"}
             </span>
           </div>
           <div>
             Current Team ID:{" "}
-            <span className="text-white">{currentTeamId || "None"}</span>
+            <span className="text-foreground">{currentTeamId || "None"}</span>
           </div>
         </div>
 
         {/* What Context Methods Return */}
-        <div className="bg-gray-800 p-2 rounded">
+        <div className="bg-muted p-2 rounded">
           <h4 className="text-blue-400 font-bold">Context Methods Return</h4>
           <div>
-            Team Name: <span className="text-white">N/A</span>
+            Team Name: <span className="text-foreground">N/A</span>
           </div>
           <div>
-            Team Handle: <span className="text-white">N/A</span>
+            Team Handle: <span className="text-foreground">N/A</span>
           </div>
           <div>
-            Verification: <span className="text-white">N/A</span>
+            Verification: <span className="text-foreground">N/A</span>
           </div>
           <div>
-            Subscription: <span className="text-white">N/A</span>
+            Subscription: <span className="text-foreground">N/A</span>
           </div>
         </div>
 
         {/* Current Social Account Details */}
-        <div className="bg-gray-800 p-2 rounded">
+        <div className="bg-muted p-2 rounded">
           <h4 className="text-green-400 font-bold">
             Current Social Account (getCurrentSocialAccount)
           </h4>
@@ -121,7 +121,7 @@ export function TeamSocialAccountDebug() {
         </div>
 
         {/* Team Owner's Social Account */}
-        <div className="bg-gray-800 p-2 rounded">
+        <div className="bg-muted p-2 rounded">
           <h4 className="text-purple-400 font-bold">
             Team Owner's Social Account (what TeamContext should return)
           </h4>
@@ -168,7 +168,7 @@ export function TeamSocialAccountDebug() {
         </div>
 
         {/* All Social Accounts */}
-        <div className="bg-gray-800 p-2 rounded">
+        <div className="bg-muted p-2 rounded">
           <h4 className="text-cyan-400 font-bold">
             All Social Accounts ({socialAccounts?.length || 0})
           </h4>
@@ -181,7 +181,7 @@ export function TeamSocialAccountDebug() {
                 #{i + 1} - {account.provider} -{" "}
                 {account.username || account.displayName || "No name"}
               </div>
-              <div className="text-gray-400">
+              <div className="text-muted-foreground">
                 Profile Image: {account.profileImageUrl ? "✅" : "❌"} |
                 Default: {account.isDefault ? "✅" : "❌"}
               </div>
@@ -190,14 +190,14 @@ export function TeamSocialAccountDebug() {
         </div>
 
         {/* Social Account Team Memberships */}
-        <div className="bg-gray-800 p-2 rounded">
+        <div className="bg-muted p-2 rounded">
           <h4 className="text-orange-400 font-bold">
             Social Account Team Memberships (
             {socialAccountTeamMemberships?.length || 0})
           </h4>
           {socialAccountTeamMemberships?.map((membership, i) => (
             <div key={i} className="ml-2 border-l border-gray-600 pl-2 mt-1">
-              <div className="text-white">Social Account:</div>
+              <div className="text-foreground">Social Account:</div>
               <div className="ml-2">
                 <div>Provider: {membership.socialAccount.provider}</div>
                 <div>
@@ -210,7 +210,7 @@ export function TeamSocialAccountDebug() {
                     : "❌ No Image"}
                 </div>
               </div>
-              <div className="text-white mt-1">
+              <div className="text-foreground mt-1">
                 Teams ({membership.teams.length}):
               </div>
               <div className="ml-2">
@@ -230,8 +230,8 @@ export function TeamSocialAccountDebug() {
         </div>
 
         {/* Legacy Team Memberships */}
-        <div className="bg-gray-800 p-2 rounded">
-          <h4 className="text-gray-400 font-bold">
+        <div className="bg-muted p-2 rounded">
+          <h4 className="text-muted-foreground font-bold">
             Legacy Team Memberships ({teamMemberships?.length || 0})
           </h4>
           {teamMemberships?.slice(0, 3).map((membership, i) => (
@@ -247,7 +247,7 @@ export function TeamSocialAccountDebug() {
         </div>
 
         {/* Available Teams */}
-        <div className="bg-gray-800 p-2 rounded">
+        <div className="bg-muted p-2 rounded">
           <h4 className="text-pink-400 font-bold">
             Available Teams in Dropdown (N/A)
           </h4>

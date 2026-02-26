@@ -172,7 +172,7 @@ export const CommentList: React.FC<CommentListProps> = ({
                         </button>
                       )}
                       <button
-                        className="ml-4 mt-2 text-xs text-neutral-400 hover:underline"
+                        className="ml-4 mt-2 text-xs text-muted-foreground hover:underline"
                         onClick={handleHideReplies}
                       >
                         Hide replies

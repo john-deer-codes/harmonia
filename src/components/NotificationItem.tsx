@@ -109,8 +109,8 @@ const typeColors = {
   share: "text-emerald-400",
   follow: "text-purple-400",
   repost: "text-emerald-400",
-  view: "text-neutral-400",
-  click: "text-neutral-400",
+  view: "text-muted-foreground",
+  click: "text-muted-foreground",
   campaign_approved: "text-emerald-400",
   campaign_rejected: "text-red-400",
   campaign_completed: "text-[#1D9BF0]",
@@ -168,7 +168,7 @@ export const NotificationItem = ({
   const typeColor =
     notification.type in typeColors
       ? typeColors[notification.type as keyof typeof typeColors]
-      : "text-neutral-400";
+      : "text-muted-foreground";
 
   // Actor information
   const actorName = notification.actor?.name || notification.actorName;
@@ -240,16 +240,16 @@ export const NotificationItem = ({
               <img
                 src={actorProfileImage}
                 alt={actorName || "User"}
-                className="w-11 h-11 rounded-full ring-2 ring-neutral-700 hover:ring-[#1D9BF0]/50 transition-all duration-200"
+                className="w-11 h-11 rounded-full ring-2 ring-border hover:ring-[#1D9BF0]/50 transition-all duration-200"
               />
             ) : (
-              <div className="w-11 h-11 rounded-full bg-gradient-to-br from-neutral-700 to-neutral-800 flex items-center justify-center ring-2 ring-neutral-700 hover:ring-[#1D9BF0]/50 transition-all duration-200">
-                <User className="h-5 w-5 text-neutral-400" />
+              <div className="w-11 h-11 rounded-full bg-gradient-to-br from-muted to-muted flex items-center justify-center ring-2 ring-border hover:ring-[#1D9BF0]/50 transition-all duration-200">
+                <User className="h-5 w-5 text-muted-foreground" />
               </div>
             )}
 
             {/* Type badge (dynamic by notification type) */}
-            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center shadow-lg border-2 border-black bg-neutral-900">
+            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center shadow-lg border-2 border-background bg-card">
               <TypeIcon className={cn("h-4 w-4", typeColor)} />
             </div>
           </div>
@@ -260,12 +260,12 @@ export const NotificationItem = ({
             {(actorName || actorUsername) && (
               <div className="flex items-center gap-2 text-xs mb-1">
                 {actorName && (
-                  <span className="font-extrabold text-neutral-200 text-base">
+                  <span className="font-extrabold text-foreground text-base">
                     {actorName}
                   </span>
                 )}
                 {actorUsername && (
-                  <span className="text-neutral-400 text-sm">
+                  <span className="text-muted-foreground text-sm">
                     @{actorUsername}
                   </span>
                 )}
@@ -273,7 +273,7 @@ export const NotificationItem = ({
             )}
             <div className="flex items-center gap-2 mb-2">
               {/* Title with enhanced styling */}
-              <h3 className="font-semibold text-white text-sm truncate">
+              <h3 className="font-semibold text-foreground text-sm truncate">
                 {notification.title}
               </h3>
 
@@ -300,7 +300,7 @@ export const NotificationItem = ({
               <div className="mb-3">
                 <div className="rounded-lg bg-card p-4 border border-border">
                   <div
-                    className="text-sm text-neutral-300 notification-content-html leading-relaxed"
+                    className="text-sm text-muted-foreground notification-content-html leading-relaxed"
                     dangerouslySetInnerHTML={{
                       __html: processedContent,
                     }}
@@ -310,7 +310,7 @@ export const NotificationItem = ({
             ) : (
               <div className="mb-3">
                 <div className="rounded-lg bg-card p-4 border border-border">
-                  <p className="text-sm text-neutral-300 notification-content-html leading-relaxed">
+                  <p className="text-sm text-muted-foreground notification-content-html leading-relaxed">
                     {notification.content}
                   </p>
                 </div>
@@ -326,7 +326,7 @@ export const NotificationItem = ({
                     className="flex items-center gap-1.5 text-xs bg-background/40 border border-border px-2.5 py-1 rounded-full backdrop-blur-sm"
                   >
                     <context.icon className={cn("h-3 w-3", context.color)} />
-                    <span className="text-neutral-400 font-medium">
+                    <span className="text-muted-foreground font-medium">
                       {context.label}
                     </span>
                   </div>
@@ -362,7 +362,7 @@ export const NotificationItem = ({
                   </div>
                 )}
                 {notification.engagementStats.views > 0 && (
-                  <div className="flex items-center gap-1.5 text-neutral-400">
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
                     <Eye className="h-3 w-3" />
                     <span className="font-medium">
                       {notification.engagementStats.views}
@@ -395,7 +395,7 @@ export const NotificationItem = ({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-8 w-8 p-0 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded-full transition-all duration-200 hover:scale-105"
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-accent rounded-full transition-all duration-200 hover:scale-105"
                 >
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
@@ -406,7 +406,7 @@ export const NotificationItem = ({
               >
                 <DropdownMenuItem
                   onClick={handleToggleRead}
-                  className="text-neutral-300 hover:bg-neutral-900 rounded-lg mx-1 transition-colors"
+                  className="text-muted-foreground hover:bg-accent rounded-lg mx-1 transition-colors"
                 >
                   {notification.isRead ? (
                     <>
@@ -423,7 +423,7 @@ export const NotificationItem = ({
 
                 <DropdownMenuItem
                   onClick={handleTogglePin}
-                  className="text-neutral-300 hover:bg-neutral-900 rounded-lg mx-1 transition-colors"
+                  className="text-muted-foreground hover:bg-accent rounded-lg mx-1 transition-colors"
                 >
                   <Pin
                     className={cn(
@@ -436,7 +436,7 @@ export const NotificationItem = ({
 
                 <DropdownMenuItem
                   onClick={handleToggleImportant}
-                  className="text-neutral-300 hover:bg-neutral-900 rounded-lg mx-1 transition-colors"
+                  className="text-muted-foreground hover:bg-accent rounded-lg mx-1 transition-colors"
                 >
                   <Star
                     className={cn(
@@ -449,7 +449,7 @@ export const NotificationItem = ({
                     : "Mark as important"}
                 </DropdownMenuItem>
 
-                <DropdownMenuSeparator className="bg-neutral-800 mx-1" />
+                <DropdownMenuSeparator className="bg-muted mx-1" />
 
                 <DropdownMenuItem
                   onClick={handleDelete}

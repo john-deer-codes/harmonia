@@ -95,14 +95,14 @@ interface TeamMembership {
 }
 
 const statusColors = {
-  draft: "bg-zinc-300 dark:bg-neutral-700 text-zinc-700 dark:text-neutral-300",
+  draft: "bg-zinc-300 dark:bg-neutral-700 text-zinc-700 dark:text-muted-foreground",
   pending_approval: "bg-yellow-600 text-yellow-100",
   approved: "bg-green-600 text-green-100",
   rejected: "bg-red-600 text-red-100",
   scheduled: "bg-blue-600 text-blue-100",
   published: "bg-emerald-600 text-emerald-100",
   published_failed: "bg-red-700 text-red-100",
-  deleted: "bg-zinc-300 dark:bg-neutral-700 text-zinc-700 dark:text-neutral-300",
+  deleted: "bg-zinc-300 dark:bg-neutral-700 text-zinc-700 dark:text-muted-foreground",
 };
 
 const platformLabels = {
@@ -609,16 +609,16 @@ const ContentManagementPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-white dark:bg-black text-zinc-900 dark:text-white">
+    <div className="min-h-screen bg-white dark:bg-background text-zinc-900 dark:text-foreground">
       {/* Header */}
-      <div className="border-b border-zinc-200 dark:border-neutral-800 bg-white/80 dark:bg-black/80 backdrop-blur-sm sticky top-0 z-10">
+      <div className="border-b border-zinc-200 dark:border-border bg-white/80 dark:bg-black/80 backdrop-blur-sm sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">
+              <h1 className="text-2xl font-bold text-zinc-900 dark:text-foreground">
                 Content Management
               </h1>
-              <p className="text-zinc-600 dark:text-neutral-400 mt-1">
+              <p className="text-zinc-600 dark:text-muted-foreground mt-1">
                 Manage your content across all platforms and accounts
               </p>
             </div>
@@ -631,7 +631,7 @@ const ContentManagementPage = () => {
                 placeholder="Search content..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-80 pl-10 pr-4 py-2 bg-zinc-50 dark:bg-neutral-900 border border-zinc-300 dark:border-neutral-700 rounded-full text-zinc-900 dark:text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-80 pl-10 pr-4 py-2 bg-zinc-50 dark:bg-card border border-zinc-300 dark:border-border rounded-full text-zinc-900 dark:text-foreground placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
           </div>
@@ -640,7 +640,7 @@ const ContentManagementPage = () => {
 
       {/* Filters */}
       <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="bg-zinc-50 dark:bg-neutral-900 border border-zinc-200 dark:border-neutral-800 rounded-xl p-6 mb-6">
+        <div className="bg-zinc-50 dark:bg-card border border-zinc-200 dark:border-border rounded-xl p-6 mb-6">
           <div className="flex items-center gap-2 mb-4">
             <Filter className="h-5 w-5 text-blue-500 dark:text-blue-400" />
             <h2 className="text-lg font-semibold">Filters</h2>
@@ -649,7 +649,7 @@ const ContentManagementPage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
             {/* Platform Filter - Primary */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-neutral-300 mb-2">
+              <label className="block text-sm font-medium text-zinc-700 dark:text-muted-foreground mb-2">
                 Platform
               </label>
               <select
@@ -658,7 +658,7 @@ const ContentManagementPage = () => {
                   setProvider(e.target.value);
                   setPage(1);
                 }}
-                className="w-full px-3 py-2 bg-white dark:bg-black border border-zinc-300 dark:border-neutral-700 rounded-lg text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 bg-white dark:bg-background border border-zinc-300 dark:border-border rounded-lg text-zinc-900 dark:text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">All Platforms</option>
                 {/* Show connected platforms */}
@@ -689,7 +689,7 @@ const ContentManagementPage = () => {
 
             {/* Social Account Filter - Dependent on Platform */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-neutral-300 mb-2">
+              <label className="block text-sm font-medium text-zinc-700 dark:text-muted-foreground mb-2">
                 Social Account
               </label>
               <select
@@ -701,7 +701,7 @@ const ContentManagementPage = () => {
                 disabled={
                   provider ? platformSocialAccounts.length === 0 : false
                 }
-                className="w-full px-3 py-2 bg-white dark:bg-black border border-zinc-300 dark:border-neutral-700 rounded-lg text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full px-3 py-2 bg-white dark:bg-background border border-zinc-300 dark:border-border rounded-lg text-zinc-900 dark:text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <option value="">
                   {provider
@@ -724,11 +724,11 @@ const ContentManagementPage = () => {
 
             {/* Team Context Filter - Dependent on Selected Social Account */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-neutral-300 mb-2">
+              <label className="block text-sm font-medium text-zinc-700 dark:text-muted-foreground mb-2">
                 Team Context
               </label>
               {!socialAccountId ? (
-                <div className="w-full px-3 py-2 bg-zinc-800 dark:bg-neutral-800 border border-zinc-300 dark:border-neutral-700 rounded-lg text-zinc-500 dark:text-neutral-500 text-center">
+                <div className="w-full px-3 py-2 bg-zinc-800 dark:bg-muted border border-zinc-300 dark:border-border rounded-lg text-zinc-500 dark:text-neutral-500 text-center">
                   Select an account
                 </div>
               ) : (
@@ -739,7 +739,7 @@ const ContentManagementPage = () => {
                     setPage(1);
                     if (e.target.value === "") setHasExplicitlyCleared(true);
                   }}
-                  className="w-full px-3 py-2 bg-white dark:bg-black border border-zinc-300 dark:border-neutral-700 rounded-lg text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-white dark:bg-background border border-zinc-300 dark:border-border rounded-lg text-zinc-900 dark:text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="">All Teams</option>
                   {selectedAccountTeams.map((team) => (
@@ -758,13 +758,13 @@ const ContentManagementPage = () => {
 
             {/* Scope Filter */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-neutral-300 mb-2">
+              <label className="block text-sm font-medium text-zinc-700 dark:text-muted-foreground mb-2">
                 Content Scope
               </label>
               <select
                 value={scope}
                 onChange={(e) => setScope(e.target.value)}
-                className="w-full px-3 py-2 bg-white dark:bg-black border border-zinc-300 dark:border-neutral-700 rounded-lg text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 bg-white dark:bg-background border border-zinc-300 dark:border-border rounded-lg text-zinc-900 dark:text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="all">All Content</option>
                 <option value="personal">Personal</option>
@@ -778,13 +778,13 @@ const ContentManagementPage = () => {
 
             {/* Status Filter */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-neutral-300 mb-2">
+              <label className="block text-sm font-medium text-zinc-700 dark:text-muted-foreground mb-2">
                 Status
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full px-3 py-2 bg-white dark:bg-black border border-zinc-300 dark:border-neutral-700 rounded-lg text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 bg-white dark:bg-background border border-zinc-300 dark:border-border rounded-lg text-zinc-900 dark:text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">All Statuses</option>
                 <option value="draft">Draft</option>
@@ -809,15 +809,15 @@ const ContentManagementPage = () => {
             scope === "campaign-content" ||
             scope === "auction-content" ||
             status) && (
-            <div className="mt-4 pt-4 border-t border-zinc-200 dark:border-neutral-800">
-              <div className="flex items-center gap-2 text-sm text-zinc-600 dark:text-neutral-400">
+            <div className="mt-4 pt-4 border-t border-zinc-200 dark:border-border">
+              <div className="flex items-center gap-2 text-sm text-zinc-600 dark:text-muted-foreground">
                 <span>Active filters:</span>
                 {provider && (
                   <span className="relative group px-2 py-1 bg-purple-600/20 text-purple-300 rounded flex items-center gap-1">
                     {platformLabels[provider as keyof typeof platformLabels] ||
                       provider}
                     <button
-                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-purple-300 dark:hover:text-white focus:outline-none"
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-purple-300 dark:hover:text-foreground focus:outline-none"
                       onClick={() => {
                         setProvider("");
                         setHasExplicitlyCleared(true);
@@ -834,7 +834,7 @@ const ContentManagementPage = () => {
                   <span className="relative group px-2 py-1 bg-blue-600/20 text-blue-300 rounded flex items-center gap-1">
                     {getSocialAccountDisplayName(selectedSocialAccount)}
                     <button
-                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-blue-300 dark:hover:text-white focus:outline-none"
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-blue-300 dark:hover:text-foreground focus:outline-none"
                       onClick={() => {
                         setSocialAccountId("");
                         setHasExplicitlyCleared(true);
@@ -851,7 +851,7 @@ const ContentManagementPage = () => {
                   <span className="relative group px-2 py-1 bg-orange-600/20 text-orange-300 rounded flex items-center gap-1">
                     {currentTeam?.name}
                     <button
-                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-orange-300 dark:hover:text-white focus:outline-none"
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-orange-300 dark:hover:text-foreground focus:outline-none"
                       onClick={() => {
                         setTeamId("");
                         setHasExplicitlyCleared(true);
@@ -868,7 +868,7 @@ const ContentManagementPage = () => {
                   <span className="relative group px-2 py-1 bg-cyan-600/20 text-cyan-300 rounded flex items-center gap-1">
                     Personal
                     <button
-                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-300 dark:hover:text-white focus:outline-none"
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-300 dark:hover:text-foreground focus:outline-none"
                       onClick={() => {
                         setScope("all");
                         setHasExplicitlyCleared(true);
@@ -885,7 +885,7 @@ const ContentManagementPage = () => {
                   <span className="relative group px-2 py-1 bg-cyan-600/20 text-cyan-300 rounded flex items-center gap-1">
                     Others
                     <button
-                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-300 dark:hover:text-white focus:outline-none"
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-300 dark:hover:text-foreground focus:outline-none"
                       onClick={() => {
                         setScope("all");
                         setHasExplicitlyCleared(true);
@@ -902,7 +902,7 @@ const ContentManagementPage = () => {
                   <span className="relative group px-2 py-1 bg-indigo-600/20 text-indigo-300 rounded flex items-center gap-1">
                     Team Campaigns
                     <button
-                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-indigo-300 dark:hover:text-white focus:outline-none"
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-indigo-300 dark:hover:text-foreground focus:outline-none"
                       onClick={() => {
                         setScope("all");
                         setHasExplicitlyCleared(true);
@@ -919,7 +919,7 @@ const ContentManagementPage = () => {
                   <span className="relative group px-2 py-1 bg-yellow-600/20 text-yellow-300 rounded flex items-center gap-1">
                     Team Auctions
                     <button
-                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-yellow-300 dark:hover:text-white focus:outline-none"
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-yellow-300 dark:hover:text-foreground focus:outline-none"
                       onClick={() => {
                         setScope("all");
                         setHasExplicitlyCleared(true);
@@ -936,7 +936,7 @@ const ContentManagementPage = () => {
                   <span className="relative group px-2 py-1 bg-purple-600/20 text-purple-300 rounded flex items-center gap-1">
                     Campaign Submissions
                     <button
-                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-purple-300 dark:hover:text-white focus:outline-none"
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-purple-300 dark:hover:text-foreground focus:outline-none"
                       onClick={() => {
                         setScope("all");
                         setHasExplicitlyCleared(true);
@@ -953,7 +953,7 @@ const ContentManagementPage = () => {
                   <span className="relative group px-2 py-1 bg-amber-600/20 text-amber-300 rounded flex items-center gap-1">
                     Auction Submissions
                     <button
-                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-amber-300 dark:hover:text-white focus:outline-none"
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-amber-300 dark:hover:text-foreground focus:outline-none"
                       onClick={() => {
                         setScope("all");
                         setHasExplicitlyCleared(true);
@@ -970,7 +970,7 @@ const ContentManagementPage = () => {
                   <span className="relative group px-2 py-1 bg-green-600/20 text-green-300 rounded flex items-center gap-1">
                     {status}
                     <button
-                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-green-300 dark:hover:text-white focus:outline-none"
+                      className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-green-300 dark:hover:text-foreground focus:outline-none"
                       onClick={() => {
                         setStatus("");
                         setHasExplicitlyCleared(true);
@@ -993,7 +993,7 @@ const ContentManagementPage = () => {
                     setPage(1);
                     setHasExplicitlyCleared(true);
                   }}
-                  className="text-xs text-zinc-500 dark:text-neutral-500 hover:text-zinc-900 dark:hover:text-white underline"
+                  className="text-xs text-zinc-500 dark:text-neutral-500 hover:text-zinc-900 dark:hover:text-foreground underline"
                 >
                   Clear all
                 </button>
@@ -1006,22 +1006,22 @@ const ContentManagementPage = () => {
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-blue-500 dark:text-blue-400" />
-            <span className="ml-2 text-zinc-600 dark:text-neutral-400">Loading content...</span>
+            <span className="ml-2 text-zinc-600 dark:text-muted-foreground">Loading content...</span>
           </div>
         ) : error ? (
           <div className="bg-red-100 dark:bg-red-900/20 border border-red-300 dark:border-red-700 rounded-xl p-6 text-center">
             <p className="text-red-700 dark:text-red-400">{error}</p>
             <button
               onClick={fetchContent}
-              className="mt-4 px-4 py-2 bg-blue-500 hover:bg-blue-600 rounded-lg text-zinc-900 dark:text-white font-medium transition-colors"
+              className="mt-4 px-4 py-2 bg-blue-500 hover:bg-blue-600 rounded-lg text-zinc-900 dark:text-foreground font-medium transition-colors"
             >
               Retry
             </button>
           </div>
         ) : !content?.data.length ? (
-          <div className="bg-zinc-50 dark:bg-neutral-900 border border-zinc-200 dark:border-neutral-800 rounded-xl p-12 text-center">
+          <div className="bg-zinc-50 dark:bg-card border border-zinc-200 dark:border-border rounded-xl p-12 text-center">
             <FileText className="h-12 w-12 text-zinc-400 dark:text-neutral-600 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-zinc-700 dark:text-neutral-300 mb-2">
+            <h3 className="text-lg font-semibold text-zinc-700 dark:text-muted-foreground mb-2">
               No content found
             </h3>
             <p className="text-zinc-500 dark:text-neutral-500">
@@ -1053,7 +1053,7 @@ const ContentManagementPage = () => {
               return (
                 <div
                   key={item.thread.id}
-                  className="bg-zinc-50 dark:bg-neutral-900 border border-zinc-200 dark:border-neutral-800 rounded-2xl p-8 hover:border-zinc-300 dark:border-neutral-700 transition-colors flex flex-col justify-between min-h-[320px] shadow-lg"
+                  className="bg-zinc-50 dark:bg-card border border-zinc-200 dark:border-border rounded-2xl p-8 hover:border-zinc-300 dark:border-border transition-colors flex flex-col justify-between min-h-[320px] shadow-lg"
                 >
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center gap-2">
@@ -1077,7 +1077,7 @@ const ContentManagementPage = () => {
                         );
                         if (twitterPosts.length > 0) {
                           return (
-                            <span className="text-base font-semibold text-zinc-200 dark:text-neutral-200">
+                            <span className="text-base font-semibold text-zinc-200 dark:text-foreground">
                               {twitterPosts.length > 1 ? "🧵" : "💭"}
                             </span>
                           );
@@ -1095,7 +1095,7 @@ const ContentManagementPage = () => {
                       {item.thread.slotId && (
                         <span
                           className={cn(
-                            "px-2 py-1 rounded-full text-xs font-medium bg-zinc-300 dark:bg-neutral-700 text-zinc-700 dark:text-neutral-300 flex items-center gap-1"
+                            "px-2 py-1 rounded-full text-xs font-medium bg-zinc-300 dark:bg-neutral-700 text-zinc-700 dark:text-muted-foreground flex items-center gap-1"
                           )}
                         >
                           <span title="Slot">
@@ -1106,7 +1106,7 @@ const ContentManagementPage = () => {
                       {item.thread.campaignId && (
                         <span
                           className={cn(
-                            "px-2 py-1 rounded-full text-xs font-medium bg-zinc-300 dark:bg-neutral-700 text-zinc-700 dark:text-neutral-300 flex items-center gap-1"
+                            "px-2 py-1 rounded-full text-xs font-medium bg-zinc-300 dark:bg-neutral-700 text-zinc-700 dark:text-muted-foreground flex items-center gap-1"
                           )}
                         >
                           <span title="Campaign">
@@ -1119,7 +1119,7 @@ const ContentManagementPage = () => {
                     <div className="flex items-center gap-2 ml-4 relative">
                       {/* Only context menu here, no Eye icon */}
                       <button
-                        className="p-2 text-zinc-600 dark:text-neutral-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-neutral-800 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed relative group"
+                        className="p-2 text-zinc-600 dark:text-muted-foreground hover:text-zinc-900 dark:hover:text-foreground hover:bg-zinc-100 dark:hover:bg-accent rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed relative group"
                         onClick={(e) => {
                           if (!socialAccountId) return;
                           setContextMenu({ anchorEl: e.currentTarget, item });
@@ -1134,7 +1134,7 @@ const ContentManagementPage = () => {
                       >
                         <MoreHorizontal className="h-4 w-4" />
                         {!socialAccountId && (
-                          <span className="absolute left-1/2 -translate-x-1/2 top-10 z-50 bg-zinc-800 dark:bg-neutral-800 text-xs text-zinc-200 dark:text-neutral-200 px-2 py-1 rounded shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap">
+                          <span className="absolute left-1/2 -translate-x-1/2 top-10 z-50 bg-zinc-800 dark:bg-muted text-xs text-zinc-200 dark:text-foreground px-2 py-1 rounded shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap">
                             Select a social account to manage content actions
                           </span>
                         )}
@@ -1144,12 +1144,12 @@ const ContentManagementPage = () => {
                         contextMenu.item?.thread.id === item.thread.id && (
                           <div
                             ref={menuRef}
-                            className="absolute right-0 top-10 z-50 w-44 bg-zinc-50 dark:bg-neutral-900 border border-zinc-300 dark:border-neutral-700 rounded-lg shadow-lg max-h-64 overflow-y-auto"
+                            className="absolute right-0 top-10 z-50 w-44 bg-zinc-50 dark:bg-card border border-zinc-300 dark:border-border rounded-lg shadow-lg max-h-64 overflow-y-auto"
                             style={{ minWidth: 160 }}
                           >
                             <button
                               className={
-                                `w-full text-left px-4 py-2 text-sm text-zinc-200 dark:text-neutral-200 hover:bg-zinc-100 dark:hover:bg-neutral-800 ` +
+                                `w-full text-left px-4 py-2 text-sm text-zinc-200 dark:text-foreground hover:bg-zinc-100 dark:hover:bg-accent ` +
                                 (!canViewContent(item.thread)
                                   ? "opacity-50 cursor-not-allowed"
                                   : "")
@@ -1182,13 +1182,13 @@ const ContentManagementPage = () => {
                               ].includes(item.thread.status) && (
                                 <>
                                   <button
-                                    className="w-full text-left px-4 py-2 text-sm text-green-600 dark:text-green-400 hover:bg-zinc-100 dark:hover:bg-neutral-800"
+                                    className="w-full text-left px-4 py-2 text-sm text-green-600 dark:text-green-400 hover:bg-zinc-100 dark:hover:bg-accent"
                                     onClick={() => handlePublish(item)}
                                   >
                                     Publish
                                   </button>
                                   <button
-                                    className="w-full text-left px-4 py-2 text-sm text-blue-500 dark:text-blue-400 hover:bg-zinc-100 dark:hover:bg-neutral-800"
+                                    className="w-full text-left px-4 py-2 text-sm text-blue-500 dark:text-blue-400 hover:bg-zinc-100 dark:hover:bg-accent"
                                     onClick={() => handleSchedule(item)}
                                   >
                                     Schedule
@@ -1198,7 +1198,7 @@ const ContentManagementPage = () => {
                             {/* Approve/Reject: Only enabled for pending_approval */}
                             <button
                               className={
-                                `w-full text-left px-4 py-2 text-sm text-emerald-600 dark:text-emerald-400 hover:bg-zinc-100 dark:hover:bg-neutral-800 ` +
+                                `w-full text-left px-4 py-2 text-sm text-emerald-600 dark:text-emerald-400 hover:bg-zinc-100 dark:hover:bg-accent ` +
                                 (item.thread.status !== "pending_approval"
                                   ? "opacity-50 cursor-not-allowed"
                                   : "")
@@ -1221,7 +1221,7 @@ const ContentManagementPage = () => {
                             </button>
                             <button
                               className={
-                                `w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-zinc-100 dark:hover:bg-neutral-800 ` +
+                                `w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-zinc-100 dark:hover:bg-accent ` +
                                 (item.thread.status !== "pending_approval"
                                   ? "opacity-50 cursor-not-allowed"
                                   : "")
@@ -1245,7 +1245,7 @@ const ContentManagementPage = () => {
                             {/* Edit: Only enabled for draft and if canEditContent */}
                             <button
                               className={
-                                `w-full text-left px-4 py-2 text-sm text-yellow-600 dark:text-yellow-400 hover:bg-zinc-100 dark:hover:bg-neutral-800 ` +
+                                `w-full text-left px-4 py-2 text-sm text-yellow-600 dark:text-yellow-400 hover:bg-zinc-100 dark:hover:bg-accent ` +
                                 (!canEditContent(item.thread)
                                   ? "opacity-50 cursor-not-allowed"
                                   : "")
@@ -1275,7 +1275,7 @@ const ContentManagementPage = () => {
                             </button>
                             {/* Delete: Always disabled */}
                             <button
-                              className={`w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-zinc-100 dark:hover:bg-neutral-800 opacity-50 cursor-not-allowed`}
+                              className={`w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-zinc-100 dark:hover:bg-accent opacity-50 cursor-not-allowed`}
                               onClick={undefined}
                               disabled={true}
                               title="Delete is disabled for all statuses"
@@ -1283,7 +1283,7 @@ const ContentManagementPage = () => {
                               Delete
                             </button>
                             <button
-                              className="w-full text-left px-4 py-2 text-sm text-zinc-600 dark:text-neutral-400 hover:bg-zinc-100 dark:hover:bg-neutral-800"
+                              className="w-full text-left px-4 py-2 text-sm text-zinc-600 dark:text-muted-foreground hover:bg-zinc-100 dark:hover:bg-accent"
                               onClick={() =>
                                 setContextMenu({ anchorEl: null, item: null })
                               }
@@ -1307,7 +1307,7 @@ const ContentManagementPage = () => {
                   )}
                   {/* Content container with compact team owner info and smaller content */}
                   <div
-                    className="mb-4 p-3 bg-zinc-100/80 dark:bg-neutral-950/80 border border-zinc-200 dark:border-neutral-800 rounded-lg text-sm text-zinc-200 dark:text-neutral-200 font-normal leading-snug w-full box-border"
+                    className="mb-4 p-3 bg-zinc-100/80 dark:bg-background/80 border border-zinc-200 dark:border-border rounded-lg text-sm text-zinc-200 dark:text-foreground font-normal leading-snug w-full box-border"
                     style={{
                       wordBreak: "break-word",
                       paddingTop: "0.75em",
@@ -1320,11 +1320,11 @@ const ContentManagementPage = () => {
                         <img
                           src={ownerProfileImageUrl}
                           alt={ownerDisplayName}
-                          className="w-8 h-8 rounded-full border border-zinc-300 dark:border-neutral-700 object-cover"
+                          className="w-8 h-8 rounded-full border border-zinc-300 dark:border-border object-cover"
                         />
                       ) : (
                         <div className="w-8 h-8 rounded-full bg-zinc-300 dark:bg-neutral-700 flex items-center justify-center">
-                          <span className="text-base text-zinc-700 dark:text-neutral-300">
+                          <span className="text-base text-zinc-700 dark:text-muted-foreground">
                             {ownerDisplayName.charAt(0)}
                           </span>
                         </div>
@@ -1333,13 +1333,13 @@ const ContentManagementPage = () => {
                         <span className="text-sm font-medium text-zinc-900 dark:text-neutral-100 leading-tight">
                           {ownerDisplayName}
                         </span>
-                        <span className="text-xs text-zinc-600 dark:text-neutral-400 leading-tight">
+                        <span className="text-xs text-zinc-600 dark:text-muted-foreground leading-tight">
                           {ownerHandle}
                         </span>
                       </div>
                     </div>
                     {/* Content text, now smaller */}
-                    <div className="whitespace-pre-line text-sm text-zinc-200 dark:text-neutral-200">
+                    <div className="whitespace-pre-line text-sm text-zinc-200 dark:text-foreground">
                       {posts &&
                       posts.length > 0 &&
                       typeof posts[0]?.content === "string"
@@ -1351,7 +1351,7 @@ const ContentManagementPage = () => {
                     <div className="flex items-start gap-4">
                       {/* +x more posts indicator on the left */}
                       {posts.length > 1 ? (
-                        <p className="text-zinc-600 dark:text-neutral-400 text-sm flex items-center">
+                        <p className="text-zinc-600 dark:text-muted-foreground text-sm flex items-center">
                           +{posts.length - 1} more post
                           {posts.length > 2 ? "s" : ""}
                         </p>
@@ -1382,13 +1382,13 @@ const ContentManagementPage = () => {
                           />
                         ) : (
                           <div className="w-6 h-6 rounded-full bg-zinc-300 dark:bg-neutral-700 flex items-center justify-center">
-                            <span className="text-xs text-zinc-700 dark:text-neutral-300">
+                            <span className="text-xs text-zinc-700 dark:text-muted-foreground">
                               {item.author.displayName.charAt(0)}
                             </span>
                           </div>
                         )}
                         <div className="flex flex-col justify-center">
-                          <span className="text-xs font-normal text-zinc-700 dark:text-neutral-300 leading-tight">
+                          <span className="text-xs font-normal text-zinc-700 dark:text-muted-foreground leading-tight">
                             {item.author.displayName}
                           </span>
                           <span className="text-xs text-zinc-500 dark:text-neutral-500 leading-tight">
@@ -1406,9 +1406,9 @@ const ContentManagementPage = () => {
 
         {/* Pagination */}
         {content && content.pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between mt-8 px-4 py-3 bg-zinc-50 dark:bg-neutral-900 border border-zinc-200 dark:border-neutral-800 rounded-xl">
+          <div className="flex items-center justify-between mt-8 px-4 py-3 bg-zinc-50 dark:bg-card border border-zinc-200 dark:border-border rounded-xl">
             <div className="flex items-center gap-4">
-              <span className="text-sm text-zinc-600 dark:text-neutral-400">
+              <span className="text-sm text-zinc-600 dark:text-muted-foreground">
                 Showing{" "}
                 {(content.pagination.page - 1) * content.pagination.limit + 1}{" "}
                 to{" "}
@@ -1425,7 +1425,7 @@ const ContentManagementPage = () => {
                   setLimit(parseInt(e.target.value));
                   setPage(1);
                 }}
-                className="px-3 py-1 bg-white dark:bg-black border border-zinc-300 dark:border-neutral-700 rounded text-zinc-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-3 py-1 bg-white dark:bg-background border border-zinc-300 dark:border-border rounded text-zinc-900 dark:text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value={10}>10 per page</option>
                 <option value={25}>25 per page</option>
@@ -1438,19 +1438,19 @@ const ContentManagementPage = () => {
               <button
                 onClick={() => setPage(page - 1)}
                 disabled={!content.pagination.hasPrev}
-                className="p-2 text-zinc-600 dark:text-neutral-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-neutral-800 rounded-lg transition-colors disabled:opacity-50 disabled:hover:text-zinc-500 dark:disabled:hover:text-neutral-400 disabled:hover:bg-transparent"
+                className="p-2 text-zinc-600 dark:text-muted-foreground hover:text-zinc-900 dark:hover:text-foreground hover:bg-zinc-100 dark:hover:bg-accent rounded-lg transition-colors disabled:opacity-50 disabled:hover:text-zinc-500 dark:disabled:hover:text-muted-foreground disabled:hover:bg-transparent"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
 
-              <span className="px-3 py-1 bg-white dark:bg-black border border-zinc-300 dark:border-neutral-700 rounded text-sm">
+              <span className="px-3 py-1 bg-white dark:bg-background border border-zinc-300 dark:border-border rounded text-sm">
                 {content.pagination.page} / {content.pagination.totalPages}
               </span>
 
               <button
                 onClick={() => setPage(page + 1)}
                 disabled={!content.pagination.hasNext}
-                className="p-2 text-zinc-600 dark:text-neutral-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-neutral-800 rounded-lg transition-colors disabled:opacity-50 disabled:hover:text-zinc-500 dark:disabled:hover:text-neutral-400 disabled:hover:bg-transparent"
+                className="p-2 text-zinc-600 dark:text-muted-foreground hover:text-zinc-900 dark:hover:text-foreground hover:bg-zinc-100 dark:hover:bg-accent rounded-lg transition-colors disabled:opacity-50 disabled:hover:text-zinc-500 dark:disabled:hover:text-muted-foreground disabled:hover:bg-transparent"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>

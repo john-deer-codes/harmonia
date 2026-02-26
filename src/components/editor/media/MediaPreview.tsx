@@ -440,7 +440,7 @@ export default function MediaPreview({
                       <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
                         <div className="flex flex-col items-center">
                           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mb-2"></div>
-                          <span className="text-white text-xs">
+                          <span className="text-foreground text-xs">
                             Generating thumbnail...
                           </span>
                         </div>
@@ -450,7 +450,7 @@ export default function MediaPreview({
                       <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
                         <div className="bg-black/70 rounded-full p-3">
                           <svg
-                            className="w-8 h-8 text-white animate-pulse"
+                            className="w-8 h-8 text-foreground animate-pulse"
                             fill="currentColor"
                             viewBox="0 0 24 24"
                           >
@@ -461,7 +461,7 @@ export default function MediaPreview({
                     )}
 
                     {/* Video duration overlay */}
-                    <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
+                    <div className="absolute bottom-2 right-2 bg-black/70 text-foreground text-xs px-2 py-1 rounded">
                       Video
                     </div>
 
@@ -469,7 +469,7 @@ export default function MediaPreview({
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                       <div className="bg-black/70 rounded-full p-4">
                         <svg
-                          className="w-10 h-10 text-white"
+                          className="w-10 h-10 text-foreground"
                           fill="currentColor"
                           viewBox="0 0 24 24"
                         >
@@ -490,7 +490,7 @@ export default function MediaPreview({
                 {isUploading && (
                   <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
                     <svg
-                      className="animate-spin h-8 w-8 text-white"
+                      className="animate-spin h-8 w-8 text-foreground"
                       xmlns="http://www.w3.org/2000/svg"
                       fill="none"
                       viewBox="0 0 24 24"
@@ -542,12 +542,12 @@ export default function MediaPreview({
                 {/* Indicator badges for descriptions and tags */}
                 <div className="absolute bottom-2 left-2 flex gap-1">
                   {hasDescription && (
-                    <div className="bg-black/70 text-white text-xs px-2 py-1 rounded-full">
+                    <div className="bg-black/70 text-foreground text-xs px-2 py-1 rounded-full">
                       ALT
                     </div>
                   )}
                   {taggedCount > 0 && (
-                    <div className="bg-black/70 text-white text-xs px-2 py-1 rounded-full">
+                    <div className="bg-black/70 text-foreground text-xs px-2 py-1 rounded-full">
                       {taggedCount} {taggedCount === 1 ? "person" : "people"}
                     </div>
                   )}
@@ -563,7 +563,7 @@ export default function MediaPreview({
                           openTagModal(mediaId, index);
                         }
                       }}
-                      className="p-2 bg-black/70 rounded-full hover:bg-black text-white"
+                      className="p-2 bg-black/70 rounded-full hover:bg-background text-foreground"
                       title="Tag people"
                     >
                       <UserRound size={16} />
@@ -573,7 +573,7 @@ export default function MediaPreview({
                         e.stopPropagation();
                         openDescriptionModal(index);
                       }}
-                      className="p-2 bg-black/70 rounded-full hover:bg-black text-white"
+                      className="p-2 bg-black/70 rounded-full hover:bg-background text-foreground"
                       title="Add description"
                     >
                       <AlignLeft size={16} />
@@ -612,7 +612,7 @@ export default function MediaPreview({
               onClick={(e) => e.stopPropagation()}
             >
               {isLoadingVideo ? (
-                <div className="flex items-center justify-center h-64 text-white">
+                <div className="flex items-center justify-center h-64 text-foreground">
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white"></div>
                   <span className="ml-3">Loading video...</span>
                 </div>
@@ -647,7 +647,7 @@ export default function MediaPreview({
 
               {/* Navigation UI */}
               <div className="absolute top-4 right-4 flex items-center gap-2">
-                <span className="text-white bg-black/50 px-3 py-1 rounded-full text-sm">
+                <span className="text-foreground bg-black/50 px-3 py-1 rounded-full text-sm">
                   {currentFullscreenIndex + 1} / {mediaUrls.length}
                 </span>
                 <button
@@ -656,7 +656,7 @@ export default function MediaPreview({
                     handleCloseFullscreen();
                   }}
                   className="bg-background/50 hover:bg-background 
-                         rounded-full p-2 text-white transition-colors"
+                         rounded-full p-2 text-foreground transition-colors"
                 >
                   ✕
                 </button>
@@ -671,7 +671,7 @@ export default function MediaPreview({
                       handleNavigation("left");
                     }}
                     className="absolute left-4 top-1/2 -translate-y-1/2 bg-background/50 hover:bg-background 
-                           rounded-full p-2 sm:p-3 text-white transition-colors z-10"
+                           rounded-full p-2 sm:p-3 text-foreground transition-colors z-10"
                     aria-label="Previous image"
                   >
                     ←
@@ -682,7 +682,7 @@ export default function MediaPreview({
                       handleNavigation("right");
                     }}
                     className="absolute right-4 top-1/2 -translate-y-1/2 bg-background/50 hover:bg-background 
-                           rounded-full p-2 sm:p-3 text-white transition-colors z-10"
+                           rounded-full p-2 sm:p-3 text-foreground transition-colors z-10"
                     aria-label="Next image"
                   >
                     →

@@ -21,18 +21,18 @@ export function WritingPromptBase({ onCloseClick }: WritingPromptBaseProps) {
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
-          className="h-6 w-6 text-neutral-400 mr-2"
+          className="h-6 w-6 text-muted-foreground mr-2"
         >
           <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
         </svg>
-        <h2 className="text-xl text-neutral-400 font-semibold">
+        <h2 className="text-xl text-muted-foreground font-semibold">
           WRITING PROMPT
         </h2>
       </div>
 
       <div className="text-center mb-6">
         <h1 className="text-3xl font-bold mb-4">{selectedPrompt.title}</h1>
-        <p className="text-neutral-300 text-lg">{selectedPrompt.description}</p>
+        <p className="text-muted-foreground text-lg">{selectedPrompt.description}</p>
       </div>
 
       <div className="flex justify-center gap-2">

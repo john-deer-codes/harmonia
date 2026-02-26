@@ -67,7 +67,7 @@ export default function TemplateDetailPage() {
       <label
         key={index}
         className={cn(
-          "relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-neutral-700 bg-neutral-900 text-neutral-500 transition hover:border-blue-500 hover:bg-neutral-800",
+          "relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card text-neutral-500 transition hover:border-blue-500 hover:bg-accent",
           data && "border-blue-500"
         )}
       >
@@ -102,7 +102,7 @@ export default function TemplateDetailPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <div>
-        <h1 className="mb-8 text-2xl font-bold text-white sm:text-3xl">
+        <h1 className="mb-8 text-2xl font-bold text-foreground sm:text-3xl">
           2×2 Grid Video
         </h1>
 
@@ -110,7 +110,7 @@ export default function TemplateDetailPage() {
         <div className="mt-10 max-w-2xl py-10">
           <Textarea
             placeholder="Write your main caption here..."
-            className="border-neutral-700 bg-neutral-950 placeholder:text-neutral-500"
+            className="border-border bg-background placeholder:text-neutral-500"
           />
         </div>
       </div>
@@ -129,7 +129,7 @@ export default function TemplateDetailPage() {
                   newCaps[idx] = e.target.value;
                   setCaptions(newCaps);
                 }}
-                className="border-neutral-700 bg-neutral-950 placeholder:text-neutral-500"
+                className="border-border bg-background placeholder:text-neutral-500"
               />
             </div>
           ))}
@@ -138,7 +138,7 @@ export default function TemplateDetailPage() {
         {/* Right – music + about */}
         <div className="flex flex-col gap-6">
           {/* Upload / choose music */}
-          <Card className="border border-neutral-800 bg-neutral-900 p-6 text-center space-y-6">
+          <Card className="border border-border bg-card p-6 text-center space-y-6">
             <h2 className="text-lg font-semibold text-neutral-100 flex items-center justify-center gap-2">
               Music <Music4 className="h-5 w-5" />
             </h2>
@@ -154,7 +154,7 @@ export default function TemplateDetailPage() {
                 }
               }}
             >
-              <SelectTrigger className="border-neutral-700 bg-neutral-950">
+              <SelectTrigger className="border-border bg-background">
                 <SelectValue placeholder="Choose a free track" />
               </SelectTrigger>
               <SelectContent>
@@ -170,7 +170,7 @@ export default function TemplateDetailPage() {
               or
             </div>
 
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-700 bg-neutral-950 py-8 text-neutral-500 transition hover:border-blue-500 hover:bg-neutral-900">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background py-8 text-neutral-500 transition hover:border-blue-500 hover:bg-accent">
               <Upload className="h-6 w-6" />
               <span className="text-sm">
                 Click or drag to upload music
@@ -192,11 +192,11 @@ export default function TemplateDetailPage() {
           </Card>
 
           {/* About template */}
-          <Card className="border border-neutral-800 bg-neutral-900 p-6">
+          <Card className="border border-border bg-card p-6">
             <h3 className="mb-3 text-lg font-semibold text-neutral-100">
               About This Template
             </h3>
-            <p className="text-sm text-neutral-400">
+            <p className="text-sm text-muted-foreground">
               This 4-image grid format has been used to bring in 100,000+ new
               users to mobile apps. Optimal conversion comes from adding a CTA
               in captions or making the last picture your business/app. Use

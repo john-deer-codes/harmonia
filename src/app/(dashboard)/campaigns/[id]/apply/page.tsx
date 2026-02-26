@@ -328,10 +328,10 @@ export default function CampaignApplication({
   // Loading state
   if (isCampaignLoading) {
     return (
-      <div className="min-h-screen bg-black text-white flex items-center justify-center">
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
         <div className="flex flex-col items-center">
           <Loader2 className="h-12 w-12 text-blue-500 animate-spin mb-4" />
-          <h3 className="text-xl font-medium text-white">
+          <h3 className="text-xl font-medium text-foreground">
             Loading campaign details...
           </h3>
         </div>
@@ -342,11 +342,11 @@ export default function CampaignApplication({
   // Error state
   if (campaignError || !campaign) {
     return (
-      <div className="min-h-screen bg-black text-white">
+      <div className="min-h-screen bg-background text-foreground">
         <div className="container mx-auto py-8 max-w-5xl px-4">
           <Button
             variant="ghost"
-            className="mb-6 text-neutral-300 hover:text-white hover:bg-neutral-800"
+            className="mb-6 text-muted-foreground hover:text-foreground hover:bg-accent"
             onClick={() => router.back()}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -355,12 +355,12 @@ export default function CampaignApplication({
 
           <div className="flex flex-col items-center justify-center py-12">
             <AlertCircle className="h-16 w-16 text-red-500 mb-4" />
-            <h3 className="text-xl font-medium text-white mb-2">
+            <h3 className="text-xl font-medium text-foreground mb-2">
               {campaignError instanceof Error
                 ? campaignError.message
                 : "Failed to load campaign"}
             </h3>
-            <p className="text-neutral-400 mb-6">
+            <p className="text-muted-foreground mb-6">
               Unable to load campaign details. Please try again later.
             </p>
             <Button
@@ -378,11 +378,11 @@ export default function CampaignApplication({
   // Check if user is the campaign owner
   if (campaign.ownerId === userProfile?.id) {
     return (
-      <div className="min-h-screen bg-black text-white">
+      <div className="min-h-screen bg-background text-foreground">
         <div className="container mx-auto py-8 max-w-5xl px-4">
           <Button
             variant="ghost"
-            className="mb-6 text-neutral-300 hover:text-white hover:bg-neutral-800"
+            className="mb-6 text-muted-foreground hover:text-foreground hover:bg-accent"
             onClick={() => router.back()}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -391,10 +391,10 @@ export default function CampaignApplication({
 
           <div className="flex flex-col items-center justify-center py-12">
             <Info className="h-16 w-16 text-blue-500 mb-4" />
-            <h3 className="text-xl font-medium text-white mb-2">
+            <h3 className="text-xl font-medium text-foreground mb-2">
               You own this campaign
             </h3>
-            <p className="text-neutral-400 mb-6">
+            <p className="text-muted-foreground mb-6">
               Campaign owners cannot apply to their own campaigns.
             </p>
             <Button
@@ -412,11 +412,11 @@ export default function CampaignApplication({
   // Check if campaign is not accepting applications
   if (campaign.status !== "accepting_apps") {
     return (
-      <div className="min-h-screen bg-black text-white">
+      <div className="min-h-screen bg-background text-foreground">
         <div className="container mx-auto py-8 max-w-5xl px-4">
           <Button
             variant="ghost"
-            className="mb-6 text-neutral-300 hover:text-white hover:bg-neutral-800"
+            className="mb-6 text-muted-foreground hover:text-foreground hover:bg-accent"
             onClick={() => router.back()}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -425,13 +425,13 @@ export default function CampaignApplication({
 
           <div className="flex flex-col items-center justify-center py-12">
             <Clock className="h-16 w-16 text-amber-500 mb-4" />
-            <h3 className="text-xl font-medium text-white mb-2">
+            <h3 className="text-xl font-medium text-foreground mb-2">
               Campaign{" "}
               {campaign.status
                 .replace(/_/g, " ")
                 .replace(/\b\w/g, (l) => l.toUpperCase())}
             </h3>
-            <p className="text-neutral-400 mb-6">
+            <p className="text-muted-foreground mb-6">
               This campaign is not currently accepting applications.
               <br />
               {campaign.applicationStartDate && campaign.applicationEndDate && (
@@ -462,13 +462,13 @@ export default function CampaignApplication({
 
   if (isBeforeApplication) {
     return (
-      <div className="min-h-screen bg-black text-white flex items-center justify-center">
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
         <div className="flex flex-col items-center">
           <Clock className="h-16 w-16 text-blue-400 mb-4" />
-          <h3 className="text-xl font-medium text-white mb-2">
+          <h3 className="text-xl font-medium text-foreground mb-2">
             Applications Not Open Yet
           </h3>
-          <p className="text-neutral-400 mb-6">
+          <p className="text-muted-foreground mb-6">
             Applications for this campaign open on{" "}
             {new Date(appStart).toLocaleString()}.
           </p>
@@ -484,13 +484,13 @@ export default function CampaignApplication({
   }
   if (isAfterApplication) {
     return (
-      <div className="min-h-screen bg-black text-white flex items-center justify-center">
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
         <div className="flex flex-col items-center">
           <Clock className="h-16 w-16 text-amber-400 mb-4" />
-          <h3 className="text-xl font-medium text-white mb-2">
+          <h3 className="text-xl font-medium text-foreground mb-2">
             Application Period Ended
           </h3>
-          <p className="text-neutral-400 mb-6">
+          <p className="text-muted-foreground mb-6">
             Applications for this campaign closed on{" "}
             {new Date(appEnd).toLocaleString()}.
           </p>
@@ -510,11 +510,11 @@ export default function CampaignApplication({
   const requirementsMet = meetsCampaignRequirements();
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="container mx-auto py-8 max-w-5xl px-4">
         <Button
           variant="ghost"
-          className="mb-6 text-neutral-300 hover:text-white hover:bg-neutral-800"
+          className="mb-6 text-muted-foreground hover:text-foreground hover:bg-accent"
           onClick={() => router.back()}
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
@@ -524,11 +524,11 @@ export default function CampaignApplication({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Campaign summary sidebar */}
           <div>
-            <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md">
-              <CardHeader className="border-b border-neutral-800 bg-neutral-950 pb-4">
+            <Card className="bg-card border border-border rounded-xl overflow-hidden shadow-md">
+              <CardHeader className="border-b border-border bg-background pb-4">
                 <div className="flex items-center gap-3">
                   {campaign.brandLogo ? (
-                    <div className="h-12 w-12 rounded-full border border-neutral-800 overflow-hidden bg-neutral-900 flex items-center justify-center">
+                    <div className="h-12 w-12 rounded-full border border-border overflow-hidden bg-card flex items-center justify-center">
                       <img
                         src={campaign.brandLogo}
                         alt={campaign.brandName}
@@ -542,14 +542,14 @@ export default function CampaignApplication({
                   )}
                   <div>
                     <div className="flex items-center gap-1">
-                      <CardTitle className="text-white">
+                      <CardTitle className="text-foreground">
                         {campaign.brandName}
                       </CardTitle>
                       {campaign.brandVerified && (
                         <Sparkles className="h-4 w-4 text-blue-400" />
                       )}
                     </div>
-                    <CardDescription className="text-neutral-400">
+                    <CardDescription className="text-muted-foreground">
                       Verified Brand
                     </CardDescription>
                   </div>
@@ -557,28 +557,28 @@ export default function CampaignApplication({
               </CardHeader>
 
               <CardContent className="p-0">
-                <div className="p-4 bg-blue-500/10 border-b border-neutral-800">
-                  <h3 className="font-semibold text-lg text-white">
+                <div className="p-4 bg-blue-500/10 border-b border-border">
+                  <h3 className="font-semibold text-lg text-foreground">
                     {campaign.name}
                   </h3>
-                  <p className="text-neutral-300 mt-1 text-sm">
+                  <p className="text-muted-foreground mt-1 text-sm">
                     {campaign.description}
                   </p>
                 </div>
 
                 {/* Campaign Type */}
-                <div className="p-4 border-b border-neutral-800">
+                <div className="p-4 border-b border-border">
                   <Badge className={campaignTypeInfo.color}>
                     <TypeIcon className="h-3 w-3 mr-1" />
                     {campaignTypeInfo.label}
                   </Badge>
-                  <p className="text-neutral-400 text-sm mt-2">
+                  <p className="text-muted-foreground text-sm mt-2">
                     {campaignTypeInfo.description}
                   </p>
                 </div>
 
                 {/* Payment Information */}
-                <div className="p-4 space-y-1 bg-gradient-to-r from-blue-950/30 to-neutral-900 border-b border-neutral-800">
+                <div className="p-4 space-y-1 bg-gradient-to-r from-blue-950/30 to-card border-b border-border">
                   <div className="flex items-center gap-2 text-blue-400">
                     <DollarSign className="h-4 w-4" />
                     <h4 className="font-medium">
@@ -595,16 +595,16 @@ export default function CampaignApplication({
                           key={index}
                           className="flex justify-between text-sm"
                         >
-                          <span className="text-neutral-400">
+                          <span className="text-muted-foreground">
                             {prize.label}:
                           </span>
-                          <span className="font-medium text-white">
+                          <span className="font-medium text-foreground">
                             ${(prize.amount / 1_000_000).toFixed(2)}
                           </span>
                         </div>
                       ))}
-                      <div className="flex justify-between text-sm border-t border-neutral-700 pt-2 mt-2">
-                        <span className="text-neutral-400">Total Pool:</span>
+                      <div className="flex justify-between text-sm border-t border-border pt-2 mt-2">
+                        <span className="text-muted-foreground">Total Pool:</span>
                         <span className="font-medium text-blue-400">
                           ${calculateTotalEarnings(campaign).toFixed(2)}
                         </span>
@@ -613,21 +613,21 @@ export default function CampaignApplication({
                   ) : (
                     <div className="ml-6 space-y-1 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-neutral-400">Base payment:</span>
-                        <span className="font-medium text-white">
+                        <span className="text-muted-foreground">Base payment:</span>
+                        <span className="font-medium text-foreground">
                           ${campaign.baseFee}
                         </span>
                       </div>
                       {campaign.enablePerformanceBonus && (
                         <div className="flex justify-between">
-                          <span className="text-neutral-400">Max bonus:</span>
-                          <span className="font-medium text-white">
+                          <span className="text-muted-foreground">Max bonus:</span>
+                          <span className="font-medium text-foreground">
                             {`+$${calculateMaxPerformanceBonus(campaign).toFixed(2)}`}
                           </span>
                         </div>
                       )}
-                      <div className="flex justify-between border-t border-neutral-700 pt-1 mt-2">
-                        <span className="text-neutral-400">Maximum:</span>
+                      <div className="flex justify-between border-t border-border pt-1 mt-2">
+                        <span className="text-muted-foreground">Maximum:</span>
                         <span className="font-medium text-blue-400">
                           ${calculateTotalEarnings(campaign).toFixed(2)}
                         </span>
@@ -637,7 +637,7 @@ export default function CampaignApplication({
                 </div>
 
                 {/* Requirements Check */}
-                <div className="p-4 space-y-1 border-b border-neutral-800">
+                <div className="p-4 space-y-1 border-b border-border">
                   <div className="flex items-center gap-2 text-blue-400">
                     <UserCheck className="h-4 w-4" />
                     <h4 className="font-medium">Eligibility</h4>
@@ -662,7 +662,7 @@ export default function CampaignApplication({
                             "!"
                           )}
                         </div>
-                        <span className="text-neutral-300 text-sm">
+                        <span className="text-muted-foreground text-sm">
                           {campaign.minFollowers.toLocaleString()}+ followers
                         </span>
                       </div>
@@ -684,7 +684,7 @@ export default function CampaignApplication({
                             "!"
                           )}
                         </div>
-                        <span className="text-neutral-300 text-sm">
+                        <span className="text-muted-foreground text-sm">
                           Verified account required
                         </span>
                       </div>
@@ -712,7 +712,7 @@ export default function CampaignApplication({
                 {/* Campaign Stats */}
                 <div className="p-4 space-y-3">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-neutral-400">
+                    <span className="text-sm text-muted-foreground">
                       Campaign status
                     </span>
                     <Badge className="bg-green-500/20 text-green-400 text-xs">
@@ -721,32 +721,32 @@ export default function CampaignApplication({
                   </div>
 
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-neutral-400">
+                    <span className="text-sm text-muted-foreground">
                       Applications
                     </span>
-                    <span className="text-sm text-white">
+                    <span className="text-sm text-foreground">
                       {campaign.applicationCount || 0}
                       {campaign.maxCreators && ` / ${campaign.maxCreators}`}
                     </span>
                   </div>
 
-                  <div className="p-4 border-t border-neutral-800 mt-2">
+                  <div className="p-4 border-t border-border mt-2">
                     <div className="flex items-center gap-2 mb-2">
                       <Clock className="h-4 w-4 text-blue-400" />
-                      <span className="font-semibold text-white">
+                      <span className="font-semibold text-foreground">
                         Application Period
                       </span>
                     </div>
                     <div className="flex flex-col gap-2 ml-6">
                       <div className="flex items-center gap-2">
-                        <span className="text-neutral-400 text-sm">From:</span>
-                        <span className="text-white text-sm font-medium">
+                        <span className="text-muted-foreground text-sm">From:</span>
+                        <span className="text-foreground text-sm font-medium">
                           {new Date(appStart).toLocaleDateString()}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-neutral-400 text-sm">To:</span>
-                        <span className="text-white text-sm font-medium">
+                        <span className="text-muted-foreground text-sm">To:</span>
+                        <span className="text-foreground text-sm font-medium">
                           {new Date(appEnd).toLocaleDateString()}
                         </span>
                       </div>
@@ -778,8 +778,8 @@ export default function CampaignApplication({
                   </div>
 
                   {campaign.daysRemaining !== undefined && (
-                    <div className="flex flex-col mt-4 pt-3 border-t border-neutral-800">
-                      <span className="text-xs text-neutral-400 mb-1">
+                    <div className="flex flex-col mt-4 pt-3 border-t border-border">
+                      <span className="text-xs text-muted-foreground mb-1">
                         Campaign Ends In
                       </span>
                       <div className="flex items-center gap-2">
@@ -801,12 +801,12 @@ export default function CampaignApplication({
 
           {/* Application form */}
           <div className="md:col-span-2">
-            <Card className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden shadow-md">
-              <CardHeader className="border-b border-neutral-800 bg-gradient-to-r from-blue-950/30 to-neutral-900">
-                <CardTitle className="text-xl font-semibold text-white">
+            <Card className="bg-card border border-border rounded-xl overflow-hidden shadow-md">
+              <CardHeader className="border-b border-border bg-gradient-to-r from-blue-950/30 to-card">
+                <CardTitle className="text-xl font-semibold text-foreground">
                   Apply to this Campaign
                 </CardTitle>
-                <CardDescription className="text-neutral-400">
+                <CardDescription className="text-muted-foreground">
                   {campaign.campaignType === "bounty"
                     ? "Submit your application to compete in this bounty campaign"
                     : "Submit your application to join this campaign"}
@@ -827,7 +827,7 @@ export default function CampaignApplication({
                     )}
                   />
                 </div>
-                <div className="flex justify-between text-xs text-neutral-400 mt-1">
+                <div className="flex justify-between text-xs text-muted-foreground mt-1">
                   <span>Application Details</span>
                   <span>Review & Submit</span>
                 </div>
@@ -839,7 +839,7 @@ export default function CampaignApplication({
                     <>
                       {/* Pitch Section */}
                       <div className="space-y-2">
-                        <Label htmlFor="pitch" className="text-white">
+                        <Label htmlFor="pitch" className="text-foreground">
                           Why are you a good fit for this campaign? *
                         </Label>
                         <Textarea
@@ -851,7 +851,7 @@ export default function CampaignApplication({
                             e: React.ChangeEvent<HTMLTextAreaElement>
                           ) => handleInputChange("pitch", e.target.value)}
                           className={cn(
-                            "bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500",
+                            "bg-muted border-border text-foreground placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500",
                             errors.pitch &&
                               "border-red-500 focus:border-red-500"
                           )}
@@ -866,8 +866,8 @@ export default function CampaignApplication({
 
                       {/* Portfolio Links */}
                       <div className="space-y-2">
-                        <Label className="text-white">Portfolio Links *</Label>
-                        <p className="text-neutral-400 text-sm">
+                        <Label className="text-foreground">Portfolio Links *</Label>
+                        <p className="text-muted-foreground text-sm">
                           Share links to your best content similar to this
                           campaign
                         </p>
@@ -884,7 +884,7 @@ export default function CampaignApplication({
                                   handleMediaLinkChange(index, e.target.value)
                                 }
                                 className={cn(
-                                  "bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500",
+                                  "bg-muted border-border text-foreground placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500",
                                   errors.mediaLinks &&
                                     "border-red-500 focus:border-red-500"
                                 )}
@@ -904,7 +904,7 @@ export default function CampaignApplication({
                       <div className="space-y-2">
                         <Label
                           htmlFor="recentPerformance"
-                          className="text-white"
+                          className="text-foreground"
                         >
                           Recent Post Performance (Optional)
                         </Label>
@@ -921,20 +921,20 @@ export default function CampaignApplication({
                               e.target.value
                             )
                           }
-                          className="bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500"
+                          className="bg-muted border-border text-foreground placeholder:text-neutral-500 rounded-xl focus:border-blue-500 focus:ring-blue-500"
                         />
                       </div>
 
                       {/* Campaign Guidelines Preview */}
                       {campaign.contentGuidelines && (
-                        <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-4">
+                        <div className="bg-background border border-border rounded-xl p-4">
                           <div className="flex items-center gap-2 mb-3">
                             <FileText className="h-4 w-4 text-blue-400" />
-                            <h4 className="font-medium text-white">
+                            <h4 className="font-medium text-foreground">
                               Campaign Guidelines
                             </h4>
                           </div>
-                          <p className="text-neutral-300 text-sm leading-relaxed">
+                          <p className="text-muted-foreground text-sm leading-relaxed">
                             {campaign.contentGuidelines}
                           </p>
                         </div>
@@ -944,34 +944,34 @@ export default function CampaignApplication({
                     <>
                       {/* Review Section */}
                       <div className="space-y-6">
-                        <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-4">
-                          <h4 className="font-medium text-white mb-3 flex items-center">
+                        <div className="bg-background border border-border rounded-xl p-4">
+                          <h4 className="font-medium text-foreground mb-3 flex items-center">
                             <Target className="h-4 w-4 mr-2 text-blue-400" />
                             Application Summary
                           </h4>
 
                           <div className="space-y-3 text-sm">
                             <div>
-                              <span className="text-neutral-400">
+                              <span className="text-muted-foreground">
                                 Campaign:
                               </span>
-                              <span className="text-white ml-2">
+                              <span className="text-foreground ml-2">
                                 {campaign.name}
                               </span>
                             </div>
 
                             <div>
-                              <span className="text-neutral-400">
+                              <span className="text-muted-foreground">
                                 Your pitch:
                               </span>
-                              <p className="text-white mt-1 bg-neutral-900 p-3 rounded-lg">
+                              <p className="text-foreground mt-1 bg-card p-3 rounded-lg">
                                 {formData.pitch.substring(0, 200)}
                                 {formData.pitch.length > 200 && "..."}
                               </p>
                             </div>
 
                             <div>
-                              <span className="text-neutral-400">
+                              <span className="text-muted-foreground">
                                 Portfolio links:
                               </span>
                               <div className="mt-1 space-y-1">
@@ -998,10 +998,10 @@ export default function CampaignApplication({
 
                             {formData.recentPostPerformance && (
                               <div>
-                                <span className="text-neutral-400">
+                                <span className="text-muted-foreground">
                                   Recent performance:
                                 </span>
-                                <p className="text-white mt-1 bg-neutral-900 p-3 rounded-lg">
+                                <p className="text-foreground mt-1 bg-card p-3 rounded-lg">
                                   {formData.recentPostPerformance}
                                 </p>
                               </div>
@@ -1010,7 +1010,7 @@ export default function CampaignApplication({
                         </div>
 
                         {/* Terms and Conditions */}
-                        <div className="space-y-4 border rounded-xl p-5 bg-neutral-800/30 border-neutral-700">
+                        <div className="space-y-4 border rounded-xl p-5 bg-muted/30 border-border">
                           <div className="flex items-start space-x-3">
                             <Checkbox
                               id="followRequirements"
@@ -1029,12 +1029,12 @@ export default function CampaignApplication({
                             <div className="grid gap-1.5 leading-none">
                               <label
                                 htmlFor="followRequirements"
-                                className="text-sm font-medium text-white leading-none cursor-pointer"
+                                className="text-sm font-medium text-foreground leading-none cursor-pointer"
                               >
                                 I understand and will follow all campaign
                                 requirements
                               </label>
-                              <p className="text-sm text-neutral-400">
+                              <p className="text-sm text-muted-foreground">
                                 Including content guidelines, deadlines, and
                                 approval processes
                               </p>
@@ -1064,11 +1064,11 @@ export default function CampaignApplication({
                             <div className="grid gap-1.5 leading-none">
                               <label
                                 htmlFor="acceptTerms"
-                                className="text-sm font-medium text-white leading-none cursor-pointer"
+                                className="text-sm font-medium text-foreground leading-none cursor-pointer"
                               >
                                 I accept the campaign terms and conditions
                               </label>
-                              <div className="flex items-center text-sm text-neutral-400">
+                              <div className="flex items-center text-sm text-muted-foreground">
                                 <span>
                                   Including payment terms and content rights
                                 </span>
@@ -1143,10 +1143,10 @@ export default function CampaignApplication({
                         <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 flex items-start">
                           <TrendingUp className="h-5 w-5 mr-3 mt-0.5 text-blue-400 flex-shrink-0" />
                           <div>
-                            <p className="text-sm font-medium text-white">
+                            <p className="text-sm font-medium text-foreground">
                               What happens next?
                             </p>
-                            <div className="text-sm mt-2 text-neutral-300 space-y-1">
+                            <div className="text-sm mt-2 text-muted-foreground space-y-1">
                               {campaign.campaignType === "approval" ? (
                                 <>
                                   <p>
@@ -1238,14 +1238,14 @@ export default function CampaignApplication({
                   )}
                 </CardContent>
 
-                <CardFooter className="flex justify-between border-t border-neutral-800 p-6 bg-neutral-950">
+                <CardFooter className="flex justify-between border-t border-border p-6 bg-background">
                   {step === 1 ? (
                     <>
                       <Button
                         type="button"
                         variant="outline"
                         onClick={() => router.back()}
-                        className="border-neutral-700 bg-transparent text-neutral-300 hover:bg-neutral-800 hover:text-white"
+                        className="border-border bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
                       >
                         Cancel
                       </Button>
@@ -1267,7 +1267,7 @@ export default function CampaignApplication({
                         type="button"
                         variant="outline"
                         onClick={prevStep}
-                        className="border-neutral-700 bg-transparent text-neutral-300 hover:bg-neutral-800 hover:text-white"
+                        className="border-border bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
                       >
                         Back
                       </Button>
@@ -1279,7 +1279,7 @@ export default function CampaignApplication({
                           !formData.followRequirements
                         }
                         className={cn(
-                          "rounded-full text-white",
+                          "rounded-full text-foreground",
                           requirementsMet
                             ? "bg-blue-500 hover:bg-blue-600"
                             : "bg-amber-600 hover:bg-amber-700"
@@ -1307,9 +1307,9 @@ export default function CampaignApplication({
             {/* Additional Information Cards */}
             <div className="mt-6 space-y-4">
               {/* Campaign Timeline */}
-              <Card className="bg-neutral-900 border-neutral-800">
+              <Card className="bg-card border-border">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg text-white flex items-center">
+                  <CardTitle className="text-lg text-foreground flex items-center">
                     <Clock className="h-4 w-4 mr-2 text-blue-400" />
                     Campaign Timeline
                   </CardTitle>
@@ -1319,12 +1319,12 @@ export default function CampaignApplication({
                     <div className="flex items-center gap-3">
                       <div className="h-2 w-2 rounded-full bg-green-500"></div>
                       <div className="text-sm">
-                        <span className="text-white font-medium">
+                        <span className="text-foreground font-medium">
                           {new Date(campaign.startDate).getTime() > Date.now()
                             ? "Campaign Starts:"
                             : "Campaign Started:"}
                         </span>
-                        <span className="text-neutral-400 ml-2">
+                        <span className="text-muted-foreground ml-2">
                           {new Date(campaign.startDate).toLocaleDateString()}
                         </span>
                       </div>
@@ -1333,10 +1333,10 @@ export default function CampaignApplication({
                     <div className="flex items-center gap-3">
                       <div className="h-2 w-2 rounded-full bg-blue-500"></div>
                       <div className="text-sm">
-                        <span className="text-white font-medium">
+                        <span className="text-foreground font-medium">
                           Application Period:
                         </span>
-                        <span className="text-neutral-400 ml-2">
+                        <span className="text-muted-foreground ml-2">
                           {new Date(appStart).toLocaleDateString()} -{" "}
                           {new Date(appEnd).toLocaleDateString()}
                         </span>
@@ -1347,10 +1347,10 @@ export default function CampaignApplication({
                       <div className="flex items-center gap-3">
                         <div className="h-2 w-2 rounded-full bg-amber-500"></div>
                         <div className="text-sm">
-                          <span className="text-white font-medium">
+                          <span className="text-foreground font-medium">
                             Review Period:
                           </span>
-                          <span className="text-neutral-400 ml-2">
+                          <span className="text-muted-foreground ml-2">
                             Up to 48 hours after application
                           </span>
                         </div>
@@ -1361,9 +1361,9 @@ export default function CampaignApplication({
               </Card>
 
               {/* Success Tips */}
-              <Card className="bg-neutral-900 border-neutral-800">
+              <Card className="bg-card border-border">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg text-white flex items-center">
+                  <CardTitle className="text-lg text-foreground flex items-center">
                     <Target className="h-4 w-4 mr-2 text-blue-400" />
                     Tips for Success
                   </CardTitle>
@@ -1376,10 +1376,10 @@ export default function CampaignApplication({
                           <Check className="h-3 w-3 text-blue-400" />
                         </div>
                         <div>
-                          <h4 className="font-medium text-white text-sm">
+                          <h4 className="font-medium text-foreground text-sm">
                             Strong Portfolio
                           </h4>
-                          <p className="text-xs text-neutral-400">
+                          <p className="text-xs text-muted-foreground">
                             Include your best relevant content that demonstrates
                             your ability
                           </p>
@@ -1391,10 +1391,10 @@ export default function CampaignApplication({
                           <Check className="h-3 w-3 text-blue-400" />
                         </div>
                         <div>
-                          <h4 className="font-medium text-white text-sm">
+                          <h4 className="font-medium text-foreground text-sm">
                             Authentic Voice
                           </h4>
-                          <p className="text-xs text-neutral-400">
+                          <p className="text-xs text-muted-foreground">
                             Show how you'll incorporate the brand naturally into
                             your content
                           </p>
@@ -1408,10 +1408,10 @@ export default function CampaignApplication({
                           <Check className="h-3 w-3 text-blue-400" />
                         </div>
                         <div>
-                          <h4 className="font-medium text-white text-sm">
+                          <h4 className="font-medium text-foreground text-sm">
                             Clear Understanding
                           </h4>
-                          <p className="text-xs text-neutral-400">
+                          <p className="text-xs text-muted-foreground">
                             Show you understand the campaign goals and brand
                             values
                           </p>
@@ -1423,10 +1423,10 @@ export default function CampaignApplication({
                           <Check className="h-3 w-3 text-blue-400" />
                         </div>
                         <div>
-                          <h4 className="font-medium text-white text-sm">
+                          <h4 className="font-medium text-foreground text-sm">
                             Professional Approach
                           </h4>
-                          <p className="text-xs text-neutral-400">
+                          <p className="text-xs text-muted-foreground">
                             Be responsive and professional throughout the
                             process
                           </p>

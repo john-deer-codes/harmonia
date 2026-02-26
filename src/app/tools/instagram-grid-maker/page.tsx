@@ -433,7 +433,7 @@ export default function InstagramGridMaker() {
                         className="object-cover rounded-sm"
                       />
                       <div className="absolute inset-0 border border-dashed border-gray-300 opacity-50 rounded-sm"></div>
-                      <span className="absolute inset-0 flex items-center justify-center text-xs text-gray-400 font-mono bg-white/80 opacity-0 hover:opacity-100 transition-opacity rounded">
+                      <span className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground font-mono bg-white/80 opacity-0 hover:opacity-100 transition-opacity rounded">
                         {Math.floor(index / config.cols) + 1}-
                         {(index % config.cols) + 1}
                       </span>
@@ -469,7 +469,7 @@ export default function InstagramGridMaker() {
                             style={{ width: "85px", height: "106px" }}
                           >
                             <div className="absolute inset-0 border border-dashed border-gray-300 opacity-50 rounded-sm"></div>
-                            <span className="text-xs text-gray-400 font-mono bg-white px-1 rounded">
+                            <span className="text-xs text-muted-foreground font-mono bg-white px-1 rounded">
                               {Math.floor(index / config.cols) + 1}-
                               {(index % config.cols) + 1}
                             </span>

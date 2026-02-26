@@ -51,7 +51,7 @@ const AccountSection = ({
     <Card className="border-border bg-card shadow-lg">
       <CardHeader>
         <CardTitle className="text-foreground">Profile Information</CardTitle>
-        <CardDescription className="text-neutral-400">
+        <CardDescription className="text-muted-foreground">
           Manage your personal details
         </CardDescription>
       </CardHeader>
@@ -72,7 +72,7 @@ const AccountSection = ({
           )}
           <div>
             <p className="text-lg font-semibold text-foreground">{name}</p>
-            {email && <p className="text-neutral-400">{email}</p>}
+            {email && <p className="text-muted-foreground">{email}</p>}
           </div>
         </div>
       </CardContent>
@@ -87,7 +87,7 @@ const AccountSection = ({
     <Card className="border-border bg-card shadow-lg">
       <CardHeader>
         <CardTitle className="text-foreground">Web3 Connections</CardTitle>
-        <CardDescription className="text-neutral-400">
+        <CardDescription className="text-muted-foreground">
           Manage your blockchain and wallet connections
         </CardDescription>
       </CardHeader>
@@ -106,7 +106,7 @@ const AccountSection = ({
             </div>
             <div>
               <p className="font-semibold text-foreground">Solana Wallet</p>
-              <p className="text-neutral-400">
+              <p className="text-muted-foreground">
                 {wallet.connected ? (
                   <span className="text-green-400">
                     {wallet.publicKey?.toString().slice(0, 4)}...
@@ -129,7 +129,7 @@ const NotificationsSection = () => (
   <Card className="border-border bg-card shadow-lg">
     <CardHeader>
       <CardTitle className="text-foreground">Notification Preferences</CardTitle>
-      <CardDescription className="text-neutral-400">
+      <CardDescription className="text-muted-foreground">
         Customize how you receive notifications
       </CardDescription>
     </CardHeader>
@@ -139,7 +139,7 @@ const NotificationsSection = () => (
           <Bell className="w-6 h-6 text-blue-400" />
           <div>
             <p className="font-medium text-foreground">Email Notifications</p>
-            <p className="text-sm text-neutral-400">
+            <p className="text-sm text-muted-foreground">
               Receive updates via email
             </p>
           </div>
@@ -151,7 +151,7 @@ const NotificationsSection = () => (
           <Twitter className="w-6 h-6 text-blue-400" />
           <div>
             <p className="font-medium text-foreground">Twitter Notifications</p>
-            <p className="text-sm text-neutral-400">Get updates on Twitter</p>
+            <p className="text-sm text-muted-foreground">Get updates on Twitter</p>
           </div>
         </div>
         <Switch className="data-[state=checked]:bg-blue-500" />
@@ -165,7 +165,7 @@ const SecuritySection = () => (
     <Card className="border-border bg-card shadow-lg">
       <CardHeader>
         <CardTitle className="text-foreground">Security Settings</CardTitle>
-        <CardDescription className="text-neutral-400">
+        <CardDescription className="text-muted-foreground">
           Manage your account security
         </CardDescription>
       </CardHeader>
@@ -177,7 +177,7 @@ const SecuritySection = () => (
               <p className="font-medium text-foreground">
                 Two-Factor Authentication
               </p>
-              <p className="text-sm text-neutral-400">
+              <p className="text-sm text-muted-foreground">
                 Enhance your account security
               </p>
             </div>
@@ -189,7 +189,7 @@ const SecuritySection = () => (
             <Shield className="w-6 h-6 text-blue-400" />
             <div>
               <p className="font-medium text-foreground">Login Alerts</p>
-              <p className="text-sm text-neutral-400">
+              <p className="text-sm text-muted-foreground">
                 Get notified of new logins
               </p>
             </div>
@@ -205,7 +205,7 @@ const PreferencesSection = () => (
   <Card className="border-border bg-card shadow-lg">
     <CardHeader>
       <CardTitle className="text-foreground">General Preferences</CardTitle>
-      <CardDescription className="text-neutral-400">
+      <CardDescription className="text-muted-foreground">
         Customize your experience
       </CardDescription>
     </CardHeader>
@@ -215,14 +215,14 @@ const PreferencesSection = () => (
           <Database className="w-6 h-6 text-blue-400" />
           <div>
             <p className="font-medium text-foreground">Data Export</p>
-            <p className="text-sm text-neutral-400">
+            <p className="text-sm text-muted-foreground">
               Download your data and content
             </p>
           </div>
         </div>
         <Button
           variant="outline"
-          className="border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+          className="border-border text-muted-foreground hover:bg-accent"
         >
           Export Data
         </Button>
@@ -332,7 +332,7 @@ export default function SettingsPage() {
         <div className="flex items-center justify-center h-screen">
           <div className="flex flex-col items-center space-y-4">
             <Loader2 className="w-8 h-8 animate-spin text-blue-400" />
-            <p className="text-neutral-400">Loading settings...</p>
+            <p className="text-muted-foreground">Loading settings...</p>
             <p className="text-xs text-neutral-500">
               User: {userLoading ? "Loading..." : "Ready"} | Social:{" "}
               {socialAccountsLoading ? "Loading..." : "Ready"}

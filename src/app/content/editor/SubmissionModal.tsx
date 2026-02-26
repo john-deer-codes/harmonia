@@ -109,16 +109,16 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="bg-gray-900 rounded-lg border border-gray-800 p-6 max-w-md w-full"
+            className="bg-muted rounded-lg border border-border p-6 max-w-md w-full"
           >
             <div className="flex flex-col items-center text-center mb-6">
               <div className="bg-amber-500/20 p-3 rounded-full mb-4">
                 <AlertTriangle size={28} className="text-amber-500" />
               </div>
-              <h3 className="text-xl font-bold text-white mb-2">
+              <h3 className="text-xl font-bold text-foreground mb-2">
                 Submit for Review
               </h3>
-              <p className="text-gray-400">
+              <p className="text-muted-foreground">
                 Once submitted, you won't be able to edit this content again
                 until the reviewers are done. Are you sure you want to proceed?
               </p>
@@ -133,7 +133,7 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
             <div className="flex gap-3 justify-center">
               <button
                 onClick={onClose}
-                className="px-4 py-2 border border-gray-700 text-white rounded-full hover:bg-gray-800 transition-colors"
+                className="px-4 py-2 border border-gray-700 text-foreground rounded-full hover:bg-accent transition-colors"
                 disabled={isSubmitting}
               >
                 Cancel
@@ -148,7 +148,7 @@ const SubmissionModal: React.FC<SubmissionModalProps> = ({
                 {isSubmitting ? (
                   <>
                     <svg
-                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-foreground"
                       xmlns="http://www.w3.org/2000/svg"
                       fill="none"
                       viewBox="0 0 24 24"

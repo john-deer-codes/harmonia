@@ -62,7 +62,7 @@ export default function AIUGCCreatorPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="text-2xl font-bold text-white sm:text-3xl">
+      <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
         AI UGC Video Creator
       </h1>
 
@@ -70,12 +70,12 @@ export default function AIUGCCreatorPage() {
         {/* Left side - Controls */}
         <div className="space-y-8">
           {/* Add Video Text */}
-          <Card className="border border-neutral-800 bg-neutral-900 p-6">
+          <Card className="border border-border bg-card p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-neutral-100">
                 Add Video Text
               </h2>
-              <Button size="sm" variant="ghost" className="text-neutral-400">
+              <Button size="sm" variant="ghost" className="text-muted-foreground">
                 <Sparkles className="mr-1 h-4 w-4" />
                 generate
               </Button>
@@ -87,7 +87,7 @@ export default function AIUGCCreatorPage() {
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                 setVideoText(e.target.value)
               }
-              className="mb-4 border-neutral-700 bg-neutral-950 placeholder:text-neutral-500"
+              className="mb-4 border-border bg-background placeholder:text-neutral-500"
             />
 
             {/* Position selector */}
@@ -104,7 +104,7 @@ export default function AIUGCCreatorPage() {
                     "flex-1",
                     selectedPosition === position
                       ? "bg-green-600 hover:bg-green-700"
-                      : "border-neutral-700 text-neutral-300"
+                      : "border-border text-muted-foreground"
                   )}
                 >
                   {position}
@@ -114,7 +114,7 @@ export default function AIUGCCreatorPage() {
           </Card>
 
           {/* Select UGC Template */}
-          <Card className="border border-neutral-800 bg-neutral-900 p-6">
+          <Card className="border border-border bg-card p-6">
             <h2 className="mb-4 text-lg font-semibold text-neutral-100">
               Select UGC Template
             </h2>
@@ -143,12 +143,12 @@ export default function AIUGCCreatorPage() {
           </Card>
 
           {/* Call to Action */}
-          <Card className="border border-neutral-800 bg-neutral-900 p-6">
+          <Card className="border border-border bg-card p-6">
             <h2 className="mb-4 text-lg font-semibold text-neutral-100">
               Call to Action
             </h2>
 
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-700 bg-neutral-950 py-10 text-neutral-500 transition hover:border-blue-500 hover:bg-neutral-900">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background py-10 text-neutral-500 transition hover:border-blue-500 hover:bg-accent">
               <Video className="h-8 w-8" />
               <div className="text-center">
                 <div className="font-medium">Click to upload CTA video</div>
@@ -172,8 +172,8 @@ export default function AIUGCCreatorPage() {
         {/* Right side - Preview & Music */}
         <div className="space-y-8">
           {/* Preview */}
-          <Card className="border border-neutral-800 bg-neutral-900 p-6">
-            <div className="aspect-[9/16] rounded-lg bg-neutral-950 relative overflow-hidden">
+          <Card className="border border-border bg-card p-6">
+            <div className="aspect-[9/16] rounded-lg bg-background relative overflow-hidden">
               {selectedTemplate ? (
                 <div className="relative h-full w-full">
                   {(() => {
@@ -202,7 +202,7 @@ export default function AIUGCCreatorPage() {
                   {videoText && (
                     <div
                       className={cn(
-                        "absolute left-1/2 transform -translate-x-1/2 bg-black/80 text-white px-3 py-1 rounded text-sm font-medium",
+                        "absolute left-1/2 transform -translate-x-1/2 bg-black/80 text-foreground px-3 py-1 rounded text-sm font-medium",
                         selectedPosition === "Top" && "top-4",
                         selectedPosition === "Middle" &&
                           "top-1/2 -translate-y-1/2",
@@ -225,7 +225,7 @@ export default function AIUGCCreatorPage() {
           </Card>
 
           {/* Upload Music */}
-          <Card className="border border-neutral-800 bg-neutral-900 p-6">
+          <Card className="border border-border bg-card p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-neutral-100 flex items-center gap-2">
                 Upload Music <Music4 className="h-5 w-5" />
@@ -233,7 +233,7 @@ export default function AIUGCCreatorPage() {
               <Button
                 size="sm"
                 variant="outline"
-                className="border-neutral-700 text-neutral-300"
+                className="border-border text-muted-foreground"
               >
                 Free Tracks
               </Button>
@@ -250,7 +250,7 @@ export default function AIUGCCreatorPage() {
                 }
               }}
             >
-              <SelectTrigger className="mb-4 border-neutral-700 bg-neutral-950">
+              <SelectTrigger className="mb-4 border-border bg-background">
                 <SelectValue placeholder="Choose a free track" />
               </SelectTrigger>
               <SelectContent>
@@ -267,7 +267,7 @@ export default function AIUGCCreatorPage() {
             </div>
 
             {/* Upload custom music */}
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-700 bg-neutral-950 py-8 text-neutral-500 transition hover:border-blue-500 hover:bg-neutral-900">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background py-8 text-neutral-500 transition hover:border-blue-500 hover:bg-accent">
               <Music4 className="h-6 w-6" />
               <div className="text-center">
                 <div className="font-medium">Click or drag to upload music</div>

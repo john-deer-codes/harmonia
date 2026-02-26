@@ -790,11 +790,11 @@ const CreatePremiumSlotAuction = () => {
   // Show loading state
   if (loading || isCheckingAccount) {
     return (
-      <div className="bg-black min-h-screen text-neutral-200">
-        <header className="border-b border-neutral-800">
+      <div className="bg-background min-h-screen text-foreground">
+        <header className="border-b border-border">
           <div className="max-w-5xl mx-auto px-4 py-4">
             <div className="flex items-center">
-              <h1 className="text-xl font-bold text-white">
+              <h1 className="text-xl font-bold text-foreground">
                 Create Premium Slot Auction
               </h1>
             </div>
@@ -803,7 +803,7 @@ const CreatePremiumSlotAuction = () => {
         <main className="max-w-3xl mx-auto px-4 py-6">
           <div className="flex flex-col items-center justify-center py-12">
             <Loader className="h-8 w-8 text-blue-500 animate-spin mb-4" />
-            <p className="text-neutral-400">Loading your account data...</p>
+            <p className="text-muted-foreground">Loading your account data...</p>
           </div>
         </main>
       </div>
@@ -815,23 +815,23 @@ const CreatePremiumSlotAuction = () => {
   // if (!accountRegistered) {
   if (!currentSocialAccount) {
     return (
-      <div className="bg-black min-h-screen text-neutral-200">
-        <header className="border-b border-neutral-800">
+      <div className="bg-background min-h-screen text-foreground">
+        <header className="border-b border-border">
           <div className="max-w-5xl mx-auto px-4 py-4">
             <div className="flex items-center">
-              <h1 className="text-xl font-bold text-white">
+              <h1 className="text-xl font-bold text-foreground">
                 Create Premium Slot Auction
               </h1>
             </div>
           </div>
         </header>
         <main className="max-w-3xl mx-auto px-4 py-12">
-          <div className="text-center p-8 border border-neutral-800 rounded-xl bg-neutral-900">
+          <div className="text-center p-8 border border-border rounded-xl bg-card">
             <AlertTriangle className="h-12 w-12 mx-auto text-yellow-500 mb-4" />
-            <h2 className="text-xl font-bold text-white mb-2">
+            <h2 className="text-xl font-bold text-foreground mb-2">
               Registration Required
             </h2>
-            <p className="text-neutral-400 mb-6">
+            <p className="text-muted-foreground mb-6">
               You need to register your Twitter account with Harmonia Helm
               before creating slots.
             </p>
@@ -843,7 +843,7 @@ const CreatePremiumSlotAuction = () => {
                 Register Your Account
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
-              <p className="text-sm text-neutral-400">
+              <p className="text-sm text-muted-foreground">
                 This is a one-time process that links your Twitter account with
                 your Solana wallet.
               </p>
@@ -855,12 +855,12 @@ const CreatePremiumSlotAuction = () => {
   }
 
   return (
-    <div className="bg-black min-h-screen text-neutral-200">
+    <div className="bg-background min-h-screen text-foreground">
       {/* Header */}
-      <header className="border-b border-neutral-800">
+      <header className="border-b border-border">
         <div className="max-w-5xl mx-auto px-4 py-4">
           <div className="flex items-center">
-            <h1 className="text-xl font-bold text-white">
+            <h1 className="text-xl font-bold text-foreground">
               Create Premium Slot Auction
             </h1>
           </div>
@@ -874,12 +874,12 @@ const CreatePremiumSlotAuction = () => {
               className={`flex items-center justify-center w-8 h-8 rounded-full ${currentStep >= 1 ? "bg-blue-500" : "bg-neutral-700"}`}
             >
               {currentStep > 1 ? (
-                <Check className="h-5 w-5 text-white" />
+                <Check className="h-5 w-5 text-foreground" />
               ) : (
-                <span className="text-white font-medium">1</span>
+                <span className="text-foreground font-medium">1</span>
               )}
             </div>
-            <span className="ml-2 text-sm font-medium text-white">
+            <span className="ml-2 text-sm font-medium text-foreground">
               Create Slot
             </span>
           </div>
@@ -891,12 +891,12 @@ const CreatePremiumSlotAuction = () => {
               className={`flex items-center justify-center w-8 h-8 rounded-full ${currentStep >= 2 ? "bg-blue-500" : "bg-neutral-700"}`}
             >
               {currentStep > 2 ? (
-                <Check className="h-5 w-5 text-white" />
+                <Check className="h-5 w-5 text-foreground" />
               ) : (
-                <span className="text-white font-medium">2</span>
+                <span className="text-foreground font-medium">2</span>
               )}
             </div>
-            <span className="ml-2 text-sm font-medium text-white">
+            <span className="ml-2 text-sm font-medium text-foreground">
               Auction Details
             </span>
           </div>
@@ -907,9 +907,9 @@ const CreatePremiumSlotAuction = () => {
             <div
               className={`flex items-center justify-center w-8 h-8 rounded-full ${currentStep >= 3 ? "bg-blue-500" : "bg-neutral-700"}`}
             >
-              <span className="text-white font-medium">3</span>
+              <span className="text-foreground font-medium">3</span>
             </div>
-            <span className="ml-2 text-sm font-medium text-white">
+            <span className="ml-2 text-sm font-medium text-foreground">
               Configure & Submit
             </span>
           </div>
@@ -924,7 +924,7 @@ const CreatePremiumSlotAuction = () => {
           </div>
         )}
         {/* User Account Info Panel */}
-        <div className="rounded-xl overflow-hidden border border-neutral-800 bg-neutral-950 p-4 mb-6">
+        <div className="rounded-xl overflow-hidden border border-border bg-background p-4 mb-6">
           <div className="flex items-center">
             <img
               src={userDetails.profileImageUrl}
@@ -932,10 +932,10 @@ const CreatePremiumSlotAuction = () => {
               className="h-12 w-12 rounded-full border-2 border-blue-500"
             />
             <div className="ml-4">
-              <h3 className="font-bold text-white">
+              <h3 className="font-bold text-foreground">
                 {userDetails.handle ? `@${userDetails.handle}` : "Your Account"}
               </h3>
-              <div className="flex items-center text-sm text-neutral-400 mt-1">
+              <div className="flex items-center text-sm text-muted-foreground mt-1">
                 <Users className="h-4 w-4 mr-1 text-blue-400" />
                 <span>Followers: {userDetails.followerCount}</span>
                 <span className="mx-2">•</span>
@@ -950,14 +950,14 @@ const CreatePremiumSlotAuction = () => {
           </div>
         </div>
         {/* Form Content */}
-        <div className="rounded-xl overflow-hidden border border-neutral-800 bg-neutral-900">
+        <div className="rounded-xl overflow-hidden border border-border bg-card">
           {/* Step 1: Create Slot */}
           {currentStep === 1 && (
             <form onSubmit={handleSelectSlot} className="p-5 space-y-6">
-              <h2 className="text-lg font-bold text-white">
+              <h2 className="text-lg font-bold text-foreground">
                 Step 1: Select Content Slot
               </h2>
-              <p className="text-neutral-400 mb-4">
+              <p className="text-muted-foreground mb-4">
                 Choose an available content slot to auction, or create a new
                 one.
               </p>
@@ -966,7 +966,7 @@ const CreatePremiumSlotAuction = () => {
                 <div>
                   <label
                     htmlFor="slot"
-                    className="block text-sm font-medium text-neutral-300 mb-2"
+                    className="block text-sm font-medium text-muted-foreground mb-2"
                   >
                     Select Available Slot
                   </label>
@@ -982,7 +982,7 @@ const CreatePremiumSlotAuction = () => {
                         setSelectedSlotId(e.target.value)
                       }
                       required
-                      className="block w-full pl-10 bg-black border border-neutral-700 rounded-lg py-2.5 px-3 text-white focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
+                      className="block w-full pl-10 bg-background border border-border rounded-lg py-2.5 px-3 text-foreground focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
                     >
                       <option value="" disabled>
                         Select an available slot
@@ -997,11 +997,11 @@ const CreatePremiumSlotAuction = () => {
                       ))}
                     </select>
                     <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                      <ChevronDown className="h-4 w-4 text-neutral-400" />
+                      <ChevronDown className="h-4 w-4 text-muted-foreground" />
                     </div>
                   </div>
                   <div className="mt-2 flex justify-between items-center">
-                    <p className="text-sm text-neutral-400">
+                    <p className="text-sm text-muted-foreground">
                       Note: You will not be able to make another post 15mins ±
                       of this slot timeframe.
                     </p>
@@ -1015,12 +1015,12 @@ const CreatePremiumSlotAuction = () => {
                   </div>
                 </div>
               ) : (
-                <div className="text-center p-8 border border-neutral-800 rounded-xl bg-neutral-950">
+                <div className="text-center p-8 border border-border rounded-xl bg-background">
                   <AlertTriangle className="h-12 w-12 mx-auto text-yellow-500 mb-4" />
-                  <h2 className="text-xl font-bold text-white mb-2">
+                  <h2 className="text-xl font-bold text-foreground mb-2">
                     No Available Slots
                   </h2>
-                  <p className="text-neutral-400 mb-6">
+                  <p className="text-muted-foreground mb-6">
                     You need to create content slots before you can auction them
                     to sponsors.
                   </p>
@@ -1036,20 +1036,20 @@ const CreatePremiumSlotAuction = () => {
               {/* Selected Slot Details */}
               {selectedSlot && (
                 <>
-                  <div className="bg-neutral-950 p-4 rounded-xl border border-neutral-800">
-                    <h3 className="text-sm font-medium text-white mb-3">
+                  <div className="bg-background p-4 rounded-xl border border-border">
+                    <h3 className="text-sm font-medium text-foreground mb-3">
                       Selected Slot Details
                     </h3>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="text-sm">
-                        <span className="text-neutral-400">Date: </span>
-                        <span className="text-white">
+                        <span className="text-muted-foreground">Date: </span>
+                        <span className="text-foreground">
                           {formatSlotDate(selectedSlot.date)}
                         </span>
                       </div>
                       <div className="text-sm">
-                        <span className="text-neutral-400">Time: </span>
-                        <span className="text-white">
+                        <span className="text-muted-foreground">Time: </span>
+                        <span className="text-foreground">
                           {formatSlotTimeWithTimezone(
                             selectedSlot.time,
                             timezone
@@ -1057,18 +1057,18 @@ const CreatePremiumSlotAuction = () => {
                         </span>
                       </div>
                       <div className="text-sm">
-                        <span className="text-neutral-400">
+                        <span className="text-muted-foreground">
                           Expected Engagement:{" "}
                         </span>
-                        <span className="text-white font-medium">
+                        <span className="text-foreground font-medium">
                           {(selectedSlot.expectedEngagement ?? 0).toFixed(1)}%
                         </span>
                       </div>
                       <div className="text-sm">
-                        <span className="text-neutral-400">
+                        <span className="text-muted-foreground">
                           Maximum Revisions:{" "}
                         </span>
-                        <span className="text-white font-medium">
+                        <span className="text-foreground font-medium">
                           {selectedSlot.maxRevisions}
                         </span>
                       </div>
@@ -1079,7 +1079,7 @@ const CreatePremiumSlotAuction = () => {
                   <div>
                     <label
                       htmlFor="maxRevisions"
-                      className="block text-sm font-medium text-neutral-300 mb-2"
+                      className="block text-sm font-medium text-muted-foreground mb-2"
                     >
                       Maximum Revisions
                       <span className="ml-1 text-neutral-500">
@@ -1107,7 +1107,7 @@ const CreatePremiumSlotAuction = () => {
                           });
                         }}
                         required
-                        className="block w-full pl-10 bg-black border border-neutral-700 rounded-lg py-2.5 px-3 text-white focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
+                        className="block w-full pl-10 bg-background border border-border rounded-lg py-2.5 px-3 text-foreground focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
                       >
                         <option value="1">1 revision</option>
                         <option value="2">2 revisions</option>
@@ -1117,10 +1117,10 @@ const CreatePremiumSlotAuction = () => {
                         <option value="999">Unlimited revisions</option>
                       </select>
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                        <ChevronDown className="h-4 w-4 text-neutral-400" />
+                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
                       </div>
                     </div>
-                    <p className="mt-2 text-sm text-neutral-400">
+                    <p className="mt-2 text-sm text-muted-foreground">
                       This determines how many times the sponsor can request
                       changes to the content.
                     </p>
@@ -1132,11 +1132,11 @@ const CreatePremiumSlotAuction = () => {
                 <button
                   type="submit"
                   disabled={submitting || !selectedSlotId}
-                  className={`w-full flex justify-center py-3 px-4 border border-transparent rounded-full shadow-sm text-sm font-medium text-white ${
+                  className={`w-full flex justify-center py-3 px-4 border border-transparent rounded-full shadow-sm text-sm font-medium text-foreground ${
                     submitting || !selectedSlotId
                       ? "bg-blue-700 cursor-not-allowed opacity-70"
                       : "bg-blue-500 hover:bg-blue-600"
-                  } transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 focus:ring-offset-black`}
+                  } transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 focus:ring-offset-background`}
                 >
                   {submitting ? (
                     <>
@@ -1158,41 +1158,41 @@ const CreatePremiumSlotAuction = () => {
           {/* Step 2: Basic Auction Details */}
           {currentStep === 2 && (
             <form className="p-5 space-y-6">
-              <h2 className="text-lg font-bold text-white">
+              <h2 className="text-lg font-bold text-foreground">
                 Step 2: Auction Details
               </h2>
-              <p className="text-neutral-400 mb-4">
+              <p className="text-muted-foreground mb-4">
                 Set up the basic information for your auction.
               </p>
               {/* Created Slot Details */}
               {createdSlot && (
-                <div className="bg-neutral-950 p-4 rounded-xl border border-green-800 mb-4">
+                <div className="bg-background p-4 rounded-xl border border-green-800 mb-4">
                   <h3 className="text-sm font-medium text-green-400 flex items-center">
                     <Check className="h-4 w-4 mr-2" />
                     Slot Successfully Created
                   </h3>
                   <div className="mt-3 grid grid-cols-2 gap-3">
                     <div className="text-sm">
-                      <span className="text-neutral-400">Date: </span>
-                      <span className="text-white">
+                      <span className="text-muted-foreground">Date: </span>
+                      <span className="text-foreground">
                         {formatSlotDate(createdSlot.date)}
                       </span>
                     </div>
                     <div className="text-sm">
-                      <span className="text-neutral-400">Time: </span>
-                      <span className="text-white">
+                      <span className="text-muted-foreground">Time: </span>
+                      <span className="text-foreground">
                         {formatSlotTimeWithTimezone(createdSlot.time, timezone)}
                       </span>
                     </div>
                     <div className="text-sm">
-                      <span className="text-neutral-400">Engagement: </span>
-                      <span className="text-white">
+                      <span className="text-muted-foreground">Engagement: </span>
+                      <span className="text-foreground">
                         {(createdSlot.expectedEngagement ?? 0).toFixed(1)}%
                       </span>
                     </div>
                     <div className="text-sm">
-                      <span className="text-neutral-400">Revisions: </span>
-                      <span className="text-white">
+                      <span className="text-muted-foreground">Revisions: </span>
+                      <span className="text-foreground">
                         {createdSlot.maxRevisions}
                       </span>
                     </div>
@@ -1203,7 +1203,7 @@ const CreatePremiumSlotAuction = () => {
               <div>
                 <label
                   htmlFor="title"
-                  className="block text-sm font-medium text-neutral-300 mb-2"
+                  className="block text-sm font-medium text-muted-foreground mb-2"
                 >
                   Auction Title
                 </label>
@@ -1214,7 +1214,7 @@ const CreatePremiumSlotAuction = () => {
                   value={auctionFormData.title}
                   onChange={handleAuctionFormChange}
                   required
-                  className="block w-full bg-black border border-neutral-700 rounded-lg py-2.5 px-3 text-white placeholder-neutral-500 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                  className="block w-full bg-background border border-border rounded-lg py-2.5 px-3 text-foreground placeholder-neutral-500 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                   placeholder="e.g., 'Prime Time Content Slot'"
                 />
               </div>
@@ -1222,7 +1222,7 @@ const CreatePremiumSlotAuction = () => {
               <div>
                 <label
                   htmlFor="description"
-                  className="block text-sm font-medium text-neutral-300 mb-2"
+                  className="block text-sm font-medium text-muted-foreground mb-2"
                 >
                   Description
                 </label>
@@ -1233,7 +1233,7 @@ const CreatePremiumSlotAuction = () => {
                   onChange={handleAuctionFormChange}
                   rows={4}
                   required
-                  className="block w-full bg-black border border-neutral-700 rounded-lg py-2.5 px-3 text-white placeholder-neutral-500 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                  className="block w-full bg-background border border-border rounded-lg py-2.5 px-3 text-foreground placeholder-neutral-500 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                   placeholder="Describe what the winner will get, audience details, and any other important information."
                 />
               </div>
@@ -1241,7 +1241,7 @@ const CreatePremiumSlotAuction = () => {
               <div>
                 <label
                   htmlFor="category"
-                  className="block text-sm font-medium text-neutral-300 mb-2"
+                  className="block text-sm font-medium text-muted-foreground mb-2"
                 >
                   Category
                 </label>
@@ -1255,7 +1255,7 @@ const CreatePremiumSlotAuction = () => {
                       <button
                         type="button"
                         onClick={() => handleRemoveCategory(cat)}
-                        className="ml-2 text-blue-300 hover:text-white"
+                        className="ml-2 text-blue-300 hover:text-foreground"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -1269,7 +1269,7 @@ const CreatePremiumSlotAuction = () => {
                     value=""
                     onChange={handleCategorySelect}
                     required={auctionFormData.category.length === 0}
-                    className="block w-full bg-black border border-neutral-700 rounded-lg py-2.5 px-3 text-white focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
+                    className="block w-full bg-background border border-border rounded-lg py-2.5 px-3 text-foreground focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
                   >
                     <option value="" disabled>
                       Select categories...
@@ -1285,7 +1285,7 @@ const CreatePremiumSlotAuction = () => {
                     <option value="other">Other</option>
                   </select>
                   <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                    <ChevronDown className="h-4 w-4 text-neutral-400" />
+                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </div>
               </div>
@@ -1293,7 +1293,7 @@ const CreatePremiumSlotAuction = () => {
               <div>
                 <label
                   htmlFor="basePrice"
-                  className="block text-sm font-medium text-neutral-300 mb-2"
+                  className="block text-sm font-medium text-muted-foreground mb-2"
                 >
                   Base Price ($)
                 </label>
@@ -1309,14 +1309,14 @@ const CreatePremiumSlotAuction = () => {
                     onChange={handleAuctionFormChange}
                     min="1"
                     required
-                    className="block w-full pl-10 pr-4 bg-black border border-neutral-700 rounded-lg py-2.5 text-white placeholder-neutral-500 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                    className="block w-full pl-10 pr-4 bg-background border border-border rounded-lg py-2.5 text-foreground placeholder-neutral-500 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                     placeholder="0.00"
                   />
                 </div>
                 <div className="mt-2 flex items-center">
-                  <p className="text-sm text-neutral-400">
+                  <p className="text-sm text-muted-foreground">
                     Suggested base price:{" "}
-                    <span className="text-white font-medium">
+                    <span className="text-foreground font-medium">
                       ${suggestedPrice.toFixed(2)}
                     </span>
                   </p>
@@ -1336,7 +1336,7 @@ const CreatePremiumSlotAuction = () => {
                 <button
                   type="button"
                   onClick={() => setCurrentStep(1)}
-                  className="px-4 py-2 border border-neutral-600 rounded-full text-neutral-300 hover:bg-neutral-800 transition-colors flex items-center"
+                  className="px-4 py-2 border border-neutral-600 rounded-full text-muted-foreground hover:bg-accent transition-colors flex items-center"
                 >
                   <ArrowLeft className="mr-2 h-4 w-4" />
                   Back
@@ -1350,7 +1350,7 @@ const CreatePremiumSlotAuction = () => {
                     auctionFormData.category.length === 0 ||
                     !auctionFormData.basePrice
                   }
-                  className={`px-6 py-2 rounded-full text-white flex items-center ${
+                  className={`px-6 py-2 rounded-full text-foreground flex items-center ${
                     !auctionFormData.title ||
                     !auctionFormData.description ||
                     auctionFormData.category.length === 0 ||
@@ -1368,17 +1368,17 @@ const CreatePremiumSlotAuction = () => {
           {/* Step 3: Auction Configuration & Submit */}
           {currentStep === 3 && (
             <form onSubmit={handleCreateAuction} className="p-5 space-y-6">
-              <h2 className="text-lg font-bold text-white">
+              <h2 className="text-lg font-bold text-foreground">
                 Step 3: Configure & Submit Auction
               </h2>
-              <p className="text-neutral-400 mb-4">
+              <p className="text-muted-foreground mb-4">
                 Set final details and submit your auction to the marketplace.
               </p>
               {/* Auction Start Date */}
               <div>
                 <label
                   htmlFor="auctionStartDate"
-                  className="block text-sm font-medium text-neutral-300 mb-2"
+                  className="block text-sm font-medium text-muted-foreground mb-2"
                 >
                   Auction Start Date
                 </label>
@@ -1394,10 +1394,10 @@ const CreatePremiumSlotAuction = () => {
                     onChange={handleAuctionFormChange}
                     min={getLocalDateTimeString(new Date())} // Format: YYYY-MM-DDTHH:MM
                     required
-                    className="block w-full pl-10 bg-black border border-neutral-700 rounded-lg py-2.5 px-3 text-white focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                    className="block w-full pl-10 bg-background border border-border rounded-lg py-2.5 px-3 text-foreground focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                   />
                 </div>
-                <p className="mt-2 text-sm text-neutral-400">
+                <p className="mt-2 text-sm text-muted-foreground">
                   Default is today. You can schedule auctions to start in the
                   future.
                 </p>
@@ -1406,7 +1406,7 @@ const CreatePremiumSlotAuction = () => {
               <div>
                 <label
                   htmlFor="duration"
-                  className="block text-sm font-medium text-neutral-300 mb-2"
+                  className="block text-sm font-medium text-muted-foreground mb-2"
                 >
                   Auction Duration
                 </label>
@@ -1420,7 +1420,7 @@ const CreatePremiumSlotAuction = () => {
                     value={auctionFormData.duration}
                     onChange={handleAuctionFormChange}
                     required
-                    className="block w-full pl-10 bg-black border border-neutral-700 rounded-lg py-2.5 px-3 text-white focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
+                    className="block w-full pl-10 bg-background border border-border rounded-lg py-2.5 px-3 text-foreground focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
                   >
                     <option value="0.083"> (5 mins) </option>
                     <option value="0.25"> (15 mins) </option>
@@ -1436,17 +1436,17 @@ const CreatePremiumSlotAuction = () => {
                     <option value="168">168 hours (7 days)</option>
                   </select>
                   <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                    <ChevronDown className="h-4 w-4 text-neutral-400" />
+                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </div>
               </div>
               {/* Visibility */}
               <div>
-                <label className="block text-sm font-medium text-neutral-300 mb-3">
+                <label className="block text-sm font-medium text-muted-foreground mb-3">
                   Auction Visibility
                 </label>
                 <div className="space-y-3">
-                  <div className="flex items-center p-3 rounded-lg border border-neutral-800 bg-neutral-950 hover:border-neutral-700 transition-colors">
+                  <div className="flex items-center p-3 rounded-lg border border-border bg-background hover:border-border transition-colors">
                     <input
                       id="visibility-public"
                       name="visibility"
@@ -1454,16 +1454,16 @@ const CreatePremiumSlotAuction = () => {
                       value="public"
                       checked={auctionFormData.visibility === "public"}
                       onChange={handleAuctionFormChange}
-                      className="h-4 w-4 text-blue-500 border-neutral-700 focus:ring-blue-500 focus:ring-offset-black"
+                      className="h-4 w-4 text-blue-500 border-border focus:ring-blue-500 focus:ring-offset-background"
                     />
                     <label
                       htmlFor="visibility-public"
-                      className="ml-3 block text-sm font-medium text-white"
+                      className="ml-3 block text-sm font-medium text-foreground"
                     >
                       Public (Anyone can bid)
                     </label>
                   </div>
-                  <div className="flex items-center p-3 rounded-lg border border-neutral-800 bg-neutral-950 hover:border-neutral-700 transition-colors">
+                  <div className="flex items-center p-3 rounded-lg border border-border bg-background hover:border-border transition-colors">
                     <input
                       id="visibility-invite"
                       name="visibility"
@@ -1471,11 +1471,11 @@ const CreatePremiumSlotAuction = () => {
                       value="invite"
                       checked={auctionFormData.visibility === "invite"}
                       onChange={handleAuctionFormChange}
-                      className="h-4 w-4 text-blue-500 border-neutral-700 focus:ring-blue-500 focus:ring-offset-black"
+                      className="h-4 w-4 text-blue-500 border-border focus:ring-blue-500 focus:ring-offset-background"
                     />
                     <label
                       htmlFor="visibility-invite"
-                      className="ml-3 block text-sm font-medium text-white"
+                      className="ml-3 block text-sm font-medium text-foreground"
                     >
                       NFT-gated (Only users with a specific NFT can bid)
                     </label>
@@ -1487,7 +1487,7 @@ const CreatePremiumSlotAuction = () => {
                 <div>
                   <label
                     htmlFor="nftRequirement"
-                    className="block text-sm font-medium text-neutral-300 mb-2"
+                    className="block text-sm font-medium text-muted-foreground mb-2"
                   >
                     Required NFT Collection
                   </label>
@@ -1501,7 +1501,7 @@ const CreatePremiumSlotAuction = () => {
                       value={auctionFormData.nftRequirement}
                       onChange={handleAuctionFormChange}
                       required={auctionFormData.visibility === "invite"}
-                      className="block w-full pl-10 bg-black border border-neutral-700 rounded-lg py-2.5 px-3 text-white focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
+                      className="block w-full pl-10 bg-background border border-border rounded-lg py-2.5 px-3 text-foreground focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
                     >
                       <option value="" disabled>
                         Select required NFT
@@ -1516,10 +1516,10 @@ const CreatePremiumSlotAuction = () => {
                       <option value="custom">Custom Collection Address</option>
                     </select>
                     <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                      <ChevronDown className="h-4 w-4 text-neutral-400" />
+                      <ChevronDown className="h-4 w-4 text-muted-foreground" />
                     </div>
                   </div>
-                  <p className="mt-2 text-sm text-neutral-400">
+                  <p className="mt-2 text-sm text-muted-foreground">
                     Only users who own an NFT from this collection will be able
                     to view and bid on your auction.
                   </p>
@@ -1528,7 +1528,7 @@ const CreatePremiumSlotAuction = () => {
                     <div className="mt-4">
                       <label
                         htmlFor="nftCustomAddress"
-                        className="block text-sm font-medium text-neutral-300 mb-2"
+                        className="block text-sm font-medium text-muted-foreground mb-2"
                       >
                         Solana NFT Collection Address
                       </label>
@@ -1541,13 +1541,13 @@ const CreatePremiumSlotAuction = () => {
                           onChange={handleAuctionFormChange}
                           required={auctionFormData.nftRequirement === "custom"}
                           placeholder="e.g., So1aNA..."
-                          className={`block w-full bg-black border ${
+                          className={`block w-full bg-background border ${
                             nftValidation.isValid
                               ? "border-green-500"
                               : nftValidation.error
                                 ? "border-red-500"
-                                : "border-neutral-700"
-                          } rounded-lg py-2.5 px-3 text-white placeholder-neutral-500 focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                                : "border-border"
+                          } rounded-lg py-2.5 px-3 text-foreground placeholder-neutral-500 focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
                         />
                         {nftValidation.isValidating && (
                           <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
@@ -1557,26 +1557,26 @@ const CreatePremiumSlotAuction = () => {
                       </div>
                       {/* NFT Collection Details */}
                       {nftValidation.isValid ? (
-                        <div className="mt-3 p-3 bg-neutral-950 border border-green-800 rounded-lg">
-                          <h4 className="text-sm font-medium text-white">
+                        <div className="mt-3 p-3 bg-background border border-green-800 rounded-lg">
+                          <h4 className="text-sm font-medium text-foreground">
                             Collection Details
                           </h4>
                           <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
                             <div>
-                              <span className="text-neutral-400">Name: </span>
-                              <span className="text-white">
+                              <span className="text-muted-foreground">Name: </span>
+                              <span className="text-foreground">
                                 {nftValidation.collectionName}
                               </span>
                             </div>
                             <div>
-                              <span className="text-neutral-400">Symbol: </span>
-                              <span className="text-white">
+                              <span className="text-muted-foreground">Symbol: </span>
+                              <span className="text-foreground">
                                 {nftValidation.collectionSymbol}
                               </span>
                             </div>
                             <div className="col-span-2">
-                              <span className="text-neutral-400">Size: </span>
-                              <span className="text-white">
+                              <span className="text-muted-foreground">Size: </span>
+                              <span className="text-foreground">
                                 {nftValidation.collectionSize.toLocaleString()}{" "}
                                 items
                               </span>
@@ -1593,14 +1593,14 @@ const CreatePremiumSlotAuction = () => {
                 </div>
               )}
               {/* Final Summary */}
-              <div className="bg-neutral-950 p-4 rounded-xl border border-neutral-800">
-                <h3 className="text-sm font-medium text-white mb-3">
+              <div className="bg-background p-4 rounded-xl border border-border">
+                <h3 className="text-sm font-medium text-foreground mb-3">
                   Auction Summary
                 </h3>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-neutral-400">Slot Date/Time:</span>
-                    <span className="text-white">
+                    <span className="text-muted-foreground">Slot Date/Time:</span>
+                    <span className="text-foreground">
                       {createdSlot?.date && createdSlot?.time
                         ? `${formatSlotDate(
                             createdSlot.date
@@ -1612,46 +1612,46 @@ const CreatePremiumSlotAuction = () => {
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-neutral-400">
+                    <span className="text-muted-foreground">
                       Number of Revisions
                     </span>
-                    <span className="text-white">
+                    <span className="text-foreground">
                       {createdSlot?.maxRevisions}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-neutral-400">Title:</span>
-                    <span className="text-white">{auctionFormData.title}</span>
+                    <span className="text-muted-foreground">Title:</span>
+                    <span className="text-foreground">{auctionFormData.title}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-neutral-400">Category:</span>
-                    <span className="text-white text-right">
+                    <span className="text-muted-foreground">Category:</span>
+                    <span className="text-foreground text-right">
                       {auctionFormData.category
                         .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
                         .join(", ")}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-neutral-400">Base Price:</span>
-                    <span className="text-white">
+                    <span className="text-muted-foreground">Base Price:</span>
+                    <span className="text-foreground">
                       ${auctionFormData.basePrice}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-neutral-400">Auction Start:</span>
-                    <span className="text-white">
+                    <span className="text-muted-foreground">Auction Start:</span>
+                    <span className="text-foreground">
                       {auctionFormData.auctionStartDate}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-neutral-400">Duration:</span>
-                    <span className="text-white">
+                    <span className="text-muted-foreground">Duration:</span>
+                    <span className="text-foreground">
                       {auctionFormData.duration} hours
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-neutral-400">Visibility:</span>
-                    <span className="text-white">
+                    <span className="text-muted-foreground">Visibility:</span>
+                    <span className="text-foreground">
                       {auctionFormData.visibility === "public"
                         ? "Public"
                         : "NFT-gated"}
@@ -1659,8 +1659,8 @@ const CreatePremiumSlotAuction = () => {
                   </div>
                   {auctionFormData.visibility === "invite" && (
                     <div className="flex justify-between">
-                      <span className="text-neutral-400">NFT Requirement:</span>
-                      <span className="text-white">
+                      <span className="text-muted-foreground">NFT Requirement:</span>
+                      <span className="text-foreground">
                         {auctionFormData.nftRequirement === "custom"
                           ? nftValidation.collectionName || "Custom NFT"
                           : auctionFormData.nftRequirement.replace(/-/g, " ")}
@@ -1670,13 +1670,13 @@ const CreatePremiumSlotAuction = () => {
                 </div>
               </div>
               {/* Information Note */}
-              <div className="bg-neutral-950 p-4 rounded-xl border border-neutral-800 flex">
+              <div className="bg-background p-4 rounded-xl border border-border flex">
                 <Info className="h-5 w-5 text-blue-400 flex-shrink-0 mt-0.5" />
                 <div className="ml-3">
-                  <h3 className="text-sm font-medium text-white">
+                  <h3 className="text-sm font-medium text-foreground">
                     Important Information
                   </h3>
-                  <div className="mt-2 text-sm text-neutral-400">
+                  <div className="mt-2 text-sm text-muted-foreground">
                     <p>
                       By creating this auction, you agree to provide the winning
                       bidder with a premium slot in your content schedule. You
@@ -1691,7 +1691,7 @@ const CreatePremiumSlotAuction = () => {
                 <button
                   type="button"
                   onClick={() => setCurrentStep(2)}
-                  className="px-4 py-2 border border-neutral-600 rounded-full text-neutral-300 hover:bg-neutral-800 transition-colors flex items-center"
+                  className="px-4 py-2 border border-neutral-600 rounded-full text-muted-foreground hover:bg-accent transition-colors flex items-center"
                 >
                   <ArrowLeft className="mr-2 h-4 w-4" />
                   Back
@@ -1705,7 +1705,7 @@ const CreatePremiumSlotAuction = () => {
                       auctionFormData.nftRequirement === "custom" &&
                       !nftValidation.isValid)
                   }
-                  className={`px-6 py-2 rounded-full text-white flex items-center ${
+                  className={`px-6 py-2 rounded-full text-foreground flex items-center ${
                     submitting ||
                     isCreatingAuction ||
                     (auctionFormData.visibility === "invite" &&
@@ -1729,12 +1729,12 @@ const CreatePremiumSlotAuction = () => {
           )}
         </div>
         {/* Help Section */}
-        <div className="mt-6 p-4 rounded-xl border border-neutral-800 bg-neutral-900">
+        <div className="mt-6 p-4 rounded-xl border border-border bg-card">
           <div className="flex items-start">
             <HelpCircle className="h-5 w-5 text-blue-400 flex-shrink-0 mt-0.5" />
             <div className="ml-3">
-              <h3 className="text-sm font-medium text-white">Need Help?</h3>
-              <p className="mt-1 text-sm text-neutral-400">
+              <h3 className="text-sm font-medium text-foreground">Need Help?</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
                 Have questions about creating an auction? Check out our{" "}
                 <a href="#" className="text-blue-400 hover:underline">
                   auction guidelines

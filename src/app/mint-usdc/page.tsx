@@ -133,12 +133,12 @@ export default function MintUsdc() {
       toast.custom((t) => (
         <div
           className={cn(
-            "flex items-center gap-2 rounded-lg bg-black border border-neutral-800 p-4 shadow-lg",
+            "flex items-center gap-2 rounded-lg bg-background border border-border p-4 shadow-lg",
             t.visible ? "animate-enter" : "animate-leave"
           )}
         >
           <CheckCircle className="h-5 w-5 text-green-500" />
-          <div className="text-sm text-white">
+          <div className="text-sm text-foreground">
             Successfully minted {usdcAmount} USDC!
           </div>
         </div>
@@ -173,12 +173,12 @@ export default function MintUsdc() {
       toast.custom((t) => (
         <div
           className={cn(
-            "flex items-center gap-2 rounded-lg bg-black border border-neutral-800 p-4 shadow-lg",
+            "flex items-center gap-2 rounded-lg bg-background border border-border p-4 shadow-lg",
             t.visible ? "animate-enter" : "animate-leave"
           )}
         >
           <AlertCircle className="h-5 w-5 text-red-500" />
-          <div className="text-sm text-white">
+          <div className="text-sm text-foreground">
             Failed to mint USDC: {(error as Error).message}
           </div>
         </div>
@@ -189,16 +189,16 @@ export default function MintUsdc() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-black text-white">
+    <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground">
       <div className="w-full max-w-md">
-        <h1 className="text-2xl font-bold mb-6 text-white flex items-center">
+        <h1 className="text-2xl font-bold mb-6 text-foreground flex items-center">
           <CreditCard className="mr-2 h-6 w-6 text-blue-400" />
           Mint USDC
         </h1>
 
-        <div className="rounded-xl border border-neutral-800 bg-black shadow-lg p-6 mb-6">
+        <div className="rounded-xl border border-border bg-background shadow-lg p-6 mb-6">
           <div className="mb-6">
-            <label className="block text-neutral-400 mb-2 text-sm">
+            <label className="block text-muted-foreground mb-2 text-sm">
               Connect Your Wallet
             </label>
             <div className="custom-wallet-button-container">
@@ -230,11 +230,11 @@ export default function MintUsdc() {
           </div>
 
           {connected && publicKey && (
-            <div className="mb-6 rounded-lg bg-neutral-900 p-4 border border-neutral-800">
+            <div className="mb-6 rounded-lg bg-card p-4 border border-border">
               <div className="flex justify-between items-center">
                 <div className="flex items-center">
                   <Wallet className="mr-2 h-4 w-4 text-blue-400" />
-                  <span className="text-sm text-neutral-300">
+                  <span className="text-sm text-muted-foreground">
                     {publicKey.toString().slice(0, 8)}...
                     {publicKey.toString().slice(-8)}
                   </span>
@@ -259,11 +259,11 @@ export default function MintUsdc() {
                 id="useConnectedWallet"
                 checked={useConnectedWallet}
                 onChange={(e) => setUseConnectedWallet(e.target.checked)}
-                className="h-4 w-4 rounded border-neutral-700 bg-neutral-900 text-blue-500 focus:ring-blue-500 focus:ring-offset-black"
+                className="h-4 w-4 rounded border-border bg-card text-blue-500 focus:ring-blue-500 focus:ring-offset-background"
               />
               <label
                 htmlFor="useConnectedWallet"
-                className="ml-2 text-sm text-neutral-300"
+                className="ml-2 text-sm text-muted-foreground"
               >
                 Mint to connected wallet
               </label>
@@ -271,12 +271,12 @@ export default function MintUsdc() {
 
             {!useConnectedWallet && (
               <div>
-                <label className="block text-neutral-400 mb-2 text-sm">
+                <label className="block text-muted-foreground mb-2 text-sm">
                   Target Wallet Address
                 </label>
                 <input
                   type="text"
-                  className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-neutral-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   value={targetWallet}
                   onChange={(e) => setTargetWallet(e.target.value)}
                   placeholder="Enter wallet address to receive USDC"
@@ -286,13 +286,13 @@ export default function MintUsdc() {
           </div>
 
           <div className="mb-6">
-            <label className="block text-neutral-400 mb-2 text-sm">
+            <label className="block text-muted-foreground mb-2 text-sm">
               USDC Amount
             </label>
             <div className="relative">
               <input
                 type="number"
-                className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-neutral-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 value={usdcAmount}
                 onChange={(e) => setUsdcAmount(e.target.value)}
                 placeholder="Enter USDC amount"
@@ -307,10 +307,10 @@ export default function MintUsdc() {
 
           <button
             className={cn(
-              "inline-flex w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black",
+              "inline-flex w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background",
               connected
                 ? "bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-70"
-                : "bg-neutral-800 text-neutral-500 cursor-not-allowed"
+                : "bg-muted text-neutral-500 cursor-not-allowed"
             )}
             onClick={handleMint}
             disabled={!connected || isLoading}
@@ -326,8 +326,8 @@ export default function MintUsdc() {
           </button>
         </div>
 
-        <div className="rounded-lg bg-neutral-900 p-4 border border-neutral-800">
-          <p className="text-sm text-neutral-400">
+        <div className="rounded-lg bg-card p-4 border border-border">
+          <p className="text-sm text-muted-foreground">
             This tool mints test USDC tokens to your wallet for development and
             testing purposes. These tokens have no real value and are only valid
             on the Solana devnet.

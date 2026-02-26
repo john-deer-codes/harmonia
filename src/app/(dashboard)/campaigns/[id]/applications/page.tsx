@@ -191,15 +191,15 @@ export default function CampaignApplicationsPage({
       case "pending":
         return "bg-yellow-900/50 text-yellow-400 border-yellow-700";
       default:
-        return "bg-neutral-900/50 text-neutral-400 border-neutral-700";
+        return "bg-card/50 text-muted-foreground border-border";
     }
   };
 
   // Loading state
   if (campaignLoading || !currentTeamId) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="flex items-center space-x-2 text-white">
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex items-center space-x-2 text-foreground">
           <Loader2 className="h-6 w-6 animate-spin text-blue-400" />
           <span>Loading campaign...</span>
         </div>
@@ -210,7 +210,7 @@ export default function CampaignApplicationsPage({
   // Error state
   if (campaignError || !campaign) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <div className="text-red-400 text-lg mb-4">Campaign not found</div>
           <button
@@ -228,14 +228,14 @@ export default function CampaignApplicationsPage({
   // Not authorized view
   if (!isOwnershipVerified) {
     return (
-      <div className="min-h-screen bg-black">
+      <div className="min-h-screen bg-background">
         <div className="max-w-2xl mx-auto pt-20 px-4">
-          <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-8 text-center">
+          <div className="bg-card border border-border rounded-xl p-8 text-center">
             <Ban className="h-16 w-16 text-neutral-600 mx-auto mb-4" />
-            <h1 className="text-2xl font-bold text-white mb-4">
+            <h1 className="text-2xl font-bold text-foreground mb-4">
               Access Restricted
             </h1>
-            <p className="text-neutral-400 mb-6">
+            <p className="text-muted-foreground mb-6">
               Only campaign owners can view applications. If you're interested
               in this campaign, you can apply from the campaign details page.
             </p>
@@ -249,7 +249,7 @@ export default function CampaignApplicationsPage({
               </button>
               <button
                 onClick={() => router.back()}
-                className="px-6 py-3 border border-neutral-700 text-neutral-300 rounded-full hover:bg-neutral-800 transition-colors flex items-center space-x-2"
+                className="px-6 py-3 border border-border text-muted-foreground rounded-full hover:bg-accent transition-colors flex items-center space-x-2"
               >
                 <ChevronLeft className="h-4 w-4" />
                 <span>Go Back</span>
@@ -265,27 +265,27 @@ export default function CampaignApplicationsPage({
   const pagination = applicationsData?.pagination;
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="border-b border-neutral-800 bg-black/80 backdrop-blur-xl sticky top-0 z-40">
+      <div className="border-b border-border bg-black/80 backdrop-blur-xl sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <button
                 onClick={() => router.back()}
-                className="p-2 hover:bg-neutral-900 rounded-full transition-colors"
+                className="p-2 hover:bg-accent rounded-full transition-colors"
               >
-                <ChevronLeft className="h-5 w-5 text-white" />
+                <ChevronLeft className="h-5 w-5 text-foreground" />
               </button>
               <div>
-                <h1 className="text-xl font-bold text-white">Applications</h1>
-                <p className="text-neutral-400 text-sm">{campaign.name}</p>
+                <h1 className="text-xl font-bold text-foreground">Applications</h1>
+                <p className="text-muted-foreground text-sm">{campaign.name}</p>
               </div>
             </div>
 
             <div className="flex items-center space-x-4">
-              <div className="bg-neutral-900 px-3 py-2 rounded-full border border-neutral-800">
-                <span className="text-sm text-neutral-300">
+              <div className="bg-card px-3 py-2 rounded-full border border-border">
+                <span className="text-sm text-muted-foreground">
                   {applications.length} of {pagination?.total || 0} applications
                 </span>
               </div>
@@ -296,17 +296,17 @@ export default function CampaignApplicationsPage({
 
       <div className="max-w-6xl mx-auto px-4 py-6">
         {/* Campaign Summary */}
-        <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6 mb-6">
+        <div className="bg-card border border-border rounded-xl p-6 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="flex items-center space-x-3">
               <div className="p-2 bg-blue-500/20 rounded-lg">
                 <Users className="h-5 w-5 text-blue-400" />
               </div>
               <div>
-                <div className="text-sm text-neutral-400">
+                <div className="text-sm text-muted-foreground">
                   Total Applications
                 </div>
-                <div className="text-lg font-semibold text-white">
+                <div className="text-lg font-semibold text-foreground">
                   {campaign.applicationCount || 0}
                 </div>
               </div>
@@ -317,8 +317,8 @@ export default function CampaignApplicationsPage({
                 <CheckCircle className="h-5 w-5 text-green-400" />
               </div>
               <div>
-                <div className="text-sm text-neutral-400">Approved</div>
-                <div className="text-lg font-semibold text-white">
+                <div className="text-sm text-muted-foreground">Approved</div>
+                <div className="text-lg font-semibold text-foreground">
                   {campaign.approvedCreatorCount || 0}
                 </div>
               </div>
@@ -329,8 +329,8 @@ export default function CampaignApplicationsPage({
                 <Clock className="h-5 w-5 text-yellow-400" />
               </div>
               <div>
-                <div className="text-sm text-neutral-400">Available Slots</div>
-                <div className="text-lg font-semibold text-white">
+                <div className="text-sm text-muted-foreground">Available Slots</div>
+                <div className="text-lg font-semibold text-foreground">
                   {campaign.availableSlots !== undefined
                     ? campaign.availableSlots
                     : "Unlimited"}
@@ -343,8 +343,8 @@ export default function CampaignApplicationsPage({
                 <DollarSign className="h-5 w-5 text-purple-400" />
               </div>
               <div>
-                <div className="text-sm text-neutral-400">Base Fee</div>
-                <div className="text-lg font-semibold text-white">
+                <div className="text-sm text-muted-foreground">Base Fee</div>
+                <div className="text-lg font-semibold text-foreground">
                   ${campaign.baseFee}
                 </div>
               </div>
@@ -353,7 +353,7 @@ export default function CampaignApplicationsPage({
         </div>
 
         {/* Filters */}
-        <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4 mb-6">
+        <div className="bg-card border border-border rounded-xl p-4 mb-6">
           <div className="flex flex-col md:flex-row gap-4">
             {/* Search */}
             <div className="flex-1 relative">
@@ -363,7 +363,7 @@ export default function CampaignApplicationsPage({
                 placeholder="Search by name or username..."
                 value={searchTerm}
                 onChange={handleSearchChange}
-                className="w-full pl-10 pr-4 py-2 bg-black border border-neutral-700 rounded-full text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-10 pr-4 py-2 bg-background border border-border rounded-full text-foreground placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
 
@@ -371,7 +371,7 @@ export default function CampaignApplicationsPage({
             <select
               value={statusFilter}
               onChange={handleStatusChange}
-              className="px-4 py-2 bg-black border border-neutral-700 rounded-full text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-4 py-2 bg-background border border-border rounded-full text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="all">All Status</option>
               <option value="pending">Pending</option>
@@ -387,12 +387,12 @@ export default function CampaignApplicationsPage({
             <Loader2 className="h-8 w-8 animate-spin text-blue-400" />
           </div>
         ) : applications.length === 0 ? (
-          <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-12 text-center">
+          <div className="bg-card border border-border rounded-xl p-12 text-center">
             <MessageCircle className="h-16 w-16 text-neutral-600 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-white mb-2">
+            <h3 className="text-xl font-semibold text-foreground mb-2">
               No Applications Yet
             </h3>
-            <p className="text-neutral-400">
+            <p className="text-muted-foreground">
               {statusFilter === "all"
                 ? "No one has applied to this campaign yet. Share your campaign to get more visibility!"
                 : `No ${statusFilter} applications found.`}
@@ -415,8 +415,8 @@ export default function CampaignApplicationsPage({
 
         {/* Pagination */}
         {pagination && pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between mt-8 bg-neutral-900 border border-neutral-800 rounded-xl p-4">
-            <div className="text-sm text-neutral-400">
+          <div className="flex items-center justify-between mt-8 bg-card border border-border rounded-xl p-4">
+            <div className="text-sm text-muted-foreground">
               Showing {(pagination.page - 1) * pagination.limit + 1} to{" "}
               {Math.min(pagination.page * pagination.limit, pagination.total)}{" "}
               of {pagination.total} applications
@@ -426,9 +426,9 @@ export default function CampaignApplicationsPage({
               <button
                 onClick={() => handlePageChange(pagination.page - 1)}
                 disabled={!pagination.hasPrev}
-                className="p-2 border border-neutral-700 rounded-lg hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="p-2 border border-border rounded-lg hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                <ChevronLeft className="h-4 w-4 text-white" />
+                <ChevronLeft className="h-4 w-4 text-foreground" />
               </button>
 
               <span className="px-4 py-2 bg-blue-500 text-white rounded-lg font-medium">
@@ -438,9 +438,9 @@ export default function CampaignApplicationsPage({
               <button
                 onClick={() => handlePageChange(pagination.page + 1)}
                 disabled={!pagination.hasNext}
-                className="p-2 border border-neutral-700 rounded-lg hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="p-2 border border-border rounded-lg hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                <ChevronRight className="h-4 w-4 text-white" />
+                <ChevronRight className="h-4 w-4 text-foreground" />
               </button>
             </div>
           </div>
@@ -495,12 +495,12 @@ const ApplicationCard = ({
       case "pending":
         return "bg-yellow-900/50 text-yellow-400 border-yellow-700";
       default:
-        return "bg-neutral-900/50 text-neutral-400 border-neutral-700";
+        return "bg-card/50 text-muted-foreground border-border";
     }
   };
 
   return (
-    <div className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
+    <div className="bg-card border border-border rounded-xl overflow-hidden">
       <div className="p-6">
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
@@ -515,7 +515,7 @@ const ApplicationCard = ({
             />
             <div className="flex-1">
               <div className="flex items-center space-x-2">
-                <h3 className="font-semibold text-white">
+                <h3 className="font-semibold text-foreground">
                   {application.applicant?.name || "Unknown User"}
                 </h3>
                 {application.applicant?.verified && (
@@ -532,7 +532,7 @@ const ApplicationCard = ({
                   </svg>
                 )}
               </div>
-              <p className="text-neutral-400">
+              <p className="text-muted-foreground">
                 @{application.applicant?.username || "unknown"}
               </p>
             </div>
@@ -557,16 +557,16 @@ const ApplicationCard = ({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
           <div className="flex items-center space-x-2 text-sm">
             <Users className="h-4 w-4 text-neutral-500" />
-            <span className="text-neutral-400">Followers:</span>
-            <span className="text-white font-medium">
+            <span className="text-muted-foreground">Followers:</span>
+            <span className="text-foreground font-medium">
               {formatFollowerCount(application.applicant?.followerCount || 0)}
             </span>
           </div>
 
           <div className="flex items-center space-x-2 text-sm">
             <Calendar className="h-4 w-4 text-neutral-500" />
-            <span className="text-neutral-400">Applied:</span>
-            <span className="text-white font-medium">
+            <span className="text-muted-foreground">Applied:</span>
+            <span className="text-foreground font-medium">
               {formatDate(application.createdAt)}
             </span>
           </div>
@@ -574,8 +574,8 @@ const ApplicationCard = ({
           {application.applicant?.timezone && (
             <div className="flex items-center space-x-2 text-sm">
               <Globe className="h-4 w-4 text-neutral-500" />
-              <span className="text-neutral-400">Timezone:</span>
-              <span className="text-white font-medium">
+              <span className="text-muted-foreground">Timezone:</span>
+              <span className="text-foreground font-medium">
                 {application.applicant.timezone}
               </span>
             </div>
@@ -583,8 +583,8 @@ const ApplicationCard = ({
 
           <div className="flex items-center space-x-2 text-sm">
             <Star className="h-4 w-4 text-neutral-500" />
-            <span className="text-neutral-400">Following:</span>
-            <span className="text-white font-medium">
+            <span className="text-muted-foreground">Following:</span>
+            <span className="text-foreground font-medium">
               {formatFollowerCount(application.applicant?.followingCount || 0)}
             </span>
           </div>
@@ -593,11 +593,11 @@ const ApplicationCard = ({
         {/* Pitch Preview */}
         {application.pitch && (
           <div className="mb-4">
-            <div className="bg-black border border-neutral-800 rounded-lg p-4">
-              <h4 className="text-sm font-medium text-neutral-400 mb-2">
+            <div className="bg-background border border-border rounded-lg p-4">
+              <h4 className="text-sm font-medium text-muted-foreground mb-2">
                 Application Pitch
               </h4>
-              <p className="text-white text-sm leading-relaxed">
+              <p className="text-foreground text-sm leading-relaxed">
                 {expanded
                   ? application.pitch
                   : `${application.pitch.slice(0, 150)}${application.pitch.length > 150 ? "..." : ""}`}
@@ -611,7 +611,7 @@ const ApplicationCard = ({
           application.mediaLinks.length > 0 &&
           expanded && (
             <div className="mb-4">
-              <h4 className="text-sm font-medium text-neutral-400 mb-2">
+              <h4 className="text-sm font-medium text-muted-foreground mb-2">
                 Media Links
               </h4>
               <div className="space-y-2">
@@ -633,7 +633,7 @@ const ApplicationCard = ({
 
         {/* Actions */}
         {application.status === "pending" && (
-          <div className="flex items-center justify-end space-x-3 pt-4 border-t border-neutral-800">
+          <div className="flex items-center justify-end space-x-3 pt-4 border-t border-border">
             <button
               onClick={() => setShowRejectModal(true)}
               disabled={isReviewing}
@@ -660,9 +660,9 @@ const ApplicationCard = ({
 
         {/* Review Info */}
         {application.status !== "pending" && (
-          <div className="pt-4 border-t border-neutral-800">
+          <div className="pt-4 border-t border-border">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-neutral-400">
+              <span className="text-muted-foreground">
                 Reviewed on{" "}
                 {formatDate(application.reviewedAt || application.updatedAt)}
               </span>
@@ -679,11 +679,11 @@ const ApplicationCard = ({
       {/* Reject Modal */}
       {showRejectModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-neutral-900 border border-neutral-800 rounded-xl max-w-md w-full p-6">
-            <h3 className="text-lg font-semibold text-white mb-4">
+          <div className="bg-card border border-border rounded-xl max-w-md w-full p-6">
+            <h3 className="text-lg font-semibold text-foreground mb-4">
               Reject Application
             </h3>
-            <p className="text-neutral-400 text-sm mb-4">
+            <p className="text-muted-foreground text-sm mb-4">
               Please provide a reason for rejecting this application. This will
               help the creator understand your decision.
             </p>
@@ -692,7 +692,7 @@ const ApplicationCard = ({
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
               placeholder="Enter rejection reason..."
-              className="w-full p-3 bg-black border border-neutral-700 rounded-lg text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              className="w-full p-3 bg-background border border-border rounded-lg text-foreground placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
               rows={4}
             />
 
@@ -702,7 +702,7 @@ const ApplicationCard = ({
                   setShowRejectModal(false);
                   setRejectionReason("");
                 }}
-                className="px-4 py-2 border border-neutral-700 text-neutral-300 rounded-full hover:bg-neutral-800 transition-colors text-sm"
+                className="px-4 py-2 border border-border text-muted-foreground rounded-full hover:bg-accent transition-colors text-sm"
               >
                 Cancel
               </button>

@@ -195,8 +195,8 @@ const CreatorSlots: React.FC = () => {
     return (
       <div className="space-y-4">
         <div className="flex justify-center items-center py-8">
-          <RefreshCw className="animate-spin w-5 h-5 text-gray-400" />
-          <span className="ml-2 text-gray-400">Loading slot data...</span>
+          <RefreshCw className="animate-spin w-5 h-5 text-muted-foreground" />
+          <span className="ml-2 text-muted-foreground">Loading slot data...</span>
         </div>
       </div>
     );

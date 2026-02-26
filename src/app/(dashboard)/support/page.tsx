@@ -209,14 +209,14 @@ const FAQAccordion = ({
   onToggle: () => void;
 }) => {
   return (
-    <div className="border-b border-neutral-800">
+    <div className="border-b border-border">
       <button
         className="flex w-full items-center justify-between py-4 text-left"
         onClick={onToggle}
       >
-        <span className="text-sm font-medium text-white">{item.question}</span>
+        <span className="text-sm font-medium text-foreground">{item.question}</span>
         <ChevronDown
-          className={`h-5 w-5 text-neutral-400 transition-transform ${
+          className={`h-5 w-5 text-muted-foreground transition-transform ${
             isOpen ? "rotate-180" : ""
           }`}
         />
@@ -227,7 +227,7 @@ const FAQAccordion = ({
         transition={{ duration: 0.3 }}
         className="overflow-hidden"
       >
-        <div className="whitespace-pre-line pb-4 text-sm text-neutral-400">
+        <div className="whitespace-pre-line pb-4 text-sm text-muted-foreground">
           {item.answer}
         </div>
       </motion.div>
@@ -248,13 +248,13 @@ const QuickStartCard = ({
 }) => (
   <a
     href={link}
-    className="group flex flex-col rounded-xl border border-neutral-800 bg-neutral-900 p-6 transition-all hover:border-blue-500/50 hover:bg-neutral-900/50"
+    className="group flex flex-col rounded-xl border border-border bg-card p-6 transition-all hover:border-blue-500/50 hover:bg-accent/50"
   >
     <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-500/10 text-blue-500 group-hover:bg-blue-500/20">
       <Icon className="h-6 w-6" />
     </div>
-    <h3 className="mb-2 text-lg font-semibold text-white">{title}</h3>
-    <p className="text-sm text-neutral-400">{description}</p>
+    <h3 className="mb-2 text-lg font-semibold text-foreground">{title}</h3>
+    <p className="text-sm text-muted-foreground">{description}</p>
   </a>
 );
 
@@ -283,15 +283,15 @@ export default function SupportPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-background">
       {/* Hero Section */}
       <div className="relative overflow-hidden bg-gradient-to-b from-blue-600/20 to-transparent pb-16 pt-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">
+            <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
               Help Center
             </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg text-neutral-400">
+            <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
               Get started with Harmonia Suite's features and learn how to make
               the most of auctions, campaigns, and content sharing.
             </p>
@@ -333,13 +333,13 @@ export default function SupportPage() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         {/* Search Bar */}
         <div className="relative mb-8">
-          <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-400" />
+          <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             placeholder="Search FAQ..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-full border border-neutral-800 bg-neutral-900 py-3 pl-10 pr-4 text-white placeholder-neutral-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-full border border-border bg-card py-3 pl-10 pr-4 text-foreground placeholder-neutral-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
         </div>
 
@@ -352,7 +352,7 @@ export default function SupportPage() {
               className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                 selectedCategory === category
                   ? "bg-blue-500 text-white"
-                  : "bg-neutral-900 text-neutral-400 hover:bg-neutral-800"
+                  : "bg-card text-muted-foreground hover:bg-accent"
               }`}
             >
               {category}
@@ -361,7 +361,7 @@ export default function SupportPage() {
         </div>
 
         {/* FAQ List */}
-        <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-6">
+        <div className="rounded-xl border border-border bg-card p-6">
           {filteredFaqs.map((faq, index) => (
             <FAQAccordion
               key={index}
@@ -373,17 +373,17 @@ export default function SupportPage() {
         </div>
 
         {/* Contact Support Section */}
-        <div className="mt-12 rounded-xl border border-neutral-800 bg-gradient-to-br from-blue-500/10 to-purple-500/10 p-8 text-center">
+        <div className="mt-12 rounded-xl border border-border bg-gradient-to-br from-blue-500/10 to-purple-500/10 p-8 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-500">
-            <MessageCircle className="h-6 w-6 text-white" />
+            <MessageCircle className="h-6 w-6 text-foreground" />
           </div>
-          <h2 className="mt-4 text-2xl font-semibold text-white">
+          <h2 className="mt-4 text-2xl font-semibold text-foreground">
             Need more help?
           </h2>
-          <p className="mt-2 text-neutral-400">
+          <p className="mt-2 text-muted-foreground">
             Our support team is available 24/7 to assist you with any questions
           </p>
-          <button className="mt-6 inline-flex items-center justify-center rounded-full bg-blue-500 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black">
+          <button className="mt-6 inline-flex items-center justify-center rounded-full bg-blue-500 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-background">
             Contact Support
           </button>
         </div>

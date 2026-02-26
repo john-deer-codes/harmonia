@@ -99,9 +99,9 @@ const StackedEvents: React.FC<StackedEventsProps & { teamId: string }> = ({
             e.stopPropagation();
             setShowAll(true);
           }}
-          className="absolute bottom-1 right-1 text-xs bg-neutral-900 px-2 py-0.5 rounded-full
-                     text-[#1D9BF0] hover:text-white font-medium transition-colors
-                     border border-neutral-800 hover:bg-neutral-800 shadow-sm z-50"
+          className="absolute bottom-1 right-1 text-xs bg-card px-2 py-0.5 rounded-full
+                     text-[#1D9BF0] hover:text-foreground font-medium transition-colors
+                     border border-border hover:bg-accent shadow-sm z-50"
         >
           +{hiddenCount} more
         </button>
@@ -128,7 +128,7 @@ const DragPreview = memo(
         )}
       >
         <div className="text-sm font-medium truncate">{event.title}</div>
-        <div className="text-xs text-gray-300 mt-1">
+        <div className="text-xs text-muted-foreground mt-1">
           {format(new Date(event.start), "h:mm a")}
         </div>
       </Card>
@@ -210,7 +210,7 @@ const SlotCard: React.FC<
         className={cn(
           "rounded-xl p-3 shadow-lg cursor-pointer transition-all duration-200 group relative",
           darkMode
-            ? "bg-gradient-to-br from-neutral-900/95 to-neutral-800/95 backdrop-blur-sm border border-neutral-700/60 hover:shadow-xl hover:border-neutral-600/70 hover:scale-[1.02]"
+            ? "bg-gradient-to-br from-card/95 to-muted/95 backdrop-blur-sm border border-border/60 hover:shadow-xl hover:border-neutral-600/70 hover:scale-[1.02]"
             : "bg-gray-50 border border-gray-200 hover:shadow-md hover:border-gray-300 hover:scale-[1.02]"
         )}
         onClick={onSlotClick}
@@ -222,7 +222,7 @@ const SlotCard: React.FC<
             <span
               className={cn(
                 "text-xs font-semibold",
-                darkMode ? "text-neutral-200" : "text-gray-700"
+                darkMode ? "text-foreground" : "text-gray-700"
               )}
             >
               {totalSlots} Slot{totalSlots > 1 ? "s" : ""}
@@ -246,10 +246,10 @@ const SlotCard: React.FC<
                 "ml-2 p-1 rounded-full border transition-colors",
                 darkMode
                   ? isUnavailable || isPastSlot
-                    ? "bg-neutral-700 border-neutral-700 text-neutral-300 cursor-not-allowed opacity-50"
-                    : "bg-neutral-800 hover:bg-neutral-700 border-neutral-700 text-neutral-300 hover:text-white"
+                    ? "bg-neutral-700 border-border text-muted-foreground cursor-not-allowed opacity-50"
+                    : "bg-muted hover:bg-neutral-700 border-border text-muted-foreground hover:text-foreground"
                   : isUnavailable || isPastSlot
-                    ? "bg-gray-100 border-gray-200 text-gray-300 cursor-not-allowed opacity-50"
+                    ? "bg-gray-100 border-gray-200 text-muted-foreground cursor-not-allowed opacity-50"
                     : "bg-white hover:bg-gray-100 border-gray-200 text-gray-500 hover:text-black"
               )}
               onClick={(e) => {
@@ -309,7 +309,7 @@ const SlotCard: React.FC<
                   <span
                     className={cn(
                       "text-xs font-medium",
-                      darkMode ? "text-neutral-400" : "text-gray-400"
+                      darkMode ? "text-muted-foreground" : "text-muted-foreground"
                     )}
                   >
                     ×{group.count}
@@ -320,7 +320,7 @@ const SlotCard: React.FC<
                   <span
                     className={cn(
                       "text-xs font-mono",
-                      darkMode ? "text-neutral-300" : "text-gray-500"
+                      darkMode ? "text-muted-foreground" : "text-gray-500"
                     )}
                   >
                     {group.slots[0].startTime}
@@ -335,13 +335,13 @@ const SlotCard: React.FC<
             <div
               className={cn(
                 "text-center pt-1 border-t",
-                darkMode ? "border-neutral-700/50" : "border-gray-200"
+                darkMode ? "border-border/50" : "border-gray-200"
               )}
             >
               <span
                 className={cn(
                   "text-xs font-medium",
-                  darkMode ? "text-neutral-400" : "text-gray-400"
+                  darkMode ? "text-muted-foreground" : "text-muted-foreground"
                 )}
               >
                 +{tagGroups.length - 3} more
@@ -354,14 +354,14 @@ const SlotCard: React.FC<
         <div
           className={cn(
             "mt-2 pt-2 border-t",
-            darkMode ? "border-neutral-700/50" : "border-gray-200"
+            darkMode ? "border-border/50" : "border-gray-200"
           )}
         >
           <div className="flex items-center justify-between">
             <span
               className={cn(
                 "text-xs",
-                darkMode ? "text-neutral-400" : "text-gray-500"
+                darkMode ? "text-muted-foreground" : "text-gray-500"
               )}
             >
               {hasEvents ? "Content scheduled" : "Available"}
@@ -644,13 +644,13 @@ export default function WeekView({
   const currentMinutes = now.getMinutes();
 
   return (
-    <div className="flex flex-1 bg-black">
+    <div className="flex flex-1 bg-background">
       {/* Time column with sticky header */}
       <div
         className={cn(
           "flex-none w-16",
           darkMode
-            ? "border-r border-neutral-800/70 bg-black"
+            ? "border-r border-border/70 bg-background"
             : "border-r border-gray-200 bg-gray-50"
         )}
       >
@@ -661,8 +661,8 @@ export default function WeekView({
             className={cn(
               "h-20 text-xs text-right pr-2 py-1",
               darkMode
-                ? "border-b border-neutral-800/50 text-neutral-500 bg-black"
-                : "border-b border-gray-200 text-gray-400 bg-gray-50"
+                ? "border-b border-border/50 text-neutral-500 bg-background"
+                : "border-b border-gray-200 text-muted-foreground bg-gray-50"
             )}
           >
             {format(new Date().setHours(hour), "h a")}
@@ -675,7 +675,7 @@ export default function WeekView({
         className={cn(
           "flex-1 flex flex-col",
           darkMode
-            ? "bg-black border-l border-neutral-800/70"
+            ? "bg-background border-l border-border/70"
             : "bg-white border-l border-gray-200"
         )}
       >
@@ -713,12 +713,12 @@ export default function WeekView({
                     className={cn(
                       "h-20 border-b border-r relative transition-colors duration-150 group",
                       darkMode
-                        ? "border-b-neutral-800/50 border-r-neutral-800/50"
+                        ? "border-b-border/50 border-r-neutral-800/50"
                         : "border-b-gray-200 border-r-gray-200",
                       isCurrentDay &&
                         (darkMode ? "bg-[#1D9BF0]/5" : "bg-blue-50"),
                       isPastTime &&
-                        (darkMode ? "bg-neutral-900/20" : "bg-gray-50"),
+                        (darkMode ? "bg-card/20" : "bg-gray-50"),
                       isCurrentTimeSlot &&
                         (darkMode ? "bg-[#1D9BF0]/10" : "bg-blue-100/40"),
                       dragTarget?.day === day &&
@@ -728,7 +728,7 @@ export default function WeekView({
                         (darkMode
                           ? "border-l-2 border-l-[#1D9BF0]"
                           : "border-l-2 border-l-blue-400"),
-                      darkMode ? "hover:bg-neutral-900/40" : "hover:bg-gray-100"
+                      darkMode ? "hover:bg-accent/40" : "hover:bg-gray-100"
                     )}
                     style={{
                       borderLeftColor: hasSlotTypes

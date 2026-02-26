@@ -72,15 +72,15 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
   const getProviderIcon = (provider: string) => {
     switch (provider) {
       case "twitter":
-        return <IconBrandX className="w-3 h-3 text-white" />;
+        return <IconBrandX className="w-3 h-3 text-foreground" />;
       case "linkedIn":
-        return <IconBrandLinkedin className="w-3 h-3 text-white" />;
+        return <IconBrandLinkedin className="w-3 h-3 text-foreground" />;
       case "instagram":
-        return <IconBrandInstagram className="w-3 h-3 text-white" />;
+        return <IconBrandInstagram className="w-3 h-3 text-foreground" />;
       case "facebook":
-        return <IconBrandFacebook className="w-3 h-3 text-white" />;
+        return <IconBrandFacebook className="w-3 h-3 text-foreground" />;
       case "tiktok":
-        return <IconBrandTiktok className="w-3 h-3 text-white" />;
+        return <IconBrandTiktok className="w-3 h-3 text-foreground" />;
       default:
         return <div className="w-3 h-3 bg-muted-foreground rounded-full" />;
     }
@@ -90,7 +90,7 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
   const getProviderBgColor = (provider: string) => {
     switch (provider.toLowerCase()) {
       case "twitter":
-        return "bg-black";
+        return "bg-background";
       case "linkedIn":
         return "bg-blue-600";
       case "instagram":
@@ -98,7 +98,7 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
       case "facebook":
         return "bg-blue-700";
       case "tiktok":
-        return "bg-black";
+        return "bg-background";
       default:
         return "bg-neutral-600";
     }
@@ -216,7 +216,7 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={handleCancel}>
       <DialogContent
-        className="sm:max-w-lg rounded-xl border border-neutral-200 dark:border-neutral-800 gradient-background p-0 overflow-hidden max-h-[80vh] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
+        className="sm:max-w-lg rounded-xl border border-neutral-200 dark:border-border gradient-background p-0 overflow-hidden max-h-[80vh] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
       >
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold text-foreground p-4">
@@ -281,8 +281,8 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
                           isSelected
                             ? "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-700/50"
                             : hasContent
-                              ? "bg-neutral-50 dark:bg-neutral-900/50 border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600"
-                              : "bg-neutral-100 dark:bg-neutral-900/30 border-neutral-300 dark:border-neutral-800"
+                              ? "bg-neutral-50 dark:bg-card/50 border-neutral-200 dark:border-border hover:border-neutral-300 dark:hover:border-neutral-600"
+                              : "bg-neutral-100 dark:bg-card/30 border-neutral-300 dark:border-border"
                         }`}
                         onClick={() => hasContent && handleTeamToggle(team.id)}
                       >
@@ -352,9 +352,9 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
                           {/* Tooltip for disabled state */}
                           {!hasContent && (
                             <div className="absolute right-0 top-8 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-10">
-                              <div className="bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs text-foreground whitespace-nowrap shadow-lg">
+                              <div className="bg-neutral-100 dark:bg-muted border border-neutral-300 dark:border-border rounded-lg px-3 py-2 text-xs text-foreground whitespace-nowrap shadow-lg">
                                 No content for {displayAccount.provider}
-                                <div className="absolute -top-1 right-4 w-2 h-2 bg-neutral-100 dark:bg-neutral-800 border-l border-t border-neutral-300 dark:border-neutral-700 transform rotate-45"></div>
+                                <div className="absolute -top-1 right-4 w-2 h-2 bg-neutral-100 dark:bg-muted border-l border-t border-neutral-300 dark:border-border transform rotate-45"></div>
                               </div>
                             </div>
                           )}
@@ -367,7 +367,7 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
 
               {/* Preview */}
               {selectedTeams.size > 0 && (
-                <div className="bg-neutral-50 dark:bg-neutral-900/50 border border-neutral-200 dark:border-neutral-700 rounded-lg p-4">
+                <div className="bg-neutral-50 dark:bg-card/50 border border-neutral-200 dark:border-border rounded-lg p-4">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full bg-green-100 dark:bg-green-500/20 flex items-center justify-center">
                       <IconCheck className="w-4 h-4 text-green-600 dark:text-green-400" />
@@ -389,7 +389,7 @@ const CrossPostingModal: React.FC<CrossPostingModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between p-4 py-3 border-t border-neutral-300 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-950">
+        <div className="flex items-center justify-between p-4 py-3 border-t border-neutral-300 dark:border-border bg-neutral-100 dark:bg-background">
           <button
             onClick={handleResetDefaults}
             className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium leading-none"

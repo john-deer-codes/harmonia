@@ -394,7 +394,7 @@ export default function LandingPage() {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="bg-neutral-900 rounded-xl p-6 shadow-lg border border-neutral-800"
+              className="bg-card rounded-xl p-6 shadow-lg border border-border"
             >
               <FileText className="h-10 w-10 text-primary mb-4" />
               <h3 className="text-xl font-semibold text-foreground mb-2">
@@ -428,7 +428,7 @@ export default function LandingPage() {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="bg-neutral-900 rounded-xl p-6 shadow-lg border border-neutral-800"
+              className="bg-card rounded-xl p-6 shadow-lg border border-border"
             >
               <Briefcase className="h-10 w-10 text-primary mb-4" />
               <h3 className="text-xl font-semibold text-foreground mb-2">
@@ -461,7 +461,7 @@ export default function LandingPage() {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="bg-neutral-900 rounded-xl p-6 shadow-lg border border-neutral-800"
+              className="bg-card rounded-xl p-6 shadow-lg border border-border"
             >
               <ShieldCheck className="h-10 w-10 text-primary mb-4" />
               <h3 className="text-xl font-semibold text-foreground mb-2">
@@ -604,7 +604,7 @@ export default function LandingPage() {
                   comprehensive infrastructure powering the creator economy on
                   Twitter, with features designed for creators of all sizes.
                 </p>
-                <p className="text-neutral-300">
+                <p className="text-muted-foreground">
                   By bridging the trust gap between creators and brands without
                   unnecessary intermediaries, Harmonia is positioning itself at
                   the center of a more efficient, transparent, and rewarding

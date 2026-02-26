@@ -155,14 +155,14 @@ const FilterBar: React.FC<FilterBarProps> = ({
 
   return (
     <div
-      className={`sticky top-0 z-30 w-full mb-8 left-0 right-0 ${theme === "dark" ? "bg-black/90 backdrop-blur supports-[backdrop-filter]:bg-black/80 border-b border-neutral-800" : "bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/80 shadow"}`}
+      className={`sticky top-0 z-30 w-full mb-8 left-0 right-0 ${theme === "dark" ? "bg-black/90 backdrop-blur supports-[backdrop-filter]:bg-black/80 border-b border-border" : "bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/80 shadow"}`}
       style={{ position: "sticky", left: 0, right: 0 }}
     >
       <div className="max-w-7xl mx-auto px-8">
         <div
           className={
             theme === "dark"
-              ? "bg-black px-0 p-6 flex flex-wrap gap-4 items-end mb-0 w-full relative rounded-xl mx-0"
+              ? "bg-background px-0 p-6 flex flex-wrap gap-4 items-end mb-0 w-full relative rounded-xl mx-0"
               : "bg-white px-0 p-6 flex flex-wrap gap-4 items-end mb-0 w-full relative rounded-xl mx-0"
           }
         >
@@ -171,7 +171,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
             <label
               className={
                 theme === "dark"
-                  ? "block text-sm font-medium text-neutral-300 mb-1"
+                  ? "block text-sm font-medium text-muted-foreground mb-1"
                   : "block text-sm font-medium text-gray-700 mb-1"
               }
             >
@@ -182,7 +182,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
               onChange={(e) => handleChange("platform", e.target.value)}
               className={
                 theme === "dark"
-                  ? "w-48 px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  ? "w-48 px-3 py-2 bg-card border border-border rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   : "w-48 px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
               }
             >
@@ -199,7 +199,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
             <label
               className={
                 theme === "dark"
-                  ? "block text-sm font-medium text-neutral-300 mb-1"
+                  ? "block text-sm font-medium text-muted-foreground mb-1"
                   : "block text-sm font-medium text-gray-700 mb-1"
               }
             >
@@ -210,7 +210,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
               onChange={(e) => handleChange("socialAccount", e.target.value)}
               className={
                 theme === "dark"
-                  ? "w-48 px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  ? "w-48 px-3 py-2 bg-card border border-border rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   : "w-48 px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
               }
               disabled={
@@ -242,7 +242,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
             <label
               className={
                 theme === "dark"
-                  ? "block text-sm font-medium text-neutral-300 mb-1"
+                  ? "block text-sm font-medium text-muted-foreground mb-1"
                   : "block text-sm font-medium text-gray-700 mb-1"
               }
             >
@@ -253,7 +253,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
               onChange={(e) => handleChange("team", e.target.value)}
               className={
                 theme === "dark"
-                  ? "w-48 px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  ? "w-48 px-3 py-2 bg-card border border-border rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   : "w-48 px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
               }
               disabled={!filters.socialAccount}
@@ -275,7 +275,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
             <label
               className={
                 theme === "dark"
-                  ? "block text-sm font-medium text-neutral-300 mb-1"
+                  ? "block text-sm font-medium text-muted-foreground mb-1"
                   : "block text-sm font-medium text-gray-700 mb-1"
               }
             >
@@ -286,7 +286,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
               onChange={(e) => handleChange("scope", e.target.value)}
               className={
                 theme === "dark"
-                  ? "w-48 px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  ? "w-48 px-3 py-2 bg-card border border-border rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   : "w-48 px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
               }
             >
@@ -302,7 +302,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
               <label
                 className={
                   theme === "dark"
-                    ? "block text-sm font-medium text-neutral-300 mb-1"
+                    ? "block text-sm font-medium text-muted-foreground mb-1"
                     : "block text-sm font-medium text-gray-700 mb-1"
                 }
               >
@@ -323,7 +323,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
                     onChange={(e) => handleChange("campaign", e.target.value)}
                     className={
                       theme === "dark"
-                        ? "w-48 px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        ? "w-48 px-3 py-2 bg-card border border-border rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                         : "w-48 px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     }
                   >
@@ -341,7 +341,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
                   onChange={(e) => handleChange("campaign", e.target.value)}
                   className={
                     theme === "dark"
-                      ? "w-48 px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      ? "w-48 px-3 py-2 bg-card border border-border rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                       : "w-48 px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   }
                   disabled
@@ -356,7 +356,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
               <label
                 className={
                   theme === "dark"
-                    ? "block text-sm font-medium text-neutral-300 mb-1"
+                    ? "block text-sm font-medium text-muted-foreground mb-1"
                     : "block text-sm font-medium text-gray-700 mb-1"
                 }
               >
@@ -377,7 +377,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
                     onChange={(e) => handleChange("auction", e.target.value)}
                     className={
                       theme === "dark"
-                        ? "w-48 px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        ? "w-48 px-3 py-2 bg-card border border-border rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                         : "w-48 px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     }
                   >
@@ -395,7 +395,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
                   onChange={(e) => handleChange("auction", e.target.value)}
                   className={
                     theme === "dark"
-                      ? "w-48 px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      ? "w-48 px-3 py-2 bg-card border border-border rounded-lg text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                       : "w-48 px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   }
                   disabled
@@ -411,7 +411,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
             <span
               className={
                 theme === "dark"
-                  ? "text-sm text-neutral-400"
+                  ? "text-sm text-muted-foreground"
                   : "text-sm text-gray-500"
               }
             >
@@ -581,7 +581,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
               }
               className={
                 theme === "dark"
-                  ? "text-xs text-neutral-400 hover:text-white underline ml-2"
+                  ? "text-xs text-muted-foreground hover:text-foreground underline ml-2"
                   : "text-xs text-gray-500 hover:text-gray-900 underline ml-2"
               }
               type="button"
@@ -604,11 +604,11 @@ const FilterBar: React.FC<FilterBarProps> = ({
                 onChange={(e) => handleChange("grouping", e.target.value)}
                 className={
                   theme === "dark"
-                    ? "px-3 py-1 bg-neutral-900 border border-neutral-800 rounded-lg text-neutral-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    ? "px-3 py-1 bg-card border border-border rounded-lg text-neutral-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     : "px-3 py-1 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 }
               >
-                <option value="" disabled className="text-gray-400">
+                <option value="" disabled className="text-muted-foreground">
                   Grouping
                 </option>
                 <option value="daily">Daily</option>
